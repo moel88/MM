@@ -29,6 +29,16 @@ public class IsosangSwings extends Swings.Combo {
     /** The tick (less a rest) the empowered combo broke, spending E (the server's to take and set E's cooldown by; -1 for none). */
     public long spentAt=-1;
 
+    /**
+     * The machine as her own client runs it, predicting her hits (client/isosang/IsosangClient): E spent the moment the
+     * empowered combo breaks, as the server spends it then (IsosangAttack.rested, which tells of it: SPENT), so the
+     * combo after it is predicted plain.
+     */
+    public static IsosangSwings predicting(){
+        return new IsosangSwings(){
+            @Override public long settle(long t){long rest=super.settle(t);if(spentAt>=0){spentAt=-1;spend();}return rest;}
+        };
+    }
     /** E: the attack's rest is gone and the next combo is empowered, begun again from its first hit. */
     public void empower(){charged=restart=true;queued=false;ready=0;}
     /** E is spent (its cooldown runs): no combo empowered. */

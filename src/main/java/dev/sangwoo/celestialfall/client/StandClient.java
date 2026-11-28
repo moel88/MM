@@ -68,14 +68,21 @@ public final class StandClient {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.sangwoo.celestialfall.client.kageno.KagenoClips::trackGuards);
         KagenoSword.initialize();KagenoFire.initialize();dev.sangwoo.celestialfall.client.atomic.AtomicShader.initialize();dev.sangwoo.celestialfall.client.vfx.Vfx.initialize();dev.sangwoo.celestialfall.client.vfx.FxLayer.initialize();
         KagenoManager.setClientFrozen(StandClient::frozen);
+        KagenoSwingClient.initialize();
         ClientPlayNetworking.registerGlobalReceiver(KagenoManager.CAST,(mc,h,b,r)->{
             UUID id=b.readUuid(),caster=b.readUuid();var dim=b.readIdentifier();int skill=b.readUnsignedByte(),combo=b.readUnsignedByte();long start=b.readLong(),serverNow=b.readLong();Vec3d origin=vec(b);float yaw=b.readFloat();int n=b.readVarInt();
             if(skill<0||skill>H&&skill!=P||n<0||n>4096)return;
             var targets=new ArrayList<Target>();for(int i=0;i<n;i++)targets.add(new Target(b.readUuid(),b.readInt(),vec(b)));
             float[] aims=new float[3];for(int i=0;i<aims.length;i++){float a=b.readFloat();aims[i]=Float.isFinite(a)?a:Float.NaN;}
-            mc.execute(()->{if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dim))return;observe(mc);acceptCast(new Cast(id,caster,dim,skill,combo,start,serverNow,ticks,origin,yaw,List.copyOf(targets),aims));});
+            mc.execute(()->{if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dim))return;observe(mc);
+                // (2.158.0) the local player's own M1, predicted here: the hit drawn here it is (KagenoSwingClient)
+                var cast=KagenoSwingClient.heard(mc,new Cast(id,caster,dim,skill,combo,start,serverNow,ticks,origin,yaw,List.copyOf(targets),aims));
+                if(cast!=null)acceptCast(cast);});
         });
-        ClientPlayNetworking.registerGlobalReceiver(KagenoManager.STOP,(mc,h,b,r)->{UUID id=b.readUuid();mc.execute(()->{var c=CASTS.remove(id);if(c!=null&&c.age(0)>=DURATION[c.skill]-2)KagenoAudio.finish(id);else KagenoAudio.stop(id);});});
+        ClientPlayNetworking.registerGlobalReceiver(KagenoManager.STOP,(mc,h,b,r)->{UUID sent=b.readUuid();mc.execute(()->{
+            // (2.158.0) one of the local player's hits drawn here: that one
+            UUID id=KagenoSwingClient.stopped(mc,sent);
+            var c=CASTS.remove(id);if(c!=null&&c.age(0)>=DURATION[c.skill]-2)KagenoAudio.finish(id);else KagenoAudio.stop(id);});});
         ClientPlayNetworking.registerGlobalReceiver(KagenoManager.STATUS,(mc,h,b,r)->{
             UUID id=b.readUuid();var dim=b.readIdentifier();long until=b.readLong();float boost=b.readFloat();long[] ready=new long[9];for(int i=0;i<9;i++)ready[i]=b.readLong();int n=b.readVarInt();if(n<0||n>4096)return;
             var marks=new ArrayList<Mark>();for(int i=0;i<n;i++)marks.add(new Mark(b.readUuid(),b.readInt(),b.readLong()));
@@ -112,12 +119,13 @@ public final class StandClient {
     // (2.74.0: not the cooldown list, which keeps its boxes over a respawn, a new body of the same player, and clears
     // itself as the world or the player changes, CooldownHud.tick: long cooldowns begun again as one comes back to life
     // drain away like an hourglass as the new ones come in, rather than all vanishing at once)
-    public static void clear(MinecraftClient mc){cancelledPose=handedOff=null;dev.sangwoo.celestialfall.client.kageno.KagenoClips.clear();KagenoAudio.clear();CASTS.clear();STATES.clear();OVERDRIVE.clear();dev.sangwoo.celestialfall.client.kageno.HitFeedback.clear();holdingT=false;captured.clear();nextPunch=lastThemeUntil=0;world=player=null;if(theme!=null)mc.getSoundManager().stop(theme);theme=null;}
+    public static void clear(MinecraftClient mc){cancelledPose=handedOff=null;KagenoSwingClient.clear();dev.sangwoo.celestialfall.client.kageno.KagenoClips.clear();KagenoAudio.clear();CASTS.clear();STATES.clear();OVERDRIVE.clear();dev.sangwoo.celestialfall.client.kageno.HitFeedback.clear();holdingT=false;captured.clear();nextPunch=lastThemeUntil=0;world=player=null;if(theme!=null)mc.getSoundManager().stop(theme);theme=null;}
     private static void tick(MinecraftClient mc){
         observe(mc);if(mc.world==null||mc.player==null||!MapClient.enabled()){clear(mc);return;}
         ticks++;long now=mc.world.getTime();
         CASTS.values().removeIf(c->!c.dimension.equals(mc.world.getRegistryKey().getValue())||c.age(0)>=DURATION[c.skill]||c.age(0)<0||deadCaster(mc,c));
         KagenoAudio.retain(CASTS.keySet());
+        KagenoSwingClient.tick(mc);
         dev.sangwoo.celestialfall.client.kageno.RushDash.drive(mc);
         // (2.80.0) Lee So-sang's empowered fourth's step back, moved by its user's own client as the dash is
         dev.sangwoo.celestialfall.client.isosang.IsosangClient.drive(mc);
@@ -236,7 +244,8 @@ public final class StandClient {
     public static void send(int action){if(!ClientPlayNetworking.canSend(KagenoManager.INPUT))return;var b=PacketByteBufs.create();b.writeByte(action);ClientPlayNetworking.send(KagenoManager.INPUT,b);}
     public static boolean punch(){
         var mc=MinecraftClient.getInstance();if(!StandManager.kageno(mc.player))return false;
-        if(skillInput()&&mc.world.getTime()>=nextPunch){BotandCamera.prepareInteraction();send(M1);nextPunch=mc.world.getTime()+1;}
+        // (2.158.0) on the combat engine: the hit begun here at once, the press sent with its number and this client's time
+        if(skillInput()&&mc.world.getTime()>=nextPunch){BotandCamera.prepareInteraction();KagenoSwingClient.press();nextPunch=mc.world.getTime()+1;}
         return true;
     }
     /** The pose holds the body still but not the keys that end it: P again or any skill (the server releases the pose first). */

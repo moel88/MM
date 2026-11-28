@@ -286,7 +286,7 @@ public final class IsosangClient {
      * sword the key is H's basic attack (the server's, its aim sent as before), and her skills are the server's.
      */
     static final dev.sangwoo.celestialfall.client.engine.SwingClient.Kind PREDICTED=dev.sangwoo.celestialfall.client.engine.SwingClient.register(new dev.sangwoo.celestialfall.client.engine.SwingClient.Kind(
-        "isosang",new dev.sangwoo.celestialfall.isosang.IsosangSwings(),new dev.sangwoo.celestialfall.client.engine.SwingClient.Hooks(){
+        "isosang",dev.sangwoo.celestialfall.isosang.IsosangSwings.predicting(),new dev.sangwoo.celestialfall.client.engine.SwingClient.Hooks(){
             @Override public boolean mine(){var mc=MinecraftClient.getInstance();return IsosangClient.attacks(mc.player);}
             @Override public boolean able(){var mc=MinecraftClient.getInstance();return CombatClient.combatInput()&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&mc.player!=null&&formationOf(mc.player.getUuid())==null;}
             @Override public void prepare(dev.sangwoo.celestialfall.engine.Swings.Machine m){var k=(dev.sangwoo.celestialfall.isosang.IsosangSwings)m;k.free=sweepFree();k.able=able();}

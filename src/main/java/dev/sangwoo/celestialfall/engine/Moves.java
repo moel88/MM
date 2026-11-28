@@ -86,10 +86,29 @@ public final class Moves {
         return new Hitbox.Lane(near,reach,dev.sangwoo.celestialfall.isosang.IsosangRules.halfWidth(hit,blow),dev.sangwoo.celestialfall.isosang.IsosangRules.LOW,dev.sangwoo.celestialfall.isosang.IsosangRules.HIGH);
     }
 
+    /**
+     * (2.158.0) Kageno's sword's four (KagenoRules: each blow 6 ticks in, each cast 24 long, harm 6·6·6·10; the fourth
+     * takes no guard). Its reach is the half round its user's feet ahead of where they faced (3.4 blocks, KagenoManager),
+     * drawn as the square round it.
+     */
+    public static final Chain KAGENO=kageno();
+    private static Chain kageno(){
+        int[] contact=new int[5],length=new int[5];float[] damage=new float[5];var lanes=new Hitbox.Lane[4];
+        var lane=new Hitbox.Lane(0,KAGENO_REACH,KAGENO_REACH,-KAGENO_REACH,KAGENO_REACH);
+        for(int hit=1;hit<=4;hit++){
+            contact[hit]=dev.sangwoo.celestialfall.stand.KagenoRules.M1_HIT;length[hit]=dev.sangwoo.celestialfall.stand.KagenoRules.DURATION[dev.sangwoo.celestialfall.stand.KagenoRules.M1];
+            damage[hit]=dev.sangwoo.celestialfall.stand.KagenoRules.damage(dev.sangwoo.celestialfall.stand.KagenoRules.M1,dev.sangwoo.celestialfall.stand.KagenoRules.M1_HIT,hit);lanes[hit-1]=lane;
+        }
+        return lanes("kageno",new String[]{"draw","return","spin","thrust"},contact,length,damage,lanes,0,
+            dev.sangwoo.celestialfall.stand.KagenoRules.M1_WINDOW-dev.sangwoo.celestialfall.stand.KagenoRules.M1_STEP);
+    }
+    /** Kageno's sword's reach (blocks: KagenoManager's). */
+    public static final double KAGENO_REACH=3.4;
+
     private static final List<Move> ALL=new ArrayList<>();
     private static final Map<String,Integer> NUMBERS=new HashMap<>();
     static{
-        for(var chain:new Chain[]{BARE,STAR,GOLD,KNIFE,SWORD})for(int i=1;i<=chain.size();i++)add(chain.move(i));
+        for(var chain:new Chain[]{BARE,STAR,GOLD,KNIFE,SWORD,KAGENO})for(int i=1;i<=chain.size();i++)add(chain.move(i));
     }
     private static void add(Move m){if(NUMBERS.putIfAbsent(m.id,ALL.size())!=null)throw new IllegalStateException("two moves named "+m.id);ALL.add(m);}
     /** A move's number (-1 if the engine runs no such move). */
