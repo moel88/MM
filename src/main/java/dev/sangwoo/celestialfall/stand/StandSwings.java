@@ -143,6 +143,19 @@ public class StandSwings extends Swings.Combo {
     }
     /** When {@code skill} is ready again. */
     public long readyOf(int skill){return skill==StarPlatinumRules.HEAVY?heavyReady:skill==StarPlatinumRules.FINGER?fingerReady:beatdownReady;}
+    /**
+     * (2.159.0) The skills' cooldowns as the server has them, on this client's clock (its user's client's, once none of
+     * its presses is on its way): but not for a skill kept here, nor for the beatdown while it glows here. Each of those
+     * begins here by itself on this client's turn, its cooldown then its own; the server's word that comes before that
+     * turn has it begun there already, its cooldown running from it. 2.159.0's fifth multiplayer check: the server's word
+     * of the beatdown's opening punch came before this client's turn at the glow's end (its world clock set back a tick or
+     * two since the press), and the turn, the beatdown not ready as that word had it, dropped the punch.
+     */
+    public void heard(long heavy,long finger,long beatdown){
+        if(!heavyKept)heavyReady=heavy;
+        if(!fingerKept)fingerReady=finger;
+        if(!beatdownKept&&glowAt<=-1000)beatdownReady=beatdown;
+    }
     /** Whether one of the skills is in flight at {@code t} (none begins over it). */
     public boolean skillFlying(long t){return StarPlatinumRules.skill(combo)&&t<start+rules.length[combo];}
     /** Whether the beatdown glows at {@code t} (its user's client's). */

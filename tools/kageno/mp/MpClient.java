@@ -1803,6 +1803,8 @@ public final class MpClient implements ClientModInitializer {
             spNote(who+" inhale",i==null?"none":i.describe());
             spNote(who+" time stop",s==null?"none":s.describe());
         }
+        // (the caster's own machine as its beatdown glows: whether it may throw the punch as the glow ends, and why)
+        if(caster)spNote("my machine's glow",dev.sangwoo.celestialfall.client.stand.StandAttack.describeGlow());
     }
     private void spNote(String what,String now){
         String was=spSeen.put(what,now);

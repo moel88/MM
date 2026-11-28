@@ -191,8 +191,8 @@ class StarSkillsTest {
     private static final class Server {
         final StandSwings m=new StandSwings(StandSwings.STAR);final List<Word> out=new ArrayList<>();final ArrayDeque<long[]> waiting=new ArrayDeque<>();
         final List<String> starts=new ArrayList<>();
-        /** Each of {@link #starts} as it told of it (number@start, its clock), and those it stopped short for a skill counted at their start. */
-        final List<String> told=new ArrayList<>();final java.util.Set<String> gaveWayAtOnce=new java.util.HashSet<>();
+        /** Each of {@link #starts} as it told of it (number@start, its clock), those it stopped short for a skill counted at their start, and every one it stopped short for a skill or the glow. */
+        final List<String> told=new ArrayList<>();final java.util.Set<String> gaveWayAtOnce=new java.util.HashSet<>(),gaveWay=new java.util.HashSet<>();
         int lag;boolean able=true;long glowEnds=-1;boolean glowTimed;long glowDelta;boolean keptTimed;long keptDelta;Swings.Told sent=Swings.Told.NONE;
         void send(long now,int kind,int seq,boolean ok,int number,long start,boolean gave){
             out.add(new Word(now+lag,kind,seq,ok,m.told(),number,start,m.ready,m.heavyReady,m.fingerReady,m.beatdownReady,gave));
@@ -202,6 +202,7 @@ class StarSkillsTest {
             if(m.gaveWay>0){
                 // (a punch stopped short for a skill counted at its very start: one the server began on its own turn before the skill's press came)
                 if(m.stoppedAt==m.gaveWayStart)gaveWayAtOnce.add(m.gaveWay+"@"+m.gaveWayStart);
+                gaveWay.add(m.gaveWay+"@"+m.gaveWayStart);
                 send(now,STOPPED,-1,false,0,m.gaveWayStart,true);m.gaveWay=0;
             }
             starts.add(m.combo+"@"+(m.start-m.delta));told.add(m.combo+"@"+m.start);send(now,PUNCH,-1,false,m.combo,m.start,false);
@@ -221,8 +222,8 @@ class StarSkillsTest {
                 // (judged where its presser pressed it, as its client did)
                 long at=Math.max(t,Math.min(m.start,now));
                 if(at<now){turn(now,at);if(!m.may(at,BEATDOWN))return false;}
-                turn(now,now);long start=m.start;
-                if(m.stopAll(now,false))send(now,STOPPED,-1,false,0,start,true);
+                turn(now,now);long start=m.start;int was=m.combo;boolean flew=m.flying(now);
+                if(m.stopAll(now,false)){if(flew)gaveWay.add(was+"@"+start);send(now,STOPPED,-1,false,0,start,true);}
                 glowEnds=now+StandSwings.GLOW;glowTimed=made>=0;glowDelta=now-made;m.glowAt=now;m.glowAble=false;return true;
             }
             t=Math.max(t,Math.min(m.start,now));
@@ -276,7 +277,7 @@ class StarSkillsTest {
             return did;
         }
         void hear(Word w,long c){
-            if(w.kind()==PUNCH&&prediction.settled()){shadow.heavyReady=prediction.here(w.heavy());shadow.fingerReady=prediction.here(w.finger());shadow.beatdownReady=prediction.here(w.beatdown());}
+            if(w.kind()==PUNCH&&prediction.settled())shadow.heard(prediction.here(w.heavy()),prediction.here(w.finger()),prediction.here(w.beatdown()));
             switch(w.kind()){
                 case ANSWER->prediction.answer(w.seq(),w.ok(),w.told(),c);
                 case PUNCH->{
@@ -290,8 +291,8 @@ class StarSkillsTest {
                 }
                 case RESTS->prediction.rests(w.ready(),c);
                 case STOPPED->{
-                    // (one that gave way to a skill: this client began that itself)
-                    if(w.gaveWay())return;
+                    // (one that gave way to a skill: this client began that itself; one left here is over there)
+                    if(w.gaveWay()){prediction.gaveWay(w.start());return;}
                     prediction.stopped(w.ready(),c);shadow.heavyKept=shadow.fingerKept=shadow.beatdownKept=false;
                 }
                 default->{}
@@ -376,7 +377,7 @@ class StarSkillsTest {
      */
     @Test void aSkillPressedAsTheKeyIsHeldTakesOverThereAsHereHoweverLongItIsHeldUp(){
         int leftAll=0,cases=0;
-        for(int skew=0;skew<=2;skew++)for(int lag=0;lag<=8;lag++)for(int late=0;late<=4;late++)for(int at=1;at<=16;at++)for(int code:new int[]{SkillKeys.R,SkillKeys.T}){
+        for(int skew=0;skew<=2;skew++)for(int lag=0;lag<=8;lag++)for(int late=0;late<=4;late++)for(int at=1;at<=16;at++)for(int code:new int[]{SkillKeys.R,SkillKeys.T,SkillKeys.G}){
             var times=new ArrayList<Long>();var codes=new ArrayList<Integer>();
             // the attack key held from tick 10 (a press each tick), the skill's key at 10+at
             for(long t=10;t<34;t++){if(t==10+at){times.add(t);codes.add(code);}times.add(t);codes.add(0);}
@@ -391,8 +392,10 @@ class StarSkillsTest {
             var there=new ArrayList<String>();
             for(int i=0;i<server.starts.size();i++)if(!client.left.contains(server.told.get(i)))there.add(server.starts.get(i).split("@")[0]);
             assertEquals(there,here,where+": the same swings in the same order, but for those left here\n here  "+client.starts+"\n there "+server.starts+"\n left "+client.left);
-            // every one left is one the server stopped short for the skill at its very start
-            for(var s:client.left)assertTrue(server.gaveWayAtOnce.contains(s),where+": "+s+" left here was given way there at once: "+server.gaveWayAtOnce);
+            // every one left is one the server stopped short for the skill at its very start (the beatdown's glow, judged
+            // as its press came: as it came)
+            for(var s:client.left)if(code==SkillKeys.G)assertTrue(server.gaveWay.contains(s),where+": "+s+" left here was given way there: "+server.gaveWay);
+            else assertTrue(server.gaveWayAtOnce.contains(s),where+": "+s+" left here was given way there at once: "+server.gaveWayAtOnce);
             leftAll+=client.left.size();cases++;
         }
         assertTrue(leftAll>20,"some punches left among the "+cases+": "+leftAll);
@@ -426,6 +429,67 @@ class StarSkillsTest {
             assertEquals(there,here,where+": the server's punches drawn here in order\n here  "+client.starts+"\n there "+server.starts);
         }
         assertTrue(taken>10,"punches left that the server kept to: "+taken);
+    }
+
+    /**
+     * 2.159.0's fifth multiplayer check (and its film, on one machine): the server's word of the beatdown's opening punch
+     * came before this client's own turn at the glow's end (its world clock a tick or two behind since the press), and
+     * with it the beatdown's cooldown as the server had it from that punch on. Taken as this client's own, the turn here
+     * found the beatdown not ready yet and dropped the punch: drawn neither here nor from the word. The cooldown of a skill
+     * kept here, or of the beatdown as it glows here, is not taken from the word (StandSwings.heard): the punch begins
+     * here at the glow's end, bound to the server's, the cooldowns on or off.
+     */
+    @Test void theBeatdownsPunchToldOfBeforeTheTurnHereBeginsHereAllTheSame(){
+        for(boolean off:new boolean[]{false,true})for(int early=1;early<=3;early++){
+            var client=new Client();var pr=client.prediction;String where=(off?"the cooldowns off":"the cooldowns on")+", told "+early+" ticks early";
+            client.tick(0);int did=client.press(0,SkillKeys.G);pr.sent(1,did,0,SkillKeys.G);
+            assertEquals(Swings.KEPT,did,where+": the glow begins here, its punch kept for its end");
+            // the press answered at once (the round trip 0 as measured: the glow begun there as it came, a tick on)
+            client.hear(new Word(0,ANSWER,1,true,new Swings.Told(0,0,true,0),0,0,0,0,0,0,false),0);
+            long glowEnd=StandSwings.GLOW,serverStart=glowEnd+1;
+            long ready=off?serverStart:serverStart+LENGTH[BEATDOWN]+BEATDOWN_COOLDOWN;
+            // the server's word of the opening punch, heard here a few ticks before the glow's end here
+            long c=glowEnd-early;
+            for(long t=1;t<=c;t++)client.tick(t);
+            client.hear(new Word(c,PUNCH,-1,false,new Swings.Told(BEATDOWN,serverStart,false,0),BEATDOWN,serverStart,0,0,0,ready,false),c);
+            for(long t=c+1;t<=glowEnd+3;t++)client.tick(t);
+            assertEquals(0,pr.adopted,where+": nothing taken up: "+pr.last);
+            assertEquals(0,pr.undone,where+": nothing undone: "+pr.last);
+            assertEquals(List.of(BEATDOWN+"@"+glowEnd),client.starts,where+": begun here at the glow's end");
+            assertEquals(serverStart,client.drawn.get(0)[2],where+": bound to the server's");
+            // the word heard once the punch is under way here: the cooldown as the server has it
+            client.hear(new Word(glowEnd+3,PUNCH,-1,false,new Swings.Told(BEATDOWN,serverStart,false,0),BEATDOWN,serverStart,0,0,0,ready,false),glowEnd+3);
+            assertEquals(pr.here(ready),client.shadow.beatdownReady,where+": the server's cooldown");
+        }
+    }
+
+    /**
+     * 2.159.0's fifth multiplayer check: the beatdown's opening punch, told of before this client's own turn took it
+     * (UPCOMING: the glow running out here too), was dropped by that turn and then drawn neither here nor from the
+     * server's word. Should a turn here drop such a swing (its player not free here as the server had them), it is drawn
+     * from the word as the turn drops it.
+     */
+    @Test void aSwingToBeginHereByItselfThatTheTurnHereDropsIsDrawnFromTheServersWord(){
+        var client=new Client();var pr=client.prediction;
+        client.tick(0);int did=client.press(0,SkillKeys.G);pr.sent(1,did,0,SkillKeys.G);
+        assertEquals(Swings.KEPT,did,"the glow begins here, its punch kept for its end");
+        pr.answer(1,true,new Swings.Told(0,0,true,0),1);
+        long glowEnd=StandSwings.GLOW,serverStart=glowEnd+1;
+        // the server's word of the opening punch before this client's own turn at the glow's end
+        assertEquals(SwingPrediction.UPCOMING,pr.began(StarPlatinumRules.BEATDOWN,serverStart,0,glowEnd));
+        // the turn here drops it (its player not free here)
+        client.shadow.glowAble=false;
+        for(long c=2;c<=glowEnd;c++)assertEquals(0,pr.tick(c),"nothing begun here at "+c);
+        assertEquals(1,pr.adopted,"taken up from the server's word: "+pr.last);
+        assertEquals(StarPlatinumRules.BEATDOWN,client.shadow.swing());
+        assertEquals(List.of(StarPlatinumRules.BEATDOWN+"@"+pr.here(serverStart)),client.starts,"drawn from its start here");
+        // one the turn here begins is bound as ever (boundFor), not taken up
+        var other=new Client();var po=other.prediction;
+        other.tick(0);po.sent(1,other.press(0,SkillKeys.G),0,SkillKeys.G);po.answer(1,true,new Swings.Told(0,0,true,0),1);
+        assertEquals(SwingPrediction.UPCOMING,po.began(StarPlatinumRules.BEATDOWN,serverStart,0,glowEnd));
+        for(long c=2;c<=glowEnd;c++)other.tick(c);
+        assertEquals(0,po.adopted,"bound as it began here: "+po.last);
+        assertEquals(StarPlatinumRules.BEATDOWN,other.shadow.swing());
     }
 
     /**

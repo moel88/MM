@@ -220,10 +220,11 @@ public final class StandAttack {
     }
     private static void event(MinecraftClient mc,UUID id,int type,int combo,long start,long serverNow,float yaw,float aim,long ready,int[] ids,Vec3d[] at,long heavyReady,int[] broke,int cause){
         var user=USERS.computeIfAbsent(id,k->new User());user.ready=ready;user.heavyReady=heavyReady;
-        // (2.159.0) the skills' cooldowns as the server has them, for the local player's prediction once none of its presses is on its way
+        // (2.159.0) the skills' cooldowns as the server has them, for the local player's prediction once none of its presses
+        // is on its way (not for one kept here, to begin here by itself: StandSwings.heard)
         if(own(mc,id)&&PREDICTED.prediction.settled()){
-            var m=machine();var pr=PREDICTED.prediction;
-            m.heavyReady=pr.here(heavyReady);m.fingerReady=pr.here(user.fingerReady);m.beatdownReady=pr.here(user.beatdownReady);
+            var pr=PREDICTED.prediction;
+            machine().heard(pr.here(heavyReady),pr.here(user.fingerReady),pr.here(user.beatdownReady));
         }
         switch(type){
             case StarPlatinumAttack.PUNCH->{
@@ -316,9 +317,10 @@ public final class StandAttack {
         else shout(mc,id,seen,before);
     }
     /**
-     * (2.159.0) A punch of the local player's the prediction left (SwingPrediction.LEFT) that the server kept to after
-     * all (it took no skill from it): drawn from its word now, begun at {@code here} on this client's clock (its shout
-     * as for any punch: too late for one by now, mostly).
+     * (2.159.0) A punch of the local player's the prediction did not draw that the server kept to after all (one left,
+     * SwingPrediction.LEFT, the server taking no skill from it; or one to begin here by itself that this client's own
+     * turn dropped): drawn from its word now, begun at {@code here} on this client's clock (its sounds as for any punch's:
+     * too late for them by now, mostly).
      */
     static void fromWord(int combo,long start,long here){
         var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null||combo<1||combo>StarPlatinumRules.BEATDOWN)return;
@@ -328,7 +330,21 @@ public final class StandAttack {
         var seen=new Seen(start,new StandPunch.Punch(combo,yaw,aim(mc,combo,yaw),Float.NaN),Math.max(0,mc.world.getTime()-here),ticks);
         var before=user.punches.peekLast();
         user.punches.addLast(seen);while(user.punches.size()>3)user.punches.removeFirst();
-        shout(mc,id,seen,before);
+        if(combo==StarPlatinumRules.HEAVY)heavySound(mc,id,seen,before);
+        else if(combo==StarPlatinumRules.FINGER)fingerSound(mc,id,seen,before);
+        else if(combo==StarPlatinumRules.BEATDOWN)beatdownSound(mc,id,seen,before);
+        else shout(mc,id,seen,before);
+    }
+    /**
+     * (2.159.0) For the checks: the local player's machine as the beatdown's glow goes (when it glowed here, whether it
+     * may throw its punch and why: the player free, the stand out, no inhale or rush of theirs, the beatdown ready).
+     */
+    public static String describeGlow(){
+        var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null)return "none";
+        var m=machine();long now=mc.world.getTime();
+        return String.format(java.util.Locale.ROOT,"glow %d, kept %b, mine %b, free %b, inhaling %b, rushing %b, beatdown ready %d (may %b), swing %d@%d",
+            m.glowAt,m.glowAt>-1000,mine(mc),dev.sangwoo.celestialfall.client.engine.EngineClient.free(),StandInhale.localInhaling(),StandRush.localRushing(),
+            m.beatdownReady,m.may(now,StarPlatinumRules.BEATDOWN),m.swing(),m.start());
     }
     /** (2.159.0) The local player's punch in flight drawn here stops short: a skill takes over from it (or the beatdown's glow begins). */
     private static void giveWay(User user){
