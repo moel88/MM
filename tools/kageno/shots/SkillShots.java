@@ -704,9 +704,9 @@ public final class SkillShots implements ClientModInitializer {
         // (2.157.0, the combat engine) the evasive as this client began it (its prediction) and as the server did, and a
         // perfect guard of the player's as this client heard of it (its sound and the HUD's PERFECT then): the sound
         // runs are laid by these (tools/kageno/shots/mux_engine.py)
-        if(snap.evadeStart()!=evadeLogged&&snap.evadeStart()>0){log.append(String.format(Locale.ROOT,"  evaded at %d (client world %d, logged at %d, way %.2f %.2f)%n",age-(int)(mc.world.getTime()-snap.evadeStart()),snap.evadeStart(),age,snap.evadeForward(),snap.evadeSide()));evadeLogged=snap.evadeStart();}
+        if(snap.evadeStart()!=evadeLogged&&snap.evadeStart()>=castTick-1){log.append(String.format(Locale.ROOT,"  evaded at %d (client world %d, logged at %d, way %.2f %.2f)%n",age-(int)(mc.world.getTime()-snap.evadeStart()),snap.evadeStart(),age,snap.evadeForward(),snap.evadeSide()));evadeLogged=snap.evadeStart();}
         if(mc.getServer()!=null){var sp=mc.getServer().getPlayerManager().getPlayer(mc.player.getUuid());
-            if(sp!=null){var ss=dev.sangwoo.celestialfall.combat.CombatManager.peek(sp);if(ss!=null&&ss.evadeStart!=serverEvadeLogged&&ss.evadeStart>0){log.append(String.format(Locale.ROOT,"  the server's evasive at %d (server world %d, ready again %d)%n",age,ss.evadeStart,ss.evadeReady));serverEvadeLogged=ss.evadeStart;}}}
+            if(sp!=null){var ss=dev.sangwoo.celestialfall.combat.CombatManager.peek(sp);if(ss!=null&&ss.evadeStart!=serverEvadeLogged&&ss.evadeStart>=castTick-1){log.append(String.format(Locale.ROOT,"  the server's evasive at %d (server world %d, ready again %d)%n",age,ss.evadeStart,ss.evadeReady));serverEvadeLogged=ss.evadeStart;}}}
         int perfectAgo=Math.round(dev.sangwoo.celestialfall.client.engine.DefenseFx.perfectAgo(0)*20);
         if(perfectAgoLogged>=0&&perfectAgo<perfectAgoLogged)log.append(String.format(Locale.ROOT,"  perfect guard at %d (heard %d ticks before the line at %d)%n",age-perfectAgo,perfectAgo,age));
         perfectAgoLogged=perfectAgo;

@@ -26,7 +26,9 @@ import net.minecraft.util.math.Vec3d;
  * judges near them, the shapes of the blows and the boxes they were judged against, where the targets stood as the
  * striker saw them (wound back, Rewind) beside where they stand, with the frame data of the moves (EngineDebugClient);
  * {@code /botand engine lag <targets> <ms>} puts that much more round trip on a player's connection (half each way,
- * EngineLag), to try the lag compensation and the client's prediction with a far server on a near one (0: none).
+ * EngineLag), to try the lag compensation and the client's prediction with a far server on a near one (0: none);
+ * {@code /botand engine rewind [on|off]} turns the lag compensation itself off for everyone and on again, to see what
+ * it does (Rewind.enabled; on as the server starts).
  */
 public final class EngineDebug {
     private EngineDebug(){}
@@ -38,7 +40,7 @@ public final class EngineDebug {
 
     public static boolean on(ServerPlayerEntity p){return VIEWERS.contains(p.getUuid());}
     public static void leave(UUID player){VIEWERS.remove(player);}
-    public static void clear(){VIEWERS.clear();EngineLag.clear();}
+    public static void clear(){VIEWERS.clear();EngineLag.clear();Rewind.enabled=true;}
 
     public static LiteralArgumentBuilder<ServerCommandSource> commands(){
         return CommandManager.literal("engine").requires(s->s.hasPermissionLevel(2))
@@ -46,6 +48,10 @@ public final class EngineDebug {
                 .executes(c->debug(c.getSource(),!on(c.getSource().getPlayerOrThrow())))
                 .then(CommandManager.literal("on").executes(c->debug(c.getSource(),true)))
                 .then(CommandManager.literal("off").executes(c->debug(c.getSource(),false))))
+            .then(CommandManager.literal("rewind")
+                .executes(c->rewind(c.getSource(),!Rewind.enabled))
+                .then(CommandManager.literal("on").executes(c->rewind(c.getSource(),true)))
+                .then(CommandManager.literal("off").executes(c->rewind(c.getSource(),false))))
             .then(CommandManager.literal("lag")
                 .then(CommandManager.argument("targets",EntityArgumentType.players())
                     .then(CommandManager.argument("ms",IntegerArgumentType.integer(0,1000))
@@ -57,6 +63,17 @@ public final class EngineDebug {
         source.sendFeedback(()->Text.translatable(on?"message.botand.engine_debug_on":"message.botand.engine_debug_off"),false);
         return on?1:0;
     }
+    private static int rewind(ServerCommandSource source,boolean on){
+        Rewind.enabled=on;
+        source.sendFeedback(()->Text.translatable(on?"message.botand.engine_rewind_on":"message.botand.engine_rewind_off"),true);
+        return on?1:0;
+    }
+    /**
+     * For the checks (the multiplayer tool, tools/kageno/mp/MpServer): told of each perfect guard and evasive as the
+     * server sends them (a line each), null if nothing listens.
+     */
+    public static volatile java.util.function.Consumer<String> trace;
+    static void trace(String line){var t=trace;if(t!=null)t.accept(line);}
     private static int lag(ServerCommandSource source,Collection<ServerPlayerEntity> players,int ms){
         for(var p:players)EngineLag.set(p.getUuid(),ms);
         source.sendFeedback(()->Text.translatable("message.botand.engine_lag",players.size(),ms),false);
@@ -77,6 +94,7 @@ public final class EngineDebug {
      * stands.
      */
     public static void ray(ServerPlayerEntity attacker,int move,int hit,long tick,int seen,Vec3d eye,Vec3d end,double pad,LivingEntity struck,List<LivingEntity> near){
+        if(trace!=null){var m=Moves.byNumber(move);trace(String.format(java.util.Locale.ROOT,"blow %s by %s at %d: wound back %d, %s",m==null?"?":m.id,attacker.getName().getString(),tick,seen,struck==null?"met nothing":"met "+struck.getName().getString()));}
         if(VIEWERS.isEmpty()||!(attacker.getWorld() instanceof ServerWorld world))return;
         var to=viewers(world,eye);if(to.isEmpty())return;
         var b=PacketByteBufs.create();b.writeByte(RAY);b.writeIdentifier(world.getRegistryKey().getValue());

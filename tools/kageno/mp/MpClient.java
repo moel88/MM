@@ -890,6 +890,37 @@ public final class MpClient implements ClientModInitializer {
      * server started again finds it saved). Both clients log every player's stand, tracked skin, the skin this client
      * would draw it in and the one it was drawn in, the figures' skins, and how many bodies were drawn in each skin.
      */
+    /**
+     * The combat engine (2.157.0, MP_ONLY=engine): both bare-handed, the caster's cooldowns on. The caster turns its
+     * debug view on (each blow it throws judged and shown to it, EngineDebug) and puts 300 ms of round trip on its own
+     * connection ("LAG": EngineLag, half each way). (1) The lag compensation: the watcher walks from side to side in front
+     * of it ("STRAFE+": the file OUT/strafe) while the caster, its camera on the watcher as its own client shows it
+     * ("AIM+"), jabs every 30 ticks, eight with the rewind on and eight with it off ("REWINDOFF": /botand engine rewind
+     * off); the server logs each blow judged (how far its targets were wound back, whom it met) and both clients what they
+     * saw. (2) The perfect guard: the caster jabs, the watcher raising its guard the moment its client sees the strike
+     * begin ("PGUARD+": OUT/pguard): taken perfectly and the caster turned back; a guard raised long before is an
+     * ordinary one ("GUARD+"); and a perfect one again. (3) The evasive: the caster's combo on the watcher, which presses
+     * the dash key the moment its client knows it is held ("EVADE+": OUT/evade): out of it, the rest of the combo meeting
+     * nothing; asked again within 15 s: no evasive (its cooldown), held as before. (4) With 300 ms on the watcher's
+     * connection too ("WLAG"), its cooldown over: its evasive begun at once on its client, the server's word after.
+     * Both log the engine's events they hear (perfect guards, evasives), their own state as it changes and how their
+     * prediction went (its presses the server answered, undone, taken up); the server both players' combat states.
+     */
+    private static final String[] ENGINE_SCRIPT={
+        "5 NOSTAND","6 WNOSTAND","8 NOCDOFF","10 DEBUG","12 LAG",
+        "30 HOME","35 HEAL","40 STRAFE+","42 AIM+",
+        "60 M1","90 M1","120 M1","150 M1","180 M1","210 M1","240 M1","270 M1",
+        "290 REWINDOFF",
+        "300 M1","330 M1","360 M1","390 M1","420 M1","450 M1","480 M1","510 M1",
+        "530 REWINDON","535 STRAFE-","536 AIM-",
+        "560 HOME","565 HEAL","570 PGUARD+","580 M1","600 PGUARD-",
+        "640 HOME","645 HEAL","650 GUARD+","670 M1","690 GUARD-",
+        "720 HOME","725 HEAL","730 PGUARD+","740 M1","760 PGUARD-",
+        "800 HOME","805 HEAL","810 EVADE+","815 M1+","860 M1-","870 EVADE-",
+        "880 HOME","885 HEAL","890 EVADE+","895 M1+","940 M1-","950 EVADE-",
+        "960 WLAG",
+        "1150 HOME","1155 HEAL","1160 EVADE+","1165 M1+","1210 M1-","1220 EVADE-",
+        "1230 LAGOFF","1250 END"};
     private static final String[] STANDSKIN_SCRIPT={
         "5 GOLD","25 HOME","35 Q",
         "80 SKINALL","95 SKINALLHQ","115 SKINWATCHER",
@@ -1034,7 +1065,7 @@ public final class MpClient implements ClientModInitializer {
         "1005 H",
         "1015 Q","1035 H",
         "1045 END"};
-    private static final String[] STEPS=ONLY.equals("standskin")?STANDSKIN_SCRIPT:ONLY.equals("goldm1")?GOLDM1_SCRIPT:ONLY.equals("goldtree")?GOLDTREE_SCRIPT:ONLY.equals("goldlife")?GOLDLIFE_SCRIPT:ONLY.equals("goldbeat")?GOLDBEAT_SCRIPT:ONLY.equals("goldheal")?GOLDHEAL_SCRIPT:ONLY.equals("goldover")?GOLDOVER_SCRIPT:ONLY.equals("goldrush")?GOLDRUSH_SCRIPT:ONLY.equals("samurai")?SAMURAI_SCRIPT:ONLY.equals("xcharax")?XCHARAX_SCRIPT:ONLY.equals("xcharaerase")?XCHARAERASE_SCRIPT:ONLY.equals("xcharaknives")?XCHARAKNIVES_SCRIPT:ONLY.equals("xcharashot")?XCHARASHOT_SCRIPT:ONLY.equals("xcharacut")?XCHARACUT_SCRIPT:ONLY.equals("xcharaslam")?XCHARASLAM_SCRIPT:ONLY.equals("xcharay")?XCHARAY_SCRIPT:ONLY.equals("xcharaz")?XCHARAZ_SCRIPT:ONLY.equals("xcharat")?XCHARAT_SCRIPT:ONLY.equals("xcharae")?XCHARAE_SCRIPT:ONLY.equals("xcharaplain")?XCHARAPLAIN_SCRIPT:ONLY.equals("xcharaq")?XCHARAQ_SCRIPT:ONLY.equals("xcharam1")?XCHARAM1_SCRIPT:ONLY.equals("isosanggauge")?ISOSANGGAUGE_SCRIPT:ONLY.equals("xchara")?XCHARA_SCRIPT:ONLY.equals("vanilla")?VANILLA_SCRIPT:ONLY.equals("glow")?GLOW_SCRIPT:ONLY.equals("death")?DEATH_SCRIPT:ONLY.equals("isosanghh")?ISOSANGHH_SCRIPT:ONLY.equals("isosangy")?ISOSANGY_SCRIPT:ONLY.equals("isosangt")?ISOSANGT_SCRIPT:ONLY.equals("isosangvolley")?ISOSANGVOLLEY_SCRIPT:ONLY.equals("isosangdodge")?ISOSANGDODGE_SCRIPT:ONLY.equals("isosangz")?ISOSANGZ_SCRIPT:ONLY.equals("isosangg")?ISOSANGG_SCRIPT:ONLY.equals("isosangh")?ISOSANGH_SCRIPT:ONLY.equals("isosangr")?ISOSANGR_SCRIPT:ONLY.equals("isosange")?ISOSANGE_SCRIPT:ONLY.equals("isosang")?ISOSANG_SCRIPT:ONLY.equals("resist")?RESIST_SCRIPT:ONLY.equals("fresh")?FRESH_SCRIPT:ONLY.equals("swap")?SWAP_SCRIPT:ONLY.equals("cooldowns")?COOLDOWNS_SCRIPT:ONLY.equals("call")?CALL_SCRIPT:ONLY.equals("beatdown")?BEATDOWN_SCRIPT:ONLY.equals("timestop")?TIMESTOP_SCRIPT:ONLY.equals("stagger")?STAGGER_SCRIPT:ONLY.equals("boss")?BOSS_SCRIPT:ONLY.equals("xcharaboss")?XCHARABOSS_SCRIPT:ONLY.equals("arrow")?ARROW_SCRIPT:SCRIPT;
+    private static final String[] STEPS=ONLY.equals("engine")?ENGINE_SCRIPT:ONLY.equals("standskin")?STANDSKIN_SCRIPT:ONLY.equals("goldm1")?GOLDM1_SCRIPT:ONLY.equals("goldtree")?GOLDTREE_SCRIPT:ONLY.equals("goldlife")?GOLDLIFE_SCRIPT:ONLY.equals("goldbeat")?GOLDBEAT_SCRIPT:ONLY.equals("goldheal")?GOLDHEAL_SCRIPT:ONLY.equals("goldover")?GOLDOVER_SCRIPT:ONLY.equals("goldrush")?GOLDRUSH_SCRIPT:ONLY.equals("samurai")?SAMURAI_SCRIPT:ONLY.equals("xcharax")?XCHARAX_SCRIPT:ONLY.equals("xcharaerase")?XCHARAERASE_SCRIPT:ONLY.equals("xcharaknives")?XCHARAKNIVES_SCRIPT:ONLY.equals("xcharashot")?XCHARASHOT_SCRIPT:ONLY.equals("xcharacut")?XCHARACUT_SCRIPT:ONLY.equals("xcharaslam")?XCHARASLAM_SCRIPT:ONLY.equals("xcharay")?XCHARAY_SCRIPT:ONLY.equals("xcharaz")?XCHARAZ_SCRIPT:ONLY.equals("xcharat")?XCHARAT_SCRIPT:ONLY.equals("xcharae")?XCHARAE_SCRIPT:ONLY.equals("xcharaplain")?XCHARAPLAIN_SCRIPT:ONLY.equals("xcharaq")?XCHARAQ_SCRIPT:ONLY.equals("xcharam1")?XCHARAM1_SCRIPT:ONLY.equals("isosanggauge")?ISOSANGGAUGE_SCRIPT:ONLY.equals("xchara")?XCHARA_SCRIPT:ONLY.equals("vanilla")?VANILLA_SCRIPT:ONLY.equals("glow")?GLOW_SCRIPT:ONLY.equals("death")?DEATH_SCRIPT:ONLY.equals("isosanghh")?ISOSANGHH_SCRIPT:ONLY.equals("isosangy")?ISOSANGY_SCRIPT:ONLY.equals("isosangt")?ISOSANGT_SCRIPT:ONLY.equals("isosangvolley")?ISOSANGVOLLEY_SCRIPT:ONLY.equals("isosangdodge")?ISOSANGDODGE_SCRIPT:ONLY.equals("isosangz")?ISOSANGZ_SCRIPT:ONLY.equals("isosangg")?ISOSANGG_SCRIPT:ONLY.equals("isosangh")?ISOSANGH_SCRIPT:ONLY.equals("isosangr")?ISOSANGR_SCRIPT:ONLY.equals("isosange")?ISOSANGE_SCRIPT:ONLY.equals("isosang")?ISOSANG_SCRIPT:ONLY.equals("resist")?RESIST_SCRIPT:ONLY.equals("fresh")?FRESH_SCRIPT:ONLY.equals("swap")?SWAP_SCRIPT:ONLY.equals("cooldowns")?COOLDOWNS_SCRIPT:ONLY.equals("call")?CALL_SCRIPT:ONLY.equals("beatdown")?BEATDOWN_SCRIPT:ONLY.equals("timestop")?TIMESTOP_SCRIPT:ONLY.equals("stagger")?STAGGER_SCRIPT:ONLY.equals("boss")?BOSS_SCRIPT:ONLY.equals("xcharaboss")?XCHARABOSS_SCRIPT:ONLY.equals("arrow")?ARROW_SCRIPT:SCRIPT;
     /** Walking speed windows (script ticks, inclusive) and the lens's FOV windows (script ticks) logged by the caster. */
     private static final int[][] SPEED={{282,312},{330,360},{3340,3375}},LENS={{126,142},{312,340},{3320,3400}};
     private final ExecutorService writer=Executors.newSingleThreadExecutor(r->{var t=new Thread(r,"mp-writer");t.setDaemon(true);return t;});
@@ -1130,7 +1161,8 @@ public final class MpClient implements ClientModInitializer {
         return new float[]{yaw,pitch};
     }
     // (2.107.0, MP_ONLY=death) dead, the caster's camera is its own mouse's (it turns it): never set back
-    private void face(){if(mc.player==null||ONLY.equals("death")&&caster&&!mc.player.isAlive())return;BotandCamera.STATE.yaw=caster?0:180;BotandCamera.STATE.pitch=!caster&&!AtomicClient.CASTS.isEmpty()?-8:caster?casterPitch:12;}
+    private void face(){if(mc.player==null||ONLY.equals("death")&&caster&&!mc.player.isAlive())return;
+        if(engineAim&&caster){aimAtOther();return;}BotandCamera.STATE.yaw=caster?0:180;BotandCamera.STATE.pitch=!caster&&!AtomicClient.CASTS.isEmpty()?-8:caster?casterPitch:12;}
     /** The caster's camera pitch as it presses a key ("PITCHn", 2.81.1: all but level to reach a foe 25 blocks off with its crosshair). */
     private float casterPitch=12;
 
@@ -1187,6 +1219,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("goldlife"))goldLifeWatch();
                     if(ONLY.equals("goldtree"))goldTreeWatch();
                     if(ONLY.equals("standskin"))standSkinWatch();
+                    if(ONLY.equals("engine"))engineWatch();
                     for(String step:STEPS){String[] s=step.split(" ");int at=Integer.parseInt(s[0]);if(age==at)act(s[1],true);if(age==at+1&&!s[1].endsWith("+")&&!s[1].endsWith("-"))act(s[1],false);}
                 }else{
                     if((age%20==0||!AtomicClient.CASTS.isEmpty()&&age%5==0)&&StandClient.cinematic()==null)face();
@@ -1201,6 +1234,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("goldlife"))goldLifeWatch();
                     if(ONLY.equals("goldtree"))goldTreeWatch();
                     if(ONLY.equals("standskin"))standSkinWatch();
+                    if(ONLY.equals("engine"))engineWatch();
                     boolean guard=Files.exists(OUT.resolve("guard"));
                     if(guard!=guardAsked){guardAsked=guard;key(GLFW_KEY_F,guard);note((guard?"press":"release")+" F (guard, asked by the caster)");}
                     if(!mc.player.isAlive()){if(++deadFor==40){note("dead: respawn requested");mc.player.requestRespawn();}}else deadFor=0;
@@ -1209,7 +1243,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("glow"))glowWatch();
                     if(ONLY.equals("vanilla"))vanillaWatch();
                     if(ONLY.equals("isosanggauge")||ONLY.equals("isosang")||ONLY.equals("isosange")||ONLY.equals("isosangr")||ONLY.equals("isosangh")||ONLY.equals("isosangg")||ONLY.equals("isosangz")||ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh"))watcherStill();
-                    if(age>(ONLY.equals("standskin")?1200:ONLY.equals("goldm1")?900:ONLY.equals("goldtree")?1300:ONLY.equals("goldlife")?1400:ONLY.equals("goldbeat")?1400:ONLY.equals("goldheal")?720:ONLY.equals("goldover")?700:ONLY.equals("goldrush")?900:ONLY.equals("xcharax")?900:ONLY.equals("xcharaerase")?1700:ONLY.equals("xcharacut")?760:ONLY.equals("xcharaslam")?1000:ONLY.equals("xcharay")?700:ONLY.equals("xcharaz")?900:ONLY.equals("xcharat")?1500:ONLY.equals("xcharae")?2400:ONLY.equals("xcharaplain")?1000:ONLY.equals("xcharaq")?900:ONLY.equals("xcharam1")?1200:ONLY.equals("isosanggauge")?1000:ONLY.equals("xchara")?760:ONLY.equals("vanilla")?800:ONLY.equals("glow")?1500:ONLY.equals("isosangg")?700:ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh")?600:ONLY.equals("isosangh")||ONLY.equals("isosangz")?1300:ONLY.equals("isosangr")?1800:ONLY.equals("isosang")||ONLY.equals("isosange")?900:ONLY.equals("beatdown")?1600:ONLY.equals("timestop")||ONLY.equals("resist")?1000:ONLY.equals("stagger")?1400:ONLY.equals("boss")?2600:ONLY.equals("arrow")?1100:ONLY.equals("call")?900:ONLY.equals("cooldowns")?3400:ONLY.equals("swap")?1300:ONLY.equals("fresh")?1700:ONLY.equals("death")?1200:4400)){note("ERROR watcher timeout");phase=3;age=0;}
+                    if(age>(ONLY.equals("engine")?1500:ONLY.equals("standskin")?1200:ONLY.equals("goldm1")?900:ONLY.equals("goldtree")?1300:ONLY.equals("goldlife")?1400:ONLY.equals("goldbeat")?1400:ONLY.equals("goldheal")?720:ONLY.equals("goldover")?700:ONLY.equals("goldrush")?900:ONLY.equals("xcharax")?900:ONLY.equals("xcharaerase")?1700:ONLY.equals("xcharacut")?760:ONLY.equals("xcharaslam")?1000:ONLY.equals("xcharay")?700:ONLY.equals("xcharaz")?900:ONLY.equals("xcharat")?1500:ONLY.equals("xcharae")?2400:ONLY.equals("xcharaplain")?1000:ONLY.equals("xcharaq")?900:ONLY.equals("xcharam1")?1200:ONLY.equals("isosanggauge")?1000:ONLY.equals("xchara")?760:ONLY.equals("vanilla")?800:ONLY.equals("glow")?1500:ONLY.equals("isosangg")?700:ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh")?600:ONLY.equals("isosangh")||ONLY.equals("isosangz")?1300:ONLY.equals("isosangr")?1800:ONLY.equals("isosang")||ONLY.equals("isosange")?900:ONLY.equals("beatdown")?1600:ONLY.equals("timestop")||ONLY.equals("resist")?1000:ONLY.equals("stagger")?1400:ONLY.equals("boss")?2600:ONLY.equals("arrow")?1100:ONLY.equals("call")?900:ONLY.equals("cooldowns")?3400:ONLY.equals("swap")?1300:ONLY.equals("fresh")?1700:ONLY.equals("death")?1200:4400)){note("ERROR watcher timeout");phase=3;age=0;}
                 }
                 if(phase==2&&(mc.world==null||mc.player==null)){note("ERROR lost connection");phase=3;age=0;}
             }
@@ -1275,6 +1309,18 @@ public final class MpClient implements ClientModInitializer {
         // and dying another way than the reset
         if(step.equals("LEAVE")){if(down){note("leave the server");resumeAt=age;phase=4;age=0;if(ONLY.equals("fresh")){late=true;lateFor=0;dropped.set(0);}mc.send(()->dev.sangwoo.celestialfall.client.title.TitlePortal.leaveMap(mc,true));}return;}
         if(step.equals("KILL")){if(down)command("kill @s");return;}
+        // (2.157.0, MP_ONLY=engine) the combat engine's debug view and lag, its rewind off and on, and what the watcher is
+        // asked to do (files in OUT: strafe, pguard, evade); "AIM+" keeps the caster's camera on the watcher as its client shows it
+        if(step.equals("DEBUG")){if(down)command("botand engine debug on");return;}
+        if(step.equals("WNOSTAND")){if(down)command("botand progress stand Watcher none");return;}
+        if(step.equals("LAG")){if(down)command("botand engine lag Caster 300");return;}
+        if(step.equals("WLAG")){if(down)command("botand engine lag Watcher 300");return;}
+        if(step.equals("LAGOFF")){if(down)command("botand engine lag @a 0");return;}
+        if(step.equals("REWINDOFF")||step.equals("REWINDON")){if(down)command("botand engine rewind "+(step.equals("REWINDON")?"on":"off"));return;}
+        if(step.startsWith("AIM")){if(down){engineAim=step.endsWith("+");note("aim "+(engineAim?"on the watcher":"off"));if(!engineAim)face();}return;}
+        if(step.startsWith("STRAFE")||step.startsWith("PGUARD")||step.startsWith("EVADE")){if(down){String file=step.replaceAll("[+-]$","").toLowerCase(Locale.ROOT);
+            try{if(step.endsWith("+"))Files.writeString(OUT.resolve(file),file);else Files.deleteIfExists(OUT.resolve(file));}catch(Exception e){fail(e);}
+            note("watcher's "+file+(step.endsWith("+")?" asked for":" stopped"));}return;}
         // (2.109.0, MP_ONLY=glow) the cooldowns off or on for the caster; the watcher asked to strike as the caster's glow begins (the file OUT/jab)
         // (2.110.0, MP_ONLY=vanilla) the watcher's vanilla mode on or off, as it would type it (the caster's operator rights)
         if(step.equals("WVANILLA")){if(down)command("execute as Watcher run botand vanilla");return;}
@@ -1590,6 +1636,54 @@ public final class MpClient implements ClientModInitializer {
      * changes (which, landed, whom it struck, whose guard took it, stopped, its sounds and blows heard), when the attack
      * is ready again after its rest, and this client's own health as it goes down.
      */
+    private boolean engineAim,strafing,strafeLeft;private long pguardSeen=-1;private int pguardUntil,evadeUntil;private boolean evadeTried;
+    private String engineState,engineCounts,engineDebug,engineFx;private final java.util.Map<java.util.UUID,String> othersEngine=new java.util.HashMap<>();
+    /** The caster's camera on the watcher's middle as this client shows it (its interpolated body: as a player aims). */
+    private void aimAtOther(){
+        var o=mc.world.getPlayers().stream().filter(q->q!=mc.player).findFirst().orElse(null);if(o==null)return;
+        var v=o.getPos().add(0,1.0,0).subtract(mc.player.getEyePos());
+        BotandCamera.STATE.yaw=(float)Math.toDegrees(Math.atan2(-v.x,v.z));BotandCamera.STATE.pitch=(float)-Math.toDegrees(Math.atan2(v.y,v.horizontalLength()));
+    }
+    /**
+     * The combat engine as this client has it (2.157.0, MP_ONLY=engine): its own state as it changes (strike, guard,
+     * stagger, evasive, cooldown), the other's (as told), how its prediction went (EngineClient: presses answered, undone,
+     * taken up), the blows its debug view was shown (EngineDebugClient) and the engine's events it heard (DefenseFx); the
+     * caster aims at the watcher each tick ("AIM+"); the watcher strafes, raises its guard for a perfect one and presses
+     * the dash key for the evasive as asked.
+     */
+    private void engineWatch(){
+        long now=mc.world.getTime();
+        var me=CombatClient.snapshot(mc.player.getUuid());
+        String state=String.format(Locale.ROOT,"strike %d@%d guard %b (up %d, window %d) staggered %b held %b evading %b (from %d, ready %d) dash %d",
+            me.attack(),me.attackStart(),me.guard(),me.guardUpAt(),me.perfectAt(),me.staggered(now),me.locked(now)||HitStunClient.localStunned(),me.evading(now),me.evadeStart(),me.evadeReady(),me.dashStart());
+        if(!state.equals(engineState)){engineState=state;note(String.format(Locale.ROOT,"my state at %d (world %d): %s, at %.2f %.2f %.2f",age,now,state,mc.player.getX(),mc.player.getY(),mc.player.getZ()));}
+        String desc=dev.sangwoo.celestialfall.client.engine.EngineClient.describe();String counts=desc.substring(desc.indexOf("acked"));
+        if(!counts.equals(engineCounts)){engineCounts=counts;note("prediction: "+desc);}
+        String debug=dev.sangwoo.celestialfall.client.engine.EngineDebugClient.describe();
+        if(!debug.equals(engineDebug)){engineDebug=debug;note("debug view: "+debug);}
+        String fx=dev.sangwoo.celestialfall.client.engine.DefenseFx.describe();fx=fx.substring(0,fx.indexOf(" mine"));
+        if(!fx.equals(engineFx)){engineFx=fx;note("engine events drawn: "+fx+", my last perfect guard "+String.format(Locale.ROOT,"%.2f",dev.sangwoo.celestialfall.client.engine.DefenseFx.perfectAgo(0))+" s ago");}
+        for(var q:mc.world.getPlayers()){if(q==mc.player)continue;var o=CombatClient.snapshot(q.getUuid());
+            String os=String.format(Locale.ROOT,"strike %d@%d guard %b staggered %b evading %b (from %d)",o.attack(),o.attackStart(),o.guard(),o.staggered(now),o.evading(now),o.evadeStart());
+            if(!os.equals(othersEngine.put(q.getUuid(),os)))note(String.format(Locale.ROOT,"%s's state as told at %d (world %d): %s, drawn at %.2f %.2f %.2f",name(q.getUuid()),age,now,os,q.getX(),q.getY(),q.getZ()));}
+        if(caster){if(engineAim)aimAtOther();return;}
+        // the watcher: from side to side (A then D, 16 ticks each), facing the caster
+        boolean strafe=Files.exists(OUT.resolve("strafe"));
+        if(strafe){boolean left=(age/16)%2==0;if(!strafing||left!=strafeLeft){key(GLFW_KEY_A,left);key(GLFW_KEY_D,!left);strafeLeft=left;strafing=true;}}
+        else if(strafing){key(GLFW_KEY_A,false);key(GLFW_KEY_D,false);strafing=false;note("strafing stopped");}
+        // a perfect guard: the guard key the moment this client sees the caster's next strike begin, for 12 ticks
+        var c=mc.world.getPlayers().stream().filter(q->q!=mc.player).findFirst().orElse(null);
+        if(Files.exists(OUT.resolve("pguard"))&&c!=null){var cs=CombatClient.snapshot(c.getUuid());
+            if(cs.attack()>0&&cs.attackStart()!=pguardSeen&&pguardUntil==0){pguardSeen=cs.attackStart();face();key(GLFW_KEY_F,true);pguardUntil=age+12;
+                note(String.format(Locale.ROOT,"press F (a perfect guard): the caster's strike %d began on server tick %d, this client at %d, its blow due on %d",cs.attack(),cs.attackStart(),now,cs.attackStart()+dev.sangwoo.celestialfall.combat.CombatState.WINDUP[cs.attack()]));}}
+        if(pguardUntil>0&&age>=pguardUntil){key(GLFW_KEY_F,false);pguardUntil=0;note("release F");}
+        // the evasive: the dash key the moment this client knows it is held (pressed whatever its cooldown: refused, it is a dash that cannot go)
+        if(Files.exists(OUT.resolve("evade"))){
+            if(!evadeTried&&(me.locked(now)||HitStunClient.localStunned())){evadeTried=true;key(GLFW_KEY_C,true);evadeUntil=age+1;
+                note("press C (the evasive) held: "+dev.sangwoo.celestialfall.client.engine.EngineClient.describe()+", it goes: "+dev.sangwoo.celestialfall.client.engine.EngineClient.evades());}
+        }else evadeTried=false;
+        if(evadeUntil>0&&age>=evadeUntil){key(GLFW_KEY_C,false);evadeUntil=0;}
+    }
     private void goldComboWatch(){
         for(var p:mc.world.getPlayers()){
             String combo=dev.sangwoo.celestialfall.client.stand.GoldCombo.describe(p.getUuid(),0);if(combo==null)continue;

@@ -339,6 +339,18 @@
   - 편집: 장면마다 `FILM_WIDTH=960 FILM_FPS=30 FILM_SKILL=UI FILM_CAPTION=below FILM_CLOCK="시간" FILM_CLOCK_ZERO=시작초 FILM_NOTES="…" film.py 장면폴더 클립.mp4 시작초 끝초 "히트 수 — …"`로 만들고 `ffmpeg -f concat -c copy`로 잇는다(같은 설정이라 다시 인코딩하지 않음). 2.108.0: 스타플래티나 2.0~10.2초, 이소상 1.0~6.6초, 카게노 1.2~8.1초, 맨손 0.9~4.5초, 비트다운 2.3~17.6초.
 - 멀티플레이 확인: 히트 수 패킷과 세는 곳이 바뀌어 한다. `MP_ONLY=isosang`(이소상 평타를 관찰자에게: 4타를 다 넣으면 8, 막힌 타는 세지 않음), `MP_ONLY=timestop`(시간 정지 안의 평타 4타와 강펀치: 넣을 때 5까지 세고 시간이 다시 흐를 때 늘지 않음), `MP_ONLY=beatdown`(여는 주먹부터 마지막 강펀치까지 끊기지 않음). 두 클라이언트의 로그에 'hits = N'(`MpClient`의 flag)이 남는다.
 
+### 전투 엔진: 퍼펙트 가드와 회피 (2.157.0)
+- **촬영:** 스탠드 없는 플레이어(`stand=none`)와 공격 더미(`dummy=1;dattack=1;dhold=1;dfw=2.2`, `DGO@n`으로 놓아 주면 그 20틱 뒤 첫 콤보)로 SUMMON 항목을 찍는다. 본 촬영 목록(예열, 퍼펙트 가드와 반격, 회피, 디버그):
+  - `SUMMON;stand=none;dummy=1;dattack=1;dhold=1;dfw=2.2;len=90;face=180;camyaw=115;dist=5.5;time=6000;then=DGO@5/PGUARD@15/EVADE@45/DHOLD@85`
+  - `SUMMON;stand=none;dummy=1;dattack=1;dhold=1;dfw=2.2;len=110;hud=1;face=180;camyaw=115;dist=5.5;pghold=8;time=6000;then=DGO@10/PGUARD@25/ATTACKDOWN@42/ATTACKUP@90/DHOLD@92`
+  - `SUMMON;stand=none;dummy=1;dattack=1;dhold=1;dfw=2.2;len=120;hud=1;cool=1;face=180;camyaw=115;dist=5.5;time=6000;then=DGO@10/EVADE@25/DHOLD@110`
+  - `SUMMON;stand=none;dummy=1;dfw=2.6;len=80;hud=1;face=180;camyaw=115;dist=5.5;time=6000;then=ENGINEDEBUG@2/ATTACKDOWN@15/ATTACKUP@60`
+- **단계(`SkillShots`):** `PGUARD@n`은 n틱부터 더미의 다음 주먹이 서버 틱으로 3틱 남았을 때 F를 누르고 `pghold`(16)틱 뒤 뗀다(서버가 한 틱 뒤 가드를 올려 주먹 1~2틱 전: 창 5틱 안). `GUARDAT@n`은 그 틱에 F를 `pghold`틱 누른다(보통 가드: 6틱 넘게 앞서 올리면 창이 지나 있다). `EVADE@n`은 n틱부터 클라이언트가 붙잡혔다고 아는 첫 틱에서 `edelay`(1)틱 뒤 C를 한 틱 누른다(`KEYDOWN_A` 같은 걷기 키를 함께 누르고 있으면 그쪽으로). `ENGINEDEBUG@n`·`ENGINEDEBUGOFF@n`은 플레이어로 `/botand engine debug on|off`를 친다.
+- **로그:** 'guard up for a perfect one at N'(더미의 주먹이 닿는 서버 틱), 'perfect guard at N'(그 플레이어의 퍼펙트 가드를 클라이언트가 들은 틱), 'dash key for the evasive at N', 'evaded at N'(클라이언트가 회피를 시작한 틱, 그 클라이언트 시계), 'the server's evasive at N', 'dummy staggered at N'(튕긴 더미).
+- **카메라:** 기본 카메라(플레이어 바로 뒤)는 앞의 더미를 플레이어 몸으로 가린다(2.157.0 첫 촬영: 퍼펙트 가드의 방패판만 보이고 더미가 안 보였다). `face=180;camyaw=115;dist=5.5`로 뒤 옆에서 찍으면 플레이어는 왼쪽, 더미는 오른쪽에 보이고 회피의 잔상이 겹치지 않는다.
+- **더미를 장면 끝에 멈출 것:** 공격 더미는 서 있기만 하지 밀리지 않아, 장면이 끝나도 플레이어를 계속 친다. 그 4타가 다음 장면 처음에 플레이어를 밀어내 더미가 닿지 않는 곳에 서게 된다(2.157.0 첫 촬영: 회피 장면이 비었다). 더미가 나오는 장면은 끝에 `DHOLD@n`을 둔다.
+- **소리:** 같은 목록을 `SHOTS_RECORD=1`로 320x180·배율 1로 한 번 더 돌리고, `python3 -I tools/kageno/shots/mux_engine.py 소리폴더 영상폴더 항목 시작초 끝초 영상.mp4 결과.mp4 종류`로 붙인다. 종류 `evade`는 회피(환술사 이동 소리, 클라이언트가 회피를 시작한 틱), `perfect`는 퍼펙트 가드(막은 사람 자신의 '딩', 클라이언트가 들은 틱)로 두 실행을 맞춘다(소리 실행의 sounds.csv와 ticks.csv에서 그 소리가 그 틱에서 몇 ms 뒤에 났는지를 재어 영상의 틱에 똑같이 놓는다).
+
 ### 컷씬 스킬의 빛 (2.109.0)
 - 카게노 H·비트다운·이소상 G는 키를 누르면 0.5초 빛나고 빛이 끝나면 시전된다(`CLAUDE.md`의 '컷씬 스킬은 먼저 빛나고'). 고친 것이라 소리 없이 찍는다.
 - 촬영: 스킬마다 한 항목, 게임 카메라(플레이어 뒤)로 찍는다. 키를 누른 뒤 2틱부터 빛이 끝날 때까지 W를 눌러 80% 느리게 걷는 것도 보인다. 배율 40(빛과 시전 직후의 컷씬도 1틱에 20장 넘게).
@@ -665,6 +677,9 @@
   - 흡입: 가드를 잠깐 눌러 몸을 카메라 쪽으로 돌린 뒤 관찰자를 2.5블록에 부르고 Y를 누른 채 걸어 끕니다. 그다음 떼기, 두 번째 흡입(관찰자가 2초 가드), Y를 톡 누르기를 합니다.
   - 기록: 클라이언트는 주먹·러시·강펀치·소리 시작 틱·맞은 대상을 남기고, 서버는 피해·날아간 거리·가드를 남깁니다.
 - `MP_ONLY=모드`로 하나만 돌립니다.
+  - `engine`(2.157.0, `MpClient.ENGINE_SCRIPT`·`engineWatch`, `MpServer`의 `ENGINE_ONLY`):
+    - 하는 것: 둘 다 맨손(시전자 `NOSTAND`, 관찰자 `WNOSTAND`), 시전자의 쿨타임 켬. 시전자가 디버그 보기를 켜고(`DEBUG`) 자기 연결에 왕복 300ms를 건다(`LAG`: `/botand engine lag Caster 300`). (1) 지연 보정: 관찰자가 시전자 앞에서 좌우로 걷고(`STRAFE+`: 파일 OUT/strafe, A·D 16틱씩), 시전자는 자기 화면의 관찰자에게 카메라를 맞춘 채(`AIM+`) 30틱마다 잽 8번, 지연 보정을 끄고(`REWINDOFF`) 8번. (2) 퍼펙트 가드: 관찰자가 시전자의 주먹이 시작되는 것을 자기 클라이언트가 보는 순간 가드를 올린다(`PGUARD+`: OUT/pguard, 12틱). 오래 앞서 올린 가드(`GUARD+`)는 보통 가드, 다시 퍼펙트 가드. (3) 회피: 시전자의 콤보에 붙잡힌 관찰자가 클라이언트가 붙잡혔다고 아는 순간 C(`EVADE+`: OUT/evade), 15초 안에 한 번 더(쿨타임으로 회피가 안 나감). (4) 관찰자의 연결에도 300ms(`WLAG`), 쿨타임이 지난 뒤 회피 한 번 더. 끝에 `LAGOFF`.
+    - 기록: 서버는 두 사람의 전투 상태(타, 되돌린 틱, 가드와 창, 압력, 경직, 회피와 쿨타임, 무적, 체력, 자리, 핑)가 바뀔 때마다와, 판정한 주먹마다(되돌린 틱, 맞힌 상대)·퍼펙트 가드·회피를 엔진이 보낼 때(`EngineDebug.trace`) 남긴다. 클라이언트는 자기 상태와 상대 상태(들은 대로), 예측(서버가 답한 입력 수, 되돌린 수, 받아들인 수: `EngineClient.describe`), 디버그 보기가 받은 판정(`EngineDebugClient.describe`), 그린 엔진 사건(`DefenseFx.describe`)을 남긴다. 약 1분(시전자 1250틱).
   - `standskin`(2.156.0, `MpClient.STANDSKIN_SCRIPT`·`standSkinWatch`, `MpServer`의 `STANDSKIN_ONLY`):
     - 하는 것: 시전자가 골드 익스피리언스를 꺼낸다(원본). `/botand skin @a`(상태), `/botand skin @a hq`(관찰자는 스탠드가 없어 거절, 아무도 안 바뀜), `/botand skin Watcher hq`(거절), `/botand skin @s hq`(고퀄리티), `/botand gold hero hq`·`/botand gold idle original`·`/botand gold clear`, 나갔다 다시 들어옴(이 모드에서는 서버가 시전자의 성장 정보를 다시 정하지 않는다), Q, `/kill`과 자동 부활 뒤 Q, 스타플래티나로 바꿨다 골드 익스피리언스로(원본으로 돌아옴), 관찰자에게 골드 익스피리언스를 주고 `/botand skin @a hq`(둘 다), `/botand skin Watcher original`. 끝은 시전자가 고퀄리티인 채다: `MP_RESTART=1`로 서버를 다시 켜면 서버가 'saved for the caster: stand gold_experience, skin hq'를 남긴다.
     - 기록: 두 클라이언트가 사람마다 스탠드·추적한 스킨 번호·그 클라이언트가 그릴 몸·마지막으로 그린 몸(바뀔 때), 조각상의 몸, 1초마다 몸마다 그린 수. 서버는 사람마다 스탠드·저장한 스킨·추적 값·나옴·살아 있음(바뀔 때). 명령어의 답은 각 클라이언트 로그의 `[CHAT]` 줄이다. 약 1분 30초(시전자 680틱, 다시 들어오는 동안 약 10초 더).

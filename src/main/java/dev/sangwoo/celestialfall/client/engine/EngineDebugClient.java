@@ -35,6 +35,8 @@ public final class EngineDebugClient {
     private static final List<Judged> JUDGED=new ArrayList<>();
     private static Judged last;
     private static Object world;
+    /** For the checks: how many judged blows this client has been shown, and how many met someone. */
+    private static int judged,met;
 
     public static void initialize(){
         ClientPlayNetworking.registerGlobalReceiver(EngineNet.DEBUG,(mc,handler,b,response)->{
@@ -49,12 +51,17 @@ public final class EngineDebugClient {
                 if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dim))return;
                 if(world!=mc.world){JUDGED.clear();world=mc.world;}
                 var j=new Judged(attacker,move,seen,eye,end,pad,struck,then,now,StandClient.ticks());
-                JUDGED.add(j);last=j;while(JUDGED.size()>32)JUDGED.remove(0);
+                JUDGED.add(j);last=j;judged++;if(struck>=0)met++;while(JUDGED.size()>32)JUDGED.remove(0);
             });
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->mc.execute(()->{JUDGED.clear();last=null;world=null;}));
         WorldRenderEvents.LAST.register(EngineDebugClient::render);
         HudRenderCallback.EVENT.register(EngineDebugClient::hud);
+    }
+    /** For the checks: the judged blows shown so far (how many, how many met someone) and the last (its move, met or not, how far wound back). */
+    public static String describe(){
+        var move=last==null?null:Moves.byNumber(last.move);
+        return "judged "+judged+" met "+met+(last==null?"":" last "+(move==null?"?":move.id)+(last.struck>=0?" HIT":" miss")+" rewound "+last.seen);
     }
     private static Box box(net.minecraft.network.PacketByteBuf b){return new Box(b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble());}
     private static void render(WorldRenderContext ctx){

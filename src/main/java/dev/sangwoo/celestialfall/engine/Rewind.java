@@ -32,13 +32,18 @@ public final class Rewind {
     public static final int INTERP=2;
     /** How far from a player a living thing's past is kept (blocks). */
     public static final double NEAR=48;
+    /**
+     * Whether blows are wound back at all ({@code /botand engine rewind on|off}, OP, for trying what it does: off, every
+     * blow is judged as things stand on the server; on as the server starts).
+     */
+    public static volatile boolean enabled=true;
 
     /**
      * Ticks to wind targets back for a press that reached the server at {@code now}, sent by a client showing
      * {@code clientTick} (negative: it sent none, nothing is wound back).
      */
     public static int offset(long now,long clientTick){
-        if(clientTick<0)return 0;
+        if(clientTick<0||!enabled)return 0;
         return (int)Math.max(0,Math.min(MAX,now-clientTick+INTERP));
     }
 

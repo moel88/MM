@@ -251,6 +251,9 @@ class CombatEngineTest {
         assertEquals(Rewind.MAX,Rewind.offset(200,100),"at most MAX");
         assertEquals(0,Rewind.offset(100,110),"a client ahead of the server winds nothing back");
         assertTrue(Rewind.MAX<Rewind.KEEP,"what is kept covers the most wound back");
+        // /botand engine rewind off: nothing is wound back (on again as it was)
+        try{Rewind.enabled=false;assertEquals(0,Rewind.offset(103,100),"off: as things stand");}finally{Rewind.enabled=true;}
+        assertEquals(3+Rewind.INTERP,Rewind.offset(103,100));
     }
     @Test void theShapesMeetWhatTheyShould(){
         var ray=Moves.BARE_RAY;Vec3d eye=new Vec3d(0,1.62,0),end=new Vec3d(0,1.62,3.15);

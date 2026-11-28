@@ -36,7 +36,9 @@ public final class TrainingDummyModel extends BipedEntityModel<TrainingDummyEnti
         }
         MotionPose pose;
         var reaction=HitStunClient.reaction(d);
-        if(reaction!=null)pose=MotionClips.hitReaction(time-reaction.hitAt(),reaction.strike());
+        // (2.157.0) turned back by a perfect guard: thrown back, its arms flung up (as a player's, CombatClient.pose)
+        if(reaction!=null&&reaction.strike()==dev.sangwoo.celestialfall.combat.HitStun.PARRIED)pose=MotionClips.parried(time-reaction.hitAt(),reaction.until()-time);
+        else if(reaction!=null)pose=MotionClips.hitReaction(time-reaction.hitAt(),reaction.strike());
         else if(time<d.brokenUntil())pose=MotionClips.broken(time-(d.brokenUntil()-CombatState.BREAK_TICKS));
         else if(d.strike()>0)pose=MotionClips.attack(d.strike(),time-d.strikeStart());
         else if(d.guarding())pose=MotionClips.guard(animation,d.guardPressure());

@@ -171,8 +171,9 @@ public final class CooldownHud {
         // the dash (C): the combat state's tick it is ready again
         long dash=CombatClient.snapshot(p.getUuid()).dashReady();
         if(dash!=dashSeen){show(DASH,dashName(),dash-time,CombatState.DASH_COOLDOWN,now);dashSeen=dash;}
-        // (2.157.0) the evasive: the combat state's tick it is ready again
-        long evade=CombatClient.snapshot(p.getUuid()).evadeReady();
+        // (2.157.0) the evasive: the combat state's tick it is ready again, as the server says (not the prediction: an
+        // evasive the server turns down shows no box, and with /botand nocooldown the server says it is ready at once)
+        long evade=CombatClient.told(p.getUuid()).evadeReady();
         if(evade!=evadeSeen){show(EVADE,"회피",evade-time,dev.sangwoo.celestialfall.engine.Defense.EVADE_COOLDOWN,now);evadeSeen=evade;}
         // Star Platinum's punches (2.54.0): only their rest after a combo, as Kageno's attack (the server's ready tick)
         // (2.154.0) the punches' box is Gold Experience's basic attack's too (its rest after a combo; its own name)

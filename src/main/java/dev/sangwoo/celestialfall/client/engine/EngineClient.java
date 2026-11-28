@@ -41,6 +41,8 @@ public final class EngineClient {
     private static final ArrayDeque<Pending> PENDING=new ArrayDeque<>();
     private static int seq;
     private static Object world;
+    /** For the checks: presses the server has answered, those of them undone here (the server said no) and taken up (it said yes). */
+    private static int acked,undone,adopted;
     /** The dash or evasive this client runs: which (DASH, EVADE or none), since when (this client's ticks), the way, the way it faced. */
     private static int drive=-1;private static long driveStart;private static float driveYaw,driveForward,driveSide;
 
@@ -161,9 +163,9 @@ public final class EngineClient {
             while(!PENDING.isEmpty()&&seqBefore(PENDING.peekFirst().seq(),s.ackSeq()))PENDING.removeFirst();
             var p=PENDING.peekFirst();
             if(p!=null&&p.seq()==s.ackSeq()){
-                PENDING.removeFirst();
-                if(p.took()&&!s.ackOk())undo(p.action(),s,now);
-                else if(!p.took()&&s.ackOk())adopt(p.action(),s,now);
+                PENDING.removeFirst();acked++;
+                if(p.took()&&!s.ackOk()){undo(p.action(),s,now);undone++;}
+                else if(!p.took()&&s.ackOk()){adopt(p.action(),s,now);adopted++;}
             }
         }
         // a blow cut off what they were doing (the server holds them): so does the prediction
@@ -218,7 +220,7 @@ public final class EngineClient {
     /** For the capture tools and the checks: the prediction and what is on its way. */
     public static String describe(){
         var mc=MinecraftClient.getInstance();long now=mc.world==null?0:now(mc);
-        return String.format(java.util.Locale.ROOT,"attack %d@%d dash %d evade %d (ready %d) guard %b pending %d drive %d",
-            shadow.attack,shadow.attackStart,shadow.dashStart,shadow.evadeStart,shadow.evadeReady,shadow.guarding,PENDING.size(),drive)+(shadow.locked(now)?" locked":"");
+        return String.format(java.util.Locale.ROOT,"attack %d@%d dash %d evade %d (ready %d) guard %b pending %d drive %d acked %d undone %d adopted %d",
+            shadow.attack,shadow.attackStart,shadow.dashStart,shadow.evadeStart,shadow.evadeReady,shadow.guarding,PENDING.size(),drive,acked,undone,adopted)+(shadow.locked(now)?" locked":"");
     }
 }

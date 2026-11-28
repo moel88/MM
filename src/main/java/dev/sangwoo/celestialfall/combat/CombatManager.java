@@ -437,6 +437,8 @@ public final class CombatManager {
         if(!evadeValid(p))return false;
         boolean held=HitStun.stunned(p);
         if(!s.evade(now,forward,side,held))return false;
+        // /botand nocooldown: ready again as soon as it is over (it cannot start another while it runs)
+        if(dev.sangwoo.celestialfall.NoCooldownState.enabled(p))s.evadeReady=now;
         if(held)HitStun.release(p.getUuid());
         s.evadeYaw=p.getYaw();s.driven=driven;
         p.clearActiveItem();p.setSprinting(false);if(p.currentScreenHandler!=p.playerScreenHandler)p.closeHandledScreen();

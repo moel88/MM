@@ -61,6 +61,7 @@ public final class MpServer implements ModInitializer {
         ground=w.getTopY(Heightmap.Type.MOTION_BLOCKING,0,0);
         for(int x=-30;x<=30;x++)for(int z=-30;z<=30;z++)w.setBlockState(new BlockPos(x,ground-1,z),((x>>2)+(z>>2)&1)==0?Blocks.LIGHT_GRAY_CONCRETE.getDefaultState():Blocks.POLISHED_ANDESITE.getDefaultState());
         note(server,"started ground="+ground+" map="+MapGate.enabled(w)+" dedicated="+server.isDedicated());
+        if(ENGINE_ONLY)dev.sangwoo.celestialfall.engine.EngineDebug.trace=line->note(server,"engine: "+line);
         // (2.156.0, MP_ONLY=standskin) what is saved for the caster (a server started again: MP_RESTART=1)
         if(STANDSKIN_ONLY){var id=net.minecraft.util.Uuids.getOfflinePlayerUuid("Caster");var state=dev.sangwoo.celestialfall.progression.ProgressState.get(server);
             note(server,"saved for the caster: stand "+state.profile(id).stand()+", skin "+state.skin(id));}
@@ -92,6 +93,13 @@ public final class MpServer implements ModInitializer {
     }
     private void home(ServerPlayerEntity p){boolean c=caster(p);p.setVelocity(0,0,0);p.networkHandler.requestTeleport(.5,ground,c?.5:3,c?0:180,0);}
     private void tick(MinecraftServer server){
+        // (2.157.0, MP_ONLY=engine) both players' combat states as the server has them, as they change
+        if(ENGINE_ONLY)for(var p:server.getPlayerManager().getPlayerList()){
+            var s=dev.sangwoo.celestialfall.combat.CombatManager.peek(p);if(s==null)continue;long now=p.getWorld().getTime();
+            String st=String.format(java.util.Locale.ROOT,"strike %d@%d (wound back %d) guard %b (up %d, window %d, perfect now %b) pressure %.0f staggered %b (until %d) evading %b (from %d, ready %d) untouchable %b health %.1f",
+                s.attack,s.attackStart,s.seen,s.guarding,s.guardUpAt,s.perfectAt,s.perfect(now),s.pressure,s.staggered(now),s.staggerUntil,s.evading(now),s.evadeStart,s.evadeReady,s.untouchable(now),p.getHealth());
+            if(!st.equals(engineLogged.put(p.getUuid(),st)))note(server,String.format(java.util.Locale.ROOT,"%s: %s, at %.2f %.2f %.2f, ping %d ms",p.getGameProfile().getName(),st,p.getX(),p.getY(),p.getZ(),p.pingMilliseconds));
+        }
         // (2.156.0, MP_ONLY=standskin) every player's stand and skin as the server has them, as they change
         if(STANDSKIN_ONLY)for(var p:server.getPlayerManager().getPlayerList()){
             var h=(dev.sangwoo.celestialfall.stand.StandHolder)p;
@@ -787,6 +795,13 @@ public final class MpServer implements ModInitializer {
     private static String at(long ready,long now){return ready<=0?"none":ready<=now?"over ("+ready+")":String.format(java.util.Locale.ROOT,"%d (%.1f s)",ready,(ready-now)/20.);}
     /** Only the script of the long cooldowns begun in full whatever they were (2.74.3, MP_ONLY=fresh). */
     static final boolean FRESH_ONLY="fresh".equals(System.getProperty("botand.mp.only"));
+    /**
+     * Only the combat engine's script (2.157.0, MP_ONLY=engine): the server logs both players' combat states as they
+     * change (their strike and how far its targets are wound back, guard and its window, stagger, evasive, health,
+     * where they are) and every blow judged, perfect guard and evasive as the engine has them (EngineDebug.trace).
+     */
+    static final boolean ENGINE_ONLY="engine".equals(System.getProperty("botand.mp.only"));
+    private final Map<UUID,String> engineLogged=new HashMap<>();
     /** Only the stand skins' script (2.156.0, MP_ONLY=standskin): the caster keeps their profile coming back, and the server logs every player's stand and skin. */
     static final boolean STANDSKIN_ONLY="standskin".equals(System.getProperty("botand.mp.only"));
     private final Map<UUID,String> skinsLogged=new HashMap<>();

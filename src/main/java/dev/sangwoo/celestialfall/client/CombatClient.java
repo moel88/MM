@@ -116,6 +116,8 @@ public final class CombatClient {
      * what they do themselves over the server's (EngineClient.merged): their punch, guard, dash and evasive from the
      * frame they press.
      */
+    /** (2.157.0) The combat state as the server last told it, without this client's prediction (CombatClient.snapshot has it for the player's own). */
+    public static Snapshot told(UUID id){return STATES.getOrDefault(id,EMPTY);}
     public static Snapshot snapshot(UUID id){
         var s=STATES.getOrDefault(id,EMPTY);
         var mc=MinecraftClient.getInstance();

@@ -52,6 +52,7 @@ public final class EngineNet {
      */
     public static void perfect(ServerPlayerEntity guard,LivingEntity striker,boolean parried,Vec3d at,long tick){
         if(!(guard.getWorld() instanceof ServerWorld world))return;
+        EngineDebug.trace(String.format(java.util.Locale.ROOT,"perfect guard by %s at %d, struck by %s%s",guard.getName().getString(),tick,striker==null?"nothing":striker.getName().getString(),parried?", turned back":""));
         var b=PacketByteBufs.create();b.writeByte(PERFECT);b.writeIdentifier(world.getRegistryKey().getValue());
         b.writeVarInt(guard.getId());b.writeUuid(guard.getUuid());b.writeVarInt(striker==null?-1:striker.getId());b.writeBoolean(parried);
         b.writeDouble(at.x);b.writeDouble(at.y);b.writeDouble(at.z);b.writeLong(tick);
@@ -60,6 +61,7 @@ public final class EngineNet {
     /** An evasive: {@code who} got out at {@code start} from {@code from}, facing {@code yaw}, going {@code forward}, {@code side}. */
     public static void evaded(ServerPlayerEntity who,long start,Vec3d from,float yaw,float forward,float side){
         if(!(who.getWorld() instanceof ServerWorld world))return;
+        EngineDebug.trace(String.format(java.util.Locale.ROOT,"evasive by %s at %d from %.2f %.2f %.2f, way %.2f %.2f",who.getName().getString(),start,from.x,from.y,from.z,forward,side));
         var b=PacketByteBufs.create();b.writeByte(EVADED);b.writeIdentifier(world.getRegistryKey().getValue());
         b.writeVarInt(who.getId());b.writeUuid(who.getUuid());b.writeLong(start);
         b.writeDouble(from.x);b.writeDouble(from.y);b.writeDouble(from.z);b.writeFloat(yaw);b.writeFloat(forward);b.writeFloat(side);
