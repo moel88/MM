@@ -35,22 +35,33 @@ public final class SwingClient {
             this.name=name;this.machine=machine;this.hooks=hooks;
             prediction=new SwingPrediction(machine,hooks::stop);
         }
-        /** A press here at {@code now}: what it did (a swing begun here is drawn at once). */
+        /** The world tick the machine last took its own turn at (once a tick). */
+        private long ticked=Long.MIN_VALUE;
+        /**
+         * A press here at {@code now}: what it did (a swing begun here is drawn at once). The machine's own turn at
+         * {@code now} comes first if it has not been taken yet (a press kept that comes due then begins its swing before
+         * the press, as the server takes a press: engine.Swings.Combo.pressed). A character's key may be read before the
+         * engine's turn in a client tick, or after the world's clock has gone on in it (2.158.0's multiplayer check: Gold
+         * Experience's punches, read at the tick's end, kept a press there the server did not).
+         */
         int press(long now){
+            tick(now);
             hooks.prepare(machine);
             int did=hooks.able()?prediction.press(now):Swings.NOTHING;
             if(did==Swings.STARTED)hooks.draw(machine.swing(),machine.start());
             return did;
         }
-        /** The machine's own turn at {@code now} (a kept press begins its swing here: drawn), held to the server's word. */
+        /** The machine's own turn at {@code now}, once a tick (a kept press begins its swing here: drawn), held to the server's word. */
         void tick(long now){
+            if(now==ticked)return;
+            ticked=now;
             hooks.prepare(machine);
             int begun=prediction.tick(now);
             if(begun>0)hooks.draw(begun,machine.start());
         }
         /** The server began {@code swing} at {@code start} (its clock; the attack ready again at {@code ready} as of then): the start here of the swing drawn here that it is, or SwingPrediction.UPCOMING / NONE. */
         public long began(int swing,long start,long ready,long now){return prediction.began(swing,start,ready,now);}
-        public void clear(){prediction.clear();machine.take(0,-1000,false,0);}
+        public void clear(){prediction.clear();machine.take(0,-1000,false,0);ticked=Long.MIN_VALUE;}
     }
     private static final List<Kind> KINDS=new ArrayList<>();
     /** Registers a character's prediction (as its client starts). */

@@ -61,7 +61,7 @@ public final class MpServer implements ModInitializer {
         ground=w.getTopY(Heightmap.Type.MOTION_BLOCKING,0,0);
         for(int x=-30;x<=30;x++)for(int z=-30;z<=30;z++)w.setBlockState(new BlockPos(x,ground-1,z),((x>>2)+(z>>2)&1)==0?Blocks.LIGHT_GRAY_CONCRETE.getDefaultState():Blocks.POLISHED_ANDESITE.getDefaultState());
         note(server,"started ground="+ground+" map="+MapGate.enabled(w)+" dedicated="+server.isDedicated());
-        if(ENGINE_ONLY)dev.sangwoo.celestialfall.engine.EngineDebug.trace=line->note(server,"engine: "+line);
+        if(ENGINE_ONLY||SWINGS_ONLY)dev.sangwoo.celestialfall.engine.EngineDebug.trace=line->note(server,"engine: "+line);
         // (2.156.0, MP_ONLY=standskin) what is saved for the caster (a server started again: MP_RESTART=1)
         if(STANDSKIN_ONLY){var id=net.minecraft.util.Uuids.getOfflinePlayerUuid("Caster");var state=dev.sangwoo.celestialfall.progression.ProgressState.get(server);
             note(server,"saved for the caster: stand "+state.profile(id).stand()+", skin "+state.skin(id));}
@@ -85,7 +85,7 @@ public final class MpServer implements ModInitializer {
         // (2.67.0: the time stop's own check keeps the caster's cooldowns, to see a second H refused)
         // (2.73.0, MP_ONLY=cooldowns: the caster keeps its cooldowns, and coming back keeps the stand it had; 2.74.3 the same for MP_ONLY=fresh)
         if(caster(p)){if(!COOLDOWNS_ONLY&&!FRESH_ONLY&&!STANDSKIN_ONLY||casterJoins++==0)ProgressManager.set(p,new ProgressProfile(1,0,0,ARROW_ONLY?"none":"kageno",10,0));
-            NoCooldownState.get(p.getServer()).set(p.getUuid(),!TIMESTOP_ONLY&&!COOLDOWNS_ONLY&&!SWAP_ONLY&&!FRESH_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY);p.getServer().getPlayerManager().addToOperators(p.getGameProfile());}
+            NoCooldownState.get(p.getServer()).set(p.getUuid(),!TIMESTOP_ONLY&&!COOLDOWNS_ONLY&&!SWAP_ONLY&&!FRESH_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!SWINGS_ONLY);p.getServer().getPlayerManager().addToOperators(p.getGameProfile());}
         // (2.107.0, MP_ONLY=death) one who joins dead waits where it fell: its five seconds count from now
         if(DEATH_ONLY&&!p.isAlive()){deadAt.put(p.getUuid(),p.getServer().getOverworld().getTime());note(p.getServer(),String.format(java.util.Locale.ROOT,"%s joined dead at tick %d at %.2f %.2f %.2f",p.getGameProfile().getName(),p.getServer().getOverworld().getTime(),p.getX(),p.getY(),p.getZ()));}
         else home(p);
@@ -99,6 +99,15 @@ public final class MpServer implements ModInitializer {
             String st=String.format(java.util.Locale.ROOT,"strike %d@%d (wound back %d) guard %b (up %d, window %d, perfect now %b) pressure %.0f staggered %b (until %d) evading %b (from %d, ready %d) untouchable %b health %.1f",
                 s.attack,s.attackStart,s.seen,s.guarding,s.guardUpAt,s.perfectAt,s.perfect(now),s.pressure,s.staggered(now),s.staggerUntil,s.evading(now),s.evadeStart,s.evadeReady,s.untouchable(now),p.getHealth());
             if(!st.equals(engineLogged.put(p.getUuid(),st)))note(server,String.format(java.util.Locale.ROOT,"%s: %s, at %.2f %.2f %.2f, ping %d ms",p.getGameProfile().getName(),st,p.getX(),p.getY(),p.getZ(),p.pingMilliseconds));
+        }
+        // (2.158.0, MP_ONLY=swings) every player's basic attack as the server has it (the swing on, its start, a press
+        // kept, the rest), and their health, as they change; every blow judged is the engine's trace
+        if(SWINGS_ONLY)for(var p:server.getPlayerManager().getPlayerList()){
+            var a=dev.sangwoo.celestialfall.engine.Attacks.of(p);var t=a==null?null:a.told(p);
+            String st=ProgressManager.profile(p).stand()+(t==null?" (no attack of the engine's)":String.format(java.util.Locale.ROOT," swing %d@%d%s ready %d",t.swing(),t.start(),t.queued()?" kept":"",t.ready()));
+            if(!st.equals(swingsLogged.put(p.getUuid(),st)))note(server,String.format(java.util.Locale.ROOT,"%s: %s, ping %d ms",p.getGameProfile().getName(),st,p.pingMilliseconds));
+            float h=p.getHealth();Float was=swingsHealth.put(p.getUuid(),h);
+            if(was!=null&&Math.abs(was-h)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"%s's health %.1f -> %.1f",p.getGameProfile().getName(),was,h));
         }
         // (2.156.0, MP_ONLY=standskin) every player's stand and skin as the server has them, as they change
         if(STANDSKIN_ONLY)for(var p:server.getPlayerManager().getPlayerList()){
@@ -177,7 +186,7 @@ public final class MpServer implements ModInitializer {
             var last=logged.get(p.getUuid());
             if(last==null||last.squaredDistanceTo(p.getPos())>1){logged.put(p.getUuid(),p.getPos());note(server,String.format(java.util.Locale.ROOT,"pos %s %.2f %.2f %.2f",p.getGameProfile().getName(),p.getX(),p.getY(),p.getZ()));}
             // (the beatdown's own check, 2.64.0: its damage is the point, so nobody is healed but by the script's HEAL)
-            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
+            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
         }
         idle=!busy;
     }
@@ -801,6 +810,13 @@ public final class MpServer implements ModInitializer {
      * where they are) and every blow judged, perfect guard and evasive as the engine has them (EngineDebug.trace).
      */
     static final boolean ENGINE_ONLY="engine".equals(System.getProperty("botand.mp.only"));
+    /**
+     * Only the characters' basic attacks' script (2.158.0, MP_ONLY=swings): the caster keeps its cooldowns (the rests
+     * after a combo), nobody is healed but by the script's HEAL, and the server logs every player's basic attack as it
+     * has it and their health as they change, and every blow judged (EngineDebug.trace: how far its targets were wound back, whom it met).
+     */
+    static final boolean SWINGS_ONLY="swings".equals(System.getProperty("botand.mp.only"));
+    private final Map<UUID,String> swingsLogged=new HashMap<>();private final Map<UUID,Float> swingsHealth=new HashMap<>();
     private final Map<UUID,String> engineLogged=new HashMap<>();
     /** Only the stand skins' script (2.156.0, MP_ONLY=standskin): the caster keeps their profile coming back, and the server logs every player's stand and skin. */
     static final boolean STANDSKIN_ONLY="standskin".equals(System.getProperty("botand.mp.only"));

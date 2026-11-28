@@ -355,6 +355,18 @@
 - **예측 확인(싱글):** 로그의 'prediction at N: … acked A undone U adopted D; last: …'(셈이 바뀔 때, `EngineClient.describe`)로 클라이언트의 예측이 서버의 답과 어긋난 적이 있는지와 그 까닭을 본다. 싱글에서는 서버 시계가 한 틱 앞서므로 서버의 소식이 클라이언트의 틱보다 먼저 온다(2.157.0에 이것으로 받아들임이 생겼던 것을 찾아 고쳤다): 퍼펙트 가드·회피·연타 4타에서 undone·adopted가 0이어야 한다.
 - **디버그 화면 확인:** 왼쪽 글(동작 이름·HIT/miss, 시작·활성·회복 틱, 되돌린 틱, 예측 상태)이 960x540에서도 화면 안에서 줄바꿈되는지(2.157.0 첫 본 촬영에서 예측 상태 줄이 화면 오른쪽 밖으로 잘려 `wrapLines`로 고쳤다), 줄(맞으면 초록)과 주황 상자(되돌린 자리)·회색 상자(지금 자리)를 본다. 싱글플레이에서 되돌린 틱은 보통 2~3틱이다(접속자가 다른 몸을 3틱에 걸쳐 미끄러뜨려 그리는 만큼).
 
+### 캐릭터들의 평타를 엔진으로 (2.158.0)
+- **촬영:** 캐릭터마다 SUMMON 항목 하나(서 있는 더미 `dummy=1;dfw=2.6`, 디버그 보기 `ENGINEDEBUG@n`, 키를 누르고 있어 4타 `ATTACKDOWN@n/ATTACKUP@n`, 쉼이 보이게 `cool=1`, 쿨타임 목록과 디버그 글이 보이게 `hud=1`, 옆 카메라 `orbit=4.6/2.2/0/60/1.3/0/1.0`). 스타플래티나와 골드 익스피리언스는 스탠드를 꺼내고(`KEY_Q@2`) 친다. 맨 앞에 카게노 콤보를 한 번 짧게(`len=40`) 돌려 이펙트 층을 데운다. 목록:
+  - `SUMMON;stand=kageno;dummy=1;dfw=2.6;len=40;cool=1;face=180;orbit=…;time=6000;then=ATTACKDOWN@5/ATTACKUP@25`(예열)
+  - `SUMMON;stand=kageno;…;len=100;hud=1;cool=1;…;then=ENGINEDEBUG@2/ATTACKDOWN@20/ATTACKUP@70`
+  - `SUMMON;stand=star_platinum;…;len=110;…;then=KEY_Q@2/ENGINEDEBUG@4/ATTACKDOWN@35/ATTACKUP@80`
+  - `SUMMON;stand=gold_experience;…;len=115;…;then=KEY_Q@2/ENGINEDEBUG@4/ATTACKDOWN@35/ATTACKUP@85`
+  - `SUMMON;stand=isosang;…;len=120;…;then=ENGINEDEBUG@2/ATTACKDOWN@20/ATTACKUP@80`
+  - `SUMMON;stand=x_chara;…;len=100;…;then=ENGINEDEBUG@2/ATTACKDOWN@20/ATTACKUP@70`
+  - `python3 tools/kageno/shots/run_shots.py OUT "목록" 960x540 16`
+- **소리:** 규칙과 소리가 그대로라(옮긴 것) 넣지 않는다.
+- **볼 것:** 로그의 'prediction at N: …'(`EngineClient.describe`의 캐릭터 몫: 그 캐릭터의 타, 기다리는 누름, 왕복, acked·undone·adopted)로 싱글에서도 예측이 서버와 어긋난 적이 없는지, 디버그 글에 캐릭터의 동작 이름(`kageno.draw`·`star.jab`·`gold.jab`·`sword.cut`·`knife.slash` …)과 HIT가 나오는지.
+
 ### 컷씬 스킬의 빛 (2.109.0)
 - 카게노 H·비트다운·이소상 G는 키를 누르면 0.5초 빛나고 빛이 끝나면 시전된다(`CLAUDE.md`의 '컷씬 스킬은 먼저 빛나고'). 고친 것이라 소리 없이 찍는다.
 - 촬영: 스킬마다 한 항목, 게임 카메라(플레이어 뒤)로 찍는다. 키를 누른 뒤 2틱부터 빛이 끝날 때까지 W를 눌러 80% 느리게 걷는 것도 보인다. 배율 40(빛과 시전 직후의 컷씬도 1틱에 20장 넘게).
@@ -685,6 +697,10 @@
     - 하는 것: 둘 다 맨손(시전자 `NOSTAND`, 관찰자 `WNOSTAND`), 시전자의 쿨타임 켬. 시전자가 디버그 보기를 켜고(`DEBUG`) 자기 연결에 왕복 300ms를 건다(`LAG`: `/botand engine lag Caster 300`). (1) 지연 보정: 관찰자가 시전자 앞에서 좌우로 걷고(`STRAFE+`: 파일 OUT/strafe, A·D 16틱씩), 시전자는 자기 화면의 관찰자에게 카메라를 맞춘 채(`AIM+`) 30틱마다 잽 8번, 지연 보정을 끄고(`REWINDOFF`) 8번. (2) 퍼펙트 가드: 관찰자가 시전자의 주먹이 시작되는 것을 자기 클라이언트가 보는 순간 가드를 올린다(`PGUARD+`: OUT/pguard, 12틱). 오래 앞서 올린 가드(`GUARD+`)는 보통 가드, 다시 퍼펙트 가드. (3) 회피: 시전자의 콤보에 붙잡힌 관찰자가 클라이언트가 붙잡혔다고 아는 순간 C(`EVADE+`: OUT/evade), 15초 안에 한 번 더(쿨타임으로 회피가 안 나감). (4) 관찰자의 연결에도 300ms(`WLAG`), 쿨타임이 지난 뒤 회피 한 번 더. (5) 시전자가 300ms인 채 키를 누르고 있어 4타를 끝까지 두 번(`M1+`). 끝에 `LAGOFF`.
     - 기록: 서버는 두 사람의 전투 상태(타, 되돌린 틱, 가드와 창, 압력, 경직, 회피와 쿨타임, 무적, 체력, 자리, 핑)가 바뀔 때마다와, 판정한 주먹마다(되돌린 틱, 맞힌 상대)·퍼펙트 가드·회피를 엔진이 보낼 때(`EngineDebug.trace`) 남긴다. 클라이언트는 자기 상태와 상대 상태(들은 대로), 예측(서버가 답한 입력 수, 되돌린 수, 받아들인 수: `EngineClient.describe`), 디버그 보기가 받은 판정(`EngineDebugClient.describe`), 그린 엔진 사건(`DefenseFx.describe`)을 남긴다. 약 1분(시전자 1330틱).
     - 보는 것(요약 `python3 -I 요약스크립트 OUT`처럼 서버의 'engine: blow … wound back N[ (rewind off)], met …' 줄을 셈): 지연 보정을 켠 8번과 끈 8번의 맞힌 수, 퍼펙트 가드('perfect guard by Watcher …, turned back')와 그때 시전자의 경직 14틱, 보통 가드의 압력, 회피 세 번 중 쿨타임 안의 하나가 거절되는지, 두 클라이언트의 마지막 'prediction:' 줄(undone·adopted 0), (5)에서 시전자가 그린 주먹('my state … strike N@시작')과 서버의 주먹('Caster: strike N@시작')이 같은 차례로 왕복 시간만큼 떨어져 있는지. 2.157.0(두 번): 켬 6/8·8/8, 끔 1/8·4/8, 퍼펙트 가드 둘 다 튕김, 보통 가드 압력 25, 회피 둘째 거절, 관찰자 300ms의 회피는 클라이언트에서 바로·서버는 6틱 뒤, 예측 72·20번 답에 되돌림·받아들임 0, (5)의 주먹 모두 서버가 6틱 뒤.
+  - `swings`(2.158.0, `MpClient.SWINGS_SCRIPT`·`swingsWatch`, `MpServer`의 `SWINGS_ONLY`):
+    - 하는 것: 시전자의 쿨타임 켬(콤보 뒤의 쉼), 디버그 보기 켬. 카게노·스타플래티나(꺼냄)·골드 익스피리언스(꺼냄)·이소상·엑스 차라가 차례로 2.5블록 앞의 관찰자(`HOME`·`HEAL`)에게 키를 누르고 있어 콤보를 치고(`M1+`·`M1-`), 카게노·스타플래티나·엑스 차라는 톡톡 누르기도 하며, 이소상은 E와 강화 콤보도 친다. 그다음 시전자 연결에 왕복 300ms(`LAG`)를 걸고 같은 것을 한 번 더 한다. 끝에 `LAGOFF`. 이 모드에서 서버는 체력을 채우지 않는다(스크립트의 `HEAL`만).
+    - 기록: 서버는 두 사람의 평타를 서버가 가진 대로(스탠드, 타·시작·기억·쉼, 핑)와 체력이 바뀔 때, 판정한 타격마다(`EngineDebug.trace`: 동작 이름, 되돌린 틱, 맞힌 상대)를 남긴다. 접속자는 자기 타를 예측이 가진 대로(`SwingClient.active`의 기계: 캐릭터, 타@시작, 기억, 쉼)와 예측의 셈(`EngineClient.describe`), 체력이 바뀔 때를 남긴다. 약 3분(시전자 2020틱).
+    - 보는 것: 서버가 시작한 타와 시전자 화면의 타가 같은 번호·같은 차례인지와 그 사이(0ms에서 0~2틱, 300ms에서 6~8틱: 왕복), 캐릭터마다 마지막 'prediction:' 줄의 undone·adopted, 관찰자의 체력이 규칙의 숫자대로 주는지, 300ms에서 되돌린 틱(8, 최대). 요약은 서버의 'Caster: … swing N@시작'과 시전자의 'my swing here … N@시작' 줄을 차례대로 짝지어 본다. 화면을 저장하는 시전자 클라이언트는 틱을 잃어(2.158.0 첫 실행: 그 클라이언트의 월드 시계가 두 틱 사이에 92틱 뛰었다) 그동안의 누름이 그 시계로 8틱 넘게 늦게 닿으면 서버가 닿은 때로 셈한다(그 타만 서버가 더 뒤에 시작한다: 정한 대로). 2.158.0 첫 실행에서 골드 익스피리언스의 adopted 1을 찾았다: 그 클라이언트는 주먹 키를 틱 끝(월드 시계가 이미 한 틱 간 뒤)에 읽어, 기억해 둔 누름이 시작되는 틱의 누름을 기계의 그 틱 차례보다 먼저 받았다(서버는 기억한 누름을 먼저 시작한다). 그래서 서버만 다음 누름을 기억했다('kept as there'). 고친 것: 누름 전에 그 틱의 기계 차례를 먼저 돈다(`SwingClient.Kind.press`, 시험 `SwingClientTest`).
   - `standskin`(2.156.0, `MpClient.STANDSKIN_SCRIPT`·`standSkinWatch`, `MpServer`의 `STANDSKIN_ONLY`):
     - 하는 것: 시전자가 골드 익스피리언스를 꺼낸다(원본). `/botand skin @a`(상태), `/botand skin @a hq`(관찰자는 스탠드가 없어 거절, 아무도 안 바뀜), `/botand skin Watcher hq`(거절), `/botand skin @s hq`(고퀄리티), `/botand gold hero hq`·`/botand gold idle original`·`/botand gold clear`, 나갔다 다시 들어옴(이 모드에서는 서버가 시전자의 성장 정보를 다시 정하지 않는다), Q, `/kill`과 자동 부활 뒤 Q, 스타플래티나로 바꿨다 골드 익스피리언스로(원본으로 돌아옴), 관찰자에게 골드 익스피리언스를 주고 `/botand skin @a hq`(둘 다), `/botand skin Watcher original`. 끝은 시전자가 고퀄리티인 채다: `MP_RESTART=1`로 서버를 다시 켜면 서버가 'saved for the caster: stand gold_experience, skin hq'를 남긴다.
     - 기록: 두 클라이언트가 사람마다 스탠드·추적한 스킨 번호·그 클라이언트가 그릴 몸·마지막으로 그린 몸(바뀔 때), 조각상의 몸, 1초마다 몸마다 그린 수. 서버는 사람마다 스탠드·저장한 스킨·추적 값·나옴·살아 있음(바뀔 때). 명령어의 답은 각 클라이언트 로그의 `[CHAT]` 줄이다. 약 1분 30초(시전자 680틱, 다시 들어오는 동안 약 10초 더).

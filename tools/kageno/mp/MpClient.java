@@ -924,6 +924,42 @@ public final class MpClient implements ClientModInitializer {
         // punches as far behind as the round trip)
         "1225 HOME","1228 HEAL","1232 M1+","1300 M1-",
         "1310 LAGOFF","1330 END"};
+    /**
+     * The characters' basic attacks on the combat engine (2.158.0, MP_ONLY=swings): Kageno, Star Platinum, Gold
+     * Experience, Lee So-sang and X Chara each strike the watcher 2.5 blocks in front of them, the attack key held
+     * through a combo and then tapped (Lee So-sang's E and its empowered combo too), first as things are and then with
+     * 300 ms on the caster's connection ("LAG"). The caster logs its own swing as its prediction has it as it changes
+     * and how the prediction went (its presses the server answered, undone, taken up); the watcher its health as it
+     * drops; the server both players' basic attacks as it has them, their health and every blow judged.
+     */
+    private static final String[] SWINGS_SCRIPT=swings();
+    private static String[] swings(){
+        String[] block={
+            // Kageno: held (a hit every 8 ticks, the fourth's rest), then tapped every 10 ticks
+            "10 STANDK","30 HOME","35 HEAL","40 M1+","90 M1-",
+            "120 HOME","125 HEAL","130 M1","140 M1","150 M1","160 M1",
+            // Star Platinum (out): held, then tapped 7 apart (a press kept for the next)
+            "200 STAND","215 Q","240 HOME","245 HEAL","250 M1+","300 M1-",
+            "330 HOME","335 HEAL","340 M1","347 M1","354 M1","361 M1",
+            "395 Q",
+            // Gold Experience (out): held
+            "410 GOLD","425 Q","450 HOME","455 HEAL","460 M1+","510 M1-",
+            "545 Q",
+            // Lee So-sang: held, then E and her empowered combo held
+            "560 ISOSANG","590 HOME","595 HEAL","600 M1+","660 M1-",
+            "700 HOME","705 HEAL","710 E","720 M1+","790 M1-",
+            // X Chara (the hack off): held, then tapped
+            "830 XCHARA","850 HOME","855 HEAL","860 M1+","910 M1-",
+            "940 HOME","945 HEAL","950 M1","960 M1","970 M1",
+        };
+        var out=new java.util.ArrayList<String>();
+        out.add("5 NOCDOFF");out.add("8 DEBUG");
+        for(String b:block)out.add(b);
+        out.add("1000 LAG");
+        for(String b:block){String[] v=b.split(" ");out.add((Integer.parseInt(v[0])+1000)+" "+v[1]);}
+        out.add("2000 LAGOFF");out.add("2020 END");
+        return out.toArray(new String[0]);
+    }
     private static final String[] STANDSKIN_SCRIPT={
         "5 GOLD","25 HOME","35 Q",
         "80 SKINALL","95 SKINALLHQ","115 SKINWATCHER",
@@ -1068,7 +1104,7 @@ public final class MpClient implements ClientModInitializer {
         "1005 H",
         "1015 Q","1035 H",
         "1045 END"};
-    private static final String[] STEPS=ONLY.equals("engine")?ENGINE_SCRIPT:ONLY.equals("standskin")?STANDSKIN_SCRIPT:ONLY.equals("goldm1")?GOLDM1_SCRIPT:ONLY.equals("goldtree")?GOLDTREE_SCRIPT:ONLY.equals("goldlife")?GOLDLIFE_SCRIPT:ONLY.equals("goldbeat")?GOLDBEAT_SCRIPT:ONLY.equals("goldheal")?GOLDHEAL_SCRIPT:ONLY.equals("goldover")?GOLDOVER_SCRIPT:ONLY.equals("goldrush")?GOLDRUSH_SCRIPT:ONLY.equals("samurai")?SAMURAI_SCRIPT:ONLY.equals("xcharax")?XCHARAX_SCRIPT:ONLY.equals("xcharaerase")?XCHARAERASE_SCRIPT:ONLY.equals("xcharaknives")?XCHARAKNIVES_SCRIPT:ONLY.equals("xcharashot")?XCHARASHOT_SCRIPT:ONLY.equals("xcharacut")?XCHARACUT_SCRIPT:ONLY.equals("xcharaslam")?XCHARASLAM_SCRIPT:ONLY.equals("xcharay")?XCHARAY_SCRIPT:ONLY.equals("xcharaz")?XCHARAZ_SCRIPT:ONLY.equals("xcharat")?XCHARAT_SCRIPT:ONLY.equals("xcharae")?XCHARAE_SCRIPT:ONLY.equals("xcharaplain")?XCHARAPLAIN_SCRIPT:ONLY.equals("xcharaq")?XCHARAQ_SCRIPT:ONLY.equals("xcharam1")?XCHARAM1_SCRIPT:ONLY.equals("isosanggauge")?ISOSANGGAUGE_SCRIPT:ONLY.equals("xchara")?XCHARA_SCRIPT:ONLY.equals("vanilla")?VANILLA_SCRIPT:ONLY.equals("glow")?GLOW_SCRIPT:ONLY.equals("death")?DEATH_SCRIPT:ONLY.equals("isosanghh")?ISOSANGHH_SCRIPT:ONLY.equals("isosangy")?ISOSANGY_SCRIPT:ONLY.equals("isosangt")?ISOSANGT_SCRIPT:ONLY.equals("isosangvolley")?ISOSANGVOLLEY_SCRIPT:ONLY.equals("isosangdodge")?ISOSANGDODGE_SCRIPT:ONLY.equals("isosangz")?ISOSANGZ_SCRIPT:ONLY.equals("isosangg")?ISOSANGG_SCRIPT:ONLY.equals("isosangh")?ISOSANGH_SCRIPT:ONLY.equals("isosangr")?ISOSANGR_SCRIPT:ONLY.equals("isosange")?ISOSANGE_SCRIPT:ONLY.equals("isosang")?ISOSANG_SCRIPT:ONLY.equals("resist")?RESIST_SCRIPT:ONLY.equals("fresh")?FRESH_SCRIPT:ONLY.equals("swap")?SWAP_SCRIPT:ONLY.equals("cooldowns")?COOLDOWNS_SCRIPT:ONLY.equals("call")?CALL_SCRIPT:ONLY.equals("beatdown")?BEATDOWN_SCRIPT:ONLY.equals("timestop")?TIMESTOP_SCRIPT:ONLY.equals("stagger")?STAGGER_SCRIPT:ONLY.equals("boss")?BOSS_SCRIPT:ONLY.equals("xcharaboss")?XCHARABOSS_SCRIPT:ONLY.equals("arrow")?ARROW_SCRIPT:SCRIPT;
+    private static final String[] STEPS=ONLY.equals("swings")?SWINGS_SCRIPT:ONLY.equals("engine")?ENGINE_SCRIPT:ONLY.equals("standskin")?STANDSKIN_SCRIPT:ONLY.equals("goldm1")?GOLDM1_SCRIPT:ONLY.equals("goldtree")?GOLDTREE_SCRIPT:ONLY.equals("goldlife")?GOLDLIFE_SCRIPT:ONLY.equals("goldbeat")?GOLDBEAT_SCRIPT:ONLY.equals("goldheal")?GOLDHEAL_SCRIPT:ONLY.equals("goldover")?GOLDOVER_SCRIPT:ONLY.equals("goldrush")?GOLDRUSH_SCRIPT:ONLY.equals("samurai")?SAMURAI_SCRIPT:ONLY.equals("xcharax")?XCHARAX_SCRIPT:ONLY.equals("xcharaerase")?XCHARAERASE_SCRIPT:ONLY.equals("xcharaknives")?XCHARAKNIVES_SCRIPT:ONLY.equals("xcharashot")?XCHARASHOT_SCRIPT:ONLY.equals("xcharacut")?XCHARACUT_SCRIPT:ONLY.equals("xcharaslam")?XCHARASLAM_SCRIPT:ONLY.equals("xcharay")?XCHARAY_SCRIPT:ONLY.equals("xcharaz")?XCHARAZ_SCRIPT:ONLY.equals("xcharat")?XCHARAT_SCRIPT:ONLY.equals("xcharae")?XCHARAE_SCRIPT:ONLY.equals("xcharaplain")?XCHARAPLAIN_SCRIPT:ONLY.equals("xcharaq")?XCHARAQ_SCRIPT:ONLY.equals("xcharam1")?XCHARAM1_SCRIPT:ONLY.equals("isosanggauge")?ISOSANGGAUGE_SCRIPT:ONLY.equals("xchara")?XCHARA_SCRIPT:ONLY.equals("vanilla")?VANILLA_SCRIPT:ONLY.equals("glow")?GLOW_SCRIPT:ONLY.equals("death")?DEATH_SCRIPT:ONLY.equals("isosanghh")?ISOSANGHH_SCRIPT:ONLY.equals("isosangy")?ISOSANGY_SCRIPT:ONLY.equals("isosangt")?ISOSANGT_SCRIPT:ONLY.equals("isosangvolley")?ISOSANGVOLLEY_SCRIPT:ONLY.equals("isosangdodge")?ISOSANGDODGE_SCRIPT:ONLY.equals("isosangz")?ISOSANGZ_SCRIPT:ONLY.equals("isosangg")?ISOSANGG_SCRIPT:ONLY.equals("isosangh")?ISOSANGH_SCRIPT:ONLY.equals("isosangr")?ISOSANGR_SCRIPT:ONLY.equals("isosange")?ISOSANGE_SCRIPT:ONLY.equals("isosang")?ISOSANG_SCRIPT:ONLY.equals("resist")?RESIST_SCRIPT:ONLY.equals("fresh")?FRESH_SCRIPT:ONLY.equals("swap")?SWAP_SCRIPT:ONLY.equals("cooldowns")?COOLDOWNS_SCRIPT:ONLY.equals("call")?CALL_SCRIPT:ONLY.equals("beatdown")?BEATDOWN_SCRIPT:ONLY.equals("timestop")?TIMESTOP_SCRIPT:ONLY.equals("stagger")?STAGGER_SCRIPT:ONLY.equals("boss")?BOSS_SCRIPT:ONLY.equals("xcharaboss")?XCHARABOSS_SCRIPT:ONLY.equals("arrow")?ARROW_SCRIPT:SCRIPT;
     /** Walking speed windows (script ticks, inclusive) and the lens's FOV windows (script ticks) logged by the caster. */
     private static final int[][] SPEED={{282,312},{330,360},{3340,3375}},LENS={{126,142},{312,340},{3320,3400}};
     private final ExecutorService writer=Executors.newSingleThreadExecutor(r->{var t=new Thread(r,"mp-writer");t.setDaemon(true);return t;});
@@ -1223,6 +1259,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("goldtree"))goldTreeWatch();
                     if(ONLY.equals("standskin"))standSkinWatch();
                     if(ONLY.equals("engine"))engineWatch();
+                    if(ONLY.equals("swings"))swingsWatch();
                     for(String step:STEPS){String[] s=step.split(" ");int at=Integer.parseInt(s[0]);if(age==at)act(s[1],true);if(age==at+1&&!s[1].endsWith("+")&&!s[1].endsWith("-"))act(s[1],false);}
                 }else{
                     if((age%20==0||!AtomicClient.CASTS.isEmpty()&&age%5==0)&&StandClient.cinematic()==null)face();
@@ -1238,6 +1275,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("goldtree"))goldTreeWatch();
                     if(ONLY.equals("standskin"))standSkinWatch();
                     if(ONLY.equals("engine"))engineWatch();
+                    if(ONLY.equals("swings"))swingsWatch();
                     boolean guard=Files.exists(OUT.resolve("guard"));
                     if(guard!=guardAsked){guardAsked=guard;key(GLFW_KEY_F,guard);note((guard?"press":"release")+" F (guard, asked by the caster)");}
                     if(!mc.player.isAlive()){if(++deadFor==40){note("dead: respawn requested");mc.player.requestRespawn();}}else deadFor=0;
@@ -1686,6 +1724,25 @@ public final class MpClient implements ClientModInitializer {
                 note("press C (the evasive) held: "+dev.sangwoo.celestialfall.client.engine.EngineClient.describe()+", it goes: "+dev.sangwoo.celestialfall.client.engine.EngineClient.evades());}
         }else evadeTried=false;
         if(evadeUntil>0&&age>=evadeUntil){key(GLFW_KEY_C,false);evadeUntil=0;}
+    }
+    private String swingSeen,swingCounts;private float swingHealth=-1;
+    /**
+     * A character's basic attack as this client has it (2.158.0, MP_ONLY=swings): its own swing as its prediction has it
+     * (the character's machine on this client's clock: SwingClient.active), as it changes, how the prediction went
+     * (EngineClient.describe: presses answered, undone, taken up) and its health as it changes.
+     */
+    private void swingsWatch(){
+        long now=mc.world.getTime();
+        var k=dev.sangwoo.celestialfall.client.engine.SwingClient.active();
+        if(k!=null){
+            var m=k.machine;String sw=k.name+" "+m.swing()+"@"+m.start()+(m.queued()?" kept":"")+" ready "+m.ready();
+            if(!sw.equals(swingSeen)){swingSeen=sw;note(String.format(Locale.ROOT,"my swing here at %d (world %d): %s",age,now,sw));}
+        }
+        String desc=dev.sangwoo.celestialfall.client.engine.EngineClient.describe();int i=desc.lastIndexOf("acked");String counts=i<0?desc:desc.substring(i);
+        if(!counts.equals(swingCounts)){swingCounts=counts;note("prediction: "+desc);}
+        float h=mc.player.getHealth();
+        if(swingHealth>=0&&Math.abs(h-swingHealth)>1e-3f)note(String.format(Locale.ROOT,"my health %.1f -> %.1f at %d (world %d)",swingHealth,h,age,now));
+        swingHealth=h;
     }
     private void goldComboWatch(){
         for(var p:mc.world.getPlayers()){
