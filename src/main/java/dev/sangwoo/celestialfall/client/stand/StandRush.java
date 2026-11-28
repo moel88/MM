@@ -126,6 +126,12 @@ public final class StandRush {
         /** How loud the blows sound now (0 to 1), and the sounds. */
         float strike;Sound voice,hits;
         Rush(long start,long serverAge,long received,int seed){this.start=start;this.serverAge=serverAge;this.received=received;this.seed=seed;}
+        /** (2.159.0) The server's start of it if this client predicted it (its user's own, begun here as E went down; MIN_VALUE until the server tells of it), and whether it was. */
+        long serverStart=Long.MIN_VALUE;boolean predicted;
+        /** (2.159.0) Whether the server's word of its end has come (its cooldown with it): a predicted rush let go here waits for it before E may begin another. */
+        boolean endHeard;
+        /** Whether the server's word with {@code start} (its clock) is of this rush. */
+        boolean is(long start){return predicted?serverStart==start:this.start==start;}
         /** Whole ticks on its clock (below 0 before it starts: it waits for a punch it stopped short to be back in its guard). */
         public long ticksIn(){return serverAge+ticks-received;}
         /** Seconds on its clock this frame. */
@@ -186,6 +192,13 @@ public final class StandRush {
     private static Object world;
     /** Whether E is held (this client asked for the rush and has not let it go yet). */
     private static boolean held;
+    /**
+     * (2.159.0) The local player's rush as this client predicts it (engine.CastPrediction): Star Platinum's begins here as E
+     * goes down (if it may: the stand out, its user free, it ready again, none of the stand's skills in flight), the press
+     * going in the engine's input; the server's word of it binds to it, and one the server never began stops.
+     */
+    static final dev.sangwoo.celestialfall.engine.CastPrediction PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(
+        new dev.sangwoo.celestialfall.engine.CastPrediction("star_platinum_rush",StandRush::undo));
     private StandRush(){}
 
     public static void initialize(){
@@ -220,15 +233,24 @@ public final class StandRush {
         var r=RUSHES.get(id);
         switch(type){
             case StarPlatinumRush.START->{
+                // (2.159.0) the local player's, predicted here: the rush drawn here that it is now knows the server's start;
+                // one this client never drew is drawn from the server's word, as before, and the prediction takes it up
+                // (Gold Experience's is not predicted yet: drawn from the server's word, as before)
+                boolean own=kind==StarPlatinumRush.STAR&&mc.player!=null&&id.equals(mc.player.getUuid())&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+                if(own){
+                    long here=PREDICTION.began(start,mc.world.getTime());
+                    if(here!=dev.sangwoo.celestialfall.engine.CastPrediction.NONE&&r!=null&&r.predicted&&r.start==here){r.serverStart=start;r.ready=Math.max(r.ready,ready);return;}
+                }
                 if(r!=null)stopSounds(mc,r);
                 // its start may be a few ticks on (a punch it stopped short turns back to the guard first)
                 r=new Rush(start,serverNow-start,ticks,(int)(start*31+id.getLeastSignificantBits()));
                 r.aim=r.prevAim=yaw;r.kind=kind;
                 r.skin=GoldSkin.of(id);RUSHES.put(id,r);
+                if(own){PREDICTION.adopted(PREDICTION.here(start),mc.world.getTime());r.predicted=true;r.serverStart=start;}
                 sound(mc,id,r);
             }
             case StarPlatinumRush.BLOW->{
-                if(r==null||r.start!=start)return;
+                if(r==null||!r.is(start))return;
                 r.blows++;
                 var blow=new Blow((serverNow-start)/20f,ids,at,guarded,yaw);
                 r.recent.addLast(blow);while(r.recent.size()>12)r.recent.removeFirst();
@@ -239,7 +261,8 @@ public final class StandRush {
                     for(int i=0;i<ids.length;i++)if(!guarded[i])dev.sangwoo.celestialfall.client.kageno.HitFeedback.hit(mc,ids[i],r.gold()?dev.sangwoo.celestialfall.stand.GoldExperienceRules.RUSH_DAMAGE:StarPlatinumRules.RUSH_DAMAGE,yaw,r.blows%8==1);
             }
             case StarPlatinumRush.END->{
-                if(r==null||r.start!=start||!r.on())return;
+                if(r!=null&&r.is(start)){r.ready=Math.max(r.ready,ready);r.endHeard=true;}
+                if(r==null||!r.is(start)||!r.on())return;
                 // on this client's clock as the word comes (a stop seen as it is heard, so nothing jumps), never past its own end
                 r.ended=Math.min(r.age(0),r.length()/20f);r.ready=ready;
                 // stopped short: its fists and its sound stop at once (run out, the voice's last "ORA" rings out by itself)
@@ -299,7 +322,13 @@ public final class StandRush {
     public static boolean key(long window,int key,int action,int modifiers){
         var mc=MinecraftClient.getInstance();if(window!=mc.getWindow().getHandle())return false;
         if(key==GLFW.GLFW_KEY_E){
-            if(action==GLFW.GLFW_RELEASE){if(!held)return false;held=false;send(false);return true;}
+            if(action==GLFW.GLFW_RELEASE){
+                if(!held)return false;held=false;
+                // (2.159.0) on the combat engine: the rush predicted here stops at once, the release sent with its number and this client's time
+                if(dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine()){endHere(mc);dev.sangwoo.celestialfall.client.engine.EngineClient.skillUp(PREDICTION,dev.sangwoo.celestialfall.engine.SkillKeys.E);}
+                else send(false);
+                return true;
+            }
             if(held)return true;
             if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!rusher(mc.player))return false;
             held=true;
@@ -307,7 +336,10 @@ public final class StandRush {
                 BotandCamera.prepareInteraction();
                 // the way it goes is the way the player faces now: the turn goes to the server before the press
                 mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
-                send(true);
+                // (2.159.0) on the combat engine: Star Platinum's rush begun here at once, the press sent with its number and
+                // this client's time (Gold Experience's from the server's word, as before); a server without it is asked as before
+                if(dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine())dev.sangwoo.celestialfall.client.engine.EngineClient.skill(PREDICTION,dev.sangwoo.celestialfall.engine.SkillKeys.E,0,null,predict(mc));
+                else send(true);
             }
             return true;
         }
@@ -316,6 +348,39 @@ public final class StandRush {
             return true;
         }
         return false;
+    }
+    /**
+     * (2.159.0) E pressed here: the local player's Star Platinum rush begins at once if it may as far as this client knows
+     * (the stand out, its user free, it ready again, no other rush on, none of the stand's skills in flight: the server
+     * waits for those); a punch in flight stops short and the rush starts once the stand is back in its guard. What it did.
+     */
+    private static int predict(MinecraftClient mc){
+        var p=mc.player;long now=mc.world.getTime();var r=RUSHES.get(p.getUuid());
+        boolean may=StandManager.starPlatinum(p)&&StandPresence.out(p)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&!StandInhale.localInhaling()
+            &&(r==null||!r.on()&&(!r.predicted||r.endHeard)&&now>=PREDICTION.here(r.ready))&&!StandAttack.skillBusy(now);
+        int did=PREDICTION.press(now,may);
+        if(did==dev.sangwoo.celestialfall.engine.Prediction.STARTED){
+            long start=StandAttack.yieldToRush(now);
+            if(r!=null)stopSounds(mc,r);
+            var rush=new Rush(start,now-start,ticks,(int)(start*31+p.getUuid().getLeastSignificantBits()));
+            rush.aim=rush.prevAim=net.minecraft.util.math.MathHelper.wrapDegrees(p.getHeadYaw());rush.kind=StarPlatinumRush.STAR;rush.skin=GoldSkin.of(p.getUuid());rush.predicted=true;
+            RUSHES.put(p.getUuid(),rush);
+            sound(mc,p.getUuid(),rush);
+        }
+        return did;
+    }
+    /** (2.159.0) E let go here: the local player's rush predicted here stops at once (its fists back to the guard, its sound fading), as the server stops it as the release comes. */
+    private static void endHere(MinecraftClient mc){
+        if(mc.player==null)return;var r=RUSHES.get(mc.player.getUuid());
+        if(r==null||!r.predicted||!r.on())return;
+        r.ended=Math.max(0,Math.min(r.age(0),r.length()/20f));
+        if(r.voice!=null)r.voice.fade();if(r.hits!=null)r.hits.fade();
+    }
+    /** (2.159.0) A rush predicted here that the server never began (CastPrediction): it is gone. */
+    static void undo(long start){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        var r=RUSHES.get(mc.player.getUuid());
+        if(r!=null&&r.predicted&&r.start==start&&r.serverStart==Long.MIN_VALUE){stopSounds(mc,r);RUSHES.remove(mc.player.getUuid());}
     }
     /** Whether E is this player's rush: Star Platinum's user or (2.147.0) Gold Experience's. */
     static boolean rusher(PlayerEntity p){return p!=null&&(StandManager.starPlatinum(p)||StandManager.goldExperience(p));}

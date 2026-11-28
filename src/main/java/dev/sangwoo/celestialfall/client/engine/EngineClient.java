@@ -118,6 +118,8 @@ public final class EngineClient {
         ClientPlayNetworking.send(EngineNet.INPUT,buf);
         return true;
     }
+    /** (2.159.0) Whether the server takes the engine's input (its skills' presses go in it, with their numbers and this client's time). */
+    public static boolean canEngine(){return ClientPlayNetworking.canSend(EngineNet.INPUT);}
     /** (2.159.0) A held skill's key let go ({@code code}): sent with its number and this client's time, its answer {@code owner}'s (nothing to undo). */
     public static boolean skillUp(dev.sangwoo.celestialfall.engine.CastPrediction owner,int code){
         if(!ClientPlayNetworking.canSend(EngineNet.INPUT))return false;

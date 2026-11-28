@@ -336,6 +336,19 @@ public final class StandAttack {
         else if(code==dev.sangwoo.celestialfall.engine.SkillKeys.R)m.heavyKept=false;
         else if(code==dev.sangwoo.celestialfall.engine.SkillKeys.T)m.fingerKept=false;
     }
+    /** (2.159.0) Whether one of the stand's skills is in flight here at {@code now} (or the beatdown's glow on): the rush and the inhale wait for it there. */
+    public static boolean skillBusy(long now){var m=machine();return m.skillFlying(now)||m.glowing(now);}
+    /**
+     * (2.159.0) The rush begins here at {@code now} (StandRush's prediction): the punch in flight stops short (or the combo
+     * is cut off), as the server's StarPlatinumAttack.yieldTo has it. When the rush starts: once the stand has turned back
+     * to its guard from a punch it stopped.
+     */
+    public static long yieldToRush(long now){
+        var mc=MinecraftClient.getInstance();var m=machine();
+        m.stopAll(now,false);
+        if(mc.player!=null){var user=USERS.get(mc.player.getUuid());if(user!=null)giveWay(user);}
+        return Math.max(now,m.stoppedAt+StarPlatinumRules.STOP_RETURN);
+    }
     /** (2.159.0) The local player's beatdown glow was cut short there (CutsceneFlash): its opening punch is not thrown here either. */
     public static void glowCut(){var m=machine();m.glowAt=-1000;}
     /** (2.158.0) A punch drawn here the server never came to (SwingPrediction): it stops short. */

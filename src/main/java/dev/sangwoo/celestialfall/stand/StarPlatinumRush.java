@@ -74,6 +74,8 @@ public final class StarPlatinumRush {
         boolean waiting;
         /** Whom it has struck so far (their first blow cries out, the rest are quiet). */
         final Set<UUID> struck=new HashSet<>();
+        /** (2.159.0) Its start on its presser's clock (its blows judged where they saw their targets), and whether its press had a time. */
+        long startPressed;boolean timed;
         int window,presses;
     }
     private static final Map<UUID,State> STATES=new HashMap<>();
@@ -92,6 +94,8 @@ public final class StarPlatinumRush {
             });
         });
         ServerTickEvents.END_SERVER_TICK.register(StarPlatinumRush::tick);
+        // (2.159.0) its E through the combat engine's input: pressed and let go with their presser's time
+        dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{slow(handler.player,false);STATES.remove(handler.player.getUuid());});
         ServerLifecycleEvents.SERVER_STOPPED.register(server->STATES.clear());
     }
@@ -128,8 +132,24 @@ public final class StarPlatinumRush {
     /** The tick this player's stand is back in its guard after their last rush, and may punch (StarPlatinumRules.RUSH_SETTLE). */
     public static long freeAt(PlayerEntity p){var s=STATES.get(p.getUuid());return s==null?0:s.ended+RUSH_SETTLE;}
 
+    /**
+     * (2.159.0) The rush on the combat engine (engine.Attacks.Skill): E pressed and let go, each with its presser's time,
+     * taken as they come (a blow landed cannot be taken back: a release counts as it comes).
+     */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILL=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
+        @Override public boolean skills(ServerPlayerEntity p,int code){return code==dev.sangwoo.celestialfall.engine.SkillKeys.E&&may(p)>=0;}
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){
+            var s=state(p);int second=p.getServer()==null?0:p.getServer().getTicks()/20;
+            if(s.window!=second){s.window=second;s.presses=0;}
+            if(++s.presses>RATE)return false;
+            return start(p,pressed);
+        }
+        @Override public void release(ServerPlayerEntity p,int code,long t,long pressed){StarPlatinumRush.release(p);}
+    };
     /** E goes down: the rush starts if it may. Returns whether it did. */
-    public static boolean start(ServerPlayerEntity p){
+    public static boolean start(ServerPlayerEntity p){return start(p,-1);}
+    /** (2.159.0) The same, pressed at {@code pressed} on its presser's clock (negative: none): its blows are judged where they saw their targets. */
+    public static boolean start(ServerPlayerEntity p,long pressed){
         int kind=may(p);
         if(kind<0||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p))return false;
         var s=state(p);long now=p.getWorld().getTime();
@@ -148,6 +168,8 @@ public final class StarPlatinumRush {
         else GoldExperienceAttack.yieldTo(p);
         s.kind=kind;s.ready=0;
         s.on=true;s.start=Math.max(now,kind==STAR?StarPlatinumAttack.guardAt(p):GoldExperienceAttack.guardAt(p));s.struck.clear();
+        // (2.159.0) as far behind on its presser's clock as the press came (the wait for the guard the same there)
+        s.timed=pressed>=0;s.startPressed=s.timed?s.start-(now-pressed):s.start;
         p.setSprinting(false);p.clearActiveItem();slow(p,true);
         send(p,s,START,null,null);
         return true;
@@ -160,7 +182,7 @@ public final class StarPlatinumRush {
         for(var e:new ArrayList<>(STATES.entrySet())){
             var p=server.getPlayerManager().getPlayer(e.getKey());var s=e.getValue();
             if(p==null||p.getServerWorld()!=s.world){STATES.remove(e.getKey());continue;}
-            if(s.waiting&&!s.on&&p.getWorld().getTime()>=StarPlatinumAttack.skillOverAt(p)){s.waiting=false;start(p);}
+            if(s.waiting&&!s.on&&p.getWorld().getTime()>=StarPlatinumAttack.skillOverAt(p)){s.waiting=false;start(p,-1);}
             if(!s.on)continue;
             long now=p.getWorld().getTime(),age=now-s.start;
             if(may(p)!=s.kind||HitStun.stunned(p)||p.isSleeping()||p.hasVehicle()||CombatManager.cinematic(p)){end(p,s,now);continue;}
@@ -187,9 +209,11 @@ public final class StarPlatinumRush {
         var source=world.getDamageSources().playerAttack(p);
         float damage=s.kind==GOLD?GoldExperienceRules.RUSH_DAMAGE:RUSH_DAMAGE;int hold=s.kind==GOLD?GoldExperienceRules.RUSH_HOLD:RUSH_HOLD;
         List<LivingEntity> struck=new ArrayList<>();List<Boolean> guarded=new ArrayList<>();
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(RUSH_REACH+2),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+        // (2.159.0) each blow judged where its presser saw its targets as it landed there (engine.Swings.seen, Rewind)
+        long then=dev.sangwoo.celestialfall.engine.Swings.seen(now,s.startPressed,(int)(now-s.start),s.timed);
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(RUSH_REACH+2+.6*(now-then)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
-            Vec3d d=e.getPos().subtract(at);
+            Vec3d d=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).subtract(at);
             if(!rushLane(d.dotProduct(f),d.dotProduct(right),d.y,e.getWidth()*.5)||!p.canSee(e))continue;
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
             e.timeUntilRegen=0;
