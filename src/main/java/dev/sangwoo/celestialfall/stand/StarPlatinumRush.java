@@ -76,6 +76,8 @@ public final class StarPlatinumRush {
         final Set<UUID> struck=new HashSet<>();
         /** (2.159.0) Its start on its presser's clock (its blows judged where they saw their targets), and whether its press had a time. */
         long startPressed;boolean timed;
+        /** (2.159.0) How far behind its presser's clock E's press came (ticks; -1: it had no time), kept for a start that waits for a skill in flight. */
+        long delta=-1;
         int window,presses;
     }
     private static final Map<UUID,State> STATES=new HashMap<>();
@@ -157,7 +159,7 @@ public final class StarPlatinumRush {
         if(s.on||now<s.ready&&s.kind==kind&&!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))return false;
         // (2.148.0) Gold Experience's overdrive punch is not cut off by its rush: no rush while it is thrown
         if(kind==GOLD&&(GoldExperienceOverdrive.punching(p)||GoldExperienceHeal.active(p)||GoldExperienceBeatdown.opening(p)||GoldExperienceLife.punching(p)))return false;
-        s.waiting=false;
+        s.waiting=false;s.delta=pressed>=0?Math.max(0,now-pressed):-1;
         if(kind==STAR){
             // the heavy punch (R, 2.59.0) and the Star Finger (T, 2.60.0) are not cut off: the rush waits for them to be over
             if(now<StarPlatinumAttack.skillOverAt(p)){s.waiting=true;return false;}
@@ -169,7 +171,7 @@ public final class StarPlatinumRush {
         s.kind=kind;s.ready=0;
         s.on=true;s.start=Math.max(now,kind==STAR?StarPlatinumAttack.guardAt(p):GoldExperienceAttack.guardAt(p));s.struck.clear();
         // (2.159.0) as far behind on its presser's clock as the press came (the wait for the guard the same there)
-        s.timed=pressed>=0;s.startPressed=s.timed?s.start-(now-pressed):s.start;
+        s.timed=s.delta>=0;s.startPressed=s.timed?s.start-s.delta:s.start;
         p.setSprinting(false);p.clearActiveItem();slow(p,true);
         send(p,s,START,null,null);
         return true;
@@ -182,7 +184,7 @@ public final class StarPlatinumRush {
         for(var e:new ArrayList<>(STATES.entrySet())){
             var p=server.getPlayerManager().getPlayer(e.getKey());var s=e.getValue();
             if(p==null||p.getServerWorld()!=s.world){STATES.remove(e.getKey());continue;}
-            if(s.waiting&&!s.on&&p.getWorld().getTime()>=StarPlatinumAttack.skillOverAt(p)){s.waiting=false;start(p,-1);}
+            if(s.waiting&&!s.on&&p.getWorld().getTime()>=StarPlatinumAttack.skillOverAt(p)){s.waiting=false;long now=p.getWorld().getTime();start(p,s.delta>=0?now-s.delta:-1);}
             if(!s.on)continue;
             long now=p.getWorld().getTime(),age=now-s.start;
             if(may(p)!=s.kind||HitStun.stunned(p)||p.isSleeping()||p.hasVehicle()||CombatManager.cinematic(p)){end(p,s,now);continue;}

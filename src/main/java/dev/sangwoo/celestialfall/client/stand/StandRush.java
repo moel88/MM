@@ -246,7 +246,7 @@ public final class StandRush {
                 r=new Rush(start,serverNow-start,ticks,(int)(start*31+id.getLeastSignificantBits()));
                 r.aim=r.prevAim=yaw;r.kind=kind;
                 r.skin=GoldSkin.of(id);RUSHES.put(id,r);
-                if(own){PREDICTION.adopted(PREDICTION.here(start),mc.world.getTime());r.predicted=true;r.serverStart=start;}
+                if(own){PREDICTION.took(start,mc.world.getTime());r.predicted=true;r.serverStart=start;}
                 sound(mc,id,r);
             }
             case StarPlatinumRush.BLOW->{
@@ -356,11 +356,11 @@ public final class StandRush {
      */
     private static int predict(MinecraftClient mc){
         var p=mc.player;long now=mc.world.getTime();var r=RUSHES.get(p.getUuid());
-        boolean may=StandManager.starPlatinum(p)&&StandPresence.out(p)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&!StandInhale.localInhaling()
-            &&(r==null||!r.on()&&(!r.predicted||r.endHeard)&&now>=PREDICTION.here(r.ready))&&!StandAttack.skillBusy(now);
-        int did=PREDICTION.press(now,may);
+        boolean free=StandManager.starPlatinum(p)&&StandPresence.out(p)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&!StandInhale.localInhaling()
+            &&(r==null||!r.on()&&(!r.predicted||r.endHeard))&&!StandAttack.skillBusy(now);
+        int did=PREDICTION.press(now,free,r==null||r.ready<=0?Long.MIN_VALUE:r.ready);
         if(did==dev.sangwoo.celestialfall.engine.Prediction.STARTED){
-            long start=StandAttack.yieldToRush(now);
+            long start=StandAttack.yieldTo(now);
             if(r!=null)stopSounds(mc,r);
             var rush=new Rush(start,now-start,ticks,(int)(start*31+p.getUuid().getLeastSignificantBits()));
             rush.aim=rush.prevAim=net.minecraft.util.math.MathHelper.wrapDegrees(p.getHeadYaw());rush.kind=StarPlatinumRush.STAR;rush.skin=GoldSkin.of(p.getUuid());rush.predicted=true;

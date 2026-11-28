@@ -84,6 +84,10 @@ public final class StandTimeStop {
         /** The way its user faced as they called it (its clock's 12 o'clock, StandTimeStopFx; NaN until it is drawn). */
         float clockYaw=Float.NaN;
         Stop(UUID user,long start,long serverAge,long received){this.user=user;this.start=start;this.serverAge=serverAge;this.received=received;}
+        /** (2.159.0) The server's start of it if this client predicted it (its user's own, called here as H went down; MIN_VALUE until the server tells of it), and whether it was. */
+        long serverStart=Long.MIN_VALUE;boolean predicted;
+        /** Whether the server's word with {@code start} (its clock) is of this time stop. */
+        boolean is(long start){return predicted?serverStart==start:this.start==start;}
         /** Whole ticks on its clock since H (this client's tick counts it in as it begins). */
         long ticksIn(){return Math.max(0,serverAge+ticks-received);}
         /** Seconds on its clock since H, this frame. */
@@ -119,6 +123,14 @@ public final class StandTimeStop {
     static final float DRAIN=.1f;
     static long ticks;
     private static Object world;private static boolean heldH;
+    /**
+     * (2.159.0) The local player's time stop as this client predicts it (engine.CastPrediction): its call begins here as H
+     * goes down (if it may: the stand out, its user free, it ready again, no rush, inhale or skill of the stand on, no
+     * time stop about them), the press going in the engine's input; the server's word of it binds to it, and one the
+     * server never began stops. Whom it stops, and when time moves again, are the server's word, as before.
+     */
+    static final dev.sangwoo.celestialfall.engine.CastPrediction PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(
+        new dev.sangwoo.celestialfall.engine.CastPrediction("star_platinum_timestop",StandTimeStop::undo));
     /** The tick's share the last frame was drawn at: one stopped from now on is held there. */
     static float lastDelta=1;
     /** Whether this client's player stands stopped (its screen held, its sound hushed), and the sounds it hushed. */
@@ -159,10 +171,18 @@ public final class StandTimeStop {
 
     private static void hear(MinecraftClient mc,UUID user,int type,long start,long now,boolean cut,long ready,Vec3d center,int[] ids,float[] harm){
         var s=STOPS.get(user);
-        if(s==null||s.start!=start){
+        // (2.159.0) the local player's, predicted here: the call drawn here that it is now knows the server's start; one
+        // this client never drew is drawn from the server's word, as before, and the prediction takes it up
+        boolean own=mc.player!=null&&user.equals(mc.player.getUuid())&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+        if(own&&(s==null||!s.is(start))){
+            long here=PREDICTION.began(start,mc.world.getTime());
+            if(here!=dev.sangwoo.celestialfall.engine.CastPrediction.NONE&&s!=null&&s.predicted&&s.start==here&&s.serverStart==Long.MIN_VALUE)s.serverStart=start;
+        }
+        if(s==null||!s.is(start)){
             // (a time stop heard of first as time stops, or after: its clock from there)
             if(s!=null)quiet(mc,s);
             s=new Stop(user,start,now-start,ticks);STOPS.put(user,s);
+            if(own){PREDICTION.took(start,mc.world.getTime());s.predicted=true;s.serverStart=start;}
             if(type==StarPlatinumTimeStop.CALL)call(mc,s);
         }
         s.ready=ready;
@@ -360,12 +380,49 @@ public final class StandTimeStop {
         // (2.72.0: not awakened, H is no key at all: the press goes on wherever else it would)
         if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!StandManager.starPlatinum(mc.player)||!dev.sangwoo.celestialfall.client.ProgressClient.awakened)return false;
         heldH=true;
-        if(StandAttack.mine(mc)&&CombatClient.combatInput()&&ClientPlayNetworking.canSend(StarPlatinumTimeStop.INPUT)){
+        boolean engine=dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+        if(StandAttack.mine(mc)&&CombatClient.combatInput()&&(engine||ClientPlayNetworking.canSend(StarPlatinumTimeStop.INPUT))){
             BotandCamera.prepareInteraction();
             mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
-            ClientPlayNetworking.send(StarPlatinumTimeStop.INPUT,PacketByteBufs.empty());
+            // (2.159.0) on the combat engine: its call begun here at once, the press sent with its number and this client's
+            // time (a server without it is asked as before)
+            if(engine)dev.sangwoo.celestialfall.client.engine.EngineClient.skill(PREDICTION,dev.sangwoo.celestialfall.engine.SkillKeys.H,0,null,predict(mc));
+            else ClientPlayNetworking.send(StarPlatinumTimeStop.INPUT,PacketByteBufs.empty());
         }
         return true;
+    }
+    /**
+     * (2.159.0) H pressed here: the local player's time stop is called at once if it may as far as this client knows
+     * (the stand out, its user free and not held, it ready again, no rush, inhale or skill of the stand on or on its
+     * way back, no time stop about them), its user held where they stand as the server holds them; a punch in flight
+     * stops short (StarPlatinumAttack.yieldTo there). What it did.
+     */
+    private static int predict(MinecraftClient mc){
+        var p=mc.player;long now=mc.world.getTime();var last=STOPS.get(p.getUuid());
+        boolean may=StandPresence.out(p)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&!StandInhale.localHeld()&&!StandInhale.localInhaling()
+            &&StandRush.localFreeAt()<=now&&!StandAttack.skillBusy(now)&&!about(p.getUuid())&&(last==null||!Float.isNaN(last.ended));
+        int did=PREDICTION.press(now,may,last==null||last.ready<=0?Long.MIN_VALUE:last.ready);
+        if(did==dev.sangwoo.celestialfall.engine.Prediction.STARTED){
+            StandAttack.yieldTo(now);
+            if(last!=null)quiet(mc,last);
+            var s=new Stop(p.getUuid(),now,0,ticks);s.predicted=true;STOPS.put(p.getUuid(),s);
+            call(mc,s);
+        }
+        return did;
+    }
+    /** (2.159.0) A time stop called here that the server never began (CastPrediction): its call dies away. */
+    static void undo(long start){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        var s=STOPS.get(mc.player.getUuid());
+        if(s!=null&&s.predicted&&s.start==start&&s.serverStart==Long.MIN_VALUE){quiet(mc,s);STOPS.remove(mc.player.getUuid());}
+    }
+    /**
+     * (2.159.0) Whether a time stop is about this player (theirs called or on, or anyone's with time stopped): the
+     * prediction of their skills leaves it to the server then (it refuses some, holds them, or they resist).
+     */
+    public static boolean about(UUID id){
+        for(var s:STOPS.values())if(Float.isNaN(s.ended)&&(s.user.equals(id)||s.stopped))return true;
+        return false;
     }
 
     // ───────────────────────────── the stand's part ─────────────────────────────

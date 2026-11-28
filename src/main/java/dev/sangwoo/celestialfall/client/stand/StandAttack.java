@@ -339,11 +339,11 @@ public final class StandAttack {
     /** (2.159.0) Whether one of the stand's skills is in flight here at {@code now} (or the beatdown's glow on): the rush and the inhale wait for it there. */
     public static boolean skillBusy(long now){var m=machine();return m.skillFlying(now)||m.glowing(now);}
     /**
-     * (2.159.0) The rush begins here at {@code now} (StandRush's prediction): the punch in flight stops short (or the combo
-     * is cut off), as the server's StarPlatinumAttack.yieldTo has it. When the rush starts: once the stand has turned back
-     * to its guard from a punch it stopped.
+     * (2.159.0) A skill held down (the rush, the inhale) begins here at {@code now} (their prediction): the punch in flight
+     * stops short (or the combo is cut off), as the server's StarPlatinumAttack.yieldTo has it. When it starts: once the
+     * stand has turned back to its guard from a punch it stopped.
      */
-    public static long yieldToRush(long now){
+    public static long yieldTo(long now){
         var mc=MinecraftClient.getInstance();var m=machine();
         m.stopAll(now,false);
         if(mc.player!=null){var user=USERS.get(mc.player.getUuid());if(user!=null)giveWay(user);}

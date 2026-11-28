@@ -73,6 +73,12 @@ public final class StarPlatinumInhale {
         /** Whose guards hold it off now, and the tick each was last shown doing so. */
         final Map<UUID,Long> guards=new HashMap<>();
         int window,presses;
+        /**
+         * (2.159.0) How far behind its presser's clock Y's press came (ticks; -1: it had no time), kept for a start that
+         * waits (the rush's fists, a skill in flight); its start on that clock, and whether it has one: whom it catches is
+         * judged where its presser saw them.
+         */
+        long delta=-1,startPressed;boolean timed;
     }
     private static final Map<UUID,State> STATES=new HashMap<>();
     /** Whom an inhale holds now, and whose. */
@@ -92,6 +98,8 @@ public final class StarPlatinumInhale {
             });
         });
         ServerTickEvents.END_SERVER_TICK.register(StarPlatinumInhale::tick);
+        // (2.159.0) its Y through the combat engine's input: pressed and let go with their presser's time
+        dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
             var p=handler.player;var s=STATES.get(p.getUuid());
             if(s!=null&&s.on)end(p,s,p.getWorld().getTime());
@@ -117,13 +125,30 @@ public final class StarPlatinumInhale {
     /** This player's stand is not Star Platinum (2.74.2, StandManager): the inhale's cooldown is gone. */
     public static void forget(PlayerEntity p){var s=STATES.get(p.getUuid());if(s!=null)s.ready=0;}
 
+    /**
+     * (2.159.0) The inhale on the combat engine (engine.Attacks.Skill): Y pressed and let go, each with its presser's
+     * time, taken as they come (a catch made cannot be taken back: a release counts as it comes).
+     */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILL=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
+        @Override public boolean skills(ServerPlayerEntity p,int code){return code==dev.sangwoo.celestialfall.engine.SkillKeys.Y&&StandManager.starPlatinum(p);}
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){
+            var s=state(p);int second=p.getServer()==null?0:p.getServer().getTicks()/20;
+            if(s.window!=second){s.window=second;s.presses=0;}
+            if(++s.presses>RATE)return false;
+            return start(p,pressed);
+        }
+        @Override public void release(ServerPlayerEntity p,int code,long t,long pressed){StarPlatinumInhale.release(p);}
+    };
     /** Y goes down: the inhale starts if it may. Returns whether it starts (now, or once the rush's fists are back). */
-    public static boolean start(ServerPlayerEntity p){
+    public static boolean start(ServerPlayerEntity p){return start(p,-1);}
+    /** (2.159.0) The same, pressed at {@code pressed} on its presser's clock (negative: none): whom it catches is judged where they saw them. */
+    public static boolean start(ServerPlayerEntity p,long pressed){
         // (not in its user's own stopped time, 2.67.0: whom it would catch stand stopped where they are; nor in another's
         // that its user resists yet, 2.75.0)
         if(!StarPlatinumAttack.able(p)||held(p)||StarPlatinumTimeStop.stopping(p)||StarPlatinumTimeStop.resisting(p))return false;
         var s=state(p);long now=p.getWorld().getTime();
         if(s.on||now<s.ready&&!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))return false;
+        s.delta=pressed>=0?Math.max(0,now-pressed):-1;
         // the heavy punch and the Star Finger are not cut off: it waits for them to be over, and starts then if Y is still down
         if(now<StarPlatinumAttack.skillOverAt(p)){s.waiting=true;return false;}
         s.waiting=false;
@@ -136,6 +161,8 @@ public final class StarPlatinumInhale {
         StarPlatinumAttack.yieldTo(p);
         s.on=true;s.queued=s.waiting=false;s.held=null;s.guards.clear();
         s.start=Math.max(now,StarPlatinumAttack.guardAt(p));
+        // (2.159.0) as far behind on its presser's clock as the press came (a start that waited the same there)
+        s.timed=s.delta>=0;s.startPressed=s.timed?s.start-s.delta:s.start;
         p.setSprinting(false);p.clearActiveItem();slow(p,true);
         send(p,s,START,List.of());
     }
@@ -148,7 +175,7 @@ public final class StarPlatinumInhale {
             var p=server.getPlayerManager().getPlayer(e.getKey());var s=e.getValue();
             if(p==null||p.getServerWorld()!=s.world){if(s.on)letGo(s,s.world.getTime());STATES.remove(e.getKey());continue;}
             long now=p.getWorld().getTime();
-            if(s.waiting&&!s.on&&now>=StarPlatinumAttack.skillOverAt(p)){s.waiting=false;start(p);}
+            if(s.waiting&&!s.on&&now>=StarPlatinumAttack.skillOverAt(p)){s.waiting=false;start(p,s.delta>=0?now-s.delta:-1);}
             if(s.queued&&!s.on&&now>=StarPlatinumRush.freeAt(p)){
                 s.queued=false;
                 if(StarPlatinumAttack.able(p)&&(now>=s.ready||dev.sangwoo.celestialfall.NoCooldownState.enabled(p))&&now>=StarPlatinumAttack.skillOverAt(p))begin(p,s,now);
@@ -176,9 +203,11 @@ public final class StarPlatinumInhale {
         Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,yaw),right=new Vec3d(-f.z,0,f.x);
         LivingEntity nearest=null;double best=Double.MAX_VALUE;
         List<LivingEntity> shown=new ArrayList<>();Map<UUID,Long> guards=new HashMap<>();
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(INHALE_REACH+2),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()&&!e.hasVehicle()
+        // (2.159.0) whom it catches judged where its presser saw them as it sucked there (engine.Swings.seen, Rewind)
+        long then=dev.sangwoo.celestialfall.engine.Swings.seen(now,s.startPressed,(int)(now-s.start),s.timed);
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(INHALE_REACH+2+.6*(now-then)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()&&!e.hasVehicle()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
-            Vec3d d=e.getPos().subtract(at);
+            Vec3d d=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).subtract(at);
             if(!inhaleLane(d.dotProduct(f),d.dotProduct(right),d.y,e.getWidth()*.5)||!p.canSee(e))continue;
             if(e instanceof PlayerEntity other&&(!p.shouldDamagePlayer(other)||other instanceof ServerPlayerEntity sp&&CombatManager.cinematic(sp)))continue;
             // (2.157.0: nor one untouchable from their evasive)

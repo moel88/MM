@@ -98,6 +98,8 @@ public final class StarPlatinumTimeStop {
         boolean stopped;Vec3d center;
         final Map<LivingEntity,Debt> held=new LinkedHashMap<>();
         final Map<LivingEntity,Long> resisting=new LinkedHashMap<>();
+        /** (2.159.0) How far behind its presser's clock H's press came (ticks; -1: it had no time): whom it stops is judged where they saw them as it stopped there. */
+        long delta=-1;
         Stop(ServerPlayerEntity user,long start){this.user=user;world=user.getServerWorld();this.start=start;}
         long stopsAt(){return start+TS_WIND;}
         long movesAt(){return start+TS_WIND+TS_LENGTH;}
@@ -124,6 +126,8 @@ public final class StarPlatinumTimeStop {
             });
         });
         ServerTickEvents.END_SERVER_TICK.register(StarPlatinumTimeStop::tick);
+        // (2.159.0) its H through the combat engine's input, with its presser's time
+        dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
             var p=handler.player;var s=BY_USER.get(p.getUuid());
             if(s!=null)end(s,s.world.getTime(),!s.stopped);
@@ -165,7 +169,21 @@ public final class StarPlatinumTimeStop {
      * inhale; a punch in flight stops short), none of theirs going on, not caught in another's (stopped, or resisting it:
      * 2.75.0), and it ready again. Returns whether it was.
      */
-    public static boolean request(ServerPlayerEntity p){
+    /** (2.159.0) The time stop on the combat engine (engine.Attacks.Skill): H pressed with its presser's time, taken as it comes. */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILL=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
+        @Override public boolean skills(ServerPlayerEntity p,int code){
+            return code==dev.sangwoo.celestialfall.engine.SkillKeys.H&&StandManager.starPlatinum(p)&&dev.sangwoo.celestialfall.progression.ProgressManager.awakened(p);
+        }
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){
+            var c=PRESSES.computeIfAbsent(p.getUuid(),k->new Presses());int second=p.getServer()==null?0:p.getServer().getTicks()/20;
+            if(c.window!=second){c.window=second;c.count=0;}
+            if(++c.count>RATE)return false;
+            return request(p,pressed);
+        }
+    };
+    public static boolean request(ServerPlayerEntity p){return request(p,-1);}
+    /** (2.159.0) The same, pressed at {@code pressed} on its presser's clock (negative: none): whom it stops is judged where they saw them. */
+    public static boolean request(ServerPlayerEntity p,long pressed){
         if(!StarPlatinumAttack.able(p)||BY_USER.containsKey(p.getUuid())||BY_HELD.containsKey(p.getUuid())||BY_RESISTING.containsKey(p.getUuid()))return false;
         long now=p.getWorld().getTime();
         if(now<ready(p)&&!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))return false;
@@ -173,6 +191,7 @@ public final class StarPlatinumTimeStop {
         if(now<StarPlatinumAttack.skillOverAt(p)||now<StarPlatinumRush.freeAt(p))return false;
         StarPlatinumAttack.yieldTo(p);
         var s=new Stop(p,now);BY_USER.put(p.getUuid(),s);
+        s.delta=pressed>=0?Math.max(0,now-pressed):-1;
         p.clearActiveItem();p.setSprinting(false);if(p.currentScreenHandler!=p.playerScreenHandler)p.closeHandledScreen();
         KagenoManager.freeze(p);
         send(s,CALL,now,false,List.of());
@@ -212,8 +231,10 @@ public final class StarPlatinumTimeStop {
     private static void stop(Stop s,long now){
         s.stopped=true;s.center=s.user.getPos();
         double r2=TS_RANGE*TS_RANGE;
-        for(var e:s.world.getEntitiesByClass(LivingEntity.class,new Box(s.center,s.center).expand(TS_RANGE),e->e!=s.user&&e.isAlive()&&!e.isSpectator()&&!(e instanceof GoldTreeEntity))){
-            if(e.squaredDistanceTo(s.center)>r2||passedBy(e))continue;
+        // (2.159.0) whom it reaches judged where its presser saw them as time stopped there (engine.Swings.seen, Rewind)
+        long then=dev.sangwoo.celestialfall.engine.Swings.seen(now,s.start-Math.max(0,s.delta),TS_WIND,s.delta>=0);
+        for(var e:s.world.getEntitiesByClass(LivingEntity.class,new Box(s.center,s.center).expand(TS_RANGE+.6*(now-then)),e->e!=s.user&&e.isAlive()&&!e.isSpectator()&&!(e instanceof GoldTreeEntity))){
+            if(dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).squaredDistanceTo(s.center)>r2||passedBy(e))continue;
             // (2.75.0) one who resists it moves on for their two seconds, untouched; it stops them as those run out (late)
             if(resists(e)){s.resisting.put(e,timeStopResistedUntil(now));BY_RESISTING.put(e.getUuid(),s);dev.sangwoo.celestialfall.boss.Bosses.provoke(e,s.user);continue;}
             hold(s,e);

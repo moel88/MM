@@ -128,6 +128,13 @@ public final class StandInhale {
         /** The local player held by it: their catch, where they stood as it came, and how many ticks they have been drawn in since; let go. */
         Caught local;Vec3d localFrom;int steps;boolean let;
         Inhale(long start,long serverAge,long received){this.start=start;this.serverAge=serverAge;this.received=received;}
+        /**
+         * (2.159.0) The server's start of it if this client predicted it (its user's own, begun here as Y went down;
+         * MIN_VALUE until the server tells of it), whether it was, and whether the server's word of its end has come.
+         */
+        long serverStart=Long.MIN_VALUE;boolean predicted,endHeard;
+        /** Whether the server's word with {@code start} (its clock) is of this inhale. */
+        boolean is(long start){return predicted?serverStart==start:this.start==start;}
         /** Whole ticks on its clock (below 0 before it starts: it waits for a punch it stopped short to be back in its guard). */
         public long ticksIn(){return serverAge+ticks-received;}
         /** Seconds on its clock this frame. */
@@ -173,6 +180,13 @@ public final class StandInhale {
     private static Object world;
     /** Whether Y is held (this client asked for the inhale and has not let it go yet). */
     private static boolean held;
+    /**
+     * (2.159.0) The local player's inhale as this client predicts it (engine.CastPrediction): it begins here as Y goes
+     * down (if it may: the stand out, its user free, it ready again, no rush or skill of the stand on), the press going in
+     * the engine's input; the server's word of it binds to it, and one the server never began stops.
+     */
+    static final dev.sangwoo.celestialfall.engine.CastPrediction PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(
+        new dev.sangwoo.celestialfall.engine.CastPrediction("star_platinum_inhale",StandInhale::undo));
     private StandInhale(){}
 
     public static void initialize(){
@@ -199,14 +213,22 @@ public final class StandInhale {
     }
     private static void event(MinecraftClient mc,UUID id,int type,long start,long serverNow,float yaw,long ready,int[] ids,Vec3d[] at){
         var i=INHALES.get(id);
-        if(type!=StarPlatinumInhale.START&&(i==null||i.start!=start))return;
+        if(type!=StarPlatinumInhale.START&&(i==null||!i.is(start)))return;
         switch(type){
             case StarPlatinumInhale.START->{
+                // (2.159.0) the local player's, predicted here: the inhale drawn here that it is now knows the server's
+                // start; one this client never drew is drawn from the server's word, as before, and the prediction takes it up
+                boolean own=mc.player!=null&&id.equals(mc.player.getUuid())&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+                if(own){
+                    long here=PREDICTION.began(start,mc.world.getTime());
+                    if(here!=dev.sangwoo.celestialfall.engine.CastPrediction.NONE&&i!=null&&i.predicted&&i.start==here){i.serverStart=start;i.ready=Math.max(i.ready,ready);return;}
+                }
                 if(i!=null&&i.sound!=null&&!i.sound.isDone())mc.getSoundManager().stop(i.sound);
                 // its start may be a few ticks on (a punch it stopped short turns back to the guard first)
                 i=new Inhale(start,serverNow-start,ticks);
                 i.aim=i.prevAim=yaw;
                 INHALES.put(id,i);
+                if(own){PREDICTION.took(start,mc.world.getTime());i.predicted=true;i.serverStart=start;}
                 sound(mc,id,i);
             }
             case StarPlatinumInhale.CATCH->{
@@ -227,6 +249,7 @@ public final class StandInhale {
                 for(int k:ids){var c=i.caught(k);if(c!=null&&Float.isNaN(c.let))c.let=Math.max(c.at,i.age(0));}
             }
             case StarPlatinumInhale.END->{
+                i.endHeard=true;i.ready=Math.max(i.ready,ready);
                 if(!i.on())return;
                 // (never past when it would have ended: a word heard a tick late must not draw it back into the suction)
                 i.ended=Math.min(Math.max(0,i.age(0)),i.ends());i.ready=ready;
@@ -314,7 +337,13 @@ public final class StandInhale {
     /** Y for Star Platinum's user on the map: held down, the inhale (if the stand is out); let up, it stops. Returns whether it took the key. */
     public static boolean key(long window,int key,int action,int modifiers){
         var mc=MinecraftClient.getInstance();if(key!=GLFW.GLFW_KEY_Y||window!=mc.getWindow().getHandle())return false;
-        if(action==GLFW.GLFW_RELEASE){if(!held)return false;held=false;send(false);return true;}
+        if(action==GLFW.GLFW_RELEASE){
+            if(!held)return false;held=false;
+            // (2.159.0) on the combat engine: the inhale predicted here stops at once, the release sent with its number and this client's time
+            if(dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine()){endHere(mc);dev.sangwoo.celestialfall.client.engine.EngineClient.skillUp(PREDICTION,dev.sangwoo.celestialfall.engine.SkillKeys.Y);}
+            else send(false);
+            return true;
+        }
         if(held)return true;
         if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!StandManager.starPlatinum(mc.player))return false;
         held=true;
@@ -322,9 +351,48 @@ public final class StandInhale {
             BotandCamera.prepareInteraction();
             // the way it sucks is the way the player faces now: the turn goes to the server before the press
             mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
-            send(true);
+            // (2.159.0) on the combat engine: begun here at once, the press sent with its number and this client's time
+            // (a server without it is asked as before)
+            if(dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine())dev.sangwoo.celestialfall.client.engine.EngineClient.skill(PREDICTION,dev.sangwoo.celestialfall.engine.SkillKeys.Y,0,null,predict(mc));
+            else send(true);
         }
         return true;
+    }
+    /**
+     * (2.159.0) Y pressed here: the local player's inhale begins at once if it may as far as this client knows (the
+     * stand out, its user free and not held, it ready again, no inhale, rush or skill of the stand on, no time stop of
+     * theirs or another's about them: the server waits for those or refuses), as the server begins it: once the rush's
+     * fists are back in the guard if they are on their way back, else now (a punch in flight stopping short, the
+     * inhale starting once the stand has turned back to its guard). What it did.
+     */
+    private static int predict(MinecraftClient mc){
+        var p=mc.player;long now=mc.world.getTime();var i=INHALES.get(p.getUuid());
+        long rushFree=StandRush.localFreeAt();
+        boolean free=StandPresence.out(p)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&!localHeld()&&rushFree!=Long.MAX_VALUE
+            &&(i==null||!i.on()&&(!i.predicted||i.endHeard))&&!StandAttack.skillBusy(now)&&!StandTimeStop.about(p.getUuid());
+        int did=PREDICTION.press(now,free,i==null||i.ready<=0?Long.MIN_VALUE:i.ready);
+        if(did==dev.sangwoo.celestialfall.engine.Prediction.STARTED){
+            long start=now<rushFree?rushFree:StandAttack.yieldTo(now);
+            if(i!=null&&i.sound!=null&&!i.sound.isDone())mc.getSoundManager().stop(i.sound);
+            var in=new Inhale(start,now-start,ticks);
+            in.aim=in.prevAim=MathHelper.wrapDegrees(p.getHeadYaw());in.predicted=true;
+            INHALES.put(p.getUuid(),in);
+            sound(mc,p.getUuid(),in);
+        }
+        return did;
+    }
+    /** (2.159.0) Y let go here: the local player's inhale predicted here stops at once (the suction fading, the air let go), as the server stops it as the release comes. */
+    private static void endHere(MinecraftClient mc){
+        if(mc.player==null)return;var i=INHALES.get(mc.player.getUuid());
+        if(i==null||!i.predicted||!i.on())return;
+        i.ended=Math.min(Math.max(0,i.age(0)),i.ends());
+        if(i.sound!=null){i.sound.fade();if(i.age(0)>=0)play(mc,mc.player.getUuid(),"star_platinum_inhale_release");}
+    }
+    /** (2.159.0) An inhale predicted here that the server never began (CastPrediction): it is gone. */
+    static void undo(long start){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        var i=INHALES.get(mc.player.getUuid());
+        if(i!=null&&i.predicted&&i.start==start&&i.serverStart==Long.MIN_VALUE){if(i.sound!=null&&!i.sound.isDone())mc.getSoundManager().stop(i.sound);INHALES.remove(mc.player.getUuid());}
     }
     private static void send(boolean down){
         if(!ClientPlayNetworking.canSend(StarPlatinumInhale.INPUT))return;

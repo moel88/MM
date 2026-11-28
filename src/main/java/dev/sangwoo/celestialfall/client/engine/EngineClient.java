@@ -125,7 +125,7 @@ public final class EngineClient {
         if(!ClientPlayNetworking.canSend(EngineNet.INPUT))return false;
         var mc=MinecraftClient.getInstance();if(mc.world==null)return false;
         long now=now(mc);int seq=PREDICTION.number();
-        if(owner!=null)owner.sent(seq,Prediction.NOTHING,now);
+        if(owner!=null)owner.sent(seq,dev.sangwoo.celestialfall.engine.CastPrediction.RELEASED,now);
         var buf=PacketByteBufs.create();EngineNet.writeSkill(buf,true,seq,now,code,0,null);
         ClientPlayNetworking.send(EngineNet.INPUT,buf);
         return true;
