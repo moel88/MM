@@ -31,6 +31,12 @@ public final class SwingClient {
         default void skill(int code,int did,long now){}
         /** (2.159.0) The server did not take a skill key's press that did {@code did} here at {@code at}: undo it (a glow, a skill kept). Nothing by default. */
         default void refused(int code,int did,long at){}
+        /**
+         * (2.159.0) Draws from the server's word a swing the prediction left (SwingPrediction.LEFT: a skill drawn here was
+         * to take over from it there) that the server kept to after all: {@code swing} begun at {@code start} there,
+         * {@code startHere} on this client's clock. Nothing by default.
+         */
+        default void adopt(int swing,long start,long startHere){}
     }
     /** A character's basic attack as predicted: its machine, the prediction, and its client. */
     public static final class Kind {
@@ -40,6 +46,7 @@ public final class SwingClient {
             prediction=new SwingPrediction(machine,new SwingPrediction.Drawer(){
                 @Override public void stop(int swing,long start){hooks.stop(swing,start);}
                 @Override public void refused(int code,int did,long at){hooks.refused(code,did,at);}
+                @Override public void adopt(int swing,long start,long startHere){hooks.adopt(swing,start,startHere);}
             });
         }
         /** The world tick the machine last took its own turn at (once a tick). */

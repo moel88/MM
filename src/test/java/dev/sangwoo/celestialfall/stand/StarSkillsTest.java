@@ -191,14 +191,20 @@ class StarSkillsTest {
     private static final class Server {
         final StandSwings m=new StandSwings(StandSwings.STAR);final List<Word> out=new ArrayList<>();final ArrayDeque<long[]> waiting=new ArrayDeque<>();
         final List<String> starts=new ArrayList<>();
+        /** Each of {@link #starts} as it told of it (number@start, its clock), and those it stopped short for a skill counted at their start. */
+        final List<String> told=new ArrayList<>();final java.util.Set<String> gaveWayAtOnce=new java.util.HashSet<>();
         int lag;boolean able=true;long glowEnds=-1;boolean glowTimed;long glowDelta;boolean keptTimed;long keptDelta;Swings.Told sent=Swings.Told.NONE;
         void send(long now,int kind,int seq,boolean ok,int number,long start,boolean gave){
             out.add(new Word(now+lag,kind,seq,ok,m.told(),number,start,m.ready,m.heavyReady,m.fingerReady,m.beatdownReady,gave));
             if(kind==ANSWER)sent=m.told();
         }
         void began(long now){
-            if(m.gaveWay>0){send(now,STOPPED,-1,false,0,m.gaveWayStart,true);m.gaveWay=0;}
-            starts.add(m.combo+"@"+(m.start-m.delta));send(now,PUNCH,-1,false,m.combo,m.start,false);
+            if(m.gaveWay>0){
+                // (a punch stopped short for a skill counted at its very start: one the server began on its own turn before the skill's press came)
+                if(m.stoppedAt==m.gaveWayStart)gaveWayAtOnce.add(m.gaveWay+"@"+m.gaveWayStart);
+                send(now,STOPPED,-1,false,0,m.gaveWayStart,true);m.gaveWay=0;
+            }
+            starts.add(m.combo+"@"+(m.start-m.delta));told.add(m.combo+"@"+m.start);send(now,PUNCH,-1,false,m.combo,m.start,false);
         }
         void turn(long now,long t){
             if(m.settle(t)>=0)send(now,RESTS,-1,false,0,0,false);
@@ -248,13 +254,15 @@ class StarSkillsTest {
     /** Its player's client, as StandAttack predicts its punches and skills (SwingPrediction; StandSwings, its glow its own). */
     private static final class Client {
         final StandSwings shadow=new StandSwings(StandSwings.STAR);final SwingPrediction prediction;
-        final List<long[]> drawn=new ArrayList<>();final List<String> starts=new ArrayList<>();int seq;
+        final List<long[]> drawn=new ArrayList<>();final List<String> starts=new ArrayList<>(),left=new ArrayList<>();int seq;
         Client(){
             prediction=new SwingPrediction(shadow,new SwingPrediction.Drawer(){
                 @Override public void stop(int swing,long start){for(var d:drawn)if(d[0]==swing&&d[1]==start)d[3]=1;}
                 @Override public void refused(int code,int did,long at){
                     if(code==SkillKeys.G){shadow.glowAt=-1000;shadow.beatdownKept=false;}else if(code==SkillKeys.R)shadow.heavyKept=false;else if(code==SkillKeys.T)shadow.fingerKept=false;
                 }
+                // (a punch left that the server kept to after all, as StandAttack.fromWord)
+                @Override public void adopt(int swing,long start,long startHere){drawn.add(new long[]{swing,startHere,start,0});starts.add(swing+"@"+startHere);}
             });
         }
         void draw(int swing,long here){long bound=prediction.boundFor(swing);drawn.add(new long[]{swing,here,bound,0});starts.add(swing+"@"+here);}
@@ -274,6 +282,8 @@ class StarSkillsTest {
                 case PUNCH->{
                     long here=prediction.began(w.number(),w.start(),w.ready(),c);
                     if(here==SwingPrediction.UPCOMING)return;
+                    // (a punch a skill drawn here takes over from there: not drawn, as StandAttack)
+                    if(here==SwingPrediction.LEFT){left.add(w.number()+"@"+w.start());return;}
                     if(here!=SwingPrediction.NONE){for(var d:drawn)if(d[0]==w.number()&&d[1]==here){d[2]=w.start();return;}return;}
                     long at=prediction.here(w.start());drawn.add(new long[]{w.number(),at,w.start(),0});starts.add(w.number()+"@"+at);
                     prediction.adopted(w.number(),at,false,c);
@@ -295,8 +305,10 @@ class StarSkillsTest {
      * turn had begun it), and its machine takes its turn before it hears the server's word (EngineClient.server).
      */
     private static Object[] exchange(long[] presses,int[] keys,int lag,Random jitter){return exchange(presses,keys,lag,0,jitter);}
-    private static Object[] exchange(long[] presses,int[] keys,int lag,int skew,Random jitter){
-        var client=new Client();var server=new Server();server.lag=lag;
+    private static Object[] exchange(long[] presses,int[] keys,int lag,int skew,Random jitter){return exchange(presses,keys,lag,skew,jitter,null,new Client(),new Server());}
+    /** The same, press {@code k} held up {@code late[k]} ticks more on its way (null: none), between {@code client} and {@code server}. */
+    private static Object[] exchange(long[] presses,int[] keys,int lag,int skew,Random jitter,int[] late,Client client,Server server){
+        server.lag=lag;
         var toServer=new ArrayDeque<Press>();long arrived=0;int k=0,read=0;
         long last=presses[presses.length-1];
         for(long t=0;t<last+200+4*lag;t++){
@@ -314,7 +326,7 @@ class StarSkillsTest {
                 // (no key goes while its own glow is on here: CombatClient.combatInput)
                 client.tick(c);if(client.shadow.glowing(c)){k++;continue;}
                 int did=client.press(c,keys[k]);int seq=++client.seq&0xffff;client.prediction.sent(seq,did,c,keys[k]);
-                arrived=Math.max(arrived,t+lag+(jitter!=null&&jitter.nextInt(4)==0?1:0));
+                arrived=Math.max(arrived,t+lag+(late==null?0:late[k])+(jitter!=null&&jitter.nextInt(4)==0?1:0));
                 toServer.addLast(new Press(arrived,seq,c,keys[k]));k++;
             }
             if(!serverFirst){
@@ -350,5 +362,108 @@ class StarSkillsTest {
             skills+=(int)here.stream().filter(s->Integer.parseInt(s)>=5).count();
         }
         assertTrue(skills>900,"the skills among them: "+skills);
+    }
+
+    /**
+     * 2.159.0's multiplayer check: the attack key held, R pressed a tick before the next punch was due on its presser's
+     * clock, and the press held up on the line three ticks longer than the round trip had been measured. Counted before
+     * that punch there, it came after the server had begun it on its own turn (the press kept): it took over from it
+     * there at once (the punch stopped short, giving way), and this client, which never drew that punch, took it up, its
+     * own heavy punch undone, then drew two more the server never came to. The punch is left now (SwingPrediction.LEFT):
+     * for R and T pressed anywhere in a held run, however long held up, every skill and punch drawn here is the
+     * server's, none undone or taken up, and the server's punches this client never drew are the ones it stopped short
+     * for the skill at once.
+     */
+    @Test void aSkillPressedAsTheKeyIsHeldTakesOverThereAsHereHoweverLongItIsHeldUp(){
+        int leftAll=0,cases=0;
+        for(int skew=0;skew<=2;skew++)for(int lag=0;lag<=8;lag++)for(int late=0;late<=4;late++)for(int at=1;at<=16;at++)for(int code:new int[]{SkillKeys.R,SkillKeys.T}){
+            var times=new ArrayList<Long>();var codes=new ArrayList<Integer>();
+            // the attack key held from tick 10 (a press each tick), the skill's key at 10+at
+            for(long t=10;t<34;t++){if(t==10+at){times.add(t);codes.add(code);}times.add(t);codes.add(0);}
+            long[] when=new long[times.size()];int[] keys=new int[when.length];int[] held=new int[when.length];
+            for(int i=0;i<when.length;i++){when[i]=times.get(i);keys[i]=codes.get(i);held[i]=keys[i]!=0?late:0;}
+            var sides=exchange(when,keys,lag,skew,null,held,new Client(),new Server());
+            var client=(Client)sides[0];var server=(Server)sides[1];
+            String where="skew "+skew+" lag "+lag+" late "+late+" at "+at+" key "+code;
+            assertEquals(0,client.prediction.undone,where+": nothing undone: "+client.prediction.last+"\n here  "+client.starts+"\n there "+server.starts+"\n left "+client.left);
+            assertEquals(0,client.prediction.adopted,where+": nothing taken up: "+client.prediction.last+"\n here  "+client.starts+"\n there "+server.starts+"\n left "+client.left);
+            var here=client.starts.stream().map(s->s.split("@")[0]).toList();
+            var there=new ArrayList<String>();
+            for(int i=0;i<server.starts.size();i++)if(!client.left.contains(server.told.get(i)))there.add(server.starts.get(i).split("@")[0]);
+            assertEquals(there,here,where+": the same swings in the same order, but for those left here\n here  "+client.starts+"\n there "+server.starts+"\n left "+client.left);
+            // every one left is one the server stopped short for the skill at its very start
+            for(var s:client.left)assertTrue(server.gaveWayAtOnce.contains(s),where+": "+s+" left here was given way there at once: "+server.gaveWayAtOnce);
+            leftAll+=client.left.size();cases++;
+        }
+        assertTrue(leftAll>20,"some punches left among the "+cases+": "+leftAll);
+    }
+
+    /**
+     * A punch left (a skill drawn here to take over from it there) that the server kept to after all, the skill not
+     * taken there (its cooldown not yet over as the server reckons it): taken up from its word as the skill's press is
+     * answered, the skill drawn here stopping; this client then draws what the server does.
+     */
+    @Test void aPunchLeftThatTheServerKeepsToIsTakenUpOnceAllIsAnswered(){
+        int taken=0;
+        for(int lag=1;lag<=8;lag++)for(int late=2;late<=4;late++)for(int at=4;at<=8;at++){
+            var times=new ArrayList<Long>();var codes=new ArrayList<Integer>();
+            for(long t=10;t<40;t++){if(t==10+at){times.add(t);codes.add(SkillKeys.R);}times.add(t);codes.add(0);}
+            long[] when=new long[times.size()];int[] keys=new int[when.length];int[] held=new int[when.length];
+            for(int i=0;i<when.length;i++){when[i]=times.get(i);keys[i]=codes.get(i);held[i]=keys[i]!=0?late:0;}
+            var client=new Client();var server=new Server();
+            // the server's heavy punch not ready until long after (this client believes it ready)
+            server.m.heavyReady=100000;
+            exchange(when,keys,lag,0,null,held,client,server);
+            String where="lag "+lag+" late "+late+" at "+at;
+            if(client.left.isEmpty())continue;
+            taken++;
+            assertTrue(client.prediction.adopted>=1,where+": the punch left taken up: "+client.prediction.last+"\n here  "+client.starts+"\n there "+server.starts);
+            assertEquals(1,client.prediction.undone,where+": the heavy punch undone, nothing else: "+client.prediction.last+"\n here  "+client.starts+"\n there "+server.starts);
+            // the heavy punch drawn here stopped (the server never did it), and no swing of the server's is not drawn here
+            for(var d:client.drawn)if(d[0]==StarPlatinumRules.HEAVY)assertEquals(1,d[3],where+": the heavy punch drawn here stopped");
+            var here=client.starts.stream().map(s->s.split("@")[0]).filter(s->Integer.parseInt(s)!=StarPlatinumRules.HEAVY).toList();
+            var there=server.starts.stream().map(s->s.split("@")[0]).toList();
+            assertEquals(there,here,where+": the server's punches drawn here in order\n here  "+client.starts+"\n there "+server.starts);
+        }
+        assertTrue(taken>10,"punches left that the server kept to: "+taken);
+    }
+
+    /**
+     * The rush, the inhale and the time stop take over from the punch in flight as well, judged as their presses come
+     * there (engine.CastPrediction): a punch the server begins on its own turn (the attack key held) before such a press
+     * comes is left here (SwingPrediction.yielding), over there once the server gives way to the skill or takes it; one
+     * the server keeps to (the skill not taken) is taken up as the press is answered.
+     */
+    @Test void aPunchTheServerBeginsBeforeARushComesIsLeftAndTakenUpOnlyIfTheRushIsNot(){
+        for(boolean taken:new boolean[]{true,false})for(boolean word:new boolean[]{true,false}){
+            var client=new Client();var pr=client.prediction;String where=(taken?"the rush taken":"the rush refused")+(word?", its giving way told":"");
+            // the attack key from tick 0 (its first punch begun here at once), held (a press kept for the next)
+            int seq=0;
+            for(long c=0;c<=5;c++){client.tick(c);int did=client.press(c,0);pr.sent(++seq,did,c,0);}
+            assertEquals(1,client.shadow.swing(),where);assertTrue(client.shadow.queued(),where+": a press kept for the second punch");
+            // the rush pressed at 5, a tick before the second punch was due here: it begins here, the punch in flight stopping short (StandAttack.yieldTo)
+            client.shadow.stopAll(5,false);int rush=++seq;pr.yielding(rush);
+            // the server's word, two ticks behind: the first punch at 2, the attack's presses answered
+            for(int s=1;s<=6;s++)pr.answer(s,true,new Swings.Told(1,2,s>1,0),7);
+            assertEquals(2,pr.offset(),where+": the round trip measured by the first punch");
+            assertEquals(0L,pr.began(1,2,0,7),where+": the first punch is the one drawn here");
+            // it began the second punch on its own turn at 8 before the rush came: left here
+            assertEquals(SwingPrediction.LEFT,pr.began(2,8,0,8),where+": the second punch, never drawn here, is left");
+            pr.answer(-1,true,new Swings.Told(2,8,false,0),8);
+            assertEquals(0,client.shadow.swing(),where+": nothing taken up while the rush's press is on its way");
+            if(word&&taken)pr.gaveWay(8);
+            // the rush's press answered (its swing stopped short there for it, or kept to); the server's line as it stands then
+            pr.yieldAnswered(rush,taken);
+            pr.answer(-1,true,taken?new Swings.Told(0,0,false,8+StarPlatinumRules.REST):new Swings.Told(2,8,true,0),9);
+            for(long c=9;c<40;c++){client.tick(c);if(!taken)pr.answer(-1,true,new Swings.Told(2,8,true,0),c);}
+            if(taken){
+                assertEquals(0,pr.adopted,where+": nothing taken up");assertEquals(0,pr.undone,where+": nothing undone");
+                assertEquals(1,client.starts.size(),where+": only the first punch drawn here: "+client.starts);
+            }else{
+                assertEquals(1,pr.adopted,where+": the second punch taken up from the server's word: "+pr.last);
+                assertTrue(client.starts.contains("2@"+pr.here(8)),where+": drawn from its start here: "+client.starts);
+                assertEquals(java.util.List.of("1@0","2@6","3@12"),client.starts,where+": then the punches the server comes to");
+            }
+        }
     }
 }

@@ -174,6 +174,7 @@ public final class StandAttack {
             @Override public void stop(int swing,long start){undo(swing,start);}
             @Override public void skill(int code,int did,long now){skillHere(code,did,now);}
             @Override public void refused(int code,int did,long at){skillRefused(code,did,at);}
+            @Override public void adopt(int swing,long start,long startHere){fromWord(swing,start,startHere);}
         }));
     private static dev.sangwoo.celestialfall.stand.StandSwings machine(){return (dev.sangwoo.celestialfall.stand.StandSwings)PREDICTED.machine;}
     private static final Map<UUID,User> USERS=new HashMap<>();
@@ -233,7 +234,8 @@ public final class StandAttack {
                 boolean own=own(mc,id);
                 if(own){
                     long now=mc.world.getTime();long here=PREDICTED.began(combo,start,ready,now);
-                    if(here==dev.sangwoo.celestialfall.engine.SwingPrediction.UPCOMING)return;
+                    // (2.159.0) one left (a skill drawn here takes over from it there at once): not drawn
+                    if(here==dev.sangwoo.celestialfall.engine.SwingPrediction.UPCOMING||here==dev.sangwoo.celestialfall.engine.SwingPrediction.LEFT)return;
                     if(here!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE){var drawn=findHere(user,here,combo);if(drawn!=null)drawn.start=start;return;}
                 }
                 // (the heavy punch's start may be a few ticks on: a punch it stopped short turns back to the guard first)
@@ -256,7 +258,7 @@ public final class StandAttack {
             case StarPlatinumAttack.STOPPED->{
                 // (2.159.0) one that gave way to a skill or the rush: the local player's client began those itself, its
                 // punch stopped short there already
-                if(cause==StarPlatinumAttack.GAVE_WAY&&own(mc,id)){var seen=find(user,start);if(seen!=null)stop(user,seen);return;}
+                if(cause==StarPlatinumAttack.GAVE_WAY&&own(mc,id)){PREDICTED.prediction.gaveWay(start);var seen=find(user,start);if(seen!=null)stop(user,seen);return;}
                 // (2.158.0) the local player's: the prediction rests from now as the server does, and every punch it drew
                 // past the one stopped stops too (the server comes to none of them)
                 if(own(mc,id)){
@@ -312,6 +314,21 @@ public final class StandAttack {
         else if(combo==StarPlatinumRules.FINGER)fingerSound(mc,id,seen,before);
         else if(combo==StarPlatinumRules.BEATDOWN)beatdownSound(mc,id,seen,before);
         else shout(mc,id,seen,before);
+    }
+    /**
+     * (2.159.0) A punch of the local player's the prediction left (SwingPrediction.LEFT) that the server kept to after
+     * all (it took no skill from it): drawn from its word now, begun at {@code here} on this client's clock (its shout
+     * as for any punch: too late for one by now, mostly).
+     */
+    static void fromWord(int combo,long start,long here){
+        var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null||combo<1||combo>StarPlatinumRules.BEATDOWN)return;
+        if(world!=mc.world){USERS.clear();world=mc.world;}
+        UUID id=mc.player.getUuid();var user=USERS.computeIfAbsent(id,k->new User());
+        float yaw=net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw());
+        var seen=new Seen(start,new StandPunch.Punch(combo,yaw,aim(mc,combo,yaw),Float.NaN),Math.max(0,mc.world.getTime()-here),ticks);
+        var before=user.punches.peekLast();
+        user.punches.addLast(seen);while(user.punches.size()>3)user.punches.removeFirst();
+        shout(mc,id,seen,before);
     }
     /** (2.159.0) The local player's punch in flight drawn here stops short: a skill takes over from it (or the beatdown's glow begins). */
     private static void giveWay(User user){

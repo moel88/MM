@@ -26,6 +26,11 @@ public final class Swings {
      * presses, its own turns, and the swing it is on. A swing is a number (its place in the combo, or one of the
      * character's skills that runs in the same line, as the server tells of it).
      */
+    /**
+     * (2.159.0) For {@link Machine#yieldsTo}: a skill of the character's besides its line's swings (a stand's rush, inhale
+     * and time stop: engine.CastPrediction's), which the swing in flight may give way to as well.
+     */
+    public static final int CAST=-1;
     public interface Machine {
         /** A press at {@code t}: a swing begun at {@code t} (STARTED), kept for the next (KEPT), or nothing. */
         int request(long t);
@@ -59,6 +64,11 @@ public final class Swings {
          */
         default int keptSwing(){return queued()&&swing()>0?next(swing()):0;}
         default long keptAt(){return mayAfter(swing(),start());}
+        /**
+         * (2.159.0) Whether {@code swing} in flight gives way to {@code skill} (a swing of this line's, or {@link #CAST}:
+         * a stand's punch stopping short for its skill, engine.SwingPrediction.LEFT). None by default.
+         */
+        default boolean yieldsTo(int swing,int skill){return false;}
     }
 
     /**

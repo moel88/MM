@@ -130,6 +130,8 @@ public class StandSwings extends Swings.Combo {
         if(skill<=glow)return heavyKept?StarPlatinumRules.HEAVY:fingerKept?StarPlatinumRules.FINGER:StarPlatinumRules.BEATDOWN;
         return StarPlatinumRules.BEATDOWN;
     }
+    /** (2.159.0) A punch in flight stops short for each of Star Platinum's skills (its rush, inhale and time stop too: CAST); a skill does not for another. */
+    @Override public boolean yieldsTo(int swing,int skill){return rules.skills()&&swing>=1&&!StarPlatinumRules.skill(swing)&&(StarPlatinumRules.skill(skill)||skill==Swings.CAST);}
     @Override public long keptAt(){
         long punch=queued&&combo>=1?Math.max(nextAt(combo,start),free):Long.MAX_VALUE,skill=heavyKept||fingerKept||beatdownKept?free:Long.MAX_VALUE,glow=glowAt>-1000?glowAt+GLOW:Long.MAX_VALUE;
         return Math.min(punch,Math.min(skill,glow));

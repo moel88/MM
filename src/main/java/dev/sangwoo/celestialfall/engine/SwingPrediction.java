@@ -20,6 +20,12 @@ import java.util.ArrayDeque;
  * or a press it judged otherwise) and draws it from the server's word ({@link #adopted}). A swing drawn here that the
  * server is not coming to stops ({@link Drawer#stop}), but only once every press is answered and none for GRACE ticks:
  * a held key's next press may yet bring it. A swing the server stops (its user struck) stops at once by its word.
+ * <p>
+ * (2.159.0) A stand's skill takes over from its punch in flight. One the server began on its own turn (a press kept)
+ * before a skill's press came that was made here before it began (the press held up on the line: counted before it
+ * there, it stops it short at once) this client never drew: it is left ({@link #LEFT}), not taken up, the skill drawn
+ * here being the one to come; should the server keep to it after all, it is taken up as that press is answered. So for
+ * its rush, inhale and time stop ({@link #yielding}: engine.CastPrediction's, judged as they come there).
  */
 public final class SwingPrediction {
     /** How the client stops a swing it drew that the server never came to. */
@@ -27,6 +33,11 @@ public final class SwingPrediction {
         void stop(int swing,long start);
         /** (2.159.0) The server did not take a skill key's press ({@code code}) that did {@code did} here at {@code at} (a glow begun, a skill kept): undo it here. */
         default void refused(int code,int did,long at){}
+        /**
+         * (2.159.0) Draw from the server's word a swing this client left ({@link #LEFT}) that the server kept to after
+         * all (it took no skill from it): {@code swing} begun at {@code start} there, {@code startHere} on this client's clock.
+         */
+        default void adopt(int swing,long start,long startHere){}
     }
     /** Ticks with no press unanswered before a swing or a kept press the server has not got is taken back here. */
     public static final int GRACE=Prediction.GRACE;
@@ -39,8 +50,14 @@ public final class SwingPrediction {
     public static final long UPCOMING=Long.MAX_VALUE;
     /** {@link #began}: no swing drawn here is it (draw it from the server's word, then {@link #adopted}). */
     public static final long NONE=Long.MIN_VALUE;
-    /** A press on its way: its number, what it did here, when, its key (0 the attack key), and (2.159.0) the start here of the swing it began (a skill's may be a few ticks on: a punch it stopped turning back to its guard first). */
-    private record Pending(int seq,int did,long at,int code,long start){}
+    /**
+     * {@link #began} (2.159.0): a swing this client never drew that a skill drawn here takes over from there, the
+     * skill's press still on its way (the server began it on its own turn before that press came, counted before it
+     * there): not drawn, not taken up. Should the server keep to it after all, {@link #check} takes it up ({@link Drawer#adopt}).
+     */
+    public static final long LEFT=Long.MIN_VALUE+1;
+    /** A press on its way: its number, what it did here, when, its key (0 the attack key), and (2.159.0) the swing it began and its start here (a skill's may be a few ticks on: a punch it stopped turning back to its guard first). */
+    private record Pending(int seq,int did,long at,int code,long start,int swing){}
 
     public final Swings.Machine shadow;
     private final Drawer drawer;
@@ -53,13 +70,17 @@ public final class SwingPrediction {
     private int serverNumber;private long serverStart;
     /** A swing the server began that is soon to begin here (number and the server's start), until it does. */
     private int upcoming;private long upcomingStart;
-    /** For the checks: presses the server has answered, swings undone here (the server had them not), taken up from it, and why the last. */
-    public int acked,undone,adopted;
+    /** (2.159.0) A swing the server began that this client left ({@link #LEFT}): its number (0: none) and start (its clock), until the server's word settles it. */
+    private int leftNumber;private long leftStart;
+    /** (2.159.0) Presses on their way of skills besides the line's (Swings.CAST) begun here: their numbers. */
+    private final ArrayDeque<Integer> yields=new ArrayDeque<>();
+    /** For the checks: presses the server has answered, swings undone here (the server had them not), taken up from it, (2.159.0) left (LEFT), and why the last. */
+    public int acked,undone,adopted,left;
     public String last="";
 
     public SwingPrediction(Swings.Machine shadow,Drawer drawer){this.shadow=shadow;this.drawer=drawer;}
 
-    public void clear(){pending.clear();told=Swings.Told.NONE;answeredAt=-1000;offset=Long.MIN_VALUE;serverNumber=upcoming=0;serverStart=upcomingStart=0;drawn=kept=0;}
+    public void clear(){pending.clear();yields.clear();told=Swings.Told.NONE;answeredAt=-1000;offset=Long.MIN_VALUE;serverNumber=upcoming=leftNumber=0;serverStart=upcomingStart=leftStart=0;drawn=kept=0;}
     public int waiting(){return pending.size();}
     public boolean settled(){return pending.isEmpty();}
     /** The server's tick on this client's clock (as far ahead as the server starts what this client started). */
@@ -97,9 +118,27 @@ public final class SwingPrediction {
     public void sent(int seq,int did,long now){sent(seq,did,now,0);}
     /** (2.159.0) The same for a skill key's press ({@code code}, SkillKeys; 0 for the attack key). */
     public void sent(int seq,int did,long now,int code){
-        pending.addLast(new Pending(seq,did,now,code,did==Swings.STARTED?shadow.start():now));
+        boolean began=did==Swings.STARTED;
+        pending.addLast(new Pending(seq,did,now,code,began?shadow.start():now,began?shadow.swing():0));
         while(pending.size()>64)pending.removeFirst();
     }
+    /**
+     * (2.159.0) A press numbered {@code seq} of a skill besides the line's (Swings.CAST: a stand's rush, inhale, time
+     * stop) began it here, the swing in flight stopping short for it: a swing the server begins before that press comes
+     * there gives way to it there (LEFT).
+     */
+    public void yielding(int seq){yields.addLast(seq);while(yields.size()>8)yields.removeFirst();}
+    /**
+     * (2.159.0) The server answered press {@code seq} (answers come in order: those of {@link #yielding} before it too),
+     * whether it took it ({@code ok}): a skill besides the line's it took means the swing left gave way to it there.
+     */
+    public void yieldAnswered(int seq,boolean ok){
+        boolean had=false;
+        while(!yields.isEmpty()){int y=yields.peekFirst();if(y!=seq&&!before(y,seq))break;yields.removeFirst();if(y==seq)had=true;}
+        if(had&&ok&&leftNumber>0&&shadow.yieldsTo(leftNumber,Swings.CAST))leftNumber=0;
+    }
+    /** (2.159.0) The server's word that the swing it began at {@code start} (its clock) gave way to a skill: one left here is over there. */
+    public void gaveWay(long start){if(leftNumber>0&&start==leftStart)leftNumber=0;}
     /** Whether {@code seq} is one of this prediction's presses on its way (the engine's input numbers every press). */
     public boolean mine(int seq){for(var p:pending)if(p.seq()==seq)return true;return false;}
 
@@ -115,6 +154,8 @@ public final class SwingPrediction {
                 pending.removeFirst();acked++;answeredAt=now;
                 // (2.159.0) a skill key's press the server did not take: what it began or kept here is undone
                 if(p.code()>0&&!ok&&p.did()!=Swings.NOTHING){why("skill refused there",now);drawer.refused(p.code(),p.did(),p.at());}
+                // (2.159.0) one it took: the swing left gave way to it there
+                if(p.code()>0&&ok&&p.did()==Swings.STARTED&&leftNumber>0&&shadow.yieldsTo(leftNumber,p.swing()))leftNumber=0;
                 // how far behind this client's the server starts what this client started: from a swing both began with
                 // this press (its start there less the press's time here), else the round trip on this client's clock
                 if(p.did()==Swings.STARTED&&ok&&s.swing()>0&&!s.queued()&&s.start()>=p.start()-1&&s.start()-p.start()<=40)offset=s.start()-p.start();
@@ -137,11 +178,27 @@ public final class SwingPrediction {
         // the round trip not measured yet (the first press): the oldest press that began a swing here, on its way, is this one's
         if(offset==Long.MIN_VALUE)for(var p:pending)if(p.did()==Swings.STARTED){if(start>=p.start()-1&&start-p.start()<=40)offset=start-p.start();break;}
         int k=since(number,start);
-        if(k>=0){int i=(drawn-1-k)&7;drawnBound[i]=true;return drawnStart[i];}
+        if(k>=0){
+            int i=(drawn-1-k)&7;drawnBound[i]=true;
+            // (2.159.0) a swing drawn here after one left: the server took it, the one left is over there
+            if(leftNumber>0&&start>leftStart)leftNumber=0;
+            return drawnStart[i];
+        }
         // a press kept here (2.159.0: or a skill kept, a glow running out): this client begins its swing on its own tick
         // (the server's clock may run ahead of this one)
         int up=shadow.keptSwing();
         if(up>0&&number==up&&here(start)>=shadow.keptAt()-AHEAD){upcoming=number;upcomingStart=start;return UPCOMING;}
+        // (2.159.0) one never drawn here that a skill drawn here takes over from, its press on its way: the server began it
+        // on its own turn (a press kept) before that press came (made here before it began, the press held up on the line
+        // longer than the round trip was measured: counted before it there, it stops it short at once). It is left; should
+        // the server keep to it after all, it is taken up once every press is answered (check). 2.159.0's multiplayer
+        // check: the attack key held, R pressed a tick before the next punch was due here, held up three ticks more there;
+        // this client took up the punch the server stopped short for it, its own heavy punch undone, and drew two more.
+        long h=here(start);
+        boolean taken=!yields.isEmpty()&&shadow.yieldsTo(number,Swings.CAST);
+        for(var p:pending)
+            if(p.code()>0&&p.did()==Swings.STARTED&&shadow.yieldsTo(number,p.swing())&&h<p.start()+shadow.length(p.swing()))taken=true;
+        if(taken){leftNumber=number;leftStart=start;left++;why("left: a skill drawn here takes over from it",now);return LEFT;}
         return NONE;
     }
     /** The server's start of a swing the server began before this client drew it ({@link #UPCOMING}), as it begins here ({@code number}); NONE if none. */
@@ -161,14 +218,14 @@ public final class SwingPrediction {
     }
     /** The server stopped the swing it was on (its user struck, or held), resting until {@code ready} (its clock): so does the prediction, at once. */
     public void stopped(long ready,long now){
-        told=new Swings.Told(0,0,false,ready);upcoming=0;
+        told=new Swings.Told(0,0,false,ready);upcoming=leftNumber=0;
         shadow.take(0,shadow.start(),false,Math.max(shadow.ready(),here(ready)));
         // (what was drawn here is the character's client's to stop: everything its user was on, the server rests from now)
         drawn=kept=0;
     }
     /** The server's combo broke (a swing came too late there), resting until {@code ready} (its clock). */
     public void rests(long ready,long now){
-        told=new Swings.Told(0,0,false,ready);upcoming=0;
+        told=new Swings.Told(0,0,false,ready);upcoming=leftNumber=0;
         check(now);
     }
 
@@ -180,6 +237,15 @@ public final class SwingPrediction {
     public void check(long now){
         var s=told;
         boolean calm=pending.isEmpty()&&now>=answeredAt+GRACE;
+        // (2.159.0) a swing left: the server on a later one is past it; the server still on it once the skill's press that
+        // was to take over from it is answered took no skill from it: taken up from its word now (the skill drawn here stops)
+        if(leftNumber>0){
+            if(s.swing()>0&&s.start()>leftStart)leftNumber=0;
+            else if(s.swing()==leftNumber&&s.start()==leftStart&&!awaited(leftNumber)){
+                int number=leftNumber;leftNumber=0;long at=here(leftStart);
+                drawer.adopt(number,leftStart,at);adopted(number,at,s.queued(),now);why("left, but kept to there",now);
+            }
+        }
         int mine=shadow.swing();
         if(s.swing()>0){
             serverNumber=s.swing();serverStart=s.start();
@@ -215,6 +281,12 @@ public final class SwingPrediction {
         }
     }
 
+    /** (2.159.0) Whether a skill's press on its way began here a skill that {@code swing} gives way to (Swings.Machine.yieldsTo). */
+    private boolean awaited(int swing){
+        if(!yields.isEmpty()&&shadow.yieldsTo(swing,Swings.CAST))return true;
+        for(var p:pending)if(p.code()>0&&p.did()==Swings.STARTED&&shadow.yieldsTo(swing,p.swing()))return true;
+        return false;
+    }
     /** The swings drawn here lately, newest last: number and start (this client's clock), and whether the server has told of each. */
     private final int[] drawnNumber=new int[8];private final long[] drawnStart=new long[8];private final boolean[] drawnBound=new boolean[8];
     private int drawn,kept;

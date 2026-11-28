@@ -114,6 +114,9 @@ public final class EngineClient {
         var mc=MinecraftClient.getInstance();if(mc.world==null)return false;
         long now=now(mc);int seq=PREDICTION.number();
         if(owner!=null)owner.sent(seq,did,now);
+        // (a skill begun here that the punches in flight give way to, a stand's rush say: a punch the server begins
+        // before this press comes there gives way to it there, and is not taken up here: SwingPrediction.LEFT)
+        if(did==Prediction.STARTED&&swinging!=null)swinging.prediction.yielding(seq);
         var buf=PacketByteBufs.create();EngineNet.writeSkill(buf,false,seq,now,code,flags,payload);
         ClientPlayNetworking.send(EngineNet.INPUT,buf);
         return true;
@@ -250,6 +253,7 @@ public final class EngineClient {
         dev.sangwoo.celestialfall.engine.CastPrediction cast=null;
         if(!swung&&s.ackSeq()>=0)for(var c:CASTS)if(c.mine(s.ackSeq())){cast=c;break;}
         if(cast!=null)cast.answer(s.ackSeq(),s.ackOk(),now);
+        if(k!=null&&s.ackSeq()>=0)k.prediction.yieldAnswered(s.ackSeq(),s.ackOk());
         var answer=PREDICTION.answer(swung||cast!=null?-1:s.ackSeq(),s.ackOk(),new Prediction.Told(s.attack(),s.attackStart(),s.queued(),s.dashStart(),s.forward(),s.side(),s.dashReady(),
             s.evadeStart(),s.evadeForward(),s.evadeSide(),s.evadeReady()),now);
         // (2.159.0) the machine's own turn for this tick first, as for a press: the server's word of a swing the machine
@@ -304,7 +308,7 @@ public final class EngineClient {
         var k=swinging;if(k==null)return "";
         var m=k.machine;var p=k.prediction;
         return String.format(java.util.Locale.ROOT,"; %s %d@%d%s ready %d pending %d offset %d acked %d undone %d adopted %d",k.name,m.swing(),m.start(),m.queued()?" kept":"",m.ready(),
-            p.waiting(),p.offset(),p.acked,p.undone,p.adopted)+(p.last.isEmpty()?"":"; swing last: "+p.last);
+            p.waiting(),p.offset(),p.acked,p.undone,p.adopted)+(p.left>0?" left "+p.left:"")+(p.last.isEmpty()?"":"; swing last: "+p.last);
     }
     /** (2.159.0) The skills' predictions, for the capture tools and the checks: each with a press on its way or anything done. */
     public static String castDescribe(){

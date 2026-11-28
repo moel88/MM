@@ -74,8 +74,9 @@ caster's client drops the world's time packets for 30 ticks after joining again,
 list must wait for the server's clock).
 MP_ONLY=spskills only Star Platinum's skills on the combat engine (2.159.0, MpClient.SPSKILLS_SCRIPT: R, T, E held, Y held,
 then the cooldowns off G and H with punches in the stopped time, R through a punch in flight and T kept the tick after
-the rush is let go; as things are and then with 300 ms on the caster's connection: its predictions' presses answered,
-undone and taken up, the server's skills as it has them and every blow judged).
+the rush is let go, and the rush pressed with the attack key held a tick before the next punch is due; as things are
+and then with 300 ms on the caster's connection: its predictions' presses answered, undone, taken up and left
+(SwingPrediction.LEFT), the server's skills as it has them and every blow judged).
 Results: OUT_DIR/{server.txt, caster/log.txt, watcher/log.txt, caster/*.png, watcher/*.png, logs/}.
 """
 from pathlib import Path

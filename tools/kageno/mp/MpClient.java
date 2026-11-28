@@ -965,10 +965,11 @@ public final class MpClient implements ClientModInitializer {
      * its stand out, the watcher 2.5 blocks in front of it and healed before each: the heavy punch (R), the Star Finger
      * (T), the rush held a second (E), the inhale held three seconds (Y), then the cooldowns off: the beatdown (G, its
      * glow first, the cutscene), the time stop (H) with the caster's punches on the stopped watcher, the heavy punch
-     * through a punch in flight, and T pressed the tick after the rush is let go (kept for its fists back in the
-     * guard); first as things are and then with 300 ms on the caster's connection ("LAG"). The caster logs its own
-     * skills as its predictions have them (the punches' machine, the rush, the inhale and the time stop, and how each
-     * prediction went: presses answered, undone, taken up); the watcher its health as it drops and the caster's skills
+     * through a punch in flight, T pressed the tick after the rush is let go (kept for its fists back in the guard),
+     * and the rush pressed with the attack key held a tick before the next punch is due here; first as things are and
+     * then with 300 ms on the caster's connection ("LAG"). The caster logs its own skills as its predictions have them
+     * (the punches' machine, the rush, the inhale and the time stop, and how each prediction went: presses answered,
+     * undone, taken up, left); the watcher its health as it drops and the caster's skills
      * as it sees them; the server both players' attacks and skills as it has them, their health and every blow judged.
      */
     private static final String[] SPSKILLS_SCRIPT=spskills();
@@ -983,7 +984,10 @@ public final class MpClient implements ClientModInitializer {
             "690 HOME","695 HEAL","700 H","760 M1+","800 M1-",
             "860 HOME","865 HEAL","870 M1+","876 R","890 M1-",
             "905 HOME","910 HEAL","915 E+","935 E-","936 T",
-            "960 NOCDOFF",
+            // (the attack key held, the rush pressed a tick before the next punch is due: a punch the server begins on its
+            // own turn before the press comes is left, SwingPrediction.LEFT)
+            "962 HOME","964 HEAL","966 M1+","971 E+","986 E-","988 M1-",
+            "995 NOCDOFF",
         };
         var out=new java.util.ArrayList<String>();
         out.add("5 STAND");out.add("8 NOCDOFF");out.add("10 DEBUG");out.add("12 AWAKEN");out.add("25 Q");
@@ -1773,8 +1777,11 @@ public final class MpClient implements ClientModInitializer {
             var m=k.machine;String sw=k.name+" "+m.swing()+"@"+m.start()+(m.queued()?" kept":"")+" ready "+m.ready();
             if(!sw.equals(swingSeen)){swingSeen=sw;note(String.format(Locale.ROOT,"my swing here at %d (world %d): %s",age,now,sw));}
         }
-        String desc=dev.sangwoo.celestialfall.client.engine.EngineClient.describe();int i=desc.lastIndexOf("acked");String counts=i<0?desc:desc.substring(i);
-        if(!counts.equals(swingCounts)){swingCounts=counts;note("prediction: "+desc);}
+        String desc=dev.sangwoo.celestialfall.client.engine.EngineClient.describe();
+        // (every prediction's counts: presses answered, undone, taken up, left; 2.159.0's first runs printed the last one's only)
+        var counts=new StringBuilder();var cm=java.util.regex.Pattern.compile("acked \\d+ undone \\d+ adopted \\d+( left \\d+)?").matcher(desc);
+        while(cm.find())counts.append(cm.group()).append(';');
+        if(!counts.toString().equals(swingCounts)){swingCounts=counts.toString();note("prediction: "+desc);}
         float h=mc.player.getHealth();
         if(swingHealth>=0&&Math.abs(h-swingHealth)>1e-3f)note(String.format(Locale.ROOT,"my health %.1f -> %.1f at %d (world %d)",swingHealth,h,age,now));
         swingHealth=h;
