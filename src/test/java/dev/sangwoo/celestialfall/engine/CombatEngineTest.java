@@ -254,6 +254,14 @@ class CombatEngineTest {
         // /botand engine rewind off: nothing is wound back (on again as it was)
         try{Rewind.enabled=false;assertEquals(0,Rewind.offset(103,100),"off: as things stand");}finally{Rewind.enabled=true;}
         assertEquals(3+Rewind.INTERP,Rewind.offset(103,100));
+        // (2.160.0) a skill's blows, any tick into its cast: wound back as far as its press's presser saw (Swings.seen's)
+        assertEquals(100,Rewind.back(100,-1),"untimed: as things stand");
+        assertEquals(-1,Rewind.delta(100,-1));assertEquals(3,Rewind.delta(103,100));assertEquals(0,Rewind.delta(100,104),"a clock ahead: no lag");
+        for(long delta=0;delta<=12;delta++)for(long start=0;start<=4;start++)for(int into=0;into<=30;into++){
+            long now=1000+start+into;
+            assertEquals(dev.sangwoo.celestialfall.engine.Swings.seen(now,1000+start-delta,into,true),Rewind.back(now,delta),"delta "+delta+" into "+into);
+        }
+        assertEquals(100-Rewind.MAX,Rewind.back(100,40),"at most MAX");
     }
     @Test void theShapesMeetWhatTheyShould(){
         var ray=Moves.BARE_RAY;Vec3d eye=new Vec3d(0,1.62,0),end=new Vec3d(0,1.62,3.15);

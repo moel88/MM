@@ -46,6 +46,21 @@ public final class Rewind {
         if(clientTick<0||!enabled)return 0;
         return (int)Math.max(0,Math.min(MAX,now-clientTick+INTERP));
     }
+    /**
+     * (2.160.0) The tick a blow landing at {@code now} is judged at, of a skill begun from a press whose presser's clock ran
+     * {@code delta} ticks behind the server's as it was taken (its start there less the press's tick on its client;
+     * negative: untimed, a boss's or a press with no time, judged as things stand): as far back as that presser saw the
+     * others then ({@code delta} and the game's slide, INTERP), at most MAX. The same as engine.Swings.seen for a blow
+     * {@code now-start} ticks into a cast begun at {@code start}.
+     */
+    public static long back(long now,long delta){
+        if(delta<0||!enabled)return now;
+        return Math.max(now-MAX,now-delta-INTERP);
+    }
+    /** (2.160.0) The delta of a press made at {@code pressed} on its presser's clock (negative: none) taken at {@code now}: for {@link #back}. */
+    public static long delta(long now,long pressed){return pressed<0?-1:Math.max(0,now-pressed);}
+    /** (2.160.0) Where the middle of {@code e}'s box was at {@code tick} ({@link #boxAt}): a sphere's or a ray's target point, wound back. */
+    public static net.minecraft.util.math.Vec3d center(LivingEntity e,long tick){return boxAt(e,tick).getCenter();}
 
     private static final class Track {
         final long[] ticks=new long[KEEP];final Box[] boxes=new Box[KEEP];int next;
