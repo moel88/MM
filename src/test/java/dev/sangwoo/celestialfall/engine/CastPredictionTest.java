@@ -64,11 +64,16 @@ class CastPredictionTest {
         assertEquals(List.of(120L),stopped);
     }
 
+    /**
+     * The window a cast the server began is looked for in: from EARLY ticks before its press here (this client's world
+     * clock may run a few ticks ahead of the server's: 2.159.0's fourth multiplayer check, a time stop begun there two
+     * ticks before its press here) to LATE after (the round trip and the skill's own wait).
+     */
     @Test void theWordOfACastFarLaterThanAnyPressIsNotTakenForOne(){
         pred.press(100,true);pred.sent(1,Prediction.STARTED,100);
         assertEquals(CastPrediction.NONE,pred.began(100+CastPrediction.LATE+1,110));
-        assertEquals(CastPrediction.NONE,pred.began(98,110));
-        assertEquals(100,pred.began(99,110));
+        assertEquals(CastPrediction.NONE,pred.began(100-CastPrediction.EARLY-1,110));
+        assertEquals(100,pred.began(98,110),"begun there two ticks before its press here: this client's clock ahead");
     }
 
     /**

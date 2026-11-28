@@ -26,6 +26,13 @@ public final class CastPrediction {
     public static final int GRACE=Prediction.GRACE;
     /** How far after the press here the server may begin the cast (its clock less this client's): the round trip, and a short wait of the skill's own. */
     static final int LATE=40;
+    /**
+     * How far before the press here the server may begin the cast (its clock less this client's): this client's world
+     * clock may run a few ticks ahead of the server's between the server's words of the time (once a second: a server
+     * ticking slower than its clients. 2.159.0's fourth multiplayer check: a time stop the server began two ticks before
+     * its press here was not found, and was drawn again from the server's word).
+     */
+    static final int EARLY=5;
     /** What a release did here, as {@link #sent} has it (a held key let go: it begins nothing). */
     public static final int RELEASED=-1;
     /**
@@ -143,7 +150,7 @@ public final class CastPrediction {
             int i=(drawn-1-k)&3;
             if(bound[i])continue;
             long at=here[i];
-            if(start>=at-1&&start-at<=LATE){bound[i]=true;offset=start-at;OFFSETS[seen++%OFFSETS.length]=offset;return at;}
+            if(start>=at-EARLY&&start-at<=LATE){bound[i]=true;offset=start-at;OFFSETS[seen++%OFFSETS.length]=offset;return at;}
         }
         return NONE;
     }
@@ -154,7 +161,7 @@ public final class CastPrediction {
      */
     public long took(long start,long now){
         for(var p:pending)if(p.did()==LEFT){
-            if(start>=p.at()-1&&start-p.at()<=LATE){offset=start-p.at();OFFSETS[seen++%OFFSETS.length]=offset;}
+            if(start>=p.at()-EARLY&&start-p.at()<=LATE){offset=start-p.at();OFFSETS[seen++%OFFSETS.length]=offset;}
             break;
         }
         long here=here(start);
