@@ -60,11 +60,14 @@ class CutsceneFlashTest {
         // Kageno's H: its key glows (CutsceneGlow.begin), the glow's end casts it (glowed)
         assertTrue(calls(method("dev/sangwoo/celestialfall/stand/KagenoManager","input"),GLOW,"begin"),"Kageno's H glows at its key");
         assertTrue(calls(method("dev/sangwoo/celestialfall/stand/KagenoManager","glowed"),"dev/sangwoo/celestialfall/stand/KagenoManager","begin"),"and is cast as it ends");
-        // the beatdown: its key glows, its opening punch is thrown as the glow ends ("G 누름 → 빛 → 여는 주먹")
-        var beatdown=method("dev/sangwoo/celestialfall/stand/StarPlatinumAttack","beatdown");
+        // the beatdown: its key glows, its opening punch is thrown as the glow ends ("G 누름 → 빛 → 여는 주먹"). Since 2.159.0
+        // its press is judged where it was pressed (beatdownAt: the engine's input, and the old key's through it) and its
+        // punch is its punches' machine's (StandSwings.glowed: thrown as the glow runs out)
+        var beatdown=method("dev/sangwoo/celestialfall/stand/StarPlatinumAttack","beatdownAt");
+        assertTrue(calls(method("dev/sangwoo/celestialfall/stand/StarPlatinumAttack","beatdown"),"dev/sangwoo/celestialfall/stand/StarPlatinumAttack","beatdownAt"),"the old key's press goes the same way");
         assertTrue(calls(beatdown,GLOW,"begin"),"the beatdown glows at its key");
-        assertFalse(calls(beatdown,"dev/sangwoo/celestialfall/stand/StarPlatinumAttack","beginSkill"),"its punch is not thrown at its key");
-        assertTrue(calls(method("dev/sangwoo/celestialfall/stand/StarPlatinumAttack","beatdownGlowed"),"dev/sangwoo/celestialfall/stand/StarPlatinumAttack","beginSkill"),"its punch is thrown as the glow ends");
+        assertFalse(calls(beatdown,"dev/sangwoo/celestialfall/stand/StarPlatinumAttack$State","glowed"),"its punch is not thrown at its key");
+        assertTrue(calls(method("dev/sangwoo/celestialfall/stand/StarPlatinumAttack","beatdownGlowed"),"dev/sangwoo/celestialfall/stand/StarPlatinumAttack$State","glowed"),"its punch is thrown as the glow ends");
         // Lee So-sang's G: its key glows, the glow's end casts it
         var g=method("dev/sangwoo/celestialfall/isosang/IsosangAttack","ultimate");
         assertTrue(calls(g,GLOW,"begin"),"Lee So-sang's G glows at its key");
