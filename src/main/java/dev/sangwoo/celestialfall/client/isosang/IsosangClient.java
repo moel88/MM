@@ -276,11 +276,90 @@ public final class IsosangClient {
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(farClouds,GStage::farClouds);
         ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->mc.execute(()->clear(mc)));
     }
+    // ───────────────────────────── the prediction (2.158.0) ─────────────────────────────
+
+    /**
+     * (2.158.0) Her hits as this client predicts them (engine.SwingPrediction, the server's very machine,
+     * IsosangSwings: E's empowered combo with them, as the server's word of E comes): a press begins one here the frame
+     * the key goes down, a press kept begins its hit on this client's tick; each is drawn as it begins ({@link #predicted})
+     * under an id of this client's own, and the server's id is known for it as its news comes ({@link #ALIAS}). On H's
+     * sword the key is H's basic attack (the server's, its aim sent as before), and her skills are the server's.
+     */
+    static final dev.sangwoo.celestialfall.client.engine.SwingClient.Kind PREDICTED=dev.sangwoo.celestialfall.client.engine.SwingClient.register(new dev.sangwoo.celestialfall.client.engine.SwingClient.Kind(
+        "isosang",new dev.sangwoo.celestialfall.isosang.IsosangSwings(),new dev.sangwoo.celestialfall.client.engine.SwingClient.Hooks(){
+            @Override public boolean mine(){var mc=MinecraftClient.getInstance();return IsosangClient.attacks(mc.player);}
+            @Override public boolean able(){var mc=MinecraftClient.getInstance();return CombatClient.combatInput()&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&mc.player!=null&&formationOf(mc.player.getUuid())==null;}
+            @Override public void prepare(dev.sangwoo.celestialfall.engine.Swings.Machine m){var k=(dev.sangwoo.celestialfall.isosang.IsosangSwings)m;k.free=sweepFree();k.able=able();}
+            @Override public void draw(int swing,long start){predicted(swing,start);}
+            @Override public void stop(int swing,long start){undo(swing,start);}
+        }));
+    /** (2.158.0) The server's id of each of her predicted hits, as its news came: its id here. */
+    private static final Map<UUID,UUID> ALIAS=new HashMap<>();
+    /** (2.158.0) Each predicted hit's start on this client's world clock, by its id here. */
+    private static final Map<UUID,Long> HERE=new HashMap<>();
+    /** (2.158.0) The server's id of a hit it began that is soon to begin here on this client's tick (SwingPrediction.UPCOMING). */
+    private static UUID upcoming;
+    private static UUID here(UUID id){return ALIAS.getOrDefault(id,id);}
+    private static dev.sangwoo.celestialfall.isosang.IsosangSwings machine(){return (dev.sangwoo.celestialfall.isosang.IsosangSwings)PREDICTED.machine;}
+    /** Whether {@code caster} is the local player, her hits predicted here (the server takes the engine's input). */
+    private static boolean own(MinecraftClient mc,UUID caster){return mc.player!=null&&mc.player.getUuid().equals(caster)&&dev.sangwoo.celestialfall.client.engine.EngineClient.swinging()==PREDICTED;}
+    /** The world tick R's hold lets go of the local player, as this client has it (MIN if none holds her). */
+    private static long sweepFree(){
+        var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null)return Long.MIN_VALUE;
+        long free=Long.MIN_VALUE;
+        for(var c:SWINGS.values())if(c.combo()==IsosangRules.SWEEP&&c.caster().equals(mc.player.getUuid())&&!STOPPED.contains(c.id())){
+            float age=c.age(0);if(age<IsosangRules.HOLD[IsosangRules.SWEEP])free=Math.max(free,mc.world.getTime()-(long)Math.floor(age)+IsosangRules.HOLD[IsosangRules.SWEEP]);
+        }
+        return free;
+    }
+    /**
+     * (2.158.0) A hit the prediction began here now (the key went down, or a press kept came due on this client's tick),
+     * at {@code start} on this client's world clock: drawn at once, the way she faces, as any hit heard (its body, its
+     * effects, its sound; the empowered fourth's leap back her own client drives from it, as ever).
+     */
+    static void predicted(int combo,long start){
+        var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null||!IsosangRules.valid(combo))return;
+        if(world!=mc.world)clear(mc);
+        var dim=mc.world.getRegistryKey().getValue();long now=mc.world.getTime();
+        UUID id=UUID.randomUUID();
+        var cast=new StandClient.Cast(id,mc.player.getUuid(),dim,IsosangRules.SKILL,combo,start,now,StandClient.ticks(),mc.player.getPos(),net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw()),List.of());
+        KagenoClips.begin(cast);
+        SWINGS.put(id,cast);STRUCK.put(id,new int[IsosangRules.blows(combo)][]);HERE.put(id,start);
+        if(machine().empowered)EMPOWERED.add(id);
+        if(PREDICTED.prediction.boundFor(combo)!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE&&upcoming!=null){ALIAS.put(upcoming,id);upcoming=null;}
+        voice(mc,id,mc.player.getUuid(),combo);
+    }
+    /** (2.158.0) A hit drawn here the server never came to: it stops short, as one the server stopped. */
+    static void undo(int combo,long start){
+        for(var c:SWINGS.values())if(c.combo()==combo&&HERE.getOrDefault(c.id(),Long.MIN_VALUE)==start){
+            STOPPED.add(c.id());var v=VOICES.get(c.id());if(v!=null)v.fade();
+        }
+        SWINGS.values().removeIf(c->STOPPED.contains(c.id())&&HERE.containsKey(c.id())&&c.age(0)<IsosangRules.blowAt(c.combo(),0));
+    }
+    private static UUID drawnAt(long start,int combo){for(var c:SWINGS.values())if(c.combo()==combo&&HERE.getOrDefault(c.id(),Long.MIN_VALUE)==start)return c.id();return null;}
+
     private static void accept(MinecraftClient mc,UUID caster,Identifier dim,int type,UUID id,int combo,int blow,long start,long serverNow,Vec3d at,float yaw,long ready,List<StandClient.Target> struck,
                                boolean empowered,boolean charged,long eReady,Sword sword,long rReady,Sweep sweep,long hReady,Formation form,long gReady,Ultimate ult,
                                IsosangRules.ZState z,Perch perch,long vReady,VolleyAim volley,long tReady,LungeRun lunge,long yReady,CageRing cage,FinaleRun finale,double formEnd){
         if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dim))return;
         if(world!=mc.world)clear(mc);
+        // (2.158.0) her own, predicted here: a hit drawn here that it is now knows the server's id; one soon to begin here
+        // on this client's tick is known as it does; one this client never drew is drawn from the server's word, as
+        // before, and the prediction takes it up. E and its end, the rests and the stops, the prediction's too.
+        if(own(mc,caster)){
+            long now=mc.world.getTime();
+            if(type==IsosangAttack.HIT&&IsosangRules.valid(combo)){
+                long here=PREDICTED.began(combo,start,ready,now);
+                if(here==dev.sangwoo.celestialfall.engine.SwingPrediction.UPCOMING){upcoming=id;READY.put(caster,ready);return;}
+                if(here!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE){var drawn=drawnAt(here,combo);if(drawn!=null)ALIAS.put(id,drawn);READY.put(caster,ready);CHARGED.put(caster,charged);E_READY.put(caster,eReady);return;}
+                PREDICTED.prediction.adopted(combo,PREDICTED.prediction.here(start),false,now);
+            }
+            if(type==IsosangAttack.EMPOWERED&&!machine().charged)machine().empower();
+            if(type==IsosangAttack.SPENT)machine().spend();
+            if(type==IsosangAttack.RESTS)PREDICTED.prediction.rests(ready,now);
+            if(type==IsosangAttack.STOPPED&&!IsosangRules.drawn(combo))PREDICTED.prediction.stopped(ready,now);
+        }
+        id=here(id);
         // (2.113.0) the end of the formation the news is of (its own, or the one its user stands on: T moves it sooner)
         if(!Double.isNaN(formEnd)){
             UUID on=combo==IsosangRules.FORMATION?id:null;
@@ -1139,9 +1218,16 @@ public final class IsosangClient {
         var mc=MinecraftClient.getInstance();if(!attacks(mc.player))return false;
         if(CombatClient.combatInput()&&ticks-lastAsk>=2&&ClientPlayNetworking.canSend(IsosangAttack.INPUT)){
             BotandCamera.prepareInteraction();
-            var b=PacketByteBufs.create();var aim=SwordVolley.aim(mc);
-            if(aim!=null){b.writeVarInt(aim.target());b.writeDouble(aim.point().x);b.writeDouble(aim.point().y);b.writeDouble(aim.point().z);}
-            ClientPlayNetworking.send(IsosangAttack.INPUT,b);lastAsk=ticks;
+            var aim=SwordVolley.aim(mc);
+            // (2.158.0) off H's sword, on the combat engine: the hit begun here at once, the press sent with its number and
+            // this client's time (judged on that clock there); on it (its aim the server's to have), or a server without
+            // the engine, asked as before
+            if(aim!=null||!dev.sangwoo.celestialfall.client.engine.EngineClient.swing(PREDICTED)){
+                var b=PacketByteBufs.create();
+                if(aim!=null){b.writeVarInt(aim.target());b.writeDouble(aim.point().x);b.writeDouble(aim.point().y);b.writeDouble(aim.point().z);}
+                ClientPlayNetworking.send(IsosangAttack.INPUT,b);
+            }
+            lastAsk=ticks;
         }
         return true;
     }
@@ -1155,6 +1241,7 @@ public final class IsosangClient {
         // 2.82.0: H's formation lasts its whole length, lifeOf)
         SWINGS.values().removeIf(c->!c.dimension().equals(id)||c.age(0)>=(c.combo()==0?20:lifeOf(c)*20)||c.age(0)<0||gone(mc,c));
         STRUCK.keySet().retainAll(SWINGS.keySet());STOPPED.retainAll(SWINGS.keySet());EMPOWERED.retainAll(SWINGS.keySet());SWORDS.keySet().retainAll(SWINGS.keySet());SWEEPS.keySet().retainAll(SWINGS.keySet());
+        HERE.keySet().retainAll(SWINGS.keySet());ALIAS.values().retainAll(SWINGS.keySet());
         FORMATIONS.keySet().retainAll(SWINGS.keySet());FORMATION_ENDS.keySet().retainAll(SWINGS.keySet());FORMATION_PLANS.keySet().retainAll(SWINGS.keySet());ENDED.retainAll(SWINGS.keySet());FORMATION_STRUCK.keySet().retainAll(SWINGS.keySet());
         PERCHES.keySet().retainAll(SWINGS.keySet());FLIGHTS.keySet().retainAll(SWINGS.keySet());PLACES.keySet().retainAll(SWINGS.keySet());
         ULTIMATES.keySet().retainAll(SWINGS.keySet());ULTIMATE_ENDS.keySet().retainAll(SWINGS.keySet());
@@ -1203,7 +1290,7 @@ public final class IsosangClient {
     }
     public static void clear(MinecraftClient mc){
         for(var v:VOICES.values())mc.getSoundManager().stop(v);
-        SWINGS.clear();STRUCK.clear();STOPPED.clear();READY.clear();VOICES.clear();EMPOWERED.clear();CHARGED.clear();E_READY.clear();SWORDS.clear();SWEEPS.clear();R_READY.clear();
+        SWINGS.clear();STRUCK.clear();STOPPED.clear();READY.clear();VOICES.clear();EMPOWERED.clear();CHARGED.clear();E_READY.clear();SWORDS.clear();SWEEPS.clear();R_READY.clear();ALIAS.clear();HERE.clear();upcoming=null;
         FORMATIONS.clear();FORMATION_ENDS.clear();FORMATION_PLANS.clear();H_READY.clear();ENDED.clear();FORMATION_STRUCK.clear();ULTIMATES.clear();ULTIMATE_ENDS.clear();G_READY.clear();world=null;heldR=false;
         PERCHES.clear();FLIGHTS.clear();Z_STATES.clear();PLACES.clear();
         VOLLEYS.clear();VOLLEY_ENDS.clear();V_READY.clear();SwordVolley.clear();

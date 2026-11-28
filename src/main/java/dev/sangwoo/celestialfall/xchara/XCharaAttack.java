@@ -56,12 +56,15 @@ public final class XCharaAttack {
     public static final int AIMED=4;
     /** At most this many presses a second are heard. */
     static final int RATE=40;
-    private static final class State {
+    /**
+     * A player's knife: its combo machine (KnifeSwings, 2.158.0: the hit in flight or the last one, 1 to 8: the four
+     * begun with the hack on, the plain four, or one of the knife's skills; when it began; a press kept; the attack's
+     * rest), and what the server keeps of it besides.
+     */
+    private static final class State extends KnifeSwings {
         final ServerWorld world;State(ServerPlayerEntity p){world=p.getServerWorld();}
-        /** The hit in flight or the last one (1 to 8: the four begun with the hack on, the plain four; 0 for none), its id, when it began, the way it goes (degrees), and how many of its blows have landed. */
-        int combo;UUID id=new UUID(0,0);long start=-1000;float yaw;int blows;
-        /** A press kept for the next hit, and the tick the attack is ready again after a rest (0 for none). */
-        boolean queued;long ready;
+        /** The hit's id, the way it goes (degrees), and how many of its blows have landed. */
+        UUID id=new UUID(0,0);float yaw;int blows;
         /** (2.124.0) The tick the jab (R with the hack off) is ready again (0 for at once). */
         long jabReady;
         /**
@@ -104,6 +107,8 @@ public final class XCharaAttack {
                 request(player);
             });
         });
+        // (2.158.0) its hits on the combat engine: presses come in the engine's input, counted as their presser made them
+        dev.sangwoo.celestialfall.engine.Attacks.register(ENGINE);
         ServerTickEvents.END_SERVER_TICK.register(XCharaAttack::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->STATES.remove(handler.player.getUuid()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server->STATES.clear());
@@ -176,21 +181,28 @@ public final class XCharaAttack {
         return s;
     }
 
-    /** The player asks for a hit. Returns whether one starts now or is kept for when it may. */
-    public static boolean request(ServerPlayerEntity p){
+    /** The player asks for a hit (Minecraft's own attack, or a press with no time): counted as it comes. Returns whether one starts now or is kept for when it may. */
+    public static boolean request(ServerPlayerEntity p){return press(p,p.getWorld().getTime(),-1);}
+    /**
+     * (2.158.0) A press of the attack key counted at {@code t} (engine.Swings.at: as its presser made it; {@code pressed}
+     * the tick on their clock, negative for none): the next hit begins at {@code t}, or when it may if that is near (a
+     * press a little early is kept), or not at all while the attack rests or a hit's own hold or a skill runs
+     * (KnifeSwings). Returns whether one begins or is kept.
+     */
+    public static boolean press(ServerPlayerEntity p,long t,long pressed){
         if(!able(p))return false;
-        var s=state(p);long now=p.getWorld().getTime();
-        settle(p,s,now);
-        if(now<s.ready&&!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))return false;
-        long may=may(s);
-        if(now<may){
-            // (the fourth hit's motion runs on after its blows; the next combo waits for its rest, set as it began)
-            if(!last(s.combo)&&!skill(s.combo)){if(may-now<=BUFFER)s.queued=true;return s.queued;}
-            return false;
-        }
-        begin(p,s,now);
-        return true;
+        var s=state(p);ready(p,s);
+        return s.pressed(t,pressed,()->send(p,s,RESTS,-1,null),()->began(p,s))!=dev.sangwoo.celestialfall.engine.Swings.NOTHING;
     }
+    /** (2.158.0) X Chara's hits on the combat engine (engine.Attacks): presses counted as their presser made them. */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Attack ENGINE=new dev.sangwoo.celestialfall.engine.Attacks.Attack(){
+        @Override public boolean attacks(ServerPlayerEntity p){return XCharaAttack.attacks(p)&&dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld());}
+        @Override public long[] anchor(ServerPlayerEntity p,long now){var s=STATES.get(p.getUuid());return s==null?null:s.anchor(now);}
+        @Override public boolean press(ServerPlayerEntity p,long t,long pressed){return XCharaAttack.press(p,t,pressed);}
+        @Override public dev.sangwoo.celestialfall.engine.Swings.Told told(ServerPlayerEntity p){var s=STATES.get(p.getUuid());return s==null?dev.sangwoo.celestialfall.engine.Swings.Told.NONE:s.told();}
+    };
+    /** What the machine needs from the player before a turn: whether the cooldowns are off for them, whether the hack is on as a hit begins. */
+    private static void ready(ServerPlayerEntity p,State s){s.noCooldown=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);s.plain=!XCharaHack.on(p);}
     /**
      * R with the hack off, the jab (2.124.0, XCharaCombo.JAB). Returns whether it began: with the hack off, nothing
      * holding them (a hit of the knife's own holds too), and its cooldown over. As every skill of the knife's, it ends
@@ -435,30 +447,20 @@ public final class XCharaAttack {
         settle(p,s,p.getWorld().getTime());
         if(valid(s.combo)&&!last(s.combo)&&!skill(s.combo)){s.combo=0;s.queued=false;}
     }
-    /** When the next hit may begin: at once with none in flight; the next of the combo its STEP after the hit before; the next combo once the fourth's motion is over (and its rest, s.ready). */
-    private static long may(State s){
-        if(!valid(s.combo))return Long.MIN_VALUE;
-        return last(s.combo)||skill(s.combo)?s.start+LENGTH[s.combo]:nextAt(s.combo,s.start);
-    }
-    /** The combo broke (the next hit is late): the attack rests and starts again from the first hit; a rest over ends the combo. */
-    private static void settle(ServerPlayerEntity p,State s,long now){
-        long rest=broken(s.combo,s.start,now);
-        if(rest>=0){
-            s.combo=0;s.queued=false;
-            // (none for a player the cooldowns are off for, /botand nocooldown: the list shows no rest for them)
-            if(!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))s.ready=Math.max(s.ready,rest);
-            send(p,s,RESTS,-1,null);
-        }
-        if(last(s.combo)&&now>=s.ready&&now>=s.start+LENGTH[s.combo])s.combo=0;
-        // (a skill over: no combo is open after it)
-        if(skill(s.combo)&&now>=s.start+LENGTH[s.combo])s.combo=0;
-    }
-    private static void begin(ServerPlayerEntity p,State s,long now){
-        // the hack off as it begins, a plain swing (2.117.0); on, the same swing drawn with its purple cut (2.118.0): the
-        // combo goes on from the one to the other
-        s.combo=next(s.combo,!XCharaHack.on(p));s.id=UUID.randomUUID();s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.queued=false;s.blows=0;
-        // (the rest after the fourth hit: none for a player the cooldowns are off for, /botand nocooldown)
-        if(last(s.combo))s.ready=dev.sangwoo.celestialfall.NoCooldownState.enabled(p)?now:rested(s.combo,now);
+    /**
+     * The combo broke (the next hit is late): the attack rests and starts again from the first hit; a rest over ends the
+     * combo (KnifeSwings.settle; none for a player the cooldowns are off for, /botand nocooldown: the list shows no rest).
+     */
+    private static void settle(ServerPlayerEntity p,State s,long now){ready(p,s);if(s.settle(now)>=0)send(p,s,RESTS,-1,null);}
+    /** (2.158.0) How long past a combo's last chance the server's own turn waits to break it: as late as a press made in time may come (StarPlatinumAttack's). */
+    static final int SETTLE_SLACK=dev.sangwoo.celestialfall.engine.Swings.SLACK/2;
+    /**
+     * A hit has begun (KnifeSwings.begin: the hack off as it begins, a plain swing, 2.117.0; on, the same swing drawn
+     * with its purple cut, 2.118.0: the combo goes on from the one to the other; the fourth's rest set): it goes the way
+     * its user faces now, and every viewer is told.
+     */
+    private static void began(ServerPlayerEntity p,State s){
+        s.id=UUID.randomUUID();s.yaw=MathHelper.wrapDegrees(p.getYaw());s.blows=0;
         p.clearActiveItem();p.setSprinting(false);p.swingHand(Hand.MAIN_HAND,true);CombatManager.interrupt(p);
         send(p,s,HIT,-1,null);
     }
@@ -475,8 +477,10 @@ public final class XCharaAttack {
             long now=p.getWorld().getTime();
             // (the terrain delete is the hack's: the hack gone before its grounds are marked, it stops short)
             if(held(p)||s.combo==ERASE&&s.blows==0&&!XCharaHack.on(p)){stop(p,s,now);continue;}
-            settle(p,s,now);
-            if(s.queued&&now>=may(s)){if(able(p))begin(p,s,now);else s.queued=false;}
+            // (2.158.0) a combo's last chance waited past as long as a press made in time may come
+            settle(p,s,now-SETTLE_SLACK);
+            // a press kept: its hit begins once it may (at the tick it may: a press that came late there is begun as its presser saw it)
+            if(s.due()<=now){ready(p,s);s.able=able(p);if(s.startKept(now)>0)began(p,s);}
             if(!valid(s.combo))continue;
             // (2.128.0) the slam's dive begins: where it comes down is settled, and told
             if(s.combo==SLAM&&s.land==null&&s.blows==0&&now>=s.start+SlamRules.DIVE)dive(p,s,now);
@@ -500,9 +504,10 @@ public final class XCharaAttack {
             send(p,s,STOPPED,-1,null);
             return;
         }
-        if(!moving&&!open&&!s.queued)return;
-        s.queued=false;s.combo=0;s.blows=0;
-        if(!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))s.ready=Math.max(s.ready,now+REST);
+        // (KnifeSwings.stop: the hit in flight or the combo open, or a press kept, rests from now)
+        ready(p,s);
+        if(!s.stop(now))return;
+        s.blows=0;
         send(p,s,STOPPED,-1,null);
     }
     /**
@@ -523,16 +528,22 @@ public final class XCharaAttack {
         var world=p.getServerWorld();var source=world.getDamageSources().playerAttack(p);float amount=damage(combo,i);
         Vec3d f=Vec3d.fromPolar(0,s.yaw),right=new Vec3d(-f.z,0,f.x),at=p.getPos();
         List<LivingEntity> struck=new ArrayList<>();
-        var inWay=world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(MAX_REACH+3),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+        // (2.158.0) the four hits judged against where their targets stood as their presser saw them as the blow landed
+        // there (engine.Swings.seen, Rewind); the knife's skills as things stand
+        boolean hit=!skill(combo);
+        long then=hit?dev.sangwoo.celestialfall.engine.Swings.seen(now,s.startPressed(),blowAt(combo,i),s.timed):now;
+        var inWay=world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(MAX_REACH+3+.6*(now-then)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity));
+        List<LivingEntity> judged=new ArrayList<>();
         // (2.124.0) the jab is a thrust at one: the nearest of them only
         if(single(combo))inWay.sort(java.util.Comparator.comparingDouble(e->e.squaredDistanceTo(p)));
         for(var e:inWay){
             if(single(combo)&&!struck.isEmpty())break;
-            Vec3d d=e.getPos().subtract(at);
+            Vec3d d=(hit?dev.sangwoo.celestialfall.engine.Rewind.feet(e,then):e.getPos()).subtract(at);
             // (the slam strikes round where it landed, whichever way they are: seen from there or not)
             if(!lane(combo,i,d.dotProduct(f),d.dotProduct(right),d.y,e.getWidth()*.5)||combo!=SLAM&&!p.canSee(e))continue;
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
+            judged.add(e);
             if(unblockable(combo))CombatManager.interrupt(e);
             e.timeUntilRegen=0;
             if(!CombatManager.damageWithoutKnockback(e,source,amount))continue;
@@ -560,6 +571,7 @@ public final class XCharaAttack {
                 var b=PacketByteBufs.create();b.writeVarInt(e.getId());b.writeFloat(amount);b.writeFloat(s.yaw);ServerPlayNetworking.send(p,KagenoManager.DAMAGE,b);
             }
         }
+        if(hit)dev.sangwoo.celestialfall.engine.EngineDebug.lane(p,dev.sangwoo.celestialfall.engine.Moves.KNIFE.move(place(combo)),now,(int)(now-then),at,s.yaw,dev.sangwoo.celestialfall.engine.Moves.knifeLane(combo),judged,dev.sangwoo.celestialfall.engine.EngineDebug.near(p,at,then,MAX_REACH));
         if(!struck.isEmpty()){
             p.onAttacking(struck.get(0));p.addExhaustion(.1f);
         }

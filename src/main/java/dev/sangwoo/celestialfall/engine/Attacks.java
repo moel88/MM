@@ -22,8 +22,8 @@ public final class Attacks {
     public interface Attack {
         /** Whether {@code p}'s attack key is this attack now. */
         boolean attacks(ServerPlayerEntity p);
-        /** The swing a press of {@code p}'s is judged against: {its start here, its start on its presser's clock (negative: none)}; null if none. */
-        long[] anchor(ServerPlayerEntity p);
+        /** The swing a press of {@code p}'s at {@code now} is judged against: {its start here, its start on its presser's clock (negative: none)}; null if none (no combo open). */
+        long[] anchor(ServerPlayerEntity p,long now);
         /** A press counted at {@code t} (made at {@code pressed} on its presser's clock; negative: none): whether a swing began or it is kept for the next. */
         boolean press(ServerPlayerEntity p,long t,long pressed);
         /** The swing as the server has it now (for the answer to a press). */
@@ -47,7 +47,7 @@ public final class Attacks {
      */
     public static Taken press(ServerPlayerEntity p,Attack a,int seq,long now,long pressed){
         var queue=WAITING.get(p.getUuid());
-        long[] anchor=a.anchor(p);
+        long[] anchor=a.anchor(p,now);
         long t=Swings.at(now,pressed,anchor==null?0:anchor[0],anchor==null?-1:anchor[1]);
         // (as it comes if it would count more than SLACK on, its swing's news being stale)
         if(t>now+Swings.SLACK)t=now;

@@ -49,6 +49,83 @@ public final class Swings {
         void take(int swing,long start,boolean queued,long ready);
     }
 
+    /**
+     * The part every character's combo shares (StandSwings, KnifeSwings, IsosangSwings, KagenoSwings): the swing it is
+     * on and when it began, a press kept, its rest; its presser's clock as the server has it ({@link #delta}); its own
+     * turns (a press kept begins its swing once it may, {@link #startKept}); and the server's way with a press
+     * ({@link #pressed}). The character's rules are its own: when a combo breaks, what a press does, how a swing begins.
+     */
+    public abstract static class Combo implements Machine {
+        /** The swing it is on or the last (0 for none), when it began, a press kept for the next, the tick the attack is ready again after a rest (0: none). */
+        public int combo;public long start=-1000;public boolean queued;public long ready;
+        /** Whether a swing kept may begin when it may (its user free: a guard, a dash, a blow, a skill hold none of it). The caller's, before each turn. */
+        public boolean able=true;
+        /** No rest after a combo (a player the cooldowns are off for, /botand nocooldown). The caller's. */
+        public boolean noCooldown;
+        /**
+         * The swing it is on as its presser made it: its start less its start on their clock ({@link #at}), and whether
+         * it was pressed with a time at all (a boss's swings, and a press from Minecraft's own attack, are not).
+         */
+        public long delta;public boolean timed;
+
+        /** At {@code t}: a combo too late breaks (the tick the attack is ready again returned; -1 if none broke), one over is over. */
+        public abstract long settle(long t);
+        /** A press at {@code t}, the machine settled at {@code t}: a swing begun now (STARTED), kept for when it may (KEPT), or nothing. */
+        public abstract int press(long t);
+        /** The next swing begins at {@code t}. */
+        public abstract void begin(long t);
+        /** When a press kept begins its swing (MAX if none is kept). */
+        public abstract long due();
+        /** Whether a press at {@code now} chains to the swing it is on (its combo open: when it was made after that swing's start matters). */
+        public abstract boolean open(long now);
+
+        @Override public int request(long t){settle(t);return press(t);}
+        /** At {@code now}: a press kept begins its swing once it may (at the tick it may), or is dropped if the user is not free then. The swing begun (0 if none). */
+        public int startKept(long now){
+            long due=due();
+            if(due>now)return 0;
+            if(!able){queued=false;return 0;}
+            begin(due);
+            return combo;
+        }
+        @Override public int tick(long now){settle(now);return startKept(now);}
+        @Override public int swing(){return combo;}
+        @Override public long start(){return start;}
+        @Override public boolean queued(){return queued;}
+        @Override public void queued(boolean queued){this.queued=queued;}
+        @Override public long ready(){return ready;}
+        @Override public void take(int swing,long start,boolean queued,long ready){
+            combo=swing;if(swing>0)this.start=start;this.queued=swing>0&&queued;this.ready=ready;
+        }
+        /**
+         * For the server: the swing a press at {@code now} is judged against (engine.Attacks.anchor): {its start, its start
+         * on its presser's clock}, while what a press does still hangs on when it was made (its combo open, or the attack
+         * resting: SLACK ticks on, as late as a press may come); null else: a press made idle begins a combo afresh
+         * whenever it counts, so it counts as it comes and its presser's clock is measured again from it (a round trip
+         * grown shorter since, the server waits no longer for their presses).
+         */
+        public long[] anchor(long now){return timed&&(open(now)||ready>now-SLACK)?new long[]{start,start-delta}:null;}
+        /** For the server: the swing as it has it. */
+        public Told told(){return new Told(combo,start,queued,ready);}
+        /** The tick on its presser's clock the swing it is on began (its start if none: as things stand). */
+        public long startPressed(){return start-delta;}
+        /**
+         * The server's way with a press counted at {@code t} ({@link #at}; made at {@code pressed} on its presser's clock,
+         * negative for none), the user free: a press made before the swing on began goes nowhere (the swing before it was
+         * what it went to); a combo too late breaks ({@code rests}); a press kept that comes due by then begins its swing
+         * first (its presser's client takes its own turn each tick before its keys: {@code began}); then the press, a swing
+         * begun by it measuring its presser's clock ({@code began}). What it did.
+         */
+        public int pressed(long t,long pressed,Runnable rests,Runnable began){
+            if(t<start)return NOTHING;
+            if(settle(t)>=0)rests.run();
+            if(due()<=t){able=true;if(startKept(t)>0)began.run();}
+            int did=press(t);
+            if(did==STARTED){timed=pressed>=0;delta=timed?t-pressed:0;began.run();}
+            return did;
+        }
+    }
+
     /** The server's word on a player's basic attack: the swing it is on and when it began (its clock), whether a press is kept for the next, until when it rests. */
     public record Told(int swing,long start,boolean queued,long ready){
         public static final Told NONE=new Told(0,0,false,0);

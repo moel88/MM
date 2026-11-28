@@ -26,8 +26,11 @@ public final class SwingPrediction {
     public interface Drawer {void stop(int swing,long start);}
     /** Ticks with no press unanswered before a swing or a kept press the server has not got is taken back here. */
     public static final int GRACE=Prediction.GRACE;
-    /** How far (ticks, this client's clock) the server may start a swing drawn here before or after it was drawn. */
-    static final int AHEAD=Prediction.AHEAD,BEHIND=Prediction.BEHIND;
+    /**
+     * How far (ticks, this client's clock) the server may start a swing drawn here before or after it was drawn: as far as
+     * the round trip may have changed since it was measured (a combo begun afresh measures it again there, Swings.Combo.anchor).
+     */
+    static final int AHEAD=20,BEHIND=20;
     /** {@link #began}: the swing is soon to begin here on this client's tick (a press kept); it is known as it begins ({@link #boundFor}). */
     public static final long UPCOMING=Long.MAX_VALUE;
     /** {@link #began}: no swing drawn here is it (draw it from the server's word, then {@link #adopted}). */
@@ -118,7 +121,7 @@ public final class SwingPrediction {
         // the round trip not measured yet (the first press): the oldest press that began a swing here, on its way, is this one's
         if(offset==Long.MIN_VALUE)for(var p:pending)if(p.did()==Swings.STARTED){if(start>=p.at()-1&&start-p.at()<=40)offset=start-p.at();break;}
         int k=since(number,start);
-        if(k>=0)return drawnStart[(drawn-1-k)&7];
+        if(k>=0){int i=(drawn-1-k)&7;drawnBound[i]=true;return drawnStart[i];}
         // a press kept here: this client begins its swing on its own tick (the server's clock may run ahead of this one)
         int mine=shadow.swing();
         if(mine>0&&shadow.queued()&&number==shadow.next(mine)&&here(start)>=shadow.mayAfter(mine,shadow.start())-AHEAD){upcoming=number;upcomingStart=start;return UPCOMING;}
@@ -132,7 +135,12 @@ public final class SwingPrediction {
     /** A swing the server began that this client never drew, drawn from its word from {@code startHere} on (this client's clock), a press kept or not. */
     public void adopted(int number,long startHere,boolean queued,long now){
         why("never drawn here",now);
-        shadow.take(number,startHere,queued,shadow.ready());record(number,startHere);adopted++;
+        // what this client drew of its own that the server has not come to, as late as this one or later, is not: it stops
+        for(int k=0;k<kept;k++){
+            int i=(drawn-1-k)&7;
+            if(!drawnBound[i]&&drawnStart[i]>=startHere-AHEAD){drawer.stop(drawnNumber[i],drawnStart[i]);drawnBound[i]=true;undone++;}
+        }
+        shadow.take(number,startHere,queued,shadow.ready());record(number,startHere);drawnBound[(drawn-1)&7]=true;adopted++;
     }
     /** The server stopped the swing it was on (its user struck, or held), resting until {@code ready} (its clock): so does the prediction, at once. */
     public void stopped(long ready,long now){
@@ -189,13 +197,13 @@ public final class SwingPrediction {
         }
     }
 
-    /** The swings drawn here lately, newest last: number and start (this client's clock). */
-    private final int[] drawnNumber=new int[8];private final long[] drawnStart=new long[8];
+    /** The swings drawn here lately, newest last: number and start (this client's clock), and whether the server has told of each. */
+    private final int[] drawnNumber=new int[8];private final long[] drawnStart=new long[8];private final boolean[] drawnBound=new boolean[8];
     private int drawn,kept;
     private void record(int number,long start){
         int j=(drawn-1)&7;
         if(kept>0&&drawnNumber[j]==number&&drawnStart[j]==start)return;
-        int i=drawn&7;drawnNumber[i]=number;drawnStart[i]=start;drawn++;kept=Math.min(kept+1,8);
+        int i=drawn&7;drawnNumber[i]=number;drawnStart[i]=start;drawnBound[i]=false;drawn++;kept=Math.min(kept+1,8);
     }
     /**
      * How many swings have been drawn here since the server's swing {@code number} began at {@code start} (its clock):

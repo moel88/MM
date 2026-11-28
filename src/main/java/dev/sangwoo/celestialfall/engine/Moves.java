@@ -52,10 +52,44 @@ public final class Moves {
         dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_DAMAGE,star(dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH,dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH_BIG),
         dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_BUFFER,dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_GRACE);
 
+    /** (2.158.0) X Chara's knife's four (XCharaCombo: blows at 4·4·6·8, length 15·16·19·25, harm 6·6·6·10, their lanes; the hack on or off alike). */
+    public static final Chain KNIFE=knife();
+    private static Chain knife(){
+        int[] contact=new int[5],length=new int[5];float[] damage=new float[5];var lanes=new Hitbox.Lane[4];
+        for(int place=1;place<=4;place++){
+            int hit=dev.sangwoo.celestialfall.xchara.XCharaCombo.hit(place,true);
+            contact[place]=dev.sangwoo.celestialfall.xchara.XCharaCombo.blowAt(hit,0);length[place]=dev.sangwoo.celestialfall.xchara.XCharaCombo.LENGTH[hit];
+            damage[place]=dev.sangwoo.celestialfall.xchara.XCharaCombo.damage(hit,0);lanes[place-1]=knifeLane(hit);
+        }
+        return lanes("knife",new String[]{"slash","rise","chop","lunge"},contact,length,damage,lanes,dev.sangwoo.celestialfall.xchara.XCharaCombo.BUFFER,dev.sangwoo.celestialfall.xchara.XCharaCombo.GRACE);
+    }
+    /** X Chara's hit {@code hit}'s lane (its first blow's). */
+    public static Hitbox.Lane knifeLane(int hit){
+        return new Hitbox.Lane(dev.sangwoo.celestialfall.xchara.XCharaCombo.near(hit,0),dev.sangwoo.celestialfall.xchara.XCharaCombo.reach(hit,0),dev.sangwoo.celestialfall.xchara.XCharaCombo.halfWidth(hit,0),
+            dev.sangwoo.celestialfall.xchara.XCharaCombo.LOW,dev.sangwoo.celestialfall.xchara.XCharaCombo.HIGH);
+    }
+
+    /** (2.158.0) Lee So-sang's sword's four (IsosangRules: first blows at 6·3·2·10, length 18·18·25·32; the fourth's is its slash's throw). */
+    public static final Chain SWORD=sword();
+    private static Chain sword(){
+        int[] contact=new int[5],length=new int[5];float[] damage=new float[5];var lanes=new Hitbox.Lane[4];
+        for(int hit=1;hit<=4;hit++){
+            contact[hit]=dev.sangwoo.celestialfall.isosang.IsosangRules.blowAt(hit,0);length[hit]=dev.sangwoo.celestialfall.isosang.IsosangRules.LENGTH[hit];
+            damage[hit]=dev.sangwoo.celestialfall.isosang.IsosangRules.damage(hit,0);lanes[hit-1]=swordLane(hit,0);
+        }
+        return lanes("sword",new String[]{"cut","ring","cross","slash"},contact,length,damage,lanes,dev.sangwoo.celestialfall.isosang.IsosangRules.BUFFER,dev.sangwoo.celestialfall.isosang.IsosangRules.GRACE);
+    }
+    /** Lee So-sang's hit {@code hit}'s blow {@code blow}'s lane (the ring's drawn as the square round it). */
+    public static Hitbox.Lane swordLane(int hit,int blow){
+        double reach=dev.sangwoo.celestialfall.isosang.IsosangRules.reach(hit,blow);
+        double near=hit==2?-reach:dev.sangwoo.celestialfall.isosang.IsosangRules.near(hit,blow);
+        return new Hitbox.Lane(near,reach,dev.sangwoo.celestialfall.isosang.IsosangRules.halfWidth(hit,blow),dev.sangwoo.celestialfall.isosang.IsosangRules.LOW,dev.sangwoo.celestialfall.isosang.IsosangRules.HIGH);
+    }
+
     private static final List<Move> ALL=new ArrayList<>();
     private static final Map<String,Integer> NUMBERS=new HashMap<>();
     static{
-        for(var chain:new Chain[]{BARE,STAR,GOLD})for(int i=1;i<=chain.size();i++)add(chain.move(i));
+        for(var chain:new Chain[]{BARE,STAR,GOLD,KNIFE,SWORD})for(int i=1;i<=chain.size();i++)add(chain.move(i));
     }
     private static void add(Move m){if(NUMBERS.putIfAbsent(m.id,ALL.size())!=null)throw new IllegalStateException("two moves named "+m.id);ALL.add(m);}
     /** A move's number (-1 if the engine runs no such move). */

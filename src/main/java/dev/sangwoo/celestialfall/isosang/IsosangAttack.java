@@ -82,12 +82,14 @@ public final class IsosangAttack {
         net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE,dev.sangwoo.celestialfall.CelestialFall.id("giant_sword"));
     /** At most this many presses a second are heard. */
     static final int RATE=40;
-    private static final class State {
+    /**
+     * Her sword: its combo machine (IsosangSwings, 2.158.0: the hit in flight or the last one, 1 to 4 or the empowered
+     * kinds; when it began; a press kept; the attack's rest; E's empowerment), and what the server keeps of it besides.
+     */
+    private static final class State extends IsosangSwings {
         final ServerWorld world;State(ServerPlayerEntity p){world=p.getServerWorld();}
-        /** The hit in flight or the last one (1 to 4, 0 for none), its id, when it began, the way it goes (degrees) and how many of its blows have landed. */
-        int combo;UUID id=new UUID(0,0);long start=-1000;float yaw;int blows;
-        /** A press kept for the next hit, and the tick the attack is ready again after a rest (0 for none). */
-        boolean queued;long ready;
+        /** The hit's id, the way it goes (degrees) and how many of its blows have landed. */
+        UUID id=new UUID(0,0);float yaw;int blows;
         int window,presses;
         /** The finisher's slash in flight (null for none): thrown by that hit (its id and start) from where they stood, the way it went. */
         Wave wave;
@@ -96,7 +98,7 @@ public final class IsosangAttack {
          * combo is over), the next hit begins it again from the first ({@code restart}: E was used, none of its hits has
          * begun yet), the hit in flight is one of the empowered combo's ({@code empowered}), and the tick E is ready again.
          */
-        boolean charged,restart,empowered;long eReady;
+        long eReady;
         /** Where the hit in flight began (the empowered fourth leaps back from it and throws from there). */
         Vec3d origin=Vec3d.ZERO;
         /** (2.80.1) How far back the empowered fourth in flight may leap (blocks: BACKSTEP, or less for a block behind them, {@link #room}). */
@@ -334,6 +336,8 @@ public final class IsosangAttack {
                 else if(skill==Y)cage(player,at!=null,foe,at);
             });
         });
+        // (2.158.0) her hits on the combat engine: presses come in the engine's input, counted as she made them
+        dev.sangwoo.celestialfall.engine.Attacks.register(ENGINE);
         ServerTickEvents.END_SERVER_TICK.register(IsosangAttack::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
             // (2.82.0) a formation under way ends with them: every viewer is told, its swords go
@@ -539,36 +543,38 @@ public final class IsosangAttack {
      * The same, with whom and where their client's crosshair looks ({@code aimed}: it said; the foe's entity id, -1 for
      * none, and where the crosshair meets): on H's sword it is H's basic attack (2.95.0, {@link #volley}).
      */
-    public static boolean request(ServerPlayerEntity p,boolean aimed,int foe,Vec3d meets){
+    public static boolean request(ServerPlayerEntity p,boolean aimed,int foe,Vec3d meets){return press(p,p.getWorld().getTime(),-1,aimed,foe,meets);}
+    /**
+     * (2.158.0) A press of the attack key counted at {@code t} (engine.Swings.at: as she made it; {@code pressed} the tick
+     * on her clock, negative for none): on H's sword it is H's basic attack (as it comes); else the next hit begins at
+     * {@code t}, or when it may if that is near (a press a little early is kept), or not at all while the attack rests
+     * (IsosangSwings: while R holds her, a press kept for when it lets go). Returns whether one begins or is kept.
+     */
+    public static boolean press(ServerPlayerEntity p,long t,long pressed,boolean aimed,int foe,Vec3d meets){
         if(!able(p))return false;
         var s=state(p);long now=p.getWorld().getTime();
         settle(p,s,now);
         // (2.82.0) on H's sword only R and Z were used (the user's word: "일단은 R만 됨"); (2.95.0) and its own basic attack
         if(forming(s,now))return volley(p,s,now,aimed,foe,meets);
-        if(now<s.ready&&!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))return false;
-        // (2.81.0) while R holds them: a press a little before it lets go is kept for then
-        if(sweepHolds(s,now)){long free=s.sweep.start+HOLD[SWEEP];if(free-now<=BUFFER)s.queued=true;return s.queued;}
-        long may=may(s);
-        if(now<may){
-            // (the fourth hit's motion runs on after its blow; the next combo waits for its rest, set as it began; after
-            // E the empowered first may begin once it lets go of them, and a press a little early is kept for it)
-            if(position(s.combo)<4||s.restart){if(may-now<=BUFFER)s.queued=true;return s.queued;}
-            return false;
-        }
-        begin(p,s,now);
-        return true;
+        ready(p,s);
+        return s.pressed(t,pressed,()->rested(p,s),()->began(p,s))!=dev.sangwoo.celestialfall.engine.Swings.NOTHING;
     }
-    /**
-     * When the next hit may begin: at once with none in flight; the next of the combo its STEP after the hit before; the
-     * next combo once the fourth's motion is over (and its rest, s.ready); after E (2.80.0) the empowered first as soon
-     * as the hit in flight could be followed, the fourth's as soon as it lets go of them.
-     */
-    private static long may(State s){
-        // (2.81.0) never while R holds them
-        long r=s.sweep!=null&&!s.sweep.released?s.sweep.start+HOLD[SWEEP]:Long.MIN_VALUE;
-        if(!valid(s.combo))return r;
-        if(position(s.combo)<4)return Math.max(r,nextAt(s.combo,s.start));
-        return Math.max(r,s.start+(s.restart?HOLD[s.combo]:LENGTH[s.combo]));
+    /** (2.158.0) Her hits on the combat engine (engine.Attacks): presses counted as she made them. */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Attack ENGINE=new dev.sangwoo.celestialfall.engine.Attacks.Attack(){
+        @Override public boolean attacks(ServerPlayerEntity p){return IsosangAttack.attacks(p);}
+        @Override public long[] anchor(ServerPlayerEntity p,long now){var s=STATES.get(p.getUuid());return s==null?null:s.anchor(now);}
+        @Override public boolean press(ServerPlayerEntity p,long t,long pressed){return IsosangAttack.press(p,t,pressed,false,-1,null);}
+        @Override public dev.sangwoo.celestialfall.engine.Swings.Told told(ServerPlayerEntity p){var s=STATES.get(p.getUuid());return s==null?dev.sangwoo.celestialfall.engine.Swings.Told.NONE:s.told();}
+    };
+    /** What the machine needs before a turn: whether the cooldowns are off for her, and until when R holds her (its sword not let go). */
+    private static void ready(ServerPlayerEntity p,State s){
+        s.noCooldown=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
+        var w=s.sweep;s.free=w!=null&&!w.released?w.start+HOLD[SWEEP]:Long.MIN_VALUE;
+    }
+    /** The combo broke (IsosangSwings.settle): E's empowerment spent if it was the empowered combo, and every viewer told of the rest. */
+    private static void rested(ServerPlayerEntity p,State s){
+        if(s.spentAt>=0){long at=s.spentAt;s.spentAt=-1;spend(p,s,at);}
+        send(p,s.id,s.combo,s.start,s.yaw,RESTS,-1,null,null,null);
     }
     /**
      * E (2.80.0, user request): the attack's rest is gone at once and the next combo is empowered, begun again from its
@@ -583,7 +589,7 @@ public final class IsosangAttack {
         settle(p,s,now);
         boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
         if(forming(s,now)||s.charged||s.empowered&&valid(s.combo)&&now<s.start+LENGTH[s.combo]||now<s.eReady&&!free)return false;
-        s.charged=s.restart=true;s.queued=false;s.ready=0;
+        s.empower();
         send(p,new UUID(0,0),0,now,MathHelper.wrapDegrees(p.getYaw()),EMPOWERED,-1,null,null,null);
         return true;
     }
@@ -1315,28 +1321,23 @@ public final class IsosangAttack {
      * empowerment: E's cooldown runs from the break.
      */
     private static void settle(ServerPlayerEntity p,State s,long now){
-        long rest=broken(s.combo,s.start,now);
-        // (none for a player the cooldowns are off for, /botand nocooldown: the list shows no rest for them)
-        if(rest>=0){
-            boolean spent=s.empowered;
-            s.combo=0;s.queued=false;
-            if(!s.restart&&!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))s.ready=Math.max(s.ready,rest);
-            if(spent){s.empowered=false;spend(p,s,rest-REST);}
-            send(p,s.id,s.combo,s.start,s.yaw,RESTS,-1,null,null,null);
-        }
-        if(position(s.combo)==4&&now>=s.ready&&now>=s.start+LENGTH[s.combo]){s.combo=0;s.empowered=false;}
+        // (IsosangSwings.settle: none for a player the cooldowns are off for, /botand nocooldown: the list shows no rest
+        // for them; after E the combo it cut off breaks with no rest, and the empowered combo breaking spends E)
+        ready(p,s);
+        if(s.settle(now)>=0)rested(p,s);
     }
-    private static void begin(ServerPlayerEntity p,State s,long now){
-        // (2.80.0) the empowered combo after E: begun again from its first hit, its first and fourth the empowered kinds
-        s.combo=s.restart?kind(1,s.charged):next(s.combo,s.charged&&s.empowered);s.empowered=s.charged;s.restart=false;
-        s.id=UUID.randomUUID();s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.queued=false;s.blows=0;s.origin=p.getPos();
+    /** (2.158.0) How long past a combo's last chance the server's own turn waits to break it: as late as a press made in time may come (StarPlatinumAttack's). */
+    static final int SETTLE_SLACK=dev.sangwoo.celestialfall.engine.Swings.SLACK/2;
+    /**
+     * A hit has begun (IsosangSwings.begin: 2.80.0, the empowered combo after E begun again from its first hit, its first
+     * and fourth the empowered kinds; the fourth's rest set): it goes the way she faces now, and every viewer is told.
+     */
+    private static void began(ServerPlayerEntity p,State s){
+        s.id=UUID.randomUUID();s.yaw=MathHelper.wrapDegrees(p.getYaw());s.blows=0;s.origin=p.getPos();
         // (2.80.1) the empowered fourth leaps back as far as the blocks behind them let it
         s.room=s.combo==THRUST?room(p.getWorld(),p,s.origin,s.yaw):BACKSTEP;
-        boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
-        // (the rest after the fourth hit: none for a player the cooldowns are off for, /botand nocooldown)
-        if(position(s.combo)==4)s.ready=free?now:rested(s.combo,now);
         // the empowered fourth ends the empowered combo: E's cooldown runs once its motion is over (the user's choice)
-        if(s.combo==THRUST){s.charged=false;s.eReady=free?0:now+LENGTH[THRUST]+E_COOLDOWN;}
+        if(s.combo==THRUST)s.eReady=dev.sangwoo.celestialfall.NoCooldownState.enabled(p)?0:s.start+LENGTH[THRUST]+E_COOLDOWN;
         p.clearActiveItem();p.setSprinting(false);p.swingHand(Hand.MAIN_HAND,true);CombatManager.interrupt(p);
         send(p,s.id,s.combo,s.start,s.yaw,HIT,-1,null,null,null);
     }
@@ -1375,10 +1376,13 @@ public final class IsosangAttack {
             // (2.113.0) and H's gauge is emptied (dead, off the map, in their vanilla mode)
             if(s.gauge>0&&!attacks(p)){s.gauge=0;gauge(p,s);}
             if(held(p)){stop(p,s,now);release(p,s,now);s.rQueued=false;continue;}
-            settle(p,s,now);
+            // (2.158.0) a combo's last chance waited past as long as a press made in time may come
+            settle(p,s,now-SETTLE_SLACK);
             // (2.81.0) R kept for when the hit holding them lets go
             if(s.rQueued&&!holding(s.combo,s.start,now)){if(able(p)&&!sweeping(s,now))unleash(p,s,now,s.rHeld);else s.rQueued=false;}
-            if(s.queued&&now>=may(s)){if(able(p))begin(p,s,now);else s.queued=false;}
+            // a press kept: its hit begins once it may (at the tick it may: a press that came late there is begun as she saw it)
+            ready(p,s);
+            if(s.due()<=now){s.able=able(p);if(s.startKept(now)>0)began(p,s);}
             while(valid(s.combo)&&s.blows<blows(s.combo)&&now>=s.start+blowAt(s.combo,s.blows))blow(p,s,now);
             // the empowered fourth's leap back: a player's own client moves them (IsosangClient.drive); a boss, here
             if(s.combo==THRUST&&p instanceof dev.sangwoo.celestialfall.boss.BossPlayer&&now-s.start<=BACKSTEP_TO){
@@ -1392,14 +1396,12 @@ public final class IsosangAttack {
      * the empowered combo stopped short spends the empowerment: E's cooldown runs from now (as every skill cut short).
      */
     private static void stop(ServerPlayerEntity p,State s,long now){
-        boolean moving=valid(s.combo)&&now-s.start<LENGTH[s.combo],open=position(s.combo)>=1&&position(s.combo)<4&&broken(s.combo,s.start,now)<0;
-        if(!moving&&!open&&!s.queued)return;
-        boolean empowered=s.empowered,thrust=s.combo==THRUST&&moving;
-        s.queued=false;s.combo=0;s.blows=0;s.empowered=false;
-        if(!dev.sangwoo.celestialfall.NoCooldownState.enabled(p)){
-            s.ready=Math.max(s.ready,now+REST);
-            if(thrust)s.eReady=Math.min(s.eReady,now+E_COOLDOWN);
-        }
+        boolean empowered=s.empowered,thrust=s.combo==THRUST&&s.flying(now);
+        // (IsosangSwings.stop: the hit in flight or the combo open, or a press kept, rests from now)
+        ready(p,s);
+        if(!s.stop(now))return;
+        s.blows=0;
+        if(!s.noCooldown&&thrust)s.eReady=Math.min(s.eReady,now+E_COOLDOWN);
         send(p,s.id,s.combo,s.start,s.yaw,STOPPED,-1,null,null,null);
         if(empowered)spend(p,s,now);
     }
@@ -1424,7 +1426,15 @@ public final class IsosangAttack {
         }
         Vec3d f=Vec3d.fromPolar(0,s.yaw),right=new Vec3d(-f.z,0,f.x);
         Vec3d at=p.getPos();
-        var struck=strike(p,combo,i,s.start,s.yaw,now,at,e->{Vec3d d=e.getPos().subtract(at);return lane(combo,i,d.dotProduct(f),d.dotProduct(right),d.y,e.getWidth()*.5);},null,s.empowered);
+        // (2.158.0) judged against where whom it meets stood as she saw them as the blow landed there (engine.Swings.seen, Rewind)
+        long then=dev.sangwoo.celestialfall.engine.Swings.seen(now,s.startPressed(),blowAt(combo,i),s.timed);
+        List<LivingEntity> judged=new ArrayList<>();
+        var struck=strike(p,combo,i,s.start,s.yaw,now,at,e->{
+            Vec3d d=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).subtract(at);
+            boolean in=lane(combo,i,d.dotProduct(f),d.dotProduct(right),d.y,e.getWidth()*.5);
+            if(in)judged.add(e);return in;
+        },null,s.empowered);
+        dev.sangwoo.celestialfall.engine.EngineDebug.lane(p,dev.sangwoo.celestialfall.engine.Moves.SWORD.move(position(combo)),now,(int)(now-then),at,s.yaw,dev.sangwoo.celestialfall.engine.Moves.swordLane(combo,i),judged,dev.sangwoo.celestialfall.engine.EngineDebug.near(p,at,then,MAX_REACH));
         send(p,s.id,combo,s.start,s.yaw,LANDED,i,struck,null,null);
     }
     /**

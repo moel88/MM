@@ -163,21 +163,15 @@ public final class StarPlatinumAttack {
     public static boolean press(ServerPlayerEntity p,long t,long pressed){
         if(!able(p))return false;
         var s=state(p);
-        // (made before the punch under way began, as its presser saw it: the punch before it was what it went to)
-        if(t<s.start)return false;
         s.free=StarPlatinumRush.freeAt(p);
-        if(s.settle(t)>=0)send(p,s,RESTS,null,null);
-        // (2.158.0) a press kept that comes due by then begins its punch first: its presser's client takes its own turn
-        // each tick before its keys, so a press on the very tick one comes due is kept for the one after (engine.Swings)
-        if(s.due()<=t){s.able=true;if(s.startKept(t)>0)began(p,s);}
-        int did=s.press(t);
-        if(did==dev.sangwoo.celestialfall.engine.Swings.STARTED){s.timed=pressed>=0;s.delta=s.timed?t-pressed:0;began(p,s);return true;}
-        return did==dev.sangwoo.celestialfall.engine.Swings.KEPT;
+        // (engine.Swings.Combo.pressed: one made before the punch on began goes nowhere; a press kept that comes due by
+        // then begins its punch first, as its presser's client takes its own turn each tick before its keys)
+        return s.pressed(t,pressed,()->send(p,s,RESTS,null,null),()->began(p,s))!=dev.sangwoo.celestialfall.engine.Swings.NOTHING;
     }
     /** (2.158.0) Star Platinum's punches on the combat engine (engine.Attacks): presses counted as their presser made them. */
     public static final dev.sangwoo.celestialfall.engine.Attacks.Attack ENGINE=new dev.sangwoo.celestialfall.engine.Attacks.Attack(){
         @Override public boolean attacks(ServerPlayerEntity p){return punches(p);}
-        @Override public long[] anchor(ServerPlayerEntity p){var s=STATES.get(p.getUuid());return s==null?null:s.anchor();}
+        @Override public long[] anchor(ServerPlayerEntity p,long now){var s=STATES.get(p.getUuid());return s==null?null:s.anchor(now);}
         @Override public boolean press(ServerPlayerEntity p,long t,long pressed){return StarPlatinumAttack.press(p,t,pressed);}
         @Override public dev.sangwoo.celestialfall.engine.Swings.Told told(ServerPlayerEntity p){var s=STATES.get(p.getUuid());return s==null?dev.sangwoo.celestialfall.engine.Swings.Told.NONE:s.told();}
     };
@@ -475,15 +469,11 @@ public final class StarPlatinumAttack {
         }
     }
     /** (2.158.0) Where {@code e}'s feet stood at {@code then} (Rewind: as the striker saw them; now if not kept). */
-    static Vec3d feet(LivingEntity e,long then){var b=dev.sangwoo.celestialfall.engine.Rewind.boxAt(e,then);return new Vec3d((b.minX+b.maxX)*.5,b.minY,(b.minZ+b.maxZ)*.5);}
+    static Vec3d feet(LivingEntity e,long then){return dev.sangwoo.celestialfall.engine.Rewind.feet(e,then);}
     /** (2.158.0) A punch's way as the debug view draws it (engine.Hitbox.Lane: ahead of the user's feet). */
     static dev.sangwoo.celestialfall.engine.Hitbox.Lane laneOf(int combo){return new dev.sangwoo.celestialfall.engine.Hitbox.Lane(NEAR,combo>=4?REACH_BIG:REACH,HALF_WIDTH,LOW,HIGH);}
     /** (2.158.0) For the debug view: those near a punch's way at {@code then} (the bodies it was judged against). */
-    static List<LivingEntity> near(ServerPlayerEntity p,Vec3d at,long then){
-        if(!dev.sangwoo.celestialfall.engine.EngineDebug.watched())return List.of();
-        return p.getServerWorld().getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(REACH_BIG+2+.6*(p.getWorld().getTime()-then)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
-            &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity));
-    }
+    static List<LivingEntity> near(ServerPlayerEntity p,Vec3d at,long then){return dev.sangwoo.celestialfall.engine.EngineDebug.near(p,at,then,REACH_BIG);}
     /**
      * How far ahead (blocks along the punch) the nearest one in its way stands, to the near side of their body, or NaN:
      * the stand goes as far out in front of its user as it takes for its fist to meet them.

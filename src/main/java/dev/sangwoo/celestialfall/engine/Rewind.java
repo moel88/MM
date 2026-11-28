@@ -76,6 +76,8 @@ public final class Rewind {
         }
     }
     /** Where {@code e} stood at {@code tick} (its box as written down then; as it stands now if none was). */
+    /** (2.158.0) Where {@code e}'s feet were at {@code tick} (the middle of its box's bottom), as {@link #boxAt} has it: what a lane ahead of a striker's feet is judged against. */
+    public static net.minecraft.util.math.Vec3d feet(LivingEntity e,long tick){var b=boxAt(e,tick);return new net.minecraft.util.math.Vec3d((b.minX+b.maxX)*.5,b.minY,(b.minZ+b.maxZ)*.5);}
     public static Box boxAt(LivingEntity e,long tick){
         if(e.getWorld() instanceof ServerWorld world){
             var tracks=TRACKS.get(world);var t=tracks==null?null:tracks.get(e.getId());

@@ -111,20 +111,13 @@ public final class GoldExperienceAttack {
     public static boolean press(ServerPlayerEntity p,long t,long pressed){
         if(!able(p))return false;
         var s=state(p);
-        // (made before the punch under way began, as its presser saw it: the punch before it was what it went to)
-        if(t<s.start)return false;
         s.free=StarPlatinumRush.freeAt(p);s.noCooldown=NoCooldownState.enabled(p);
-        if(s.settle(t)>=0)send(p,s,RESTS,null,null);
-        // a press kept that comes due by then begins its punch first (its presser's client turns before it takes a key)
-        if(s.due()<=t){s.able=true;if(s.startKept(t)>0)began(p,s);}
-        int did=s.press(t);
-        if(did==dev.sangwoo.celestialfall.engine.Swings.STARTED){s.timed=pressed>=0;s.delta=s.timed?t-pressed:0;began(p,s);return true;}
-        return did==dev.sangwoo.celestialfall.engine.Swings.KEPT;
+        return s.pressed(t,pressed,()->send(p,s,RESTS,null,null),()->began(p,s))!=dev.sangwoo.celestialfall.engine.Swings.NOTHING;
     }
     /** (2.158.0) Gold Experience's punches on the combat engine (engine.Attacks): presses counted as their presser made them. */
     public static final dev.sangwoo.celestialfall.engine.Attacks.Attack ENGINE=new dev.sangwoo.celestialfall.engine.Attacks.Attack(){
         @Override public boolean attacks(ServerPlayerEntity p){return punches(p);}
-        @Override public long[] anchor(ServerPlayerEntity p){var s=STATES.get(p.getUuid());return s==null?null:s.anchor();}
+        @Override public long[] anchor(ServerPlayerEntity p,long now){var s=STATES.get(p.getUuid());return s==null?null:s.anchor(now);}
         @Override public boolean press(ServerPlayerEntity p,long t,long pressed){return GoldExperienceAttack.press(p,t,pressed);}
         @Override public dev.sangwoo.celestialfall.engine.Swings.Told told(ServerPlayerEntity p){var s=STATES.get(p.getUuid());return s==null?dev.sangwoo.celestialfall.engine.Swings.Told.NONE:s.told();}
     };

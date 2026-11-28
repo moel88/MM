@@ -99,18 +99,12 @@ class SwingsTest {
         void began(long now){starts.append(m.combo).append('@').append(m.start-m.delta).append(' ');send(now,PUNCH,-1,false,m.combo,m.start,m.ready);}
         boolean press(long now,long t,long made){
             if(!able)return false;
-            if(t<m.start)return false;
             m.free=free;
-            if(m.settle(t)>=0)send(now,RESTS,-1,false,0,0,m.ready);
-            // a press kept that comes due by then begins its punch first (as its client turns before its keys)
-            if(m.due()<=t){m.able=true;if(m.startKept(t)>0)began(now);}
-            int did=m.press(t);
-            if(did==Swings.STARTED){m.timed=made>=0;m.delta=m.timed?t-made:0;began(now);return true;}
-            return did==Swings.KEPT;
+            return m.pressed(t,made,()->send(now,RESTS,-1,false,0,0,m.ready),()->began(now))!=Swings.NOTHING;
         }
         /** A press came at {@code now} (engine.Attacks.press). */
         void came(long now,int seq,long made){
-            long[] anchor=m.anchor();
+            long[] anchor=m.anchor(now);
             long t=Swings.at(now,made,anchor==null?0:anchor[0],anchor==null?-1:anchor[1]);
             if(t>now+Swings.SLACK)t=now;
             if(t>now||!waiting.isEmpty()){waiting.addLast(new long[]{seq,Math.max(t,now),made});return;}

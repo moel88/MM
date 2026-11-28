@@ -40,6 +40,12 @@ public final class EngineDebug {
 
     public static boolean on(ServerPlayerEntity p){return VIEWERS.contains(p.getUuid());}
     /** (2.158.0) Whether anyone watches what the engine judges (the debug view on, or the multiplayer tool listening). */
+    /** (2.158.0) For the debug view: who stands within {@code reach} (and as far again as they may have moved since {@code then}) of {@code at}, the bodies a lane at {@code then} was judged against (none unless someone watches). */
+    public static java.util.List<net.minecraft.entity.LivingEntity> near(net.minecraft.server.network.ServerPlayerEntity p,net.minecraft.util.math.Vec3d at,long then,double reach){
+        if(!watched())return java.util.List.of();
+        return p.getServerWorld().getEntitiesByClass(net.minecraft.entity.LivingEntity.class,new net.minecraft.util.math.Box(at,at).expand(reach+2+.6*(p.getWorld().getTime()-then)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+            &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity));
+    }
     public static boolean watched(){return !VIEWERS.isEmpty()||trace!=null;}
     public static void leave(UUID player){VIEWERS.remove(player);}
     public static void clear(){VIEWERS.clear();EngineLag.clear();Rewind.enabled=true;}
