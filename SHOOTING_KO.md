@@ -365,7 +365,8 @@
   - `SUMMON;stand=x_chara;…;len=100;…;then=ENGINEDEBUG@2/ATTACKDOWN@20/ATTACKUP@70`
   - `python3 tools/kageno/shots/run_shots.py OUT "목록" 960x540 16`
 - **소리:** 규칙과 소리가 그대로라(옮긴 것) 넣지 않는다.
-- **볼 것:** 로그의 'prediction at N: …'(`EngineClient.describe`의 캐릭터 몫: 그 캐릭터의 타, 기다리는 누름, 왕복, acked·undone·adopted)로 싱글에서도 예측이 서버와 어긋난 적이 없는지, 디버그 글에 캐릭터의 동작 이름(`kageno.draw`·`star.jab`·`gold.jab`·`sword.cut`·`knife.slash` …)과 HIT가 나오는지.
+- **볼 것:** 로그의 'prediction at N: …'(`EngineClient.describe`의 캐릭터 몫: 그 캐릭터의 타, 기다리는 누름, 왕복, acked·undone·adopted)로 싱글에서도 예측이 서버와 어긋난 적이 없는지, 디버그 글에 캐릭터의 동작 이름(`kageno.draw`·`star.jab`·`gold.jab`·`sword.cut`·`knife.slash` …)과 HIT가 나오는지. 2.158.0: 다섯 캐릭터 모두 마지막 줄이 undone 0 adopted 0(카게노 25번·스타플래티나 23번·골드 익스피리언스 26번·이소상 30번·엑스 차라 25번 답), 더미가 입은 피해가 규칙 그대로(카게노 6·6·6·10, 스타플래티나 5·5·6·10, 골드 익스피리언스 4·4·5·8, 이소상 6, 3+3, 1.5×3+2.5, 10, 엑스 차라 6·6·6·10). 실행 약 16분.
+- **편집:** 캐릭터마다 `FILM_WIDTH=960 FILM_FPS=30 FILM_SKILL=UI FILM_CAPTION=below FILM_CLOCK="시간" FILM_NOTES="…" film.py`(소리 없음). 키를 누른 때 조금 앞부터 4타의 동작이 끝나 쿨타임 목록에 쉼의 칸이 뜰 때까지: 2.158.0 카게노 SUMMON.2 0.7~4.2초, 스타플래티나 SUMMON.3 1.5~4.6초, 골드 익스피리언스 SUMMON.4 1.5~4.8초, 이소상 SUMMON.5 0.7~5.3초, 엑스 차라 SUMMON.6 0.7~4.2초. 소리가 없으니 영상만 `ffmpeg -f concat -safe 0 -i 목록 -an -c:v copy`로 그대로 잇는다(18.2초, 다섯 조각 모두 반복 프레임 0).
 
 ### 컷씬 스킬의 빛 (2.109.0)
 - 카게노 H·비트다운·이소상 G는 키를 누르면 0.5초 빛나고 빛이 끝나면 시전된다(`CLAUDE.md`의 '컷씬 스킬은 먼저 빛나고'). 고친 것이라 소리 없이 찍는다.
