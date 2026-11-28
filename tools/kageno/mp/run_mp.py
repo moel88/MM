@@ -77,6 +77,11 @@ then the cooldowns off G and H with punches in the stopped time, R through a pun
 the rush is let go, and the rush pressed with the attack key held a tick before the next punch is due; as things are
 and then with 300 ms on the caster's connection: its predictions' presses answered, undone, taken up and left
 (SwingPrediction.LEFT), the server's skills as it has them and every blow judged).
+MP_ONLY=goskills, xcskills, isskills, kgskills (2.160.0) the other characters' skills on the combat engine, as spskills
+(MpClient.GOSKILLS_SCRIPT, XCSKILLS_SCRIPT, ISSKILLS_SCRIPT, KGSKILLS_SCRIPT: every skill of Gold Experience, X Chara
+(the hack off and on), Lee So-sang (on her formation too), Kageno and the samurai, a few of them through a hit in
+flight; as things are and then with 300 ms on the caster's connection: its predictions' presses answered, undone,
+taken up and left, the server's attacks and every blow judged).
 Results: OUT_DIR/{server.txt, caster/log.txt, watcher/log.txt, caster/*.png, watcher/*.png, logs/}.
 """
 from pathlib import Path

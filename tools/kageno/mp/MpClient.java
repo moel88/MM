@@ -997,6 +997,109 @@ public final class MpClient implements ClientModInitializer {
         out.add("2000 LAGOFF");out.add("2020 END");
         return out.toArray(new String[0]);
     }
+    /**
+     * (2.160.0) A block of steps twice: as things are, then with 300 ms on the caster's connection ("LAG"), {@code shift}
+     * ticks on; the prefix (the character taken, the cooldowns, the debug view) once before.
+     */
+    private static String[] twice(String[] prefix,String[] block,int shift){
+        var out=new java.util.ArrayList<String>(java.util.List.of(prefix));
+        for(String b:block)out.add(b);
+        out.add(shift+" LAG");
+        for(String b:block){String[] v=b.split(" ");out.add((Integer.parseInt(v[0])+shift)+" "+v[1]);}
+        out.add((2*shift)+" LAGOFF");out.add((2*shift+20)+" END");
+        return out.toArray(new String[0]);
+    }
+    /**
+     * Gold Experience's skills on the combat engine (2.160.0, MP_ONLY=goskills), as Star Platinum's (MP_ONLY=spskills):
+     * the caster takes Gold Experience, its stand out, the watcher 2.5 blocks in front of it and healed before each: the
+     * overdrive punch (R) and R again at once (its cooldown: refused there, not drawn here); then the cooldowns off: Y
+     * tapped on the watcher hurt, Y held on the caster hurt, T with an empty hand (the fist: a fly) and with a sword (the
+     * frog), the rush held 1.5 s (E), R through a punch in flight (the attack held), the beatdown (G: its glow, its
+     * opening punch, its cutscene) and the tree (H); first as things are and then with 300 ms on the caster's
+     * connection. The caster logs its machine and every skill's prediction (presses answered, undone, taken up, left);
+     * the watcher its health; the server both players' attacks, health and every blow judged.
+     */
+    private static final String[] GOSKILLS_SCRIPT=twice(new String[]{"5 GOLD","8 NOCDOFF","10 DEBUG","25 QOUT","32 QOUT","38 QOUT"},new String[]{
+        "45 HOME","50 HEAL","55 R","85 R",
+        "100 NOCDON",
+        "110 HOME","115 HURT","125 Y",
+        "150 CHURT","160 Y+","190 Y-",
+        "215 HOME","220 HEAL","225 EMPTY","230 T",
+        "300 SWORD","305 T",
+        "330 EMPTY","340 HOME","345 HEAL","350 E+","380 E-",
+        "410 HOME","415 HEAL","420 M1+","427 R","450 M1-",
+        "490 HOME","495 HEAL","500 G",
+        "1170 HOME","1175 HEAL","1180 H",
+        "1620 NOCDOFF"},1650);
+    /**
+     * X Chara's skills on the combat engine (2.160.0, MP_ONLY=xcskills): the caster takes X Chara, its cooldowns on, the
+     * hack off: the three cuts on the watcher right ahead (E: no dash) and E again at once (refused); then the cooldowns
+     * off: the cuts with the watcher 6 blocks off (the dash first), the jab (R), the knives shot (Y), the small knives
+     * (T), the slam (G, looking down at the watcher), R pressed through a hit, the teleport (Z); the hack on (Q): the
+     * restore (E, the caster hurt), the double (R), the weakening (T), the pull (Y), the sword dance (G), the teleport;
+     * the hack off and on again with E pressed right after it (the restore, the hack on); first as things are and then
+     * with 300 ms on the caster's connection. Logged as for MP_ONLY=goskills.
+     */
+    private static final String[] XCSKILLS_SCRIPT=twice(new String[]{"5 XCHARA","8 NOCDOFF","10 DEBUG"},new String[]{
+        "40 DIST3","45 HEAL","60 E","95 E",
+        "110 NOCDON",
+        "120 DIST6","125 HEAL","135 E",
+        "180 DIST3","185 HEAL","190 R",
+        "230 DIST6","235 HEAL","245 Y",
+        "290 DIST6","295 HEAL","305 T",
+        "330 PITCH55","335 DIST6","340 HEAL","350 G","445 PITCH8",
+        "460 DIST3","465 HEAL","470 M1+","478 R","500 M1-",
+        "520 DIST8","525 Z",
+        "550 Q",
+        "580 DIST3","585 CHURT","590 E",
+        "620 DIST5","625 HEAL","630 R",
+        "720 DIST3","725 HEAL","730 T",
+        "760 DIST8","765 HEAL","770 Y",
+        "800 DIST5","805 HEAL","810 G",
+        "1050 DIST8","1055 Z",
+        "1075 Q","1095 Q","1097 E",
+        "1130 Q","1150 NOCDOFF"},1200);
+    /**
+     * Lee So-sang's skills on the combat engine (2.160.0, MP_ONLY=isskills): the caster takes Lee So-sang, the watcher
+     * 2.5 blocks in front: E and the empowered combo pressed right after it (the three swords at once here), R in front
+     * and R again at once (refused); then the cooldowns off: R held at the watcher 25 blocks ahead, R pressed through the
+     * hits; the gauge filled and H: on the formation Z onto a sword, the volley, T and Y at the watcher 20 blocks ahead,
+     * H again (the finale); G at the watcher 30 blocks off; first as things are and then with 300 ms on the caster's
+     * connection. Logged as for MP_ONLY=goskills.
+     */
+    private static final String[] ISSKILLS_SCRIPT=twice(new String[]{"5 ISOSANG","8 NOCDOFF","10 DEBUG"},new String[]{
+        "40 HOME","45 HEAL","60 E","63 M1+","131 M1-",
+        "150 HOME","155 HEAL","165 R","180 R",
+        "200 NOCDON",
+        "205 PITCH2","210 DIST25","215 HEAL","220 R+","232 R-",
+        "280 HOME","285 HEAL","290 M1+","300 R","312 M1-",
+        "360 DIST20","365 HEAL","370 GAUGE","380 H",
+        "430 ZAIM30","434 Z",
+        "470 VAIM","474 VM1",
+        "540 VAIM","544 VT",
+        "600 VAIM","604 VY",
+        "660 H",
+        "800 DIST30","805 HEAL","815 G",
+        "1050 NOCDOFF"},1100);
+    /**
+     * Kageno's and the samurai's skills on the combat engine (2.160.0, MP_ONLY=kgskills): the caster is Kageno, its
+     * cooldowns off, the watcher 2.5 blocks in front and healed before each: E, R, T tapped, T held (its rush), Y, Q (the
+     * overdrive), H (its glow first), E pressed through a hit (the attack held), P twice (the pose, on and off); then
+     * the samurai: G at the watcher 5 blocks off; first as things are and then with 300 ms on the caster's connection.
+     * Logged as for MP_ONLY=goskills.
+     */
+    private static final String[] KGSKILLS_SCRIPT=twice(new String[]{"5 NOCDON","10 DEBUG"},new String[]{
+        "30 HOME","35 HEAL","40 E",
+        "130 HOME","135 HEAL","140 R",
+        "235 HOME","240 HEAL","245 T",
+        "355 HOME","360 HEAL","365 T+","380 T-",
+        "445 HOME","450 HEAL","455 Y",
+        "560 Q",
+        "600 HOME","605 HEAL","610 H",
+        "770 HOME","775 HEAL","780 M1+","786 E","810 M1-",
+        "900 P","950 P",
+        "990 SAMURAI","1010 DIST5","1015 HEAL","1020 G",
+        "1200 KAGENOME","1230 HEAL"},1260);
     private static final String[] STANDSKIN_SCRIPT={
         "5 GOLD","25 HOME","35 Q",
         "80 SKINALL","95 SKINALLHQ","115 SKINWATCHER",
@@ -1141,7 +1244,9 @@ public final class MpClient implements ClientModInitializer {
         "1005 H",
         "1015 Q","1035 H",
         "1045 END"};
-    private static final String[] STEPS=ONLY.equals("spskills")?SPSKILLS_SCRIPT:ONLY.equals("swings")?SWINGS_SCRIPT:ONLY.equals("engine")?ENGINE_SCRIPT:ONLY.equals("standskin")?STANDSKIN_SCRIPT:ONLY.equals("goldm1")?GOLDM1_SCRIPT:ONLY.equals("goldtree")?GOLDTREE_SCRIPT:ONLY.equals("goldlife")?GOLDLIFE_SCRIPT:ONLY.equals("goldbeat")?GOLDBEAT_SCRIPT:ONLY.equals("goldheal")?GOLDHEAL_SCRIPT:ONLY.equals("goldover")?GOLDOVER_SCRIPT:ONLY.equals("goldrush")?GOLDRUSH_SCRIPT:ONLY.equals("samurai")?SAMURAI_SCRIPT:ONLY.equals("xcharax")?XCHARAX_SCRIPT:ONLY.equals("xcharaerase")?XCHARAERASE_SCRIPT:ONLY.equals("xcharaknives")?XCHARAKNIVES_SCRIPT:ONLY.equals("xcharashot")?XCHARASHOT_SCRIPT:ONLY.equals("xcharacut")?XCHARACUT_SCRIPT:ONLY.equals("xcharaslam")?XCHARASLAM_SCRIPT:ONLY.equals("xcharay")?XCHARAY_SCRIPT:ONLY.equals("xcharaz")?XCHARAZ_SCRIPT:ONLY.equals("xcharat")?XCHARAT_SCRIPT:ONLY.equals("xcharae")?XCHARAE_SCRIPT:ONLY.equals("xcharaplain")?XCHARAPLAIN_SCRIPT:ONLY.equals("xcharaq")?XCHARAQ_SCRIPT:ONLY.equals("xcharam1")?XCHARAM1_SCRIPT:ONLY.equals("isosanggauge")?ISOSANGGAUGE_SCRIPT:ONLY.equals("xchara")?XCHARA_SCRIPT:ONLY.equals("vanilla")?VANILLA_SCRIPT:ONLY.equals("glow")?GLOW_SCRIPT:ONLY.equals("death")?DEATH_SCRIPT:ONLY.equals("isosanghh")?ISOSANGHH_SCRIPT:ONLY.equals("isosangy")?ISOSANGY_SCRIPT:ONLY.equals("isosangt")?ISOSANGT_SCRIPT:ONLY.equals("isosangvolley")?ISOSANGVOLLEY_SCRIPT:ONLY.equals("isosangdodge")?ISOSANGDODGE_SCRIPT:ONLY.equals("isosangz")?ISOSANGZ_SCRIPT:ONLY.equals("isosangg")?ISOSANGG_SCRIPT:ONLY.equals("isosangh")?ISOSANGH_SCRIPT:ONLY.equals("isosangr")?ISOSANGR_SCRIPT:ONLY.equals("isosange")?ISOSANGE_SCRIPT:ONLY.equals("isosang")?ISOSANG_SCRIPT:ONLY.equals("resist")?RESIST_SCRIPT:ONLY.equals("fresh")?FRESH_SCRIPT:ONLY.equals("swap")?SWAP_SCRIPT:ONLY.equals("cooldowns")?COOLDOWNS_SCRIPT:ONLY.equals("call")?CALL_SCRIPT:ONLY.equals("beatdown")?BEATDOWN_SCRIPT:ONLY.equals("timestop")?TIMESTOP_SCRIPT:ONLY.equals("stagger")?STAGGER_SCRIPT:ONLY.equals("boss")?BOSS_SCRIPT:ONLY.equals("xcharaboss")?XCHARABOSS_SCRIPT:ONLY.equals("arrow")?ARROW_SCRIPT:SCRIPT;
+    /** (2.160.0) The characters' skills on the combat engine: one of MP_ONLY=goskills, xcskills, isskills, kgskills. */
+    private static final boolean SKILLS2160=java.util.Set.of("goskills","xcskills","isskills","kgskills").contains(ONLY);
+    private static final String[] STEPS=ONLY.equals("goskills")?GOSKILLS_SCRIPT:ONLY.equals("xcskills")?XCSKILLS_SCRIPT:ONLY.equals("isskills")?ISSKILLS_SCRIPT:ONLY.equals("kgskills")?KGSKILLS_SCRIPT:ONLY.equals("spskills")?SPSKILLS_SCRIPT:ONLY.equals("swings")?SWINGS_SCRIPT:ONLY.equals("engine")?ENGINE_SCRIPT:ONLY.equals("standskin")?STANDSKIN_SCRIPT:ONLY.equals("goldm1")?GOLDM1_SCRIPT:ONLY.equals("goldtree")?GOLDTREE_SCRIPT:ONLY.equals("goldlife")?GOLDLIFE_SCRIPT:ONLY.equals("goldbeat")?GOLDBEAT_SCRIPT:ONLY.equals("goldheal")?GOLDHEAL_SCRIPT:ONLY.equals("goldover")?GOLDOVER_SCRIPT:ONLY.equals("goldrush")?GOLDRUSH_SCRIPT:ONLY.equals("samurai")?SAMURAI_SCRIPT:ONLY.equals("xcharax")?XCHARAX_SCRIPT:ONLY.equals("xcharaerase")?XCHARAERASE_SCRIPT:ONLY.equals("xcharaknives")?XCHARAKNIVES_SCRIPT:ONLY.equals("xcharashot")?XCHARASHOT_SCRIPT:ONLY.equals("xcharacut")?XCHARACUT_SCRIPT:ONLY.equals("xcharaslam")?XCHARASLAM_SCRIPT:ONLY.equals("xcharay")?XCHARAY_SCRIPT:ONLY.equals("xcharaz")?XCHARAZ_SCRIPT:ONLY.equals("xcharat")?XCHARAT_SCRIPT:ONLY.equals("xcharae")?XCHARAE_SCRIPT:ONLY.equals("xcharaplain")?XCHARAPLAIN_SCRIPT:ONLY.equals("xcharaq")?XCHARAQ_SCRIPT:ONLY.equals("xcharam1")?XCHARAM1_SCRIPT:ONLY.equals("isosanggauge")?ISOSANGGAUGE_SCRIPT:ONLY.equals("xchara")?XCHARA_SCRIPT:ONLY.equals("vanilla")?VANILLA_SCRIPT:ONLY.equals("glow")?GLOW_SCRIPT:ONLY.equals("death")?DEATH_SCRIPT:ONLY.equals("isosanghh")?ISOSANGHH_SCRIPT:ONLY.equals("isosangy")?ISOSANGY_SCRIPT:ONLY.equals("isosangt")?ISOSANGT_SCRIPT:ONLY.equals("isosangvolley")?ISOSANGVOLLEY_SCRIPT:ONLY.equals("isosangdodge")?ISOSANGDODGE_SCRIPT:ONLY.equals("isosangz")?ISOSANGZ_SCRIPT:ONLY.equals("isosangg")?ISOSANGG_SCRIPT:ONLY.equals("isosangh")?ISOSANGH_SCRIPT:ONLY.equals("isosangr")?ISOSANGR_SCRIPT:ONLY.equals("isosange")?ISOSANGE_SCRIPT:ONLY.equals("isosang")?ISOSANG_SCRIPT:ONLY.equals("resist")?RESIST_SCRIPT:ONLY.equals("fresh")?FRESH_SCRIPT:ONLY.equals("swap")?SWAP_SCRIPT:ONLY.equals("cooldowns")?COOLDOWNS_SCRIPT:ONLY.equals("call")?CALL_SCRIPT:ONLY.equals("beatdown")?BEATDOWN_SCRIPT:ONLY.equals("timestop")?TIMESTOP_SCRIPT:ONLY.equals("stagger")?STAGGER_SCRIPT:ONLY.equals("boss")?BOSS_SCRIPT:ONLY.equals("xcharaboss")?XCHARABOSS_SCRIPT:ONLY.equals("arrow")?ARROW_SCRIPT:SCRIPT;
     /** Walking speed windows (script ticks, inclusive) and the lens's FOV windows (script ticks) logged by the caster. */
     private static final int[][] SPEED={{282,312},{330,360},{3340,3375}},LENS={{126,142},{312,340},{3320,3400}};
     private final ExecutorService writer=Executors.newSingleThreadExecutor(r->{var t=new Thread(r,"mp-writer");t.setDaemon(true);return t;});
@@ -1296,7 +1401,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("goldtree"))goldTreeWatch();
                     if(ONLY.equals("standskin"))standSkinWatch();
                     if(ONLY.equals("engine"))engineWatch();
-                    if(ONLY.equals("swings")||ONLY.equals("spskills"))swingsWatch();
+                    if(ONLY.equals("swings")||ONLY.equals("spskills")||SKILLS2160)swingsWatch();
                     if(ONLY.equals("spskills"))spWatch();
                     for(String step:STEPS){String[] s=step.split(" ");int at=Integer.parseInt(s[0]);if(age==at)act(s[1],true);if(age==at+1&&!s[1].endsWith("+")&&!s[1].endsWith("-"))act(s[1],false);}
                 }else{
@@ -1313,7 +1418,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("goldtree"))goldTreeWatch();
                     if(ONLY.equals("standskin"))standSkinWatch();
                     if(ONLY.equals("engine"))engineWatch();
-                    if(ONLY.equals("swings")||ONLY.equals("spskills"))swingsWatch();
+                    if(ONLY.equals("swings")||ONLY.equals("spskills")||SKILLS2160)swingsWatch();
                     if(ONLY.equals("spskills"))spWatch();
                     boolean guard=Files.exists(OUT.resolve("guard"));
                     if(guard!=guardAsked){guardAsked=guard;key(GLFW_KEY_F,guard);note((guard?"press":"release")+" F (guard, asked by the caster)");}
@@ -1323,7 +1428,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("glow"))glowWatch();
                     if(ONLY.equals("vanilla"))vanillaWatch();
                     if(ONLY.equals("isosanggauge")||ONLY.equals("isosang")||ONLY.equals("isosange")||ONLY.equals("isosangr")||ONLY.equals("isosangh")||ONLY.equals("isosangg")||ONLY.equals("isosangz")||ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh"))watcherStill();
-                    if(age>(ONLY.equals("engine")?1500:ONLY.equals("standskin")?1200:ONLY.equals("goldm1")?900:ONLY.equals("goldtree")?1300:ONLY.equals("goldlife")?1400:ONLY.equals("goldbeat")?1400:ONLY.equals("goldheal")?720:ONLY.equals("goldover")?700:ONLY.equals("goldrush")?900:ONLY.equals("xcharax")?900:ONLY.equals("xcharaerase")?1700:ONLY.equals("xcharacut")?760:ONLY.equals("xcharaslam")?1000:ONLY.equals("xcharay")?700:ONLY.equals("xcharaz")?900:ONLY.equals("xcharat")?1500:ONLY.equals("xcharae")?2400:ONLY.equals("xcharaplain")?1000:ONLY.equals("xcharaq")?900:ONLY.equals("xcharam1")?1200:ONLY.equals("isosanggauge")?1000:ONLY.equals("xchara")?760:ONLY.equals("vanilla")?800:ONLY.equals("glow")?1500:ONLY.equals("isosangg")?700:ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh")?600:ONLY.equals("isosangh")||ONLY.equals("isosangz")?1300:ONLY.equals("isosangr")?1800:ONLY.equals("isosang")||ONLY.equals("isosange")?900:ONLY.equals("beatdown")?1600:ONLY.equals("timestop")||ONLY.equals("resist")?1000:ONLY.equals("stagger")?1400:ONLY.equals("boss")?2600:ONLY.equals("arrow")?1100:ONLY.equals("call")?900:ONLY.equals("cooldowns")?3400:ONLY.equals("swap")?1300:ONLY.equals("fresh")?1700:ONLY.equals("death")?1200:4400)){note("ERROR watcher timeout");phase=3;age=0;}
+                    if(age>(SKILLS2160?3700:ONLY.equals("engine")?1500:ONLY.equals("standskin")?1200:ONLY.equals("goldm1")?900:ONLY.equals("goldtree")?1300:ONLY.equals("goldlife")?1400:ONLY.equals("goldbeat")?1400:ONLY.equals("goldheal")?720:ONLY.equals("goldover")?700:ONLY.equals("goldrush")?900:ONLY.equals("xcharax")?900:ONLY.equals("xcharaerase")?1700:ONLY.equals("xcharacut")?760:ONLY.equals("xcharaslam")?1000:ONLY.equals("xcharay")?700:ONLY.equals("xcharaz")?900:ONLY.equals("xcharat")?1500:ONLY.equals("xcharae")?2400:ONLY.equals("xcharaplain")?1000:ONLY.equals("xcharaq")?900:ONLY.equals("xcharam1")?1200:ONLY.equals("isosanggauge")?1000:ONLY.equals("xchara")?760:ONLY.equals("vanilla")?800:ONLY.equals("glow")?1500:ONLY.equals("isosangg")?700:ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh")?600:ONLY.equals("isosangh")||ONLY.equals("isosangz")?1300:ONLY.equals("isosangr")?1800:ONLY.equals("isosang")||ONLY.equals("isosange")?900:ONLY.equals("beatdown")?1600:ONLY.equals("timestop")||ONLY.equals("resist")?1000:ONLY.equals("stagger")?1400:ONLY.equals("boss")?2600:ONLY.equals("arrow")?1100:ONLY.equals("call")?900:ONLY.equals("cooldowns")?3400:ONLY.equals("swap")?1300:ONLY.equals("fresh")?1700:ONLY.equals("death")?1200:4400)){note("ERROR watcher timeout");phase=3;age=0;}
                 }
                 if(phase==2&&(mc.world==null||mc.player==null)){note("ERROR lost connection");phase=3;age=0;}
             }
@@ -1450,6 +1555,8 @@ public final class MpClient implements ClientModInitializer {
         if(step.equals("FIGCLEAR")){if(down)command("botand gold clear");return;}
         // (2.143.0) the test samurai
         if(step.equals("SAMURAI")){if(down)command("botand progress stand @s samurai");return;}
+        // (2.160.0, MP_ONLY=kgskills) the caster back to Kageno after the samurai (the block runs again with lag)
+        if(step.equals("KAGENOME")){if(down)command("botand progress stand @s kageno");return;}
         if(step.startsWith("PITCH")){if(down){casterPitch=Float.parseFloat(step.substring(5));note("caster's camera pitch "+casterPitch);}return;}
         // (2.133.0) X Chara's terrain delete aimed (ErasePress.aimAt): at the watcher's feet as this client has them
         // ("EAIMW"), 14 blocks to the caster's right of the way to the watcher ("EAIMS"), or at the middle of the screen again ("EAIM-")
@@ -1565,7 +1672,8 @@ public final class MpClient implements ClientModInitializer {
             if(down){
                 var h=(dev.sangwoo.celestialfall.stand.StandHolder)mc.player;String stand=dev.sangwoo.celestialfall.client.ProgressClient.profile.stand();
                 if(h.botand$isStandOut())note("stand out already");
-                else if(!"star_platinum".equals(stand))note("no Q yet: the stand here "+stand);
+                // (2.160.0) Gold Experience's stand comes out by Q too (MP_ONLY=goskills)
+                else if(!"star_platinum".equals(stand)&&!"gold_experience".equals(stand))note("no Q yet: the stand here "+stand);
                 else if(age-qoutAt<20)note("no Q again so soon");
                 else{qoutAt=age;note("press Q: the stand in");key(GLFW_KEY_Q,true);}
             }else key(GLFW_KEY_Q,false);

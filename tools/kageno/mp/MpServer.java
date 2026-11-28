@@ -826,7 +826,9 @@ public final class MpServer implements ModInitializer {
      * after a combo), nobody is healed but by the script's HEAL, and the server logs every player's basic attack as it
      * has it and their health as they change, and every blow judged (EngineDebug.trace: how far its targets were wound back, whom it met).
      */
-    static final boolean SWINGS_ONLY="swings".equals(System.getProperty("botand.mp.only"))||"spskills".equals(System.getProperty("botand.mp.only"));
+    static final boolean SWINGS_ONLY="swings".equals(System.getProperty("botand.mp.only"))||"spskills".equals(System.getProperty("botand.mp.only"))
+        // (2.160.0) the characters' skills on the combat engine: their attacks, health and every blow judged, as for the basic attacks
+        ||java.util.Set.of("goskills","xcskills","isskills","kgskills").contains(System.getProperty("botand.mp.only"));
     /** (2.159.0) Star Platinum's skills on the combat engine (MP_ONLY=spskills): as for the basic attacks, and every player's rush, inhale and time stop as the server has them. */
     static final boolean SPSKILLS_ONLY="spskills".equals(System.getProperty("botand.mp.only"));
     private final Map<UUID,String> spLogged=new HashMap<>();
