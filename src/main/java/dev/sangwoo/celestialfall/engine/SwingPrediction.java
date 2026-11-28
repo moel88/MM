@@ -138,9 +138,10 @@ public final class SwingPrediction {
         if(offset==Long.MIN_VALUE)for(var p:pending)if(p.did()==Swings.STARTED){if(start>=p.start()-1&&start-p.start()<=40)offset=start-p.start();break;}
         int k=since(number,start);
         if(k>=0){int i=(drawn-1-k)&7;drawnBound[i]=true;return drawnStart[i];}
-        // a press kept here: this client begins its swing on its own tick (the server's clock may run ahead of this one)
-        int mine=shadow.swing();
-        if(mine>0&&shadow.queued()&&number==shadow.next(mine)&&here(start)>=shadow.mayAfter(mine,shadow.start())-AHEAD){upcoming=number;upcomingStart=start;return UPCOMING;}
+        // a press kept here (2.159.0: or a skill kept, a glow running out): this client begins its swing on its own tick
+        // (the server's clock may run ahead of this one)
+        int up=shadow.keptSwing();
+        if(up>0&&number==up&&here(start)>=shadow.keptAt()-AHEAD){upcoming=number;upcomingStart=start;return UPCOMING;}
         return NONE;
     }
     /** The server's start of a swing the server began before this client drew it ({@link #UPCOMING}), as it begins here ({@code number}); NONE if none. */

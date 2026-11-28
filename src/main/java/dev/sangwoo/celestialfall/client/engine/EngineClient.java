@@ -252,7 +252,10 @@ public final class EngineClient {
         if(cast!=null)cast.answer(s.ackSeq(),s.ackOk(),now);
         var answer=PREDICTION.answer(swung||cast!=null?-1:s.ackSeq(),s.ackOk(),new Prediction.Told(s.attack(),s.attackStart(),s.queued(),s.dashStart(),s.forward(),s.side(),s.dashReady(),
             s.evadeStart(),s.evadeForward(),s.evadeSide(),s.evadeReady()),now);
-        if(k!=null)k.prediction.answer(swung?s.ackSeq():-1,s.ackOk(),s.swing(),now);
+        // (2.159.0) the machine's own turn for this tick first, as for a press: the server's word of a swing the machine
+        // begins by itself this tick (the beatdown's opening punch as its glow ends, a press kept) may come before this
+        // client's tick has turned it (the server a tick ahead, the line quick): it is the one drawn here, not one to take up
+        if(k!=null){k.tick(now);k.prediction.answer(swung?s.ackSeq():-1,s.ackOk(),s.swing(),now);}
         // a dash or evasive undone stops here; one taken up runs here from when the server began it (the server pushes none
         // for a client of the engine's: CombatState.driven)
         if(answer.undone()==drive)drive=-1;

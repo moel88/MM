@@ -224,10 +224,16 @@ public final class StarPlatinumAttack {
      * first (CutsceneGlow) and its blow is thrown as the glow ends (beatdownGlowed: just after the rush, once the rush's
      * fists are back in the guard). Returns whether it begins.
      */
-    public static boolean beatdown(ServerPlayerEntity p){return beatdownAt(p,-1);}
-    /** (2.159.0) The beatdown pressed at {@code pressed} on its presser's clock (negative: none): its glow begins now, its opening punch counted from it as they saw it. */
-    private static boolean beatdownAt(ServerPlayerEntity p,long pressed){
+    public static boolean beatdown(ServerPlayerEntity p){return beatdownAt(p,p.getWorld().getTime(),-1);}
+    /**
+     * (2.159.0) The beatdown pressed at {@code pressed} on its presser's clock (negative: none), counted at {@code t}
+     * (engine.Swings.at: whether it may is judged there, as its presser's client judged it): its glow begins now, its
+     * opening punch counted from it as they saw it.
+     */
+    private static boolean beatdownAt(ServerPlayerEntity p,long t,long pressed){
         if(!beatdownMay(p))return false;
+        var st=state(p);long at=Math.max(t,Math.min(st.start,p.getWorld().getTime()));
+        if(at<p.getWorld().getTime()){turn(p,st,at);if(!st.may(at,BEATDOWN))return false;}
         // (2.109.0, user request: "빛나는 메커니즘을 바꾸자 몸이 하늘색으로 빛나고 빛이 끝나고 스킬이 시전되게", "G 누름 →
         // 빛 → 여는 주먹") it glows first: its user glows sky blue half a second (CutsceneGlow) and its opening punch is
         // thrown as the glow ends (beatdownGlowed). A punch in flight stops short now, so the stand is back in its guard by then.
@@ -257,7 +263,7 @@ public final class StarPlatinumAttack {
             if(s.heavyWindow!=window){s.heavyWindow=window;s.heavyPresses=0;}
             if(++s.heavyPresses>RATE*2)return false;
             int skill=StandSwings.skillOf(code);
-            return skill==BEATDOWN?beatdownAt(p,pressed):skillAt(p,skill,t,pressed);
+            return skill==BEATDOWN?beatdownAt(p,t,pressed):skillAt(p,skill,t,pressed);
         }
     };
     /** The beatdown once its glow is over (2.109.0, CutsceneGlow): its opening punch, as at its key before (just after the rush, once its fists are back in the guard). */

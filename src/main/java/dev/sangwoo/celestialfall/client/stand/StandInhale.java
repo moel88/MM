@@ -135,6 +135,11 @@ public final class StandInhale {
         long serverStart=Long.MIN_VALUE;boolean predicted,endHeard;
         /** Whether the server's word with {@code start} (its clock) is of this inhale. */
         boolean is(long start){return predicted?serverStart==start:this.start==start;}
+        /** For the checks: its start here, the server's of one predicted here, whether it is on (or when it ended), whom it caught and when it is ready again. */
+        public String describe(){
+            return String.format(java.util.Locale.ROOT,"start %d%s, %s, caught %d, ready %d",start,predicted?" (predicted, the server's "+(serverStart==Long.MIN_VALUE?"not yet":String.valueOf(serverStart))+")":"",
+                on()?"on":String.format(java.util.Locale.ROOT,"ended at %.2f s",ended),caught.size(),ready);
+        }
         /** Whole ticks on its clock (below 0 before it starts: it waits for a punch it stopped short to be back in its guard). */
         public long ticksIn(){return serverAge+ticks-received;}
         /** Seconds on its clock this frame. */

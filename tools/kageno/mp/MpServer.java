@@ -109,6 +109,17 @@ public final class MpServer implements ModInitializer {
             float h=p.getHealth();Float was=swingsHealth.put(p.getUuid(),h);
             if(was!=null&&Math.abs(was-h)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"%s's health %.1f -> %.1f",p.getGameProfile().getName(),was,h));
         }
+        // (2.159.0, MP_ONLY=spskills) every player's rush, inhale and time stop as the server has them, as they change
+        if(SPSKILLS_ONLY)for(var p:server.getPlayerManager().getPlayerList()){
+            var hold=dev.sangwoo.celestialfall.stand.StarPlatinumInhale.holding(p);
+            String st=String.format(java.util.Locale.ROOT,"rush %s, inhale %s%s, time stop %s",
+                dev.sangwoo.celestialfall.stand.StarPlatinumRush.rushing(p)?"on@"+dev.sangwoo.celestialfall.stand.StarPlatinumRush.startedAt(p):"off (ready "+dev.sangwoo.celestialfall.stand.StarPlatinumRush.ready(p)+")",
+                dev.sangwoo.celestialfall.stand.StarPlatinumInhale.inhaling(p)?"on@"+dev.sangwoo.celestialfall.stand.StarPlatinumInhale.startedAt(p):"off (ready "+dev.sangwoo.celestialfall.stand.StarPlatinumInhale.ready(p)+")",
+                hold==null?"":" holding "+hold.getName().getString(),
+                dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.active(p)?(dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.stopping(p)?"stopping@":"calling@")+dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.calledAt(p)
+                    :"off (ready "+dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.ready(p)+")"+(dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.stopped(p)?" stopped":""));
+            if(!st.equals(spLogged.put(p.getUuid(),st)))note(server,String.format(java.util.Locale.ROOT,"%s: %s, at %.2f %.2f %.2f",p.getGameProfile().getName(),st,p.getX(),p.getY(),p.getZ()));
+        }
         // (2.156.0, MP_ONLY=standskin) every player's stand and skin as the server has them, as they change
         if(STANDSKIN_ONLY)for(var p:server.getPlayerManager().getPlayerList()){
             var h=(dev.sangwoo.celestialfall.stand.StandHolder)p;
@@ -815,7 +826,10 @@ public final class MpServer implements ModInitializer {
      * after a combo), nobody is healed but by the script's HEAL, and the server logs every player's basic attack as it
      * has it and their health as they change, and every blow judged (EngineDebug.trace: how far its targets were wound back, whom it met).
      */
-    static final boolean SWINGS_ONLY="swings".equals(System.getProperty("botand.mp.only"));
+    static final boolean SWINGS_ONLY="swings".equals(System.getProperty("botand.mp.only"))||"spskills".equals(System.getProperty("botand.mp.only"));
+    /** (2.159.0) Star Platinum's skills on the combat engine (MP_ONLY=spskills): as for the basic attacks, and every player's rush, inhale and time stop as the server has them. */
+    static final boolean SPSKILLS_ONLY="spskills".equals(System.getProperty("botand.mp.only"));
+    private final Map<UUID,String> spLogged=new HashMap<>();
     private final Map<UUID,String> swingsLogged=new HashMap<>();private final Map<UUID,Float> swingsHealth=new HashMap<>();
     private final Map<UUID,String> engineLogged=new HashMap<>();
     /** Only the stand skins' script (2.156.0, MP_ONLY=standskin): the caster keeps their profile coming back, and the server logs every player's stand and skin. */

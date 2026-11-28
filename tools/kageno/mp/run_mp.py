@@ -72,6 +72,10 @@ full whatever they were (2.74.3, MpClient.FRESH_SCRIPT: joining again with Atomi
 Platinum before and after its awakening, the stand arrow and the gacha giving a stand; another stand's forgotten; the
 caster's client drops the world's time packets for 30 ticks after joining again, mixin/MpLateTimeMixin, so its cooldown
 list must wait for the server's clock).
+MP_ONLY=spskills only Star Platinum's skills on the combat engine (2.159.0, MpClient.SPSKILLS_SCRIPT: R, T, E held, Y held,
+then the cooldowns off G and H with punches in the stopped time, R through a punch in flight and T kept the tick after
+the rush is let go; as things are and then with 300 ms on the caster's connection: its predictions' presses answered,
+undone and taken up, the server's skills as it has them and every blow judged).
 Results: OUT_DIR/{server.txt, caster/log.txt, watcher/log.txt, caster/*.png, watcher/*.png, logs/}.
 """
 from pathlib import Path

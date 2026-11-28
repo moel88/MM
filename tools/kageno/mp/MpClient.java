@@ -960,6 +960,39 @@ public final class MpClient implements ClientModInitializer {
         out.add("2000 LAGOFF");out.add("2020 END");
         return out.toArray(new String[0]);
     }
+    /**
+     * Star Platinum's skills on the combat engine (2.159.0, MP_ONLY=spskills): the caster takes Star Platinum, awakened,
+     * its stand out, the watcher 2.5 blocks in front of it and healed before each: the heavy punch (R), the Star Finger
+     * (T), the rush held a second (E), the inhale held three seconds (Y), then the cooldowns off: the beatdown (G, its
+     * glow first, the cutscene), the time stop (H) with the caster's punches on the stopped watcher, the heavy punch
+     * through a punch in flight, and T pressed the tick after the rush is let go (kept for its fists back in the
+     * guard); first as things are and then with 300 ms on the caster's connection ("LAG"). The caster logs its own
+     * skills as its predictions have them (the punches' machine, the rush, the inhale and the time stop, and how each
+     * prediction went: presses answered, undone, taken up); the watcher its health as it drops and the caster's skills
+     * as it sees them; the server both players' attacks and skills as it has them, their health and every blow judged.
+     */
+    private static final String[] SPSKILLS_SCRIPT=spskills();
+    private static String[] spskills(){
+        String[] block={
+            "40 HOME","45 HEAL","50 R",
+            "90 HOME","95 HEAL","100 T",
+            "175 HOME","180 HEAL","185 E+","205 E-",
+            "275 HOME","280 HEAL","285 Y+","345 Y-",
+            "365 NOCDON",
+            "380 HOME","385 HEAL","390 G",
+            "690 HOME","695 HEAL","700 H","760 M1+","800 M1-",
+            "860 HOME","865 HEAL","870 M1+","876 R","890 M1-",
+            "905 HOME","910 HEAL","915 E+","935 E-","936 T",
+            "960 NOCDOFF",
+        };
+        var out=new java.util.ArrayList<String>();
+        out.add("5 STAND");out.add("8 NOCDOFF");out.add("10 DEBUG");out.add("12 AWAKEN");out.add("25 Q");
+        for(String b:block)out.add(b);
+        out.add("1000 LAG");
+        for(String b:block){String[] v=b.split(" ");out.add((Integer.parseInt(v[0])+1000)+" "+v[1]);}
+        out.add("2000 LAGOFF");out.add("2020 END");
+        return out.toArray(new String[0]);
+    }
     private static final String[] STANDSKIN_SCRIPT={
         "5 GOLD","25 HOME","35 Q",
         "80 SKINALL","95 SKINALLHQ","115 SKINWATCHER",
@@ -1104,7 +1137,7 @@ public final class MpClient implements ClientModInitializer {
         "1005 H",
         "1015 Q","1035 H",
         "1045 END"};
-    private static final String[] STEPS=ONLY.equals("swings")?SWINGS_SCRIPT:ONLY.equals("engine")?ENGINE_SCRIPT:ONLY.equals("standskin")?STANDSKIN_SCRIPT:ONLY.equals("goldm1")?GOLDM1_SCRIPT:ONLY.equals("goldtree")?GOLDTREE_SCRIPT:ONLY.equals("goldlife")?GOLDLIFE_SCRIPT:ONLY.equals("goldbeat")?GOLDBEAT_SCRIPT:ONLY.equals("goldheal")?GOLDHEAL_SCRIPT:ONLY.equals("goldover")?GOLDOVER_SCRIPT:ONLY.equals("goldrush")?GOLDRUSH_SCRIPT:ONLY.equals("samurai")?SAMURAI_SCRIPT:ONLY.equals("xcharax")?XCHARAX_SCRIPT:ONLY.equals("xcharaerase")?XCHARAERASE_SCRIPT:ONLY.equals("xcharaknives")?XCHARAKNIVES_SCRIPT:ONLY.equals("xcharashot")?XCHARASHOT_SCRIPT:ONLY.equals("xcharacut")?XCHARACUT_SCRIPT:ONLY.equals("xcharaslam")?XCHARASLAM_SCRIPT:ONLY.equals("xcharay")?XCHARAY_SCRIPT:ONLY.equals("xcharaz")?XCHARAZ_SCRIPT:ONLY.equals("xcharat")?XCHARAT_SCRIPT:ONLY.equals("xcharae")?XCHARAE_SCRIPT:ONLY.equals("xcharaplain")?XCHARAPLAIN_SCRIPT:ONLY.equals("xcharaq")?XCHARAQ_SCRIPT:ONLY.equals("xcharam1")?XCHARAM1_SCRIPT:ONLY.equals("isosanggauge")?ISOSANGGAUGE_SCRIPT:ONLY.equals("xchara")?XCHARA_SCRIPT:ONLY.equals("vanilla")?VANILLA_SCRIPT:ONLY.equals("glow")?GLOW_SCRIPT:ONLY.equals("death")?DEATH_SCRIPT:ONLY.equals("isosanghh")?ISOSANGHH_SCRIPT:ONLY.equals("isosangy")?ISOSANGY_SCRIPT:ONLY.equals("isosangt")?ISOSANGT_SCRIPT:ONLY.equals("isosangvolley")?ISOSANGVOLLEY_SCRIPT:ONLY.equals("isosangdodge")?ISOSANGDODGE_SCRIPT:ONLY.equals("isosangz")?ISOSANGZ_SCRIPT:ONLY.equals("isosangg")?ISOSANGG_SCRIPT:ONLY.equals("isosangh")?ISOSANGH_SCRIPT:ONLY.equals("isosangr")?ISOSANGR_SCRIPT:ONLY.equals("isosange")?ISOSANGE_SCRIPT:ONLY.equals("isosang")?ISOSANG_SCRIPT:ONLY.equals("resist")?RESIST_SCRIPT:ONLY.equals("fresh")?FRESH_SCRIPT:ONLY.equals("swap")?SWAP_SCRIPT:ONLY.equals("cooldowns")?COOLDOWNS_SCRIPT:ONLY.equals("call")?CALL_SCRIPT:ONLY.equals("beatdown")?BEATDOWN_SCRIPT:ONLY.equals("timestop")?TIMESTOP_SCRIPT:ONLY.equals("stagger")?STAGGER_SCRIPT:ONLY.equals("boss")?BOSS_SCRIPT:ONLY.equals("xcharaboss")?XCHARABOSS_SCRIPT:ONLY.equals("arrow")?ARROW_SCRIPT:SCRIPT;
+    private static final String[] STEPS=ONLY.equals("spskills")?SPSKILLS_SCRIPT:ONLY.equals("swings")?SWINGS_SCRIPT:ONLY.equals("engine")?ENGINE_SCRIPT:ONLY.equals("standskin")?STANDSKIN_SCRIPT:ONLY.equals("goldm1")?GOLDM1_SCRIPT:ONLY.equals("goldtree")?GOLDTREE_SCRIPT:ONLY.equals("goldlife")?GOLDLIFE_SCRIPT:ONLY.equals("goldbeat")?GOLDBEAT_SCRIPT:ONLY.equals("goldheal")?GOLDHEAL_SCRIPT:ONLY.equals("goldover")?GOLDOVER_SCRIPT:ONLY.equals("goldrush")?GOLDRUSH_SCRIPT:ONLY.equals("samurai")?SAMURAI_SCRIPT:ONLY.equals("xcharax")?XCHARAX_SCRIPT:ONLY.equals("xcharaerase")?XCHARAERASE_SCRIPT:ONLY.equals("xcharaknives")?XCHARAKNIVES_SCRIPT:ONLY.equals("xcharashot")?XCHARASHOT_SCRIPT:ONLY.equals("xcharacut")?XCHARACUT_SCRIPT:ONLY.equals("xcharaslam")?XCHARASLAM_SCRIPT:ONLY.equals("xcharay")?XCHARAY_SCRIPT:ONLY.equals("xcharaz")?XCHARAZ_SCRIPT:ONLY.equals("xcharat")?XCHARAT_SCRIPT:ONLY.equals("xcharae")?XCHARAE_SCRIPT:ONLY.equals("xcharaplain")?XCHARAPLAIN_SCRIPT:ONLY.equals("xcharaq")?XCHARAQ_SCRIPT:ONLY.equals("xcharam1")?XCHARAM1_SCRIPT:ONLY.equals("isosanggauge")?ISOSANGGAUGE_SCRIPT:ONLY.equals("xchara")?XCHARA_SCRIPT:ONLY.equals("vanilla")?VANILLA_SCRIPT:ONLY.equals("glow")?GLOW_SCRIPT:ONLY.equals("death")?DEATH_SCRIPT:ONLY.equals("isosanghh")?ISOSANGHH_SCRIPT:ONLY.equals("isosangy")?ISOSANGY_SCRIPT:ONLY.equals("isosangt")?ISOSANGT_SCRIPT:ONLY.equals("isosangvolley")?ISOSANGVOLLEY_SCRIPT:ONLY.equals("isosangdodge")?ISOSANGDODGE_SCRIPT:ONLY.equals("isosangz")?ISOSANGZ_SCRIPT:ONLY.equals("isosangg")?ISOSANGG_SCRIPT:ONLY.equals("isosangh")?ISOSANGH_SCRIPT:ONLY.equals("isosangr")?ISOSANGR_SCRIPT:ONLY.equals("isosange")?ISOSANGE_SCRIPT:ONLY.equals("isosang")?ISOSANG_SCRIPT:ONLY.equals("resist")?RESIST_SCRIPT:ONLY.equals("fresh")?FRESH_SCRIPT:ONLY.equals("swap")?SWAP_SCRIPT:ONLY.equals("cooldowns")?COOLDOWNS_SCRIPT:ONLY.equals("call")?CALL_SCRIPT:ONLY.equals("beatdown")?BEATDOWN_SCRIPT:ONLY.equals("timestop")?TIMESTOP_SCRIPT:ONLY.equals("stagger")?STAGGER_SCRIPT:ONLY.equals("boss")?BOSS_SCRIPT:ONLY.equals("xcharaboss")?XCHARABOSS_SCRIPT:ONLY.equals("arrow")?ARROW_SCRIPT:SCRIPT;
     /** Walking speed windows (script ticks, inclusive) and the lens's FOV windows (script ticks) logged by the caster. */
     private static final int[][] SPEED={{282,312},{330,360},{3340,3375}},LENS={{126,142},{312,340},{3320,3400}};
     private final ExecutorService writer=Executors.newSingleThreadExecutor(r->{var t=new Thread(r,"mp-writer");t.setDaemon(true);return t;});
@@ -1259,7 +1292,8 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("goldtree"))goldTreeWatch();
                     if(ONLY.equals("standskin"))standSkinWatch();
                     if(ONLY.equals("engine"))engineWatch();
-                    if(ONLY.equals("swings"))swingsWatch();
+                    if(ONLY.equals("swings")||ONLY.equals("spskills"))swingsWatch();
+                    if(ONLY.equals("spskills"))spWatch();
                     for(String step:STEPS){String[] s=step.split(" ");int at=Integer.parseInt(s[0]);if(age==at)act(s[1],true);if(age==at+1&&!s[1].endsWith("+")&&!s[1].endsWith("-"))act(s[1],false);}
                 }else{
                     if((age%20==0||!AtomicClient.CASTS.isEmpty()&&age%5==0)&&StandClient.cinematic()==null)face();
@@ -1275,7 +1309,8 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("goldtree"))goldTreeWatch();
                     if(ONLY.equals("standskin"))standSkinWatch();
                     if(ONLY.equals("engine"))engineWatch();
-                    if(ONLY.equals("swings"))swingsWatch();
+                    if(ONLY.equals("swings")||ONLY.equals("spskills"))swingsWatch();
+                    if(ONLY.equals("spskills"))spWatch();
                     boolean guard=Files.exists(OUT.resolve("guard"));
                     if(guard!=guardAsked){guardAsked=guard;key(GLFW_KEY_F,guard);note((guard?"press":"release")+" F (guard, asked by the caster)");}
                     if(!mc.player.isAlive()){if(++deadFor==40){note("dead: respawn requested");mc.player.requestRespawn();}}else deadFor=0;
@@ -1744,6 +1779,28 @@ public final class MpClient implements ClientModInitializer {
         if(swingHealth>=0&&Math.abs(h-swingHealth)>1e-3f)note(String.format(Locale.ROOT,"my health %.1f -> %.1f at %d (world %d)",swingHealth,h,age,now));
         swingHealth=h;
     }
+    private final java.util.Map<String,String> spSeen=new java.util.HashMap<>();
+    /**
+     * Star Platinum's skills as this client has them (2.159.0, MP_ONLY=spskills): every player's rush, inhale and time
+     * stop as they change (its start here, the server's start of one predicted here, whether it is on), and the
+     * predictions of the local player's (EngineClient.describe: their presses answered, undone, taken up).
+     */
+    private void spWatch(){
+        long now=mc.world.getTime();
+        for(var p:mc.world.getPlayers()){
+            String who=p==mc.player?"my":name(p.getUuid())+"'s";
+            var r=dev.sangwoo.celestialfall.client.stand.StandRush.of(p.getUuid());
+            var i=dev.sangwoo.celestialfall.client.stand.StandInhale.of(p.getUuid());
+            var s=dev.sangwoo.celestialfall.client.stand.StandTimeStop.of(p.getUuid());
+            spNote(who+" rush",r==null?"none":r.describe());
+            spNote(who+" inhale",i==null?"none":i.describe());
+            spNote(who+" time stop",s==null?"none":s.describe());
+        }
+    }
+    private void spNote(String what,String now){
+        String was=spSeen.put(what,now);
+        if(!now.equals(was))note(String.format(Locale.ROOT,"%s at %d (world %d): %s",what,age,mc.world.getTime(),now));
+    }
     private void goldComboWatch(){
         for(var p:mc.world.getPlayers()){
             String combo=dev.sangwoo.celestialfall.client.stand.GoldCombo.describe(p.getUuid(),0);if(combo==null)continue;
@@ -2021,7 +2078,8 @@ public final class MpClient implements ClientModInitializer {
                 if(h[0]==0&&seen.voice()!=null&&mc.getSoundManager().isPlaying(seen.voice())){h[0]=1;note(String.format(Locale.ROOT,"%s: its sound started at its tick %d here",who,seen.ticksIn()));}
                 if(h[1]==0&&seen.landed){h[1]=1;
                     boolean me=false;for(int id:seen.struck)me|=id==mc.player.getId();
-                    if(!caster&&me){tries.put(age+3,"M1");tries.put(age+10,"C");tries.put(age+17,"E");tries.put(age+20,"W+");tries.put(age+45,"W-");tries.put(age+68,"M1");
+                    // (not in MP_ONLY=spskills: the watcher's blow back would stagger the caster through its next skill)
+                    if(!caster&&me&&!ONLY.equals("spskills")){tries.put(age+3,"M1");tries.put(age+10,"C");tries.put(age+17,"E");tries.put(age+20,"W+");tries.put(age+45,"W-");tries.put(age+68,"M1");
                         fingerWalk=new int[]{age+20,age+45};}}
             }
         }

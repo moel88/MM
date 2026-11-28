@@ -88,6 +88,11 @@ public final class StandTimeStop {
         long serverStart=Long.MIN_VALUE;boolean predicted;
         /** Whether the server's word with {@code start} (its clock) is of this time stop. */
         boolean is(long start){return predicted?serverStart==start:this.start==start;}
+        /** For the checks: its start here, the server's of one predicted here, whether time stopped, whom it holds, when it moved again and when it is ready again. */
+        public String describe(){
+            return String.format(java.util.Locale.ROOT,"start %d%s, %s, holds %d, %s, ready %d",start,predicted?" (predicted, the server's "+(serverStart==Long.MIN_VALUE?"not yet":String.valueOf(serverStart))+")":"",
+                stopped?"time stopped":"not stopped",held.size(),Float.isNaN(ended)?"on":String.format(java.util.Locale.ROOT,"moved again at %.2f s%s",ended,cut?" (cut short)":""),ready);
+        }
         /** Whole ticks on its clock since H (this client's tick counts it in as it begins). */
         long ticksIn(){return Math.max(0,serverAge+ticks-received);}
         /** Seconds on its clock since H, this frame. */

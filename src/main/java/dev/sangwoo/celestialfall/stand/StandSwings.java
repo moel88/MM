@@ -64,8 +64,15 @@ public class StandSwings extends Swings.Combo {
     }
     /** When a press kept begins its punch (the earliest it may: the next punch's time, the rush's fists back), or MAX if none is kept. */
     @Override public long due(){return Math.min(queued?Math.max(nextAt(combo,start),free):Long.MAX_VALUE,skillDue());}
-    /** A press now chains to the punch on: one in flight, a press kept, a combo still open (SLACK ticks late, as a press may come), or the rush's fists not yet back. */
-    @Override public boolean open(long now){return combo>=1&&(flying(now)||queued||combo<4&&broken(now-Swings.SLACK)<0)||free>now-Swings.SLACK;}
+    /**
+     * A press now chains to the punch on: one in flight, a press kept, a combo still open (SLACK ticks late, as a press
+     * may come), or the rush's fists not yet back. (2.159.0) Or one of the skills over no more than SLACK ticks ago: a
+     * press made as it ended is counted on its presser's clock (begun there or not as there: the multiplayer check's
+     * heavy punch pressed in the beatdown's last tick there, counted as it came here a tick after it).
+     */
+    @Override public boolean open(long now){
+        return combo>=1&&(flying(now)||queued||combo<4&&broken(now-Swings.SLACK)<0||StarPlatinumRules.skill(combo)&&now<start+rules.length[combo]+Swings.SLACK)||free>now-Swings.SLACK;
+    }
     /** Whether a punch is in flight at {@code now} (not over). */
     public boolean flying(long now){return combo>=1&&now-start<rules.length[combo];}
     /**
@@ -115,6 +122,18 @@ public class StandSwings extends Swings.Combo {
     /** As the server has it: a punch's press kept, or nothing kept at all (a skill kept and the glow go too). */
     @Override public void queued(boolean q){if(q)queued=true;else{queued=heavyKept=fingerKept=beatdownKept=false;glowAt=-1000;}}
     @Override public Swings.Told told(){return new Swings.Told(combo,start,queued(),ready);}
+    /** (2.159.0) What begins by itself next, in startKept's order: a punch's kept press, a skill kept (once the rush's fists are back), the beatdown as its glow runs out. */
+    @Override public int keptSwing(){
+        long punch=queued&&combo>=1?Math.max(nextAt(combo,start),free):Long.MAX_VALUE,skill=heavyKept||fingerKept||beatdownKept?free:Long.MAX_VALUE,glow=glowAt>-1000?glowAt+GLOW:Long.MAX_VALUE;
+        if(punch==Long.MAX_VALUE&&skill==Long.MAX_VALUE&&glow==Long.MAX_VALUE)return 0;
+        if(punch<=skill&&punch<=glow)return next(combo);
+        if(skill<=glow)return heavyKept?StarPlatinumRules.HEAVY:fingerKept?StarPlatinumRules.FINGER:StarPlatinumRules.BEATDOWN;
+        return StarPlatinumRules.BEATDOWN;
+    }
+    @Override public long keptAt(){
+        long punch=queued&&combo>=1?Math.max(nextAt(combo,start),free):Long.MAX_VALUE,skill=heavyKept||fingerKept||beatdownKept?free:Long.MAX_VALUE,glow=glowAt>-1000?glowAt+GLOW:Long.MAX_VALUE;
+        return Math.min(punch,Math.min(skill,glow));
+    }
     /** The skill in this line a key begins (engine.SkillKeys: R the heavy punch, T the Star Finger, G the beatdown; 0 none). */
     public static int skillOf(int code){
         return code==dev.sangwoo.celestialfall.engine.SkillKeys.R?StarPlatinumRules.HEAVY:code==dev.sangwoo.celestialfall.engine.SkillKeys.T?StarPlatinumRules.FINGER

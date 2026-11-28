@@ -53,6 +53,12 @@ public final class Swings {
          * when it may (KEPT), or nothing. None by default.
          */
         default int requestSkill(long t,int code){return NOTHING;}
+        /**
+         * (2.159.0) The swing this machine begins by itself next (a press kept for the next, a skill kept, a glow running
+         * out: 0 if none), and when at the earliest: the server may tell of it before this client's own turn begins it.
+         */
+        default int keptSwing(){return queued()&&swing()>0?next(swing()):0;}
+        default long keptAt(){return mayAfter(swing(),start());}
     }
 
     /**

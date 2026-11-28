@@ -212,6 +212,9 @@ class StarSkillsTest {
             int skill=StandSwings.skillOf(code);
             if(skill==BEATDOWN){
                 if(!m.may(now,BEATDOWN)||glowEnds>=0)return false;
+                // (judged where its presser pressed it, as its client did)
+                long at=Math.max(t,Math.min(m.start,now));
+                if(at<now){turn(now,at);if(!m.may(at,BEATDOWN))return false;}
                 turn(now,now);long start=m.start;
                 if(m.stopAll(now,false))send(now,STOPPED,-1,false,0,start,true);
                 glowEnds=now+StandSwings.GLOW;glowTimed=made>=0;glowDelta=now-made;m.glowAt=now;m.glowAble=false;return true;
@@ -285,14 +288,27 @@ class StarSkillsTest {
             }
         }
     }
-    /** A client and its server {@code lag} ticks apart each way, a press held up a tick more now and then; {@code keys} 0 the attack key, else a skill key. */
-    private static Object[] exchange(long[] presses,int[] keys,int lag,Random jitter){
+    /**
+     * A client and its server {@code lag} ticks apart each way, a press held up a tick more now and then; {@code keys} 0
+     * the attack key, else a skill key. The client's world clock is {@code skew} ticks behind what the line alone makes
+     * it (the multiplayer check of 2.159.0: a client a tick behind heard of the beatdown's opening punch before its own
+     * turn had begun it), and its machine takes its turn before it hears the server's word (EngineClient.server).
+     */
+    private static Object[] exchange(long[] presses,int[] keys,int lag,Random jitter){return exchange(presses,keys,lag,0,jitter);}
+    private static Object[] exchange(long[] presses,int[] keys,int lag,int skew,Random jitter){
         var client=new Client();var server=new Server();server.lag=lag;
         var toServer=new ArrayDeque<Press>();long arrived=0;int k=0,read=0;
         long last=presses[presses.length-1];
         for(long t=0;t<last+200+4*lag;t++){
-            long c=t-lag;
-            while(read<server.out.size()&&server.out.get(read).at()<=t)client.hear(server.out.get(read++),c);
+            long c=t-lag-skew;
+            // (a client and a server on one machine tick at the same moments: either may go first, a skew's word heard
+            // before the client's own turn for the tick, 2.159.0's multiplayer check)
+            boolean serverFirst=skew>0&&jitter!=null&&jitter.nextBoolean();
+            if(serverFirst){
+                while(!toServer.isEmpty()&&toServer.peekFirst().at()<=t){var q=toServer.removeFirst();server.came(t,q.seq(),q.made(),q.code());}
+                server.tick(t);
+            }
+            while(read<server.out.size()&&server.out.get(read).at()<=t){client.tick(c);client.hear(server.out.get(read++),c);}
             client.tick(c);
             while(k<presses.length&&presses[k]==t){
                 // (no key goes while its own glow is on here: CombatClient.combatInput)
@@ -301,15 +317,17 @@ class StarSkillsTest {
                 arrived=Math.max(arrived,t+lag+(jitter!=null&&jitter.nextInt(4)==0?1:0));
                 toServer.addLast(new Press(arrived,seq,c,keys[k]));k++;
             }
-            while(!toServer.isEmpty()&&toServer.peekFirst().at()<=t){var q=toServer.removeFirst();server.came(t,q.seq(),q.made(),q.code());}
-            server.tick(t);
+            if(!serverFirst){
+                while(!toServer.isEmpty()&&toServer.peekFirst().at()<=t){var q=toServer.removeFirst();server.came(t,q.seq(),q.made(),q.code());}
+                server.tick(t);
+            }
         }
         return new Object[]{client,server};
     }
 
     @Test void theSkillsDrawnHereAreTheServersHoweverLateThePressesCome(){
         int skills=0;
-        for(int lag=0;lag<=8;lag++)for(int run=0;run<40;run++){
+        for(int skew=0;skew<=2;skew++)for(int lag=0;lag<=8;lag++)for(int run=0;run<40;run++){
             var random=new Random(2159L*1000+lag*100+run);
             // runs of the attack key held, single presses, and the skill keys between (each a few seconds apart, as cooldowns allow)
             var times=new ArrayList<Long>();var codes=new ArrayList<Integer>();long t=10;
@@ -322,14 +340,15 @@ class StarSkillsTest {
             }
             long[] at=new long[times.size()];int[] keys=new int[times.size()];
             for(int i=0;i<at.length;i++){at[i]=times.get(i);keys[i]=codes.get(i);}
-            var sides=exchange(at,keys,lag,random.nextInt(3)==0?random:null);
+            var sides=exchange(at,keys,lag,skew,skew>0||random.nextInt(3)==0?random:null);
             var client=(Client)sides[0];var server=(Server)sides[1];
-            assertEquals(0,client.prediction.undone,"lag "+lag+" run "+run+": nothing undone: "+client.prediction.last+"\n here  "+client.starts+"\n there "+server.starts);
-            assertEquals(0,client.prediction.adopted,"lag "+lag+" run "+run+": nothing taken up: "+client.prediction.last+"\n here  "+client.starts+"\n there "+server.starts);
+            String where="skew "+skew+" lag "+lag+" run "+run;
+            assertEquals(0,client.prediction.undone,where+": nothing undone: "+client.prediction.last+"\n here  "+client.starts+"\n there "+server.starts);
+            assertEquals(0,client.prediction.adopted,where+": nothing taken up: "+client.prediction.last+"\n here  "+client.starts+"\n there "+server.starts);
             var here=client.starts.stream().map(s->s.split("@")[0]).toList();var there=server.starts.stream().map(s->s.split("@")[0]).toList();
-            assertEquals(there,here,"lag "+lag+" run "+run+": the same swings in the same order");
+            assertEquals(there,here,where+": the same swings in the same order");
             skills+=(int)here.stream().filter(s->Integer.parseInt(s)>=5).count();
         }
-        assertTrue(skills>300,"the skills among them: "+skills);
+        assertTrue(skills>900,"the skills among them: "+skills);
     }
 }
