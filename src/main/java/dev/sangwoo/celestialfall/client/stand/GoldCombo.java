@@ -103,9 +103,14 @@ public final class GoldCombo {
 
     // ───────────────────────────── the punches heard ─────────────────────────────
 
-    /** A punch as heard: when it began, the server's age of it when it was sent and this client's tick then, which, its way, how far ahead its target stood. */
+    /**
+     * A punch as heard: when it began, the server's age of it when it was sent and this client's tick then, which, its
+     * way, how far ahead its target stood. (2.158.0) One of the local player's own that this client predicted (begun
+     * here the frame its key went down) has the server's start once its news comes ({@link #start}: {@link #UNKNOWN}
+     * till then) and its start on this client's clock ({@link #here}); {@link #id} is what it was first known by.
+     */
     public static final class Punch {
-        public final long start;final long serverAge,received;public final int combo;final float yaw,aim;
+        public long start;public final long id;long here=UNKNOWN;final long serverAge,received;public final int combo;final float yaw,aim;
         /** (2.156.0) The skin its user's Gold Experience is drawn in (GoldSkin: its fists go by it); set as it begins and every frame it is drawn. */
         public GoldSkin skin=GoldSkin.ORIGINAL;
         /** Its clock (seconds) when it was stopped short (NaN: it was not) and when it landed (NaN: not yet). */
@@ -117,17 +122,36 @@ public final class GoldCombo {
         int blows;
         /** The server's word that it landed came before this client's clock of it reached its contact: its blow waits for that. */
         boolean blowDue;
-        Punch(long start,long serverAge,long received,int combo,float yaw,float aim){
-            this.start=start;this.serverAge=serverAge;this.received=received;this.combo=combo;this.yaw=yaw;this.aim=aim;sound=new GoldSounds.Run(cues(combo));
+        Punch(long start,long serverAge,long received,int combo,float yaw,float aim){this(start,start,serverAge,received,combo,yaw,aim);}
+        Punch(long start,long id,long serverAge,long received,int combo,float yaw,float aim){
+            this.start=start;this.id=id;this.serverAge=serverAge;this.received=received;this.combo=combo;this.yaw=yaw;this.aim=aim;sound=new GoldSounds.Run(cues(combo));
         }
+        /** Whether this client predicted it (its own player's, begun here as the key went down). */
+        public boolean predicted(){return here!=UNKNOWN;}
         /** Seconds on its clock this frame. */
         public float age(float delta){return (serverAge+StandRush.ticks-received+Math.max(0,Math.min(1,delta)))/20f;}
         public boolean landed(){return !Float.isNaN(landedAt);}
         public float stopped(){return stopped;}
         public float yaw(){return yaw;}
-        public int seed(){return (int)(start*31+combo*7919)&0x7fff;}
+        public int seed(){return (int)(id*31+combo*7919)&0x7fff;}
     }
     static final class User {final ArrayDeque<Punch> punches=new ArrayDeque<>();long ready;}
+    /** A start not known (2.158.0: a predicted punch's server start before the server tells of it). */
+    static final long UNKNOWN=Long.MIN_VALUE;
+    /**
+     * (2.158.0) The local player's punches as this client predicts them (engine.SwingPrediction, the server's very
+     * machine, StandSwings.GOLD): a press begins one here the frame the key goes down, a press kept begins its punch on
+     * this client's tick; each is drawn as it begins ({@link #predicted}) and bound to the server's as its news comes.
+     */
+    static final dev.sangwoo.celestialfall.client.engine.SwingClient.Kind PREDICTED=dev.sangwoo.celestialfall.client.engine.SwingClient.register(new dev.sangwoo.celestialfall.client.engine.SwingClient.Kind(
+        "gold_experience",new dev.sangwoo.celestialfall.stand.StandSwings(dev.sangwoo.celestialfall.stand.StandSwings.GOLD),new dev.sangwoo.celestialfall.client.engine.SwingClient.Hooks(){
+            @Override public boolean mine(){return GoldCombo.mine(MinecraftClient.getInstance());}
+            @Override public boolean able(){return CombatClient.combatInput()&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&!GoldHeal.localSelfing()&&!GoldTree.localHolding();}
+            // (a player the cooldowns are off for rests no less here: the server's word that it is ready sooner is taken, SwingPrediction.check)
+            @Override public void prepare(dev.sangwoo.celestialfall.engine.Swings.Machine m){var s=(dev.sangwoo.celestialfall.stand.StandSwings)m;s.free=StandRush.localFreeAt();s.able=able();}
+            @Override public void draw(int swing,long start){predicted(swing,start);}
+            @Override public void stop(int swing,long start){undo(swing,start);}
+        }));
     private static final Map<UUID,User> USERS=new HashMap<>();
     private static Object world;
     private static long lastAsk=-100;
@@ -159,8 +183,17 @@ public final class GoldCombo {
         switch(type){
             case GoldExperienceAttack.PUNCH->{
                 if(combo<1)return;
+                // (2.158.0) the local player's own, predicted here: bound to the punch drawn here that it is (or as it begins
+                // here); one this client never drew is drawn from the server's word, as before, and the prediction takes it up
+                boolean own=own(mc,id);
+                if(own){
+                    long here=PREDICTED.began(combo,start,ready,mc.world.getTime());
+                    if(here==dev.sangwoo.celestialfall.engine.SwingPrediction.UPCOMING)return;
+                    if(here!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE){var drawn=findHere(user,here,combo);if(drawn!=null)drawn.start=start;return;}
+                }
                 var punch=new Punch(start,serverNow-start,StandRush.ticks,combo,yaw,Float.isFinite(aim)?aim:Float.NaN);punch.skin=GoldSkin.of(id);user.punches.addLast(punch);
                 while(user.punches.size()>3)user.punches.removeFirst();
+                if(own)PREDICTED.prediction.adopted(combo,PREDICTED.prediction.here(start),false,mc.world.getTime());
             }
             case GoldExperienceAttack.LANDED->{
                 var p=find(user,start);if(p==null)return;
@@ -171,15 +204,65 @@ public final class GoldCombo {
                 if(ids.length>0&&!p.sound.wasCut()){if(p.age(0)+1e-4f>=HIT[p.combo])blow(mc,id,p);else p.blowDue=true;}
             }
             case GoldExperienceAttack.STOPPED->{
-                var p=find(user,start);if(p==null||!Float.isNaN(p.stopped))return;
-                p.stopped=Math.max(0,p.age(0));
-                // stopped before it landed: its whoosh (and the fourth's shout) fade out with it
-                if(!p.landed())p.sound.cut();
+                // (2.158.0) the local player's: the prediction rests from now as the server does, and every punch drawn
+                // here past the one stopped stops too
+                if(own(mc,id)){
+                    PREDICTED.prediction.stopped(ready,mc.world.getTime());
+                    for(var q:user.punches)if(q.predicted()&&(q.start==UNKNOWN||q.start>start))stop(q);
+                }
+                var p=find(user,start);if(p==null)return;
+                stop(p);
             }
+            case GoldExperienceAttack.RESTS->{if(own(mc,id))PREDICTED.prediction.rests(ready,mc.world.getTime());}
             default->{}
         }
     }
-    private static Punch find(User u,long start){for(var p:u.punches)if(p.start==start)return p;return null;}
+    /** Whether {@code id} is the local player's, its punches predicted here (2.158.0: the server takes the engine's input). */
+    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&dev.sangwoo.celestialfall.client.engine.EngineClient.swinging()==PREDICTED;}
+    /** A punch stops short now: its whoosh fades out with it if it had not landed. */
+    private static void stop(Punch p){
+        if(!Float.isNaN(p.stopped))return;
+        p.stopped=Math.max(0,p.age(0));
+        // stopped before it landed: its whoosh fades out with it
+        if(!p.landed())p.sound.cut();
+    }
+    private static Punch find(User u,long start){if(start==UNKNOWN)return null;for(var p:u.punches)if(p.start==start)return p;return null;}
+    /** (2.158.0) The local player's predicted punch {@code combo} begun at {@code here} on this client's clock (null if it no longer shows). */
+    private static Punch findHere(User u,long here,int combo){for(var p:u.punches)if(p.here==here&&p.combo==combo)return p;return null;}
+    /**
+     * (2.158.0) A punch the prediction began here now at {@code start} on this client's world clock: drawn at once, the
+     * way its user faces, as far out as whoever stands in its way (what the server will say as it begins it). Its server
+     * start is the prediction's if the server began it already.
+     */
+    static void predicted(int combo,long start){
+        var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null||combo<1||combo>4)return;
+        if(world!=mc.world){clear(mc);world=mc.world;}
+        UUID id=mc.player.getUuid();var user=USERS.computeIfAbsent(id,k->new User());
+        float yaw=net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw());
+        long now=mc.world.getTime();
+        var punch=new Punch(UNKNOWN,start,Math.max(0,now-start),StandRush.ticks,combo,yaw,aim(mc,combo,yaw));punch.here=start;punch.skin=GoldSkin.of(id);
+        long bound=PREDICTED.prediction.boundFor(combo);
+        if(bound!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE)punch.start=bound;
+        user.punches.addLast(punch);while(user.punches.size()>3)user.punches.removeFirst();
+    }
+    /** (2.158.0) A punch drawn here the server never came to: it stops short. */
+    static void undo(int combo,long start){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        var user=USERS.get(mc.player.getUuid());if(user==null)return;
+        var p=findHere(user,start,combo);if(p!=null)stop(p);
+    }
+    /** How far ahead the nearest one in its way stands as this client sees them, to the near side of their body, or NaN (2.158.0: the server's GoldExperienceAttack.aim). */
+    static float aim(MinecraftClient mc,int combo,float yaw){
+        var user=mc.player;Vec3d at=user.getPos(),f=Vec3d.fromPolar(0,yaw),r=new Vec3d(-f.z,0,f.x);
+        double best=Double.NaN;
+        for(var e:mc.world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class,new net.minecraft.util.math.Box(at,at).expand(dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH_BIG+2),e->
+            e!=user&&e.isAlive()&&!e.isSpectator()&&e.canHit()&&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
+            Vec3d d=e.getPos().subtract(at);double ahead=d.dotProduct(f),half=e.getWidth()*.5;
+            if(!GoldExperienceRules.m1Lane(combo,ahead,d.dotProduct(r),d.y,half)||!user.canSee(e))continue;
+            if(!(ahead-half>=best))best=ahead-half;
+        }
+        return (float)best;
+    }
     /** The blow of punch {@code p} of user {@code id} on whom it struck: loud for its user and them, from where they were. */
     private static void blow(MinecraftClient mc,UUID id,Punch p){
         p.blowDue=false;
@@ -230,7 +313,8 @@ public final class GoldCombo {
         BotandCamera.prepareInteraction();
         // the way it goes is the way the player faces now: the turn goes to the server before the press
         mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
-        ClientPlayNetworking.send(GoldExperienceAttack.INPUT,PacketByteBufs.empty());
+        // (2.158.0) on the combat engine: the punch begun here at once, the press sent with its number and this client's time
+        if(!dev.sangwoo.celestialfall.client.engine.EngineClient.swing(PREDICTED))ClientPlayNetworking.send(GoldExperienceAttack.INPUT,PacketByteBufs.empty());
         lastAsk=StandRush.ticks;
     }
 

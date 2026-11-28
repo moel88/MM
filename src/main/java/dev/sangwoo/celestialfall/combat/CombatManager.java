@@ -51,6 +51,8 @@ public final class CombatManager {
     private static final Set<UUID> RUN_AFTER=new HashSet<>();
     private record Entry(CombatState state,Identifier dimension,int entityId) {}
     private static final Map<UUID,Entry> STATES=new HashMap<>();
+    /** (2.158.0) The character's basic attack as last told each player (sync): told again as soon as it changes. */
+    private static final Map<UUID,dev.sangwoo.celestialfall.engine.Swings.Told> TOLD=new HashMap<>();
     private static final ThreadLocal<LivingEntity> NO_KNOCKBACK=new ThreadLocal<>(),QUIET=new ThreadLocal<>();
     private CombatManager() {}
     public static void initialize() {
@@ -92,8 +94,8 @@ public final class CombatManager {
             return ActionResult.PASS;
         });
         ServerTickEvents.END_SERVER_TICK.register(CombatManager::tick);
-        ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{HitStun.disconnect(handler.player.getUuid());STATES.remove(handler.player.getUuid());RUN_AFTER.remove(handler.player.getUuid());dev.sangwoo.celestialfall.engine.EngineDebug.leave(handler.player.getUuid());dev.sangwoo.celestialfall.engine.EngineLag.set(handler.player.getUuid(),0);});
-        ServerLifecycleEvents.SERVER_STOPPED.register(server->{STATES.clear();HitStun.clear();RUN_AFTER.clear();MOB_SLOWS.clear();MOB_STAGGERS.clear();dev.sangwoo.celestialfall.engine.Rewind.clear();dev.sangwoo.celestialfall.engine.EngineDebug.clear();});
+        ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{HitStun.disconnect(handler.player.getUuid());STATES.remove(handler.player.getUuid());RUN_AFTER.remove(handler.player.getUuid());dev.sangwoo.celestialfall.engine.Attacks.leave(handler.player.getUuid());TOLD.remove(handler.player.getUuid());dev.sangwoo.celestialfall.engine.EngineDebug.leave(handler.player.getUuid());dev.sangwoo.celestialfall.engine.EngineLag.set(handler.player.getUuid(),0);});
+        ServerLifecycleEvents.SERVER_STOPPED.register(server->{STATES.clear();HitStun.clear();RUN_AFTER.clear();MOB_SLOWS.clear();MOB_STAGGERS.clear();dev.sangwoo.celestialfall.engine.Rewind.clear();dev.sangwoo.celestialfall.engine.Attacks.clear();TOLD.clear();dev.sangwoo.celestialfall.engine.EngineDebug.clear();});
     }
     /** A sprint packet the action lock dropped ({@code start}) or any stop: the latest wish to run is kept for when the lock ends. */
     public static void runRequest(ServerPlayerEntity p,boolean start){if(start)RUN_AFTER.add(p.getUuid());else RUN_AFTER.remove(p.getUuid());}
@@ -395,6 +397,14 @@ public final class CombatManager {
     private static void input(ServerPlayerEntity p,int action,int seq,long clientTick,int a,int b) {
         if(!dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld())){leave(p);return;}
         var s=state(p);long now=p.getWorld().getTime();
+        // (2.158.0) a character's basic attack (engine.Attacks): its press counted as its presser made it, now or when it counts
+        var attack=action==dev.sangwoo.celestialfall.engine.EngineNet.ATTACK&&!bare(p)?dev.sangwoo.celestialfall.engine.Attacks.of(p):null;
+        if(attack!=null){
+            long pressed=clientTick<0||clientTick>now+dev.sangwoo.celestialfall.engine.Swings.SLACK||now-clientTick>40?-1:clientTick;
+            var taken=dev.sangwoo.celestialfall.engine.Attacks.press(p,attack,seq,now,pressed);
+            if(taken!=null)answer(p,s,taken.seq(),taken.ok());
+            return;
+        }
         boolean changed=act(p,s,now,action,clientTick,a,b);
         if(seq>=0){
             s.ackSeq=seq;
@@ -404,6 +414,12 @@ public final class CombatManager {
         }
         // (told whether anything changed or not: the client's prediction checks itself against it)
         if(changed||seq>=0)sync(p,s);
+    }
+    /** (2.158.0) A character's basic attack's press taken: answered with its number, whether it went through, and the swing as the server has it (sync). */
+    private static void answer(ServerPlayerEntity p,CombatState s,int seq,boolean ok) {
+        if(seq>=0){s.ackSeq=seq;s.ackOk=ok;}
+        if(ok)s.combatUntil=Math.max(s.combatUntil,p.getWorld().getTime()+100);
+        sync(p,s);
     }
     private static boolean act(ServerPlayerEntity p,CombatState s,long now,int action,long clientTick,int a,int b) {
         if(action==dev.sangwoo.celestialfall.engine.EngineNet.GUARD_DOWN) return s.guard(false,now);
@@ -457,7 +473,12 @@ public final class CombatManager {
         for(var p:dev.sangwoo.celestialfall.boss.Bosses.withBosses(server.getPlayerManager().getPlayerList())) {
             if(!dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld())){leave(p);continue;}
             var s=state(p);long now=p.getWorld().getTime();
+            // (2.158.0) a character's presses that count by now (they came sooner than their presser's clock has them)
+            for(var taken:dev.sangwoo.celestialfall.engine.Attacks.tick(p,now))answer(p,s,taken.seq(),taken.ok());
             boolean dirty=false;
+            // (2.158.0) its character's basic attack as the server has it changed with nothing told (a press kept dropped,
+            // its user not free as it came due; a combo over): its own client holds its prediction to it (SwingPrediction)
+            if(ownClient(p)&&!told(p).equals(TOLD.getOrDefault(p.getUuid(),dev.sangwoo.celestialfall.engine.Swings.Told.NONE)))dirty=true;
             if(!valid(p)) { if(s.attack>0||s.guarding||s.dashing(now)) {s.cancel(now);dirty=true;} }
             if(s.attack>0&&!bare(p)) { s.attack=0;s.queued=false;dirty=true; }
             boolean wasBroken=s.broken(now-1);
@@ -642,6 +663,11 @@ public final class CombatManager {
         world.spawnParticles(ParticleTypes.ELECTRIC_SPARK,at.x,at.y,at.z,16,.2,.2,.2,.18);
         dev.sangwoo.celestialfall.engine.EngineNet.perfect(p,striker,parried,at,now);
     }
+    /** (2.158.0) This player's character's basic attack as the server has it (none: bare hands, or none). */
+    private static dev.sangwoo.celestialfall.engine.Swings.Told told(ServerPlayerEntity p) {
+        var a=bare(p)?null:dev.sangwoo.celestialfall.engine.Attacks.of(p);
+        return a==null?dev.sangwoo.celestialfall.engine.Swings.Told.NONE:a.told(p);
+    }
     private static void swing(ServerPlayerEntity p,CombatState s) {soundFor(p,SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP,.23f,1.0f+(4-s.attack)*.13f);}
     private static void sound(ServerPlayerEntity p,SoundEvent sound,float volume,float pitch) {p.getWorld().playSound(null,p.getX(),p.getY(),p.getZ(),sound,SoundCategory.PLAYERS,volume,pitch);}
     /**
@@ -664,6 +690,11 @@ public final class CombatManager {
             b.writeFloat(s.evadeForward);b.writeFloat(s.evadeSide);b.writeInt(viewer==p?s.ackSeq:-1);b.writeBoolean(viewer==p&&s.ackOk);
             // whether a press is kept for the next punch (its own client holds its predicted punches to this: engine.Prediction)
             b.writeBoolean(s.queued);
+            // 2.158.0: its character's basic attack as the server has it (its own client holds its predicted swings to it:
+            // engine.SwingPrediction): the swing, when it began, a press kept, the rest
+            var told=viewer==p?told(p):dev.sangwoo.celestialfall.engine.Swings.Told.NONE;
+            if(viewer==p)TOLD.put(p.getUuid(),told);
+            b.writeByte(told.swing());b.writeLong(told.start());b.writeBoolean(told.queued());b.writeLong(told.ready());
             ServerPlayNetworking.send(viewer,STATE,b);
         }
     }

@@ -42,9 +42,12 @@ public final class EngineClient {
     private static Object world;
     /** The dash or evasive this client runs: which (DASH, EVADE or none), since when (this client's ticks), the way, the way it faced. */
     private static int drive=-1;private static long driveStart;private static float driveYaw,driveForward,driveSide;
+    /** (2.158.0) The character's basic attack this client last predicted for its player (SwingClient; null: bare hands, or none). */
+    private static SwingClient.Kind swinging;
 
     public static void clear(){
         PREDICTION.clear();drive=-1;world=null;
+        for(var k:SwingClient.kinds())k.clear();swinging=null;
         var fresh=new CombatState();
         shadow.attack=shadow.combo=0;shadow.attackStart=shadow.startPressed=-1000;shadow.comboUntil=0;shadow.queued=shadow.queuedFresh=false;shadow.guarding=false;
         shadow.dashStart=-1000;shadow.dashReady=0;shadow.evadeStart=-1000;shadow.evadeReady=0;shadow.lastRequest=-1000;
@@ -77,6 +80,31 @@ public final class EngineClient {
         // the swing's sound as the punch starts (the server plays it for everyone else)
         if(did==Prediction.STARTED)sound(SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP,.23f,1.0f+(4-shadow.attack)*.13f);
         send(EngineNet.ATTACK,0,0,did,before);
+    }
+    /**
+     * (2.158.0) A press of the attack key for a character's basic attack (SwingClient, engine.Swings): a swing begun or
+     * kept here at once (the character's client draws it), and sent with its number and this client's time. False if the
+     * server takes no engine input (one before 2.157.0): the character's client asks as before.
+     */
+    public static boolean swing(SwingClient.Kind k){
+        if(k==null||!ClientPlayNetworking.canSend(EngineNet.INPUT))return false;
+        var mc=MinecraftClient.getInstance();if(mc.world==null)return false;
+        long now=now(mc);
+        if(swinging!=k){if(swinging!=null)swinging.clear();swinging=k;}
+        int did=k.press(now);
+        int seq=PREDICTION.number();k.prediction.sent(seq,did,now);
+        var buf=PacketByteBufs.create();EngineNet.writeInput(buf,EngineNet.ATTACK,seq,now,0,0);
+        ClientPlayNetworking.send(EngineNet.INPUT,buf);
+        return true;
+    }
+    /**
+     * (2.158.0) Whether this client's player is free to begin a swing as far as the engine here knows: no guard up, no
+     * dash or evasive under way, nothing holding them (a blow, an incapacitation, a broken guard).
+     */
+    public static boolean free(){
+        var mc=MinecraftClient.getInstance();if(mc.world==null)return false;
+        long now=now(mc);
+        return !shadow.guarding&&!shadow.dashing(now)&&!shadow.evading(now)&&!shadow.locked(now)&&!HitStunClient.localStunned();
     }
     /** The guard key held or let go (sent as it changes and every few ticks while held, as before). */
     public static void guard(boolean held,boolean send){
@@ -133,6 +161,11 @@ public final class EngineClient {
         shadow.tick(now);
         // the punches held to the server's last word (engine.Prediction.check)
         PREDICTION.check(now);
+        // (2.158.0) the character's basic attack: its machine's own turn here (a press kept begins its swing), held to
+        // the server's word; another character's (the stand changed, or put away) starts afresh
+        var k=SwingClient.active();
+        if(k!=swinging){if(swinging!=null)swinging.clear();swinging=k;}
+        if(k!=null)k.tick(now);
         if(drive<0)return;
         ClientPlayerEntity p=mc.player;int age=(int)(now-driveStart);
         int length=drive==EngineNet.EVADE?Defense.EVADE_TICKS:CombatState.DASH_TICKS;
@@ -159,8 +192,12 @@ public final class EngineClient {
         shadow.staggerUntil=s.staggerUntil();shadow.disabledUntil=s.disabledUntil();shadow.disabledAt=s.disabledAt();
         shadow.brokenUntil=s.brokenUntil();shadow.brokenAt=s.brokenAt();shadow.sealedUntil=s.sealedUntil();shadow.pressure=s.pressure();
         shadow.combatUntil=Math.max(shadow.combatUntil,s.combatUntil());
-        var answer=PREDICTION.answer(s.ackSeq(),s.ackOk(),new Prediction.Told(s.attack(),s.attackStart(),s.queued(),s.dashStart(),s.forward(),s.side(),s.dashReady(),
+        // (2.158.0) an answer to a press of a character's basic attack is that attack's prediction's (SwingPrediction); the
+        // swing the server is on comes with every state for it to check itself against
+        var k=swinging;boolean swung=k!=null&&s.ackSeq()>=0&&k.prediction.mine(s.ackSeq());
+        var answer=PREDICTION.answer(swung?-1:s.ackSeq(),s.ackOk(),new Prediction.Told(s.attack(),s.attackStart(),s.queued(),s.dashStart(),s.forward(),s.side(),s.dashReady(),
             s.evadeStart(),s.evadeForward(),s.evadeSide(),s.evadeReady()),now);
+        if(k!=null)k.prediction.answer(swung?s.ackSeq():-1,s.ackOk(),s.swing(),now);
         // a dash or evasive undone stops here; one taken up runs here from when the server began it (the server pushes none
         // for a client of the engine's: CombatState.driven)
         if(answer.undone()==drive)drive=-1;
@@ -191,7 +228,7 @@ public final class EngineClient {
         return new CombatClient.Snapshot(s.serial(),shadow.attack,shadow.attackStart,shadow.guarding,s.pressure(),
             evading?Math.min(s.brokenUntil(),shadow.evadeStart):s.brokenUntil(),shadow.dashStart,Math.max(shadow.dashReady,0),shadow.dashForward,shadow.dashSide,Math.max(s.combatUntil(),shadow.combatUntil),
             s.brokenAt(),evading?Math.min(s.disabledUntil(),shadow.evadeStart):s.disabledUntil(),s.disabledAt(),evading?Math.min(s.staggerUntil(),shadow.evadeStart):s.staggerUntil(),s.sealedUntil(),
-            shadow.guardUpAt,shadow.perfectAt,shadow.evadeStart,shadow.evadeReady,shadow.evadeForward,shadow.evadeSide,s.ackSeq(),s.ackOk(),shadow.queued);
+            shadow.guardUpAt,shadow.perfectAt,shadow.evadeStart,shadow.evadeReady,shadow.evadeForward,shadow.evadeSide,s.ackSeq(),s.ackOk(),shadow.queued,s.swing());
     }
     /** The way of the evasive this client predicted: the way faced, forward and side (DefenseFx draws it from the press). */
     static float[] evadeWay(){return new float[]{shadow.evadeYaw,shadow.evadeForward,shadow.evadeSide};}
@@ -202,6 +239,15 @@ public final class EngineClient {
         var mc=MinecraftClient.getInstance();long now=mc.world==null?0:now(mc);
         return String.format(java.util.Locale.ROOT,"attack %d@%d dash %d evade %d (ready %d) guard %b pending %d drive %d acked %d undone %d adopted %d",
             shadow.attack,shadow.attackStart,shadow.dashStart,shadow.evadeStart,shadow.evadeReady,shadow.guarding,PREDICTION.waiting(),drive,PREDICTION.acked,PREDICTION.undone,PREDICTION.adopted)+(shadow.locked(now)?" locked":"")
-            +(PREDICTION.last.isEmpty()?"":"; last: "+PREDICTION.last);
+            +(PREDICTION.last.isEmpty()?"":"; last: "+PREDICTION.last)+swingDescribe();
     }
+    /** (2.158.0) The character's basic attack's prediction, for the capture tools and the checks ("" if none). */
+    private static String swingDescribe(){
+        var k=swinging;if(k==null)return "";
+        var m=k.machine;var p=k.prediction;
+        return String.format(java.util.Locale.ROOT,"; %s %d@%d%s ready %d pending %d offset %d acked %d undone %d adopted %d",k.name,m.swing(),m.start(),m.queued()?" kept":"",m.ready(),
+            p.waiting(),p.offset(),p.acked,p.undone,p.adopted)+(p.last.isEmpty()?"":"; swing last: "+p.last);
+    }
+    /** (2.158.0) The character's basic attack this client predicts for its player now (null: bare hands, or none). */
+    public static SwingClient.Kind swinging(){return swinging;}
 }

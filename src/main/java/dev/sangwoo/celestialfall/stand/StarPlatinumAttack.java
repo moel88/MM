@@ -68,14 +68,17 @@ public final class StarPlatinumAttack {
     public static final int PUNCH=0,LANDED=1,RESTS=2,STOPPED=3;
     /** At most this many presses a second are heard. */
     static final int RATE=40;
-    private static final class State {
-        final ServerWorld world;State(ServerPlayerEntity p){world=p.getServerWorld();}
-        /** The punch in flight or the last one (1 to 4, 0 for none), when it began and the way it goes (degrees). */
-        int combo;long start=-1000;float yaw;
-        /** A press kept for the next punch; the punch in flight has landed. */
-        boolean queued,landed;
-        /** The tick the attack is ready again after a rest (0 for none), and the tick a punch in flight last stopped short. */
-        long ready,stoppedAt=-1000;
+    /**
+     * A user's punches: the combo machine (2.158.0, StandSwings: the punch in flight or the last one, when it began, a
+     * press kept, the rest, the tick a punch in flight last stopped short; the very machine its user's client predicts
+     * by), with the way the punch goes and whether it has landed, and the skills'.
+     */
+    private static final class State extends StandSwings {
+        final ServerWorld world;State(ServerPlayerEntity p){super(StandSwings.STAR);world=p.getServerWorld();}
+        /** The way the punch in flight goes (degrees). */
+        float yaw;
+        /** The punch in flight has landed. */
+        boolean landed;
         /** The tick the heavy punch is ready again (2.59.0), and an R kept for when the rush's fists are back in the guard. */
         long heavyReady;boolean heavyQueued;
         /** The same for the Star Finger (2.60.0) and its T. */
@@ -125,6 +128,8 @@ public final class StarPlatinumAttack {
             });
         });
         ServerTickEvents.END_SERVER_TICK.register(StarPlatinumAttack::tick);
+        // (2.158.0) its presses come through the combat engine's input, counted as their presser made them
+        dev.sangwoo.celestialfall.engine.Attacks.register(ENGINE);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->STATES.remove(handler.player.getUuid()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server->STATES.clear());
     }
@@ -146,23 +151,36 @@ public final class StarPlatinumAttack {
         return s;
     }
 
-    /** The user asks for a punch. Returns whether one starts now or is kept for when it may. */
-    public static boolean request(ServerPlayerEntity p){
+    /** The user asks for a punch (Minecraft's own attack, or a press with no time): counted as it comes. Returns whether one starts now or is kept for when it may. */
+    public static boolean request(ServerPlayerEntity p){return press(p,p.getWorld().getTime(),-1);}
+    /**
+     * (2.158.0) A press of the attack key counted at {@code t} (engine.Swings.at: as far after the punch under way's
+     * start as its presser made it after its start there; {@code pressed} the tick on their clock, negative for none):
+     * the next punch starts at {@code t}, or when it may if that is near (a press made a little early is kept), or not
+     * at all while the attack rests (StandSwings: the heavy punch too, the next punch starting once it is over; and just
+     * after the rush, once its fists are back in the guard). Returns whether one starts or is kept.
+     */
+    public static boolean press(ServerPlayerEntity p,long t,long pressed){
         if(!able(p))return false;
-        var s=state(p);long now=p.getWorld().getTime();
-        settle(p,s,now);
-        if(now<s.ready)return false;
-        // (the heavy punch too: the next punch may start once it is over)
-        if(s.combo>=1&&s.combo!=4&&now<nextAt(s.combo,s.start)){
-            if(nextAt(s.combo,s.start)-now<=BUFFER)s.queued=true;
-            return s.queued;
-        }
-        // the rush just over: its fists are going back to the guard, and the punch starts once they are there (2.57.0)
-        long free=StarPlatinumRush.freeAt(p);
-        if(now<free){if(free-now<=BUFFER)s.queued=true;return s.queued;}
-        begin(p,s,now);
-        return true;
+        var s=state(p);
+        // (made before the punch under way began, as its presser saw it: the punch before it was what it went to)
+        if(t<s.start)return false;
+        s.free=StarPlatinumRush.freeAt(p);
+        if(s.settle(t)>=0)send(p,s,RESTS,null,null);
+        // (2.158.0) a press kept that comes due by then begins its punch first: its presser's client takes its own turn
+        // each tick before its keys, so a press on the very tick one comes due is kept for the one after (engine.Swings)
+        if(s.due()<=t){s.able=true;if(s.startKept(t)>0)began(p,s);}
+        int did=s.press(t);
+        if(did==dev.sangwoo.celestialfall.engine.Swings.STARTED){s.timed=pressed>=0;s.delta=s.timed?t-pressed:0;began(p,s);return true;}
+        return did==dev.sangwoo.celestialfall.engine.Swings.KEPT;
     }
+    /** (2.158.0) Star Platinum's punches on the combat engine (engine.Attacks): presses counted as their presser made them. */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Attack ENGINE=new dev.sangwoo.celestialfall.engine.Attacks.Attack(){
+        @Override public boolean attacks(ServerPlayerEntity p){return punches(p);}
+        @Override public long[] anchor(ServerPlayerEntity p){var s=STATES.get(p.getUuid());return s==null?null:s.anchor();}
+        @Override public boolean press(ServerPlayerEntity p,long t,long pressed){return StarPlatinumAttack.press(p,t,pressed);}
+        @Override public dev.sangwoo.celestialfall.engine.Swings.Told told(ServerPlayerEntity p){var s=STATES.get(p.getUuid());return s==null?dev.sangwoo.celestialfall.engine.Swings.Told.NONE:s.told();}
+    };
     /**
      * R: the heavy punch starts now if it may (2.59.0): the stand out and its user free, it ready again and none in
      * flight. A punch in flight stops short and the heavy punch takes over from it; just after the rush it starts once
@@ -295,15 +313,17 @@ public final class StarPlatinumAttack {
     public static void yieldTo(ServerPlayerEntity p){var s=STATES.get(p.getUuid());if(s!=null)stop(p,s,p.getWorld().getTime());}
     /** The tick the stand is back in its guard after the punch it last stopped short (StarPlatinumRules.STOP_RETURN; 0 if none has stopped). */
     public static long guardAt(ServerPlayerEntity p){var s=STATES.get(p.getUuid());return s==null?0:s.stoppedAt+STOP_RETURN;}
-    /** The combo broke (the next punch is late): the attack rests and starts again from the first punch. */
-    private static void settle(ServerPlayerEntity p,State s,long now){
-        long rest=broken(s.combo,s.start,now);
-        if(rest>=0){s.combo=0;s.queued=false;s.ready=Math.max(s.ready,rest);send(p,s,RESTS,null,null);}
-        if(s.combo==4&&now>=s.ready)s.combo=0;
-    }
-    private static void begin(ServerPlayerEntity p,State s,long now){
-        s.combo=next(s.combo);s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.queued=s.landed=false;
-        if(s.combo==4)s.ready=rested(now);
+    /**
+     * The combo broke (the next punch is late): the attack rests and starts again from the first punch. (2.158.0) The
+     * server's own turn waits SETTLE_SLACK ticks past it: a press its presser made in time may come that much late
+     * (engine.Swings.at counts it then, StandSwings.settle breaking it if it came too late there).
+     */
+    private static void settle(ServerPlayerEntity p,State s,long now){if(s.settle(now-SETTLE_SLACK)>=0)send(p,s,RESTS,null,null);}
+    /** (2.158.0) How long past a combo's last chance the server's own turn waits to break it: as late as a press made in time may come. */
+    static final int SETTLE_SLACK=dev.sangwoo.celestialfall.engine.Swings.SLACK/2;
+    /** A punch has begun (StandSwings.begin): it goes the way its user faces now, and every viewer is told. */
+    private static void began(ServerPlayerEntity p,State s){
+        s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;
         send(p,s,PUNCH,null,null);
     }
     private static void tick(MinecraftServer server){
@@ -315,7 +335,9 @@ public final class StarPlatinumAttack {
             if(StarPlatinumBeatdown.casting(p))continue;
             if(!punches(p)||HitStun.stunned(p)||CombatManager.actionLocked(p)){stop(p,s,now);continue;}
             settle(p,s,now);
-            if(s.queued&&now>=nextAt(s.combo,s.start)&&now>=StarPlatinumRush.freeAt(p)){if(able(p))begin(p,s,now);else s.queued=false;}
+            // a press kept: its punch starts once it may (at the tick it may: a press that came late there is begun as its presser saw it)
+            s.free=StarPlatinumRush.freeAt(p);
+            if(s.due()<=now){s.able=able(p);if(s.startKept(now)>0)began(p,s);}
             if(s.heavyQueued&&now>=StarPlatinumRush.freeAt(p)){s.heavyQueued=false;if(able(p)&&(now>=s.heavyReady||dev.sangwoo.celestialfall.NoCooldownState.enabled(p)))beginSkill(p,s,now,HEAVY);}
             if(s.fingerQueued&&now>=StarPlatinumRush.freeAt(p)){s.fingerQueued=false;if(able(p)&&(now>=s.fingerReady||dev.sangwoo.celestialfall.NoCooldownState.enabled(p)))beginSkill(p,s,now,FINGER);}
             if(s.beatdownQueued&&now>=StarPlatinumRush.freeAt(p)){s.beatdownQueued=false;if(able(p)&&(now>=s.beatdownReady||dev.sangwoo.celestialfall.NoCooldownState.enabled(p)))beginSkill(p,s,now,BEATDOWN);}
@@ -324,16 +346,16 @@ public final class StarPlatinumAttack {
     }
     /** The punch in flight stops short (or the combo is cut off between punches): the attack rests from now. */
     private static void stop(ServerPlayerEntity p,State s,long now){
-        boolean flying=s.combo>=1&&now-s.start<LENGTH[s.combo],open=s.combo>=1&&s.combo<4&&broken(s.combo,s.start,now)<0;
-        if(!flying&&!open&&!s.queued&&!s.heavyQueued&&!s.fingerQueued&&!s.beatdownQueued)return;
-        if(flying)s.stoppedAt=now;
+        boolean flying=s.flying(now);int combo=s.combo;
+        // (StandSwings.stop: the punch in flight or the combo open, or a press kept, rests from now)
+        if(!s.stop(now,s.heavyQueued||s.fingerQueued||s.beatdownQueued))return;
         // a heavy punch or a Star Finger stopped short: its cooldown runs from now (2.44.0's rule for a move cut off)
         boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
-        if(flying&&s.combo==HEAVY)s.heavyReady=free?now:StarPlatinumRules.heavyReady(now);
-        if(flying&&s.combo==FINGER)s.fingerReady=free?now:StarPlatinumRules.fingerReady(now);
+        if(flying&&combo==HEAVY)s.heavyReady=free?now:StarPlatinumRules.heavyReady(now);
+        if(flying&&combo==FINGER)s.fingerReady=free?now:StarPlatinumRules.fingerReady(now);
         // (a beatdown whose blow began the cutscene is not stopped here: the cutscene holds its user, StarPlatinumBeatdown)
-        if(flying&&s.combo==BEATDOWN&&!StarPlatinumBeatdown.casting(p)){s.beatdownReady=free?now:beatdownReady(p,now);kept(p,s);}
-        s.queued=s.heavyQueued=s.fingerQueued=s.beatdownQueued=false;s.ready=Math.max(s.ready,now+REST);s.combo=0;
+        if(flying&&combo==BEATDOWN&&!StarPlatinumBeatdown.casting(p)){s.beatdownReady=free?now:beatdownReady(p,now);kept(p,s);}
+        s.heavyQueued=s.fingerQueued=s.beatdownQueued=false;
         send(p,s,STOPPED,null,null);
     }
     /**
@@ -349,10 +371,13 @@ public final class StarPlatinumAttack {
         Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,s.yaw),right=new Vec3d(-f.z,0,f.x);
         var source=world.getDamageSources().playerAttack(p);
         List<LivingEntity> struck=new ArrayList<>(),broke=new ArrayList<>();
-        List<LivingEntity> way=new ArrayList<>();
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(Math.max(REACH_BIG,FINGER_REACH)+2),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+        List<LivingEntity> way=new ArrayList<>(),judged=new ArrayList<>();
+        // (2.158.0) the four punches judged against where their targets stood as their presser saw them as the fist landed
+        // there (engine.Swings.seen, Rewind); the stand's skills as things stand
+        long then=combo<=4?dev.sangwoo.celestialfall.engine.Swings.seen(now,s.startPressed(),CONTACT[combo],s.timed):now;
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(Math.max(REACH_BIG,FINGER_REACH)+2+.6*(now-then)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
-            Vec3d d=e.getPos().subtract(at);
+            Vec3d d=feet(e,then).subtract(at);
             if(!lane(combo,d.dotProduct(f),d.dotProduct(right),d.y,e.getWidth()*.5)||!p.canSee(e))continue;
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
             // (the beatdown's blow passes by whoever is in a cutscene already, its own or another's)
@@ -360,6 +385,7 @@ public final class StarPlatinumAttack {
             if(beat&&(StarPlatinumBeatdown.involved(e)||StarPlatinumTimeStop.stopped(e)||e instanceof ServerPlayerEntity sp&&CombatManager.cinematic(sp)||e instanceof GoldTreeEntity))continue;
             way.add(e);
         }
+        if(combo<=4)dev.sangwoo.celestialfall.engine.EngineDebug.lane(p,dev.sangwoo.celestialfall.engine.Moves.STAR.move(combo),now,(int)(now-then),at,s.yaw,laneOf(combo),way,near(p,at,then));
         // the Star Finger's fingers end in the first body they meet: the nearest one in their way (to its near side); the
         // beatdown's blow lands on the first one too
         if((finger||beat)&&way.size()>1){
@@ -447,6 +473,16 @@ public final class StarPlatinumAttack {
             b.writeLong(s.beatdownReady);
             ServerPlayNetworking.send(viewer,EVENT,b);
         }
+    }
+    /** (2.158.0) Where {@code e}'s feet stood at {@code then} (Rewind: as the striker saw them; now if not kept). */
+    static Vec3d feet(LivingEntity e,long then){var b=dev.sangwoo.celestialfall.engine.Rewind.boxAt(e,then);return new Vec3d((b.minX+b.maxX)*.5,b.minY,(b.minZ+b.maxZ)*.5);}
+    /** (2.158.0) A punch's way as the debug view draws it (engine.Hitbox.Lane: ahead of the user's feet). */
+    static dev.sangwoo.celestialfall.engine.Hitbox.Lane laneOf(int combo){return new dev.sangwoo.celestialfall.engine.Hitbox.Lane(NEAR,combo>=4?REACH_BIG:REACH,HALF_WIDTH,LOW,HIGH);}
+    /** (2.158.0) For the debug view: those near a punch's way at {@code then} (the bodies it was judged against). */
+    static List<LivingEntity> near(ServerPlayerEntity p,Vec3d at,long then){
+        if(!dev.sangwoo.celestialfall.engine.EngineDebug.watched())return List.of();
+        return p.getServerWorld().getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(REACH_BIG+2+.6*(p.getWorld().getTime()-then)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+            &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity));
     }
     /**
      * How far ahead (blocks along the punch) the nearest one in its way stands, to the near side of their body, or NaN:

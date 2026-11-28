@@ -84,9 +84,14 @@ public final class Prediction {
         return shadow.guarding==held?KEPT:NOTHING;
     }
 
+    /**
+     * (2.158.0) The next press's number, for one this prediction does not keep (a character's basic attack: SwingPrediction
+     * keeps those): every press of the engine's input is numbered in one line, so the server's answers come in its order.
+     */
+    public int number(){seq=(seq+1)&0xffff;return seq;}
     /** A press sent: its number (16 bits, wrapping), kept until answered. {@code attack} is the punch this client was on before the press ({@link #on}). */
     public int sent(int action,int did,int attack,long now){
-        seq=(seq+1)&0xffff;
+        number();
         pending.addLast(new Pending(seq,action,did,attack,now));
         while(pending.size()>64)pending.removeFirst();
         return seq;

@@ -336,6 +336,17 @@ public final class StandRush {
     public static boolean localRushing(){var p=MinecraftClient.getInstance().player;return p!=null&&rushing(p.getUuid());}
     /** The world tick this player's rush is ready again (0 if it has not run). */
     public static long ready(UUID id){var r=RUSHES.get(id);return r==null||r.on()?0:r.ready;}
+    /**
+     * (2.158.0) The world tick the local player's rush's fists are back in the guard, as this client has it (its end on
+     * its clock, and StarPlatinumRules.RUSH_SETTLE): no punch of theirs starts before it (StandSwings.free, for the punches'
+     * prediction). MAX while it is on; 0 if none.
+     */
+    public static long localFreeAt(){
+        var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null)return 0;
+        var r=RUSHES.get(mc.player.getUuid());if(r==null)return 0;
+        if(r.on())return Long.MAX_VALUE;
+        return mc.world.getTime()-r.ticksIn()+Math.round(r.ended*20)+StarPlatinumRules.RUSH_SETTLE;
+    }
     /** This player's stand is {@code stand} (2.74.2): the cooldown of a rush that is not that stand's is gone, as the server forgets it (StandManager). */
     public static void forget(UUID id,String stand){var r=RUSHES.get(id);if(r!=null&&!(r.gold()?"gold_experience":"star_platinum").equals(stand))r.ready=0;}
     /** Whether the rush whose cooldown this player has is Gold Experience's (the list names it so). */

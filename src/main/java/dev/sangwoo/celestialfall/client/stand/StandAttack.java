@@ -120,16 +120,28 @@ public final class StandAttack {
             if(fading>=FADE)done=true;
         }
     }
-    /** A punch as heard: the server's age of it when it was sent and this client's tick then, whom it struck (entity ids and where they stood) once it landed. */
+    /**
+     * A punch as heard: the server's age of it when it was sent and this client's tick then, whom it struck (entity ids
+     * and where they stood) once it landed. (2.158.0) One of the local player's own that this client predicted (began
+     * here the frame its key went down, SwingClient) has the server's start once the server's news of it comes
+     * ({@link #start}: unknown till then, {@link #UNKNOWN}), and its start on this client's clock ({@link #here}).
+     */
     public static final class Seen {
-        public final long start;public final StandPunch.Punch punch;final long serverAge,received;
+        /** The server's start of it ({@link #UNKNOWN}: a punch predicted here the server has not told of yet), and what it is known by, as it was first (the effects' seeds). */
+        public long start;public final long id;
+        /** (2.158.0) Its start on this client's world clock if it was predicted here ({@link #UNKNOWN} if heard from the server). */
+        long here=UNKNOWN;
+        public final StandPunch.Punch punch;final long serverAge,received;
         public int[] struck=new int[0];public Vec3d[] struckAt=new Vec3d[0];public boolean landed;
         /** Whose guard it broke (2.59.0: the heavy punch's, from the server's word as it lands). */
         public int[] broke=new int[0];
         Shout voice;
         /** The heavy punch's two sounds (2.59.0), and whether this client has judged yet whether it strikes. */
         Heavy heavyVoice,heavyBlow;boolean judged;
-        Seen(long start,StandPunch.Punch punch,long serverAge,long received){this.start=start;this.punch=punch;this.serverAge=serverAge;this.received=received;}
+        Seen(long start,StandPunch.Punch punch,long serverAge,long received){this(start,start,punch,serverAge,received);}
+        Seen(long start,long id,StandPunch.Punch punch,long serverAge,long received){this.start=start;this.id=id;this.punch=punch;this.serverAge=serverAge;this.received=received;}
+        /** Whether this client predicted it (its own player's, begun here as the key went down). */
+        public boolean predicted(){return here!=UNKNOWN;}
         /** Seconds on the punch's clock this frame (less than nought for a heavy punch whose start is a few ticks on, 2.59.0). */
         public float age(float delta){return (serverAge+ticks-received+Math.max(0,Math.min(1,delta)))/20f;}
         /** Whole ticks on the punch's clock since it started (the frames after this tick show this much and the frame's part of a tick). */
@@ -141,6 +153,22 @@ public final class StandAttack {
         public Heavy heavyBlow(){return heavyBlow;}
     }
     static final class User {final ArrayDeque<Seen> punches=new ArrayDeque<>();long ready,heavyReady,fingerReady,beatdownReady;Seen stopped;}
+    /** A start not known (2.158.0: a predicted punch's server start before the server tells of it). */
+    static final long UNKNOWN=Long.MIN_VALUE;
+    /**
+     * (2.158.0) The local player's punches as this client predicts them (engine.SwingPrediction, the server's very
+     * machine, StandSwings.STAR): a press begins one here the frame the key goes down, and a press kept begins its punch
+     * on this client's tick; each is drawn as it begins ({@link #predicted}) and bound to the server's as its news comes
+     * ({@link #event}). Its heavy punch, Star Finger and beatdown are the server's to begin: drawn from its word, as before.
+     */
+    static final dev.sangwoo.celestialfall.client.engine.SwingClient.Kind PREDICTED=dev.sangwoo.celestialfall.client.engine.SwingClient.register(new dev.sangwoo.celestialfall.client.engine.SwingClient.Kind(
+        "star_platinum",new dev.sangwoo.celestialfall.stand.StandSwings(dev.sangwoo.celestialfall.stand.StandSwings.STAR),new dev.sangwoo.celestialfall.client.engine.SwingClient.Hooks(){
+            @Override public boolean mine(){return StandAttack.mine(MinecraftClient.getInstance());}
+            @Override public boolean able(){return CombatClient.combatInput()&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&!StandInhale.localInhaling();}
+            @Override public void prepare(dev.sangwoo.celestialfall.engine.Swings.Machine m){var s=(dev.sangwoo.celestialfall.stand.StandSwings)m;s.free=StandRush.localFreeAt();s.able=able();}
+            @Override public void draw(int swing,long start){predicted(swing,start);}
+            @Override public void stop(int swing,long start){undo(swing,start);}
+        }));
     private static final Map<UUID,User> USERS=new HashMap<>();
     /** This client's ticks while the game runs (counted as each tick begins). */
     static long ticks;
@@ -185,8 +213,18 @@ public final class StandAttack {
         switch(type){
             case StarPlatinumAttack.PUNCH->{
                 if(combo<1)return;
+                // (2.158.0) the local player's own, predicted here: the punch drawn here that it is now knows the server's
+                // start; one soon to begin here on this client's tick is bound as it does; one this client never drew is
+                // drawn from the server's word, as before, and the prediction takes it up
+                boolean own=own(mc,id);
+                if(own){
+                    long now=mc.world.getTime();long here=PREDICTED.began(combo,start,ready,now);
+                    if(here==dev.sangwoo.celestialfall.engine.SwingPrediction.UPCOMING)return;
+                    if(here!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE){var drawn=findHere(user,here,combo);if(drawn!=null)drawn.start=start;return;}
+                }
                 // (the heavy punch's start may be a few ticks on: a punch it stopped short turns back to the guard first)
                 var seen=new Seen(start,new StandPunch.Punch(combo,yaw,Float.isFinite(aim)?aim:Float.NaN,Float.NaN),serverNow-start,ticks);
+                if(own)PREDICTED.prediction.adopted(combo,PREDICTED.prediction.here(start),false,mc.world.getTime());
                 var before=user.punches.peekLast();
                 user.punches.addLast(seen);while(user.punches.size()>3)user.punches.removeFirst();
                 if(combo==StarPlatinumRules.HEAVY)heavySound(mc,id,seen,before);
@@ -202,20 +240,76 @@ public final class StandAttack {
                 if(seen.heavyBlow!=null){seen.heavyBlow.strike(ids.length>0);seen.judged=true;}
             }
             case StarPlatinumAttack.STOPPED->{
-                var seen=find(user,start);if(seen==null||!Float.isNaN(seen.punch.stopped()))return;
-                float age=Math.max(0,seen.age(0));
-                var stopped=new Seen(seen.start,seen.punch.stop(age),seen.serverAge,seen.received);
-                stopped.struck=seen.struck;stopped.struckAt=seen.struckAt;stopped.landed=seen.landed;stopped.voice=seen.voice;
-                stopped.broke=seen.broke;stopped.heavyVoice=seen.heavyVoice;stopped.heavyBlow=seen.heavyBlow;stopped.judged=seen.judged;
-                replace(user,seen,stopped);
-                // a punch stopped before it landed takes its shout with it (the heavy punch its voice and its blow)
-                if(!seen.landed&&seen.voice!=null)seen.voice.fade();
-                if(!seen.landed&&seen.heavyVoice!=null){seen.heavyVoice.fade();seen.heavyBlow.fade();}
+                // (2.158.0) the local player's: the prediction rests from now as the server does, and every punch it drew
+                // past the one stopped stops too (the server comes to none of them)
+                if(own(mc,id)){
+                    PREDICTED.prediction.stopped(ready,mc.world.getTime());
+                    for(var s:new ArrayList<>(user.punches))if(s.predicted()&&(s.start==UNKNOWN||s.start>start))stop(user,s);
+                }
+                var seen=find(user,start);if(seen==null)return;
+                stop(user,seen);
             }
+            case StarPlatinumAttack.RESTS->{if(own(mc,id))PREDICTED.prediction.rests(ready,mc.world.getTime());}
             default->{}
         }
     }
-    private static Seen find(User u,long start){for(var s:u.punches)if(s.start==start)return s;return null;}
+    /** Whether {@code id} is the local player's, its punches predicted here (2.158.0: the server takes the engine's input). */
+    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&dev.sangwoo.celestialfall.client.engine.EngineClient.swinging()==PREDICTED;}
+    /** A punch stops short now (the server's word, or a predicted one the server never came to): from where it is back to the guard, its shout with it if it had not landed. */
+    private static void stop(User user,Seen seen){
+        if(!Float.isNaN(seen.punch.stopped()))return;
+        float age=Math.max(0,seen.age(0));
+        var stopped=new Seen(seen.start,seen.id,seen.punch.stop(age),seen.serverAge,seen.received);stopped.here=seen.here;
+        stopped.struck=seen.struck;stopped.struckAt=seen.struckAt;stopped.landed=seen.landed;stopped.voice=seen.voice;
+        stopped.broke=seen.broke;stopped.heavyVoice=seen.heavyVoice;stopped.heavyBlow=seen.heavyBlow;stopped.judged=seen.judged;
+        replace(user,seen,stopped);
+        // a punch stopped before it landed takes its shout with it (the heavy punch its voice and its blow)
+        if(!seen.landed&&seen.voice!=null)seen.voice.fade();
+        if(!seen.landed&&seen.heavyVoice!=null){seen.heavyVoice.fade();seen.heavyBlow.fade();}
+    }
+    /** (2.158.0) The local player's predicted punch {@code combo} begun at {@code here} on this client's clock (null if it no longer shows). */
+    private static Seen findHere(User u,long here,int combo){for(var s:u.punches)if(s.here==here&&s.punch.combo()==combo)return s;return null;}
+    /**
+     * (2.158.0) A punch the prediction began here now (the key went down, or a press kept came due on this client's
+     * tick), at {@code start} on this client's world clock: drawn at once, the way its user faces, as far out as
+     * whoever stands in its way (what the server will say as it begins it), its shout as for any punch. Its server
+     * start is the prediction's if the server began it already ({@link dev.sangwoo.celestialfall.engine.SwingPrediction#boundFor}).
+     */
+    static void predicted(int combo,long start){
+        var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null||combo<1||combo>4)return;
+        if(world!=mc.world){USERS.clear();world=mc.world;}
+        UUID id=mc.player.getUuid();var user=USERS.computeIfAbsent(id,k->new User());
+        float yaw=net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw());
+        long now=mc.world.getTime();
+        var seen=new Seen(UNKNOWN,start,new StandPunch.Punch(combo,yaw,aim(mc,combo,yaw),Float.NaN),Math.max(0,now-start),ticks);seen.here=start;
+        long bound=PREDICTED.prediction.boundFor(combo);
+        if(bound!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE)seen.start=bound;
+        var before=user.punches.peekLast();
+        user.punches.addLast(seen);while(user.punches.size()>3)user.punches.removeFirst();
+        shout(mc,id,seen,before);
+    }
+    /** (2.158.0) A punch drawn here the server never came to (SwingPrediction): it stops short. */
+    static void undo(int combo,long start){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        var user=USERS.get(mc.player.getUuid());if(user==null)return;
+        var seen=findHere(user,start,combo);if(seen!=null)stop(user,seen);
+    }
+    /**
+     * How far ahead (blocks along the punch) the nearest one in its way stands as this client sees them, to the near
+     * side of their body, or NaN (2.158.0: the server's StarPlatinumAttack.aim, for a punch predicted here before its word).
+     */
+    static float aim(MinecraftClient mc,int combo,float yaw){
+        var user=mc.player;Vec3d at=user.getPos(),f=Vec3d.fromPolar(0,yaw),r=new Vec3d(-f.z,0,f.x);
+        double best=Double.NaN;
+        for(var e:mc.world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class,new net.minecraft.util.math.Box(at,at).expand(StarPlatinumRules.REACH_BIG+2),e->
+            e!=user&&e.isAlive()&&!e.isSpectator()&&e.canHit()&&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
+            Vec3d d=e.getPos().subtract(at);double ahead=d.dotProduct(f),half=e.getWidth()*.5;
+            if(!StarPlatinumRules.lane(combo,ahead,d.dotProduct(r),d.y,half)||!user.canSee(e))continue;
+            if(!(ahead-half>=best))best=ahead-half;
+        }
+        return (float)best;
+    }
+    private static Seen find(User u,long start){if(start==UNKNOWN)return null;for(var s:u.punches)if(s.start==start)return s;return null;}
     private static void replace(User u,Seen old,Seen now){var list=new ArrayList<>(u.punches);list.set(list.indexOf(old),now);u.punches.clear();u.punches.addAll(list);}
     /**
      * The punch's shout, LEAD ticks into it (the hook's and the finisher's; 2.56.0: the jab and the cross have none):
@@ -384,7 +478,9 @@ public final class StandAttack {
         BotandCamera.prepareInteraction();
         // the way it goes is the way the player faces now: the turn goes to the server before the press
         mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
-        ClientPlayNetworking.send(StarPlatinumAttack.INPUT,PacketByteBufs.empty());
+        // (2.158.0) on the combat engine: the punch begun here at once, the press sent with its number and this client's
+        // time (judged on that clock there); a server without it is asked as before
+        if(!dev.sangwoo.celestialfall.client.engine.EngineClient.swing(PREDICTED))ClientPlayNetworking.send(StarPlatinumAttack.INPUT,PacketByteBufs.empty());
         lastAsk=ticks;
     }
     /** This player's punches heard, oldest first (none if none). */
@@ -483,7 +579,8 @@ public final class StandAttack {
         Seen now=u.punches.peekLast(),before=null;
         for(var s:u.punches)if(s!=now)before=s;
         float t=now.age(delta)-back;
-        if(t<0){if(before==null)return null;now=before;before=null;t=now.age(delta)-back;for(var s:u.punches)if(s!=now&&s.start<now.start)before=s;}
+        // (in the order they began: 2.158.0, a predicted punch's server start is not known at first)
+        if(t<0){if(before==null)return null;now=before;before=null;t=now.age(delta)-back;for(var s:u.punches){if(s==now)break;before=s;}}
         if(t>StandPunch.length(now.punch))return null;
         return StandPunch.at(now.punch,t,before==null?null:before.punch,before==null?0:before.age(delta)-back,into);
     }

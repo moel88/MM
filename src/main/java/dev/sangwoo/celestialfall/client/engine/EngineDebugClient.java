@@ -31,7 +31,8 @@ public final class EngineDebugClient {
     private EngineDebugClient(){}
     /** How long a judged blow is shown (client ticks). */
     static final int SHOWN=30;
-    private record Judged(int attacker,int move,int seen,Vec3d eye,Vec3d end,double pad,int struck,List<Box> then,List<Box> now,int heard){}
+    /** A blow judged: a ray (bare hands: from {@code eye} to {@code end}) or (2.158.0) a lane ahead of {@code eye} (the feet) facing {@code yaw} ({@code lane} non-null: a character's swing). */
+    private record Judged(int attacker,int move,int seen,Vec3d eye,Vec3d end,double pad,int struck,List<Box> then,List<Box> now,int heard,float yaw,dev.sangwoo.celestialfall.engine.Hitbox.Lane lane){}
     private static final List<Judged> JUDGED=new ArrayList<>();
     private static Judged last;
     private static Object world;
@@ -41,6 +42,21 @@ public final class EngineDebugClient {
     public static void initialize(){
         ClientPlayNetworking.registerGlobalReceiver(EngineNet.DEBUG,(mc,handler,b,response)->{
             int kind=b.readUnsignedByte();Identifier dim=b.readIdentifier();
+            if(kind==EngineDebug.LANE){
+                int attacker=b.readVarInt(),move=b.readVarInt();long tick=b.readLong();int seen=b.readVarInt();
+                Vec3d feet=new Vec3d(b.readDouble(),b.readDouble(),b.readDouble());float yaw=b.readFloat();
+                var lane=new dev.sangwoo.celestialfall.engine.Hitbox.Lane(b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble(),b.readDouble());
+                boolean hit=b.readVarInt()>0;int n=Math.min(16,b.readVarInt());
+                List<Box> then=new ArrayList<>(),now=new ArrayList<>();
+                for(int i=0;i<n;i++){b.readVarInt();then.add(box(b));now.add(box(b));}
+                mc.execute(()->{
+                    if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dim))return;
+                    if(world!=mc.world){JUDGED.clear();world=mc.world;}
+                    var j=new Judged(attacker,move,seen,feet,feet,0,hit?1:-1,then,now,StandClient.ticks(),yaw,lane);
+                    JUDGED.add(j);last=j;judged++;if(hit)met++;while(JUDGED.size()>32)JUDGED.remove(0);
+                });
+                return;
+            }
             if(kind!=EngineDebug.RAY)return;
             int attacker=b.readVarInt(),move=b.readVarInt(),hit=b.readVarInt();long tick=b.readLong();int seen=b.readVarInt();
             Vec3d eye=new Vec3d(b.readDouble(),b.readDouble(),b.readDouble()),end=new Vec3d(b.readDouble(),b.readDouble(),b.readDouble());double pad=b.readDouble();
@@ -50,7 +66,7 @@ public final class EngineDebugClient {
             mc.execute(()->{
                 if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dim))return;
                 if(world!=mc.world){JUDGED.clear();world=mc.world;}
-                var j=new Judged(attacker,move,seen,eye,end,pad,struck,then,now,StandClient.ticks());
+                var j=new Judged(attacker,move,seen,eye,end,pad,struck,then,now,StandClient.ticks(),0,null);
                 JUDGED.add(j);last=j;judged++;if(struck>=0)met++;while(JUDGED.size()>32)JUDGED.remove(0);
             });
         });
@@ -73,13 +89,26 @@ public final class EngineDebugClient {
         for(var j:JUDGED){
             float fade=1-(StandClient.ticks()-j.heard)/(float)SHOWN;
             boolean met=j.struck>=0;
-            line(m,lines,j.eye,j.end,met?.3f:1f,1f,met?.4f:1f,fade);
+            if(j.lane!=null)lane(m,lines,j,met?.3f:1f,1f,met?.4f:1f,fade);
+            else line(m,lines,j.eye,j.end,met?.3f:1f,1f,met?.4f:1f,fade);
             for(int i=0;i<j.then.size();i++){
                 WorldRenderer.drawBox(m,lines,j.now.get(i),.6f,.6f,.6f,.6f*fade);
                 WorldRenderer.drawBox(m,lines,j.then.get(i).expand(j.pad),1f,.55f,.1f,fade);
             }
         }
         m.pop();
+    }
+    /** (2.158.0) A lane's outline: the box ahead of the feet it was judged in (its targets' feet within it count). */
+    private static void lane(net.minecraft.client.util.math.MatrixStack m,net.minecraft.client.render.VertexConsumer v,Judged j,float r,float g,float bl,float alpha){
+        var l=j.lane;double rad=Math.toRadians(j.yaw);
+        Vec3d f=new Vec3d(-Math.sin(rad),0,Math.cos(rad)),side=new Vec3d(Math.cos(rad),0,Math.sin(rad));
+        Vec3d[] c=new Vec3d[8];
+        for(int i=0;i<8;i++){
+            double a=(i&1)==0?l.fwdMin():l.fwdMax(),s=(i&2)==0?-l.half():l.half(),h=(i&4)==0?l.low():l.high();
+            c[i]=j.eye.add(f.multiply(a)).add(side.multiply(s)).add(0,h,0);
+        }
+        int[][] edges={{0,1},{2,3},{4,5},{6,7},{0,2},{1,3},{4,6},{5,7},{0,4},{1,5},{2,6},{3,7}};
+        for(var e:edges)line(m,v,c[e[0]],c[e[1]],r,g,bl,alpha);
     }
     private static void line(net.minecraft.client.util.math.MatrixStack m,net.minecraft.client.render.VertexConsumer v,Vec3d a,Vec3d b,float r,float g,float bl,float alpha){
         var e=m.peek();Vec3d d=b.subtract(a).normalize();

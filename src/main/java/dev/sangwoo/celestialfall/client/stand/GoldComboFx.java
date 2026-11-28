@@ -54,7 +54,7 @@ final class GoldComboFx {
         int combo(){return punch.combo;}
         float hit(){return GoldCombo.HIT[combo()];}
         boolean big(){return combo()==4;}
-        long key(){return punch.start*31+user.getLeastSignificantBits();}
+        long key(){return punch.id*31+user.getLeastSignificantBits();}
         int seed(){return (int)(key()&0x7fff);}
         Vec3d fistAt(float when){return on(GoldCombo.fist(punch,when),body);}
         boolean guarded(){return punch.struck.length==0&&punch.guarded.length>0;}

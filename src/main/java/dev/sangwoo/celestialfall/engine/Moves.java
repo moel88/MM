@@ -26,10 +26,36 @@ public final class Moves {
         Move.of("bare.finisher").length(19).hit(6,BARE_RAY,6,Move.Guard.BLOCKABLE,.95).build(),
     },6,14,3);
 
+    /**
+     * (2.158.0) A character's basic attack's four as data: each swing's length and its blow at its contact, in a lane
+     * ahead of its user's feet (engine.Swings: the character's combo machine runs them, its own numbers kept). The
+     * fourth takes no guard. Each swing's lane, harm and timing are the character's (its rules); they are here for the
+     * debug view's frame data and for whoever reads a move's shape.
+     */
+    private static Chain lanes(String id,String[] names,int[] contact,int[] length,float[] damage,Hitbox.Lane[] lanes,int buffer,int grace){
+        Move[] moves=new Move[names.length];
+        for(int i=0;i<names.length;i++)moves[i]=Move.of(id+"."+names[i]).length(length[i+1]).hit(contact[i+1],lanes[i],damage[i+1],i==names.length-1?Move.Guard.UNBLOCKABLE:Move.Guard.BLOCKABLE).build();
+        return new Chain(id,moves,buffer,grace,1);
+    }
+    private static Hitbox.Lane[] star(double reach,double big){
+        var r=new Hitbox.Lane(dev.sangwoo.celestialfall.stand.StarPlatinumRules.NEAR,reach,dev.sangwoo.celestialfall.stand.StarPlatinumRules.HALF_WIDTH,dev.sangwoo.celestialfall.stand.StarPlatinumRules.LOW,dev.sangwoo.celestialfall.stand.StarPlatinumRules.HIGH);
+        var b=new Hitbox.Lane(r.fwdMin(),big,r.half(),r.low(),r.high());
+        return new Hitbox.Lane[]{r,r,r,b};
+    }
+    private static final String[] PUNCHES={"jab","cross","hook","finisher"};
+    /** (2.158.0) Star Platinum's four punches (StarPlatinumRules: contact 4·4·9·10, length 10·10·17·23, harm 5·5·6·10). */
+    public static final Chain STAR=lanes("star",PUNCHES,dev.sangwoo.celestialfall.stand.StarPlatinumRules.CONTACT,dev.sangwoo.celestialfall.stand.StarPlatinumRules.LENGTH,
+        dev.sangwoo.celestialfall.stand.StarPlatinumRules.DAMAGE,star(dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH,dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH_BIG),
+        dev.sangwoo.celestialfall.stand.StarPlatinumRules.BUFFER,dev.sangwoo.celestialfall.stand.StarPlatinumRules.GRACE);
+    /** (2.158.0) Gold Experience's four punches (GoldExperienceRules: contact 4·4·10·11, length 11·11·19·25, harm 4·4·5·8; Star Platinum's lanes). */
+    public static final Chain GOLD=lanes("gold",PUNCHES,dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_CONTACT,dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_LENGTH,
+        dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_DAMAGE,star(dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH,dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH_BIG),
+        dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_BUFFER,dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_GRACE);
+
     private static final List<Move> ALL=new ArrayList<>();
     private static final Map<String,Integer> NUMBERS=new HashMap<>();
     static{
-        for(int i=1;i<=BARE.size();i++)add(BARE.move(i));
+        for(var chain:new Chain[]{BARE,STAR,GOLD})for(int i=1;i<=chain.size();i++)add(chain.move(i));
     }
     private static void add(Move m){if(NUMBERS.putIfAbsent(m.id,ALL.size())!=null)throw new IllegalStateException("two moves named "+m.id);ALL.add(m);}
     /** A move's number (-1 if the engine runs no such move). */

@@ -90,7 +90,7 @@ public final class StandPunchFx {
         boolean beatdown(){return combo()==dev.sangwoo.celestialfall.stand.StarPlatinumRules.BEATDOWN;}
         /** How much larger its finishing light is (the heavy punch's than the finisher's). */
         double grand(){return heavy()?HEAVY_SCALE:1;}
-        long key(){return seen.start*31+user.getLeastSignificantBits();}
+        long key(){return seen.id*31+user.getLeastSignificantBits();}
         int seed(){return (int)(key()&0x7fff);}
     }
     private static final List<Shown> FRAME=new ArrayList<>();

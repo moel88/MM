@@ -50,14 +50,17 @@ public final class GoldExperienceAttack {
     public static final int PUNCH=0,LANDED=1,RESTS=2,STOPPED=3;
     /** At most this many presses a second are heard. */
     static final int RATE=40;
-    private static final class State {
-        final ServerWorld world;State(ServerPlayerEntity p){world=p.getServerWorld();}
-        /** The punch in flight or the last one (1 to 4, 0 for none), when it began and the way it goes (degrees). */
-        int combo;long start=-1000;float yaw;
-        /** A press kept for the next punch; the punch in flight has landed. */
-        boolean queued,landed;
-        /** The tick the attack is ready again after a rest (0 for none), and the tick a punch in flight last stopped short. */
-        long ready,stoppedAt=-1000;
+    /**
+     * A user's punches: the combo machine (2.158.0, StandSwings: the punch in flight or the last one, when it began, a
+     * press kept, the rest, the tick a punch in flight last stopped short; the very machine its user's client predicts
+     * by), with the way the punch goes and whether it has landed.
+     */
+    private static final class State extends StandSwings {
+        final ServerWorld world;State(ServerPlayerEntity p){super(StandSwings.GOLD);world=p.getServerWorld();}
+        /** The way the punch in flight goes (degrees). */
+        float yaw;
+        /** The punch in flight has landed. */
+        boolean landed;
         int window,presses;
     }
     private static final Map<UUID,State> STATES=new HashMap<>();
@@ -74,6 +77,8 @@ public final class GoldExperienceAttack {
             });
         });
         ServerTickEvents.END_SERVER_TICK.register(GoldExperienceAttack::tick);
+        // (2.158.0) its presses come through the combat engine's input, counted as their presser made them
+        dev.sangwoo.celestialfall.engine.Attacks.register(ENGINE);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->STATES.remove(handler.player.getUuid()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server->STATES.clear());
     }
@@ -95,22 +100,34 @@ public final class GoldExperienceAttack {
         return s;
     }
 
-    /** The user asks for a punch. Returns whether one starts now or is kept for when it may. */
-    public static boolean request(ServerPlayerEntity p){
+    /** The user asks for a punch (Minecraft's own attack, or a press with no time): counted as it comes. Returns whether one starts now or is kept for when it may. */
+    public static boolean request(ServerPlayerEntity p){return press(p,p.getWorld().getTime(),-1);}
+    /**
+     * (2.158.0) A press of the attack key counted at {@code t} (engine.Swings.at: as its presser made it; {@code pressed}
+     * the tick on their clock, negative for none): the next punch starts at {@code t}, or when it may if that is near (a
+     * press made a little early is kept), or not at all while the attack rests (StandSwings; just after the rush, once
+     * its fists are back in the guard). Returns whether one starts or is kept.
+     */
+    public static boolean press(ServerPlayerEntity p,long t,long pressed){
         if(!able(p))return false;
-        var s=state(p);long now=p.getWorld().getTime();
-        settle(p,s,now);
-        if(now<s.ready)return false;
-        if(s.combo>=1&&s.combo<4&&now<m1NextAt(s.combo,s.start)){
-            if(m1NextAt(s.combo,s.start)-now<=M1_BUFFER)s.queued=true;
-            return s.queued;
-        }
-        // the rush just over: its fists are going back to the guard, and the punch starts once they are there
-        long free=StarPlatinumRush.freeAt(p);
-        if(now<free){if(free-now<=M1_BUFFER)s.queued=true;return s.queued;}
-        begin(p,s,now);
-        return true;
+        var s=state(p);
+        // (made before the punch under way began, as its presser saw it: the punch before it was what it went to)
+        if(t<s.start)return false;
+        s.free=StarPlatinumRush.freeAt(p);s.noCooldown=NoCooldownState.enabled(p);
+        if(s.settle(t)>=0)send(p,s,RESTS,null,null);
+        // a press kept that comes due by then begins its punch first (its presser's client turns before it takes a key)
+        if(s.due()<=t){s.able=true;if(s.startKept(t)>0)began(p,s);}
+        int did=s.press(t);
+        if(did==dev.sangwoo.celestialfall.engine.Swings.STARTED){s.timed=pressed>=0;s.delta=s.timed?t-pressed:0;began(p,s);return true;}
+        return did==dev.sangwoo.celestialfall.engine.Swings.KEPT;
     }
+    /** (2.158.0) Gold Experience's punches on the combat engine (engine.Attacks): presses counted as their presser made them. */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Attack ENGINE=new dev.sangwoo.celestialfall.engine.Attacks.Attack(){
+        @Override public boolean attacks(ServerPlayerEntity p){return punches(p);}
+        @Override public long[] anchor(ServerPlayerEntity p){var s=STATES.get(p.getUuid());return s==null?null:s.anchor();}
+        @Override public boolean press(ServerPlayerEntity p,long t,long pressed){return GoldExperienceAttack.press(p,t,pressed);}
+        @Override public dev.sangwoo.celestialfall.engine.Swings.Told told(ServerPlayerEntity p){var s=STATES.get(p.getUuid());return s==null?dev.sangwoo.celestialfall.engine.Swings.Told.NONE:s.told();}
+    };
     /**
      * What this player's stand is punching now, as a boss reads it (BossThreats): the punch (1 to 4, 0 for none), when it
      * began, the way it goes, whether it has landed, and the tick the attack is ready again after a rest.
@@ -134,16 +151,15 @@ public final class GoldExperienceAttack {
     /** The tick the stand is back in its guard after the punch it last stopped short (StarPlatinumRules.STOP_RETURN; 0 if none has stopped). */
     public static long guardAt(ServerPlayerEntity p){var s=STATES.get(p.getUuid());return s==null?0:s.stoppedAt+StarPlatinumRules.STOP_RETURN;}
 
-    /** The combo broke (the next punch is late): the attack rests and starts again from the first punch. */
-    private static void settle(ServerPlayerEntity p,State s,long now){
-        long rest=m1Broken(s.combo,s.start,now);
-        if(rest>=0){s.combo=0;s.queued=false;s.ready=Math.max(s.ready,rest);send(p,s,RESTS,null,null);}
-        if(s.combo==4&&now>=s.ready)s.combo=0;
-    }
-    private static void begin(ServerPlayerEntity p,State s,long now){
-        s.combo=m1Next(s.combo);s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.queued=s.landed=false;
-        // after the fourth it rests once it is over (none for a player the cooldowns are off for, /botand nocooldown)
-        if(s.combo==4)s.ready=NoCooldownState.enabled(p)?now+M1_LENGTH[4]:m1Rested(now);
+    /**
+     * The combo broke (the next punch is late): the attack rests and starts again from the first punch. (2.158.0) The
+     * server's own turn waits StarPlatinumAttack.SETTLE_SLACK ticks past it: a press its presser made in time may come
+     * that much late (engine.Swings.at counts it then).
+     */
+    private static void settle(ServerPlayerEntity p,State s,long now){if(s.settle(now-StarPlatinumAttack.SETTLE_SLACK)>=0)send(p,s,RESTS,null,null);}
+    /** A punch has begun (StandSwings.begin: after the fourth it rests once it is over, none for a player the cooldowns are off for): it goes the way its user faces now, and every viewer is told. */
+    private static void began(ServerPlayerEntity p,State s){
+        s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;
         send(p,s,PUNCH,null,null);
     }
     private static void tick(MinecraftServer server){
@@ -152,17 +168,19 @@ public final class GoldExperienceAttack {
             if(p==null||p.getServerWorld()!=s.world){STATES.remove(e.getKey());continue;}
             long now=p.getWorld().getTime();
             if(!punches(p)||HitStun.stunned(p)||CombatManager.actionLocked(p)){stop(p,s,now);continue;}
+            s.noCooldown=NoCooldownState.enabled(p);
             settle(p,s,now);
-            if(s.queued&&now>=m1NextAt(s.combo,s.start)&&now>=StarPlatinumRush.freeAt(p)){if(able(p))begin(p,s,now);else s.queued=false;}
+            // a press kept: its punch starts once it may (at the tick it may: a press that came late there is begun as its presser saw it)
+            s.free=StarPlatinumRush.freeAt(p);
+            if(s.due()<=now){s.able=able(p);if(s.startKept(now)>0)began(p,s);}
             if(s.combo>=1&&!s.landed&&now>=s.start+M1_CONTACT[s.combo])strike(p,s,now);
         }
     }
     /** The punch in flight stops short (or the combo is cut off between punches): the attack rests from now. */
     private static void stop(ServerPlayerEntity p,State s,long now){
-        boolean flying=s.combo>=1&&now-s.start<M1_LENGTH[s.combo],open=s.combo>=1&&s.combo<4&&m1Broken(s.combo,s.start,now)<0;
-        if(!flying&&!open&&!s.queued)return;
-        if(flying)s.stoppedAt=now;
-        s.queued=false;s.ready=Math.max(s.ready,NoCooldownState.enabled(p)?now:now+M1_REST);s.combo=0;
+        // (StandSwings.stop: the punch in flight or the combo open, or a press kept, rests from now; none for a player the cooldowns are off for)
+        s.noCooldown=NoCooldownState.enabled(p);
+        if(!s.stop(now,false))return;
         send(p,s,STOPPED,null,null);
     }
     /**
@@ -175,7 +193,11 @@ public final class GoldExperienceAttack {
         Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,s.yaw);
         var source=world.getDamageSources().playerAttack(p);
         List<LivingEntity> struck=new ArrayList<>(),guarded=new ArrayList<>();
-        for(var e:way(p,s)){
+        // (2.158.0) judged against where its targets stood as its presser saw them as the fist landed there (engine.Swings.seen, Rewind)
+        long then=dev.sangwoo.celestialfall.engine.Swings.seen(now,s.startPressed(),M1_CONTACT[combo],s.timed);
+        var way=way(p,s,then);
+        dev.sangwoo.celestialfall.engine.EngineDebug.lane(p,dev.sangwoo.celestialfall.engine.Moves.GOLD.move(combo),now,(int)(now-then),at,s.yaw,StarPlatinumAttack.laneOf(combo),way,StarPlatinumAttack.near(p,at,then));
+        for(var e:way){
             // a guard the first three meet takes them (the clients draw that blow blue); the fourth's no guard takes:
             // it drops the guard, and what they were doing, as it lands
             boolean onGuard=!big&&CombatManager.guardTakes(e,at,false);
@@ -204,12 +226,14 @@ public final class GoldExperienceAttack {
         send(p,s,LANDED,struck,guarded);
     }
     /** Everyone in the punch's way in front of its user now, in sight, whom its user may strike (the PvP rule). */
-    private static List<LivingEntity> way(ServerPlayerEntity p,State s){
+    private static List<LivingEntity> way(ServerPlayerEntity p,State s){return way(p,s,p.getWorld().getTime());}
+    /** (2.158.0) The same, where they stood at {@code then} (Rewind: as its presser saw them). */
+    private static List<LivingEntity> way(ServerPlayerEntity p,State s,long then){
         var world=p.getServerWorld();Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,s.yaw),right=new Vec3d(-f.z,0,f.x);
         List<LivingEntity> way=new ArrayList<>();
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(StarPlatinumRules.REACH_BIG+2),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(StarPlatinumRules.REACH_BIG+2+.6*(world.getTime()-then)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
-            Vec3d d=e.getPos().subtract(at);
+            Vec3d d=StarPlatinumAttack.feet(e,then).subtract(at);
             if(!m1Lane(s.combo,d.dotProduct(f),d.dotProduct(right),d.y,e.getWidth()*.5)||!p.canSee(e))continue;
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
             way.add(e);

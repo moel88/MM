@@ -33,12 +33,14 @@ import net.minecraft.util.math.Vec3d;
 public final class EngineDebug {
     private EngineDebug(){}
     /** What a debug packet shows. */
-    public static final int RAY=1;
+    public static final int RAY=1,LANE=2;
     private static final Set<UUID> VIEWERS=ConcurrentHashMap.newKeySet();
     /** How far from a viewer what the engine judges is shown (blocks). */
     static final double SHOWN=64;
 
     public static boolean on(ServerPlayerEntity p){return VIEWERS.contains(p.getUuid());}
+    /** (2.158.0) Whether anyone watches what the engine judges (the debug view on, or the multiplayer tool listening). */
+    public static boolean watched(){return !VIEWERS.isEmpty()||trace!=null;}
     public static void leave(UUID player){VIEWERS.remove(player);}
     public static void clear(){VIEWERS.clear();EngineLag.clear();Rewind.enabled=true;}
 
@@ -101,6 +103,31 @@ public final class EngineDebug {
         b.writeVarInt(attacker.getId());b.writeVarInt(move);b.writeVarInt(hit);b.writeLong(tick);b.writeVarInt(seen);
         b.writeDouble(eye.x);b.writeDouble(eye.y);b.writeDouble(eye.z);b.writeDouble(end.x);b.writeDouble(end.y);b.writeDouble(end.z);b.writeDouble(pad);
         b.writeVarInt(struck==null?-1:struck.getId());
+        int n=Math.min(near.size(),16);b.writeVarInt(n);
+        for(int i=0;i<n;i++){
+            var e=near.get(i);b.writeVarInt(e.getId());
+            box(b,Rewind.boxAt(e,tick-seen));box(b,e.getBoundingBox());
+        }
+        for(var p:to)ServerPlayNetworking.send(p,EngineNet.DEBUG,PacketByteBufs.copy(b));
+    }
+    /**
+     * (2.158.0) A lane judged (a character's basic attack's swing, engine.Swings): {@code attacker}'s {@code move} at
+     * {@code tick}, its targets wound back {@code seen} ticks, its way {@code lane} ahead of {@code feet} facing {@code yaw};
+     * {@code met} those in its way, {@code near} those judged, each with where it stood as the striker saw it and where
+     * it stands.
+     */
+    public static void lane(ServerPlayerEntity attacker,Move move,long tick,int seen,Vec3d feet,float yaw,Hitbox.Lane lane,List<LivingEntity> met,List<LivingEntity> near){
+        if(trace!=null){
+            var names=new StringBuilder();for(var e:met)names.append(names.length()==0?"":", ").append(e.getName().getString());
+            trace(String.format(java.util.Locale.ROOT,"blow %s by %s at %d: wound back %d%s, %s",move.id,attacker.getName().getString(),tick,seen,Rewind.enabled?"":" (rewind off)",met.isEmpty()?"met nothing":"met "+names));
+        }
+        if(VIEWERS.isEmpty()||!(attacker.getWorld() instanceof ServerWorld world))return;
+        var to=viewers(world,feet);if(to.isEmpty())return;
+        var b=PacketByteBufs.create();b.writeByte(LANE);b.writeIdentifier(world.getRegistryKey().getValue());
+        b.writeVarInt(attacker.getId());b.writeVarInt(Moves.number(move));b.writeLong(tick);b.writeVarInt(seen);
+        b.writeDouble(feet.x);b.writeDouble(feet.y);b.writeDouble(feet.z);b.writeFloat(yaw);
+        b.writeDouble(lane.fwdMin());b.writeDouble(lane.fwdMax());b.writeDouble(lane.half());b.writeDouble(lane.low());b.writeDouble(lane.high());
+        b.writeVarInt(met.size()>0?1:0);
         int n=Math.min(near.size(),16);b.writeVarInt(n);
         for(int i=0;i<n;i++){
             var e=near.get(i);b.writeVarInt(e.getId());
