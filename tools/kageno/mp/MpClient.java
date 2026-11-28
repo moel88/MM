@@ -990,7 +990,7 @@ public final class MpClient implements ClientModInitializer {
             "995 NOCDOFF",
         };
         var out=new java.util.ArrayList<String>();
-        out.add("5 STAND");out.add("8 NOCDOFF");out.add("10 DEBUG");out.add("12 AWAKEN");out.add("25 Q");
+        out.add("5 STAND");out.add("8 NOCDOFF");out.add("10 DEBUG");out.add("12 AWAKEN");out.add("25 QOUT");out.add("32 QOUT");out.add("38 QOUT");
         for(String b:block)out.add(b);
         out.add("1000 LAG");
         for(String b:block){String[] v=b.split(" ");out.add((Integer.parseInt(v[0])+1000)+" "+v[1]);}
@@ -1558,6 +1558,19 @@ public final class MpClient implements ClientModInitializer {
         if(step.equals("WHEELOUT")){if(down){double zoom=BotandCamera.STATE.targetDistance;
             try{var m=mouse("onMouseScroll","method_1598",long.class,double.class,double.class);for(int i=0;i<2;i++)m.invoke(mc.mouse,mc.getWindow().getHandle(),0d,-1d);}catch(ReflectiveOperationException e){fail(e);}
             note(String.format(Locale.ROOT,"wheel down twice: the camera's zoom %.2f -> %.2f, slot %d",zoom,BotandCamera.STATE.targetDistance,mc.player.getInventory().selectedSlot));}return;}
+        // (2.159.0) Q only while the stand is in and this client knows its stand is Star Platinum, not twice within a second
+        // (the sixth MP_ONLY=spskills: the server slow to come to the stand's command, Q pressed while this client still
+        // took its player for Kageno, the stand never out and nothing of the script tried)
+        if(step.equals("QOUT")){
+            if(down){
+                var h=(dev.sangwoo.celestialfall.stand.StandHolder)mc.player;String stand=dev.sangwoo.celestialfall.client.ProgressClient.profile.stand();
+                if(h.botand$isStandOut())note("stand out already");
+                else if(!"star_platinum".equals(stand))note("no Q yet: the stand here "+stand);
+                else if(age-qoutAt<20)note("no Q again so soon");
+                else{qoutAt=age;note("press Q: the stand in");key(GLFW_KEY_Q,true);}
+            }else key(GLFW_KEY_Q,false);
+            return;
+        }
         String k=step.replaceAll("[+-]$","");boolean press=step.endsWith("+")||!step.endsWith("-")&&down;
         if(down&&press&&!k.equals("W"))face();
         if(down||!step.endsWith("+"))note((press?"press ":"release ")+k);
@@ -1572,6 +1585,8 @@ public final class MpClient implements ClientModInitializer {
             default->note("ERROR unknown step "+step);
         }
     }
+    /** (2.159.0) When QOUT last pressed Q (the script's age). */
+    private long qoutAt=-1000;
     private final java.util.Map<java.util.UUID,String> beatsSeen=new java.util.HashMap<>();private boolean beatCamera,beatDrawn;private float beatHealth=-1;private long beatHealthAt;
     /**
      * Gold Experience's beatdown as this client has it (2.150.0, MP_ONLY=goldbeat): each player's beatdown as it changes
