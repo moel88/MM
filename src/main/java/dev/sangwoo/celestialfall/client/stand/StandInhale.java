@@ -133,6 +133,8 @@ public final class StandInhale {
          * MIN_VALUE until the server tells of it), whether it was, and whether the server's word of its end has come.
          */
         long serverStart=Long.MIN_VALUE;boolean predicted,endHeard;
+        /** (2.159.0) When Y went down here if this client predicted it: what its prediction knows it by (CastPrediction), its start a few ticks on if it waited first. */
+        long pressedAt=Long.MIN_VALUE;
         /** Whether the server's word with {@code start} (its clock) is of this inhale. */
         boolean is(long start){return predicted?serverStart==start:this.start==start;}
         /** For the checks: its start here, the server's of one predicted here, whether it is on (or when it ended), whom it caught and when it is ready again. */
@@ -226,7 +228,8 @@ public final class StandInhale {
                 boolean own=mc.player!=null&&id.equals(mc.player.getUuid())&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
                 if(own){
                     long here=PREDICTION.began(start,mc.world.getTime());
-                    if(here!=dev.sangwoo.celestialfall.engine.CastPrediction.NONE&&i!=null&&i.predicted&&i.start==here){i.serverStart=start;i.ready=Math.max(i.ready,ready);return;}
+                    // (known by its press's tick: begun a few ticks on, after a punch in flight turned back or the rush's fists came back, it is the same)
+                    if(here!=dev.sangwoo.celestialfall.engine.CastPrediction.NONE&&i!=null&&i.predicted&&i.pressedAt==here){i.serverStart=start;i.ready=Math.max(i.ready,ready);return;}
                 }
                 if(i!=null&&i.sound!=null&&!i.sound.isDone())mc.getSoundManager().stop(i.sound);
                 // its start may be a few ticks on (a punch it stopped short turns back to the guard first)
@@ -380,7 +383,7 @@ public final class StandInhale {
             long start=now<rushFree?rushFree:StandAttack.yieldTo(now);
             if(i!=null&&i.sound!=null&&!i.sound.isDone())mc.getSoundManager().stop(i.sound);
             var in=new Inhale(start,now-start,ticks);
-            in.aim=in.prevAim=MathHelper.wrapDegrees(p.getHeadYaw());in.predicted=true;
+            in.aim=in.prevAim=MathHelper.wrapDegrees(p.getHeadYaw());in.predicted=true;in.pressedAt=now;
             INHALES.put(p.getUuid(),in);
             sound(mc,p.getUuid(),in);
         }
@@ -397,7 +400,7 @@ public final class StandInhale {
     static void undo(long start){
         var mc=MinecraftClient.getInstance();if(mc.player==null)return;
         var i=INHALES.get(mc.player.getUuid());
-        if(i!=null&&i.predicted&&i.start==start&&i.serverStart==Long.MIN_VALUE){if(i.sound!=null&&!i.sound.isDone())mc.getSoundManager().stop(i.sound);INHALES.remove(mc.player.getUuid());}
+        if(i!=null&&i.predicted&&i.pressedAt==start&&i.serverStart==Long.MIN_VALUE){if(i.sound!=null&&!i.sound.isDone())mc.getSoundManager().stop(i.sound);INHALES.remove(mc.player.getUuid());}
     }
     private static void send(boolean down){
         if(!ClientPlayNetworking.canSend(StarPlatinumInhale.INPUT))return;

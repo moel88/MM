@@ -16,7 +16,11 @@ import java.util.ArrayDeque;
  * through, or if the server never begins it: once every press is answered and none for GRACE ticks ({@link #check}).
  */
 public final class CastPrediction {
-    /** How the client stops a cast it drew that the server never began. */
+    /**
+     * How the client stops a cast it drew that the server never began: known by its press's tick here ({@code start}),
+     * as {@link #began} returns it (2.159.0: a cast may begin a few ticks after its press, a punch in flight turning
+     * back to its guard first: the client knows its own by when it was pressed).
+     */
     public interface Drawer {void stop(long start);}
     /** Ticks with no press unanswered before a cast the server has not begun is taken back here. */
     public static final int GRACE=Prediction.GRACE;
@@ -129,9 +133,9 @@ public final class CastPrediction {
     private static boolean before(int a,int b){return ((b-a)&0xffff)!=0&&((b-a)&0xffff)<0x8000;}
 
     /**
-     * The server began the cast at {@code start} (its clock; the skill's news of it): the start here of the cast drawn
-     * here that it is (the client keeps drawing that one), or {@link #NONE} (the client draws it from the server's word
-     * and calls {@link #adopted}).
+     * The server began the cast at {@code start} (its clock; the skill's news of it): the tick here of the press that drew
+     * the cast drawn here that it is (the client keeps drawing that one, known by it: its start may be a few ticks on),
+     * or {@link #NONE} (the client draws it from the server's word and calls {@link #adopted}).
      */
     public long began(long start,long now){
         // the oldest cast drawn here not yet told of whose press comes before it by no more than the round trip and a short wait

@@ -128,6 +128,11 @@ public final class StandRush {
         Rush(long start,long serverAge,long received,int seed){this.start=start;this.serverAge=serverAge;this.received=received;this.seed=seed;}
         /** (2.159.0) The server's start of it if this client predicted it (its user's own, begun here as E went down; MIN_VALUE until the server tells of it), and whether it was. */
         long serverStart=Long.MIN_VALUE;boolean predicted;
+        /**
+         * (2.159.0) When E went down here if this client predicted it: what its prediction knows it by (CastPrediction,
+         * the press's tick), its start a few ticks on if a punch in flight turned back to its guard first.
+         */
+        long pressedAt=Long.MIN_VALUE;
         /** (2.159.0) Whether the server's word of its end has come (its cooldown with it): a predicted rush let go here waits for it before E may begin another. */
         boolean endHeard;
         /** Whether the server's word with {@code start} (its clock) is of this rush. */
@@ -244,7 +249,10 @@ public final class StandRush {
                 boolean own=kind==StarPlatinumRush.STAR&&mc.player!=null&&id.equals(mc.player.getUuid())&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
                 if(own){
                     long here=PREDICTION.began(start,mc.world.getTime());
-                    if(here!=dev.sangwoo.celestialfall.engine.CastPrediction.NONE&&r!=null&&r.predicted&&r.start==here){r.serverStart=start;r.ready=Math.max(r.ready,ready);return;}
+                    // (known by its press's tick: begun a few ticks on, after a punch in flight turned back, it is the same.
+                    // 2.159.0's third multiplayer check: the attack key held, the rush pressed, its start three ticks on, the
+                    // one drawn here was not found and the server's was drawn again from its word, its sound begun again)
+                    if(here!=dev.sangwoo.celestialfall.engine.CastPrediction.NONE&&r!=null&&r.predicted&&r.pressedAt==here){r.serverStart=start;r.ready=Math.max(r.ready,ready);return;}
                 }
                 if(r!=null)stopSounds(mc,r);
                 // its start may be a few ticks on (a punch it stopped short turns back to the guard first)
@@ -368,7 +376,7 @@ public final class StandRush {
             long start=StandAttack.yieldTo(now);
             if(r!=null)stopSounds(mc,r);
             var rush=new Rush(start,now-start,ticks,(int)(start*31+p.getUuid().getLeastSignificantBits()));
-            rush.aim=rush.prevAim=net.minecraft.util.math.MathHelper.wrapDegrees(p.getHeadYaw());rush.kind=StarPlatinumRush.STAR;rush.skin=GoldSkin.of(p.getUuid());rush.predicted=true;
+            rush.aim=rush.prevAim=net.minecraft.util.math.MathHelper.wrapDegrees(p.getHeadYaw());rush.kind=StarPlatinumRush.STAR;rush.skin=GoldSkin.of(p.getUuid());rush.predicted=true;rush.pressedAt=now;
             RUSHES.put(p.getUuid(),rush);
             sound(mc,p.getUuid(),rush);
         }
@@ -381,11 +389,11 @@ public final class StandRush {
         r.ended=Math.max(0,Math.min(r.age(0),r.length()/20f));
         if(r.voice!=null)r.voice.fade();if(r.hits!=null)r.hits.fade();
     }
-    /** (2.159.0) A rush predicted here that the server never began (CastPrediction): it is gone. */
+    /** (2.159.0) A rush predicted here that the server never began (CastPrediction: {@code start} its press's tick here): it is gone. */
     static void undo(long start){
         var mc=MinecraftClient.getInstance();if(mc.player==null)return;
         var r=RUSHES.get(mc.player.getUuid());
-        if(r!=null&&r.predicted&&r.start==start&&r.serverStart==Long.MIN_VALUE){stopSounds(mc,r);RUSHES.remove(mc.player.getUuid());}
+        if(r!=null&&r.predicted&&r.pressedAt==start&&r.serverStart==Long.MIN_VALUE){stopSounds(mc,r);RUSHES.remove(mc.player.getUuid());}
     }
     /** Whether E is this player's rush: Star Platinum's user or (2.147.0) Gold Experience's. */
     static boolean rusher(PlayerEntity p){return p!=null&&(StandManager.starPlatinum(p)||StandManager.goldExperience(p));}
