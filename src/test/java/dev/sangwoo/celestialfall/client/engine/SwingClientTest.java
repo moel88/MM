@@ -17,8 +17,9 @@ import org.junit.jupiter.api.Test;
  * A character's prediction on this client (2.158.0, SwingClient.Kind): whatever order a client tick reads its key in
  * and takes the engine's turn, a press at a tick is taken after the machine's own turn at it, as the server takes a
  * press (engine.Swings.Combo.pressed: a press kept that comes due by then begins its swing first). The multiplayer
- * check found Gold Experience's punches, read at the client tick's end once the world's clock had gone on, kept a
- * press there the server did not.
+ * check found Gold Experience's punches, read at the client tick's end once the world's clock had gone on, missed a
+ * press the server kept there (taken before the press kept already began its swing, it went to that one; the server
+ * kept it for the swing after, which this client then never drew).
  */
 class SwingClientTest {
     private static String state(Swings.Combo m){return m.combo+"@"+m.start+(m.queued?" kept":"")+" ready "+m.ready;}

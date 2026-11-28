@@ -42,7 +42,7 @@ public final class SwingClient {
          * {@code now} comes first if it has not been taken yet (a press kept that comes due then begins its swing before
          * the press, as the server takes a press: engine.Swings.Combo.pressed). A character's key may be read before the
          * engine's turn in a client tick, or after the world's clock has gone on in it (2.158.0's multiplayer check: Gold
-         * Experience's punches, read at the tick's end, kept a press there the server did not).
+         * Experience's punches, read at the tick's end, missed a press the server kept for the swing after the kept one).
          */
         int press(long now){
             tick(now);
