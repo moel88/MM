@@ -165,10 +165,17 @@ public final class StandAttack {
         "star_platinum",new dev.sangwoo.celestialfall.stand.StandSwings(dev.sangwoo.celestialfall.stand.StandSwings.STAR),new dev.sangwoo.celestialfall.client.engine.SwingClient.Hooks(){
             @Override public boolean mine(){return StandAttack.mine(MinecraftClient.getInstance());}
             @Override public boolean able(){return CombatClient.combatInput()&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&!StandInhale.localInhaling();}
-            @Override public void prepare(dev.sangwoo.celestialfall.engine.Swings.Machine m){var s=(dev.sangwoo.celestialfall.stand.StandSwings)m;s.free=StandRush.localFreeAt();s.able=able();}
+            @Override public void prepare(dev.sangwoo.celestialfall.engine.Swings.Machine m){
+                var s=(dev.sangwoo.celestialfall.stand.StandSwings)m;s.free=StandRush.localFreeAt();s.able=able();
+                // (2.159.0) the beatdown's punch as its glow ends: its user free of all but the glow itself
+                var mc=MinecraftClient.getInstance();s.glowAble=StandAttack.mine(mc)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&!StandInhale.localInhaling()&&!StandRush.localRushing();
+            }
             @Override public void draw(int swing,long start){predicted(swing,start);}
             @Override public void stop(int swing,long start){undo(swing,start);}
+            @Override public void skill(int code,int did,long now){skillHere(code,did,now);}
+            @Override public void refused(int code,int did,long at){skillRefused(code,did,at);}
         }));
+    private static dev.sangwoo.celestialfall.stand.StandSwings machine(){return (dev.sangwoo.celestialfall.stand.StandSwings)PREDICTED.machine;}
     private static final Map<UUID,User> USERS=new HashMap<>();
     /** This client's ticks while the game runs (counted as each tick begins). */
     static long ticks;
@@ -188,12 +195,14 @@ public final class StandAttack {
             int[] broke=new int[m];for(int i=0;i<m;i++)broke[i]=b.readInt();
             // 2.60.0: when the Star Finger is ready again; 2.64.0: when the beatdown is
             long fingerReady=b.readableBytes()>=8?b.readLong():0,beatdownReady=b.readableBytes()>=8?b.readLong():0;
+            // 2.159.0: why a punch stopped (StarPlatinumAttack.STRUCK, GAVE_WAY)
+            int cause=b.readableBytes()>=1?b.readUnsignedByte():StarPlatinumAttack.STRUCK;
             if(!Float.isFinite(yaw)||combo>StarPlatinumRules.BEATDOWN)return;
             mc.execute(()->{
                 if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dimension))return;
                 if(world!=mc.world){USERS.clear();world=mc.world;}
                 var u=USERS.computeIfAbsent(user,k->new User());u.fingerReady=fingerReady;u.beatdownReady=beatdownReady;
-                event(mc,user,type,combo,start,serverNow,yaw,aim,ready,ids,at,heavyReady,broke);
+                event(mc,user,type,combo,start,serverNow,yaw,aim,ready,ids,at,heavyReady,broke,cause);
             });
         });
         ClientTickEvents.START_CLIENT_TICK.register(StandAttack::tick);
@@ -208,8 +217,13 @@ public final class StandAttack {
         }
         USERS.clear();world=null;
     }
-    private static void event(MinecraftClient mc,UUID id,int type,int combo,long start,long serverNow,float yaw,float aim,long ready,int[] ids,Vec3d[] at,long heavyReady,int[] broke){
+    private static void event(MinecraftClient mc,UUID id,int type,int combo,long start,long serverNow,float yaw,float aim,long ready,int[] ids,Vec3d[] at,long heavyReady,int[] broke,int cause){
         var user=USERS.computeIfAbsent(id,k->new User());user.ready=ready;user.heavyReady=heavyReady;
+        // (2.159.0) the skills' cooldowns as the server has them, for the local player's prediction once none of its presses is on its way
+        if(own(mc,id)&&PREDICTED.prediction.settled()){
+            var m=machine();var pr=PREDICTED.prediction;
+            m.heavyReady=pr.here(heavyReady);m.fingerReady=pr.here(user.fingerReady);m.beatdownReady=pr.here(user.beatdownReady);
+        }
         switch(type){
             case StarPlatinumAttack.PUNCH->{
                 if(combo<1)return;
@@ -240,10 +254,15 @@ public final class StandAttack {
                 if(seen.heavyBlow!=null){seen.heavyBlow.strike(ids.length>0);seen.judged=true;}
             }
             case StarPlatinumAttack.STOPPED->{
+                // (2.159.0) one that gave way to a skill or the rush: the local player's client began those itself, its
+                // punch stopped short there already
+                if(cause==StarPlatinumAttack.GAVE_WAY&&own(mc,id)){var seen=find(user,start);if(seen!=null)stop(user,seen);return;}
                 // (2.158.0) the local player's: the prediction rests from now as the server does, and every punch it drew
                 // past the one stopped stops too (the server comes to none of them)
                 if(own(mc,id)){
                     PREDICTED.prediction.stopped(ready,mc.world.getTime());
+                    // (2.159.0) a skill kept goes with it, as there (StandSwings.stopAll)
+                    var m=machine();m.heavyKept=m.fingerKept=m.beatdownKept=false;
                     for(var s:new ArrayList<>(user.punches))if(s.predicted()&&(s.start==UNKNOWN||s.start>start))stop(user,s);
                 }
                 var seen=find(user,start);if(seen==null)return;
@@ -276,18 +295,49 @@ public final class StandAttack {
      * start is the prediction's if the server began it already ({@link dev.sangwoo.celestialfall.engine.SwingPrediction#boundFor}).
      */
     static void predicted(int combo,long start){
-        var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null||combo<1||combo>4)return;
+        var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null||combo<1||combo>StarPlatinumRules.BEATDOWN)return;
         if(world!=mc.world){USERS.clear();world=mc.world;}
         UUID id=mc.player.getUuid();var user=USERS.computeIfAbsent(id,k->new User());
         float yaw=net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw());
         long now=mc.world.getTime();
-        var seen=new Seen(UNKNOWN,start,new StandPunch.Punch(combo,yaw,aim(mc,combo,yaw),Float.NaN),Math.max(0,now-start),ticks);seen.here=start;
+        // (2.159.0) a skill's start may be a few ticks on (a punch it stopped turning back to the guard first)
+        var seen=new Seen(UNKNOWN,start,new StandPunch.Punch(combo,yaw,aim(mc,combo,yaw),Float.NaN),now-start,ticks);seen.here=start;
         long bound=PREDICTED.prediction.boundFor(combo);
         if(bound!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE)seen.start=bound;
         var before=user.punches.peekLast();
+        // (2.159.0) a skill takes over from the punch in flight (it stops short: the server tells of it as having given way)
+        if(StarPlatinumRules.skill(combo))giveWay(user);
         user.punches.addLast(seen);while(user.punches.size()>3)user.punches.removeFirst();
-        shout(mc,id,seen,before);
+        if(combo==StarPlatinumRules.HEAVY)heavySound(mc,id,seen,before);
+        else if(combo==StarPlatinumRules.FINGER)fingerSound(mc,id,seen,before);
+        else if(combo==StarPlatinumRules.BEATDOWN)beatdownSound(mc,id,seen,before);
+        else shout(mc,id,seen,before);
     }
+    /** (2.159.0) The local player's punch in flight drawn here stops short: a skill takes over from it (or the beatdown's glow begins). */
+    private static void giveWay(User user){
+        var last=user.punches.peekLast();
+        if(last!=null&&last.age(0)<StandPunch.length(last.punch))stop(user,last);
+    }
+    /**
+     * (2.159.0) A skill key's press here did {@code did} (StandSwings.requestSkill): the beatdown's glow begins (its
+     * punch in flight stopping short now, its opening punch thrown as the glow ends, the machine's own turn).
+     */
+    private static void skillHere(int code,int did,long now){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        if(code==dev.sangwoo.celestialfall.engine.SkillKeys.G&&did==dev.sangwoo.celestialfall.engine.Swings.KEPT&&machine().glowing(now)){
+            var user=USERS.computeIfAbsent(mc.player.getUuid(),k->new User());giveWay(user);
+            dev.sangwoo.celestialfall.client.CutsceneFlash.predict(mc.player.getUuid());
+        }
+    }
+    /** (2.159.0) The server did not take a skill key's press: the glow it began here fades out, a skill it kept is not. */
+    private static void skillRefused(int code,int did,long at){
+        var mc=MinecraftClient.getInstance();var m=machine();
+        if(code==dev.sangwoo.celestialfall.engine.SkillKeys.G){m.glowAt=-1000;m.beatdownKept=false;if(mc.player!=null)dev.sangwoo.celestialfall.client.CutsceneFlash.unpredict(mc.player.getUuid());}
+        else if(code==dev.sangwoo.celestialfall.engine.SkillKeys.R)m.heavyKept=false;
+        else if(code==dev.sangwoo.celestialfall.engine.SkillKeys.T)m.fingerKept=false;
+    }
+    /** (2.159.0) The local player's beatdown glow was cut short there (CutsceneFlash): its opening punch is not thrown here either. */
+    public static void glowCut(){var m=machine();m.glowAt=-1000;}
     /** (2.158.0) A punch drawn here the server never came to (SwingPrediction): it stops short. */
     static void undo(int combo,long start){
         var mc=MinecraftClient.getInstance();if(mc.player==null)return;
@@ -513,12 +563,7 @@ public final class StandAttack {
         if(heldR)return true;
         if(action!=org.lwjgl.glfw.GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!dev.sangwoo.celestialfall.stand.StandManager.starPlatinum(mc.player))return false;
         heldR=true;
-        if(mine(mc)&&CombatClient.combatInput()&&ClientPlayNetworking.canSend(StarPlatinumAttack.HEAVY_INPUT)){
-            BotandCamera.prepareInteraction();
-            // the way it goes is the way the player faces now: the turn goes to the server before the press
-            mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
-            ClientPlayNetworking.send(StarPlatinumAttack.HEAVY_INPUT,PacketByteBufs.empty());
-        }
+        skillKey(mc,dev.sangwoo.celestialfall.engine.SkillKeys.R,StarPlatinumAttack.HEAVY_INPUT);
         return true;
     }
     private static boolean heldT;
@@ -537,12 +582,7 @@ public final class StandAttack {
         if(heldT)return true;
         if(action!=org.lwjgl.glfw.GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!dev.sangwoo.celestialfall.stand.StandManager.starPlatinum(mc.player))return false;
         heldT=true;
-        if(mine(mc)&&CombatClient.combatInput()&&ClientPlayNetworking.canSend(StarPlatinumAttack.FINGER_INPUT)){
-            BotandCamera.prepareInteraction();
-            // the way it goes is the way the player faces now: the turn goes to the server before the press
-            mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
-            ClientPlayNetworking.send(StarPlatinumAttack.FINGER_INPUT,PacketByteBufs.empty());
-        }
+        skillKey(mc,dev.sangwoo.celestialfall.engine.SkillKeys.T,StarPlatinumAttack.FINGER_INPUT);
         return true;
     }
     private static boolean heldG;
@@ -556,13 +596,20 @@ public final class StandAttack {
         if(heldG)return true;
         if(action!=org.lwjgl.glfw.GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!dev.sangwoo.celestialfall.stand.StandManager.starPlatinum(mc.player))return false;
         heldG=true;
-        if(mine(mc)&&CombatClient.combatInput()&&ClientPlayNetworking.canSend(StarPlatinumAttack.BEATDOWN_INPUT)){
-            BotandCamera.prepareInteraction();
-            // the way it goes is the way the player faces now: the turn goes to the server before the press
-            mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
-            ClientPlayNetworking.send(StarPlatinumAttack.BEATDOWN_INPUT,PacketByteBufs.empty());
-        }
+        skillKey(mc,dev.sangwoo.celestialfall.engine.SkillKeys.G,StarPlatinumAttack.BEATDOWN_INPUT);
         return true;
+    }
+    /**
+     * (2.159.0) A skill key in its punches' line pressed (R, T, G) with the stand out: the way it goes is the way the
+     * player faces now (the turn goes to the server before the press). On the combat engine it begins here at once (its
+     * punch, or the beatdown's glow; SwingClient.Kind.pressSkill) and the press goes with its number and this client's
+     * time; a server without it is asked as before ({@code old}).
+     */
+    private static void skillKey(MinecraftClient mc,int code,Identifier old){
+        if(!mine(mc)||!CombatClient.combatInput())return;
+        BotandCamera.prepareInteraction();
+        mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
+        if(!dev.sangwoo.celestialfall.client.engine.EngineClient.swingSkill(PREDICTED,code,0)&&ClientPlayNetworking.canSend(old))ClientPlayNetworking.send(old,PacketByteBufs.empty());
     }
     /** Everyone whose punches still show, with theirs. */
     public static Map<UUID,List<Seen>> all(){

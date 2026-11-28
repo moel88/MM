@@ -21,10 +21,16 @@ import net.minecraft.util.math.Vec3d;
 public final class EngineNet {
     private EngineNet(){}
     public static final Identifier INPUT=CelestialFall.id("engine_input_v1"),EVENT=CelestialFall.id("engine_event_v1"),DEBUG=CelestialFall.id("engine_debug_v1");
-    /** The input's actions. */
-    public static final int ATTACK=0,GUARD_UP=1,GUARD_DOWN=2,DASH=3,EVADE=4;
-    /** The input's size: its action, its number, the world time the client showed, the two ways pressed. */
+    /**
+     * The input's actions. (2.159.0) A character's skill key pressed ({@link #SKILL}) or, for one held, let go
+     * ({@link #SKILL_UP}): its two bytes are then the key's code (Skills: E, R, T, Y, G, H, Z, Q, F, P) and the press's
+     * flags (a tap or a hold, as the skill reads them), and a few bytes more may follow (what it aims at: {@link #PAYLOAD}).
+     */
+    public static final int ATTACK=0,GUARD_UP=1,GUARD_DOWN=2,DASH=3,EVADE=4,SKILL=5,SKILL_UP=6;
+    /** The input's size: its action, its number, the world time the client showed, the two ways pressed (a skill's code and flags). */
     public static final int INPUT_BYTES=1+2+8+1+1;
+    /** (2.159.0) The most bytes a skill's input carries after the input's own (a target, a point aimed at). */
+    public static final int PAYLOAD=64;
     /** What an event tells. */
     public static final int PERFECT=1,EVADED=2;
     /** How far the news of an event goes (blocks). */
@@ -33,6 +39,11 @@ public final class EngineNet {
     /** Writes an input (for the client). */
     public static void writeInput(PacketByteBuf b,int action,int seq,long clientTick,int a,int c){
         b.writeByte(action);b.writeShort(seq&0xffff);b.writeLong(clientTick);b.writeByte(a);b.writeByte(c);
+    }
+    /** (2.159.0) Writes a skill's input (for the client): its key's code, its flags and what follows ({@code payload}, at most PAYLOAD bytes; null for none). */
+    public static void writeSkill(PacketByteBuf b,boolean up,int seq,long clientTick,int code,int flags,byte[] payload){
+        writeInput(b,up?SKILL_UP:SKILL,seq,clientTick,code,flags);
+        if(payload!=null)b.writeBytes(payload,0,Math.min(PAYLOAD,payload.length));
     }
     private static Set<ServerPlayerEntity> near(ServerWorld world,Vec3d at,LivingEntity... also){
         Set<ServerPlayerEntity> out=new HashSet<>();

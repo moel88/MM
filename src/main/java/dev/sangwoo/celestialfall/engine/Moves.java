@@ -102,6 +102,31 @@ public final class Moves {
         return lanes("kageno",new String[]{"draw","return","spin","thrust"},contact,length,damage,lanes,0,
             dev.sangwoo.celestialfall.stand.KagenoRules.M1_WINDOW-dev.sangwoo.celestialfall.stand.KagenoRules.M1_STEP);
     }
+    /**
+     * (2.159.0) Star Platinum's skills in its punches' line, by swing number (StarPlatinumRules: the heavy punch R lands at
+     * 12 of 28 ticks for 15, no guard taking it; the Star Finger T at 9 of 25 for 10 in its narrow lane, a guard taking
+     * it; the beatdown's opening punch G at 16 of 30, no guard taking it, its harm the cutscene's).
+     */
+    public static final Move STAR_HEAVY=starSkill("star.heavy",dev.sangwoo.celestialfall.stand.StarPlatinumRules.HEAVY,Move.Guard.UNBLOCKABLE),
+        STAR_FINGER=starSkill("star.finger",dev.sangwoo.celestialfall.stand.StarPlatinumRules.FINGER,Move.Guard.BLOCKABLE),
+        STAR_BEATDOWN=starSkill("star.beatdown",dev.sangwoo.celestialfall.stand.StarPlatinumRules.BEATDOWN,Move.Guard.UNBLOCKABLE);
+    private static Move starSkill(String id,int swing,Move.Guard guard){
+        return Move.of(id).length(dev.sangwoo.celestialfall.stand.StarPlatinumRules.LENGTH[swing])
+            .hit(dev.sangwoo.celestialfall.stand.StarPlatinumRules.CONTACT[swing],starLane(swing),dev.sangwoo.celestialfall.stand.StarPlatinumRules.DAMAGE[swing],guard).build();
+    }
+    /** (2.159.0) Star Platinum's swing {@code swing} as a move: its four punches and its skills (null if none). */
+    public static Move star(int swing){
+        if(swing>=1&&swing<=4)return STAR.move(swing);
+        return swing==dev.sangwoo.celestialfall.stand.StarPlatinumRules.HEAVY?STAR_HEAVY:swing==dev.sangwoo.celestialfall.stand.StarPlatinumRules.FINGER?STAR_FINGER
+            :swing==dev.sangwoo.celestialfall.stand.StarPlatinumRules.BEATDOWN?STAR_BEATDOWN:null;
+    }
+    /** (2.159.0) The lane Star Platinum's swing {@code swing} strikes in (StarPlatinumRules.lane: the four's, the Star Finger's narrow one). */
+    public static Hitbox.Lane starLane(int swing){
+        if(swing==dev.sangwoo.celestialfall.stand.StarPlatinumRules.FINGER)return new Hitbox.Lane(dev.sangwoo.celestialfall.stand.StarPlatinumRules.NEAR,dev.sangwoo.celestialfall.stand.StarPlatinumRules.FINGER_REACH,
+            dev.sangwoo.celestialfall.stand.StarPlatinumRules.FINGER_HALF_WIDTH,dev.sangwoo.celestialfall.stand.StarPlatinumRules.LOW,dev.sangwoo.celestialfall.stand.StarPlatinumRules.HIGH);
+        return new Hitbox.Lane(dev.sangwoo.celestialfall.stand.StarPlatinumRules.NEAR,swing>=4?dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH_BIG:dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH,
+            dev.sangwoo.celestialfall.stand.StarPlatinumRules.HALF_WIDTH,dev.sangwoo.celestialfall.stand.StarPlatinumRules.LOW,dev.sangwoo.celestialfall.stand.StarPlatinumRules.HIGH);
+    }
     /** Kageno's sword's reach (blocks: KagenoManager's). */
     public static final double KAGENO_REACH=3.4;
 
@@ -109,6 +134,7 @@ public final class Moves {
     private static final Map<String,Integer> NUMBERS=new HashMap<>();
     static{
         for(var chain:new Chain[]{BARE,STAR,GOLD,KNIFE,SWORD,KAGENO})for(int i=1;i<=chain.size();i++)add(chain.move(i));
+        add(STAR_HEAVY);add(STAR_FINGER);add(STAR_BEATDOWN);
     }
     private static void add(Move m){if(NUMBERS.putIfAbsent(m.id,ALL.size())!=null)throw new IllegalStateException("two moves named "+m.id);ALL.add(m);}
     /** A move's number (-1 if the engine runs no such move). */

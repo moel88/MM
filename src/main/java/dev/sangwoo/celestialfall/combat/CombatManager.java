@@ -57,9 +57,17 @@ public final class CombatManager {
     private CombatManager() {}
     public static void initialize() {
         ServerPlayNetworking.registerGlobalReceiver(INPUT,(server,player,handler,buf,response)->{
-            if(buf.readableBytes()!=dev.sangwoo.celestialfall.engine.EngineNet.INPUT_BYTES)return;
+            int size=buf.readableBytes();
+            if(size<dev.sangwoo.celestialfall.engine.EngineNet.INPUT_BYTES||size>dev.sangwoo.celestialfall.engine.EngineNet.INPUT_BYTES+dev.sangwoo.celestialfall.engine.EngineNet.PAYLOAD)return;
             int action=buf.readUnsignedByte(),seq=buf.readUnsignedShort();long clientTick=buf.readLong();int a=buf.readByte(),b=buf.readByte();
-            if(action>dev.sangwoo.celestialfall.engine.EngineNet.EVADE||Math.abs(a)>1||Math.abs(b)>1)return;
+            // (2.159.0) a skill's key: its code and flags, and what it aims at after them
+            if(action==dev.sangwoo.celestialfall.engine.EngineNet.SKILL||action==dev.sangwoo.celestialfall.engine.EngineNet.SKILL_UP){
+                if(a<0)return;
+                byte[] payload=new byte[buf.readableBytes()];buf.readBytes(payload);
+                server.execute(()->skillInput(player,action==dev.sangwoo.celestialfall.engine.EngineNet.SKILL_UP,seq,clientTick,a,b,payload));
+                return;
+            }
+            if(size!=dev.sangwoo.celestialfall.engine.EngineNet.INPUT_BYTES||action>dev.sangwoo.celestialfall.engine.EngineNet.EVADE||Math.abs(a)>1||Math.abs(b)>1)return;
             server.execute(()->input(player,action,seq,clientTick,a,b));
         });
         AttackEntityCallback.EVENT.register((player,world,hand,entity,hit)->{
@@ -414,6 +422,21 @@ public final class CombatManager {
         }
         // (told whether anything changed or not: the client's prediction checks itself against it)
         if(changed||seq>=0)sync(p,s);
+    }
+    /**
+     * (2.159.0) A character's skill key ({@code up}: let go), number {@code seq}, with the world time its client showed:
+     * the skill it is now (engine.Attacks.Skill) takes it in its presser's line, now or when it counts, and it is answered
+     * as an attack's press is (none: answered as not gone through).
+     */
+    private static void skillInput(ServerPlayerEntity p,boolean up,int seq,long clientTick,int code,int flags,byte[] payload) {
+        var s=state(p);
+        if(!dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld())){answer(p,s,seq,false);return;}
+        long now=p.getWorld().getTime();
+        var skill=dev.sangwoo.celestialfall.engine.Attacks.skill(p,code);
+        if(skill==null){answer(p,s,seq,up);return;}
+        long pressed=clientTick<0||clientTick>now+dev.sangwoo.celestialfall.engine.Swings.SLACK||now-clientTick>40?-1:clientTick;
+        var taken=dev.sangwoo.celestialfall.engine.Attacks.skill(p,skill,up,code,flags,payload,seq,now,pressed);
+        if(taken!=null)answer(p,s,taken.seq(),taken.ok());
     }
     /** (2.158.0) A character's basic attack's press taken: answered with its number, whether it went through, and the swing as the server has it (sync). */
     private static void answer(ServerPlayerEntity p,CombatState s,int seq,boolean ok) {

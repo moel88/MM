@@ -47,6 +47,12 @@ public final class Swings {
         int length(int swing);
         /** As the server has it (on this machine's clock): {@code swing} begun at {@code start} (0: none), a press kept or not, resting until {@code ready}. */
         void take(int swing,long start,boolean queued,long ready);
+        /**
+         * (2.159.0) A press at {@code t} of a skill key whose skill runs in this line ({@code code}, engine.SkillKeys: a
+         * stand's skills its punches give way to): its swing begun at {@code t} (STARTED, or a glow before it), kept for
+         * when it may (KEPT), or nothing. None by default.
+         */
+        default int requestSkill(long t,int code){return NOTHING;}
     }
 
     /**

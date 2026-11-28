@@ -23,7 +23,11 @@ import java.util.ArrayDeque;
  */
 public final class SwingPrediction {
     /** How the client stops a swing it drew that the server never came to. */
-    public interface Drawer {void stop(int swing,long start);}
+    public interface Drawer {
+        void stop(int swing,long start);
+        /** (2.159.0) The server did not take a skill key's press ({@code code}) that did {@code did} here at {@code at} (a glow begun, a skill kept): undo it here. */
+        default void refused(int code,int did,long at){}
+    }
     /** Ticks with no press unanswered before a swing or a kept press the server has not got is taken back here. */
     public static final int GRACE=Prediction.GRACE;
     /**
@@ -35,7 +39,8 @@ public final class SwingPrediction {
     public static final long UPCOMING=Long.MAX_VALUE;
     /** {@link #began}: no swing drawn here is it (draw it from the server's word, then {@link #adopted}). */
     public static final long NONE=Long.MIN_VALUE;
-    private record Pending(int seq,int did,long at){}
+    /** A press on its way: its number, what it did here, when, its key (0 the attack key), and (2.159.0) the start here of the swing it began (a skill's may be a few ticks on: a punch it stopped turning back to its guard first). */
+    private record Pending(int seq,int did,long at,int code,long start){}
 
     public final Swings.Machine shadow;
     private final Drawer drawer;
@@ -72,6 +77,13 @@ public final class SwingPrediction {
         if(did==Swings.STARTED)record(shadow.swing(),shadow.start());
         return did;
     }
+    /** (2.159.0) A press of a skill key in this line at {@code now} (Swings.Machine.requestSkill): STARTED (a swing begun here now: draw it), KEPT, NOTHING. Send it with {@link #sent}. */
+    public int pressSkill(long now,int code){
+        int did=shadow.requestSkill(now,code);
+        // (its start may be a few ticks on: a punch it stopped short turns back to the guard first)
+        if(did==Swings.STARTED)record(shadow.swing(),shadow.start());
+        return did;
+    }
     /** A press that went nowhere here (the client knew it could not swing now): sent all the same, for the server's word. */
     public int idle(){return Swings.NOTHING;}
     /** The machine's own turn at {@code now}: the swing a kept press began here now (draw it; 0 if none), then held to the server's word. */
@@ -82,8 +94,10 @@ public final class SwingPrediction {
         return begun;
     }
     /** A press sent with the number {@code seq} (the engine's input), what it did here, at {@code now}. */
-    public void sent(int seq,int did,long now){
-        pending.addLast(new Pending(seq,did,now));
+    public void sent(int seq,int did,long now){sent(seq,did,now,0);}
+    /** (2.159.0) The same for a skill key's press ({@code code}, SkillKeys; 0 for the attack key). */
+    public void sent(int seq,int did,long now,int code){
+        pending.addLast(new Pending(seq,did,now,code,did==Swings.STARTED?shadow.start():now));
         while(pending.size()>64)pending.removeFirst();
     }
     /** Whether {@code seq} is one of this prediction's presses on its way (the engine's input numbers every press). */
@@ -99,9 +113,11 @@ public final class SwingPrediction {
             var p=pending.peekFirst();
             if(p!=null&&p.seq()==ackSeq){
                 pending.removeFirst();acked++;answeredAt=now;
+                // (2.159.0) a skill key's press the server did not take: what it began or kept here is undone
+                if(p.code()>0&&!ok&&p.did()!=Swings.NOTHING){why("skill refused there",now);drawer.refused(p.code(),p.did(),p.at());}
                 // how far behind this client's the server starts what this client started: from a swing both began with
                 // this press (its start there less the press's time here), else the round trip on this client's clock
-                if(p.did()==Swings.STARTED&&ok&&s.swing()>0&&!s.queued()&&s.start()>=p.at()-1&&s.start()-p.at()<=40)offset=s.start()-p.at();
+                if(p.did()==Swings.STARTED&&ok&&s.swing()>0&&!s.queued()&&s.start()>=p.start()-1&&s.start()-p.start()<=40)offset=s.start()-p.start();
                 else if(offset==Long.MIN_VALUE&&now>=p.at()&&now-p.at()<=40)offset=now-p.at();
             }
         }
@@ -119,7 +135,7 @@ public final class SwingPrediction {
     public long began(int number,long start,long ready,long now){
         told=new Swings.Told(number,start,false,ready);serverNumber=number;serverStart=start;
         // the round trip not measured yet (the first press): the oldest press that began a swing here, on its way, is this one's
-        if(offset==Long.MIN_VALUE)for(var p:pending)if(p.did()==Swings.STARTED){if(start>=p.at()-1&&start-p.at()<=40)offset=start-p.at();break;}
+        if(offset==Long.MIN_VALUE)for(var p:pending)if(p.did()==Swings.STARTED){if(start>=p.start()-1&&start-p.start()<=40)offset=start-p.start();break;}
         int k=since(number,start);
         if(k>=0){int i=(drawn-1-k)&7;drawnBound[i]=true;return drawnStart[i];}
         // a press kept here: this client begins its swing on its own tick (the server's clock may run ahead of this one)
@@ -183,8 +199,9 @@ public final class SwingPrediction {
             }
             return;
         }
-        // the server on no swing (its combo over: broken, rested or stopped), every press long answered
-        if(mine<=0||!calm)return;
+        // the server on no swing (its combo over: broken, rested or stopped), every press long answered; (2.159.0) none to
+        // come there either (a press kept for when it may: the rush's fists going back, a stand's skill's glow on)
+        if(mine<=0||!calm||s.queued())return;
         boolean flying=now<shadow.start()+shadow.length(mine);
         if(flying&&!(serverNumber==mine&&Math.abs(here(serverStart)-shadow.start())<=AHEAD)){
             why("stopped, none there",now);

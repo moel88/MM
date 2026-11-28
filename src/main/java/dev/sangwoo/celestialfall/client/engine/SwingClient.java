@@ -27,13 +27,20 @@ public final class SwingClient {
         void draw(int swing,long start);
         /** Stops a swing drawn here that the server never came to. */
         void stop(int swing,long start);
+        /** (2.159.0) A skill key's press here did {@code did} at {@code now} (a glow begun before its swing, say): the character's own to show. Nothing by default. */
+        default void skill(int code,int did,long now){}
+        /** (2.159.0) The server did not take a skill key's press that did {@code did} here at {@code at}: undo it (a glow, a skill kept). Nothing by default. */
+        default void refused(int code,int did,long at){}
     }
     /** A character's basic attack as predicted: its machine, the prediction, and its client. */
     public static final class Kind {
         public final String name;public final Swings.Machine machine;public final SwingPrediction prediction;public final Hooks hooks;
         public Kind(String name,Swings.Machine machine,Hooks hooks){
             this.name=name;this.machine=machine;this.hooks=hooks;
-            prediction=new SwingPrediction(machine,hooks::stop);
+            prediction=new SwingPrediction(machine,new SwingPrediction.Drawer(){
+                @Override public void stop(int swing,long start){hooks.stop(swing,start);}
+                @Override public void refused(int code,int did,long at){hooks.refused(code,did,at);}
+            });
         }
         /** The world tick the machine last took its own turn at (once a tick). */
         private long ticked=Long.MIN_VALUE;
@@ -49,6 +56,20 @@ public final class SwingClient {
             hooks.prepare(machine);
             int did=hooks.able()?prediction.press(now):Swings.NOTHING;
             if(did==Swings.STARTED)hooks.draw(machine.swing(),machine.start());
+            return did;
+        }
+        /**
+         * (2.159.0) A press here at {@code now} of a skill key in this line ({@code code}: a stand's skills its punches give
+         * way to): what it did. A swing begun is drawn at once (its start may be a few ticks on: a punch it stopped turns
+         * back to its guard first); one kept (a glow before it, the rush's fists going back) is drawn as the machine's turn
+         * begins it. The machine's own turn first, as for a press.
+         */
+        int pressSkill(long now,int code){
+            tick(now);
+            hooks.prepare(machine);
+            int did=hooks.able()?prediction.pressSkill(now,code):Swings.NOTHING;
+            if(did==Swings.STARTED)hooks.draw(machine.swing(),machine.start());
+            if(did!=Swings.NOTHING)hooks.skill(code,did,now);
             return did;
         }
         /** The machine's own turn at {@code now}, once a tick (a kept press begins its swing here: drawn), held to the server's word. */

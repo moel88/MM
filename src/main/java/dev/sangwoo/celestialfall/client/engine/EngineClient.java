@@ -44,10 +44,15 @@ public final class EngineClient {
     private static int drive=-1;private static long driveStart;private static float driveYaw,driveForward,driveSide;
     /** (2.158.0) The character's basic attack this client last predicted for its player (SwingClient; null: bare hands, or none). */
     private static SwingClient.Kind swinging;
+    /** (2.159.0) The characters' skills' predictions this client has (engine.CastPrediction): an answer to a press goes to the one whose press it is. */
+    private static final java.util.List<dev.sangwoo.celestialfall.engine.CastPrediction> CASTS=new java.util.ArrayList<>();
+    /** (2.159.0) Registers a skill's prediction (as its character's client starts). */
+    public static dev.sangwoo.celestialfall.engine.CastPrediction register(dev.sangwoo.celestialfall.engine.CastPrediction c){CASTS.add(c);return c;}
 
     public static void clear(){
         PREDICTION.clear();drive=-1;world=null;
         for(var k:SwingClient.kinds())k.clear();swinging=null;
+        for(var c:CASTS)c.clear();
         var fresh=new CombatState();
         shadow.attack=shadow.combo=0;shadow.attackStart=shadow.startPressed=-1000;shadow.comboUntil=0;shadow.queued=shadow.queuedFresh=false;shadow.guarding=false;
         shadow.dashStart=-1000;shadow.dashReady=0;shadow.evadeStart=-1000;shadow.evadeReady=0;shadow.lastRequest=-1000;
@@ -94,6 +99,48 @@ public final class EngineClient {
         int did=k.press(now);
         int seq=PREDICTION.number();k.prediction.sent(seq,did,now);
         var buf=PacketByteBufs.create();EngineNet.writeInput(buf,EngineNet.ATTACK,seq,now,0,0);
+        ClientPlayNetworking.send(EngineNet.INPUT,buf);
+        return true;
+    }
+    /**
+     * (2.159.0) A press of a skill's key ({@code code}, SkillKeys; its {@code flags}, and what it aims at,
+     * {@code payload}, null for none): what it did here is {@code owner}'s (the skill's prediction: {@code did}
+     * STARTED if it began the cast here), and it goes to the server with its number and this client's time, its answer
+     * coming back to {@code owner}. False if the server takes no engine input (one before 2.159.0's skills: the
+     * character's client asks as before).
+     */
+    public static boolean skill(dev.sangwoo.celestialfall.engine.CastPrediction owner,int code,int flags,byte[] payload,int did){
+        if(!ClientPlayNetworking.canSend(EngineNet.INPUT))return false;
+        var mc=MinecraftClient.getInstance();if(mc.world==null)return false;
+        long now=now(mc);int seq=PREDICTION.number();
+        if(owner!=null)owner.sent(seq,did,now);
+        var buf=PacketByteBufs.create();EngineNet.writeSkill(buf,false,seq,now,code,flags,payload);
+        ClientPlayNetworking.send(EngineNet.INPUT,buf);
+        return true;
+    }
+    /** (2.159.0) A held skill's key let go ({@code code}): sent with its number and this client's time, its answer {@code owner}'s (nothing to undo). */
+    public static boolean skillUp(dev.sangwoo.celestialfall.engine.CastPrediction owner,int code){
+        if(!ClientPlayNetworking.canSend(EngineNet.INPUT))return false;
+        var mc=MinecraftClient.getInstance();if(mc.world==null)return false;
+        long now=now(mc);int seq=PREDICTION.number();
+        if(owner!=null)owner.sent(seq,Prediction.NOTHING,now);
+        var buf=PacketByteBufs.create();EngineNet.writeSkill(buf,true,seq,now,code,0,null);
+        ClientPlayNetworking.send(EngineNet.INPUT,buf);
+        return true;
+    }
+    /**
+     * (2.159.0) A press of a skill's key that is part of a character's basic attack's line ({@code k}: a stand's skills
+     * its punches give way to, Swings.Machine.requestSkill): begun or kept here at once (the character's client draws
+     * it), and sent with its number and this client's time, its answer {@code k}'s. False if the server takes no engine input.
+     */
+    public static boolean swingSkill(SwingClient.Kind k,int code,int flags){
+        if(k==null||!ClientPlayNetworking.canSend(EngineNet.INPUT))return false;
+        var mc=MinecraftClient.getInstance();if(mc.world==null)return false;
+        long now=now(mc);
+        if(swinging!=k){if(swinging!=null)swinging.clear();swinging=k;}
+        int did=k.pressSkill(now,code);
+        int seq=PREDICTION.number();k.prediction.sent(seq,did,now,code);
+        var buf=PacketByteBufs.create();EngineNet.writeSkill(buf,false,seq,now,code,flags,null);
         ClientPlayNetworking.send(EngineNet.INPUT,buf);
         return true;
     }
@@ -166,6 +213,8 @@ public final class EngineClient {
         var k=SwingClient.active();
         if(k!=swinging){if(swinging!=null)swinging.clear();swinging=k;}
         if(k!=null)k.tick(now);
+        // (2.159.0) the skills' casts held to the server's word
+        for(var c:CASTS)c.check(now);
         if(drive<0)return;
         ClientPlayerEntity p=mc.player;int age=(int)(now-driveStart);
         int length=drive==EngineNet.EVADE?Defense.EVADE_TICKS:CombatState.DASH_TICKS;
@@ -195,7 +244,11 @@ public final class EngineClient {
         // (2.158.0) an answer to a press of a character's basic attack is that attack's prediction's (SwingPrediction); the
         // swing the server is on comes with every state for it to check itself against
         var k=swinging;boolean swung=k!=null&&s.ackSeq()>=0&&k.prediction.mine(s.ackSeq());
-        var answer=PREDICTION.answer(swung?-1:s.ackSeq(),s.ackOk(),new Prediction.Told(s.attack(),s.attackStart(),s.queued(),s.dashStart(),s.forward(),s.side(),s.dashReady(),
+        // (2.159.0) an answer to a skill's press is that skill's prediction's
+        dev.sangwoo.celestialfall.engine.CastPrediction cast=null;
+        if(!swung&&s.ackSeq()>=0)for(var c:CASTS)if(c.mine(s.ackSeq())){cast=c;break;}
+        if(cast!=null)cast.answer(s.ackSeq(),s.ackOk(),now);
+        var answer=PREDICTION.answer(swung||cast!=null?-1:s.ackSeq(),s.ackOk(),new Prediction.Told(s.attack(),s.attackStart(),s.queued(),s.dashStart(),s.forward(),s.side(),s.dashReady(),
             s.evadeStart(),s.evadeForward(),s.evadeSide(),s.evadeReady()),now);
         if(k!=null)k.prediction.answer(swung?s.ackSeq():-1,s.ackOk(),s.swing(),now);
         // a dash or evasive undone stops here; one taken up runs here from when the server began it (the server pushes none
@@ -239,7 +292,7 @@ public final class EngineClient {
         var mc=MinecraftClient.getInstance();long now=mc.world==null?0:now(mc);
         return String.format(java.util.Locale.ROOT,"attack %d@%d dash %d evade %d (ready %d) guard %b pending %d drive %d acked %d undone %d adopted %d",
             shadow.attack,shadow.attackStart,shadow.dashStart,shadow.evadeStart,shadow.evadeReady,shadow.guarding,PREDICTION.waiting(),drive,PREDICTION.acked,PREDICTION.undone,PREDICTION.adopted)+(shadow.locked(now)?" locked":"")
-            +(PREDICTION.last.isEmpty()?"":"; last: "+PREDICTION.last)+swingDescribe();
+            +(PREDICTION.last.isEmpty()?"":"; last: "+PREDICTION.last)+swingDescribe()+castDescribe();
     }
     /** (2.158.0) The character's basic attack's prediction, for the capture tools and the checks ("" if none). */
     private static String swingDescribe(){
@@ -247,6 +300,13 @@ public final class EngineClient {
         var m=k.machine;var p=k.prediction;
         return String.format(java.util.Locale.ROOT,"; %s %d@%d%s ready %d pending %d offset %d acked %d undone %d adopted %d",k.name,m.swing(),m.start(),m.queued()?" kept":"",m.ready(),
             p.waiting(),p.offset(),p.acked,p.undone,p.adopted)+(p.last.isEmpty()?"":"; swing last: "+p.last);
+    }
+    /** (2.159.0) The skills' predictions, for the capture tools and the checks: each with a press on its way or anything done. */
+    public static String castDescribe(){
+        var out=new StringBuilder();
+        for(var c:CASTS)if(c.acked>0||c.waiting()>0)out.append(String.format(java.util.Locale.ROOT,"; %s pending %d offset %d acked %d undone %d adopted %d",c.name,c.waiting(),c.offset(),c.acked,c.undone,c.adopted))
+            .append(c.last.isEmpty()?"":" ("+c.last+")");
+        return out.toString();
     }
     /** (2.158.0) The character's basic attack this client predicts for its player now (null: bare hands, or none). */
     public static SwingClient.Kind swinging(){return swinging;}

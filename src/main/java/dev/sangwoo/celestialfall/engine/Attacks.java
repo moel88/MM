@@ -35,8 +35,37 @@ public final class Attacks {
     /** The basic attack {@code p}'s attack key is now (null: bare hands, or none). */
     public static Attack of(ServerPlayerEntity p){for(var a:ATTACKS)if(a.attacks(p))return a;return null;}
 
-    /** A press waiting until it counts: its number, when it counts, when it was made there. */
-    private record Waiting(int seq,long t,long pressed){}
+    /**
+     * (2.159.0) A character's skill on the server's side of the engine: its key's press comes in the engine's input
+     * (EngineNet.SKILL, with the key's code, its flags and what it aims at), numbered and with the world time its client
+     * showed, as an attack's does, and goes in the same line as its presser's attacks (taken in the order they came).
+     */
+    public interface Skill {
+        /** Whether {@code p}'s key {@code code} (Skills) is this skill now. */
+        boolean skills(ServerPlayerEntity p,int code);
+        /**
+         * Whether a press is judged on its presser's clock against the swing under way, as an attack's (the skills a
+         * stand's punches give way to or wait for: one made in time counts in time); else it counts as it comes.
+         */
+        default boolean anchored(){return false;}
+        /** A press counted at {@code t} (made at {@code pressed} on its presser's clock; negative: none), with its flags and what it aims at: whether it began (or was kept for when it may). */
+        boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload);
+        /** A held skill's key let go, counted at {@code t} (as it comes: a blow landed cannot be taken back). */
+        default void release(ServerPlayerEntity p,int code,long t,long pressed){}
+    }
+    private static final List<Skill> SKILLS=new ArrayList<>();
+    /** Registers a character's skill (as its server side starts). */
+    public static void register(Skill s){if(!SKILLS.contains(s))SKILLS.add(s);}
+    /** The skill {@code p}'s key {@code code} is now (null: none). */
+    public static Skill skill(ServerPlayerEntity p,int code){for(var s:SKILLS)if(s.skills(p,code))return s;return null;}
+
+    /**
+     * A press waiting until it counts: its number, when it counts, when it was made there; (2.159.0) for a skill's, the
+     * skill, its key's code, whether it was let go, its flags and what it aims at (null for an attack's).
+     */
+    private record Waiting(int seq,long t,long pressed,Skill skill,int code,boolean up,int flags,byte[] payload){
+        Waiting(int seq,long t,long pressed){this(seq,t,pressed,null,0,false,0,null);}
+    }
     private static final Map<UUID,ArrayDeque<Waiting>> WAITING=new HashMap<>();
     /** How a press was taken: its number and whether it went through. */
     public record Taken(int seq,boolean ok){}
@@ -57,6 +86,31 @@ public final class Attacks {
         }
         return new Taken(seq,a.press(p,t,pressed));
     }
+    /**
+     * (2.159.0) A skill's press of {@code p}'s ({@code up}: its key let go), number {@code seq}, made at {@code pressed}
+     * on its client's clock, reaching the server at {@code now}: taken now (its answer), or left waiting behind the
+     * presses before it or until it counts (null; {@link #tick} takes it then). A skill judged on its presser's clock
+     * ({@link Skill#anchored}) counts against the swing under way as an attack's press does; the rest, and every
+     * release, count as they come.
+     */
+    public static Taken skill(ServerPlayerEntity p,Skill s,boolean up,int code,int flags,byte[] payload,int seq,long now,long pressed){
+        var queue=WAITING.get(p.getUuid());
+        long t=now;
+        if(!up&&s.anchored()){
+            var a=of(p);long[] anchor=a==null?null:a.anchor(p,now);
+            t=Swings.at(now,pressed,anchor==null?0:anchor[0],anchor==null?-1:anchor[1]);
+            if(t>now+Swings.SLACK)t=now;
+        }
+        if(t>now||queue!=null&&!queue.isEmpty()){
+            WAITING.computeIfAbsent(p.getUuid(),k->new ArrayDeque<>()).addLast(new Waiting(seq,Math.max(t,now),pressed,s,code,up,flags,payload));
+            return null;
+        }
+        return new Taken(seq,take(p,s,up,code,flags,payload,t,pressed));
+    }
+    private static boolean take(ServerPlayerEntity p,Skill s,boolean up,int code,int flags,byte[] payload,long t,long pressed){
+        if(up){s.release(p,code,t,pressed);return true;}
+        return s.press(p,code,flags,t,pressed,payload);
+    }
     /** The presses of {@code p}'s that count by {@code now}, taken in order (their answers, the last one last). */
     public static List<Taken> tick(ServerPlayerEntity p,long now){
         var queue=WAITING.get(p.getUuid());
@@ -65,6 +119,8 @@ public final class Attacks {
         var a=of(p);
         while(!queue.isEmpty()&&queue.peekFirst().t()<=now){
             var w=queue.removeFirst();
+            // (2.159.0) a skill's press as its skill is now (the stand put away since: none)
+            if(w.skill()!=null){var s=w.skill().skills(p,w.code())?w.skill():skill(p,w.code());out.add(new Taken(w.seq(),s!=null&&take(p,s,w.up(),w.code(),w.flags(),w.payload(),w.t(),w.pressed())));continue;}
             out.add(new Taken(w.seq(),a!=null&&a.press(p,w.t(),w.pressed())));
         }
         if(queue.isEmpty())WAITING.remove(p.getUuid());

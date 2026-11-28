@@ -61,6 +61,8 @@ public final class CutsceneFlash {
     private static long ticks;
     /** Until when (this client's ticks) the local player glows, their skill not yet cast (-1: not). */
     private static long localUntil=-1;
+    /** (2.159.0) When the local player's glow began here, predicted as their key went down (this client's ticks; -100: none lately). */
+    private static long predictedAt=-100;
     private CutsceneFlash(){}
     public static void initialize(){
         ClientTickEvents.START_CLIENT_TICK.register(mc->{
@@ -74,18 +76,29 @@ public final class CutsceneFlash {
         });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h,mc)->mc.execute(CutsceneFlash::clear));
     }
-    public static void clear(){STARTED.clear();CUTS.clear();localUntil=-1;}
+    public static void clear(){STARTED.clear();CUTS.clear();localUntil=-1;predictedAt=-100;}
+    /**
+     * (2.159.0) The local player's glow begins here now, predicted as their key goes down (the skill's prediction: a
+     * stand's skill in its punches' line, StandSwings); the server's word of it, as it comes, is this one.
+     */
+    public static void predict(UUID player){STARTED.put(player,(double)ticks);CUTS.remove(player);localUntil=ticks+dev.sangwoo.celestialfall.combat.CutsceneGlow.TICKS;predictedAt=ticks;}
+    /** (2.159.0) The local player's predicted glow is not (the server did not take its press): it fades out as one cut short. */
+    public static void unpredict(UUID player){if(STARTED.containsKey(player))CUTS.putIfAbsent(player,(double)ticks);localUntil=-1;predictedAt=-100;}
     /** The server's news of {@code id}'s glow (CutsceneGlow): {@code event} BEGIN, CUT or CAST, for {@code skill}. */
     static void heard(MinecraftClient mc,UUID id,int event,int skill){
         boolean local=mc.player!=null&&mc.player.getUuid().equals(id);
         float delta=mc.getTickDelta();
         if(event==dev.sangwoo.celestialfall.combat.CutsceneGlow.BEGIN){
+            // (2.159.0) the local player's glow predicted here as the key went down is this one: it goes on from there
+            if(local&&ticks-predictedAt<=20){predictedAt=-100;return;}
             STARTED.put(id,ticks+(double)clamp(delta));CUTS.remove(id);
             if(local)localUntil=ticks+dev.sangwoo.celestialfall.combat.CutsceneGlow.TICKS+4;
             return;
         }
         if(event==dev.sangwoo.celestialfall.combat.CutsceneGlow.CUT&&STARTED.containsKey(id))CUTS.putIfAbsent(id,ticks+(double)clamp(delta));
-        if(local)localUntil=-1;
+        // (2.159.0) the local player's beatdown glow cut short there: its punch predicted here is not to be thrown
+        if(local&&event==dev.sangwoo.celestialfall.combat.CutsceneGlow.CUT&&skill==dev.sangwoo.celestialfall.combat.CutsceneGlow.BEATDOWN)dev.sangwoo.celestialfall.client.stand.StandAttack.glowCut();
+        if(local){localUntil=-1;predictedAt=-100;}
     }
     /** This player's glow begins now (as the server tells of it). */
     public static void flash(UUID player){STARTED.put(player,(double)ticks);CUTS.remove(player);}
