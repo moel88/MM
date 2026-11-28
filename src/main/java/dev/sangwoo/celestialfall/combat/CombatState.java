@@ -46,6 +46,18 @@ public final class CombatState {
     public boolean ackOk;
     /** (2.157.0) Ticks the targets of the attack under way are wound back for (lag compensation, Rewind.offset). */
     public int seen;
+    /**
+     * (2.157.0) The attack under way's start on the clock its presses are made on (its client's world time; this state's
+     * own for presses made here): presses are judged against it ({@link #requestAttack(long,long)}).
+     */
+    public long startPressed=-1000;
+    /**
+     * (2.157.0) With {@link #queued}: the press kept starts a combo's attack afresh as the one under way ends (its presser
+     * saw that one over already when pressing, at {@link #queuedPressed} on its clock), not the next in the chain.
+     */
+    public boolean queuedFresh;public long queuedPressed;
+    /** (2.157.0) The attack that last ran its length here and stopped (0 while one is under way): a press its presser made before its end there is judged against it. */
+    public int ended;
     public boolean broken(long now) { return now<brokenUntil; }
     /** (2.134.0) Glitched: no guard can be raised (the rest as ever). */
     public boolean sealed(long now) { return now<sealedUntil; }
@@ -84,22 +96,42 @@ public final class CombatState {
     /** (2.157.0) Whether a blow reaching the guard at {@code now} is taken perfectly (Defense.perfect; not a broken guard). */
     public boolean perfect(long now) { return !broken(now)&&dev.sangwoo.celestialfall.engine.Defense.perfect(guarding,guardUpAt,perfectAt,now); }
     public boolean attacking(long now) { return attack>0 && now<attackStart+DURATION[attack]; }
-    public boolean requestAttack(long now) {
+    public boolean requestAttack(long now) {return requestAttack(now,now);}
+    /**
+     * (2.157.0) A press made at {@code pressed} on the presser's own clock (its client's world time; {@code now} if it has
+     * none) reaching the state at {@code now}. It is judged as its presser saw it, against the attack under way on that
+     * clock ({@link #startPressed}): spaced from the last press by that clock, kept for the next attack if it came near
+     * the end there, starting the next attack if that one was over there (or in a combo whose window is open there). So
+     * a press held up a tick on the way, or the round trip a tick longer than for the press before, changes nothing: the
+     * server does with it what its client did. What may be done now otherwise is the engine's table at {@code now}
+     * (what holds them, a guard or dash under way: the server's word). Where the attack under way here is still on but
+     * over on the presser's clock, the press starts its attack as this one ends ({@link #queuedFresh}); where it is over
+     * here but was near its end there, the next attack starts now.
+     */
+    public boolean requestAttack(long now,long pressed) {
         var chain=dev.sangwoo.celestialfall.engine.Moves.BARE;
-        if(now-lastRequest<chain.every)return false;
-        lastRequest=now;
-        // (2.157.0) what may be done now is the engine's table: an attack under way keeps a press near its end instead
-        if(dev.sangwoo.celestialfall.engine.Actions.phase(this,now)==dev.sangwoo.celestialfall.engine.Actions.Phase.ATTACKING) {
-            if(chain.keeps(attack,attackStart,now))queued=true;
-            return false;
+        if(pressed-lastRequest<chain.every)return false;
+        lastRequest=pressed;
+        boolean here=dev.sangwoo.celestialfall.engine.Actions.phase(this,now)==dev.sangwoo.celestialfall.engine.Actions.Phase.ATTACKING;
+        int on=attack>0?attack:ended;
+        boolean there=on>0&&pressed<startPressed+DURATION[on];
+        if(there) {
+            // under way as its presser saw it: a press near its end is kept for the next (begun now if over here)
+            if(!chain.keeps(on,startPressed,pressed))return false;
+            if(here){queued=true;return false;}
+            if(!dev.sangwoo.celestialfall.engine.Actions.may(this,now,dev.sangwoo.celestialfall.engine.Actions.Act.ATTACK))return false;
+            startAttack(now,startPressed+DURATION[on]);return true;
         }
+        // over as its presser saw it and still under way here: its attack begins as this one ends
+        if(here){queued=queuedFresh=true;queuedPressed=pressed;return false;}
         if(!dev.sangwoo.celestialfall.engine.Actions.may(this,now,dev.sangwoo.celestialfall.engine.Actions.Act.ATTACK))return false;
-        startAttack(now);return true;
+        startAttack(now,pressed);return true;
     }
-    private void startAttack(long now) {
+    /** The next attack starts at {@code now}, at {@code pressed} on its presser's clock (its combo's window judged on that clock). */
+    private void startAttack(long now,long pressed) {
         var chain=dev.sangwoo.celestialfall.engine.Moves.BARE;
-        combo=chain.next(combo,now,comboUntil);
-        attack=combo;attackStart=now;hitDone=false;queued=false;serial++;
+        combo=chain.next(combo,pressed,comboUntil-(attackStart-startPressed));
+        attack=combo;attackStart=now;startPressed=pressed;hitDone=false;queued=queuedFresh=false;ended=0;serial++;
         comboUntil=chain.until(attack,now);combatUntil=now+100;
     }
     public boolean hitDue(long now) {
@@ -110,11 +142,13 @@ public final class CombatState {
         boolean changed=false;
         if(guarding && now-guardHeartbeat>16) { guarding=false;changed=true; }
         if(attack>0 && now>=attackStart+DURATION[attack]) {
-            if(queued&&attack<4&&!locked(now)&&!guarding)startAttack(now);
-            else {attack=0;queued=false;}
+            if(queued&&(attack<4||queuedFresh)&&!locked(now)&&!guarding)startAttack(now,queuedFresh?queuedPressed:startPressed+DURATION[attack]);
+            else {ended=attack;attack=0;queued=queuedFresh=false;}
             changed=true;
         }
-        if(now>comboUntil && attack==0)combo=0;
+        // (the combo's window as its presser has it, which runs as far behind as its attacks started: a press made in
+        // it and held up on the way still finds it open)
+        if(now>comboUntil+Math.max(0,attackStart-startPressed) && attack==0)combo=0;
         if(!broken(now)&&now-lastGuardHit>=30&&pressure>0)pressure=Math.max(0,pressure-(guarding?.22f:.85f));
         return changed;
     }

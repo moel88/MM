@@ -920,7 +920,10 @@ public final class MpClient implements ClientModInitializer {
         "880 HOME","885 HEAL","890 EVADE+","895 M1+","940 M1-","950 EVADE-",
         "960 WLAG",
         "1150 HOME","1155 HEAL","1160 EVADE+","1165 M1+","1210 M1-","1220 EVADE-",
-        "1230 LAGOFF","1250 END"};
+        // a chain held through with the caster's 300 ms (its prediction: nothing undone or taken up, the server's
+        // punches as far behind as the round trip)
+        "1225 HOME","1228 HEAL","1232 M1+","1300 M1-",
+        "1310 LAGOFF","1330 END"};
     private static final String[] STANDSKIN_SCRIPT={
         "5 GOLD","25 HOME","35 Q",
         "80 SKINALL","95 SKINALLHQ","115 SKINWATCHER",

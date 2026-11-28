@@ -94,7 +94,7 @@ public final class EngineDebug {
      * stands.
      */
     public static void ray(ServerPlayerEntity attacker,int move,int hit,long tick,int seen,Vec3d eye,Vec3d end,double pad,LivingEntity struck,List<LivingEntity> near){
-        if(trace!=null){var m=Moves.byNumber(move);trace(String.format(java.util.Locale.ROOT,"blow %s by %s at %d: wound back %d, %s",m==null?"?":m.id,attacker.getName().getString(),tick,seen,struck==null?"met nothing":"met "+struck.getName().getString()));}
+        if(trace!=null){var m=Moves.byNumber(move);trace(String.format(java.util.Locale.ROOT,"blow %s by %s at %d: wound back %d%s, %s",m==null?"?":m.id,attacker.getName().getString(),tick,seen,Rewind.enabled?"":" (rewind off)",struck==null?"met nothing":"met "+struck.getName().getString()));}
         if(VIEWERS.isEmpty()||!(attacker.getWorld() instanceof ServerWorld world))return;
         var to=viewers(world,eye);if(to.isEmpty())return;
         var b=PacketByteBufs.create();b.writeByte(RAY);b.writeIdentifier(world.getRegistryKey().getValue());

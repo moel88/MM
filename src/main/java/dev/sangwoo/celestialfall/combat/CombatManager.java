@@ -412,7 +412,10 @@ public final class CombatManager {
         if(!valid(p)||p.isUsingItem())return false;
         if(action==dev.sangwoo.celestialfall.engine.EngineNet.ATTACK && bare(p)) {
             boolean queued=s.queued;
-            if(s.requestAttack(now)) {
+            // spaced by when its client made it (not dropped for a tick it was held up on the way); a time from far
+            // behind or ahead is taken as now
+            long pressed=clientTick<0||clientTick>now||now-clientTick>40?now:clientTick;
+            if(s.requestAttack(now,pressed)) {
                 // its targets are judged where this player saw them (Rewind)
                 s.seen=dev.sangwoo.celestialfall.engine.Rewind.offset(now,clientTick);
                 p.resetLastAttackedTicks();swing(p,s);return true;
@@ -659,6 +662,8 @@ public final class CombatManager {
             // 2.157.0: the engine's: the guard's going up and its perfect window, the evasive, the last input gone through
             b.writeLong(s.guardUpAt);b.writeLong(s.perfectAt);b.writeLong(s.evadeStart);b.writeLong(s.evadeReady);
             b.writeFloat(s.evadeForward);b.writeFloat(s.evadeSide);b.writeInt(viewer==p?s.ackSeq:-1);b.writeBoolean(viewer==p&&s.ackOk);
+            // whether a press is kept for the next punch (its own client holds its predicted punches to this: engine.Prediction)
+            b.writeBoolean(s.queued);
             ServerPlayNetworking.send(viewer,STATE,b);
         }
     }

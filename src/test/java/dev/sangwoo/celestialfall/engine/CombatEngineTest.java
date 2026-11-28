@@ -294,6 +294,141 @@ class CombatEngineTest {
             assertEquals(c.toString(),s.toString(),"lag "+lag);
         }
     }
+    /**
+     * A client and a server {@code lag} ticks apart each way (the client's world time that much behind the server's, as
+     * the time it was told came that late): the client predicts with engine.Prediction and the server answers each press
+     * as CombatManager does (judged on the clock it was made on; in effect: a punch started or a press kept), sending its
+     * state as it changes too. A press is held up a tick more on the way when {@code jitter} says so (they still come in
+     * order). {@code held}, if any, staggers the server's player at server tick held[0] until held[1] and the client's
+     * prediction at its tick held[2] until held[3] (what one side knew and the other did not yet). Each side's punch starts
+     * go into its builder, the server's on the client's clock (moved back by the round trip); the punches the client drew
+     * whole (to the end of their length, not cut short) into {@code whole}.
+     */
+    private static Prediction exchange(long[] presses,int lag,Random jitter,long[] held,StringBuilder client,StringBuilder server,StringBuilder whole){
+        return exchange(presses,lag,lag,false,jitter,held,client,server,whole);
+    }
+    /**
+     * As above, the client's clock {@code skew} ticks behind the server's ({@code lag} on a network: the time it was told
+     * came that late). With {@code first} the server ticks before the client each tick, its word coming to the client
+     * before the client's own tick (a computer's own world, no way between them: its server's clock a tick ahead).
+     */
+    private static Prediction exchange(long[] presses,int lag,int skew,boolean first,Random jitter,long[] held,StringBuilder client,StringBuilder server,StringBuilder whole){
+        var shadow=new CombatState();var prediction=new Prediction(shadow);var host=new CombatState();
+        record Press(long at,int seq,long made){}
+        record Reply(long at,int seq,boolean ok,Prediction.Told told){}
+        var toServer=new java.util.ArrayDeque<Press>();var toClient=new java.util.ArrayDeque<Reply>();
+        long last=presses[presses.length-1],arrived=0;int k=0,lastSeq=-1;boolean lastOk=false;
+        int shown=0;long shownAt=0,shownTo=0;
+        for(long t=0;t<last+80+4*lag;t++){
+            long c=t-skew;
+            if(first){
+                if(held!=null&&t==held[0])host.staggerUntil=held[1];
+                if(host.tick(t))toClient.addLast(new Reply(t+lag,lastSeq,lastOk,told(host)));
+            }
+            // the client: answers come before its tick, then its tick, then its keys
+            while(!toClient.isEmpty()&&toClient.peekFirst().at()<=t){var r=toClient.removeFirst();prediction.answer(r.seq(),r.ok(),r.told(),c);}
+            if(held!=null&&c==held[2])shadow.staggerUntil=held[3];
+            shadow.tick(c);prediction.check(c);
+            if(k<presses.length&&presses[k]==t){
+                int before=prediction.on();int did=prediction.attack(c);
+                int seq=prediction.sent(EngineNet.ATTACK,did,before,c);
+                arrived=Math.max(arrived,t+lag+(jitter!=null&&jitter.nextInt(4)==0?1:0));
+                toServer.addLast(new Press(arrived,seq,c));k++;
+            }
+            // what the client drew: a punch begun, and whether the one before it ran its length (to the last tick it was under way)
+            if(shadow.attack>0&&(shadow.attack!=shown||shadow.attackStart!=shownAt)){
+                if(shown>0&&shownTo-shownAt+1>=CombatState.DURATION[shown])whole.append(shown).append(' ');
+                shown=shadow.attack;shownAt=shadow.attackStart;
+                client.append(shadow.attack).append('@').append(shadow.attackStart).append(' ');
+            }
+            if(shadow.attack>0&&shadow.attack==shown&&shadow.attackStart==shownAt)shownTo=c;
+            // the server: its tick (its state goes to the client as it changes, the last press answered again), then the
+            // presses that came (CombatManager.input)
+            if(!first){
+                if(held!=null&&t==held[0])host.staggerUntil=held[1];
+                if(host.tick(t))toClient.addLast(new Reply(t+lag,lastSeq,lastOk,told(host)));
+            }
+            while(!toServer.isEmpty()&&toServer.peekFirst().at()<=t){
+                var q=toServer.removeFirst();boolean kept=host.queued;
+                boolean changed=host.requestAttack(t,q.made())||host.queued&&!kept;
+                lastSeq=q.seq();lastOk=changed||host.queued;
+                toClient.addLast(new Reply(t+lag,lastSeq,lastOk,told(host)));
+            }
+            if(host.attack>0&&host.attackStart==t)server.append(host.attack).append('@').append(t-lag-skew).append(' ');
+        }
+        if(shown>0&&shownTo-shownAt+1>=CombatState.DURATION[shown])whole.append(shown).append(' ');
+        return prediction;
+    }
+    private static Prediction.Told told(CombatState s){
+        return new Prediction.Told(s.attack,s.attackStart,s.queued,s.dashStart,s.dashForward,s.dashSide,s.dashReady,s.evadeStart,s.evadeForward,s.evadeSide,s.evadeReady);
+    }
+    /** Presses as a player makes them: runs of a held key (a press every 3 ticks) and single presses here and there. */
+    private static long[] presses(Random random){
+        var list=new java.util.ArrayList<Long>();long t=10;
+        while(list.size()<80){
+            if(random.nextBoolean()){int n=4+random.nextInt(14);for(int i=0;i<n;i++){list.add(t);t+=3;}t+=10+random.nextInt(30);}
+            else{list.add(t);t+=2+random.nextInt(12);}
+        }
+        long[] a=new long[list.size()];for(int i=0;i<a.length;i++)a[i]=list.get(i);return a;
+    }
+    @Test void aPressBothSidesAgreeOnIsNeitherUndoneNorTakenUp(){
+        for(int lag=0;lag<=8;lag++)for(int run=0;run<30;run++){
+            var random=new Random(2157L*97+lag*1009+run);
+            var c=new StringBuilder();var s=new StringBuilder();var whole=new StringBuilder();
+            // (the server's tick before or after the client's within a tick: either, on a network)
+            var prediction=exchange(presses(random),lag,lag,run%2==1,null,null,c,s,whole);
+            assertEquals(0,prediction.undone,"lag "+lag+": nothing undone: "+prediction.last);
+            assertEquals(0,prediction.adopted,"lag "+lag+": nothing taken up (a held key's presses are in effect on both sides)");
+            assertTrue(prediction.acked>0);
+            // the punches drawn are the server's, the round trip ahead, held key and all (2.157.0's first cut took up
+            // every press of a held key kept already there and not here, pulling the punch back by the round trip)
+            assertEquals(s.toString(),c.toString(),"lag "+lag);
+        }
+    }
+    @Test void onAComputersOwnWorldTheServersClockRunningAheadChangesNothing(){
+        // no way between them, the server ticking first: its word on a punch comes the tick before this client begins it
+        for(int skew=0;skew<=1;skew++)for(int run=0;run<30;run++){
+            var random=new Random(4127L*31+skew*977+run);
+            var c=new StringBuilder();var s=new StringBuilder();var whole=new StringBuilder();
+            var prediction=exchange(presses(random),0,skew,true,null,null,c,s,whole);
+            assertEquals(0,prediction.undone+prediction.adopted,"skew "+skew+" run "+run+": "+prediction.last+"\n client "+c+"\n server "+s);
+            assertEquals(s.toString().replaceAll("@-?\\d+",""),whole.toString(),"skew "+skew+" run "+run);
+        }
+    }
+    @Test void aPressHeldUpOnTheWayChangesNothingThePresserMeant(){
+        for(int lag=1;lag<=8;lag++)for(int run=0;run<40;run++){
+            var random=new Random(9031L*13+lag*7+run);
+            var c=new StringBuilder();var s=new StringBuilder();var whole=new StringBuilder();
+            var prediction=exchange(presses(random),lag,lag,run%2==1,new Random(run*31L+lag),null,c,s,whole);
+            // judged on the clock it was made on, a press does on the server what it did here: the same punches, the
+            // same distance apart as here (the round trip, a tick longer for a chain whose first press was held up)
+            assertEquals(0,prediction.undone+prediction.adopted,"lag "+lag+" run "+run+": "+prediction.last+"\n client "+c+"\n server "+s);
+            assertEquals(s.toString().replaceAll("@-?\\d+",""),whole.toString(),"lag "+lag+" run "+run);
+        }
+    }
+    @Test void aPunchTheServerWouldNotStartStopsAndOneItStartedIsTakenUp(){
+        for(int lag=1;lag<=4;lag++){
+            // held there (a blow this client had not heard of yet): the punch begun here stops once its press is long
+            // answered, and the next press starts what the server starts
+            var c=new StringBuilder();var s=new StringBuilder();var whole=new StringBuilder();
+            var prediction=exchange(new long[]{40,90},lag,null,new long[]{40,40+lag+8,-1,-1},c,s,whole);
+            assertEquals("1@"+(90-lag)+" ",s.toString(),"lag "+lag+": the server threw only the later punch");
+            assertTrue(c.toString().endsWith("1@"+(90-lag)+" "),"lag "+lag+": and so did this client, at once: "+c);
+            // (with a round trip and the grace as long as the punch, it has run its length here before the answer)
+            if(2*lag+Prediction.GRACE<CombatState.DURATION[1]){
+                assertTrue(prediction.undone>=1,"lag "+lag+": the punch the server would not start is undone ("+c+" / "+s+")");
+                assertEquals("1 ",whole.toString(),"lag "+lag+": the punch undone did not run its length");
+            }
+            // held here and not there (a stagger the server ended first): the punch the server began is drawn from where
+            // it began, on this client's clock
+            c=new StringBuilder();s=new StringBuilder();whole=new StringBuilder();
+            prediction=exchange(new long[]{40},lag,null,new long[]{-1,-1,38-lag,44-lag},c,s,whole);
+            assertEquals(1,prediction.adopted,"lag "+lag+": the punch the server began is taken up ("+c+" / "+s+")");
+            assertEquals("1@"+(40-lag)+" ",s.toString());
+            assertEquals("1@"+(40-lag)+" ",c.toString(),"lag "+lag+": drawn where the server's start falls on this client's clock");
+        }
+    }
+
     @Test void oneTurnedBackRecoilsAndComesBackToItself(){
         MotionPose full=MotionClips.parried(4,10),stand=MotionClips.ready(4);
         assertTrue(full.joint[MotionPose.RIGHT_ARM][0]<stand.joint[MotionPose.RIGHT_ARM][0]-100&&full.joint[MotionPose.LEFT_ARM][0]<stand.joint[MotionPose.LEFT_ARM][0]-100,"the arms flung up");

@@ -25,7 +25,7 @@ public final class CombatClient {
      */
     public record Snapshot(int serial,int attack,long attackStart,boolean guard,float pressure,long brokenUntil,long dashStart,long dashReady,float forward,float side,long combatUntil,
                            long brokenAt,long disabledUntil,long disabledAt,long staggerUntil,long sealedUntil,
-                           long guardUpAt,long perfectAt,long evadeStart,long evadeReady,float evadeForward,float evadeSide,int ackSeq,boolean ackOk) {
+                           long guardUpAt,long perfectAt,long evadeStart,long evadeReady,float evadeForward,float evadeSide,int ackSeq,boolean ackOk,boolean queued) {
         /** As before 2.60.0: the guard broken for BREAK_TICKS, never incapacitated. */
         public Snapshot(int serial,int attack,long attackStart,boolean guard,float pressure,long brokenUntil,long dashStart,long dashReady,float forward,float side,long combatUntil){
             this(serial,attack,attackStart,guard,pressure,brokenUntil,dashStart,dashReady,forward,side,combatUntil,brokenUntil-CombatState.BREAK_TICKS,0,-1000,0,0);
@@ -33,7 +33,7 @@ public final class CombatClient {
         /** As before 2.157.0: no perfect guard or evasive, no input answered. */
         public Snapshot(int serial,int attack,long attackStart,boolean guard,float pressure,long brokenUntil,long dashStart,long dashReady,float forward,float side,long combatUntil,
                         long brokenAt,long disabledUntil,long disabledAt,long staggerUntil,long sealedUntil){
-            this(serial,attack,attackStart,guard,pressure,brokenUntil,dashStart,dashReady,forward,side,combatUntil,brokenAt,disabledUntil,disabledAt,staggerUntil,sealedUntil,-1000,-1000,-1000,0,-1,0,-1,false);
+            this(serial,attack,attackStart,guard,pressure,brokenUntil,dashStart,dashReady,forward,side,combatUntil,brokenAt,disabledUntil,disabledAt,staggerUntil,sealedUntil,-1000,-1000,-1000,0,-1,0,-1,false,false);
         }
         /** (2.157.0) Under way with the evasive's dash (Defense). */
         public boolean evading(double now){return now>=evadeStart&&now<evadeStart+dev.sangwoo.celestialfall.engine.Defense.EVADE_TICKS;}
@@ -50,7 +50,7 @@ public final class CombatClient {
         public float attackAge(double now){return (float)(now-attackStart);}
         public float dashAge(double now){return (float)(now-dashStart);}
     }
-    public static final Snapshot EMPTY=new Snapshot(0,0,-1000,false,0,0,-1000,0,1,0,0,-1000,0,-1000,0,0,-1000,-1000,-1000,0,-1,0,-1,false);
+    public static final Snapshot EMPTY=new Snapshot(0,0,-1000,false,0,0,-1000,0,1,0,0,-1000,0,-1000,0,0,-1000,-1000,-1000,0,-1,0,-1,false,false);
     private static final Map<UUID,Snapshot> STATES=new HashMap<>();
     private static final Map<UUID,Movement> MOVEMENT=new HashMap<>();
     private static final class Movement {
@@ -89,8 +89,10 @@ public final class CombatClient {
             boolean engine=b.readableBytes()>=8*4+4*2+4+1;
             long guardUpAt=engine?b.readLong():-1000,perfectAt=engine?b.readLong():-1000,evadeStart=engine?b.readLong():-1000,evadeReady=engine?b.readLong():0;
             float evadeForward=engine?b.readFloat():-1,evadeSide=engine?b.readFloat():0;int ackSeq=engine?b.readInt():-1;boolean ackOk=engine&&b.readBoolean();
+            // whether a press is kept for the next punch (the client's prediction holds its punches to the server's: engine.Prediction)
+            boolean queued=engine&&b.readableBytes()>=1&&b.readBoolean();
             Snapshot s=new Snapshot(serial,attack,attackStart,guard,pressure,brokenUntil,dashStart,dashReady,forward,side,combatUntil,brokenAt,disabledUntil,disabledAt,staggerUntil,sealedUntil,
-                guardUpAt,perfectAt,evadeStart,evadeReady,evadeForward,evadeSide,ackSeq,ackOk);
+                guardUpAt,perfectAt,evadeStart,evadeReady,evadeForward,evadeSide,ackSeq,ackOk,queued);
             mc.execute(()->{
                 if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dimension))return;
                 STATES.put(id,s);

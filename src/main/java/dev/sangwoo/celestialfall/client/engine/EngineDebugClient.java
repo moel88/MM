@@ -97,6 +97,8 @@ public final class EngineDebugClient {
             "rewound "+last.seen+" ticks ("+last.seen*50+" ms)",
             EngineClient.describe()
         };
-        for(int i=0;i<text.length;i++)c.drawTextWithShadow(mc.textRenderer,text[i],x,y+i*10,i==0?0xff9fe6ff:0xffe6f3ff);
+        int wide=Math.max(120,c.getScaledWindowWidth()-x*2),row=0;
+        for(int i=0;i<text.length;i++)for(var piece:mc.textRenderer.wrapLines(net.minecraft.text.Text.literal(text[i]),wide))
+            c.drawTextWithShadow(mc.textRenderer,piece,x,y+10*row++,i==0?0xff9fe6ff:0xffe6f3ff);
     }
 }

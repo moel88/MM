@@ -707,6 +707,9 @@ public final class SkillShots implements ClientModInitializer {
         if(snap.evadeStart()!=evadeLogged&&snap.evadeStart()>=castTick-1){log.append(String.format(Locale.ROOT,"  evaded at %d (client world %d, logged at %d, way %.2f %.2f)%n",age-(int)(mc.world.getTime()-snap.evadeStart()),snap.evadeStart(),age,snap.evadeForward(),snap.evadeSide()));evadeLogged=snap.evadeStart();}
         if(mc.getServer()!=null){var sp=mc.getServer().getPlayerManager().getPlayer(mc.player.getUuid());
             if(sp!=null){var ss=dev.sangwoo.celestialfall.combat.CombatManager.peek(sp);if(ss!=null&&ss.evadeStart!=serverEvadeLogged&&ss.evadeStart>=castTick-1){log.append(String.format(Locale.ROOT,"  the server's evasive at %d (server world %d, ready again %d)%n",age,ss.evadeStart,ss.evadeReady));serverEvadeLogged=ss.evadeStart;}}}
+        // (2.157.0) the client's prediction as its counts change: presses answered, undone and taken up, and the last of those and why
+        {String desc=dev.sangwoo.celestialfall.client.engine.EngineClient.describe();int at=desc.indexOf("acked");String counts=at<0?desc:desc.substring(at);
+            if(!counts.equals(predictionLogged)){predictionLogged=counts;log.append("  prediction at ").append(age).append(": ").append(desc).append('\n');}}
         int perfectAgo=Math.round(dev.sangwoo.celestialfall.client.engine.DefenseFx.perfectAgo(0)*20);
         if(perfectAgoLogged>=0&&perfectAgo<perfectAgoLogged)log.append(String.format(Locale.ROOT,"  perfect guard at %d (heard %d ticks before the line at %d)%n",age-perfectAgo,perfectAgo,age));
         perfectAgoLogged=perfectAgo;
@@ -983,7 +986,7 @@ public final class SkillShots implements ClientModInitializer {
     private net.minecraft.server.network.ServerPlayerEntity fakePlayer;private String stopLogged="";private boolean stillLogged;private int keptLogged;private float playerHealth=-1;private float fakeRunYaw;
     private boolean playerStaggered,dummyStaggeredLogged,playerDeadLogged;
     /** (2.157.0) The last evasive logged (the client's and the server's start) and the ticks since the last perfect guard heard, last tick. */
-    private long evadeLogged=-1,serverEvadeLogged=-1;private int perfectAgoLogged=-1;
+    private long evadeLogged=-1,serverEvadeLogged=-1;private int perfectAgoLogged=-1;private String predictionLogged="";
     /** 2.112.0: X Chara's G's state last logged. */
     private String danceLogged="";
     /** (2.114.0) X Chara's basic attack's swing last logged. */
