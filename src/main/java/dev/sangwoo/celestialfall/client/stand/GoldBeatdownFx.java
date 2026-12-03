@@ -213,6 +213,7 @@ public final class GoldBeatdownFx {
             openerBubble(m,s,t);
             if(!b.scene)continue;
             rush(m,s,t);
+            heavyInk(m,s,t);
             lines(m,s,t);
             wryRings(m,s,t);
             swirls(m,s,t);
@@ -226,6 +227,7 @@ public final class GoldBeatdownFx {
             opener(m,s,t);
             if(!b.scene)continue;
             shines(m,s,t);
+            heavyLight(m,s,t);
             glows(m,s,t);
             last(m,s,t);
         }
@@ -291,20 +293,25 @@ public final class GoldBeatdownFx {
     }
     /** The rush: every fist's bubble where it lands, blood off them, pale gold bits off the stand's arms. */
     static void rush(EffectMesh m,Shown s,float t){
-        var b=s.b;int n=fists(t);if(n<=0||t>WIND+.5f)return;
+        var b=s.b;
+        // (2.161.2) on the clock the bodies are posed on (held still on each heavy fist: GoldBeatdown.posed)
+        float real=t;t=posed(t);
+        int n=fists(t);if(n<=0||t>WIND+.5f)return;
         for(int k=Math.max(0,n-6);k<n;k++){
             float age=t-fistAt(k);if(age<0)continue;
-            int seed=b.seed+k*131,h=fistHeight(fistStance(b,k));
+            int seed=b.seed+k*131,h=fistHeight(fistStance(b,k)),weight=weight(k);
             Vec3d at=spot(b,k);
-            if(age<BUBBLE){
-                float u=age/BUBBLE,a=Ease.smooth(age,0,.012f)*(float)Math.pow(1-u,.6)*nearBubble(at);
-                double size=bubbleSize(b,t,at,h)*(.85+.3*Ease.hash(seed+5))*(.78+.22*Ease.out(u,0,.35f));
+            // (2.161.2) a heavy fist's bubble is bigger, and stays as long as the hit-stop holds it
+            float life=BUBBLE+(weight>0?.06f:0);
+            if(age<life){
+                float u=age/life,a=Ease.smooth(age,0,.012f)*(float)Math.pow(1-u,.6)*nearBubble(at);
+                double size=bubbleSize(b,real,at,h)*(.85+.3*Ease.hash(seed+5))*(.78+.22*Ease.out(u,0,.35f))*(weight==2?1.6:weight==1?1.35:1);
                 bubble(m,at,size,a,seed);
             }
-            // blood: three dark red bits flung off them, falling
+            // blood: three dark red bits flung off them, falling (2.161.2: eight off a heavy fist)
             if(age<.42f){
                 Vec3d w=way(b,fistAt(k));
-                for(int j=0;j<3;j++){
+                for(int j=0;j<(weight>0?8:3);j++){
                     int q=seed+j*29;double az=(Ease.hash(q)-.5)*2.6,el=(Ease.hash(q+1)-.2)*1.6,speed=1.6+2.2*Ease.hash(q+2);
                     Vec3d d=w.multiply(-.35).add(b.r.multiply(Math.sin(az))).add(UP.multiply(Math.sin(el))).add(w.multiply(Math.cos(az)*.6)).normalize();
                     Vec3d p=at.add(d.multiply(speed*age)).add(0,-3.2*age*age,0);
@@ -398,14 +405,80 @@ public final class GoldBeatdownFx {
     }
     /** The bubbles' shine. */
     static void shines(EffectMesh m,Shown s,float t){
-        var b=s.b;int n=fists(t);if(n<=0||t>WIND+.5f)return;
+        var b=s.b;float real=t;t=posed(t);
+        int n=fists(t);if(n<=0||t>WIND+.5f)return;
         for(int k=Math.max(0,n-3);k<n;k++){
-            float age=t-fistAt(k);if(age<0||age>=BUBBLE)continue;
+            int weight=weight(k);float life=BUBBLE+(weight>0?.06f:0);
+            float age=t-fistAt(k);if(age<0||age>=life)continue;
             int seed=b.seed+k*131,h=fistHeight(fistStance(b,k));Vec3d at=spot(b,k);
-            float u=age/BUBBLE,a=Ease.smooth(age,0,.012f)*(float)Math.pow(1-u,.6)*nearBubble(at);
-            shine(m,at,bubbleSize(b,t,at,h)*(.85+.3*Ease.hash(seed+5))*(.78+.22*Ease.out(u,0,.35f)),a,seed);
+            float u=age/life,a=Ease.smooth(age,0,.012f)*(float)Math.pow(1-u,.6)*nearBubble(at);
+            shine(m,at,bubbleSize(b,real,at,h)*(.85+.3*Ease.hash(seed+5))*(.78+.22*Ease.out(u,0,.35f))*(weight==2?1.6:weight==1?1.35:1),a,seed);
         }
     }
+    // ───────────────────────────── (2.161.2) the heavy fists ─────────────────────────────
+
+    /** (2.161.2) The heavy fists' colours: their bursts' white heart and pale rim, and the ink round them. */
+    static final int HEART=0xffffff,PALE_RIM=0xe2fff6,HEAVY_INK=0x0b1420;
+    /** (2.161.2) The heavy fists that show at {@code t}: the last few landed, each with how long ago (real seconds) and its weight. */
+    static List<float[]> heavies(float t){
+        var list=new ArrayList<float[]>();
+        int i=lastHeavy(t+.01f);
+        for(int j=Math.max(0,i-2);j<=i;j++){float age=t-fistAt(HEAVY[j]);if(age>-.01f&&age<.42f)list.add(new float[]{HEAVY[j],age,WEIGHT[j]});}
+        return list;
+    }
+    /** (2.161.2) How big a heavy fist's burst is at {@code p} (its radius): as big in the frame for the cutscene's camera as the bubbles are, more. */
+    static double heavySize(Beat b,float t,Vec3d p,int weight){return (weight==2?1.5:1.15)*bubbleSize(b,t,p,0)/BUBBLE_SIZE[0]*.42;}
+    /**
+     * (2.161.2) A heavy fist's ink: a dark edge for its burst of light (read against a bright sky), a dark shock ring
+     * opening round it across the view and dark lines thrown out of it.
+     */
+    static void heavyInk(EffectMesh m,Shown s,float t){
+        var b=s.b;if(t>WIND+.5f)return;
+        for(var h:heavies(t)){
+            int k=(int)h[0],weight=(int)h[2];float age=h[1];
+            Vec3d p=lifted(spot(b,k),.45);double r=heavySize(b,t,p,weight);
+            float a=burstAlpha(t,t-age,.2f)*nearBubble(p);
+            if(a>0)burst(m,p,r*(1+.25*Ease.out(age,0,.08f))*1.12,.34,12+2*weight,b.seed+k*37,HEAVY_INK,HEAVY_INK,.8f*a,.8f*a);
+            var x=across(m,p);Vec3d u=x[0],v=x[1];
+            float ur=Ease.unit(age,0,.26f);
+            if(ur<1)FxLib.ringPlane(m,p,u,v,r*(.5+2.4*Ease.out(age,0,.24f)),.055*r*(1-.5*ur)+.01,HEAVY_INK,.55f*(1-ur)*Ease.smooth(age,-.01f,.01f));
+            // the lines thrown out of it, across the view
+            float ul=Ease.unit(age,0,.2f);
+            if(ul<1)for(int j=0;j<10+4*weight;j++){
+                double ang=Ease.hash(b.seed+k*53+j*7)*Math.PI*2,len=(.6+.7*Ease.hash(b.seed+k*13+j))*r;
+                Vec3d d=u.multiply(Math.cos(ang)).add(v.multiply(Math.sin(ang)));
+                Vec3d from=p.add(d.multiply(r*(.55+1.6*Ease.out(age,0,.18f))));
+                m.needle(from,from.add(d.multiply(len)),.06*r,.5,HEAVY_INK,.6f*(1-ul)*Ease.smooth(age,-.01f,.01f));
+            }
+        }
+    }
+    /** (2.161.2) A heavy fist's light: a white burst on its ink, a flash round it, a white shock ring, white lines thrown out of it. */
+    static void heavyLight(EffectMesh m,Shown s,float t){
+        var b=s.b;if(t>WIND+.5f)return;
+        for(var h:heavies(t)){
+            int k=(int)h[0],weight=(int)h[2];float age=h[1];
+            Vec3d p=lifted(spot(b,k),.45);double r=heavySize(b,t,p,weight);
+            float a=burstAlpha(t,t-age,.2f)*nearBubble(p);
+            if(a>0){
+                burst(m,p,r*(1+.25*Ease.out(age,0,.08f)),.34,12+2*weight,b.seed+k*37,HEART,PALE_RIM,.75f*a,.8f*a);
+                m.star(p,r*.45,HEART,.45f*a);
+                // (a soft glow about it, not the screen white: it is there for a frame or two)
+                m.softDisc(p,r*(1.05+.45*Ease.out(age,0,.15f)),PALE_RIM,.13f*a);
+            }
+            var x=across(m,p);Vec3d u=x[0],v=x[1];
+            float ur=Ease.unit(age,0,.26f);
+            if(ur<1)FxLib.ringPlane(m,p,u,v,r*(.5+2.4*Ease.out(age,0,.24f)),.035*r*(1-.5*ur)+.006,HEART,.8f*(1-ur)*Ease.smooth(age,-.01f,.01f));
+            float ul=Ease.unit(age,0,.2f);
+            if(ul<1)for(int j=0;j<10+4*weight;j++){
+                double ang=Ease.hash(b.seed+k*53+j*7)*Math.PI*2,len=(.6+.7*Ease.hash(b.seed+k*13+j))*r;
+                Vec3d d=u.multiply(Math.cos(ang)).add(v.multiply(Math.sin(ang)));
+                Vec3d from=p.add(d.multiply(r*(.55+1.6*Ease.out(age,0,.18f))));
+                m.needle(from,from.add(d.multiply(len)),.035*r,.6,HEART,.85f*(1-ul)*Ease.smooth(age,-.01f,.01f));
+            }
+        }
+    }
+    /** (2.161.2) The gold impact frame of the last blow: deep amber, white gold. */
+    static final FxFrame.ImpactLook GOLD_FRAME=new FxFrame.ImpactLook(0x1c1000,0xfff4d6,0xfff2cc,0x140a00,0xb07a10);
     /** The light by the stand: teal behind it as it throws its fists at the lens over their shoulder, green by its side and twice a white flash behind it as a great arm comes round, from their eyes (the video's). */
     static void glows(EffectMesh m,Shown s,float t){
         var b=s.b;if(t<C_BEHIND-.1f||t>C_WRY+.2f)return;
@@ -473,7 +546,16 @@ public final class GoldBeatdownFx {
             if(!b.scene)continue;
             int n=fists(t);
             if(n>0&&t<WIND+.3f)f.light(chest(b,victim(b,t,false)),0xf4f4ff,5,.7f*FxLib.kick(t,fistAt(n-1),.08f)+.15f*barrage(t));
+            // (2.161.2) every heavy fist lights them hard
+            for(var h:heavies(t))f.light(spot(b,(int)h[0]),0xf6fbff,h[2]==2?9:7,(h[2]==2?2.2f:1.5f)*FxLib.kick(t,t-h[1],.08f));
             if(t>=FINAL-.01f&&t<FINAL+.7f)f.light(finalAt(b),0xfff4dc,10,2.2f*FxLib.kick(t,FINAL,.22f));
+            // (2.161.2) the last blow's impact frame, in gold: in over two frames as it lands, held three, out over two;
+            // for the two of the cutscene, and less for those near
+            if(t>=FINAL-.02f&&t<FINAL+.15f){
+                float near=GoldBeatdown.cinematic()==b?1:(float)Math.max(0,1-finalAt(b).distanceTo(camera)/24)*.6f;
+                float k=Ease.smooth(t,FINAL-.01f,FINAL+.02f)*(1-Ease.smooth(t,FINAL+.085f,FINAL+.125f));
+                if(near*k>0)f.impact(near*k,0,GOLD_FRAME);
+            }
             float fly=Ease.smooth(t,FINAL+FINAL_STOP-.02f,FINAL+FINAL_STOP+.04f)*(1-Ease.smooth(t,LAND,LAND+.3f));
             if(fly>0)f.light(flight(b,Math.min(t,LAND)).feet().add(0,.9,0),0xffc860,6,1.2f*fly);
             if(t>=LAND-.01f&&t<LAND+1.1f)f.light(b.land.add(0,1,0),0xffe0a0,6,1.3f*FxLib.kick(t,LAND,.16f));

@@ -16,12 +16,15 @@ public final class TrainingDummyRenderer extends software.bernie.geckolib.render
     @Override public Identifier getTexture(TrainingDummyEntity d){return SKIN;}
     /** (2.161.0) None of the red of being hurt through Gold Experience's beatdown's rush (GoldBeatdown.unhurt, GoldBeatdownUnhurtMixin's for the rest). */
     @Override public int getPackedOverlay(TrainingDummyEntity d,float u,float delta){
-        if(dev.sangwoo.celestialfall.client.stand.GoldBeatdown.unhurt(d))return OverlayTexture.packUv(OverlayTexture.getU(u),OverlayTexture.getV(false));
+        // (2.161.2) white on its heavy fists (GoldBeatdown.flash)
+        float white=dev.sangwoo.celestialfall.client.stand.GoldBeatdown.flash(d,delta);
+        if(white>0||dev.sangwoo.celestialfall.client.stand.GoldBeatdown.unhurt(d))return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,white)),OverlayTexture.getV(false));
         return super.getPackedOverlay(d,u,delta);
     }
     @SuppressWarnings("deprecation")
     @Override public int getPackedOverlay(TrainingDummyEntity d,float u){
-        if(dev.sangwoo.celestialfall.client.stand.GoldBeatdown.unhurt(d))return OverlayTexture.packUv(OverlayTexture.getU(u),OverlayTexture.getV(false));
+        float white=dev.sangwoo.celestialfall.client.stand.GoldBeatdown.flash(d,net.minecraft.client.MinecraftClient.getInstance().getTickDelta());
+        if(white>0||dev.sangwoo.celestialfall.client.stand.GoldBeatdown.unhurt(d))return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,white)),OverlayTexture.getV(false));
         return super.getPackedOverlay(d,u);
     }
     /** The Atomic dummy holds the stand's sword through its Atomic, as the caster's held-item layer would draw it. */

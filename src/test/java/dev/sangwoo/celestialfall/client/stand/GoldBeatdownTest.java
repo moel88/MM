@@ -276,32 +276,50 @@ class GoldBeatdownTest {
         assertFalse(GoldBeatdownCamera.standHidden(GoldBeatdownCamera.C_PINK+.01f));
         assertFalse(GoldBeatdownCamera.standHidden(GoldBeatdownCamera.C_CLOSE-.01f));assertTrue(GoldBeatdownCamera.standHidden(rec(8)));
         assertFalse(GoldBeatdownCamera.standHidden(GoldBeatdownCamera.C_EYES+.01f));
-        // close on them: from their chest up to their face (2.161.1, the anime's one shot up them)
-        var lower=GoldBeatdownCamera.at(b,GoldBeatdownCamera.C_CLOSE+.2f);var upper=GoldBeatdownCamera.at(b,GoldBeatdownCamera.C_EYES-.2f);
-        assertTrue(lower.look().distanceTo(chest(b,victim(b,GoldBeatdownCamera.C_CLOSE+.2f,false)))<.1,"on their chest first");
-        assertTrue(upper.look().y-lower.look().y>.35,"up to their face by the end");
+        // close on them: from their chest up to their face (2.161.1, the anime's one shot up them; 2.161.2, the user's
+        // video's: their chest in the middle first, their face on the right at the end, tipped all through)
+        float early=GoldBeatdownCamera.C_CLOSE+.2f,late=GoldBeatdownCamera.C_EYES-.2f;
+        var lower=GoldBeatdownCamera.at(b,early);var upper=GoldBeatdownCamera.at(b,late);
+        double[] chestFirst=GoldBeatdownCamera.project(lower,chest(b,victim(b,early,false))),faceLast=GoldBeatdownCamera.project(upper,GoldBeatdownCamera.upright(victim(b,late,false)));
+        double[] chestLast=GoldBeatdownCamera.project(upper,chest(b,victim(b,late,false)));
+        assertTrue(Math.abs(chestFirst[0])<.3&&Math.abs(chestFirst[1])<.3,"on their chest first: "+chestFirst[0]+","+chestFirst[1]);
+        // (2.161.2: the video's: their face big in the middle by the end, their chest down out of the frame)
+        assertTrue(Math.abs(faceLast[0])<.3&&Math.abs(faceLast[1])<.3,"their face in the middle by the end: "+faceLast[0]+","+faceLast[1]);
+        assertTrue(chestLast[1]<-1,"their chest out of the frame by the end: "+chestLast[1]);
+        assertTrue(Math.abs(wrap(upper.roll()-lower.roll()))<8,"tipped the same all through: "+lower.roll()+" to "+upper.roll());
         // the WRYYY's from below them
         assertTrue(Math.abs(wrap(GoldBeatdownCamera.at(b,vid(16.2f)).roll()))<10,"the WRYYY's level");
         assertTrue(GoldBeatdownCamera.at(b,vid(16.2f)).eye().y<chest(b,victim(b,vid(16.2f),false)).y-.8,"under them, looking up");
-        // (2.161.1) over them, from their side: level, the stand in the top half of the frame and the one struck in the
-        // bottom half (the anime's: Gold Experience's head at the top, its fists rained down on Cioccolata at the bottom)
+        // (2.161.1) over them: level, the stand in the top half of the frame and the one struck in the bottom half (the
+        // anime's: Gold Experience's head at the top, its fists rained down on Cioccolata at the bottom; 2.161.2, from
+        // their side as the anime's and the video's)
         for(float t:new float[]{vid(21),vid(23),vid(25),vid(28)}){
             var over=GoldBeatdownCamera.at(b,t);
-            assertEquals(0,over.roll(),1e-6,"level over them at "+t);
+            assertTrue(Math.abs(wrap(over.roll()))<1,"level over them at "+t+": "+over.roll());
             double[] stand=GoldBeatdownCamera.project(over,standPoint(b,t,.42,b.skin.face)),them=GoldBeatdownCamera.project(over,head(b,victim(b,t,false)));
             assertTrue(stand[1]>them[1]+.4,"the stand over them in the frame at "+t);
             assertTrue(Math.abs(them[0])<1.2&&them[1]>-1&&them[1]<.2,"they are in the bottom of the frame at "+t);
             // (both in the frame until the eye comes down to them, as the anime's does, its head out of the top)
             if(t<vid(26))assertTrue(Math.abs(stand[0])<1.2&&stand[1]<1&&stand[1]>.2,"its head at the top of the frame at "+t);
         }
-        // every shot level but the few frames of their startled face and the two laid out by the bodies (eyes, WRYYY):
-        // none rolls far
-        for(float t=GoldBeatdownCamera.C_PINK;t<END;t+=.05f)assertTrue(Math.abs(wrap(GoldBeatdownCamera.at(b,t).roll()))<15,"rolled over at "+t+": "+GoldBeatdownCamera.at(b,t).roll());
+        // (2.161.2) every shot tipped as the user's video's is, none far over, and each held as it is through the shot
+        // (no rolling within it: what made 2.161.0 dizzy was the frame turning)
+        for(var skin:GoldSkin.values()){
+            b.skin=skin;float lastRoll=Float.NaN;int lastShot=-1;
+            for(float t=GoldBeatdownCamera.C_PINK;t<END;t+=FRAME){
+                float roll=GoldBeatdownCamera.at(b,t).roll();int shot=GoldBeatdownCamera.shot(t);
+                assertTrue(Math.abs(wrap(roll))<36,skin+": rolled over at "+t+": "+roll);
+                // (the last blow's in at them turns it from its whole to its face: within a degree and a half a frame)
+                if(shot==lastShot)assertTrue(Math.abs(wrap(roll-lastRoll))<1.5f,skin+": the frame rolls "+(roll-lastRoll)+" degrees in a frame at "+t);
+                lastRoll=roll;lastShot=shot;
+            }
+        }
+        b.skin=GoldSkin.ORIGINAL;
         // where the video has them: from behind them the back of their head on the left; from their eyes its face up on the left
         var behind=GoldBeatdownCamera.at(b,vid(5));var at=GoldBeatdownCamera.project(behind,head(b,victim(b,vid(5),false)));
         assertTrue(at[0]<-.3&&at[1]<.2,"the back of their head on the left: "+at[0]+","+at[1]);
         var theirs=GoldBeatdownCamera.at(b,vid(12));at=GoldBeatdownCamera.project(theirs,standPoint(b,vid(12),.42,b.skin.face));
-        assertEquals(-.37,at[0],.05);assertEquals(.36,at[1],.05);
+        assertEquals(-.29,at[0],.05);assertEquals(.42,at[1],.05);
         // the last blow from their eyes: the stand whole and small as it winds up, its face filling the frame as it dives
         float high=IN_FROM-.05f;var wound=GoldBeatdownCamera.at(b,high);
         assertTrue(wound.inside(),"from their eyes");
@@ -376,6 +394,175 @@ class GoldBeatdownTest {
         // leaning in through the rush, arched back at the WRYYY, the head thrown back
         assertTrue(GoldBeatdownPose.user(rec(5)).joint[MotionPose.BODY][0]>GoldBeatdownPose.user(rec(17)).joint[MotionPose.BODY][0]+20,"arched back at the WRYYY");
         assertTrue(GoldBeatdownPose.user(rec(17)).joint[MotionPose.HEAD][0]<GoldBeatdownPose.user(rec(5)).joint[MotionPose.HEAD][0]-10,"the head thrown back");
+    }
+    /** (2.161.2) Where {@code p} is in shot {@code s}'s frame (half heights from its middle, as GoldBeatdownCamera.framed lays it out), near enough to {@code x},{@code y}. */
+    static void framedAt(StandBeatdownCamera.Shot s,Vec3d p,double x,double y,String what){
+        double[] at=GoldBeatdownCamera.project(s,p);
+        assertNotNull(at,what+": behind the eye");
+        assertTrue(Math.abs(at[0]-x)<.06&&Math.abs(at[1]-y)<.06,what+": at "+at[0]+","+at[1]+", not "+x+","+y);
+    }
+    static float along(float t,float a,float b){return GoldBeatdownCamera.u(t,a,b);}
+    @Test void everyShotHasItsBodiesWhereTheVideosFrameHasThem(){
+        // (2.161.2, "카메라 구도가 다르고 ... 카메라 구도고 신경써서 만들어": each shot laid out as the user's video's frame,
+        // measured on it: the heads, faces and chests where they are in it; in every skin, the lens never clamped)
+        for(var skin:GoldSkin.values())for(var b:new Beat[]{scene(),scene(1.2,BEAT_LIFT,3,4)}){
+            b.skin=skin;String who=skin+" "+b.victimFrom.z+" ahead";
+            double FACE=skin.face,CHEST=skin.chest;
+            // their face, startled: up and left, their body down to the right
+            float t=(GoldBeatdownCamera.C_FACE+GoldBeatdownCamera.C_PINK)/2;var v=victim(b,t,false);var s=GoldBeatdownCamera.at(b,t);
+            framedAt(s,head(b,v),0,.18,who+": their face");framedAt(s,chest(b,v),.42,-.72,who+": their body");
+            // muda muda from low on the stand's left: they up on the left, the stand's chest down on the right
+            for(float x:new float[]{.2f,.5f,.8f}){
+                t=GoldBeatdownCamera.C_PINK+(GoldBeatdownCamera.C_BEHIND-GoldBeatdownCamera.C_PINK)*x;float k=along(t,GoldBeatdownCamera.C_PINK,GoldBeatdownCamera.C_BEHIND);
+                v=victim(b,t,false);s=GoldBeatdownCamera.at(b,t);
+                framedAt(s,GoldBeatdownCamera.upright(v),-.5+.04*k,.36,who+": their head in muda muda at "+t);
+                framedAt(s,standPoint(b,t,.25,CHEST),.88,-.72+.04*k,who+": its chest in muda muda at "+t);
+                // (from as high as their chest: their feet below the frame)
+                double[] feet=GoldBeatdownCamera.project(s,v.feet());
+                assertTrue(feet==null||feet[1]<-1,who+": their feet in the frame at "+t+": "+(feet==null?"":feet[1]));
+                // tipped as the video's
+                assertTrue(s.roll()<-8&&s.roll()>-36,who+": tipped at "+t+": "+s.roll());
+            }
+            // over their shoulder: the back of their head low on the left, its face high on the right
+            t=(GoldBeatdownCamera.C_BEHIND+GoldBeatdownCamera.C_CLOSE)/2;float k=along(t,GoldBeatdownCamera.C_BEHIND,GoldBeatdownCamera.C_CLOSE);
+            v=victim(b,t,false);s=GoldBeatdownCamera.at(b,t);
+            framedAt(s,GoldBeatdownCamera.upright(v),-.75+.05*k,-.45,who+": the back of their head");framedAt(s,standPoint(b,t,.42,FACE),.15-.03*k,.4,who+": its face over their shoulder");
+            // (on a lens neither long, their back then filling the frame, nor wide)
+            assertTrue(s.fov()>25&&s.fov()<50,who+": its lens: "+s.fov());
+            // the stand from their eyes: its face high on the left, its hips low
+            t=(GoldBeatdownCamera.C_EYES+GoldBeatdownCamera.C_WRY)/2;k=along(t,GoldBeatdownCamera.C_EYES,GoldBeatdownCamera.C_WRY);s=GoldBeatdownCamera.at(b,t);
+            framedAt(s,standPoint(b,t,.42,FACE),-.3+.03*k,.42,who+": its face from their eyes");framedAt(s,standPoint(b,t,.15,skin.waist-.15),-.38+.03*k,-.62,who+": its hips from their eyes");
+            // the WRYYY from under them: they high on the left and its face low, then its face low on the left under them
+            for(float at:new float[]{WRY+.8f,vid(19.5f)}){
+                float down=along(at,vid(16.9f),vid(18.6f));s=GoldBeatdownCamera.at(b,at);
+                framedAt(s,chest(b,victim(b,at,false)),-.3+.42*down,.55+.1*down,who+": them over it at "+at);
+                framedAt(s,standPoint(b,at,.42,FACE),.05-.5*down,-.9+.4*down,who+": its face under them at "+at);
+            }
+            // over them, from their side (the anime's and the video's: "옆면을 비추면서"): level, the eye at their side, the
+            // two across the frame one over the other, its head at the top, theirs at the bottom on the left
+            for(float at:new float[]{vid(21.6f),vid(23),vid(26),vid(28)}){
+                s=GoldBeatdownCamera.at(b,at);var lying=victim(b,at,false);
+                assertEquals(0,s.roll(),1e-4,who+": level over them at "+at);
+                Vec3d d=s.look().subtract(s.eye()).normalize();
+                assertTrue(Math.abs(d.dotProduct(b.r))>.97&&Math.abs(d.y)<.05,who+": from their side over them at "+at+": "+d);
+                double[] theirs=GoldBeatdownCamera.project(s,head(b,lying)),its=GoldBeatdownCamera.project(s,standPoint(b,at,.42,FACE)),
+                    crown=GoldBeatdownCamera.project(s,standPoint(b,at,0,skin.crown)),feet=GoldBeatdownCamera.project(s,standPoint(b,at,0,.1));
+                assertTrue(theirs[0]<-.15&&theirs[1]<0&&theirs[1]>-1,who+": their head at the bottom on the left at "+at+": "+theirs[0]+","+theirs[1]);
+                assertTrue(its[1]>theirs[1]+.5&&its[1]<1,who+": its face over theirs at "+at+": "+its[1]);
+                // (lying across the frame: its crown on the left, its feet off on the right, both up in it)
+                assertTrue(crown[0]<feet[0]-1&&Math.abs(crown[1]-feet[1])<.9,who+": it lies across the frame at "+at);
+            }
+            // the last blow from their eyes: whole and slanting as it winds up (its crown up the middle, its feet down on the
+            // right), its face in the frame on the left as it is in at them, on the right as its fist comes into the lens
+            t=GoldBeatdownCamera.C_WIND+1e-3f;s=GoldBeatdownCamera.at(b,t);float wide=IN_FROM-.05f,close=IN_TO+.06f;
+            framedAt(s,standPoint(b,wide,.2,skin.crown),.02,.46,who+": its crown as it winds up");framedAt(s,standPoint(b,wide,0,.12),.42,-.42,who+": its feet as it winds up");
+            s=GoldBeatdownCamera.at(b,close);
+            double[] f=GoldBeatdownCamera.project(s,standPoint(b,close,.42,FACE));
+            assertTrue(f[0]<-.2&&f[0]>-.8&&Math.abs(f[1])<.5,who+": its face on the left in at them: "+f[0]+","+f[1]);
+            t=GoldBeatdownCamera.C_FIST+.01f;s=GoldBeatdownCamera.at(b,t);
+            framedAt(s,standPoint(b,GoldBeatdownCamera.C_FIST,.42,FACE),.5,.1,who+": its face on the right as its fist comes in");
+        }
+    }
+    @Test void theHeavyFistsComeEveryFewWithTheFirstIntoEveryShotHardest(){
+        // (2.161.2, "타격감을 엄청 강조해주고") one of every three to six fists lands hard, and the first into every shot of
+        // the rush hardest; none in the first few (its arms swinging in from its guard)
+        assertTrue(HEAVY.length>40,"heavy fists all through: "+HEAVY.length);
+        for(int i=0;i<HEAVY.length;i++){
+            assertTrue(HEAVY[i]>=5&&HEAVY[i]<FISTS,"a heavy fist "+HEAVY[i]);
+            assertTrue(WEIGHT[i]==1||WEIGHT[i]==2);
+            if(i>0){int gap=HEAVY[i]-HEAVY[i-1];assertTrue(gap>=2&&gap<=6,"heavy fists "+gap+" apart at "+HEAVY[i]);if(WEIGHT[i]==1)assertTrue(gap>=3);}
+        }
+        float[] cuts={GoldBeatdownCamera.C_PINK,GoldBeatdownCamera.C_BEHIND,GoldBeatdownCamera.C_CLOSE,GoldBeatdownCamera.C_EYES,GoldBeatdownCamera.C_WRY,GoldBeatdownCamera.C_OVER};
+        for(float cut:cuts){
+            int first=-1;for(int k=0;k<FISTS;k++)if(fistAt(k)>=cut+.01f){first=k;break;}
+            // (the very first shot's opens on the first few fists, swinging in from its guard: its first heavy just after)
+            int k=first;while(k<5)k++;
+            boolean hard=false;for(int j=k;j<=k+1;j++)hard|=weight(j)==2;
+            assertTrue(hard,"the first fist into the shot at "+cut+" the hardest");
+        }
+        int hardest=0;for(int w:WEIGHT)if(w==2)hardest++;
+        assertEquals(cuts.length,hardest,"the first into each shot of the rush, no more");
+    }
+    @Test void theTwoBodiesHoldStillAMomentOnAHeavyFistAndCatchUpNeverAheadNorBack(){
+        // the bodies' clock: held on each heavy fist as it lands (but where the stand swings under them or up over them),
+        // caught up a little faster after, never ahead of the beatdown's own nor going back
+        float last=-1,fastest=0;
+        for(float t=0;t<END;t+=FRAME/4){
+            float p=posed(t);
+            assertTrue(p<=t+1e-6,"ahead of the beatdown's clock at "+t);
+            assertTrue(p>=last-1e-6,"going back at "+t);
+            if(last>=0)fastest=Math.max(fastest,(p-last)/(FRAME/4));
+            last=p;
+        }
+        assertTrue(fastest<1+HITSTOP/CATCHUP+.05,"catching up too fast: "+fastest);
+        int held=0;
+        for(int n=0;n<STOPPING.length;n++){
+            int k=STOPPING[n];float at=fistAt(k)+STOP_AT;
+            // (held for all its hold, or once caught up to it after the last when it comes close after it: at the moment it lands)
+            assertEquals(at,posed(at+HITSTOP*.9f),1e-5,"held on fist "+k+" as it lands");
+            if(n==0||fistAt(k)-fistAt(STOPPING[n-1])>HITSTOP+CATCHUP)assertEquals(at,posed(at+.002f),1e-5,"held all its hold on fist "+k);
+            float after=at+HITSTOP+CATCHUP+.01f;
+            if(n+1==STOPPING.length||fistAt(STOPPING[n+1])>after)assertEquals(after,posed(after),1e-5,"caught up after fist "+k);
+            assertFalse(fistAt(k)>WRY-.2f&&fistAt(k)<WRY+.7f,"held as it goes under them");
+            assertFalse(fistAt(k)>OVER_FROM-.3f&&fistAt(k)<OVER_TO+.1f,"held as it swings up over them");
+            held++;
+        }
+        assertTrue(held>=HEAVY.length-4,"every heavy fist but those as it swings: "+held+" of "+HEAVY.length);
+        assertEquals(CUT+.3f,posed(CUT+.3f),1e-6,"no hold before the rush");assertEquals(FINAL+.2f,posed(FINAL+.2f),1e-6,"nor after it");
+        // flung harder: on the whole the one struck is snapped further by a heavy fist than by the rest
+        var b=scene();double heavy=0,rest=0;int nh=0,nr=0;
+        for(int k=5;fistAt(k)<WRY-.3f;k++){
+            float at=fistAt(k)+.03f;var on=victim(b,at,true);var off=victim(b,at,false);
+            double snap=on.feet().distanceTo(off.feet())*20+Math.abs(on.lean()-off.lean())+Math.abs(on.spin()-off.spin());
+            if(weight(k)>0){heavy+=snap;nh++;}else{rest+=snap;nr++;}
+        }
+        assertTrue(heavy/nh>1.3*rest/nr,"a heavy fist snaps them further: "+heavy/nh+" against "+rest/nr);
+    }
+    @Test void theHeavyFistsShakeTheCameraOnlyMovingItComingInOverAFrameOrTwo(){
+        var b=scene();double[] last=GoldBeatdownCamera.STILL;double most=0,lens=0;
+        for(float t=CUT;t<END;t+=FRAME){
+            double[] q=GoldBeatdownCamera.tremor(b,t,1.6f);
+            assertEquals(3,q.length);
+            if(t<BARRAGE_FROM||t>WIND+.45f)assertSame(GoldBeatdownCamera.STILL,q,"still outside the rush at "+t);
+            double d=Math.hypot(q[0]-last[0],q[1]-last[1]);
+            assertTrue(d<.25,"the eye kicked "+d+" blocks in a frame at "+t);
+            assertTrue(Math.abs(q[2]-last[2])<4.5,"the lens punched in "+(q[2]-last[2])+" degrees in a frame at "+t);
+            assertTrue(q[2]>=0);
+            most=Math.max(most,Math.hypot(q[0],q[1]));lens=Math.max(lens,q[2]);last=q;
+        }
+        assertTrue(most>.08&&most<.25,"a heavy fist kicks it hard, never far: "+most);
+        assertTrue(lens>2.5&&lens<6,"the lens punches in: "+lens);
+        // a heavy fist kicks it harder than the fists between
+        int k=HEAVY[3];
+        double on=0,between=0;
+        for(float t=fistAt(k);t<fistAt(k)+.05f;t+=.005f){double[] q=GoldBeatdownCamera.tremor(b,t,1);on=Math.max(on,Math.hypot(q[0],q[1]));}
+        int quiet=-1;for(int j=k+1;j<FISTS;j++)if(weight(j)==0&&weight(j-1)==0&&weight(j-2)==0){quiet=j;break;}
+        for(float t=fistAt(quiet);t<fistAt(quiet)+.05f;t+=.005f){double[] q=GoldBeatdownCamera.tremor(b,t,1);between=Math.max(between,Math.hypot(q[0],q[1]));}
+        assertTrue(on>between*2,"a heavy fist kicks it harder: "+on+" against "+between);
+    }
+    @Test void theOneStruckAndTheScreenFlashWhiteOnTheHeavyFistsAndTheLastBlow(){
+        assertEquals(0,flash(CUT-.2f),1e-6);
+        assertTrue(flash(CUT+.015f)>.7,"white as the opening punch lands");
+        assertTrue(flash(FINAL+.015f)>.95,"white on the last blow");
+        for(int i=0;i<HEAVY.length;i++){
+            float at=fistAt(HEAVY[i]);
+            assertTrue(flash(at+.015f)>(WEIGHT[i]==2?.9:.7),"white on heavy fist "+HEAVY[i]);
+            if(i>0&&at-fistAt(HEAVY[i-1])>.25f)assertTrue(flash(at-.02f)<.2,"gone again before heavy fist "+HEAVY[i]);
+        }
+        // the screen: white on the first into every shot and the last blow, never more than 0.6 of it
+        float most=0;for(float t=CUT;t<END;t+=FRAME/2)most=Math.max(most,GoldBeatdownHud.white(t));
+        assertTrue(most<=.6f+1e-6&&most>.45f,"the screen flashes white: "+most);
+        assertTrue(GoldBeatdownHud.white(FINAL+.015f)>.45f);
+        for(int i=0;i<HEAVY.length;i++)if(WEIGHT[i]==1)assertTrue(GoldBeatdownHud.white(fistAt(HEAVY[i])+.015f)<.05f,"not on an ordinary heavy fist "+HEAVY[i]);
+        assertTrue(GoldBeatdownHud.heavyLines(fistAt(HEAVY[2])+.02f)>.4f,"lines in from the edges on a heavy fist");
+        assertEquals(0,GoldBeatdownHud.heavyLines(CUT+.2f),1e-6);
+    }
+    @Test void itsUserIsNotInTheCutscenesFramesFromTheirStartledFaceToTheirFlight(){
+        // (2.161.2: the video's frames have no Giorno in them after its eyes; the eye low beside the stand would look
+        // through them) drawn behind its eyes and over their flight
+        assertFalse(GoldBeatdownCamera.userHidden(CUT+.1f));assertFalse(GoldBeatdownCamera.userHidden(GoldBeatdownCamera.C_FACE-.01f));
+        for(float t=GoldBeatdownCamera.C_FACE;t<GoldBeatdownCamera.C_AFTER;t+=.1f)assertTrue(GoldBeatdownCamera.userHidden(t),"hidden at "+t);
+        assertFalse(GoldBeatdownCamera.userHidden(GoldBeatdownCamera.C_AFTER+.01f));
     }
     static float wrap(float d){d%=360;if(d>180)d-=360;if(d<-180)d+=360;return d;}
 }

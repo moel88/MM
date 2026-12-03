@@ -1,6 +1,7 @@
 package dev.sangwoo.celestialfall.client.stand;
 
 import dev.sangwoo.celestialfall.client.kageno.Ease;
+import dev.sangwoo.celestialfall.client.kageno.FxLib;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.util.math.RotationAxis;
 
@@ -8,7 +9,9 @@ import net.minecraft.util.math.RotationAxis;
  * (2.161.0, the remake: "이 영상처럼") What Gold Experience's beatdown draws over its cutscene's screen, the video's: the
  * lines down the sides of its user's eyes (green, white and black, flickering as drawn ones do: a new set every third
  * of a tenth of a second), the few frames of black after them, and the lines running in from the edges as the last
- * blow's fist comes into the lens and on through their flight (2.161.0: no black bars, the video has none).
+ * blow's fist comes into the lens and on through their flight (2.161.0: no black bars, the video has none). (2.161.2)
+ * And a moment of those lines on every heavy fist of the rush, the screen flashing white on the first into each shot
+ * and on the last blow.
  */
 public final class GoldBeatdownHud {
     private GoldBeatdownHud(){}
@@ -21,8 +24,30 @@ public final class GoldBeatdownHud {
         if(t>=GoldBeatdown.CUT&&t<GoldBeatdownCamera.C_BLACK)eyes(c,w,h,t,seed);
         if(GoldBeatdownCamera.black(t))c.fill(0,0,w,h,0xff000000);
         float in=focus(t);
-        if(in>0)focus(c,w,h,t,in,seed);
+        if(in>0)focus(c,w,h,t,in,seed,44);
+        // (2.161.2) every heavy fist: lines running in from the edges a moment; the first into a shot and the last blow
+        // flash the screen white a frame or two
+        float lines=heavyLines(t);
+        if(lines>0&&in<.5f)focus(c,w,h,t,lines,seed+7,heavyCount(t));
+        float white=white(t);
+        if(white>0)c.fill(0,0,w,h,argb(WHITE,white));
     }
+    /** (2.161.2) How much of a heavy fist's lines there are at {@code t}: in at once as it lands, gone over a sixth of a second. */
+    static float heavyLines(float t){
+        int i=GoldBeatdown.lastHeavy(t+.01f);if(i<0||t>GoldBeatdown.WIND+.3f)return 0;
+        float at=GoldBeatdown.fistAt(GoldBeatdown.HEAVY[i]);
+        return (GoldBeatdown.WEIGHT[i]==2?.95f:.6f)*FxLib.kick(t,at,.07f);
+    }
+    /** (2.161.2) How many of them: more on the first fist into a shot. */
+    static int heavyCount(float t){int i=GoldBeatdown.lastHeavy(t+.01f);return i>=0&&GoldBeatdown.WEIGHT[i]==2?40:26;}
+    /** (2.161.2) How white the screen flashes at {@code t}: the first fist into a shot, the last blow. */
+    static float white(float t){
+        float w=.5f*FxLib.kick(t,GoldBeatdown.FINAL,.05f);
+        int i=GoldBeatdown.lastHeavy(t+.01f);
+        if(i>=0&&GoldBeatdown.WEIGHT[i]==2)w+=.24f*FxLib.kick(t,GoldBeatdown.fistAt(GoldBeatdown.HEAVY[i]),.04f);
+        return Math.min(.6f,w);
+    }
+
     /** The lines down the sides of the eyes: a band of green at each edge, white and black lines just in from it. */
     static void eyes(DrawContext c,int w,int h,float t,int seed){
         int frame=(int)Math.floor(t*FLICKER);
@@ -58,10 +83,10 @@ public final class GoldBeatdownHud {
         return Ease.smooth(t,from,from+.04f)*(1-Ease.smooth(t,to-.3f,to));
     }
     /** Lines running in from the edges of the screen toward its middle (not reaching it), white, a new set every few frames. */
-    static void focus(DrawContext c,int w,int h,float t,float in,int seed){
+    static void focus(DrawContext c,int w,int h,float t,float in,int seed,int count){
         int frame=(int)Math.floor(t*FLICKER);
         var m=c.getMatrices();float cx=w*.5f,cy=h*.5f,reach=(float)Math.hypot(cx,cy);
-        for(int k=0;k<44;k++){
+        for(int k=0;k<count;k++){
             int s=seed*17+frame*613+k*41;
             float ang=(float)(Ease.hash(s)*Math.PI*2),inner=reach*(float)(.42+.3*Ease.hash(s+1)),thick=(float)(1+2.5*Ease.hash(s+2));
             m.push();m.translate(cx,cy,0);m.multiply(RotationAxis.POSITIVE_Z.rotation(ang));

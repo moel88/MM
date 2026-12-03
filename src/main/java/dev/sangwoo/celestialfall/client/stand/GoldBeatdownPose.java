@@ -99,7 +99,8 @@ public final class GoldBeatdownPose {
         float jr=0,jl=0,lr=0,ll=0,pitch=0,yaw=0,roll=0;
         int n=fists(t);
         for(int i=Math.max(0,n-3);i<n;i++){
-            float j=kick(t,fistAt(i),.06f);int s=b.seed+i*131;
+            // (2.161.2) a heavy fist flings them further
+            float j=kick(t,fistAt(i),.06f)*(GoldBeatdown.weight(i)>0?GoldBeatdown.HEAVIER_LIMBS:1);int s=b.seed+i*131;
             int side=fistSide(i),h=fistHeight(fistStance(b,i));
             jr+=(float)(Ease.hash(s)-.5)*44*j;jl+=(float)(Ease.hash(s+1)-.5)*44*j;
             lr+=(float)(Ease.hash(s+2)-.5)*24*j;ll+=(float)(Ease.hash(s+3)-.5)*24*j;
@@ -124,6 +125,7 @@ public final class GoldBeatdownPose {
         var s=GoldBeatdown.struck(e);if(s==null)return null;
         float t=s.age(delta);
         if(GoldBeatdown.killed(e,t))return struck(s,Math.min(t,GETUP));
-        return t>=CUT&&t<s.over()?struck(s,t):null;
+        // (2.161.2) held still a moment on each heavy fist (GoldBeatdown.posed)
+        return t>=CUT&&t<s.over()?struck(s,t<FINAL?Math.min(GoldBeatdown.posed(t),s.over()):t):null;
     }
 }

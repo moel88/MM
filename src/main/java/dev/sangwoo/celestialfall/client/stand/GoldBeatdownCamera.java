@@ -1,5 +1,6 @@
 package dev.sangwoo.celestialfall.client.stand;
 
+import dev.sangwoo.celestialfall.client.kageno.Ease;
 import dev.sangwoo.celestialfall.client.stand.GoldBeatdown.Beat;
 import dev.sangwoo.celestialfall.client.stand.StandBeatdown.Body;
 import dev.sangwoo.celestialfall.client.stand.StandBeatdownCamera.Jolt;
@@ -72,6 +73,12 @@ public final class GoldBeatdownCamera {
      * only what its fists do.
      */
     static boolean standHidden(float t){return t>=CUT&&t<C_PINK||t>=C_CLOSE&&t<C_EYES;}
+    /**
+     * (2.161.2) Whether the cutscene's camera leaves its user undrawn at {@code t}: from the one struck's startled face
+     * until they are sent flying (the video's and the anime's Giorno is in their first shot only, his eyes; the close
+     * shots of the two found them small behind the stand, or under it).
+     */
+    static boolean userHidden(float t){return t>=C_FACE&&t<C_AFTER;}
     /** Whether the frame is all black at {@code t}: the few frames after the eyes. */
     static boolean black(float t){return t>=C_BLACK&&t<C_FACE;}
 
@@ -80,7 +87,7 @@ public final class GoldBeatdownCamera {
     /** (2.161.1) Its fist into the lens: how far back the eye is (blocks) and the lens (degrees). */
     static final double FIST_BACK=.3,FIST_LENS=48;
     /** The lens a framed shot may come to (degrees: its vertical field of view). */
-    static final double LENS_MIN=24,LENS_MAX=96;
+    static final double LENS_MIN=16,LENS_MAX=96;
     /**
      * A shot laid out as the video's frame has it: the eye at {@code eye}, point {@code a} where the frame has it at
      * ({@code ax},{@code ay}) and point {@code b} at ({@code bx},{@code by}), each in half the frame's height from its
@@ -126,16 +133,44 @@ public final class GoldBeatdownCamera {
         double k=Math.tan(Math.toRadians(s.fov()/2));
         return new double[]{(c*x-sn*y)/z/k,(sn*x+c*y)/z/k};
     }
-    /** The shot at {@code t} on the beatdown's clock (before any blow's jolt). */
+    /** (2.161.2) A point {@code fw} along the blow's line, {@code up} up and {@code rt} to its right from {@code p}. */
+    static Vec3d off(Beat b,Vec3d p,double fw,double up,double rt){return p.add(b.f.multiply(fw)).add(b.r.multiply(rt)).add(0,up,0);}
+    /**
+     * (2.161.2) Two shots blended, {@code k} of the way from {@code a} to {@code b}: the eye along between them, the way it
+     * looks turned between theirs, the lens and the roll between theirs (for a shot whose framing goes over from one
+     * layout to another within it).
+     */
+    static Shot blend(Shot a,Shot b,float k){
+        if(k<=0)return a;if(k>=1)return b;
+        Vec3d eye=a.eye().lerp(b.eye(),k);
+        Vec3d da=a.look().subtract(a.eye()).normalize(),db=b.look().subtract(b.eye()).normalize();
+        Vec3d d=da.lerp(db,k);d=d.lengthSquared()<1e-8?db:d.normalize();
+        float roll=a.roll()+MathHelper.wrapDegrees(b.roll()-a.roll())*k;
+        return new Shot(eye,eye.add(d),a.fov()+(b.fov()-a.fov())*k,roll,k<.5?a.inside():b.inside(),a.shake()+(b.shake()-a.shake())*k);
+    }
+    /** (2.161.2) Over them from their side: how far to their side the eye is, how far over their chest it looks, its lens (at the shot's start). */
+    static final double SIDE_OFF=1.9,SIDE_UP=.55,SIDE_LENS=58;
+    /** (2.161.2) The way the user's eyes (and the one struck held up in front of them) are, upright: their head where it would be standing, the fists' snaps left out. */
+    static Vec3d upright(Body v){return v.feet().add(0,EYES,0);}
+
+    /**
+     * The shot at {@code t} on the beatdown's clock (before any blow's jolt).
+     * <p>
+     * (2.161.2, "카메라 구도가 다르고 타격감도 적어 타격감을 엄청 강조해주고 카메라 구도고 신경써서 만들어 전체적으로": 2.161.1's
+     * shots were wide, level and in the middle of the frame, the video's and the anime's close, tipped and off to a side)
+     * Every shot laid out as the user's video's frame has it, measured on it ({@link #framed}: two points where its frame
+     * has them; their heads, faces and chests), one eye through each shot as the anime's (no cut with any fist, nor any
+     * turning shake: 2.161.0's were what made it dizzy), its roll as the video's, held through the shot.
+     */
     public static Shot at(Beat b,float t){
         Vec3d o=b.from,f=b.f,r=b.r;
         Body v=victim(b,Math.min(t,FINAL-1e-4f),false);
         Vec3d vh=head(b,v),vc=chest(b,v);
         // (their head as they stand upright: the shots of the first of the rush are laid out by it, so the fists' snap of
         // their head does not throw the camera with it)
-        Vec3d vu=v.feet().add(0,EYES,0);
+        Vec3d vu=upright(v);
         // the stand where it floats: its face and its chest (each skin's own, GoldSkin)
-        double FACE=b.skin.face,CHEST=b.skin.chest;
+        double FACE=b.skin.face,CHEST=b.skin.chest,CROWN=b.skin.crown;
         Vec3d face=standPoint(b,t,.42,FACE),sc=standPoint(b,t,.25,CHEST);
         if(t<C_FACE){
             // its user's eyes, straight in front of their face: the brows, the eyes and the nose across the frame (the
@@ -146,70 +181,101 @@ public final class GoldBeatdownCamera {
             return new Shot(eye.add(f.multiply(.9-.04*k)),eye.add(0,.02,0),31-1.5*k,0,true,0);
         }
         if(t<C_PINK){
-            // their face, startled, close, tipped far over (the stand, where the eye is, not drawn: standHidden)
+            // their face, startled, close, tipped over (the stand, where the eye is, not drawn: standHidden): the video's,
+            // their face in the middle a little up, their body down to the right
             float k=u(t,C_FACE,C_PINK);
-            return framed(vu.subtract(f.multiply(.8-.04*k)).add(r.multiply(.3)).add(0,-.12,0),vu,-.18,.12,vc,.7,-.48,false,1.2f);
+            return framed(off(b,vh,-1.15+.04*k,-.1,-.2),vh,0,.18,vc,.42,-.72,false,1.2f);
         }
         if(t<C_BEHIND){
-            // muda muda (2.161.1, the anime's first shot of it): from their side, level, the one struck on the left and
-            // the stand on the right throwing its fists in at them, the eye drifting in
+            // muda muda (the anime's one shot of it, most of the video's many cuts): low on the stand's left, a little in
+            // front of it, looking up at the two, tipped: the one struck big up on the left, the stand's shoulders and arms
+            // down on the right throwing its fists up at them; the eye drifting in
+            // (2.161.2: the video's is tight on their upper body and its arms, from as high as their chest: lower, their
+            // legs hanging in front of the eye filled the frame)
             float k=u(t,C_PINK,C_BEHIND);
-            Vec3d mid=vc.lerp(sc,.45).add(0,.08,0);
-            return new Shot(mid.add(r.multiply(-(2.4-.35*k))).add(f.multiply(.1)).add(0,.1,0),mid,52-3*k,0,false,1.4f);
+            Vec3d eye=off(b,vu,-.45,-.22,-(1.35-.12*k));
+            return framed(eye,vu,-.5+.04*k,.36,sc,.88,-.72+.04*k,false,1.4f);
         }
         if(t<C_CLOSE){
-            // over the one struck's shoulder: the back of their head on the left, the stand throwing its fists at the lens
-            // (2.161.1: level, from over their shoulder, out to the side clear of their body: 2.161.0's looked down on it
-            // from a block over their head; from right behind them a training dummy's bulk hid the stand)
+            // over the one struck's shoulder: the back of their head big low on the left, the stand high on the right
+            // throwing its fists at the lens (the video's: its face up near the top, its arms across the frame), from a
+            // little over their head on a long lens
+            // (2.161.2: the back of their head big as the video's, half the frame high, not more, and the stand a little
+            // over half its size: from a block and a half behind them and round to their left, on a lens of some 35 degrees.
+            // Straight behind them the two are nearly in line: the lens it takes to lay them out so is so long their back
+            // fills the frame)
             float k=u(t,C_BEHIND,C_CLOSE);
-            Vec3d eye=vu.add(f.multiply(.9-.1*k)).add(r.multiply(-1.1)).add(0,.3,0);
-            return new Shot(eye,face.lerp(sc,.35).lerp(vu,.12),50-3*k,0,false,1.3f);
+            // (from over their head: the stand beyond them is as high as they are, and from over them it is up in the frame
+            // without the frame rolled over)
+            Vec3d eye=off(b,vu,1.13-.06*k,.85,-1.13);
+            return framed(eye,vu,-.75+.05*k,-.45,face,.15-.03*k,.4,false,1.3f);
         }
         if(t<C_EYES){
-            // close on them from where the stand is (it is not drawn, standHidden): their chest, the eye rising slowly to
-            // their face (2.161.1, the anime's one shot up them: 2.161.0 cut between the two with every fist, tipped over)
-            float k=u(t,C_CLOSE,C_EYES),rise=u(t,C_CLOSE+.4f,C_EYES-.5f);
-            Vec3d at=vc.lerp(vu.add(0,.05,0),rise);
-            return new Shot(at.subtract(f.multiply(1.0-.15*k)).add(r.multiply(-.2)).add(0,-.1,0),at,46-4*k,0,false,1.6f);
+            // close on them from where the stand is (it is not drawn, standHidden): their chest filling the frame, the
+            // eye rising slowly to their face, which ends up on the right, their body tipped down to the left all through
+            // (the video's)
+            // (2.161.2: the video's fills the frame with them: their chest at first, their face by the end, big in the
+            // middle, their chest down out of the frame)
+            float k=u(t,C_CLOSE,C_EYES),rise=u(t,C_CLOSE+.5f,C_EYES-.4f);
+            Vec3d eye=off(b,vc,-(.8-.15*k),-.05+.35*rise,.1);
+            double hx=.25-.1*rise,hy=.95-.85*rise,cx=-.1-.15*rise,cy=-.2-1.05*rise;
+            return framed(eye,vu,hx,hy,vc,cx,cy,false,1.6f);
         }
         if(t<C_WRY){
-            // the stand from their eyes (they are not drawn): its face a little up and left, its fists and their
-            // afterimages straight into the lens
+            // the stand from their eyes (they are not drawn): from its knees up, a little left, its face up near the top,
+            // its fists and their afterimages coming at the lens on the right (the video's: from a little behind their
+            // eyes, the stand whole above its knees)
             float k=u(t,C_EYES,C_WRY);
-            return framed(vh.add(f.multiply(.14)).add(0,-.22,0),face,-.38+.04*k,.36,sc,-.44+.04*k,-.1,true,2f);
+            Vec3d hips=standPoint(b,t,.15,b.skin.waist-.15);
+            return framed(off(b,vh,.65,-.15,0),face,-.3+.03*k,.42,hips,-.38+.03*k,-.62,true,2f);
         }
         if(t<C_OVER){
-            // WRYYY: from under them, looking up at them driven up, its arms rising from the bottom; the eye rising
-            // toward them until its face is at the bottom of the frame and they are over it
-            float k=u(t,C_WRY,C_OVER),down=u(t,vid(16.9f),vid(18.4f));
-            Vec3d eye=vc.add(f.multiply(.1)).add(r.multiply(.02)).add(0,-1.2+.55*down,0);
-            return framed(eye,vc,-.05+.05*down,.5+1.1*down,face,-.3-.14*down,-1.25+.8*down,false,1.3f);
+            // WRYYY: from in front of the stand and under them, looking up at them as it drives them up from under them:
+            // they high on the left, its arms rising from the bottom; coming down until its face is low on the left and
+            // they are over it at the top (the video's, the anime's)
+            // (laid out by where they will be once it is under them: as it goes under them the camera holds still; and by
+            // where they are before it swings up over them, as it does at the shot's very end)
+            float k=u(t,C_WRY,C_OVER),down=u(t,vid(16.9f),vid(18.6f)),s=Math.min(Math.max(t,WRY+.55f),OVER_FROM);
+            Vec3d top=chest(b,victim(b,s,false)),low=standPoint(b,s,.42,FACE);
+            Vec3d eye=off(b,low,1.35+.15*down,-.75+.15*down,-.45+.6*down);
+            return framed(eye,top,-.3+.42*down,.55+.1*down,low,.05-.5*down,-.9+.4*down,false,1.3f);
         }
         if(t<C_WIND){
-            // over them (2.161.1, the anime's: the stand over them pitched down at them, raining its fists down on them;
-            // 2.161.0's stayed under them and turned the camera upside down): from beyond their two heads, between them,
-            // level, looking back along them: its head at the top of the frame, theirs at the bottom, its fists rained down
-            // between; coming in on them and down to them; still while it swings up into its place over them (laid out by
-            // where it will be)
-            float k=u(t,C_OVER,C_WIND),down=u(t,vid(22.6f),vid(27.6f)),s=Math.max(t,OVER_TO);
-            Body lying=victim(b,s,false);
-            Vec3d c=chest(b,lying),top=standPoint(b,s,.42,FACE),mid=head(b,lying).lerp(top,.45);
-            Vec3d eye=mid.add(f.multiply(2.3-.6*k)).add(r.multiply(-.55)).add(0,-.1*down,0);
-            return new Shot(eye,top.lerp(c,.45+.3*down),44-4*k,0,false,1.5f);
+            // over them (the anime's: the stand over them pitched down at them, raining its fists down on them), from their
+            // side (2.161.2: "wryyy 다음 장면에서 원본 카메라는 옆면을 비추면서 때리는데 너가 만든건 정면을 보며주면서 때림":
+            // the anime's eye and the video's are level at their side, the two lying across the frame one over the other,
+            // its head at the top and theirs at the bottom on the left, its fists rained straight down between; 2.161.2's
+            // first, from by their head looking up at it, showed its front): from their left as the muda muda's eye, level,
+            // coming in and down to them slowly through the shot; still while it swings up into its place over them (laid
+            // out by where it will be), and before it rises off them for its last blow
+            float k=u(t,C_OVER,C_WIND),s=Math.min(Math.max(t,OVER_TO),UP_FROM);
+            Vec3d c=chest(b,victim(b,s,false));
+            Vec3d look=c.add(f.multiply(.05+.1*k)).add(0,SIDE_UP-.3*k,0);
+            return new Shot(look.subtract(r.multiply(SIDE_OFF-.35*k)),look,SIDE_LENS-3*k,0,false,1.5f);
         }
         if(t<C_AFTER){
-            // the last blow (2.161.1, the anime's one shot of it): from the one struck's eyes (they are not drawn), the
-            // stand risen off them winding its fist far back, whole, nearly still; then in at them fast, the lens closing
-            // with it, its face filling the frame; on slowly, and its fist into the lens (from a little past their eyes
-            // toward the top of their head, so that the eye looks up along its body and never straight up: from their
-            // chest it did with the high-quality skin, and the frame turned over in it)
-            float drift=u(t,C_WIND,IN_FROM),in=u(t,IN_FROM-.02f,IN_TO+.04f),on=u(t,IN_TO,FINAL),at=Math.min(t,FINAL-.03f);
-            Body lying=victim(b,at,false);Vec3d eyes=head(b,lying),c=chest(b,lying);
-            Vec3d eye=eyes.lerp(c,-.3),look=standPoint(b,at,.3,CHEST+.15).lerp(standPoint(b,at,.42,FACE),.55*in);
-            if(t<C_FIST)return new Shot(eye,look,WIDE-3*drift-(WIDE-3-CLOSE)*in-4*on,0,true,2.4f);
-            // its fist into the lens (the anime's cut at 29.48 s: a little wider and back, the fist coming in big, its face
-            // beyond)
-            return new Shot(eye.subtract(look.subtract(eye).normalize().multiply(FIST_BACK)),look,FIST_LENS,0,true,2.4f);
+            // the last blow (the anime's one shot of it): from the one struck's eyes (they are not drawn), the stand risen
+            // off them winding its fist far back, whole and small and slanting (the anime's: its head up on the left, its
+            // feet down on the right), nearly still; then in at them fast, its face filling the frame on the left, its
+            // other arm up on the right; on slowly; cut at 29.48 s its face on the right and its fist into the lens from
+            // the left (each framing laid out as it is at a moment of its own and held: the stand coming at the lens
+            // grows in the frame)
+            Body lying=victim(b,Math.min(t,FINAL-.03f),false);Vec3d eyes=head(b,lying),c=chest(b,lying);
+            Vec3d eye=eyes.lerp(c,-.3);
+            float wideAt=IN_FROM-.05f,closeAt=IN_TO+.06f;
+            Shot wide=framed(eye,standPoint(b,wideAt,.2,CROWN),.02,.46,standPoint(b,wideAt,0,.12),.42,-.42,true,2.4f);
+            Shot close=framed(eye,standPoint(b,closeAt,.42,FACE),-.48,.16,standPoint(b,closeAt,.25,CHEST),-.1,-.8,true,2.4f);
+            if(t<C_FIST){
+                float drift=u(t,C_WIND,IN_FROM),in=u(t,IN_FROM-.02f,IN_TO+.04f),on=u(t,IN_TO,FINAL);
+                Shot s=blend(wide,close,in);
+                return new Shot(s.eye(),s.look(),s.fov()*(1-.04*drift)*(1-.1*on),s.roll(),true,2.4f);
+            }
+            // its fist into the lens (the anime's cut at 29.48 s: a little back, its face on the right, its fist coming in
+            // big from the left)
+            float cutAt=C_FIST;
+            Vec3d at=standPoint(b,cutAt,.42,FACE);
+            Vec3d back=eye.subtract(at.subtract(eye).normalize().multiply(FIST_BACK));
+            return framed(back,at,.5,.1,standPoint(b,cutAt,.25,CHEST),.72,-.76,true,2.4f);
         }
         if(t<C_FALL){
             // sent flying: from behind the stand on its left, after them (2.161.1: from over it where it is over them,
@@ -225,6 +291,40 @@ public final class GoldBeatdownCamera {
         Vec3d behind=flight(b,Math.max(FINAL,Math.min(t,END)-.15f)).feet().add(0,.6,0);
         Vec3d eye=from.lerp(behind,.75).add(r.multiply(-5)).subtract(f.multiply(.6));
         return new Shot(new Vec3d(eye.x,Math.max(b.land.y+1.6,Math.min(eye.y+1.2,b.land.y+5)),eye.z),body,60,0,false,1);
+    }
+
+    /** (2.161.2) No tremor: {right, up, lens}. */
+    static final double[] STILL={0,0,0};
+    /** (2.161.2) How far every fist moves the eye (blocks), a heavy one, the first into a shot, and how much a heavy one closes the lens (degrees). */
+    static final double TREMOR=.012,HEAVY_KICK=.05,FIRST_KICK=.085,HEAVY_LENS=2.2,FIRST_LENS=3.6;
+    /**
+     * (2.161.2, "타격감을 엄청 강조해주고") How the rush's fists shake the camera at {@code t}: {right, up} (blocks, along the
+     * frame) and a punch in of the lens (degrees), {@code hard} times as much (the shot's own: more in those whose fists
+     * come at the lens). Only moved, never turned nor rolled (2.161.0 turned and rolled it with every fist: that made it
+     * dizzy): every fist a little, a heavy one hard and quivering a moment, the lens closing on it, the first fist into a
+     * shot hardest. Each comes in over a frame or two.
+     */
+    public static double[] tremor(Beat b,float t,float hard){
+        if(!b.scene||t<BARRAGE_FROM||t>WIND+.45f)return STILL;
+        double x=0,y=0,lens=0;
+        int n=fists(t+.02f);
+        for(int k=Math.max(0,n-3);k<n;k++){
+            float j=kick(t,fistAt(k),.045f);if(j<=0)continue;
+            double a=Ease.hash(b.seed+k*131+9)*Math.PI*2;
+            x+=TREMOR*hard*j*Math.cos(a);y+=TREMOR*hard*j*Math.sin(a);
+        }
+        int i=lastHeavy(t+.01f);
+        if(i>=0){
+            float at=fistAt(HEAVY[i]),j=kick(t,at,.1f);
+            if(j>0){
+                boolean first=WEIGHT[i]==2;double kick=(first?FIRST_KICK:HEAVY_KICK)*hard,u=t-at;
+                double a=Ease.hash(b.seed+HEAVY[i]*17+3)*Math.PI*2;
+                // a quiver, out to one side and back past it, dying away
+                x+=kick*j*Math.cos(a)*Math.cos(2*Math.PI*14*u);y+=kick*j*Math.sin(a)*Math.cos(2*Math.PI*11*u)*.8;
+                lens+=(first?FIRST_LENS:HEAVY_LENS)*kick(t,at,.09f);
+            }
+        }
+        return new double[]{x,y,lens};
     }
 
     /**

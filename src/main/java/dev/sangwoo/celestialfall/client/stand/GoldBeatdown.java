@@ -135,6 +135,8 @@ public final class GoldBeatdown {
         /** When it ended (seconds; NaN while it runs) and whether it was cut short. */
         float ended=Float.NaN;boolean cut;
         boolean cried;StandAttack.Shout voice;
+        /** (2.161.2) The blows heard so far over the recording: the heavy fists (how many), the last blow, the fall. */
+        int heard;boolean finalHeard,landHeard;
         /** The world tick G is ready again (0: not known, the cutscene still on). */
         long ready;
         /**
@@ -296,7 +298,35 @@ public final class GoldBeatdown {
         long now=mc.world.getTime();
         // (2.160.0) the local player's predicted glow is over: its opening punch is thrown here now, the way they face
         if(glowAt!=Long.MIN_VALUE&&now>=glowAt+dev.sangwoo.celestialfall.combat.CutsceneGlow.TICKS){long at=glowAt;glowAt=Long.MIN_VALUE;throwHere(mc,at,now);}
+        for(var b:BEATS.values())blows(mc,b);
         BEATS.values().removeIf(b->b.age(0)>b.over()+2.5f&&now>=b.ready);
+    }
+    /**
+     * (2.161.2, "타격감을 엄청 강조해주고") The blows heard over the recording, on the tick each lands: every heavy fist (the
+     * basic attack's hits, a heavier one on the first fist into each shot), the last blow (the heaviest, and a lower
+     * one under it) and their fall. Loud for its two, fading out to 40 blocks for the rest, as its recording is; none
+     * once it is cut short, nor any heard too late to go with its blow.
+     */
+    private static void blows(MinecraftClient mc,Beat b){
+        if(!b.scene||mc.player==null||b.cut&&!Float.isNaN(b.ended))return;
+        float t=b.age(0);if(t<CUT)return;
+        boolean ours=mc.player.getUuid().equals(b.user)||mc.player.getUuid().equals(b.victimId);
+        float volume=GoldSounds.volume(mc,ours,b.from,b.hold);
+        while(b.heard<HEAVY.length&&fistAt(HEAVY[b.heard])<=t+.026f){
+            int i=b.heard++,k=HEAVY[i];float at=fistAt(k);
+            if(t-at>GoldSounds.LATE)continue;
+            boolean first=WEIGHT[i]==2;
+            String id=first?"gold_punch_hit_4":"gold_punch_hit_"+(1+(int)(Ease.hash(k*31+b.seed)*3));
+            GoldSounds.play(mc,id,volume*(first?.8f:.55f),(float)(.93+.14*Ease.hash(k*17+b.seed)));
+        }
+        if(!b.finalHeard&&t+.026f>=FINAL){
+            b.finalHeard=true;
+            if(t-FINAL<=GoldSounds.LATE){GoldSounds.play(mc,"gold_punch_hit_4",volume,1);GoldSounds.play(mc,"gold_punch_hit_3",volume*.65f,.78f);}
+        }
+        if(!b.landHeard&&t+.026f>=LAND){
+            b.landHeard=true;
+            if(t-LAND<=GoldSounds.LATE)GoldSounds.play(mc,"gold_punch_hit_4",volume*.85f,.62f);
+        }
     }
 
     // ───────────────────────────── who is in one ─────────────────────────────
@@ -369,6 +399,93 @@ public final class GoldBeatdown {
     /** How much the barrage is on at {@code t} (0 to 1): from just after the punch lands until it draws back for the last. */
     static float barrage(float t){return smooth((t-BARRAGE_FROM)/.12f)*(1-smooth((t-WIND-.02f)/.12f));}
 
+    // ───────────────────────────── (2.161.2) the weight of the blows ─────────────────────────────
+
+    /**
+     * (2.161.2, "타격감도 적어 타격감을 엄청 강조해주고") The rush's heavy fists: every three to six fists one lands harder
+     * than the rest (its weight 1), and the first fist into every shot of the rush hardest (2): the two bodies held
+     * still on it a moment (the hit-stop, {@link #posed}), the one struck flung further and flashing white, a burst of
+     * light and rings and lines where it lands, the camera kicked (GoldBeatdownCamera.tremor), a blow heard over the
+     * recording (its client's, {@link #tick}). In the order they land.
+     */
+    static final int[] HEAVY;
+    /** (2.161.2) Each heavy fist's weight: 1, or 2 for the first into a shot. */
+    static final int[] WEIGHT;
+    /** (2.161.2) The heavy fists that hold the two bodies still a moment (all but those while it swings under or up over them). */
+    static final int[] STOPPING;
+    static{
+        var at=new java.util.ArrayList<int[]>();
+        // the first fist into each of the rush's shots (the user's video's cuts: GoldBeatdownCamera's V_)
+        float[] cuts={vid(.750f),vid(4.200f),vid(7.400f),vid(10.483f),vid(15.283f),vid(20.233f)};
+        // (from the sixth fist: the first few swing in from its guard, its arms at their fastest)
+        int next=5,last=-99,cut=0;
+        for(int k=5;k<FISTS;k++){
+            boolean first=cut<cuts.length&&fistAt(k)>=cuts[cut]+.01f;
+            if(first){while(cut<cuts.length&&fistAt(k)>=cuts[cut]+.01f)cut++;}
+            if(first&&k-last>=2){at.add(new int[]{k,2});last=k;next=k+3+(int)(Ease.hash(k*977+13)*4);continue;}
+            if(k>=next&&k-last>=3){at.add(new int[]{k,1});last=k;next=k+3+(int)(Ease.hash(k*977+13)*4);}
+        }
+        HEAVY=new int[at.size()];WEIGHT=new int[at.size()];
+        var stopping=new java.util.ArrayList<Integer>();
+        for(int i=0;i<at.size();i++){
+            HEAVY[i]=at.get(i)[0];WEIGHT[i]=at.get(i)[1];
+            // (none held still while the stand swings under them or up over them: caught up after, it would swing too fast)
+            float a=fistAt(HEAVY[i]);
+            if(!(a>WRY-.2f&&a<WRY+.7f)&&!(a>OVER_FROM-.3f&&a<OVER_TO+.1f))stopping.add(HEAVY[i]);
+        }
+        STOPPING=stopping.stream().mapToInt(Integer::intValue).toArray();
+    }
+    /** (2.161.2) How long the two bodies hold still on a heavy fist (the hit-stop), how long they take to catch up after it, and how far into its landing they are held (the one struck snapped back furthest). */
+    static final float HITSTOP=.055f,CATCHUP=.2f,STOP_AT=.015f;
+    /** (2.161.2) How much harder a heavy fist flings the one struck than the rest, and snaps their limbs and head (no more than a joint may turn in a frame). */
+    static final float HEAVIER=1.7f,HEAVIER_LIMBS=1.4f;
+    /** (2.161.2) The weight of fist {@code k} (0 an ordinary one, 1 heavy, 2 the first into a shot). */
+    static int weight(int k){int i=java.util.Arrays.binarySearch(HEAVY,k);return i>=0?WEIGHT[i]:0;}
+    /** (2.161.2) The last heavy fist landed by {@code t} (its index among HEAVY), or -1. */
+    static int lastHeavy(float t){
+        int lo=0,hi=HEAVY.length-1,at=-1;
+        while(lo<=hi){int m=(lo+hi)>>>1;if(fistAt(HEAVY[m])<=t){at=m;lo=m+1;}else hi=m-1;}
+        return at;
+    }
+    /**
+     * (2.161.2) The clock the two bodies are posed on at {@code t}: the beatdown's own, but held still a moment on each
+     * heavy fist just as it lands (HITSTOP, the one struck at the furthest of its snap and the fist at full stretch),
+     * then catching up over CATCHUP, a little faster, to the beatdown's own (the camera, its sound and the light of the
+     * blows go on the while). Never ahead of it, never back.
+     */
+    static float posed(float t){
+        int lo=0,hi=STOPPING.length-1,i=-1;
+        while(lo<=hi){int m=(lo+hi)>>>1;if(fistAt(STOPPING[m])<=t){i=m;lo=m+1;}else hi=m-1;}
+        // (two heavy fists may be closer than a hold and its catching up: the later one holds them once they have caught
+        // up to it, at the moment it lands all the same, so the clock never jumps)
+        float lag=0;
+        for(int j=Math.max(0,i-1);j<=i&&j>=0;j++)lag=Math.max(lag,lag(t-(fistAt(STOPPING[j])+STOP_AT)));
+        return t-lag;
+    }
+    /** (2.161.2) How far behind the beatdown's clock a heavy fist holds the bodies {@code x} after it is landed: held, then caught up. */
+    static float lag(float x){
+        if(x<=0)return 0;
+        if(x<HITSTOP)return x;
+        if(x<HITSTOP+CATCHUP)return HITSTOP*(1-(x-HITSTOP)/CATCHUP);
+        return 0;
+    }
+    /**
+     * (2.161.2) How white the one struck flashes at {@code t} (0 to 1, the white of the game's own overlay): on every
+     * heavy fist, the opening punch landing and the last blow.
+     */
+    static float flash(float t){
+        float w=.85f*FxLib.kick(t,CUT,.07f)+FxLib.kick(t,FINAL,.12f);
+        int i=lastHeavy(t+.01f);
+        if(i>=0)w+=(WEIGHT[i]==2?1f:.8f)*FxLib.kick(t,fistAt(HEAVY[i]),.055f);
+        return Math.min(1,w);
+    }
+    /** (2.161.2) How white the one struck flashes this frame if a cutscene has them (0 if none does). */
+    public static float flash(Entity e,float delta){
+        var b=struck(e);if(b==null)return 0;
+        float t=b.age(delta);if(t<CUT-.05f||t>FINAL+.4f||b.cut&&!Float.isNaN(b.ended)&&t>b.ended)return 0;
+        return flash(t);
+    }
+
     // ───────────────────────────── the one struck ─────────────────────────────
 
     /** How far the stand is under the one struck at {@code t} (0 in front of them, face to face; 1 under them): from the "WRYYY" on. */
@@ -426,7 +543,8 @@ public final class GoldBeatdown {
         fw+=b.drift*Ease.unit(t,RUSH+.6f,WRY);
         int n=jolted?fists(t):0;
         for(int k=Math.max(0,n-4);k<n;k++){
-            float j=kick(t,fistAt(k),.06f);if(j<=0)continue;
+            // (2.161.2) a heavy fist flings them further
+            float j=kick(t,fistAt(k),.06f)*(weight(k)>0?HEAVIER:1);if(j<=0)continue;
             int s=b.seed+k*7919,h=fistHeight(fistStance(b,k)),in=fistSide(k);
             float x=(float)Ease.hash(s);
             // face to face: knocked back along the way; under them: jolted up; (2.161.1) over them: jolted down
@@ -475,7 +593,8 @@ public final class GoldBeatdown {
         var b=struck(e);if(b==null)return null;
         float t=b.age(delta),over=b.over();
         if(killed(e,t))return flight(b,Math.min(t,GETUP));
-        if(t<over)return victim(b,t);
+        // (2.161.2) held still a moment on each heavy fist, as the stand is
+        if(t<over)return victim(b,t<FINAL?Math.min(posed(t),over):t);
         Vec3d real=e.getLerpedPos(delta);
         if(b.cut){
             float k=smooth((t-over)/.25f);if(k>=1)return null;
@@ -633,20 +752,22 @@ public final class GoldBeatdown {
      */
     static boolean pose(Beat b,float delta,GoldExperienceLook look,GoldRush.Shape shape,float[] scratch){
         float t=b.age(delta);if(!shows(b,t))return false;
+        // (2.161.2) its stances and its place held still a moment on each heavy fist, as the one struck is (posed)
+        float p=b.scene?posed(t):t;
         java.util.Arrays.fill(scratch,0);
-        stances(b,t,scratch);
+        stances(b,p,scratch);
         float in=smooth(t/TAKE)*(1-smooth((t-leaves(b))/RETURN));
         for(int i=0;i<scratch.length;i++)look.weights[i]=look.weights[i]*(1-in)+scratch[i]*in;
-        float size=armSize(b,t),left=GoldRush.out(scratch,GoldRush.LEFT),right=GoldRush.out(scratch,GoldRush.RIGHT);
+        float size=armSize(b,p),left=GoldRush.out(scratch,GoldRush.LEFT),right=GoldRush.out(scratch,GoldRush.RIGHT);
         look.armL=look.armL*(1-in)+size*(1+GoldRush.STRETCH*left)*in;look.armR=look.armR*(1-in)+size*(1+GoldRush.STRETCH*right)*in;
         shape.engage=engage(b,t);shape.yaw=b.yaw;shape.side=0;shape.inward=0;
         float ahead=place(b),raise=GoldRush.RAISE,lean=0;
         if(b.scene){
             // from where its punch landed to where the rush has it, as the one struck is knocked back and up
-            float k=smooth((t-CUT)/.3f);Vec3d feet=standFeet(b,t);
+            float k=smooth((t-CUT)/.3f);Vec3d feet=standFeet(b,p);
             ahead+=((float)feet.subtract(b.from).dotProduct(b.f)-ahead)*k;
             raise+=((float)(feet.y-b.from.y-StandPresence.UP)-raise)*k;
-            lean=-lean(b,t);
+            lean=-lean(b,p);
         }
         shape.ahead=ahead;shape.raise=raise;shape.lean=lean;
         return true;
@@ -655,6 +776,8 @@ public final class GoldBeatdown {
     static float phantom(Beat b,int i,float delta,GoldExperienceLook into){
         if(!b.scene||i>=GoldRush.PHANTOMS.length)return 0;
         float t=b.age(delta),at=b.cut&&!Float.isNaN(b.ended)?Math.min(t,b.ended):t;
+        // (2.161.2) held still with the stand on each heavy fist
+        at=posed(at);
         // (2.161.0) for its own cutscene's camera fewer, and only from under them on (the "WRYYY" and the shot upside
         // down, the video's many arms rising): before it the video's stand has its two arms and nothing more (the first
         // takes' ten afterimages were a gold blur over every shot)
@@ -699,13 +822,19 @@ public final class GoldBeatdown {
         var b=cinematic();if(b==null)return null;
         float t=b.age(delta),at=Math.min(t,b.over());
         var shot=GoldBeatdownCamera.at(b,at);var jolt=GoldBeatdownCamera.jolt(b,at);
+        // (2.161.2) the rush's fists shake it, only moving it (GoldBeatdownCamera.tremor)
+        double[] tremor=GoldBeatdownCamera.tremor(b,at,shot.shake()/1.5f);
         var mc=MinecraftClient.getInstance();
         Vec3d eye=StandBeatdown.clear(mc,shot.look(),shot.eye());
         Vec3d d=shot.look().subtract(eye);if(d.lengthSquared()<1e-6)d=b.f;d=d.normalize();
         float sy=(float)Math.toDegrees(Math.atan2(-d.x,d.z)),sp=(float)-Math.toDegrees(Math.asin(MathHelper.clamp(d.y,-1,1)));
-        if(jolt!=StandBeatdownCamera.Jolt.NONE){
+        if(jolt!=StandBeatdownCamera.Jolt.NONE||tremor!=GoldBeatdownCamera.STILL){
             Vec3d right=d.crossProduct(new Vec3d(0,1,0));right=right.lengthSquared()<1e-6?b.r:right.normalize();
             Vec3d up=right.crossProduct(d);
+            // (along the frame as it is rolled)
+            double c=Math.cos(Math.toRadians(shot.roll())),s=Math.sin(Math.toRadians(shot.roll()));
+            Vec3d fr=right.multiply(c).add(up.multiply(-s)),fu=right.multiply(s).add(up.multiply(c));
+            eye=eye.add(fr.multiply(tremor[0])).add(fu.multiply(tremor[1]));
             eye=eye.add(right.multiply(jolt.right())).add(up.multiply(jolt.up()));
             sy+=(float)(jolt.right()*StandBeatdown.JOLT_TURN);sp-=(float)(jolt.up()*StandBeatdown.JOLT_TURN);
         }
@@ -715,19 +844,26 @@ public final class GoldBeatdown {
         return new CinematicDirector.Pose(shotEye,sy+MathHelper.wrapDegrees(yaw-sy)*k,sp+(pitch-sp)*k,roll*(1-k));
     }
     private static Vec3d shotEye;
-    /** Whether {@code e} is not drawn this frame for this client's camera while it is the cutscene's: the one struck while its shot is from inside them (their own eyes). */
+    /**
+     * Whether {@code e} is not drawn this frame for this client's camera while it is the cutscene's: the one struck while
+     * its shot is from inside them (their own eyes); (2.161.2) its user from their startled face until they are sent
+     * flying (GoldBeatdownCamera.userHidden: the user's video and the anime have Giorno only in the first shot, his eyes,
+     * and their close shots of the two found them small behind the stand).
+     */
     public static boolean hidden(Entity e){
         var b=cinematic();if(b==null||shotEye==null)return false;
-        if(b.victim!=e.getId()||!b.victimId.equals(e.getUuid()))return false;
+        boolean victim=b.victim==e.getId()&&b.victimId.equals(e.getUuid());
+        if(!victim&&!b.user.equals(e.getUuid()))return false;
         var mc=MinecraftClient.getInstance();float t=b.age(mc.getTickDelta());
         if(t>=b.over()||mc.gameRenderer.getCamera().getPos().squaredDistanceTo(shotEye)>.05*.05)return false;
-        return GoldBeatdownCamera.at(b,t).inside();
+        return victim?GoldBeatdownCamera.at(b,t).inside():GoldBeatdownCamera.userHidden(t);
     }
     static float handback(Beat b,float t){return smooth((t-b.over())/HANDBACK);}
     public static double fov(double vanilla,float delta){
         var b=cinematic();if(b==null)return vanilla;
         float t=b.age(delta),at=Math.min(t,b.over());
-        double fov=GoldBeatdownCamera.at(b,at).fov()-GoldBeatdownCamera.jolt(b,at).lens();
+        var shot=GoldBeatdownCamera.at(b,at);
+        double fov=shot.fov()-GoldBeatdownCamera.jolt(b,at).lens()-GoldBeatdownCamera.tremor(b,at,shot.shake()/1.5f)[2];
         return fov+(vanilla-fov)*handback(b,t);
     }
     public static float roll(float delta){
