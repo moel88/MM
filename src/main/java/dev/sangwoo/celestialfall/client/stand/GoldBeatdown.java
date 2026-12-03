@@ -756,16 +756,36 @@ public final class GoldBeatdown {
      * (2.150.0 to 2.161.2 had the muda rush's ten, faint, and for the cutscene's own camera only from the "WRYYY" on),
      * round it on every side but over its shoulders (they would hide its head), each throwing its fists a little out of
      * step with the body's (seconds behind, all within a fist's time: a storm of fists): {seconds behind, to its right
-     * and up (blocks), turned (degrees), how strongly it shows}.
+     * and up (blocks), turned (degrees), how strongly it shows}. They are see-through ghosts (GoldExperienceLook.ghost:
+     * the first take's were near solid, slabs of gold burying every shot of the rush), kept off the lens and off the
+     * camera's side of the stand (clearOfTheLens); the light of their fists shows them (GoldBeatdownFx.rushLight).
      */
     static final float[][] PHANTOMS={
-        {.006f,.30f,.10f,7,.85f},{.050f,-.32f,.04f,-8,.82f},{.028f,.55f,-.08f,13,.78f},{.072f,-.58f,.12f,-14,.76f},
-        {.015f,-.20f,-.30f,-5,.74f},{.061f,.22f,-.36f,5,.72f},{.039f,.78f,.06f,18,.7f},{.083f,-.80f,-.04f,-18,.68f},
-        {.022f,-.48f,-.22f,-11,.66f},{.067f,.46f,-.24f,11,.64f},{.033f,.12f,.16f,3,.62f},{.078f,-.10f,-.42f,-2,.6f},
-        {.011f,.66f,-.34f,15,.58f},{.055f,-.68f,-.30f,-15,.58f},{.044f,.36f,.14f,9,.56f},{.004f,-.40f,.14f,-9,.56f},
-        {.087f,.86f,-.18f,20,.55f},{.047f,-.88f,-.16f,-20,.55f}};
-    /** (2.161.3) How much of an afterimage shows {@code distance} blocks off the lens (its chest): none right on it, all from a block and a half. */
-    static float offTheLens(double distance){return smooth((float)((distance-.75)/.75));}
+        {.006f,.30f,.10f,7,.62f},{.050f,-.32f,.04f,-8,.60f},{.028f,.55f,-.08f,13,.57f},{.072f,-.58f,.12f,-14,.56f},
+        {.015f,-.20f,-.30f,-5,.54f},{.061f,.22f,-.36f,5,.53f},{.039f,.78f,.06f,18,.51f},{.083f,-.80f,-.04f,-18,.50f},
+        {.022f,-.48f,-.22f,-11,.49f},{.067f,.46f,-.24f,11,.48f},{.033f,.12f,.16f,3,.47f},{.078f,-.10f,-.42f,-2,.46f},
+        {.011f,.66f,-.34f,15,.44f},{.055f,-.68f,-.30f,-15,.44f},{.044f,.36f,.14f,9,.43f},{.004f,-.40f,.14f,-9,.43f},
+        {.087f,.86f,-.18f,20,.40f},{.047f,-.88f,-.16f,-20,.40f}};
+    /**
+     * (2.161.3) How much of afterimage body {@code pb} shows from the camera at {@code cam} (0 to 1), the stand drawn at
+     * {@code stand}: none where the arms it throws come at the lens (within .45 blocks of it; all from 1.1: there an
+     * afterimage is a slab of gold over the frame), and, the camera close, none half a block on the camera's side of the
+     * stand (a veil of gold between the lens and the two), all beside the stand and behind it.
+     */
+    static float clearOfTheLens(Beat b,float t,StandPresence.Body stand,StandPresence.Body pb,Vec3d cam){
+        double sc=pb.scale();
+        Vec3d chest=pb.at().add(0,1.3*sc,0),reach=chest.add(way(b,t).multiply(1.45*sc));
+        float lens=smooth((float)((toSegment(cam,chest,reach)-.45)/.65));
+        Vec3d mid=stand.at().add(0,1.3*sc,0),v=cam.subtract(mid);double len=v.length();if(len<1e-4)return lens;
+        float toward=smooth((float)((pb.at().subtract(stand.at()).dotProduct(v)/len-.12)/.4)),close=1-smooth((float)((len-3)/2));
+        return lens*(1-toward*close);
+    }
+    /** How far {@code p} is from the segment {@code a} to {@code b}. */
+    static double toSegment(Vec3d p,Vec3d a,Vec3d b){
+        Vec3d d=b.subtract(a);double l=d.lengthSquared();
+        double u=l<1e-9?0:MathHelper.clamp(p.subtract(a).dotProduct(d)/l,0,1);
+        return p.distanceTo(a.add(d.multiply(u)));
+    }
     /** (2.161.3) Afterimage {@code i}'s place: beside the stand where it is drawn (to its right and up, blocks) and turned a little. */
     static StandPresence.Body phantomBody(StandPresence.Body body,int i){
         double r=Math.toRadians(body.yaw()),fx=-Math.sin(r),fz=Math.cos(r),right=PHANTOMS[i][1];
@@ -777,7 +797,7 @@ public final class GoldBeatdown {
         float at=b.cut&&!Float.isNaN(b.ended)?Math.min(t,b.ended):t;
         // (2.161.2) held still with the stand on each heavy fist
         at=posed(at);
-        float shots=cinematic()==b?ownPhantoms(at):phantoms(at);
+        float shots=cinematic()==b?ownPhantoms(at)*skyward(i,at):phantoms(at);
         return shots*barrage(at)*(b.cut&&!Float.isNaN(b.ended)?1-smooth((t-b.ended)/.15f):1)*PHANTOMS[i][4];
     }
     /** How strongly afterimage {@code i} of the rush's arms shows in a cutscene (0 none), its stances into {@code into}: from a moment into the rush until it draws back. */
@@ -788,9 +808,12 @@ public final class GoldBeatdown {
         GoldRush.barrage(at-BARRAGE_FROM-PHANTOMS[i][0],b.seed+101*(i+1),w,1);
         float size=armSize(b,t),left=GoldRush.out(w,GoldRush.LEFT),right=GoldRush.out(w,GoldRush.RIGHT);
         into.armL=size*(1+GoldRush.STRETCH*left);into.armR=size*(1+GoldRush.STRETCH*right);
-        into.showL=smooth(left);into.showR=smooth(right);
+        // (2.161.3) each arm only as it strikes home: a third of them at a time, punches, not a cloud of arms
+        into.showL=smooth((left-.5f)/.5f);into.showR=smooth((right-.5f)/.5f);
         return show;
     }
+    /** (2.161.3) The afterimages' colour: a deep gold (the muda rush's paler gold went white over the bright sky). */
+    static final float GHOST_RED=1f,GHOST_GREEN=.66f,GHOST_BLUE=.18f;
     /**
      * How strongly the afterimages of its arms show at {@code t} for everyone but the cutscene's two (0 to 1):
      * (2.161.3) all through the rush.
@@ -805,9 +828,14 @@ public final class GoldBeatdown {
     static float ownPhantoms(float t){
         float in=smooth((t-GoldBeatdownCamera.C_PINK)/.15f);
         float close=smooth((t-(GoldBeatdownCamera.C_CLOSE-.05f))/.05f)*(1-smooth((t-GoldBeatdownCamera.C_EYES)/.05f));
-        float level=t<GoldBeatdownCamera.C_BEHIND?.8f:t<GoldBeatdownCamera.C_EYES?.85f:t<GoldBeatdownCamera.C_WRY?1f:.9f;
+        float level=t<GoldBeatdownCamera.C_BEHIND?.62f:t<GoldBeatdownCamera.C_EYES?.6f:t<GoldBeatdownCamera.C_WRY?.72f:.62f;
         return in*(1-close)*level;
     }
+    /**
+     * (2.161.3) From the "WRYYY" on the cutscene's own camera looks up at them against the bright sky, which shows
+     * through a see-through afterimage and whitens it: there half of them show ({@code i} even), each more solid.
+     */
+    static float skyward(int i,float t){return t<GoldBeatdownCamera.C_WRY?1:i%2==0?1.45f:0;}
     /** (2.161.0) Whether the stand of beatdown {@code b} is not drawn this frame for this client's camera: the cutscene's shots of its user's eyes, of the one struck's startled face and close on them (GoldBeatdownCamera.standHidden). */
     public static boolean standHidden(Beat b,float delta){
         var c=cinematic();return c!=null&&c==b&&GoldBeatdownCamera.standHidden(b.age(delta));

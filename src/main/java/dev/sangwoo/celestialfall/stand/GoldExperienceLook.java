@@ -16,11 +16,16 @@ public final class GoldExperienceLook {
      */
     public float armL=1,armR=1,showL=1,showR=1;
     public boolean armsOnly;
+    /**
+     * (2.161.3) Drawn as a ghost: see-through with its back faces culled, so an afterimage reads as a shape you see
+     * through, not as a box of its insides (the seven pages' rush has eighteen of them close to the lens).
+     */
+    public boolean ghost;
     public GoldExperienceLook only(int stance){java.util.Arrays.fill(weights,0);weights[stance]=1;return this;}
     public GoldExperienceLook set(GoldExperienceLook o){
         System.arraycopy(o.weights,0,weights,0,weights.length);
         out=o.out;alpha=o.alpha;scale=o.scale;glow=o.glow;red=o.red;green=o.green;blue=o.blue;shadow=o.shadow;lean=o.lean;roll=o.roll;
-        armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;
+        armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;ghost=o.ghost;
         return this;
     }
     /** This look made {@code k} of the way from {@code a} to {@code b} (either may be this one). */
@@ -29,7 +34,7 @@ public final class GoldExperienceLook {
         out=a.out+(b.out-a.out)*k;alpha=a.alpha+(b.alpha-a.alpha)*k;scale=a.scale+(b.scale-a.scale)*k;glow=a.glow+(b.glow-a.glow)*k;
         red=a.red+(b.red-a.red)*k;green=a.green+(b.green-a.green)*k;blue=a.blue+(b.blue-a.blue)*k;shadow=a.shadow+(b.shadow-a.shadow)*k;
         lean=a.lean+(b.lean-a.lean)*k;roll=a.roll+(b.roll-a.roll)*k;
-        armL=a.armL+(b.armL-a.armL)*k;armR=a.armR+(b.armR-a.armR)*k;showL=1;showR=1;armsOnly=false;
+        armL=a.armL+(b.armL-a.armL)*k;armR=a.armR+(b.armR-a.armR)*k;showL=1;showR=1;armsOnly=false;ghost=false;
         return this;
     }
 }

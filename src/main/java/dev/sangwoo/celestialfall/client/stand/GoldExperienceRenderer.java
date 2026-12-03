@@ -106,7 +106,8 @@ public final class GoldExperienceRenderer extends GeoEntityRenderer<GoldExperien
     }
     @Override public RenderLayer getRenderType(GoldExperienceEntity e,Identifier texture,VertexConsumerProvider buffers,float delta){
         var look=e.look(delta);
-        return look!=null&&look.alpha<.999f?RenderLayer.getEntityTranslucent(texture):super.getRenderType(e,texture,buffers,delta);
+        if(look!=null&&look.alpha<.999f)return look.ghost?RenderLayer.getEntityTranslucentCull(texture):RenderLayer.getEntityTranslucent(texture);
+        return super.getRenderType(e,texture,buffers,delta);
     }
     @Override public Color getRenderColor(GoldExperienceEntity e,float delta,int light){
         var look=e.look(delta);

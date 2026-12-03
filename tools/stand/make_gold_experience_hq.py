@@ -402,11 +402,15 @@ M1 = ('jab_wind', 'jab', 'cross_wind', 'cross', 'hook_wind', 'hook', 'finish_win
 
 # G, the seven pages' last blow (2.161.3: make_gold_experience.py's): drawn back, its fist behind its head on its right
 # well clear of its face, then loaded further, then the fourth punch's straight right.
+# (2.161.3) Its drawn-back fist turned on its wrist so the back of the hand (its ladybug) and the folded knuckles face
+# the one it is aimed at: this body's thumb does not fold, and the wrist as the arm leaves it held it straight up beside
+# its head (a thumbs-up in the close shot of its face).
+FIST_TURN = 140
 POSES['beat_wind'] = {
     'root': {'pos': (0, 1.2, 3.0)},
     'hips': {'rot': (-4, 30, 0)}, 'torso': {'rot': (-6, 14, 0)}, 'chest': {'rot': (-8, 12, 0)},
     'neck': {'rot': (6, -22, 0)}, 'head': {'rot': (6, -30, 0)},
-    'right_arm': {'reach': ((-7.5, SY + 3.5, 11.0), (-1, -.4, .3))},
+    'right_arm': {'reach': ((-7.5, SY + 3.5, 12.0), (-1, -.4, .3))}, 'right_hand': {'rot': (0, FIST_TURN, 0)},
     'left_arm': {'reach': ((4.6, SY - 1.2 - DROP_HELD, -17.0), (.6, -1, .1))},
     'left_leg': {'rot': (-42, 0, -6)}, 'left_shin': {'rot': (64, 0, 0)}, 'left_foot': {'rot': (16, 0, 0)},
     'right_leg': {'rot': (14, 0, 10)}, 'right_shin': {'rot': (70, 0, 0)}, 'right_foot': {'rot': (32, 0, 0)},
@@ -416,7 +420,7 @@ POSES['beat_load'] = {
     'root': {'pos': (0, 1.6, 4.6)},
     'hips': {'rot': (-8, 40, 0)}, 'torso': {'rot': (-9, 18, 0)}, 'chest': {'rot': (-10, 16, 0)},
     'neck': {'rot': (8, -28, 0)}, 'head': {'rot': (8, -40, 0)},
-    'right_arm': {'reach': ((-6.5, SY + 5.0, 14.0), (-1, -.3, .45))},
+    'right_arm': {'reach': ((-6.5, SY + 5.0, 15.5), (-1, -.3, .45))}, 'right_hand': {'rot': (0, FIST_TURN, 0)},
     'left_arm': {'reach': ((5.0, SY - .6 - DROP_HELD, -18.0), (.6, -1, .1))},
     'left_leg': {'rot': (-50, 0, -8)}, 'left_shin': {'rot': (72, 0, 0)}, 'left_foot': {'rot': (16, 0, 0)},
     'right_leg': {'rot': (18, 0, 10)}, 'right_shin': {'rot': (78, 0, 0)}, 'right_foot': {'rot': (34, 0, 0)},

@@ -203,17 +203,39 @@ class GoldBeatdownTest {
         }
         assertEquals(1,last,1e-4);
     }
+    @Test void theWryyysEyeKeepsOffTheBodyOfTheOneStruckHangingOverItInEitherSkin(){
+        // (2.161.3: the high-quality skin's face is drawn higher, and with the eye laid out by it the first take had the eye
+        // in their legs): in either skin the eye is laid out by the original skin's face, well off their body
+        for(var skin:GoldSkin.values()){
+            var b=scene();b.skin=skin;
+            for(float t=GoldBeatdownCamera.C_WRY;t<vid(20);t+=FRAME){
+                Vec3d eye=GoldBeatdownCamera.at(b,t).eye();
+                var held=victim(b,t,false);
+                double d=GoldBeatdown.toSegment(eye,point(b,held,0,.1),point(b,held,0,1.75));
+                assertTrue(d>.45,skin+": "+d+" blocks off their body at "+t);
+            }
+        }
+    }
     @Test void eighteenAfterimagesShowThroughTheRushForItsOwnCameraOffTheLens(){
         // (2.161.3, "러쉬 꽂을때 잔상이 더 많이 그리고 더 잘 보여야")
         assertEquals(18,PHANTOMS.length);
-        for(var p:PHANTOMS){assertTrue(p[0]>=0&&p[0]<GoldRush.HALF,"within a fist's time");assertTrue(p[2]<=.2,"none over its shoulders");assertTrue(p[4]>=.5,"strong");}
+        // see-through ghosts, not slabs of gold (the first take's were near solid)
+        for(var p:PHANTOMS){assertTrue(p[0]>=0&&p[0]<GoldRush.HALF,"within a fist's time");assertTrue(p[2]<=.2,"none over its shoulders");assertTrue(p[4]>=.38&&p[4]<=.65,"see-through, showing");}
         // through every shot of the rush that shows the stand, most from their eyes; none in the close shots of them
-        for(float v:new float[]{2.5f,6f,12f,17f,24f})assertTrue(ownPhantoms(vid(v))>.75f,"showing at "+v+": "+ownPhantoms(vid(v)));
+        for(float v:new float[]{2.5f,6f,12f,17f,24f})assertTrue(ownPhantoms(vid(v))>.55f,"showing at "+v+": "+ownPhantoms(vid(v)));
         assertEquals(0,ownPhantoms(vid(9)),1e-4,"none in the close shots");
         assertTrue(ownPhantoms(vid(12))>=ownPhantoms(vid(6)),"most from their eyes");
-        // kept off the lens: none right on it, all a block and a half off
-        assertEquals(0,offTheLens(.6),1e-4);assertEquals(1,offTheLens(1.6),1e-4);
-        var b=scene();assertTrue(phantomShow(b,0,vid(12))>.5f,"strong for the others in sight too");
+        var b=scene();assertTrue(phantomShow(b,0,vid(12))>.4f,"for the others in sight too");
+        // kept off the lens: none whose fists come at it, none half a block on the camera's side of the stand with the
+        // camera close, all beside the stand and behind it (and for a camera far off)
+        float t=vid(6);var stand=new StandPresence.Body(GoldBeatdown.standFeet(b,t),b.yaw,1);
+        Vec3d chest=stand.at().add(0,1.3,0),f=GoldBeatdown.way(b,t),r=b.r;
+        var beside=new StandPresence.Body(stand.at().add(r.multiply(.6)),b.yaw,1);
+        assertEquals(0,clearOfTheLens(b,t,stand,beside,chest.add(r.multiply(.6)).add(f.multiply(1.2))),1e-4,"its fists come at the lens");
+        assertEquals(1,clearOfTheLens(b,t,stand,beside,chest.add(f.multiply(1.5)).add(r.multiply(-1.6))),1e-3,"beside the stand, off the lens");
+        assertEquals(0,clearOfTheLens(b,t,stand,beside,chest.add(r.multiply(2.4))),1e-4,"on the camera's side of the stand");
+        assertEquals(1,clearOfTheLens(b,t,stand,beside,chest.add(r.multiply(-2.4))),1e-3,"behind the stand");
+        assertEquals(1,clearOfTheLens(b,t,stand,beside,chest.add(r.multiply(9))),1e-3,"a camera far off sees them all");
     }
     @Test void theOneStruckIsShownWithoutAJumpDrivenUpAtTheWryyyAndSentFlying(){
         for(double ahead:new double[]{1.2,2.6,4.1})for(double high:new double[]{0,1.5,BEAT_HIGH})for(double fly:new double[]{0,6,BEAT_FLY}){

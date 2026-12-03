@@ -131,24 +131,24 @@ public final class GoldPresence {
                     if(s.arms[i]==null)s.arms[i]=new GoldPuppet(mc.world);
                     var arm=s.arms[i];
                     float a=GoldRush.phantom(rush,i,delta,arm.look)*look.alpha;if(a<.02f)continue;
-                    arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
+                    arm.look.armsOnly=true;arm.look.ghost=false;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
                     arm.look.red=GoldRush.RED;arm.look.green=GoldRush.GREEN;arm.look.blue=GoldRush.BLUE;
                     arm.age=s.puppet.age;arm.skin=s.puppet.skin;
                     var b=GoldRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
                     dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),dispatcher.getLight(arm,delta));
                 }
             }
-            // (2.150.0) the beatdown's rush: afterimages of its arms, leaning as it leans (2.161.3: its own eighteen, kept
-            // off the lens where one comes right up to it: there it is a slab of gold over the frame)
+            // (2.150.0) the beatdown's rush: afterimages of its arms, leaning as it leans (2.161.3: its own eighteen, see-through
+            // ghosts kept off the lens and off the camera's side of the stand: there each is a slab of gold over the frame)
             if(rush==null&&s.beat!=null){
                 for(int i=0;i<GoldBeatdown.PHANTOMS.length;i++){
                     if(s.arms[i]==null)s.arms[i]=new GoldPuppet(mc.world);
                     var arm=s.arms[i];
                     float a=GoldBeatdown.phantom(s.beat,i,delta,arm.look)*look.alpha;if(a<.02f)continue;
                     var b=GoldBeatdown.phantomBody(s.body,i);
-                    a*=GoldBeatdown.offTheLens(b.at().add(0,1.3*look.scale,0).distanceTo(cam));if(a<.02f)continue;
-                    arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=look.lean;arm.look.roll=0;
-                    arm.look.red=GoldRush.RED;arm.look.green=GoldRush.GREEN;arm.look.blue=GoldRush.BLUE;
+                    a*=GoldBeatdown.clearOfTheLens(s.beat,s.beat.age(delta),s.body,b,cam);if(a<.02f)continue;
+                    arm.look.armsOnly=true;arm.look.ghost=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=look.lean;arm.look.roll=0;
+                    arm.look.red=GoldBeatdown.GHOST_RED;arm.look.green=GoldBeatdown.GHOST_GREEN;arm.look.blue=GoldBeatdown.GHOST_BLUE;
                     arm.age=s.puppet.age;arm.skin=s.puppet.skin;
                     arm.place(b.at(),b.yaw());
                     dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),dispatcher.getLight(arm,delta));
@@ -160,7 +160,7 @@ public final class GoldPresence {
             if(strike>.02f)for(int i=0;i<s.ghosts.length;i++){
                 if(s.ghosts[i]==null)s.ghosts[i]=new GoldPuppet(mc.world);
                 var ghostPuppet=s.ghosts[i];var gl=ghostPuppet.look;
-                s.look(ticks-1d+delta,gl);gl.armL=gl.armR=1;gl.showL=gl.showR=1;gl.armsOnly=false;
+                s.look(ticks-1d+delta,gl);gl.armL=gl.armR=1;gl.showL=gl.showR=1;gl.armsOnly=false;gl.ghost=false;
                 s.ghostShape.clear();
                 if(!GoldCombo.pose(s.owner,delta,GoldCombo.GHOST_BACK[i],gl,s.ghostShape,s.scratch))continue;
                 gl.alpha=strike*GoldCombo.GHOST_ALPHA[i];gl.out=look.out;gl.scale=look.scale;gl.shadow=0;gl.glow=0;gl.lean=look.lean;gl.roll=look.roll;

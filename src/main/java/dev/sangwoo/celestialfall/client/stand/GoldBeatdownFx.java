@@ -12,6 +12,7 @@ import dev.sangwoo.celestialfall.client.vfx.FxSolids;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 import static dev.sangwoo.celestialfall.client.stand.GoldBeatdown.*;
@@ -115,6 +116,16 @@ public final class GoldBeatdownFx {
     }
     /** How big the bubbles are in the cutscene's frame (its half-height). */
     static final double ABOUT=.36;
+    /**
+     * (2.161.3) Half the frame's height at {@code p} (blocks) for its own cutscene's camera (in the close shot of the
+     * stand's face as it winds up its last blow it is a fifth of a block); for anyone else's, a gameplay camera's at a few
+     * blocks.
+     */
+    static double frame(Beat b,float t,Vec3d p){
+        if(GoldBeatdown.cinematic()!=b)return 2.4;
+        double fov=GoldBeatdownCamera.at(b,Math.min(t,b.over())).fov();
+        return p.distanceTo(eye)*Math.tan(Math.toRadians(fov/2));
+    }
     static float burstAlpha(float t,float at,float life){
         if(t<at-.01f||t>at+life)return 0;
         return Ease.smooth(t,at-.006f,at+.012f)*(float)Math.pow(1-Ease.unit(t,at,at+life),.7);
@@ -549,10 +560,11 @@ public final class GoldBeatdownFx {
         float arms=armSize(b,p);
         fistLight(m,b,body,p,p-BARRAGE_FROM,b.seed,RUSH_LIGHT,on,arms);
         for(int i=0;i<PHANTOMS.length;i++){
-            float a=phantomShow(b,i,t);if(a<.03f)continue;
+            float a=phantomShow(b,i,t);if(a<.02f)continue;
             var pb=phantomBody(body,i);
-            a*=offTheLens(pb.at().add(0,1.3,0).distanceTo(eye));if(a<.03f)continue;
-            fistLight(m,b,pb,p,p-BARRAGE_FROM-PHANTOMS[i][0],b.seed+101*(i+1),RUSH_LIGHT*PHANTOM_LIGHT,on*Math.min(1,a*1.4f),arms);
+            // (their bodies are see-through ghosts: the light of their fists is what shows them)
+            a=Math.min(1,a*2.4f)*clearOfTheLens(b,t,body,pb,eye);if(a<.03f)continue;
+            fistLight(m,b,pb,p,p-BARRAGE_FROM-PHANTOMS[i][0],b.seed+101*(i+1),RUSH_LIGHT*PHANTOM_LIGHT,on*a,arms);
         }
     }
     /**
@@ -566,13 +578,13 @@ public final class GoldBeatdownFx {
         if(u<=end){
             int k=(int)Math.floor(u/GoldRush.HALF);float s=GoldRush.smooth(u/GoldRush.HALF-k);
             Vec3d from=onStand(b,t,body,GoldRushFx.drawn(b.skin,k,seed,arms)),stop=onStand(b,t,body,GoldRushFx.stretched(b.skin,k,seed,arms)),at=from.lerp(stop,s);
-            float a=alpha*Ease.smooth(s,.05f,.3f)*near(at);
-            Vec3d along=at.subtract(from);
+            Vec3d along=at.subtract(from),tail=from.add(along.multiply(.15));
+            // (none where its smear comes by the lens: the first take's ran across the frame as a white slash)
+            float a=alpha*Ease.smooth(s,.05f,.3f)*near(at)*Ease.smooth((float)toSegment(eye,tail,at),.5f,1.2f);
             if(a>0&&along.lengthSquared()>1e-4){
-                Vec3d tail=from.add(along.multiply(.15));
                 m.softTaper(tail,at,.02,.34*sz,AMBER,.5f*a);
                 m.softTaper(tail,at,.01,.16*sz,GOLD,.62f*a);
-                m.needle(tail,at,.06*sz,.85,WHITE,.42f*a);
+                m.needle(tail,at,.04*sz,.85,WHITE,.38f*a);
                 m.softDisc(at,.22*sz,GOLD,.42f*a);
             }
         }
@@ -651,54 +663,57 @@ public final class GoldBeatdownFx {
         var b=s.b;if(t<PULLED-.32f||t>STRIKE+.05f)return;
         Vec3d q=fist(s,Math.min(t,STRIKE));if(q==null)return;
         float c=Ease.smooth(t,PULLED-.32f,STRIKE-.15f)*(1-Ease.smooth(t,STRIKE-.01f,STRIKE+.05f));if(c<=0)return;
-        float beat=(float)Math.pow(.5+.5*Math.sin(heart(t)),3),nq=near(q);
+        // as big as the frame lets it be, and less white the closer it is: in the close shot of its face (half the frame's
+        // height a fifth of a block there) the first take's glow and the light behind the stand washed half the frame
+        double z=MathHelper.clamp(frame(b,t,q)/2.2,.1,1);float dim=(float)(.5+.5*z);
+        float beat=(float)Math.pow(.5+.5*Math.sin(heart(t)),3),nq=near(q)*dim;
         var x=across(m,q);Vec3d u=x[0],v=x[1],n=u.crossProduct(v).normalize();
         // the glow in the fist
-        m.softDisc(q,(.35+.6*c)*(1+.15*beat),AMBER,.28f*c*nq);
-        m.softDisc(q,(.18+.32*c)*(1+.2*beat),GOLD,.45f*c*nq);
-        m.softDisc(q,.08+.14*c,WHITE,.6f*c*nq);
-        m.star(q,(.18+.45*c)*(1+.3*beat),WHITE,.55f*c*nq);
+        m.softDisc(q,(.35+.6*c)*(1+.15*beat)*z,AMBER,.3f*c*nq);
+        m.softDisc(q,(.18+.32*c)*(1+.2*beat)*z,GOLD,.45f*c*nq);
+        m.softDisc(q,(.08+.14*c)*z,WHITE,.42f*c*nq*dim);
+        m.star(q,(.18+.45*c)*(1+.3*beat)*z,PALE,.5f*c*nq*dim);
         // light drawn in from all round
         for(int k=0;k<30;k++){
             float per=(float)(.3+.25*Ease.hash(b.seed+k*7))/(1+1.6f*c),uu=((t+(float)Ease.hash(b.seed+k*11)*per)%per)/per;
             double az=Ease.hash(b.seed+k*13)*Math.PI*2,el=(Ease.hash(b.seed+k*17)-.5)*1.4;
             Vec3d d=u.multiply(Math.cos(az)*Math.cos(el)).add(v.multiply(Math.sin(az)*Math.cos(el))).add(n.multiply(Math.sin(el))).normalize();
-            double r0=(1.3+1.3*Ease.hash(b.seed+k*19))*(.7+.5*c),rr=r0*(1-uu)*(1-uu)+.1;
+            double r0=(1.3+1.3*Ease.hash(b.seed+k*19))*(.7+.5*c)*z,rr=r0*(1-uu)*(1-uu)+.1*z;
             Vec3d at=q.add(d.multiply(rr));
-            m.needle(at,at.add(d.multiply(.25+.35*(1-uu))),.03,.4,k%4==0?WHITE:k%2==0?PALE:GOLD,c*(float)Math.sin(Math.PI*uu)*.75f*near(at));
+            m.needle(at,at.add(d.multiply((.25+.35*(1-uu))*z)),.03*z,.4,k%4==0?WHITE:k%2==0?PALE:GOLD,c*(float)Math.sin(Math.PI*uu)*.75f*near(at)*dim);
         }
         // rings closing on it
         for(int k=0;k<3;k++){
             float per=.42f/(1+c),uu=((t+k*per/3)%per)/per;
-            FxLib.ringPlane(m,q,u,v,(1.6-1.45*Ease.out(uu,0,1))*(.6+.6*c),.05+.03*c,k==1?PALE:GOLD,.5f*c*Ease.smooth(uu,0,.15f)*(1-Ease.smooth(uu,.75f,1))*nq);
+            FxLib.ringPlane(m,q,u,v,(1.6-1.45*Ease.out(uu,0,1))*(.6+.6*c)*z,(.05+.03*c)*z,k==1?PALE:GOLD,.5f*c*Ease.smooth(uu,0,.15f)*(1-Ease.smooth(uu,.75f,1))*nq);
         }
         // crackles of light about it (a new shape 24 times a second)
         int flick=(int)Math.floor(t*24);
         for(int k=0;k<6;k++){
             if(Ease.hash(flick*31+k*7+b.seed)<.3)continue;
             double a0=Ease.hash(flick*13+k*5)*Math.PI*2,a1=a0+(.6+1.4*Ease.hash(flick*17+k*3))*(k%2==0?1:-1);
-            double r0=.15+.25*c,r1=.35+.6*c*Ease.hash(flick*19+k);
+            double r0=(.15+.25*c)*z,r1=(.35+.6*c*Ease.hash(flick*19+k))*z;
             Vec3d p0=q.add(u.multiply(Math.cos(a0)*r0)).add(v.multiply(Math.sin(a0)*r0)),p1=q.add(u.multiply(Math.cos(a1)*r1)).add(v.multiply(Math.sin(a1)*r1));
-            bolt(m,p0,p1,5,.018+.012*c,k%2==0?WHITE:PALE,.85f*c*nq,flick*11+k);
+            bolt(m,p0,p1,5,(.018+.012*c)*z,k%2==0?WHITE:PALE,.85f*c*nq,flick*11+k);
         }
         // sparks wheeling round it
         for(int k=0;k<14;k++){
-            double ang=Ease.hash(b.seed+k*23)*Math.PI*2+t*(6+4*c)*(k%2==0?1:-1),rr=(.3+.5*Ease.hash(b.seed+k*29))*(1.1-.4*c);
+            double ang=Ease.hash(b.seed+k*23)*Math.PI*2+t*(6+4*c)*(k%2==0?1:-1),rr=(.3+.5*Ease.hash(b.seed+k*29))*(1.1-.4*c)*z;
             Vec3d at=q.add(u.multiply(Math.cos(ang)*rr)).add(v.multiply(Math.sin(ang)*rr));
-            m.star(at,.05+.04*c,k%3==0?WHITE:PALE,.7f*c*near(at)*(.6f+.4f*(float)Math.sin(t*20+k)));
+            m.star(at,(.05+.04*c)*z,k%3==0?WHITE:PALE,.7f*c*near(at)*dim*(.6f+.4f*(float)Math.sin(t*20+k)));
         }
         // its arm alight from the shoulder to the fist
         Vec3d sh=shoulder(s,Math.min(t,STRIKE));
-        if(sh!=null){m.softTaper(sh,q,.12+.1*c,.2+.25*c,AMBER,.22f*c*near(sh));m.softTaper(sh,q,.05,.1+.08*c,PALE,.28f*c*near(sh));}
+        if(sh!=null){m.softTaper(sh,q,(.12+.1*c)*z,(.2+.25*c)*z,AMBER,.24f*c*near(sh)*dim);m.softTaper(sh,q,.05*z,(.1+.08*c)*z,PALE,.26f*c*near(sh)*dim);}
         // a glow behind the stand and slow rays out of it (kept faint: the stand is the thing)
         Vec3d chest=standPoint(b,t,.1,b.skin.chest),back=chest.add(chest.subtract(eye).normalize().multiply(.8));
-        float behind=c*(.75f+.25f*beat)*near(chest);
-        m.softDisc(back,1.6+.6*c,AMBER,.16f*behind);
+        float behind=c*(.75f+.25f*beat)*near(chest)*dim*dim;
+        m.softDisc(back,(1.6+.6*c)*z,AMBER,.16f*behind);
         var bx=across(m,back);
         for(int k=0;k<12;k++){
-            double ang=k*Math.PI/6+t*.35,len=(2.2+1.2*Ease.hash(b.seed+k*37))*(.6+.4*c);
+            double ang=k*Math.PI/6+t*.35,len=(2.2+1.2*Ease.hash(b.seed+k*37))*(.6+.4*c)*z;
             Vec3d d=bx[0].multiply(Math.cos(ang)).add(bx[1].multiply(Math.sin(ang)));
-            m.needle(back.add(d.multiply(.5)),back.add(d.multiply(.5+len)),.12,.15,k%2==0?GOLD:PALE,.16f*behind);
+            m.needle(back.add(d.multiply(.5*z)),back.add(d.multiply(.5*z+len)),.12*z,.15,k%2==0?GOLD:PALE,.16f*behind);
         }
     }
     /** (2.161.3) The last blow thrown: a smear of gold from where its fist was drawn back to it, white at its heart, and rings of air along its way. */
@@ -706,20 +721,25 @@ public final class GoldBeatdownFx {
         var b=s.b;if(t<STRIKE||t>FINAL+.14f)return;
         Vec3d q=fist(s,Math.min(t,FINAL)),from=fist(s,STRIKE);if(q==null||from==null)return;
         Vec3d along=q.subtract(from);if(along.lengthSquared()<1e-4)return;
+        double z=MathHelper.clamp(frame(b,t,from)/1.6,.15,1);
         float a=Ease.smooth(t,STRIKE,STRIKE+.025f)*(1-Ease.smooth(t,FINAL+.02f,FINAL+.14f))*near(q);
         Vec3d tail=from.add(along.multiply(.05));
-        m.softTaper(tail,q,.04,.75,AMBER,.4f*a);
-        m.softTaper(tail,q,.02,.42,GOLD,.55f*a);
-        m.needle(tail,q,.16,.9,WHITE,.5f*a);
+        m.softTaper(tail,q,.04*z,.75*z,AMBER,.4f*a);
+        m.softTaper(tail,q,.02*z,.42*z,GOLD,.55f*a);
+        m.needle(tail,q,.16*z,.9,WHITE,.42f*a);
         Vec3d w=along.normalize(),r=w.crossProduct(UP);if(r.lengthSquared()<1e-4)r=b.r;r=r.normalize();Vec3d up=r.crossProduct(w).normalize();
         for(int k=0;k<3;k++){
             float at=STRIKE+.025f+k*.03f,uu=Ease.unit(t,at,at+.22f);if(t<at||uu>=1)continue;
             Vec3d o=from.lerp(from.add(along),(k+1)/4.0);
-            FxLib.ringPlane(m,o,r,up,.15+.7*Ease.out(uu,0,1),.05,k==0?WHITE:PALE,.6f*(1-uu)*Ease.smooth(t,at,at+.015f)*near(o));
+            FxLib.ringPlane(m,o,r,up,(.15+.7*Ease.out(uu,0,1))*z,.05*z,k==0?WHITE:PALE,.6f*(1-uu)*Ease.smooth(t,at,at+.015f)*near(o));
         }
     }
-    /** (2.161.3) How big the last blow's burst is at {@code p} (its radius): for its own cutscene's camera as big in the frame as the heaviest fist's, more; else a block and a quarter. */
-    static double impactSize(Beat b,float t,Vec3d p){return GoldBeatdown.cinematic()==b?2.2*heavySize(b,t,p,2):1.25;}
+    /**
+     * (2.161.3) How big the last blow's burst is at {@code p} (its radius): for its own cutscene's camera a little more
+     * than the heaviest fist's in the frame (the first take's, more than twice it, was a white star over the whole frame
+     * as they flew), else a block.
+     */
+    static double impactSize(Beat b,float t,Vec3d p){return GoldBeatdown.cinematic()==b?.85*heavySize(b,t,p,2):1;}
     /** (2.161.3) The last blow's ink: a dark edge round its burst and a dark ring opening round it, across the view. */
     static void impactInk(EffectMesh m,Shown s,float t){
         var b=s.b;if(t<FINAL-.01f||t>FINAL+.5f)return;
@@ -739,9 +759,9 @@ public final class GoldBeatdownFx {
         float age=t-FINAL,a=burstAlpha(t,FINAL,.36f)*nearBubble(p);
         double R=impactSize(b,t,p);
         if(a>0){
-            burst(m,p,R*(1+.3*Ease.out(age,0,.1f)),.3,16,b.seed+211,WHITE,PALE,.8f*a,.9f*a);
-            m.star(p,R*.75,WHITE,.6f*a);
-            m.softDisc(p,R*1.4,GOLD,.22f*a);m.softDisc(p,R*.5,WHITE,.4f*a*(1-Ease.unit(age,0,.2f)));
+            burst(m,p,R*(1+.3*Ease.out(age,0,.1f)),.3,16,b.seed+211,PALE,GOLD,.8f*a,.9f*a);
+            m.star(p,R*.55,PALE,.45f*a);
+            m.softDisc(p,R*1.4,GOLD,.22f*a);m.softDisc(p,R*.4,WHITE,.25f*a*(1-Ease.unit(age,0,.2f)));
         }
         // a dome of light: three rings in three planes opening out of it
         float ud=Ease.unit(age,0,.5f);
@@ -757,7 +777,7 @@ public final class GoldBeatdownFx {
         if(ul<1){
             Vec3d from=at.subtract(w.multiply(.3)),to=at.add(w.multiply(1.5+5.5*Ease.out(age,0,.12f)));
             float al=(1-ul)*Ease.smooth(age,-.01f,.01f);
-            m.softTaper(from,to,.55,.08,AMBER,.35f*al);m.softTaper(from,to,.28,.04,GOLD,.5f*al);m.needle(from,to,.12,.15,WHITE,.6f*al);
+            m.softTaper(from,to,.55,.08,AMBER,.35f*al);m.softTaper(from,to,.28,.04,GOLD,.5f*al);m.needle(from,to,.1,.15,WHITE,.45f*al);
         }
         // sparks flung out all round
         float us=Ease.unit(age,0,.55f);
