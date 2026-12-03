@@ -88,6 +88,8 @@ public final class GoldExperienceLife {
         boolean frog;long frogStart=Long.MIN_VALUE/4;ItemStack item=ItemStack.EMPTY;
         /** The punch: since when, the way it goes, whether it has landed. */
         long punchStart=Long.MIN_VALUE/4;float yaw;boolean landed=true;
+        /** (2.160.0) The punch's press's delta (engine.Rewind.delta; negative: untimed): whom it lands on is judged where its presser saw them. */
+        long delta=-1;
         /** The fly its punch made, while it lives. */
         UUID fly;
         int window,presses;
@@ -103,12 +105,8 @@ public final class GoldExperienceLife {
         FLY=Registry.register(Registries.ENTITY_TYPE,CelestialFall.id("gold_fly"),FabricEntityTypeBuilder.<GoldFlyEntity>create(SpawnGroup.MISC,GoldFlyEntity::new)
             .dimensions(EntityDimensions.fixed(.5f,.5f)).trackRangeBlocks(64).trackedUpdateRate(2).fireImmune().disableSummon().build());
         FabricDefaultAttributeRegistry.register(FLY,GoldFlyEntity.attributes());
-        ServerPlayNetworking.registerGlobalReceiver(INPUT,(server,player,handler,buf,response)->server.execute(()->{
-            var s=state(player);int second=server.getTicks()/20;
-            if(s.window!=second){s.window=second;s.presses=0;}
-            if(++s.presses>RATE)return;
-            request(player);
-        }));
+        ServerPlayNetworking.registerGlobalReceiver(INPUT,(server,player,handler,buf,response)->server.execute(()->pressed(player,-1)));
+        dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
         ServerTickEvents.END_SERVER_TICK.register(GoldExperienceLife::tick);
         // dying, the frog is the item again before what they carry falls (or is kept)
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity,source,amount)->{if(entity instanceof ServerPlayerEntity p)endFrog(p,true);return true;});
@@ -139,8 +137,22 @@ public final class GoldExperienceLife {
     /** This player's stand is not Gold Experience (StandManager): its cooldown is gone, and the frog is the item again. */
     public static void forget(ServerPlayerEntity p){var s=STATES.get(p.getUuid());if(s==null)return;endFrog(p,true);s.ready=0;}
 
+    /** (2.160.0) T on the combat engine (engine.Attacks.Skill): pressed with its presser's time, taken as it comes; the frog or the punch by what its user holds as it is taken. */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILL=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
+        @Override public boolean skills(ServerPlayerEntity p,int code){return code==dev.sangwoo.celestialfall.engine.SkillKeys.T&&StandManager.goldExperience(p);}
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){return pressed(p,pressed);}
+    };
+    /** (2.160.0) T pressed (gold_life_v1's, untimed; or the engine's at {@code pressed} on its presser's clock), counted against RATE as the old receiver did. Returns whether it began. */
+    static boolean pressed(ServerPlayerEntity p,long pressed){
+        var s=state(p);int second=p.getServer()==null?0:p.getServer().getTicks()/20;
+        if(s.window!=second){s.window=second;s.presses=0;}
+        if(++s.presses>RATE)return false;
+        return request(p,pressed);
+    }
     /** T: the frog or the punch, by what its user holds, if it may. Returns whether it began. */
-    public static boolean request(ServerPlayerEntity p){
+    public static boolean request(ServerPlayerEntity p){return request(p,-1);}
+    /** (2.160.0) The same, pressed at {@code pressed} on its presser's clock (negative: none): whom the punch lands on is judged where they saw them. */
+    public static boolean request(ServerPlayerEntity p,long pressed){
         if(!gives(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p))return false;
         if(GoldExperienceHeal.active(p)||GoldExperienceOverdrive.punching(p)||StarPlatinumRush.rushing(p)||GoldExperienceBeatdown.opening(p))return false;
         var s=state(p);long now=p.getWorld().getTime();
@@ -157,7 +169,7 @@ public final class GoldExperienceLife {
         }
         // (2.154.0) a punch of the basic attack in flight gives way to its punch
         GoldExperienceAttack.yieldTo(p);
-        s.punchStart=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;s.ready=WAITING;
+        s.punchStart=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;s.ready=WAITING;s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
         send(p,s,PUNCH,now,null,0,false,-1,-1);
         return true;
     }
@@ -212,13 +224,13 @@ public final class GoldExperienceLife {
         if(s==null||s.world!=p.getServerWorld()||s.landed||!s.punching(now))return;
         stop(p,s,now);
     }
-    /** The first one in the punch's way (the nearest, to its near side), in sight, or null: as the overdrive punch's. */
-    private static LivingEntity first(ServerPlayerEntity p,float yaw){
-        var world=p.getServerWorld();Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,yaw),right=new Vec3d(-f.z,0,f.x);
+    /** The first one in the punch's way (the nearest, to its near side), in sight, or null: as the overdrive punch's; (2.160.0) by where they stood at {@code then} (GoldRewind). */
+    private static LivingEntity first(ServerPlayerEntity p,float yaw,long then){
+        var world=p.getServerWorld();long now=world.getTime();Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,yaw),right=new Vec3d(-f.z,0,f.x);
         LivingEntity first=null;double best=Double.MAX_VALUE;
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(StarPlatinumRules.REACH_BIG+2),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(StarPlatinumRules.REACH_BIG+2+GoldRewind.grow(then,now)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
-            Vec3d d=e.getPos().subtract(at);double ahead=d.dotProduct(f),half=e.getWidth()*.5;
+            Vec3d d=GoldRewind.feet(e,then,now).subtract(at);double ahead=d.dotProduct(f),half=e.getWidth()*.5;
             if(!lifeLane(ahead,d.dotProduct(right),d.y,half)||!p.canSee(e))continue;
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
             if(ahead-half<best){best=ahead-half;first=e;}
@@ -231,7 +243,7 @@ public final class GoldExperienceLife {
      */
     private static void strike(ServerPlayerEntity p,State s,long now){
         s.landed=true;
-        var world=p.getServerWorld();var e=first(p,s.yaw);
+        var world=p.getServerWorld();var e=first(p,s.yaw,GoldRewind.then(now,s.delta));
         long end=s.punchStart+FLY_PUNCH_LENGTH;boolean free=NoCooldownState.enabled(p);
         if(e==null){s.ready=free?end:lifeReady(end);send(p,s,LANDED,now,null,0,false,-1,-1);return;}
         boolean guarded=CombatManager.guardTakes(e,p.getPos(),false);
@@ -388,7 +400,7 @@ public final class GoldExperienceLife {
     private static void send(ServerPlayerEntity p,State s,int type,long now,LivingEntity whom,float amount,boolean flag,int part,int fly){
         var world=p.getServerWorld();
         float aim=Float.NaN;
-        if(type==PUNCH){var e=first(p,s.yaw);if(e!=null)aim=(float)(e.getPos().subtract(p.getPos()).dotProduct(Vec3d.fromPolar(0,s.yaw))-e.getWidth()*.5);}
+        if(type==PUNCH){var e=first(p,s.yaw,now);if(e!=null)aim=(float)(e.getPos().subtract(p.getPos()).dotProduct(Vec3d.fromPolar(0,s.yaw))-e.getWidth()*.5);}
         long start=type==FROG||type==FROG_GONE||type==REFLECTED?s.frogStart:s.punchStart;
         for(var viewer:world.getPlayers()){
             if(viewer!=p&&viewer!=whom&&viewer.squaredDistanceTo(p)>128*128)continue;

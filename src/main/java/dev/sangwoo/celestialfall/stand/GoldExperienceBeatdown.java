@@ -50,10 +50,18 @@ public final class GoldExperienceBeatdown {
     public static final Identifier INPUT=CelestialFall.id("gold_beatdown_v1"),EVENT=CelestialFall.id("gold_beatdown_event_v1");
     /** The event's kinds: the opening punch begins; it lands (on no one, or on a guard it breaks); it is stopped short (or only its cooldown is told); the cutscene starts; it ends (done, or cut short). */
     public static final int OPEN=0,LANDED=1,STOPPED=2,START=3,END=4;
+    /**
+     * (2.160.0) Told its presser alone, for a press through the engine's input (their client predicted the glow and the
+     * punch, engine.CastPrediction): the glow began at {@code start}, the tick their prediction binds to. The glow's own
+     * word (CutsceneGlow) carries no tick. Never sent for the old packet's press: an older client never hears it.
+     */
+    public static final int GLOW=5;
     private static final int RATE=20;
     /** A player's opening punch and G's cooldown. */
     private static final class Open {
         final ServerWorld world;long start=Long.MIN_VALUE/4,ready;float yaw;boolean landed=true;int window,presses;
+        /** (2.160.0) The press's delta (engine.Rewind.delta, taken as the glow began; negative: untimed): whom the opening punch lands on is judged where its presser saw them. */
+        long delta=-1;
         Open(ServerPlayerEntity p){world=p.getServerWorld();}
         boolean flying(long now){return now-start<BEAT_OPENER_LENGTH;}
     }
@@ -74,12 +82,8 @@ public final class GoldExperienceBeatdown {
     private GoldExperienceBeatdown(){}
 
     public static void initialize(){
-        ServerPlayNetworking.registerGlobalReceiver(INPUT,(server,player,handler,buf,response)->server.execute(()->{
-            var s=state(player);int second=server.getTicks()/20;
-            if(s.window!=second){s.window=second;s.presses=0;}
-            if(++s.presses>RATE)return;
-            request(player);
-        }));
+        ServerPlayNetworking.registerGlobalReceiver(INPUT,(server,player,handler,buf,response)->server.execute(()->pressed(player,-1)));
+        dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
         ServerTickEvents.END_SERVER_TICK.register(GoldExperienceBeatdown::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
             var p=handler.player;var b=BY_USER.get(p.getUuid());if(b==null)b=BY_VICTIM.get(p.getUuid());
@@ -113,12 +117,43 @@ public final class GoldExperienceBeatdown {
     /** This player's stand is not Gold Experience (StandManager): its cooldown is gone. */
     public static void forget(PlayerEntity p){var s=OPENS.get(p.getUuid());if(s!=null)s.ready=0;}
 
+    /** (2.160.0) The beatdown on the combat engine (engine.Attacks.Skill): G pressed with its presser's time, taken as it comes (the glow begins then). */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILL=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
+        @Override public boolean skills(ServerPlayerEntity p,int code){return code==dev.sangwoo.celestialfall.engine.SkillKeys.G&&StandManager.goldExperience(p);}
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){return pressed(p,pressed);}
+    };
+    /** (2.160.0) G pressed (gold_beatdown_v1's, untimed; or the engine's at {@code pressed} on its presser's clock), counted against RATE as the old receiver did. Returns whether the glow began. */
+    static boolean pressed(ServerPlayerEntity p,long pressed){
+        var s=state(p);int second=p.getServer()==null?0:p.getServer().getTicks()/20;
+        if(s.window!=second){s.window=second;s.presses=0;}
+        if(++s.presses>RATE)return false;
+        return request(p,pressed);
+    }
     /** G: its user glows now if it may be begun (CutsceneGlow), and its opening punch is thrown as the glow ends ({@link #glowed}). Returns whether the glow began. */
-    public static boolean request(ServerPlayerEntity p){
+    public static boolean request(ServerPlayerEntity p){return request(p,-1);}
+    /**
+     * (2.160.0) The same, pressed at {@code pressed} on its presser's clock (negative: none): whom the opening punch lands
+     * on is judged where they saw them (the press's delta, kept through the glow), and a timed presser is told the glow's
+     * tick ({@link #GLOW}).
+     */
+    public static boolean request(ServerPlayerEntity p,long pressed){
         if(!may(p))return false;
         // (2.154.0) a punch of the basic attack in flight stops short now, as Star Platinum's does at its G
         GoldExperienceAttack.yieldTo(p);
-        return CutsceneGlow.begin(p,CutsceneGlow.GOLD_BEATDOWN);
+        if(!CutsceneGlow.begin(p,CutsceneGlow.GOLD_BEATDOWN))return false;
+        long now=p.getWorld().getTime();var s=state(p);
+        s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
+        if(pressed>=0)glowWord(p,s,now);
+        return true;
+    }
+    /** (2.160.0) Tells its presser the glow began now ({@link #GLOW}): the punch's start not known yet, the tick sent is the glow's. */
+    private static void glowWord(ServerPlayerEntity p,Open s,long now){
+        if(!ServerPlayNetworking.canSend(p,EVENT))return;
+        var world=p.getServerWorld();var b=PacketByteBufs.create();
+        b.writeByte(GLOW);b.writeUuid(p.getUuid());b.writeIdentifier(world.getRegistryKey().getValue());
+        b.writeLong(now);b.writeLong(now);b.writeFloat(MathHelper.wrapDegrees(p.getYaw()));b.writeLong(s.ready);
+        b.writeFloat(Float.NaN);b.writeInt(-1);b.writeBoolean(false);
+        ServerPlayNetworking.send(p,EVENT,b);
     }
     /** Whether the beatdown may be begun now. */
     private static boolean may(ServerPlayerEntity p){
@@ -180,13 +215,13 @@ public final class GoldExperienceBeatdown {
             if(age>=BEAT_END)end(b,now,false);
         }
     }
-    /** The first one in the punch's way (the nearest, to its near side), in sight, in no cutscene and not stopped in a time stop; or null. */
-    private static LivingEntity first(ServerPlayerEntity p,Open s){
-        var world=p.getServerWorld();Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,s.yaw),right=new Vec3d(-f.z,0,f.x);
+    /** The first one in the punch's way (the nearest, to its near side), in sight, in no cutscene and not stopped in a time stop; or null: (2.160.0) by where they stood at {@code then} (GoldRewind). */
+    private static LivingEntity first(ServerPlayerEntity p,Open s,long then){
+        var world=p.getServerWorld();long now=world.getTime();Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,s.yaw),right=new Vec3d(-f.z,0,f.x);
         LivingEntity first=null;double best=Double.MAX_VALUE;
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(StarPlatinumRules.REACH_BIG+2),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(StarPlatinumRules.REACH_BIG+2+GoldRewind.grow(then,now)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
-            Vec3d d=e.getPos().subtract(at);double ahead=d.dotProduct(f),half=e.getWidth()*.5;
+            Vec3d d=GoldRewind.feet(e,then,now).subtract(at);double ahead=d.dotProduct(f),half=e.getWidth()*.5;
             if(!overLane(ahead,d.dotProduct(right),d.y,half)||!p.canSee(e))continue;
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
             if(StarPlatinumBeatdown.involved(e)||StarPlatinumTimeStop.stopped(e)||e instanceof ServerPlayerEntity sp&&CombatManager.cinematic(sp)||e instanceof GoldTreeEntity)continue;
@@ -197,7 +232,7 @@ public final class GoldExperienceBeatdown {
     /** The opening punch lands on the first one in its way: a guard up breaks and nothing more comes of it; none up, the cutscene begins. */
     private static void strike(ServerPlayerEntity p,Open s,long now){
         s.landed=true;
-        var world=p.getServerWorld();var e=first(p,s);
+        var world=p.getServerWorld();var e=first(p,s,GoldRewind.then(now,s.delta));
         if(e==null){send(p,s,LANDED,null,false);return;}
         if(CombatManager.breakGuard(e,StarPlatinumRules.HEAVY_BREAK)){send(p,s,LANDED,e,true);return;}
         var source=world.getDamageSources().playerAttack(p);
@@ -316,7 +351,7 @@ public final class GoldExperienceBeatdown {
     private static void send(ServerPlayerEntity p,Open s,int type,LivingEntity whom,boolean broke){
         var world=p.getServerWorld();long now=world.getTime();
         float aim=Float.NaN;
-        if(type==OPEN){var e=first(p,s);if(e!=null)aim=(float)(e.getPos().subtract(p.getPos()).dotProduct(Vec3d.fromPolar(0,s.yaw))-e.getWidth()*.5);}
+        if(type==OPEN){var e=first(p,s,now);if(e!=null)aim=(float)(e.getPos().subtract(p.getPos()).dotProduct(Vec3d.fromPolar(0,s.yaw))-e.getWidth()*.5);}
         for(var viewer:world.getPlayers()){
             if(viewer!=p&&viewer!=whom&&viewer.squaredDistanceTo(p)>128*128)continue;
             if(!ServerPlayNetworking.canSend(viewer,EVENT))continue;
