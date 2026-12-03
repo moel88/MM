@@ -65,6 +65,9 @@ public final class BlinkClient {
         final UUID user;final int id;final long start,heard;final int received;final float yaw;final int seed;
         float ended=Float.NaN;int how=-1;Vec3d from,to;boolean there;
         XCharaClient.Voice burst;
+        /** (2.160.0) Begun here at the local player's press (its tick here), the server's start once bound (MIN_VALUE: not yet), and how far this client's clock of it ran ahead of the server's then. */
+        boolean predicted;long here;long serverStart=Long.MIN_VALUE;float lead;
+        boolean is(long start){return this.start==start||serverStart==start;}
         Cast(UUID user,int id,long start,long heard,float yaw){
             this.user=user;this.id=id;this.start=start;this.heard=heard;received=StandClient.ticks();this.yaw=yaw;seed=(int)(start*31+id*7919);
         }
@@ -94,19 +97,26 @@ public final class BlinkClient {
                 if(world!=mc.world){clear();world=mc.world;}
                 if(type!=XCharaBlink.START)READY.put(user,ready);
                 if(type==XCharaBlink.START){
+                    // (2.160.0) the local player's own, begun here at the press: the one drawn here is it, or one never drawn
+                    // here is drawn from the word (engine.CastPrediction)
+                    if(mc.player!=null&&mc.player.getUuid().equals(user)){
+                        long here=PREDICTION.began(start,mc.world.getTime());var p=CASTS.get(user);
+                        if(here!=dev.sangwoo.celestialfall.engine.CastPrediction.NONE&&p!=null&&p.predicted&&p.here==here){p.serverStart=start;p.lead=p.age(0)-(now-start);return;}
+                        if(here==dev.sangwoo.celestialfall.engine.CastPrediction.NONE)PREDICTION.took(start,mc.world.getTime());
+                    }
                     if(now<start||now-start>GO+40)return;
                     var old=CASTS.remove(user);if(old!=null)quiet(old);
                     CASTS.put(user,new Cast(user,id,start,now,yaw));
                     return;
                 }
                 var d=CASTS.get(user);
-                if(d==null||d.start!=start||d.ended())return;
+                if(d==null||!d.is(start)||d.ended())return;
                 d.ended=d.age(0);d.how=type;
                 if(type!=XCharaBlink.GONE)return;
                 d.from=from;d.to=to;
                 // the burst of the move, begun as this client hears of it (its file starts on its onset); none if it comes
                 // long after (SOUND_LATE)
-                if(d.age(0)<=GO+SOUND_LATE){
+                if(d.age(0)-d.lead<=GO+SOUND_LATE){
                     d.burst=new XCharaClient.Voice(CelestialFall.id("xchara_pull"),()->loudness(mc,d));
                     mc.getSoundManager().play(d.burst);
                 }
@@ -124,7 +134,28 @@ public final class BlinkClient {
     }
     private static boolean finite(Vec3d v){return Double.isFinite(v.x)&&Double.isFinite(v.y)&&Double.isFinite(v.z);}
     private static void quiet(Cast d){if(d.burst!=null&&!d.burst.isDone())d.burst.fade();}
-    static void clear(){
+    /** (2.160.0) The local player's blink as this client predicts it (engine.CastPrediction): its flicker begun here at Z's press, bound to the server's as its word comes (the move itself the server's: this client moves as it is told). */
+    static final dev.sangwoo.celestialfall.engine.CastPrediction PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(new dev.sangwoo.celestialfall.engine.CastPrediction("x_chara_blink",BlinkClient::undo));
+    /** (2.160.0) Z pressed here at {@code now}: the flicker begins here if it may as far as this client knows (its player free, none running, ready as last told). What it did (CastPrediction). */
+    static int press(MinecraftClient mc,long now){
+        var id=mc.player.getUuid();var d0=CASTS.get(id);
+        boolean free=XCharaPredict.free(mc,now)&&(d0==null||d0.ended()||d0.age(0)-d0.lead>GO+2);
+        Long ready=READY.get(id);
+        int did=PREDICTION.press(now,free,ready==null?Long.MIN_VALUE:ready);
+        if(did!=dev.sangwoo.celestialfall.engine.Prediction.STARTED)return did;
+        var old=CASTS.remove(id);if(old!=null)quiet(old);
+        var d=new Cast(id,mc.player.getId(),now,now,mc.player.getYaw());d.predicted=true;d.here=now;CASTS.put(id,d);
+        return did;
+    }
+    /** (2.160.0) Whether the local player's blink is under way here (its flicker before the move): nothing else is begun through it. */
+    static boolean castingHere(MinecraftClient mc){var d=mc.player==null?null:CASTS.get(mc.player.getUuid());return d!=null&&!d.ended()&&d.age(0)-d.lead<=GO;}
+    /** (2.160.0) The one begun here at {@code here} that the server has not: its flicker stops. */
+    private static void undo(long here){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        var d=CASTS.get(mc.player.getUuid());
+        if(d!=null&&d.predicted&&d.serverStart==Long.MIN_VALUE&&d.here==here){CASTS.remove(mc.player.getUuid());quiet(d);}
+    }
+    static void clear(){PREDICTION.clear();
         var mc=MinecraftClient.getInstance();
         for(var d:CASTS.values())if(d.burst!=null&&!d.burst.isDone())mc.getSoundManager().stop(d.burst);
         CASTS.clear();READY.clear();shown=List.of();lefts=List.of();world=null;

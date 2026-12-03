@@ -55,6 +55,11 @@ public final class CloneClient {
     public static final Map<UUID,StandClient.Cast> CASTS=new LinkedHashMap<>();
     /** One of them as this client heard of it. */
     public static final class Throw {
+        /** (2.160.0) Begun here at the local player's press (its tick here), and the server's start of it once bound (MIN_VALUE: not yet): its news is known by either. */
+        boolean predicted;long here;long serverStart=Long.MIN_VALUE;
+        boolean is(long start){return cast.start()==start||serverStart==start;}
+        /** (2.160.0) How far this client's clock of it ran ahead of the server's as their news was bound (ticks; 0: drawn from the word): later news is judged late on the server's. */
+        float lead;
         public final UUID user,targetId;public final int target;public final float yaw;public final Vec3d from,f,r;
         /** Where the one marked stood (as it began, then as they were seized) and the wall's foot (once they are seized). */
         public Vec3d targetFrom,wall;
@@ -104,14 +109,23 @@ public final class CloneClient {
                 if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dim))return;
                 if(world!=mc.world){clear();world=mc.world;}
                 if(type>=XCharaClone.BLOCKED)READY.put(user,ready);
-                if(type==XCharaClone.START){start(mc,user,target,targetId,start,now,yaw,from,targetFrom);return;}
+                if(type==XCharaClone.START){
+                    // (2.160.0) the local player's own, begun here at the press: the one drawn here is it (its clock and its
+                    // sounds), or one never drawn here (or the server's re-check found another to mark) is drawn from the word
+                    if(mc.player!=null&&mc.player.getUuid().equals(user)){
+                        long here=PREDICTION.began(start,mc.world.getTime());var p=THROWS.get(user);
+                        if(here!=dev.sangwoo.celestialfall.engine.CastPrediction.NONE&&p!=null&&p.predicted&&p.here==here){if(p.target==target){p.serverStart=start;p.lead=p.age(0)-(now-start);return;}}
+                        else if(here==dev.sangwoo.celestialfall.engine.CastPrediction.NONE)PREDICTION.took(start,mc.world.getTime());
+                    }
+                    start(mc,user,target,targetId,start,now,yaw,from,targetFrom);return;
+                }
                 var d=THROWS.get(user);
-                if(d==null||d.cast.start()!=start||d.ended())return;
+                if(d==null||!d.is(start)||d.ended())return;
                 if(type==XCharaClone.SEIZED){
                     if(d.seized())return;
                     d.seized=d.age(0);d.targetFrom=targetFrom;d.wall=wall;
                     // the wall's crash, a tick before they are in it (none if heard too late to come with it)
-                    int wait=Math.round(IMPACT-1-d.seized)+SOUND_LAG;
+                    int wait=Math.round(IMPACT-1-(d.seized-d.lead))+SOUND_LAG;
                     if(wait>=1)d.crash=play(mc,d,CelestialFall.id("xchara_clone_wall"),wait);
                     return;
                 }
@@ -138,6 +152,33 @@ public final class CloneClient {
         var mc=MinecraftClient.getInstance();
         for(var d:THROWS.values())for(var v:new XCharaClient.Voice[]{d.come,d.thrown,d.crash})if(v!=null&&!v.isDone())mc.getSoundManager().stop(v);
         THROWS.clear();CASTS.clear();READY.clear();world=null;
+    }
+    /** (2.160.0) The local player's double as this client predicts it (engine.CastPrediction): begun here at the press, bound to the server's as its word comes, undone if the server has it not. */
+    static final dev.sangwoo.celestialfall.engine.CastPrediction PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(new dev.sangwoo.celestialfall.engine.CastPrediction("x_chara_clone",CloneClient::undo));
+    /**
+     * (2.160.0) Its key pressed here at {@code now} with the hack on (as this client has it), {@code target} in the
+     * crosshair (aim; null: none, the server's to find): its "!!!" begins here over them if it may as far as this client
+     * knows (its player free, ready as last told: a press right at its cooldown's end left to the server), as the
+     * server's word of it would begin it. What it did (CastPrediction).
+     */
+    static int press(MinecraftClient mc,net.minecraft.entity.LivingEntity target,long now){
+        var id=mc.player.getUuid();var d0=THROWS.get(id);
+        boolean free=target!=null&&XCharaPredict.free(mc,now)&&(d0==null||d0.ended()||d0.age(0)>THROW+2);
+        Long ready=READY.get(id);
+        int did=PREDICTION.press(now,free,ready==null?Long.MIN_VALUE:ready);
+        if(did!=dev.sangwoo.celestialfall.engine.Prediction.STARTED)return did;
+        Vec3d to=target.getPos().subtract(mc.player.getPos());
+        float yaw=to.horizontalLengthSquared()<1e-6?net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw()):(float)Math.toDegrees(Math.atan2(-to.x,to.z));
+        start(mc,id,target.getId(),target.getUuid(),now,now,yaw,mc.player.getPos(),target.getPos());
+        var d=THROWS.get(id);if(d!=null){d.predicted=true;d.here=now;}
+        return did;
+    }
+    /** (2.160.0) The one begun here at {@code here} that the server has not: it stops (its sounds fade, nothing of it drawn). */
+    private static void undo(long here){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        var old=THROWS.get(mc.player.getUuid());
+        if(old==null||!old.predicted||old.serverStart!=Long.MIN_VALUE||old.here!=here)return;
+        THROWS.remove(mc.player.getUuid());CASTS.remove(old.cast.id());fade(old.come);fade(old.thrown);fade(old.crash);
     }
     private static void start(MinecraftClient mc,UUID user,int target,UUID targetId,long start,long now,float yaw,Vec3d from,Vec3d targetFrom){
         var old=THROWS.remove(user);
@@ -208,7 +249,7 @@ public final class CloneClient {
         if(e==null||THROWS.isEmpty()||!MapClient.enabled())return false;
         for(var d:THROWS.values()){
             float t=d.age(0);if(t<0||d.ended()&&t>=d.ended)continue;
-            if(e.getUuid().equals(d.user)&&t<RELEASE)return true;
+            if(e.getUuid().equals(d.user)&&t-d.lead<RELEASE)return true;
             if(d.isTarget(e)&&d.seized()&&t<IMPACT)return true;
         }
         return false;

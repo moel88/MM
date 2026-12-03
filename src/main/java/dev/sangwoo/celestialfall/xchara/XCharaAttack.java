@@ -329,11 +329,20 @@ public final class XCharaAttack {
      * stands in the way; the floor there, a low step up or a drop they can take (CutterRules.UP, DOWN); none, nearer.
      */
     private static Vec3d goes(ServerPlayerEntity p,float yaw,long then){
-        var world=p.getServerWorld();Vec3d f=Vec3d.fromPolar(0,yaw),right=new Vec3d(-f.z,0,f.x),at=p.getPos();
-        double ahead=Double.NaN,most=CutterRules.DASH+CutterRules.REACH[1];
+        var world=p.getServerWorld();
         // (2.160.0) those ahead where its presser saw them as they pressed (Rewind, {@code then}: now for an untimed press)
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(most+3+.6*(world.getTime()-then)),e->foe(p,e))){
-            Vec3d d=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).subtract(at);double half=e.getWidth()*.5,fw=d.dotProduct(f)-half;
+        return goes(world,p,yaw,e->dev.sangwoo.celestialfall.engine.Rewind.feet(e,then),e->foe(p,e),.6*(world.getTime()-then));
+    }
+    /**
+     * (2.160.0) {@link #goes} for any world: the server's (those ahead where their presser saw them, {@code feet}), or its
+     * user's client's as it predicts E (those ahead where it shows them): who {@code foe} counts, the search grown by
+     * {@code moved} blocks (as far as they may have gone since).
+     */
+    public static Vec3d goes(net.minecraft.world.World world,PlayerEntity p,float yaw,java.util.function.Function<LivingEntity,Vec3d> feet,java.util.function.Predicate<LivingEntity> foe,double moved){
+        Vec3d f=Vec3d.fromPolar(0,yaw),right=new Vec3d(-f.z,0,f.x),at=p.getPos();
+        double ahead=Double.NaN,most=CutterRules.DASH+CutterRules.REACH[1];
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(most+3+moved),foe)){
+            Vec3d d=feet.apply(e).subtract(at);double half=e.getWidth()*.5,fw=d.dotProduct(f)-half;
             if(fw<-2*half||fw>most||Math.abs(d.dotProduct(right))>CutterRules.PATH+half||d.y<LOW||d.y>HIGH||!p.canSee(e))continue;
             if(Double.isNaN(ahead)||fw<ahead)ahead=Math.max(0,fw);
         }

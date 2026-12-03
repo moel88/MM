@@ -51,11 +51,13 @@ public final class HackMode {
         ClientTickEvents.START_CLIENT_TICK.register(HackMode::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->mc.execute(HackMode::clear));
     }
-    static void clear(){STATES.clear();world=null;recording=null;}
+    static void clear(){XCharaPredict.TOGGLES.clear();STATES.clear();world=null;recording=null;}
     /** This client's clock (ticks, with the frame's share of one). */
     static float clock(float delta){return StandClient.ticks()+delta;}
     /** Whether this player's hack is on, as the server last said. */
-    public static boolean on(PlayerEntity p){return p!=null&&MapClient.enabled()&&StandClient.xChara(p)&&p instanceof StandHolder h&&h.botand$isHacking();}
+    public static boolean on(PlayerEntity p){return p!=null&&MapClient.enabled()&&StandClient.xChara(p)&&p instanceof StandHolder h&&XCharaPredict.hackOn(p,h.botand$isHacking());}
+    /** (2.160.0) The hack's look and sound brought up to the hack as drawn now (the local player's turned here at Q's press, or turned back): at once, not at the next tick. */
+    static void refresh(){var mc=MinecraftClient.getInstance();if(mc.world!=null&&MapClient.enabled()&&world==mc.world)tick(mc);}
 
     private static void tick(MinecraftClient mc){
         if(mc.world==null||!MapClient.enabled()){if(!STATES.isEmpty()||world!=null)clear();return;}

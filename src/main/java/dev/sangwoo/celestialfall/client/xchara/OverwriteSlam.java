@@ -113,7 +113,8 @@ public final class OverwriteSlam {
     public static Vec3d shift(StandClient.Cast c,float delta){
         if(c==null||c.combo()!=SLAM||c.skill()!=dev.sangwoo.celestialfall.xchara.XCharaCombo.SKILL)return Vec3d.ZERO;
         var info=KnifeClient.slam(c.id());if(info==null||!Float.isNaN(stopped(c)))return Vec3d.ZERO;
-        float age=c.age(delta),w=held(age);if(w<=0)return Vec3d.ZERO;
+        // (2.160.0) one begun here ahead of the server's clock: held to its plan until the server has them there by its own
+        float age=c.age(delta),w=held(age-KnifeClient.lead(c.id()));if(w<=0)return Vec3d.ZERO;
         var mc=MinecraftClient.getInstance();var owner=mc.world==null?null:mc.world.getPlayerByUuid(c.caster());if(owner==null)return Vec3d.ZERO;
         return planned(c,info,age).subtract(owner.getLerpedPos(delta)).multiply(w);
     }

@@ -140,7 +140,8 @@ public final class EdgeCutter {
     public static Vec3d shift(StandClient.Cast c,float delta){
         if(c==null||c.combo()!=CUTTER_DASH||c.skill()!=SKILL)return Vec3d.ZERO;
         Vec3d to=KnifeClient.dash(c.id());if(to==null||KnifeClient.until(c.id())!=Float.MAX_VALUE)return Vec3d.ZERO;
-        float age=c.age(delta),w=held(age);if(w<=0)return Vec3d.ZERO;
+        // (2.160.0) one begun here ahead of the server's clock: held to its plan until the server has them there by its own
+        float age=c.age(delta),w=held(age-KnifeClient.lead(c.id()));if(w<=0)return Vec3d.ZERO;
         var mc=MinecraftClient.getInstance();var owner=mc.world==null?null:mc.world.getPlayerByUuid(c.caster());if(owner==null)return Vec3d.ZERO;
         return planned(c,to,age).subtract(owner.getLerpedPos(delta)).multiply(w);
     }
