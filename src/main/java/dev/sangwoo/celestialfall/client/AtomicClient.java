@@ -71,8 +71,9 @@ public final class AtomicClient {
             mc.execute(()->{
                 if(!MapClient.enabled()||mc.world==null || mc.player==null || !mc.world.getRegistryKey().getValue().equals(dim) || !Double.isFinite(radius))return;
                 heardRadius=radius;
-                // (2.160.0) the local player's own, drawn here ahead of this word: that one it is
-                if(caster.equals(mc.player.getUuid())&&KagenoCastClient.atomic(mc,id,start,radius))return;
+                // (2.160.0) the local player's own, drawn here ahead of this word: that one it is (this word again: still that one)
+                for(var c:CASTS.values())if(id.equals(c.server))return;
+                if(caster.equals(mc.player.getUuid())&&!CASTS.containsKey(id)&&KagenoCastClient.atomic(mc,id,start,radius))return;
                 int age=(int)Math.max(0,mc.world.getTime()-start);
                 if(age>=AtomicTimeline.END || CASTS.containsKey(id))return;
                 // A fresh cast starts on arrival, so its one-frame flash is never lost to network delay.

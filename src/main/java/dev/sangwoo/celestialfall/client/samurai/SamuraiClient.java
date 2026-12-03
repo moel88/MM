@@ -146,6 +146,7 @@ public final class SamuraiClient {
                 var d=FLASHES.get(user);
                 if(type==SamuraiUltimate.START){
                     // (2.160.0) the local player's own, drawn here at its press: that one it is
+                    if(d!=null&&d.predicted&&d.serverStart==start)return;
                     if(mc.player!=null&&mc.player.getUuid().equals(user)&&bind(mc,d,target,targetId,start,now,yaw,from,targetFrom))return;
                     start(mc,user,target,targetId,start,now,yaw,from,targetFrom);return;
                 }
