@@ -6,6 +6,7 @@ import dev.sangwoo.celestialfall.client.kageno.R6;
 import dev.sangwoo.celestialfall.client.stand.GoldBeatdown.Beat;
 import dev.sangwoo.celestialfall.combat.MotionPose;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.MathHelper;
 import static dev.sangwoo.celestialfall.client.stand.GoldBeatdown.*;
 
 /**
@@ -18,7 +19,8 @@ import static dev.sangwoo.celestialfall.client.stand.GoldBeatdown.*;
  * draws back so does their arm, and on the last "muda!" they throw it out; then they watch the one struck fly and stand.
  * <p>
  * The one struck: their arms flung forward by the punch, then flailing back with every fist; tipped over above the
- * stand their arms and legs hang down and jerk; they trail as they fly; lying, then getting up. (The cutscene turns and
+ * stand their arms and legs hang down and jerk; (2.161.1) on their back under it as it is over them, flung out and
+ * hanging back off them; they trail as they fly; lying, then getting up. (The cutscene turns and
  * moves their whole body, GoldBeatdown.victim; this is their limbs.)
  */
 public final class GoldBeatdownPose {
@@ -54,6 +56,15 @@ public final class GoldBeatdownPose {
     static final Anim STRUCK_BODY=Anim.of(
         Anim.k(CUT,STAND),Anim.k(CUT+STOP+.08,STRUCK,Anim.Ease.OUT),Anim.k(CUT+.55,RUSHED),Anim.k(WRY-.1,RUSHED),Anim.k(WRY+.5,HANGING),Anim.k(WIND,HANGING),
         Anim.k(WIND+.4,LIMP),Anim.k(FINAL,LIMP),Anim.k(FINAL+.22,FLYING),Anim.k(LAND,FLYING),Anim.k(LAND+.25,LYING),Anim.k(GETUP,LYING),Anim.k(STOOD,STAND));
+    /** (2.161.1) On their back under it as it is over them: the arms flung out and hanging back off them, the legs hanging, the head thrown back. */
+    static final R6.Pose SPRAWLED=R6.pose().rArm(-18,118).lArm(-18,-118).rLeg(-76,164).lLeg(-70,-160).head(0,-22,0);
+    /** (2.161.1) Limp on their back as it draws back over them: hanging off them further. */
+    static final R6.Pose LIMP_OVER=R6.pose().rArm(-42,128).lArm(-42,-128).rLeg(-80,170).lLeg(-76,-168).head(0,-30,0);
+    /** (2.161.1) The same, over them from the "WRYYY"'s end: what the one struck's limbs turn to as far as it is over them (GoldBeatdown.over). */
+    static final Anim STRUCK_OVER=Anim.of(
+        Anim.k(CUT,STAND),Anim.k(CUT+STOP+.08,STRUCK,Anim.Ease.OUT),Anim.k(CUT+.55,RUSHED),Anim.k(WRY-.1,RUSHED),Anim.k(WRY+.5,HANGING),Anim.k(OVER_FROM,HANGING),
+        Anim.k(OVER_TO,SPRAWLED),Anim.k(WIND,SPRAWLED),Anim.k(WIND+.4,LIMP_OVER),Anim.k(FINAL,LIMP_OVER),Anim.k(FINAL+.22,FLYING),Anim.k(LAND,FLYING),
+        Anim.k(LAND+.25,LYING),Anim.k(GETUP,LYING),Anim.k(STOOD,STAND));
     static final float[][] STRUCK_ELBOW={{CUT,0},{CUT+.55f,-24},{WRY-.1f,-24},{WRY+.5f,-38},{WIND+.4f,-20},{FINAL,-20},{FINAL+.22f,-10},{LAND+.25f,0}};
     static final float[][] STRUCK_KNEE={{CUT,0},{CUT+.55f,30},{WRY-.1f,30},{WRY+.5f,46},{WIND+.4f,36},{FINAL,36},{FINAL+.22f,22},{LAND+.25f,0}};
 
@@ -77,6 +88,12 @@ public final class GoldBeatdownPose {
     /** The one struck's limbs at {@code t}: their arms, legs and head jerked by each of the rush's fists as it lands. */
     public static MotionPose struck(Beat b,float t){
         var p=STRUCK_BODY.frame(t).joints();
+        // (2.161.1) on their back under it as far as it is over them
+        float o=GoldBeatdown.over(b,Math.min(t,FINAL-1e-4f));
+        if(o>0){
+            var q=STRUCK_OVER.frame(t).joints();
+            for(int i=0;i<p.joint.length;i++)for(int j=0;j<3;j++)p.joint[i][j]+=MathHelper.wrapDegrees(q.joint[i][j]-p.joint[i][j])*o;
+        }
         float e=keyed(STRUCK_ELBOW,t),k=keyed(STRUCK_KNEE,t);
         p.elbow[0]=p.elbow[1]=e;p.knee[0]=k;p.knee[1]=k*.8f;
         float jr=0,jl=0,lr=0,ll=0,pitch=0,yaw=0,roll=0;

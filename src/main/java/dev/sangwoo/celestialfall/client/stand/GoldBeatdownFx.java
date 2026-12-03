@@ -76,7 +76,7 @@ public final class GoldBeatdownFx {
         var body=s.stand;if(body==null)return null;
         float[] w=new float[NAMES.size()];stances(s.b,t,w);
         float size=armSize(s.b,t);double a=0,rt=0,up=0,sum=0;
-        for(int st:new int[]{GUARD,OVER_WIND,OVER_PUNCH}){
+        for(int st:new int[]{GUARD,OVER_WIND,OVER_PUNCH,FINISH_WIND,FINISH}){
             if(w[st]<=0)continue;
             float[] f=GoldRush.grown(s.b.skin,st,1,size);a+=f[0]*w[st];rt+=f[1]*w[st];up+=f[2]*w[st];sum+=w[st];
         }
@@ -120,7 +120,7 @@ public final class GoldBeatdownFx {
         return Ease.smooth(t,at-.006f,at+.012f)*(float)Math.pow(1-Ease.unit(t,at,at+life),.7);
     }
     /** Where the last blow lands on the one struck: their face. */
-    static Vec3d finalAt(Beat b){return point(b,launch(b),-.3,1.5);}
+    static Vec3d finalAt(Beat b){return point(b,launch(b),-.3,1.5+(FACE_AT-1.5)*over(b,FINAL-1e-4f));}
     /** Where the opening punch landed: on whom it met (the cutscene's one struck as they stood; anyone else where the fist stopped). */
     static Vec3d punchAt(Shown s){
         var b=s.b;

@@ -41,9 +41,10 @@ import static dev.sangwoo.celestialfall.stand.GoldExperienceStance.*;
  * Landing, the cutscene: the fist holds a moment and the rush begins at once, "muda muda ..." (the muda rush's fists,
  * its arms bigger, afterimages of them all round it), the one struck knocked back to where they are held and up into
  * the air, wrenched by every fist; at the "WRYYY" the stand goes under them, leaning back, and drives them up and up
- * with its fists, the one struck tipped over face down above it; high up the rush goes on; then it draws its fist far
- * back and on the last "muda!" one blow sends them flying far off, turning over, to come down on their back, slide and
- * get up. {@link #victim} is where the one struck is shown and how their body turns (the renderers put the body there
+ * with its fists, the one struck tipped over face down above it; (2.161.1, the anime's) then it swings up round their
+ * front and over them, pitched down at them, and rains its fists down on them, turned over onto their back under it;
+ * then it rises off them drawing its fist far back, dives at them and on the last "muda!" one blow sends them down and
+ * far off, turning over, to come down on their back, slide and get up. {@link #victim} is where the one struck is shown and how their body turns (the renderers put the body there
  * in place of where it is, StandBeatdown's hooks), {@link #pose} the stand's stances and place, {@link #camera} the
  * camera of its user and of the one struck (GoldBeatdownCamera's shots, the video's; 2.161.0: no black bars, the
  * video has none, GoldBeatdownHud draws its lines and black over it), and its sound the video's from its first shot on
@@ -92,6 +93,25 @@ public final class GoldBeatdown {
     static final float PRONE=58;
     /** How far back the stand leans under them (degrees), driving its fists up. */
     static final float LEAN=44;
+    /**
+     * (2.161.1) The "WRYYY" over, it goes over them (the anime's: Gold Experience over Cioccolata, its fists rained down
+     * on him, the last blow sending him down; until 2.161.0 it stayed under them and the camera was turned upside
+     * down): from OVER_FROM it swings up round their front, over them by OVER_TO, pitched DOWN degrees forward at them,
+     * and they are turned over SUPINE degrees onto their back under it.
+     */
+    static final float OVER_FROM=WRY_END-.1f,OVER_TO=WRY_END+.5f,DOWN=72,SUPINE=72;
+    /** (2.161.1) How far it is pitched forward over them for its last blow (degrees): it comes slanting in at their face. */
+    static final float FINAL_DOWN=40;
+    /** (2.161.1) How much of the fourth punch's wind is in its last blow's from over them (the rest its guard). */
+    static final float COCKED=.3f;
+    /** (2.161.1) How far it rises off them to wind up its last blow over them (blocks along its way, on top of FINAL_BACK), and how far they sink under its fists from over them at most. */
+    static final double RISE=1.2,SINK=.8;
+    /**
+     * (2.161.1) Its last blow as the anime's shot of it (28.28 to 29.58 s): risen off them as the shot cuts to their
+     * eyes (UP_FROM to UP_TO), still and whole while it winds up, in at them fast from IN_FROM to IN_TO (28.86 to 29.04
+     * s: from whole to its face filling the frame), then on slowly (ON of its drawing back) until its fist is thrown.
+     */
+    static final float UP_FROM=WIND-.15f,UP_TO=WIND+.09f,IN_FROM=vid(28.86f),IN_TO=vid(29.04f),ON=.3f;
     /** How big its arms are through the rush (the muda rush's 1.15, Star Platinum's beatdown's 1.3). */
     static final float ARMS=1.2f;
     /** How far in front of its user it stands for its punch with no one in its way, and no nearer or further than; how deep its fists go into whom they meet. */
@@ -110,6 +130,8 @@ public final class GoldBeatdown {
         boolean scene;public int victim=-1;public UUID victimId;public Vec3d from,victimFrom,hold,land;public double drift,lift,high;public float damage;
         /** The clock when the cutscene was heard of (its stances take over from the punch's from then). */
         float sceneAt;
+        /** (2.161.1) How much room there is over the one struck where the "WRYYY" leaves them (blocks over their middle, as this client finds it: {@link #above(net.minecraft.world.World,Beat)}): the stand goes over them only where it fits. */
+        public double above=9;
         /** When it ended (seconds; NaN while it runs) and whether it was cut short. */
         float ended=Float.NaN;boolean cut;
         boolean cried;StandAttack.Shout voice;
@@ -184,6 +206,7 @@ public final class GoldBeatdown {
                     if(beat==null||!beat.is(start)||beat.here){beat=new Beat(user,start,now-start,yaw,Float.NaN);BEATS.put(user,beat);}
                     beat.victim=victim;beat.victimId=victimId;beat.from=from;beat.victimFrom=victimFrom;beat.hold=hold;beat.drift=drift;beat.lift=lift;beat.high=Math.max(lift,high);beat.land=land;beat.damage=damage;
                     beat.scene=true;beat.sceneAt=Math.max(CUT,beat.age(0));beat.landedAt=CUT;beat.met=victim;beat.ready=0;
+                    beat.above=above(mc.world,beat);
                     start(mc,beat);
                 }else{
                     var beat=BEATS.get(user);
@@ -350,8 +373,32 @@ public final class GoldBeatdown {
 
     /** How far the stand is under the one struck at {@code t} (0 in front of them, face to face; 1 under them): from the "WRYYY" on. */
     static float under(float t){return smooth((t-(WRY-.1f))/.6f);}
-    /** How high the one struck is held at {@code t} (blocks over where they stood): up as the rush begins, up again through the "WRYYY". */
-    static double height(Beat b,float t){return b.lift*Ease.out(t,CUT+STOP,KNOCKED+.1f)+(b.high-b.lift)*smooth((t-WRY)/(RISEN-WRY));}
+    /**
+     * (2.161.1) How far the stand is over the one struck at {@code t} (0 in front of or under them, 1 over them pitched
+     * down at them): from the "WRYYY"'s end, where there is room for it over them.
+     */
+    static float over(Beat b,float t){return smooth((t-OVER_FROM)/(OVER_TO-OVER_FROM))*roomOver(b);}
+    /** (2.161.1) How much of the way over them there is room for (0 to 1): it lies over them, a block and a half over their middle at most. */
+    static float roomOver(Beat b){return smooth((float)((b.above-1.6)/1.0));}
+    /**
+     * (2.161.1) How much room there is over the one struck's middle where the "WRYYY" leaves them (blocks, 9 if nothing is
+     * in the way within 3.5): the box the stand lies in over them, along the blow's line, clear of every block.
+     */
+    static double above(net.minecraft.world.World world,Beat b){
+        if(world==null)return 9;
+        Vec3d mid=b.hold.add(b.f.multiply(b.drift)).add(0,b.high+MIDDLE+.3,0);
+        double along=1.3,across=.55,x=Math.abs(b.f.x)*along+Math.abs(b.r.x)*across,z=Math.abs(b.f.z)*along+Math.abs(b.r.z)*across;
+        for(double d=.25;d<=3.5+1e-6;d+=.25)
+            if(!world.isSpaceEmpty(new net.minecraft.util.math.Box(mid.x-x,mid.y,mid.z-z,mid.x+x,mid.y+d,mid.z+z)))return d-.25;
+        return 9;
+    }
+    /** How high the one struck is held at {@code t} (blocks over where they stood): up as the rush begins, up again through the "WRYYY"; (2.161.1) sinking a little under its fists from over them. */
+    static double height(Beat b,float t){
+        return b.lift*Ease.out(t,CUT+STOP,KNOCKED+.1f)+(b.high-b.lift)*smooth((t-WRY)/(RISEN-WRY))
+            -sink(b)*over(b,t)*smooth((t-OVER_TO)/(WIND-OVER_TO));
+    }
+    /** (2.161.1) How far they sink under its fists from over them by the time it draws back. */
+    static double sink(Beat b){return Math.min(SINK,Math.max(0,b.high-b.lift)*.4);}
     /** Where the one struck is shown at {@code t}, before it is over. */
     public static Body victim(Beat b,float t){return victim(b,t,true);}
     /**
@@ -360,7 +407,8 @@ public final class GoldBeatdown {
      * user; knocked back to where they are held and up into the air, bent back over the blow; held up there by the
      * rush, driven on along its way, wrenched by every fist (the face snapped back, the chest knocked back, doubled up
      * over one to the belly, twisted away from the side it comes in on); at the "WRYYY" tipped over face down above the
-     * stand and driven up and up, each fist under them jolting them higher; hanging limp as it draws back; then sent flying.
+     * stand and driven up and up, each fist under them jolting them higher; (2.161.1) then turned over onto their back as
+     * it swings up over them, each fist from over them jolting them down; hanging limp as it draws back; then sent flying.
      */
     static Body victim(Beat b,float t,boolean jolted){
         float face=smooth((t-CUT)/FACE);
@@ -369,9 +417,9 @@ public final class GoldBeatdown {
         double fw=0,up=height(b,t),rt=0;float lean=0,roll=0,spin=0;
         float knock=Ease.out(t,CUT+STOP,KNOCKED),side=(b.seed&1)==0?1:-1;
         lean+=30*kick(t,CUT+STOP,.3f);roll+=9*side*kick(t,CUT+STOP,.3f);spin+=11*side*kick(t,CUT+STOP,.4f);
-        float w=under(t);
-        // tipped over face down above the stand
-        lean-=PRONE*w;
+        float w=under(t),o=over(b,t);
+        // tipped over face down above the stand; (2.161.1) then onto their back under it as it goes over them
+        lean-=PRONE*w*(1-o);lean+=SUPINE*o;
         // bobbing in the air, driven on along the rush's way (2.161.0: from the rush, after the eyes)
         float rush=smooth((t-(RUSH+.15f))/.2f),rushing=rush*(1-smooth((t-WIND)/.25f));
         up+=rush*.06*Math.sin((t-RUSH)*Math.PI*2/.9);
@@ -381,10 +429,10 @@ public final class GoldBeatdown {
             float j=kick(t,fistAt(k),.06f);if(j<=0)continue;
             int s=b.seed+k*7919,h=fistHeight(fistStance(b,k)),in=fistSide(k);
             float x=(float)Ease.hash(s);
-            // face to face: knocked back along the way; under them: jolted up
+            // face to face: knocked back along the way; under them: jolted up; (2.161.1) over them: jolted down
             fw+=(h==0?.12:h==1?.07:.09)*j*(1-w);
-            up+=((h==2?.07:h==1?.03:.01)*(1-w)+.11*w)*j;
-            lean+=((h==0?11+7*x:h==1?5+4*x:-(11+6*x))*(1-w)+(6+5*x)*(h==1?-1:1)*w)*j;
+            up+=((h==2?.07:h==1?.03:.01)*(1-w)+.11*w*(1-o)-.1*o)*j;
+            lean+=((h==0?11+7*x:h==1?5+4*x:-(11+6*x))*(1-w)+(6+5*x)*(h==1?-1:1)*w*(1-o)+(4+4*x)*(h==1?1:-.5f)*o)*j;
             spin+=in*(h==1?7:13)*(.75f+.5f*(float)Ease.hash(s+2))*j;
             roll-=in*(5+6*(float)Ease.hash(s+1))*j;
         }
@@ -392,8 +440,8 @@ public final class GoldBeatdown {
         // the last blow coming: they hang there limp
         float hang=smooth((t-(WIND+.05f))/.3f);
         lean-=6*hang;up-=.12*hang;
-        Vec3d o=b.victimFrom.lerp(b.hold,knock);
-        return new Body(b.at(o,fw,up,rt),lean,roll,spin,MIDDLE,face);
+        Vec3d held=b.victimFrom.lerp(b.hold,knock);
+        return new Body(b.at(held,fw,up,rt),lean,roll,spin,MIDDLE,face);
     }
     /** Where the last blow sends them from. */
     static Body launch(Beat b){return victim(b,FINAL-1e-4f);}
@@ -403,9 +451,11 @@ public final class GoldBeatdown {
         Vec3d down=b.land.subtract(b.f.multiply(SLIDE));
         float u=Ease.unit(t,FINAL+FINAL_STOP,LAND),h=1-(float)Math.pow(1-u,1.5);
         double dist=Math.hypot(down.x-from.feet().x,down.z-from.feet().z);
-        double apex=1.6+.1*dist;
+        // (2.161.1) struck down from over them they go down from the first (no rise): the anime's, sent down to the street
+        float o=over(b,FINAL-1e-4f);
+        double apex=(1.6+.1*dist)*(1-o),fall=(1-o)*u*u+o*(.45*u+.55*u*u);
         double x=from.feet().x+(down.x-from.feet().x)*h,z=from.feet().z+(down.z-from.feet().z)*h;
-        double y=from.feet().y+(down.y-from.feet().y)*u*u+apex*4*u*(1-u);
+        double y=from.feet().y+(down.y-from.feet().y)*fall+apex*4*u*(1-u);
         float turn=(float)(1-Math.pow(1-u,2));
         float lean=from.lean()+(450-from.lean())*turn;
         float roll=from.roll()*(1-u),spin=from.spin()*(1-u)+30*(float)Math.sin(u*Math.PI)*((b.seed&1)==0?1:-1);
@@ -480,6 +530,15 @@ public final class GoldBeatdown {
         if(b.scene&&b.cut&&!Float.isNaN(b.ended)){at=Math.min(t,b.ended);back=smooth((t-b.ended)/.25f);}
         float bar=bar(b,at);
         keyed(b.scene?KEYS:MISSED,at,w,(1-bar)*(1-back));
+        // (2.161.1) from over them its last blow is the fourth punch's straight right (to FINISH) from its guard a little
+        // wound (COCKED of FINISH_WIND): its fist comes straight at their face, into the lens from their eyes; the
+        // overdrive punch's swing round from behind its shoulder looked from in front of it like both arms flung wide, and
+        // the fourth punch's own wind turned its body side on to them
+        if(b.scene&&at>WIND){
+            float k=over(b,at),wound=w[OVER_WIND]*k;
+            w[FINISH_WIND]+=wound*COCKED;w[GUARD]+=wound*(1-COCKED);w[OVER_WIND]*=1-k;
+            w[FINISH]+=w[OVER_PUNCH]*k;w[OVER_PUNCH]*=1-k;
+        }
         if(bar>0)GoldRush.barrage(at-BARRAGE_FROM,b.seed,w,bar*(1-back));
         w[GUARD]+=back;
     }
@@ -499,11 +558,21 @@ public final class GoldBeatdown {
         float over=b.cut&&!Float.isNaN(b.ended)?b.ended:LEAVE;
         return 1+(punch-1+(ARMS-GoldPunch.ARMS)*smooth((t-(RUSH-.2f))/.2f)*(1-smooth((t-WIND)/.2f)))*(1-smooth((t-over)/.3f));
     }
-    /** How far the stand leans back at {@code t} (degrees): under the one struck, its fists driven up at them; less if there is no room for it to get under them. */
+    /**
+     * How far the stand leans back at {@code t} (degrees): under the one struck, its fists driven up at them; less if
+     * there is no room for it to get under them; (2.161.1) then forward over them, its fists driven down at them
+     * (negative), where there is room over them.
+     */
     static float lean(Beat b,float t){
         if(!b.scene)return 0;
-        return LEAN*under(t)*room(b,t)*(1-smooth((t-(FINAL+.3f))/.4f));
+        float o=over(b,t);
+        // (2.161.1) its last blow from over them comes slanting in at their face, not straight down (looked up at along it
+        // from their eyes the eye would look straight up): it rears up to FINAL_DOWN as it rises off them
+        float down=DOWN+(FINAL_DOWN-DOWN)*smooth((t-UP_FROM)/(UP_TO+.15f-UP_FROM));
+        return (LEAN*under(t)*room(b,t)*(1-o)-down*o)*(1-smooth((t-(FINAL+.3f))/.4f));
     }
+    /** (2.161.1) The way its fists go at {@code t} as it leans: along the blow's line, up from under them, down from over them. */
+    static Vec3d way(Beat b,float t){double l=Math.toRadians(lean(b,t));return b.f.multiply(Math.cos(l)).add(0,Math.sin(l),0);}
     /** How much of the way under the one struck there is room for (0 to 1): they must be high enough over the ground for the stand to float beneath them. */
     static float room(Beat b,float t){return smooth((float)((height(b,Math.min(t,FINAL-1e-4f))-.6)/1.2));}
     /** Where a fist at full stretch is from the stand's feet as it leans {@code lean} degrees back: {ahead, up} (blocks). */
@@ -514,17 +583,38 @@ public final class GoldBeatdown {
     }
     /** Where on the one struck its fists land (their chest's front, a little into them), as they are held at {@code t} without the fists' jolts. */
     static Vec3d target(Beat b,float t){return point(b,victim(b,Math.min(t,FINAL-1e-4f),false),-.3+BITE,1.2);}
-    /** The stand's feet at {@code t} through a cutscene: where its fist at full stretch lands on the one struck (never under the ground its user stands on), its dash into the last blow on top. */
+    /**
+     * The stand's feet at {@code t} through a cutscene: where its fist at full stretch lands on the one struck (never
+     * under the ground its user stands on), drawn back from them for its last blow and dashing into it along its way
+     * (2.161.1: from over them it rises off them RISE more to wind up, and dives at them).
+     */
     static Vec3d standFeet(Beat b,float t){
         float lean=lean(b,t),size=ARMS*(1+GoldRush.STRETCH);
         double[] reach=reach(b.skin,lean,size,RUSH_L,0);
         Vec3d to=target(b,t);
-        double ahead=to.subtract(b.from).dotProduct(b.f)-reach[0]-FINAL_BACK*smooth((t-(WIND+.05f))/.35f)*(1-ease(2,(t-(FINAL-.17f))/.17f));
-        double y=Math.max(b.from.y+.05,to.y-reach[1]);
-        return b.from.add(b.f.multiply(ahead+lunge(t))).withAxis(net.minecraft.util.math.Direction.Axis.Y,y);
+        // (2.161.1) over them its last blow goes at their face (into the lens from their eyes, as the anime's): as it comes
+        // in at them, from where the rush's fist lands on their chest to where its thrown right fist lands on their face
+        float last=over(b,t)*smooth((t-IN_FROM)/(IN_TO-IN_FROM));
+        if(last>0){
+            double[] blow=reach(b.skin,lean,armSize(b,t),FINISH,1);
+            reach=new double[]{reach[0]+(blow[0]-reach[0])*last,reach[1]+(blow[1]-reach[1])*last};
+            to=to.lerp(point(b,victim(b,Math.min(t,FINAL-1e-4f),false),-.3+BITE,FACE_AT),last);
+        }
+        double ahead=to.subtract(b.from).dotProduct(b.f)-reach[0];
+        float drawn=smooth((t-(WIND+.05f))/.35f);
+        double back=FINAL_BACK*drawn*(1-ON*smooth((t-IN_TO)/(FINAL-.17f-IN_TO)))*(1-ease(2,(t-(FINAL-.17f))/.17f));
+        // (2.161.1) over them it rises off them as the shot cuts to their eyes, then comes in at them (the anime's push-in:
+        // from whole to its face filling the frame): that is its dash into the blow
+        double rise=RISE*over(b,t)*risen(t);
+        Vec3d feet=b.from.add(b.f.multiply(ahead)).withAxis(net.minecraft.util.math.Direction.Axis.Y,to.y-reach[1]).add(way(b,t).multiply(lunge(t)*(1-over(b,t))-back-rise));
+        return feet.withAxis(net.minecraft.util.math.Direction.Axis.Y,Math.max(b.from.y+.05,feet.y));
     }
+    /** (2.161.1) How far up off them it is at {@code t} for its last blow over them (0 to 1 of RISE): up as the shot cuts, still as it winds up, all the way in at them fast. */
+    static float risen(float t){return smooth((t-UP_FROM)/(UP_TO-UP_FROM))*(1-smooth((t-IN_FROM)/(IN_TO-IN_FROM)));}
     /** How far it draws back from them for its last blow (blocks), and how far it dashes on into it. */
     static final double FINAL_BACK=.5;
+    /** (2.161.1) How high up the one struck's body its last blow lands from over them: at their face. */
+    static final double FACE_AT=1.75;
     static float lunge(float t){return .45f*kick(t,FINAL,.4f);}
     /** A point of the stand's body at {@code t}: {@code ahead} of its feet and {@code up} over them as it stands, tipped as it leans about its waist. */
     static Vec3d standPoint(Beat b,float t,double ahead,double up){
