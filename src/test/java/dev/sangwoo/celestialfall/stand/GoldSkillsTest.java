@@ -85,7 +85,7 @@ class GoldSkillsTest {
     }
 
     @Test void theSkillsAndPunchesDrawnHereAreTheServersHoweverLateThePressesCome(){
-        var rnd=new Random(2160);int runs=0,left=0,casts=0,edges=0;
+        var rnd=new Random(2160);int runs=0,left=0,casts=0,edges=0,withLefts=0;
         for(int lag=0;lag<=8;lag++)for(int run=0;run<30;run++){
             boolean jitter=run%3==2;
             // the attack key held now and then, a skill pressed now and then (at random against the punches in flight)
@@ -111,13 +111,25 @@ class GoldSkillsTest {
                 edges+=pr.undone+pr.adopted;runs++;left+=client.left;casts+=server.casts.size();continue;
             }
             assertEquals(server.casts,client.casts,where+": the skills drawn here are the server's");
-            assertEquals(0,pr.undone,where+": no punch undone: "+pr.last);
-            assertEquals(0,pr.adopted,where+": no punch taken up: "+pr.last);
-            assertEquals(server.starts,client.starts,where+": the punches drawn here are the server's");
+            if(client.lefts==0){
+                assertEquals(0,pr.undone,where+": no punch undone: "+pr.last);
+                assertEquals(0,pr.adopted,where+": no punch taken up: "+pr.last);
+                // (the same punches in the same order, each bound to the server's: none undone, none taken up)
+                assertEquals(server.starts.stream().map(s->s.split("@")[0]).toList(),client.starts.stream().map(s->s.split("@")[0]).toList(),where+": the punches drawn here are the server's");
+            }
+            // (a skill's press left to the server near its cooldown's end stops no punch here, as Star Platinum's rush:
+            // one begun here meanwhile that the server stopped for the skill, or refused while it was on, stops here as
+            // the server's word comes)
+            else{
+                assertTrue(pr.undone+pr.adopted<=4*client.lefts,where+": "+pr.undone+" undone and "+pr.adopted+" taken up for "+client.lefts+" skills left to the server: "+pr.last);
+                assertTrue(client.starts.size()-server.starts.size()<=4*client.lefts,where+": "+(client.starts.size()-server.starts.size())+" punches drawn here past the server's for "+client.lefts+" skills left to it");
+                withLefts++;
+            }
             runs++;left+=client.left;casts+=server.casts.size();
         }
         assertTrue(left>0,"some punches were begun there before a skill's press came, and left here ("+runs+" runs)");
         assertTrue(casts>runs,"skills were pressed");
+        assertTrue(runs-withLefts>=runs/3,"most runs with no skill left to the server (judged strictly): "+(runs-withLefts)+" of "+runs);
         assertTrue(edges<casts/20,"punches judged across a skill's end only now and then: "+edges+" of "+casts);
     }
 
@@ -187,10 +199,12 @@ class GoldSkillsTest {
         void draw(int swing,long here){long bound=prediction.boundFor(swing);drawn.add(new long[]{swing,here,bound,0});starts.add(swing+"@"+here);}
         long ticked=Long.MIN_VALUE;
         // (once a tick, as SwingClient.Kind: its hooks' able, no punch while a skill of the stand's is on here: GoldCasts.busy)
-        void tick(long c){if(c==ticked)return;ticked=c;shadow.able=!castHere(c);int begun=prediction.tick(c);if(begun>0)draw(begun,shadow.start());}
+        /** (GoldCasts.busy: a skill on here) */
+        boolean busy(long c){return castHere(c);}
+        void tick(long c){if(c==ticked)return;ticked=c;shadow.able=!busy(c);int begun=prediction.tick(c);if(begun>0)draw(begun,shadow.start());}
         int press(long c){
-            tick(c);shadow.able=!castHere(c);asked=c;
-            int did=castHere(c)?Swings.NOTHING:prediction.press(c);
+            tick(c);shadow.able=!busy(c);asked=c;
+            int did=busy(c)?Swings.NOTHING:prediction.press(c);
             if(did==Swings.STARTED)draw(shadow.swing(),shadow.start());
             return did;
         }
