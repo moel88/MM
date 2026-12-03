@@ -98,20 +98,20 @@ public final class BladeShot {
                 if(!finite(from)||!finite(dir)||!Double.isFinite(reach)||Math.abs(dir.length()-1)>.01)return;
                 mc.execute(()->{
                     if(mc.world==null||!mc.world.getRegistryKey().getValue().equals(dim))return;
-                    var blade=blade(id,k);blade.from=from;blade.dir=dir;blade.reach=Math.max(0,Math.min(ShotRules.RANGE,reach));
+                    var blade=blade(KnifeClient.hereOf(id),k);blade.from=from;blade.dir=dir;blade.reach=Math.max(0,Math.min(ShotRules.RANGE,reach));
                 });
             }else if(type==XCharaShot.STRUCK){
                 int entity=b.readInt();double far=b.readDouble();boolean took=b.readBoolean();
                 if(!Double.isFinite(far))return;
                 mc.execute(()->{
                     if(mc.world==null||!mc.world.getRegistryKey().getValue().equals(dim))return;
-                    var blade=blade(id,k);if(blade.from==null)return;
+                    var blade=blade(KnifeClient.hereOf(id),k);if(blade.from==null)return;
                     blade.struck=entity;blade.far=Math.max(0,Math.min(ShotRules.RANGE,far));blade.took=took;
                     Vec3d point=blade.from.add(blade.dir.multiply(blade.far));
                     blade.mid=mc.world.getEntityById(entity) instanceof LivingEntity e?e.getLerpedPos(mc.getTickDelta()).add(0,e.getHeight()*.55,0):point;
                     // (2.131.0: the small knives thrown strike with the same sound, at their own time: CorruptionKnives)
-                    var cast=KnifeClient.SWINGS.get(id);
-                    if(took&&cast!=null){boolean small=cast.combo()==XCharaCombo.KNIVES;hitSound(mc,caster,id,k,small?CorruptionKnives.landed(blade,k)*20:landed(blade,k),small?CorruptionKnives.HIT_PART:1,point);}
+                    var cast=KnifeClient.SWINGS.get(KnifeClient.hereOf(id));
+                    if(took&&cast!=null){boolean small=cast.combo()==XCharaCombo.KNIVES;hitSound(mc,caster,KnifeClient.hereOf(id),k,small?CorruptionKnives.landed(blade,k)*20:landed(blade,k),small?CorruptionKnives.HIT_PART:1,point);}
                 });
             }
         });

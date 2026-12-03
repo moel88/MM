@@ -54,11 +54,13 @@ public final class XCharaHack {
             ||XCharaBlink.casting(p);
     }
     /** A Q from their client: heard at most once every HACK_RATE ticks. */
-    static void request(ServerPlayerEntity p){
+    static boolean request(ServerPlayerEntity p){
         int now=p.getServer().getTicks();
-        if(now<NEXT.getOrDefault(p.getUuid(),0))return;
+        if(now<NEXT.getOrDefault(p.getUuid(),0))return false;
         NEXT.put(p.getUuid(),now+XCharaRules.HACK_RATE);
-        toggle(p);
+        // (2.160.0) whether it turned (the engine's answer to the press: its presser's client turned it at once)
+        boolean was=on(p);
+        return toggle(p)!=was;
     }
     /** Q: on if it is off and its user may have it on, off if it is on. Returns whether it is on now. */
     public static boolean toggle(ServerPlayerEntity p){

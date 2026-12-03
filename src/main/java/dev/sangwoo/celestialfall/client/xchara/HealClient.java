@@ -1,5 +1,7 @@
 package dev.sangwoo.celestialfall.client.xchara;
 
+import dev.sangwoo.celestialfall.engine.CastPrediction;
+
 import dev.sangwoo.celestialfall.CelestialFall;
 import dev.sangwoo.celestialfall.client.EffectMesh;
 import dev.sangwoo.celestialfall.client.MapClient;
@@ -48,6 +50,8 @@ public final class HealClient {
     /** One E: its age (ticks) as this client was told of it and this client's tick then; when it stopped short (its age, NaN if it did not); whether its heal landed. */
     static final class Cast {
         final float told;final int received;float stopped=Float.NaN;boolean healed;float amount;XCharaClient.Voice voice;
+        /** (2.160.0) Begun here at the local player's press (its tick here), and bound to the server's yet or not; when the heal landed on its clock (the light from then: the server's word of it may come after HEAL_AT here). */
+        boolean predicted,bound;long here;float healedAt=HEAL_AT,lead;
         Cast(float told,int received){this.told=told;this.received=received;}
         float age(float delta){return told+(StandClient.ticks()-received)+delta;}
     }
@@ -76,12 +80,43 @@ public final class HealClient {
         ClientTickEvents.START_CLIENT_TICK.register(HealClient::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->mc.execute(HealClient::clear));
     }
-    static void clear(){for(var c:CASTS.values())if(c.voice!=null)c.voice.fade();CASTS.clear();READY.clear();world=null;}
+    static void clear(){for(var c:CASTS.values())if(c.voice!=null)c.voice.fade();CASTS.clear();READY.clear();world=null;PREDICTION.clear();}
+    /** (2.160.0) The local player's restore as this client predicts it (engine.CastPrediction): begun here at E's press, bound to the server's as its word comes, undone if the server has it not. */
+    static final CastPrediction PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(new CastPrediction("x_chara_restore",HealClient::undo));
+    /**
+     * (2.160.0) E pressed here at {@code now} with the hack on (as this client has it): the restore begins here if it may
+     * as far as this client knows (its player free, none running, ready as last told: a press right at its cooldown's end
+     * left to the server). What it did (CastPrediction).
+     */
+    static int press(MinecraftClient mc,long now){
+        var id=mc.player.getUuid();var c=CASTS.get(id);
+        boolean free=XCharaPredict.free(mc,now)&&(c==null||!Float.isNaN(c.stopped)||c.age(0)>=HEAL_LENGTH);
+        Long ready=READY.get(id);
+        int did=PREDICTION.press(now,free,ready==null?Long.MIN_VALUE:ready);
+        if(did==dev.sangwoo.celestialfall.engine.Prediction.STARTED){
+            if(c!=null&&c.voice!=null)c.voice.fade();
+            var p=new Cast(0,StandClient.ticks());p.predicted=true;p.here=now;CASTS.put(id,p);heard("begun here at "+now);
+        }
+        return did;
+    }
+    /** (2.160.0) The restore begun here at {@code here} that the server has not: it stops (its sound fades, nothing of it drawn). */
+    private static void undo(long here){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        var c=CASTS.get(mc.player.getUuid());
+        if(c!=null&&c.predicted&&!c.bound&&c.here==here){if(c.voice!=null)c.voice.fade();CASTS.remove(mc.player.getUuid());heard("undone");}
+    }
     private static void accept(MinecraftClient mc,UUID user,Identifier dim,int type,long start,long now,long ready,float healed){
         if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dim))return;
         if(world!=mc.world){clear();world=mc.world;}
         READY.put(user,ready);
         if(type==XCharaHeal.START){
+            // (2.160.0) the local player's own, begun here at the press: the one drawn here is it (its clock, its sound),
+            // or one never drawn here is drawn from the word as before (engine.CastPrediction)
+            if(mc.player!=null&&mc.player.getUuid().equals(user)){
+                long here=PREDICTION.began(start,mc.world.getTime());var p=CASTS.get(user);
+                if(here!=CastPrediction.NONE&&p!=null&&p.predicted&&p.here==here){p.bound=true;p.lead=p.age(0)-(now-start);heard("bound, "+(start-here)+" ticks behind");return;}
+                if(here==CastPrediction.NONE)PREDICTION.took(start,mc.world.getTime());
+            }
             if(now-start>HEAL_LENGTH)return;
             var c=new Cast(now-start,StandClient.ticks());CASTS.put(user,c);
             if(c.told>=SOUND_AT)sound(mc,user,c);
@@ -90,6 +125,8 @@ public final class HealClient {
         var c=CASTS.get(user);if(c==null)return;
         if(type==XCharaHeal.HEALED){
             c.healed=true;c.amount=healed;
+            // (2.160.0) one begun here: its light from as the word came, if that is after the heal here (none of it skipped)
+            if(c.predicted)c.healedAt=Math.max(HEAL_AT,c.age(0));
             // what it gave, in green over their body (as Kageno's passive shows its healing); nothing if it gave nothing
             if(healed>.05f)dev.sangwoo.celestialfall.client.kageno.HealNumbers.show(user,healed,mc.world.getTime());
             heard(String.format(java.util.Locale.ROOT,"healed %.1f, %.0f ticks in",healed,c.age(0)));
@@ -126,7 +163,7 @@ public final class HealClient {
     public static boolean movementLocked(){
         var mc=MinecraftClient.getInstance();if(mc.player==null||!MapClient.enabled())return false;
         var c=CASTS.get(mc.player.getUuid());
-        return c!=null&&Float.isNaN(c.stopped)&&c.age(0)<HEAL_HOLD;
+        return c!=null&&Float.isNaN(c.stopped)&&c.age(0)-c.lead<HEAL_HOLD;
     }
     /** For the capture tools: this player's E as "age,healed,stopped", or null. */
     public static String describe(UUID id,float delta){
@@ -187,7 +224,7 @@ public final class HealClient {
         var out=new ArrayList<Shown>();
         for(var e:CASTS.entrySet()){
             var c=e.getValue();if(!c.healed)continue;
-            float s=c.age(delta)/20f-HEALS;if(s<0||s>=EFFECT)continue;
+            float s=(c.age(delta)-c.healedAt)/20f;if(s<0||s>=EFFECT)continue;
             var p=mc.world.getPlayerByUuid(e.getKey());if(p==null||p.isInvisible()||p.getPos().squaredDistanceTo(camera)>96*96)continue;
             out.add(new Shown(p.getLerpedPos(delta),p.getHeight(),s,(int)(e.getKey().getLeastSignificantBits()^c.received)));
         }

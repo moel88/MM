@@ -65,33 +65,26 @@ public final class XCharaAttack {
         final ServerWorld world;State(ServerPlayerEntity p){world=p.getServerWorld();}
         /** The hit's id, the way it goes (degrees), and how many of its blows have landed. */
         UUID id=new UUID(0,0);float yaw;int blows;
-        /** (2.124.0) The tick the jab (R with the hack off) is ready again (0 for at once). */
-        long jabReady;
+        /*
+         * The knife's skills' cooldowns (the jab's 2.124.0, the slam's, the three cuts', the knives shot's, the small
+         * knives', the terrain delete's and the great X slash's) are the machine's since 2.160.0 (KnifeSwings: its user's
+         * client predicts them on it): s.jabReady and the rest, as before.
+         */
         /**
-         * (2.128.0) The slam (G with the hack off): the tick it is ready again (0 for at once); and of the one in flight,
+         * (2.128.0) The slam (G with the hack off): of the one in flight,
          * where its user stood as it began, how high they rise over it (blocks), where it comes down (null until its dive
          * begins), and the last their client told of where the middle of its screen points (and the tick it did).
          */
-        long slamReady;Vec3d from;double rise;Vec3d land,aim;long aimAt;
+        Vec3d from;double rise;Vec3d land,aim;long aimAt;
         /** (2.128.4) How far forward of where they stood the top of its rise is ({x,z}: the way they faced, as far as they go). */
         double aheadX,aheadZ;
         /**
-         * (2.129.0) The three cuts (E with the hack off): the tick they are ready again (0 for at once); and of one going
-         * forward first, where it ends (null: it cuts where they stand) and whether they have been taken there.
+         * (2.129.0) The three cuts (E with the hack off): of one going forward first, where it ends (null: it cuts where
+         * they stand) and whether they have been taken there. (2.130.0: the knives shot, 2.131.0: the small knives,
+         * 2.133.0: the terrain delete, 2.134.0: the great X slash keep where their user stood as each began in
+         * {@code from}, and the knives and the delete the last told aim in {@code aim}: a hit is one or the other.)
          */
-        long cutterReady;Vec3d to;boolean arrived;
-        /** (2.130.0) The knives shot (Y with the hack off): the tick they are ready again (0 for at once). Of one in flight, where its user stood as it began is {@code from}, and the last their client told of where the middle of its screen points {@code aim} (the slam's fields: a hit is one or the other). */
-        long shotReady;
-        /** (2.131.0) The small knives thrown (T with the hack off): the tick they are ready again (0 for at once); of one in flight {@code from} and {@code aim} as the knives shot's. */
-        long knivesReady;
-        /**
-         * (2.133.0) The terrain delete (H with the hack on): the tick it is ready again (0 for at once). Of one in flight,
-         * where its user stood as it began is {@code from} and where the middle of their screen pointed as they pressed H
-         * {@code aim} (the slam's fields: a hit is one or the other): its grounds are marked from there.
-         */
-        long eraseReady;
-        /** (2.134.0) The great X slash (H with the hack off): the tick it is ready again (0 for at once). Of one in flight, where its user stood as it began is {@code from}: its X goes from there. */
-        long xslashReady;
+        Vec3d to;boolean arrived;
         int window,presses;
     }
     private static final Map<UUID,State> STATES=new HashMap<>();
@@ -109,6 +102,8 @@ public final class XCharaAttack {
         });
         // (2.158.0) its hits on the combat engine: presses come in the engine's input, counted as their presser made them
         dev.sangwoo.celestialfall.engine.Attacks.register(ENGINE);
+        // (2.160.0) and its skills with the hack off
+        dev.sangwoo.celestialfall.engine.Attacks.register(KNIFE);
         ServerTickEvents.END_SERVER_TICK.register(XCharaAttack::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->STATES.remove(handler.player.getUuid()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server->STATES.clear());
@@ -208,99 +203,33 @@ public final class XCharaAttack {
      * holding them (a hit of the knife's own holds too), and its cooldown over. As every skill of the knife's, it ends
      * the combo and adds no rest of its own.
      */
-    public static boolean jab(ServerPlayerEntity p){
-        if(!able(p)||XCharaHack.on(p)||XCharaHack.held(p)||CombatManager.actionLocked(p))return false;
-        var s=state(p);long now=p.getWorld().getTime();
-        settle(p,s,now);
-        if(valid(s.combo)&&now<(last(s.combo)||skill(s.combo)?s.start+LENGTH[s.combo]:s.start+HOLD[s.combo]))return false;
-        boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
-        if(now<s.jabReady&&!free)return false;
-        s.combo=JAB;s.id=UUID.randomUUID();s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.queued=false;s.blows=0;
-        s.jabReady=free?0:XCharaCombo.jabReady(now);
-        p.clearActiveItem();p.setSprinting(false);CombatManager.interrupt(p);
-        send(p,s,HIT,-1,null);
-        return true;
-    }
+    public static boolean jab(ServerPlayerEntity p){return skillAt(p,JAB,p.getWorld().getTime(),-1,null);}
     /**
      * G with the hack off, the slam (2.128.0, XCharaCombo.SLAM, SlamRules). Returns whether it began: with the hack off,
      * standing on the ground, nothing holding them (a hit of the knife's own holds too), and its cooldown over. As the
      * jab, it ends the combo and adds no rest of its own. How high they rise is settled now: SlamRules.RISE,
      * or as far as nothing is over their head.
      */
-    public static boolean slam(ServerPlayerEntity p){
-        if(!able(p)||XCharaHack.on(p)||XCharaHack.held(p)||CombatManager.actionLocked(p)||!p.isOnGround())return false;
-        var s=state(p);long now=p.getWorld().getTime();
-        settle(p,s,now);
-        if(valid(s.combo)&&now<(last(s.combo)||skill(s.combo)?s.start+LENGTH[s.combo]:s.start+HOLD[s.combo]))return false;
-        boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
-        if(now<s.slamReady&&!free)return false;
-        s.combo=SLAM;s.id=UUID.randomUUID();s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.queued=false;s.blows=0;
-        s.from=p.getPos();s.rise=SlamGround.headroom(p.getWorld(),p);s.land=null;s.aim=null;s.aimAt=0;
-        Vec3d way=Vec3d.fromPolar(0,s.yaw);double far=SlamGround.forward(p.getWorld(),p,s.rise,way);s.aheadX=way.x*far;s.aheadZ=way.z*far;
-        s.slamReady=free?0:SlamRules.ready(now);
-        p.clearActiveItem();p.setSprinting(false);CombatManager.interrupt(p);
-        send(p,s,HIT,-1,null);
-        return true;
-    }
+    public static boolean slam(ServerPlayerEntity p){return skillAt(p,SLAM,p.getWorld().getTime(),-1,null);}
     /**
      * E with the hack off, the three cuts (2.129.0, XCharaCombo.CUTTER, CutterRules). Returns whether they began: with the
      * hack off, nothing holding them (a hit of the knife's own holds too), and their cooldown over. Whether they go
      * forward first is settled now: not with someone right ahead (CutterRules.CLOSE); else as far as CutterRules.dash
      * lets them, to a floor they can stand on. As the other skills, it ends the combo and adds no rest of its own.
      */
-    public static boolean cutter(ServerPlayerEntity p){
-        if(!able(p)||XCharaHack.on(p)||XCharaHack.held(p)||CombatManager.actionLocked(p))return false;
-        var s=state(p);long now=p.getWorld().getTime();
-        settle(p,s,now);
-        if(valid(s.combo)&&now<(last(s.combo)||skill(s.combo)?s.start+LENGTH[s.combo]:s.start+HOLD[s.combo]))return false;
-        boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
-        if(now<s.cutterReady&&!free)return false;
-        float yaw=MathHelper.wrapDegrees(p.getYaw());
-        s.from=p.getPos();s.to=goes(p,yaw);s.arrived=false;
-        s.combo=s.to==null?CUTTER:CUTTER_DASH;s.id=UUID.randomUUID();s.start=now;s.yaw=yaw;s.queued=false;s.blows=0;
-        s.cutterReady=free?0:CutterRules.ready(s.combo,now);
-        p.clearActiveItem();p.setSprinting(false);CombatManager.interrupt(p);
-        send(p,s,HIT,-1,null);
-        return true;
-    }
+    public static boolean cutter(ServerPlayerEntity p){return skillAt(p,CUTTER,p.getWorld().getTime(),-1,null);}
     /**
      * Y with the hack off, the four knives shot (2.130.0, XCharaCombo.SHOT, ShotRules). Returns whether it began: with the
      * hack off, nothing holding them (a hit of the knife's own holds too), and its cooldown over. As the other skills,
      * it ends the combo and adds no rest of its own. Its knives are let go at its "blows" ({@link #fire}).
      */
-    public static boolean shot(ServerPlayerEntity p){
-        if(!able(p)||XCharaHack.on(p)||XCharaHack.held(p)||CombatManager.actionLocked(p))return false;
-        var s=state(p);long now=p.getWorld().getTime();
-        settle(p,s,now);
-        if(valid(s.combo)&&now<(last(s.combo)||skill(s.combo)?s.start+LENGTH[s.combo]:s.start+HOLD[s.combo]))return false;
-        boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
-        if(now<s.shotReady&&!free)return false;
-        s.combo=SHOT;s.id=UUID.randomUUID();s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.queued=false;s.blows=0;
-        s.from=p.getPos();s.aim=null;s.aimAt=0;
-        s.shotReady=free?0:ShotRules.ready(now);
-        p.clearActiveItem();p.setSprinting(false);CombatManager.interrupt(p);
-        send(p,s,HIT,-1,null);
-        return true;
-    }
+    public static boolean shot(ServerPlayerEntity p){return skillAt(p,SHOT,p.getWorld().getTime(),-1,null);}
     /**
      * T with the hack off, the three small knives thrown (2.131.0, XCharaCombo.KNIVES, KnivesRules). Returns whether it
      * began: with the hack off, nothing holding them (a hit of the knife's own holds too), and its cooldown over. As the
      * other skills, it ends the combo and adds no rest of its own. Its knives leave the hand at its "blows" ({@link #fire}).
      */
-    public static boolean knives(ServerPlayerEntity p){
-        if(!able(p)||XCharaHack.on(p)||XCharaHack.held(p)||CombatManager.actionLocked(p))return false;
-        var s=state(p);long now=p.getWorld().getTime();
-        settle(p,s,now);
-        if(valid(s.combo)&&now<(last(s.combo)||skill(s.combo)?s.start+LENGTH[s.combo]:s.start+HOLD[s.combo]))return false;
-        boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
-        if(now<s.knivesReady&&!free)return false;
-        s.combo=KNIVES;s.id=UUID.randomUUID();s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.queued=false;s.blows=0;
-        s.from=p.getPos();s.aim=null;s.aimAt=0;
-        s.knivesReady=free?0:KnivesRules.ready(now);
-        p.clearActiveItem();p.setSprinting(false);CombatManager.interrupt(p);
-        send(p,s,HIT,-1,null);
-        return true;
-    }
+    public static boolean knives(ServerPlayerEntity p){return skillAt(p,KNIVES,p.getWorld().getTime(),-1,null);}
     /**
      * H with the hack on, the terrain delete (2.133.0, XCharaCombo.ERASE, EraseRules). Returns whether it began: with the
      * hack on, nothing holding them (a hit of the knife's own holds too), and its cooldown over. As the other skills, it
@@ -308,51 +237,86 @@ public final class XCharaAttack {
      * points as they pressed H (null: none); its one "blow", the press of the panel, marks the grounds from there
      * (XCharaErase); before it, struck or held (or the hack turned off), none is marked.
      */
-    public static boolean erase(ServerPlayerEntity p,Vec3d aim){
-        if(!able(p)||!XCharaHack.on(p)||XCharaHack.held(p)||CombatManager.actionLocked(p))return false;
-        var s=state(p);long now=p.getWorld().getTime();
-        settle(p,s,now);
-        if(valid(s.combo)&&now<(last(s.combo)||skill(s.combo)?s.start+LENGTH[s.combo]:s.start+HOLD[s.combo]))return false;
-        boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
-        if(now<s.eraseReady&&!free)return false;
-        s.combo=ERASE;s.id=UUID.randomUUID();s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.queued=false;s.blows=0;
-        s.from=p.getPos();s.rise=0;s.aim=aim;s.aimAt=now;
-        s.eraseReady=free?0:EraseRules.ready(now);
-        p.clearActiveItem();p.setSprinting(false);CombatManager.interrupt(p);
-        send(p,s,HIT,-1,null);
-        return true;
-    }
+    public static boolean erase(ServerPlayerEntity p,Vec3d aim){return skillAt(p,ERASE,p.getWorld().getTime(),-1,aim);}
     /**
      * H with the hack off, the great X slash (2.134.0, XCharaCombo.XSLASH, XSlashRules). Returns whether it began: with
      * the hack off, nothing holding them (a hit of the knife's own holds too), and its cooldown over. As the other
      * skills, it ends the combo and adds no rest of its own. Its one "blow" lets its X go the way they face now
      * (XCharaXSlash); before it, struck or held, there is no X and its cooldown runs from then.
      */
-    public static boolean xslash(ServerPlayerEntity p){
-        if(!able(p)||XCharaHack.on(p)||XCharaHack.held(p)||CombatManager.actionLocked(p))return false;
-        var s=state(p);long now=p.getWorld().getTime();
-        settle(p,s,now);
-        if(valid(s.combo)&&now<(last(s.combo)||skill(s.combo)?s.start+LENGTH[s.combo]:s.start+HOLD[s.combo]))return false;
-        boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
-        if(now<s.xslashReady&&!free)return false;
-        s.combo=XSLASH;s.id=UUID.randomUUID();s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.queued=false;s.blows=0;
-        s.from=p.getPos();s.aim=null;s.aimAt=0;
-        s.xslashReady=free?0:XSlashRules.ready(now);
+    public static boolean xslash(ServerPlayerEntity p){return skillAt(p,XSLASH,p.getWorld().getTime(),-1,null);}
+    /**
+     * (2.160.0) One of the knife's skills pressed at {@code pressed} on its presser's clock (negative: none, a boss's or
+     * a press from a client before the engine's skills), counted at {@code t} (engine.Swings.at: against the hit under
+     * way, as an attack's press is): as at its key before (KnifeSwings.may: its user free for it, no hit's hold on, its
+     * cooldown over; the hack off, or on for the terrain delete; the slam on the ground), it begins at {@code t} or not
+     * at all. The machine's own turn at {@code t} first (a late combo breaks, a press kept that comes due begins its hit:
+     * its presser's client takes its own turn each tick before its keys). The three cuts go forward first or not by who
+     * stood ahead where their presser saw them; the skill's blows are judged so too (its presser's clock kept with it).
+     * {@code aim}: the terrain delete's (the middle of the screen as H was pressed). Returns whether it began.
+     */
+    static boolean skillAt(ServerPlayerEntity p,int skill,long t,long pressed,Vec3d aim){
+        boolean hack=XCharaHack.on(p);
+        if(!able(p)||(XCharaCombo.erase(skill)?!hack:hack)||XCharaHack.held(p)||CombatManager.actionLocked(p)||skill==SLAM&&!p.isOnGround())return false;
+        var s=state(p);ready(p,s);long now=p.getWorld().getTime();
+        // (not counted before the hit on began: as an attack's press)
+        t=Math.max(t,Math.min(s.start,now));
+        turn(p,s,t);
+        s.skillAble=true;s.grounded=p.isOnGround();
+        float yaw=MathHelper.wrapDegrees(p.getYaw());
+        Vec3d to=null;
+        if(XCharaCombo.cutter(skill)){
+            if(!s.may(t,CUTTER))return false;
+            // (whether they go forward first: who stood ahead as their presser saw it, Rewind)
+            to=goes(p,yaw,dev.sangwoo.celestialfall.engine.Rewind.back(now,dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed)));
+            skill=to==null?CUTTER:CUTTER_DASH;
+        }
+        if(s.startSkill(t,skill)!=dev.sangwoo.celestialfall.engine.Swings.STARTED)return false;
+        s.timed=pressed>=0;s.delta=s.timed?t-pressed:0;
+        s.id=UUID.randomUUID();s.yaw=yaw;s.blows=0;
+        if(skill==SLAM){
+            s.from=p.getPos();s.rise=SlamGround.headroom(p.getWorld(),p);s.land=null;s.aim=null;s.aimAt=0;
+            Vec3d way=Vec3d.fromPolar(0,s.yaw);double far=SlamGround.forward(p.getWorld(),p,s.rise,way);s.aheadX=way.x*far;s.aheadZ=way.z*far;
+        }
+        else if(XCharaCombo.cutter(skill)){s.from=p.getPos();s.to=to;s.arrived=false;}
+        else if(skill==SHOT||skill==KNIVES||skill==XSLASH){s.from=p.getPos();s.aim=null;s.aimAt=0;}
+        else if(XCharaCombo.erase(skill)){s.from=p.getPos();s.rise=0;s.aim=aim;s.aimAt=now;}
         p.clearActiveItem();p.setSprinting(false);CombatManager.interrupt(p);
         send(p,s,HIT,-1,null);
         return true;
     }
+    /**
+     * (2.160.0) The machine's own turn at {@code t} before a skill's press there, as an attack's press has it
+     * (engine.Swings.Combo.pressed): a late combo breaks, a press kept that comes due by then begins its hit first.
+     */
+    private static void turn(ServerPlayerEntity p,State s,long t){
+        if(s.settle(t)>=0)send(p,s,RESTS,-1,null);
+        if(s.due()<=t){s.able=able(p);if(s.startKept(t)>0)began(p,s);}
+    }
+    /**
+     * (2.160.0) The knife's skills with the hack off (R the jab, G the slam, E the three cuts, Y the knives shot, T the
+     * small knives) on the combat engine (engine.Attacks.Skill): pressed with their presser's time, counted against the
+     * hit under way as an attack's press is (as Star Platinum's heavy punch, Star Finger and beatdown, 2.159.0). Heard as
+     * at the old key (XCharaUltimate's rate).
+     */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill KNIFE=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
+        @Override public boolean skills(ServerPlayerEntity p,int code){return KnifeSwings.skillOf(code)>0&&attacks(p)&&!XCharaHack.on(p)&&dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld());}
+        @Override public boolean anchored(){return true;}
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){
+            return XCharaUltimate.heard(p)&&skillAt(p,KnifeSwings.skillOf(code),t,pressed,null);
+        }
+    };
     /**
      * Knife {@code k} of the knives shot is let go: at where the middle of their screen points (their client's word, if
      * it told within the last ticks and it is no further than the knives fly; else where their look meets the world).
      */
     private static void fire(ServerPlayerEntity p,State s,int k,long now){
         if(s.combo==KNIVES){
-            XCharaShot.throwKnife(p,s.id,k,s.from,s.yaw,s.aim!=null&&now-s.aimAt<=8?s.aim:XCharaShot.looked(p,KnivesRules.RANGE));
+            XCharaShot.throwKnife(p,s.id,k,s.from,s.yaw,s.aim!=null&&now-s.aimAt<=8?s.aim:XCharaShot.looked(p,KnivesRules.RANGE),s.timed?s.delta:-1);
             return;
         }
         Vec3d want=s.aim!=null&&now-s.aimAt<=8?s.aim:XCharaShot.looked(p);
-        XCharaShot.fire(p,s.id,k,s.from,s.yaw,want);
+        XCharaShot.fire(p,s.id,k,s.from,s.yaw,want,s.timed?s.delta:-1);
     }
     /** Whom {@code p}'s knife may strike at all: alive, to be struck, no merchant, and (a player) one they may harm. */
     private static boolean foe(ServerPlayerEntity p,LivingEntity e){
@@ -364,11 +328,21 @@ public final class XCharaAttack {
      * the near side of the first one in their way (in sight) decides how far (CutterRules.dash), less where a block
      * stands in the way; the floor there, a low step up or a drop they can take (CutterRules.UP, DOWN); none, nearer.
      */
-    private static Vec3d goes(ServerPlayerEntity p,float yaw){
-        var world=p.getServerWorld();Vec3d f=Vec3d.fromPolar(0,yaw),right=new Vec3d(-f.z,0,f.x),at=p.getPos();
+    private static Vec3d goes(ServerPlayerEntity p,float yaw,long then){
+        var world=p.getServerWorld();
+        // (2.160.0) those ahead where its presser saw them as they pressed (Rewind, {@code then}: now for an untimed press)
+        return goes(world,p,yaw,e->dev.sangwoo.celestialfall.engine.Rewind.feet(e,then),e->foe(p,e),.6*(world.getTime()-then));
+    }
+    /**
+     * (2.160.0) {@link #goes} for any world: the server's (those ahead where their presser saw them, {@code feet}), or its
+     * user's client's as it predicts E (those ahead where it shows them): who {@code foe} counts, the search grown by
+     * {@code moved} blocks (as far as they may have gone since).
+     */
+    public static Vec3d goes(net.minecraft.world.World world,PlayerEntity p,float yaw,java.util.function.Function<LivingEntity,Vec3d> feet,java.util.function.Predicate<LivingEntity> foe,double moved){
+        Vec3d f=Vec3d.fromPolar(0,yaw),right=new Vec3d(-f.z,0,f.x),at=p.getPos();
         double ahead=Double.NaN,most=CutterRules.DASH+CutterRules.REACH[1];
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(most+3),e->foe(p,e))){
-            Vec3d d=e.getPos().subtract(at);double half=e.getWidth()*.5,fw=d.dotProduct(f)-half;
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(most+3+moved),foe)){
+            Vec3d d=feet.apply(e).subtract(at);double half=e.getWidth()*.5,fw=d.dotProduct(f)-half;
             if(fw<-2*half||fw>most||Math.abs(d.dotProduct(right))>CutterRules.PATH+half||d.y<LOW||d.y>HIGH||!p.canSee(e))continue;
             if(Double.isNaN(ahead)||fw<ahead)ahead=Math.max(0,fw);
         }
@@ -445,7 +419,7 @@ public final class XCharaAttack {
     public static void skillUsed(ServerPlayerEntity p){
         var s=STATES.get(p.getUuid());if(s==null||s.world!=p.getServerWorld())return;
         settle(p,s,p.getWorld().getTime());
-        if(valid(s.combo)&&!last(s.combo)&&!skill(s.combo)){s.combo=0;s.queued=false;}
+        s.skillUsed();
     }
     /**
      * The combo broke (the next hit is late): the attack rests and starts again from the first hit; a rest over ends the
@@ -496,11 +470,7 @@ public final class XCharaAttack {
             // a skill cut short: before its blow its cooldown runs from now; after it, it keeps the one set as it began. No
             // rest of the basic attack's.
             if(!moving)return;
-            if(s.blows==0){
-                long ready=dev.sangwoo.celestialfall.NoCooldownState.enabled(p)?0:now+cooldown(s.combo);
-                if(s.combo==XSLASH)s.xslashReady=ready;else if(XCharaCombo.erase(s.combo))s.eraseReady=ready;else if(s.combo==KNIVES)s.knivesReady=ready;else if(s.combo==SHOT)s.shotReady=ready;else if(XCharaCombo.cutter(s.combo))s.cutterReady=ready;else if(s.combo==SLAM)s.slamReady=ready;else if(s.combo==JAB)s.jabReady=ready;
-            }
-            s.queued=false;s.combo=0;s.blows=0;
+            ready(p,s);s.stopSkill(now,s.blows==0);s.blows=0;
             send(p,s,STOPPED,-1,null);
             return;
         }
@@ -529,9 +499,10 @@ public final class XCharaAttack {
         Vec3d f=Vec3d.fromPolar(0,s.yaw),right=new Vec3d(-f.z,0,f.x),at=p.getPos();
         List<LivingEntity> struck=new ArrayList<>();
         // (2.158.0) the four hits judged against where their targets stood as their presser saw them as the blow landed
-        // there (engine.Swings.seen, Rewind); the knife's skills as things stand
+        // there (engine.Swings.seen, Rewind); (2.160.0) the knife's skills so too (the jab's lane, the three cuts, the
+        // slam's landing: begun on the engine's input, their presser's clock kept with them)
         boolean hit=!skill(combo);
-        long then=hit?dev.sangwoo.celestialfall.engine.Swings.seen(now,s.startPressed(),blowAt(combo,i),s.timed):now;
+        long then=dev.sangwoo.celestialfall.engine.Swings.seen(now,s.startPressed(),blowAt(combo,i),s.timed);
         var inWay=world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(MAX_REACH+3+.6*(now-then)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity));
         List<LivingEntity> judged=new ArrayList<>();
@@ -539,7 +510,7 @@ public final class XCharaAttack {
         if(single(combo))inWay.sort(java.util.Comparator.comparingDouble(e->e.squaredDistanceTo(p)));
         for(var e:inWay){
             if(single(combo)&&!struck.isEmpty())break;
-            Vec3d d=(hit?dev.sangwoo.celestialfall.engine.Rewind.feet(e,then):e.getPos()).subtract(at);
+            Vec3d d=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).subtract(at);
             // (the slam strikes round where it landed, whichever way they are: seen from there or not)
             if(!lane(combo,i,d.dotProduct(f),d.dotProduct(right),d.y,e.getWidth()*.5)||combo!=SLAM&&!p.canSee(e))continue;
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;

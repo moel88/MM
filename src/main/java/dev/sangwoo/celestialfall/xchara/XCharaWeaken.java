@@ -125,7 +125,13 @@ public final class XCharaWeaken {
     // ───────────────────────────── the press ─────────────────────────────
 
     /** T pressed by {@code p}, the hack on, with {@code targetId} in their crosshair (-1 none): the "!!!" over the one marked, if it may be. Returns whether it began. */
-    public static boolean cast(ServerPlayerEntity p,int targetId){
+    public static boolean cast(ServerPlayerEntity p,int targetId){return cast(p,targetId,-1);}
+    /**
+     * (2.160.0) The same, pressed at {@code pressed} on its presser's clock (negative: none; the engine's input): the one
+     * in their crosshair (and the one their look meets, if none) judged where they saw it (engine.Rewind); whether the
+     * mark takes, its guard and the rest, as things stand here.
+     */
+    public static boolean cast(ServerPlayerEntity p,int targetId,long pressed){
         if(!StandManager.xChara(p)||p.isSpectator()||!p.isAlive()||!XCharaHack.on(p))return false;
         var world=p.getServerWorld();long now=world.getTime();
         if(BY_USER.containsKey(p.getUuid())||XCharaUltimate.involved(p)||XCharaUltimate.marked(p)||now<ready(p)&&!NoCooldownState.enabled(p))return false;
@@ -134,8 +140,9 @@ public final class XCharaWeaken {
         // (nor while their cleave's or their jab's motion runs on past its hold, nor through their restore)
         if(XCharaAttack.cleaving(p)||XCharaHeal.busy(p))return false;
         LivingEntity target=null;
-        if(targetId>=0&&world.getEntityById(targetId) instanceof LivingEntity e&&XCharaUltimate.fair(p,e))target=e;
-        if(target==null)target=XCharaUltimate.looked(p);
+        long then=dev.sangwoo.celestialfall.engine.Rewind.back(now,dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed));
+        if(targetId>=0&&world.getEntityById(targetId) instanceof LivingEntity e&&XCharaUltimate.fair(p,e,then))target=e;
+        if(target==null)target=XCharaUltimate.looked(p,then);
         if(target==null)return false;
         // a boss marked is a boss struck (it guards, if it can)
         dev.sangwoo.celestialfall.boss.Bosses.provoke(target,p);

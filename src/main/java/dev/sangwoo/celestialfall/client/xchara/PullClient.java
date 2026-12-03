@@ -61,7 +61,12 @@ public final class PullClient {
 
     /** One being cast as this client heard of it. */
     static final class Mark {
-        final UUID user,targetId;final int target;final long start,heard;final int received;final float yaw;final int seed;
+        /** (2.160.0) Begun here at the local player's press (its tick here), and the server's start of it once bound (MIN_VALUE: not yet): its news is known by either. */
+        boolean predicted;long here;long serverStart=Long.MIN_VALUE;
+        boolean is(long start){return this.start==start||serverStart==start;}
+        /** (2.160.0) How far this client's clock of it ran ahead of the server's as their news was bound (ticks; 0: drawn from the word): later news is judged late on the server's. */
+        float lead;
+        final UUID user;UUID targetId;int target;final long start,heard;final int received;final float yaw;final int seed;
         float ended=Float.NaN;int how=-1;Vec3d from,to;boolean there;
         XCharaClient.Voice warn,burst;
         Mark(UUID user,int target,UUID targetId,long start,long heard,float yaw){
@@ -92,6 +97,13 @@ public final class PullClient {
                 if(world!=mc.world){clear();world=mc.world;}
                 if(type!=XCharaPull.START)READY.put(user,ready);
                 if(type==XCharaPull.START){
+                    // (2.160.0) the local player's own, begun here at the press: the one drawn here is it (its clock and its
+                    // sound; the one marked the server's), or one never drawn here is drawn from the word (engine.CastPrediction)
+                    if(mc.player!=null&&mc.player.getUuid().equals(user)){
+                        long here=PREDICTION.began(start,mc.world.getTime());var p=MARKS.get(user);
+                        if(here!=dev.sangwoo.celestialfall.engine.CastPrediction.NONE&&p!=null&&p.predicted&&p.here==here){p.serverStart=start;p.target=target;p.targetId=targetId;p.lead=p.age(0)-(now-start);return;}
+                        if(here==dev.sangwoo.celestialfall.engine.CastPrediction.NONE)PREDICTION.took(start,mc.world.getTime());
+                    }
                     if(now<start||now-start>PULL+40)return;
                     var old=MARKS.remove(user);if(old!=null)quiet(old);
                     var d=new Mark(user,target,targetId,start,now,yaw);MARKS.put(user,d);
@@ -105,13 +117,13 @@ public final class PullClient {
                     return;
                 }
                 var d=MARKS.get(user);
-                if(d==null||d.start!=start||d.ended())return;
+                if(d==null||!d.is(start)||d.ended())return;
                 d.ended=d.age(0);d.how=type;
                 if(type==XCharaPull.PULLED){
                     d.from=from;d.to=to;
                     // the burst of the pull, begun as this client hears of it (its file starts on its onset): on the one put
                     // there, whenever the server's word comes; none if it comes long after (SOUND_LATE)
-                    if(d.age(0)<=PULL+SOUND_LATE){
+                    if(d.age(0)-d.lead<=PULL+SOUND_LATE){
                         d.burst=new XCharaClient.Voice(CelestialFall.id("xchara_pull"),()->loudness(mc,d));
                         mc.getSoundManager().play(d.burst);
                     }
@@ -133,7 +145,36 @@ public final class PullClient {
         if(d.warn!=null&&!d.warn.isDone())d.warn.fade();
         if(d.burst!=null&&!d.burst.isDone())d.burst.fade();
     }
-    static void clear(){
+    /** (2.160.0) The local player's pull as this client predicts it (engine.CastPrediction): begun here at the press, bound to the server's as its word comes, undone if the server has it not. */
+    static final dev.sangwoo.celestialfall.engine.CastPrediction PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(new dev.sangwoo.celestialfall.engine.CastPrediction("x_chara_pull",PullClient::undo));
+    /**
+     * (2.160.0) Its key pressed here at {@code now} with the hack on (as this client has it), {@code target} in the
+     * crosshair (XCharaClient.aim; null: none, the server's to find): its "!!!" begins here over them if it may as far as
+     * this client knows (its player free, ready as last told: a press right at its cooldown's end left to the server), as
+     * the server's word of it would begin it. What it did (CastPrediction).
+     */
+    static int press(MinecraftClient mc,LivingEntity target,long now){
+        var id=mc.player.getUuid();var d0=MARKS.get(id);
+        boolean free=target!=null&&XCharaPredict.free(mc,now)&&(d0==null||d0.ended()||d0.age(0)>PULL+2);
+        Long ready=READY.get(id);
+        int did=PREDICTION.press(now,free,ready==null?Long.MIN_VALUE:ready);
+        if(did!=dev.sangwoo.celestialfall.engine.Prediction.STARTED)return did;
+        var old=MARKS.remove(id);if(old!=null)quiet(old);
+        Vec3d to=target.getPos().subtract(mc.player.getPos());
+        float yaw=to.horizontalLengthSquared()<1e-6?net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw()):(float)Math.toDegrees(Math.atan2(-to.x,to.z));
+        var d=new Mark(id,target.getId(),target.getUuid(),now,now,yaw);d.predicted=true;d.here=now;MARKS.put(id,d);
+        mc.player.setYaw(yaw);mc.player.setHeadYaw(yaw);mc.player.setBodyYaw(yaw);mc.player.prevYaw=yaw;
+        d.warn=new XCharaClient.Voice(CelestialFall.id("xchara_g_warn"),()->loudness(mc,d));
+        mc.getSoundManager().play(d.warn);
+        return did;
+    }
+    /** (2.160.0) The one begun here at {@code here} that the server has not: it stops (its sound fades, its "!!!" gone). */
+    private static void undo(long here){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        var d=MARKS.get(mc.player.getUuid());
+        if(d!=null&&d.predicted&&d.serverStart==Long.MIN_VALUE&&d.here==here){MARKS.remove(mc.player.getUuid());quiet(d);}
+    }
+    static void clear(){PREDICTION.clear();
         var mc=MinecraftClient.getInstance();
         for(var d:MARKS.values()){
             if(d.warn!=null&&!d.warn.isDone())mc.getSoundManager().stop(d.warn);
@@ -172,7 +213,7 @@ public final class PullClient {
     public static boolean holds(Entity e){
         if(e==null||MARKS.isEmpty()||!MapClient.enabled())return false;
         var d=MARKS.get(e.getUuid());
-        return d!=null&&!d.ended()&&d.age(0)>=0&&d.age(0)<PULL+2;
+        return d!=null&&!d.ended()&&d.age(0)>=0&&d.age(0)-d.lead<PULL+2;
     }
     /** The cast that pulled this one, if its flicker still shows on them. */
     private static Mark pulling(Entity e){
