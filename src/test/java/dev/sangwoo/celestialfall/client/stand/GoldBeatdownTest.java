@@ -449,6 +449,8 @@ class GoldBeatdownTest {
                     crown=GoldBeatdownCamera.project(s,standPoint(b,at,0,skin.crown)),feet=GoldBeatdownCamera.project(s,standPoint(b,at,0,.1));
                 assertTrue(theirs[0]<-.15&&theirs[1]<0&&theirs[1]>-1,who+": their head at the bottom on the left at "+at+": "+theirs[0]+","+theirs[1]);
                 assertTrue(its[1]>theirs[1]+.5&&its[1]<1,who+": its face over theirs at "+at+": "+its[1]);
+                // (its crown in the frame at first: the anime's and the video's)
+                if(at<vid(23))assertTrue(crown[1]<.8,who+": its head in the frame at "+at+": "+crown[1]);
                 // (lying across the frame: its crown on the left, its feet off on the right, both up in it)
                 assertTrue(crown[0]<feet[0]-1&&Math.abs(crown[1]-feet[1])<.9,who+": it lies across the frame at "+at);
             }

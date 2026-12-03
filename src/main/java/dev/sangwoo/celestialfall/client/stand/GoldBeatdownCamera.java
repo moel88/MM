@@ -149,7 +149,7 @@ public final class GoldBeatdownCamera {
         return new Shot(eye,eye.add(d),a.fov()+(b.fov()-a.fov())*k,roll,k<.5?a.inside():b.inside(),a.shake()+(b.shake()-a.shake())*k);
     }
     /** (2.161.2) Over them from their side: how far to their side the eye is, how far over their chest it looks, its lens (at the shot's start). */
-    static final double SIDE_OFF=1.9,SIDE_UP=.55,SIDE_LENS=58;
+    static final double SIDE_OFF=1.9,SIDE_UP=.8,SIDE_LENS=60;
     /** (2.161.2) The way the user's eyes (and the one struck held up in front of them) are, upright: their head where it would be standing, the fists' snaps left out. */
     static Vec3d upright(Body v){return v.feet().add(0,EYES,0);}
 
@@ -250,8 +250,9 @@ public final class GoldBeatdownCamera {
             // out by where it will be), and before it rises off them for its last blow
             float k=u(t,C_OVER,C_WIND),s=Math.min(Math.max(t,OVER_TO),UP_FROM);
             Vec3d c=chest(b,victim(b,s,false));
-            Vec3d look=c.add(f.multiply(.05+.1*k)).add(0,SIDE_UP-.3*k,0);
-            return new Shot(look.subtract(r.multiply(SIDE_OFF-.35*k)),look,SIDE_LENS-3*k,0,false,1.5f);
+            // (its head whole at the top of the frame at first, as theirs is: it is drawn higher than its chest's middle)
+            Vec3d look=c.add(f.multiply(.05+.1*k)).add(0,SIDE_UP-.45*k,0);
+            return new Shot(look.subtract(r.multiply(SIDE_OFF-.35*k)),look,SIDE_LENS-4*k,0,false,1.5f);
         }
         if(t<C_AFTER){
             // the last blow (the anime's one shot of it): from the one struck's eyes (they are not drawn), the stand risen
