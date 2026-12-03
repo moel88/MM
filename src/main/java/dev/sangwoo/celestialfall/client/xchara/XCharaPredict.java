@@ -101,6 +101,7 @@ public final class XCharaPredict {
             KnifeClient.nextDash=XCharaAttack.goes(mc.world,p,net.minecraft.util.math.MathHelper.wrapDegrees(p.getYaw()),LivingEntity::getPos,
                 e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()&&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity),0);
         }
+        KnifeClient.beforeSkill(now);
         try{return EngineClient.swingSkill(KnifeClient.PREDICTED,code,0);}
         finally{KnifeClient.nextDash=null;}
     }

@@ -164,6 +164,7 @@ public final class KnifeClient {
             }
             @Override public void draw(int swing,long start){predicted(swing,start);}
             @Override public void stop(int swing,long start){undo(swing,start);}
+            @Override public void refused(int code,int did,long at){skillRefused(did,at);}
         }));
     /** (2.158.0) The server's id of each of the local player's predicted swings, as its news came: its id here. */
     private static final Map<UUID,UUID> ALIAS=new HashMap<>();
@@ -184,6 +185,22 @@ public final class KnifeClient {
     static void castBegan(int how,long now){
         var m=machine();
         if(how==0)m.castBegan(now);else if(how==1)m.stop(now);else m.skillUsed();
+    }
+    /** (2.160.0) The knife's skills' cooldowns here as they were before a skill's press began one (by the press's tick here), until its answer. */
+    private static final Map<Long,long[]> BEFORE=new HashMap<>();
+    /** (2.160.0) Before a skill key's press at {@code now}: the cooldowns as they are, should the server not take what it begins here. */
+    static void beforeSkill(long now){
+        var m=machine();BEFORE.put(now,new long[]{m.jabReady,m.slamReady,m.cutterReady,m.shotReady,m.knivesReady});
+        BEFORE.keySet().removeIf(t->t<now-200);
+    }
+    /** (2.160.0) A skill key's press the server did not take: the skill it began here stops at once, its cooldown here as it was before it. */
+    static void skillRefused(int did,long at){
+        var mc=MinecraftClient.getInstance();var r=BEFORE.remove(at);
+        if(did!=dev.sangwoo.celestialfall.engine.Swings.STARTED||mc.player==null)return;
+        for(var c:new ArrayList<>(SWINGS.values()))if(c.caster().equals(mc.player.getUuid())&&XCharaCombo.skill(c.combo())&&HERE.getOrDefault(c.id(),Long.MIN_VALUE)==at)undo(c.combo(),at);
+        var m=machine();
+        if(r!=null)m.heard(r[0],r[1],r[2],r[3],r[4]);
+        if(XCharaCombo.skill(m.combo)&&m.start==at)m.take(0,m.start,false,m.ready);
     }
     /** (2.158.0) Each predicted swing's start on this client's world clock, by its id here. */
     private static final Map<UUID,Long> HERE=new HashMap<>();
