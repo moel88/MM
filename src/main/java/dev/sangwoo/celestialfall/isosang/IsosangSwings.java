@@ -50,6 +50,8 @@ public class IsosangSwings extends Swings.Combo {
     public long eReady;
     /** (2.160.0) Whether E may be used at all now beyond the machine's rules (not on her formation). The caller's. */
     public boolean eAble=true;
+    /** (2.160.0) Whether H, G may be used at all now beyond the machine's rules (their cooldowns, H's gauge, a formation or G on: her client's). The caller's. */
+    public boolean hAble=true,gAble=true;
     /**
      * (2.160.0) Whether an empowerment spent by R, H or G spends itself here (a client's machine and the tests'); the
      * server's spends it itself (its cooldown and its word: IsosangAttack.spend).
@@ -63,7 +65,7 @@ public class IsosangSwings extends Swings.Combo {
      */
     public static IsosangSwings predicting(){
         return new IsosangSwings(){
-            @Override public long settle(long t){long rest=super.settle(t);if(spentAt>=0){spentAt=-1;spend();}return rest;}
+            @Override public long settle(long t){long rest=super.settle(t);if(spentAt>=0){long at=spentAt;spentAt=-1;spend(at);}return rest;}
             {spendsItself=true;}
         };
     }
@@ -71,6 +73,11 @@ public class IsosangSwings extends Swings.Combo {
     public void empower(){charged=restart=true;queued=false;ready=0;}
     /** E is spent (its cooldown runs): no combo empowered. */
     public void spend(){charged=restart=false;}
+    /**
+     * (2.160.0) The empowerment spent at {@code at}, E's cooldown from then as the server sets it (IsosangAttack.spend; none
+     * for a player the cooldowns are off for): a client's machine knows it so before the server's word comes.
+     */
+    public void spend(long at){if(!charged)return;charged=restart=false;eReady=noCooldown?0:at+E_COOLDOWN;}
 
     /** When the hit after {@code combo} (begun at {@code start}) may begin, R's hold aside. */
     long mayHit(int combo,long start){
@@ -112,7 +119,7 @@ public class IsosangSwings extends Swings.Combo {
         start=t;queued=false;
         if(position(combo)==4)ready=noCooldown?t:rested(combo,t);
         // the empowered fourth ends the empowered combo (E's cooldown is the server's to set)
-        if(combo==THRUST)charged=false;
+        if(combo==THRUST){charged=false;if(spendsItself)eReady=noCooldown?0:t+LENGTH[THRUST]+E_COOLDOWN;}
     }
     @Override public long due(){return Math.min(queued?may():Long.MAX_VALUE,rKept?rDue():Long.MAX_VALUE);}
     @Override public boolean open(long now){
@@ -168,6 +175,15 @@ public class IsosangSwings extends Swings.Combo {
      * her, kept for when it lets go if that is near (BUFFER), else nothing; else it begins now.
      */
     @Override public int requestSkill(long t,int code){
+        // E: charged at once (KEPT: no swing begins with it; the next hit is the empowered first)
+        if(code==SkillKeys.E){settle(t);if(!mayEmpower(t))return Swings.NOTHING;empower();return Swings.KEPT;}
+        // H, G (her client's: the server's IsosangAttack.formationAt and ultimateAt judge them so, and cut the line as
+        // the formation begins, as G's glow ends): not while a hit or R holds her, nor where hAble, gAble say not
+        if(code==SkillKeys.H||code==SkillKeys.G){
+            settle(t);
+            if(!(code==SkillKeys.H?hAble:gAble)||holding(combo,start,t)||sweepHolds(t))return Swings.NOTHING;
+            cut(t);return Swings.KEPT;
+        }
         if(code!=SkillKeys.R)return Swings.NOTHING;
         settle(t);
         if(!rAble||sweeping(t)||t<rReady&&!noCooldown)return Swings.NOTHING;
@@ -187,7 +203,7 @@ public class IsosangSwings extends Swings.Combo {
         rKept=false;rHeld=held;queued=false;
         boolean spent=empowered;
         combo=SWEEP;start=t;empowered=false;
-        if(spent&&spendsItself)spend();
+        if(spent&&spendsItself)spend(t);
         rReady=noCooldown?0:t+LENGTH[SWEEP]+R_COOLDOWN;
         sweepStart=t;sweepLet=false;free=t+HOLD[SWEEP];
         return spent;
@@ -207,11 +223,11 @@ public class IsosangSwings extends Swings.Combo {
      * H or G begins (2.82.0's unfold, 2.83.0's ultimate): the combo in flight ends with no rest, a press or R kept is
      * dropped. Whether an empowered combo under way was spent by it (the caller's to spend, if it does not itself).
      */
-    public boolean cut(){
+    public boolean cut(long t){
         queued=false;rKept=false;
         boolean spent=empowered;
         combo=0;empowered=false;
-        if(spent&&spendsItself)spend();
+        if(spent&&spendsItself)spend(t);
         return spent;
     }
     /** A press kept begins its hit, R kept its sweep (first: it drops the press, 2.81.0's server's order), once they may. */
@@ -233,8 +249,12 @@ public class IsosangSwings extends Swings.Combo {
     @Override public Swings.Told told(){return new Swings.Told(combo,start,queued(),ready);}
     /** A hit begun by itself gives way to a line skill pressed before it (R, E, H, G: engine.SwingPrediction.LEFT). */
     @Override public boolean yieldsTo(int swing,int skill){return valid(swing)&&(skill==Swings.CAST||skill==SWEEP);}
-    /** The cooldowns as the server's word has them (on this machine's clock), once nothing asked of it is on its way. */
-    public void heard(long eReady,long rReady){this.eReady=eReady;this.rReady=rReady;}
+    /**
+     * The cooldowns as the server's word has them (on this machine's clock): never sooner than this machine has them (its
+     * own turn may be ahead of the word: an R begun or an empowerment spent here the server has not come to yet). (Sooner
+     * there: a player the cooldowns are off for, or a fourth stopped short; a press then is the server's to judge.)
+     */
+    public void heard(long eReady,long rReady){this.eReady=Math.max(this.eReady,eReady);this.rReady=Math.max(this.rReady,rReady);}
 
     /** (2.160.0) Everything this machine is, to be had back ({@link #load}): a hit begun by itself undone. */
     public static final class Saved {

@@ -669,7 +669,16 @@ public final class IsosangAttack {
             if(skill.test(t)){if(s.undo==u)s.undo=null;gaveWay(p,u);return true;}
             was.back(s);
         }
-        return skill.test(Math.max(t,Math.min(s.start,now)));
+        t=Math.max(t,Math.min(s.start,now));
+        // as her client has it: its own turn at t first (a press or R kept due by then begins), then the key
+        if(able(p)){
+            settle(p,s,t);
+            if(s.due()<=t){
+                s.able=true;boolean spent=s.empowered;
+                if(s.startKept(t)>0){s.undo=null;if(s.combo==SWEEP)unleashed(p,s,s.start,spent,s.rKeptDelta);else began(p,s);}
+            }
+        }
+        return skill.test(t);
     }
     /** (2.160.0) Told: the hit her machine began by itself gave way (her client: GAVE_WAY; every other viewer: it stopped). */
     private static void gaveWay(ServerPlayerEntity p,Undo u){
@@ -900,7 +909,7 @@ public final class IsosangAttack {
      */
     private static void unfold(ServerPlayerEntity p,State s,long now,long delta,Long nonce){
         // (2.160.0: the machine's cut, IsosangSwings.cut: the press and R kept dropped, the combo ended with no rest)
-        boolean spent=s.cut();s.blows=0;s.undo=null;
+        boolean spent=s.cut(now);s.blows=0;s.undo=null;
         if(spent)spend(p,s,now);
         var world=p.getServerWorld();Vec3d at=p.getPos();double y=at.y;
         var hit=world.raycast(new RaycastContext(at.add(0,.2,0),at.add(0,-6,0),RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
@@ -1465,7 +1474,7 @@ public final class IsosangAttack {
         if(!ultimateMay(p))return false;
         var s=state(p);long now=p.getWorld().getTime();
         // (2.160.0: the machine's cut, IsosangSwings.cut)
-        boolean spent=s.cut();s.blows=0;s.undo=null;
+        boolean spent=s.cut(now);s.blows=0;s.undo=null;
         if(spent)spend(p,s,now);
         var world=p.getServerWorld();Vec3d at=p.getPos();float yaw=MathHelper.wrapDegrees(p.getYaw());
         // where its sword strikes: G_AHEAD blocks ahead the way they face, on the first thing under the sky there

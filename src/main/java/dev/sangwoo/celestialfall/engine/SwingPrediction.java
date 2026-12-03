@@ -162,7 +162,7 @@ public final class SwingPrediction {
                 else if(offset==Long.MIN_VALUE&&now>=p.at()&&now-p.at()<=40)offset=now-p.at();
             }
         }
-        told=s;
+        told=s;guessed=false;
         check(now);
     }
     private static boolean before(int a,int b){return ((b-a)&0xffff)!=0&&((b-a)&0xffff)<0x8000;}
@@ -174,7 +174,7 @@ public final class SwingPrediction {
      * from the server's word and calls {@link #adopted}).
      */
     public long began(int number,long start,long ready,long now){
-        told=new Swings.Told(number,start,false,ready);serverNumber=number;serverStart=start;
+        told=new Swings.Told(number,start,false,ready);guessed=true;serverNumber=number;serverStart=start;
         // the round trip not measured yet (the first press): the oldest press that began a swing here, on its way, is this one's
         if(offset==Long.MIN_VALUE)for(var p:pending)if(p.did()==Swings.STARTED){if(start>=p.start()-1&&start-p.start()<=40)offset=start-p.start();break;}
         int k=since(number,start);
@@ -231,14 +231,14 @@ public final class SwingPrediction {
     }
     /** The server stopped the swing it was on (its user struck, or held), resting until {@code ready} (its clock): so does the prediction, at once. */
     public void stopped(long ready,long now){
-        told=new Swings.Told(0,0,false,ready);upcoming=leftNumber=0;
+        told=new Swings.Told(0,0,false,ready);guessed=false;upcoming=leftNumber=0;
         shadow.take(0,shadow.start(),false,Math.max(shadow.ready(),here(ready)));
         // (what was drawn here is the character's client's to stop: everything its user was on, the server rests from now)
         drawn=kept=0;
     }
     /** The server's combo broke (a swing came too late there), resting until {@code ready} (its clock). */
     public void rests(long ready,long now){
-        told=new Swings.Told(0,0,false,ready);upcoming=leftNumber=0;
+        told=new Swings.Told(0,0,false,ready);guessed=false;upcoming=leftNumber=0;
         check(now);
     }
 
@@ -276,8 +276,12 @@ public final class SwingPrediction {
             int k=since(s.swing(),s.start());
             if(k==0){
                 // the server is on the last swing drawn here: its press kept for the next as the server has it
-                if(mine==s.swing()&&s.queued()&&!shadow.queued()){why("kept as there",now);shadow.queued(true);adopted++;}
-                else if(mine==s.swing()&&!s.queued()&&shadow.queued()&&calm){why("not kept as there",now);shadow.queued(false);undone++;}
+                // ((2.160.0) not while a skill key's press is on its way: it may have dropped the press kept here, the word
+                // that came the server's from before it came there: Lee So-sang's E, H, G)
+                if(mine==s.swing()&&s.queued()&&!shadow.queued()&&!skillOnItsWay()){why("kept as there",now);shadow.queued(true);adopted++;}
+                // ((2.160.0) not on the word of a swing begun alone, began: it says nothing of what is kept there, a skill
+                // kept for after it, Lee So-sang's R, staying so)
+                else if(mine==s.swing()&&!s.queued()&&shadow.queued()&&calm&&!guessed){why("not kept as there",now);shadow.queued(false);undone++;}
                 // ready sooner there than reckoned here (a player the cooldowns are off for: no rest after the last swing)
                 if(mine==s.swing()&&s.ready()>0&&here(s.ready())<shadow.ready()-1)shadow.take(mine,shadow.start(),shadow.queued(),here(s.ready()));
                 return;
@@ -307,9 +311,13 @@ public final class SwingPrediction {
 
     /** (2.159.0) Whether a skill's press on its way began or keeps here a skill that {@code swing} gives way to (Swings.Machine.yieldsTo), however long ago. */
     private boolean awaited(int swing){return takenFrom(swing,Long.MIN_VALUE);}
+    /** (2.160.0) Whether a skill key's press that did something here is on its way (not answered yet). */
+    private boolean skillOnItsWay(){for(var p:pending)if(p.code()>0&&p.did()!=Swings.NOTHING)return true;return false;}
     /** The swings drawn here lately, newest last: number and start (this client's clock), and whether the server has told of each. */
     private final int[] drawnNumber=new int[8];private final long[] drawnStart=new long[8];private final boolean[] drawnBound=new boolean[8];
     private int drawn,kept;
+    /** (2.160.0) Whether what is kept there is guessed (the word of a swing begun, not the server's state: began). */
+    private boolean guessed;
     private void record(int number,long start){
         int j=(drawn-1)&7;
         if(kept>0&&drawnNumber[j]==number&&drawnStart[j]==start)return;
