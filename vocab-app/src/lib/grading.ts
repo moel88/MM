@@ -23,25 +23,32 @@ function expandBrackets(s: string): string[] {
   if (!m) return [s];
   const [, pre, base, alt, post] = m;
   const alts = alt.split('/').map((a) => a.trim());
-  const results = [`${pre}${base}${post}`, ...alts.map((a) => `${pre}${a}${post}`)];
+  // 대괄호 안 표기는 바로 앞의 같은 길이만큼을 대체한다: "분리되다[하다]" → "분리하다", "발달[발전]하다" → "발전하다"
+  const swap = (a: string) => (base.length > a.length ? base.slice(0, base.length - a.length) + a : a);
+  const results = [`${pre}${base}${post}`, ...alts.map((a) => `${pre}${swap(a)}${post}`)];
   return results.flatMap(expandBrackets);
 }
 
-export function answerCandidates(meaning: string): string[] {
+/** 정답 후보: 비교용 정규화 문자열(norm)과 화면 표시용 원문(text) */
+export function answerCandidatePairs(meaning: string): { norm: string; text: string }[] {
   const parts = meaning
     .replace(/\([^)]*\)/g, ' ')
     .split(/[,;/、]/)
     .map((p) => p.trim())
     .filter(Boolean);
-  const out = new Set<string>();
+  const out = new Map<string, string>();
   for (const p of parts) {
     for (const e of expandBrackets(p)) {
       const n = normalize(e);
-      if (n) out.add(n);
+      if (n && !out.has(n)) out.set(n, e.replace(/\s+/g, ' ').trim());
     }
   }
-  if (out.size === 0) out.add(normalize(meaning));
-  return [...out];
+  if (out.size === 0) out.set(normalize(meaning), meaning);
+  return [...out].map(([norm, text]) => ({ norm, text }));
+}
+
+export function answerCandidates(meaning: string): string[] {
+  return answerCandidatePairs(meaning).map((c) => c.norm);
 }
 
 const SUFFIXES = [
@@ -61,17 +68,23 @@ const SUFFIXES = [
   '게',
 ];
 
-function stem(s: string): string {
+export function stem(s: string): string {
   for (const suf of SUFFIXES) {
     if (s.length > suf.length + 1 && s.endsWith(suf)) return s.slice(0, -suf.length);
   }
   return s;
 }
 
-export function isCorrectAnswer(input: string, meaning: string): boolean {
+export function isCorrectAnswer(input: string, meaning: string, full?: string): boolean {
+  // 쉼표 등으로 여러 뜻을 적었으면 그중 하나라도 맞으면 정답
+  const parts = input
+    .split(/[,;/、]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length > 1) return parts.some((p) => isCorrectAnswer(p, meaning, full));
   const user = normalize(input);
   if (!user) return false;
-  const cands = answerCandidates(meaning);
+  const cands = answerCandidates(full && full !== meaning ? `${meaning}; ${full}` : meaning);
   if (cands.includes(user)) return true;
   const userStem = stem(user);
   for (const c of cands) {

@@ -15,9 +15,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Butterflies, Glow } from '../components/Decor';
-import { Button, Card, ProgressBar, Txt } from '../components/ui';
+import { Button, Card, ProgressBar, Tag, Txt } from '../components/ui';
 import { displayMeaning, findWord, getBook, makeChoices, shuffle } from '../lib/books';
 import { reaction, resultLine } from '../lib/character';
+import { explainWrongAnswer } from '../lib/explain';
 import { isCorrectAnswer } from '../lib/grading';
 import { useSettings } from '../lib/settings';
 import { useStore } from '../lib/store';
@@ -114,6 +115,16 @@ export default function StudyScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id, typing]);
 
+  // 쓰기 모드 오답 분석 (왜 틀렸는지 / 왜 안 어울리는지 / 어떤 단어에 어울리는지)
+  const explanation = useMemo(() => {
+    if (!current || !typing || !answer || answer.ok) return null;
+    try {
+      return explainWrongAnswer(answer.input, current);
+    } catch {
+      return null;
+    }
+  }, [current, typing, answer]);
+
   const play = useCallback(
     (slow = false) => {
       if (!current) return;
@@ -189,7 +200,7 @@ export default function StudyScreen() {
   const onChoose = (choice: string) => submit(choice === displayMeaning(current.meaning), choice);
   const onTypeSubmit = () => {
     if (!input.trim()) return;
-    submit(isCorrectAnswer(input, current.meaning), input);
+    submit(isCorrectAnswer(input, current.meaning, current.full), input);
   };
   const overrideCorrect = () => {
     if (!current || !answer || answer.ok) return;
@@ -363,6 +374,60 @@ export default function StudyScreen() {
                 <Image source={reaction(answer.ok, index).sticker} style={styles.reactionSticker} />
                 <Txt style={styles.reactionText}>{reaction(answer.ok, index).line}</Txt>
               </View>
+              {explanation && (
+                <View style={styles.explainBox} testID="explanation">
+                  <View style={styles.explainHead}>
+                    <Ionicons name="search" size={14} color={colors.gold} />
+                    <Txt scale={false} style={styles.explainLabel}>
+                      왜 틀렸나요?
+                    </Txt>
+                  </View>
+                  <Txt style={styles.explainTitle}>{explanation.reason.title}</Txt>
+                  <Txt style={styles.explainText}>{explanation.reason.detail}</Txt>
+
+                  <View style={[styles.explainHead, { marginTop: 12 }]}>
+                    <Ionicons name="git-compare-outline" size={14} color={colors.gold} />
+                    <Txt scale={false} style={styles.explainLabel}>
+                      왜 안 어울리나요?
+                    </Txt>
+                  </View>
+                  <Txt style={styles.explainText}>{explanation.mismatch}</Txt>
+
+                  {explanation.better.length > 0 && (
+                    <>
+                      <View style={[styles.explainHead, { marginTop: 12 }]}>
+                        <Ionicons name="bulb-outline" size={14} color={colors.gold} />
+                        <Txt scale={false} style={styles.explainLabel}>
+                          {explanation.kind === 'unknown' && explanation.betterNote
+                            ? '헷갈리기 쉬운 단어'
+                            : '이 뜻이 어울리는 단어'}
+                        </Txt>
+                      </View>
+                      {!!explanation.betterNote && <Txt style={styles.explainText}>{explanation.betterNote}</Txt>}
+                      {explanation.better.map((m) => (
+                        <Pressable
+                          key={m.word.id}
+                          onPress={() => speakWord(m.word.word)}
+                          style={({ pressed }) => [styles.betterRow, pressed && { opacity: 0.7 }]}
+                        >
+                          <Ionicons name="volume-medium" size={16} color={colors.primary} />
+                          <View style={{ flex: 1 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <Txt style={styles.betterWord}>{m.word.word}</Txt>
+                              {m.lookalike && <Tag label="철자 비슷" color={colors.accent} />}
+                              {m.sameDay && <Tag label="같은 Day" color={colors.primary} />}
+                            </View>
+                            <Txt style={styles.betterMeaning}>{m.word.full ?? m.word.meaning}</Txt>
+                            <Txt scale={false} style={styles.betterMeta}>
+                              {m.bookTitle} · Day {m.word.day}
+                            </Txt>
+                          </View>
+                        </Pressable>
+                      ))}
+                    </>
+                  )}
+                </View>
+              )}
             </View>
           )}
         </Card>
@@ -617,6 +682,31 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   reactionSticker: { width: 52, height: 52 },
+  explainBox: {
+    alignSelf: 'stretch',
+    marginTop: 12,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: 'rgba(0,0,0,0.22)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  explainHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  explainLabel: { fontSize: 12, color: colors.gold, ...w.bold, letterSpacing: 0.3 },
+  explainTitle: { fontSize: 16, color: colors.text, ...w.bold, lineHeight: 22 },
+  explainText: { fontSize: 14, color: colors.text2, lineHeight: 21, marginTop: 2 },
+  betterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 8,
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+  },
+  betterWord: { fontSize: 16, color: colors.text, ...w.bold },
+  betterMeaning: { fontSize: 13, color: colors.text2, lineHeight: 19, marginTop: 2 },
+  betterMeta: { fontSize: 11, color: colors.muted, marginTop: 3 },
   reactionText: { flex: 1, fontSize: 13, lineHeight: 18, color: colors.text2, ...w.medium },
   wrongTitle: { fontSize: 16, ...w.bold, color: colors.danger, marginVertical: 8 },
   wrongRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 10 },
