@@ -138,16 +138,19 @@ public final class GoldPresence {
                     dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),dispatcher.getLight(arm,delta));
                 }
             }
-            // (2.150.0) the beatdown's rush: the same afterimages of its arms, leaning as it leans
+            // (2.150.0) the beatdown's rush: afterimages of its arms, leaning as it leans (2.161.3: its own eighteen, kept
+            // off the lens where one comes right up to it: there it is a slab of gold over the frame)
             if(rush==null&&s.beat!=null){
-                for(int i=0;i<GoldRush.PHANTOMS.length;i++){
+                for(int i=0;i<GoldBeatdown.PHANTOMS.length;i++){
                     if(s.arms[i]==null)s.arms[i]=new GoldPuppet(mc.world);
                     var arm=s.arms[i];
                     float a=GoldBeatdown.phantom(s.beat,i,delta,arm.look)*look.alpha;if(a<.02f)continue;
+                    var b=GoldBeatdown.phantomBody(s.body,i);
+                    a*=GoldBeatdown.offTheLens(b.at().add(0,1.3*look.scale,0).distanceTo(cam));if(a<.02f)continue;
                     arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=look.lean;arm.look.roll=0;
                     arm.look.red=GoldRush.RED;arm.look.green=GoldRush.GREEN;arm.look.blue=GoldRush.BLUE;
                     arm.age=s.puppet.age;arm.skin=s.puppet.skin;
-                    var b=GoldRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
+                    arm.place(b.at(),b.yaw());
                     dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),dispatcher.getLight(arm,delta));
                 }
             }
@@ -206,7 +209,7 @@ public final class GoldPresence {
         /** Where it floats and faces (followed once a tick), and how fast it goes (blocks a second): now and a tick ago. */
         Vec3d pos,prevPos,vel=Vec3d.ZERO,prevVel=Vec3d.ZERO;float yaw,prevYaw;
         /** Where it was last drawn and the frame it was drawn in; the bodies of its rush's flying arms; the rush's place for it this frame. */
-        StandPresence.Body body;long bodyFrame=-1;final GoldPuppet[] arms=new GoldPuppet[GoldRush.PHANTOMS.length];
+        StandPresence.Body body;long bodyFrame=-1;final GoldPuppet[] arms=new GoldPuppet[Math.max(GoldRush.PHANTOMS.length,GoldBeatdown.PHANTOMS.length)];
         final GoldRush.Shape shape=new GoldRush.Shape(),shape2=new GoldRush.Shape();
         /** Whether it stands in front of its user this frame (its rush's, its punch's or its healing's place: {@code shape}). */
         boolean front;

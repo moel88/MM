@@ -102,10 +102,8 @@ public final class GoldBeatdown {
     static final float OVER_FROM=WRY_END-.1f,OVER_TO=WRY_END+.5f,DOWN=72,SUPINE=72;
     /** (2.161.1) How far it is pitched forward over them for its last blow (degrees): it comes slanting in at their face. */
     static final float FINAL_DOWN=40;
-    /** (2.161.1) How much of the fourth punch's wind is in its last blow's from over them (the rest its guard). */
-    static final float COCKED=.3f;
     /** (2.161.1) How far it rises off them to wind up its last blow over them (blocks along its way, on top of FINAL_BACK), and how far they sink under its fists from over them at most. */
-    static final double RISE=1.2,SINK=.8;
+    static final double RISE=1.7,SINK=.8;
     /**
      * (2.161.1) Its last blow as the anime's shot of it (28.28 to 29.58 s): risen off them as the shot cuts to their
      * eyes (UP_FROM to UP_TO), still and whole while it winds up, in at them fast from IN_FROM to IN_TO (28.86 to 29.04
@@ -135,8 +133,6 @@ public final class GoldBeatdown {
         /** When it ended (seconds; NaN while it runs) and whether it was cut short. */
         float ended=Float.NaN;boolean cut;
         boolean cried;StandAttack.Shout voice;
-        /** (2.161.2) The blows heard so far over the recording: the heavy fists (how many), the last blow, the fall. */
-        int heard;boolean finalHeard,landHeard;
         /** The world tick G is ready again (0: not known, the cutscene still on). */
         long ready;
         /**
@@ -298,37 +294,8 @@ public final class GoldBeatdown {
         long now=mc.world.getTime();
         // (2.160.0) the local player's predicted glow is over: its opening punch is thrown here now, the way they face
         if(glowAt!=Long.MIN_VALUE&&now>=glowAt+dev.sangwoo.celestialfall.combat.CutsceneGlow.TICKS){long at=glowAt;glowAt=Long.MIN_VALUE;throwHere(mc,at,now);}
-        for(var b:BEATS.values())blows(mc,b);
         BEATS.values().removeIf(b->b.age(0)>b.over()+2.5f&&now>=b.ready);
     }
-    /**
-     * (2.161.2, "타격감을 엄청 강조해주고") The blows heard over the recording, on the tick each lands: every heavy fist (the
-     * basic attack's hits, a heavier one on the first fist into each shot), the last blow (the heaviest, and a lower
-     * one under it) and their fall. Loud for its two, fading out to 40 blocks for the rest, as its recording is; none
-     * once it is cut short, nor any heard too late to go with its blow.
-     */
-    private static void blows(MinecraftClient mc,Beat b){
-        if(!b.scene||mc.player==null||b.cut&&!Float.isNaN(b.ended))return;
-        float t=b.age(0);if(t<CUT)return;
-        boolean ours=mc.player.getUuid().equals(b.user)||mc.player.getUuid().equals(b.victimId);
-        float volume=GoldSounds.volume(mc,ours,b.from,b.hold);
-        while(b.heard<HEAVY.length&&fistAt(HEAVY[b.heard])<=t+.026f){
-            int i=b.heard++,k=HEAVY[i];float at=fistAt(k);
-            if(t-at>GoldSounds.LATE)continue;
-            boolean first=WEIGHT[i]==2;
-            String id=first?"gold_punch_hit_4":"gold_punch_hit_"+(1+(int)(Ease.hash(k*31+b.seed)*3));
-            GoldSounds.play(mc,id,volume*(first?.8f:.55f),(float)(.93+.14*Ease.hash(k*17+b.seed)));
-        }
-        if(!b.finalHeard&&t+.026f>=FINAL){
-            b.finalHeard=true;
-            if(t-FINAL<=GoldSounds.LATE){GoldSounds.play(mc,"gold_punch_hit_4",volume,1);GoldSounds.play(mc,"gold_punch_hit_3",volume*.65f,.78f);}
-        }
-        if(!b.landHeard&&t+.026f>=LAND){
-            b.landHeard=true;
-            if(t-LAND<=GoldSounds.LATE)GoldSounds.play(mc,"gold_punch_hit_4",volume*.85f,.62f);
-        }
-    }
-
     // ───────────────────────────── who is in one ─────────────────────────────
 
     static java.util.Collection<Beat> all(){return BEATS.values();}
@@ -372,7 +339,7 @@ public final class GoldBeatdown {
     }
     /** The cutscene the local player is in (its user, or the one struck), while its camera has them. */
     public static Beat cinematic(){
-        var mc=MinecraftClient.getInstance();if(mc.player==null||!mc.player.isAlive()||!MapClient.enabled()||!CelestialFall.CONFIG.cinematicCamera)return null;
+        var mc=MinecraftClient.getInstance();if(mc==null||mc.player==null||!mc.player.isAlive()||!MapClient.enabled()||!CelestialFall.CONFIG.cinematicCamera)return null;
         for(var b:BEATS.values()){
             if(!b.scene||!b.user.equals(mc.player.getUuid())&&!b.victimId.equals(mc.player.getUuid()))continue;
             float t=b.age(0);if(t>=CUT&&t<b.over()+HANDBACK)return b;
@@ -405,8 +372,9 @@ public final class GoldBeatdown {
      * (2.161.2, "타격감도 적어 타격감을 엄청 강조해주고") The rush's heavy fists: every three to six fists one lands harder
      * than the rest (its weight 1), and the first fist into every shot of the rush hardest (2): the two bodies held
      * still on it a moment (the hit-stop, {@link #posed}), the one struck flung further and flashing white, a burst of
-     * light and rings and lines where it lands, the camera kicked (GoldBeatdownCamera.tremor), a blow heard over the
-     * recording (its client's, {@link #tick}). In the order they land.
+     * light and rings and lines where it lands, the camera kicked (GoldBeatdownCamera.tremor). In the order they land.
+     * (2.161.3, "너가 임의로 넣은 효과음은 빼고": the basic attack's hits heard over the recording on them, the last blow
+     * and the fall in 2.161.2 are gone: what is heard is the recording alone.)
      */
     static final int[] HEAVY;
     /** (2.161.2) Each heavy fist's weight: 1, or 2 for the first into a shot. */
@@ -621,13 +589,22 @@ public final class GoldBeatdown {
     static float wind(float t){return smooth(t/WOUND);}
     static float strike(float t){float u=MathHelper.clamp((t-LOAD)/(CUT-LOAD),0,1);return (float)Math.pow(u,1.6);}
     /**
+     * (2.161.3, "팔을 뒤로 뺏다가 힘을 모아서 강펀치를 꽂아서 날려버려야하는건데 너가 만든건 얼굴을 문지르다가 강펀치를
+     * 꽂아": its fist had been cocked by its cheek and went in across its own face) Its last blow: its arm drawn far back
+     * by PULLED (in a third of a second from its guard, as the rush ends), wound further and further as the power
+     * gathers in its fist until STRIKE, and thrown in the last STRIKE_TIME, fastest as it lands.
+     */
+    static final float STRIKE_TIME=.12f,PULLED=WIND+.42f,STRIKE=FINAL-STRIKE_TIME;
+    /**
      * The keys of the stand's stances through a cutscene but for the rush: {time, stance, ease (0 smooth, 1 hold, 2
-     * strike)}: the punch, held as it lands; past the rush the guard, wound far back, loaded, the last blow thrown, held
-     * out, the guard.
+     * strike)}: the punch, held as it lands; past the rush the guard, (2.161.3) its arm drawn far back (PULL_BACK by
+     * PULLED), wound further as it loads (PULL_LOAD by STRIKE), the last blow thrown (the fourth punch's straight right,
+     * FINISH, in the last STRIKE_TIME), held out, the guard. Where there is no room over them its stances are the
+     * overdrive punch's instead ({@link #stances}).
      */
     static final float[][] KEYS={{0,GUARD,0},{WOUND,OVER_WIND,0},{LOAD,OVER_WIND,1},{CUT,OVER_PUNCH,2},{CUT+.06f,OVER_PUNCH,1},
         // (2.161.0) back in its guard through the eyes, the rush coming
-        {CUT+.4f,GUARD,0},{WIND+.1f,GUARD,0},{WIND+.55f,OVER_WIND,0},{FINAL-.17f,OVER_WIND,1},{FINAL,OVER_PUNCH,2},{FINAL+.75f,OVER_PUNCH,1},{LEAVE,GUARD,0}};
+        {CUT+.4f,GUARD,0},{WIND+.1f,GUARD,0},{PULLED,PULL_BACK,0},{STRIKE,PULL_LOAD,0},{FINAL,FINISH,2},{FINAL+.75f,FINISH,1},{LEAVE,GUARD,0}};
     /** Nothing coming of the punch: held out, then back in its guard. */
     static final float[][] MISSED={{0,GUARD,0},{WOUND,OVER_WIND,0},{LOAD,OVER_WIND,1},{CUT,OVER_PUNCH,2},{HELD,OVER_PUNCH,1},{GUARDED,GUARD,0}};
     static float ease(int ease,float x){x=x<0?0:x>1?1:x;return ease==2?(float)Math.pow(x,1.6):smooth(x);}
@@ -649,14 +626,13 @@ public final class GoldBeatdown {
         if(b.scene&&b.cut&&!Float.isNaN(b.ended)){at=Math.min(t,b.ended);back=smooth((t-b.ended)/.25f);}
         float bar=bar(b,at);
         keyed(b.scene?KEYS:MISSED,at,w,(1-bar)*(1-back));
-        // (2.161.1) from over them its last blow is the fourth punch's straight right (to FINISH) from its guard a little
-        // wound (COCKED of FINISH_WIND): its fist comes straight at their face, into the lens from their eyes; the
-        // overdrive punch's swing round from behind its shoulder looked from in front of it like both arms flung wide, and
-        // the fourth punch's own wind turned its body side on to them
+        // (2.161.3) from over them its last blow is its arm drawn far back and loaded (PULL_BACK, PULL_LOAD) and the fourth
+        // punch's straight right (FINISH) from there, past the side of its head into their face; where there is no room
+        // over them (it stays under them) the overdrive punch's stances as they were
         if(b.scene&&at>WIND){
-            float k=over(b,at),wound=w[OVER_WIND]*k;
-            w[FINISH_WIND]+=wound*COCKED;w[GUARD]+=wound*(1-COCKED);w[OVER_WIND]*=1-k;
-            w[FINISH]+=w[OVER_PUNCH]*k;w[OVER_PUNCH]*=1-k;
+            float k=1-over(b,at);
+            w[OVER_WIND]+=(w[PULL_BACK]+w[PULL_LOAD])*k;w[PULL_BACK]*=1-k;w[PULL_LOAD]*=1-k;
+            w[OVER_PUNCH]+=w[FINISH]*k;w[FINISH]*=1-k;
         }
         if(bar>0)GoldRush.barrage(at-BARRAGE_FROM,b.seed,w,bar*(1-back));
         w[GUARD]+=back;
@@ -720,8 +696,9 @@ public final class GoldBeatdown {
             to=to.lerp(point(b,victim(b,Math.min(t,FINAL-1e-4f),false),-.3+BITE,FACE_AT),last);
         }
         double ahead=to.subtract(b.from).dotProduct(b.f)-reach[0];
-        float drawn=smooth((t-(WIND+.05f))/.35f);
-        double back=FINAL_BACK*drawn*(1-ON*smooth((t-IN_TO)/(FINAL-.17f-IN_TO)))*(1-ease(2,(t-(FINAL-.17f))/.17f));
+        // (2.161.3) drawn back as it rises off them (as the shot cuts): from then on it only comes on
+        float drawn=smooth((t-UP_FROM)/(UP_TO+.1f-UP_FROM));
+        double back=FINAL_BACK*drawn*(1-ON*smooth((t-IN_TO)/(STRIKE-IN_TO)))*(1-ease(2,(t-STRIKE)/STRIKE_TIME));
         // (2.161.1) over them it rises off them as the shot cuts to their eyes, then comes in at them (the anime's push-in:
         // from whole to its face filling the frame): that is its dash into the blow
         double rise=RISE*over(b,t)*risen(t);
@@ -729,7 +706,9 @@ public final class GoldBeatdown {
         return feet.withAxis(net.minecraft.util.math.Direction.Axis.Y,Math.max(b.from.y+.05,feet.y));
     }
     /** (2.161.1) How far up off them it is at {@code t} for its last blow over them (0 to 1 of RISE): up as the shot cuts, still as it winds up, all the way in at them fast. */
-    static float risen(float t){return smooth((t-UP_FROM)/(UP_TO-UP_FROM))*(1-smooth((t-IN_FROM)/(IN_TO-IN_FROM)));}
+    static float risen(float t){return smooth((t-UP_FROM)/(UP_TO-UP_FROM))*(1-DRIFT*MathHelper.clamp((t-UP_TO)/(IN_FROM-UP_TO),0,1))*(1-smooth((t-IN_FROM)/(IN_TO-IN_FROM)));}
+    /** (2.161.3) How much of the way off them it comes in again, steadily, as it winds up (the anime's and the video's: it comes on at the lens, growing, before it is in at them in a moment). */
+    static final float DRIFT=.4f;
     /** How far it draws back from them for its last blow (blocks), and how far it dashes on into it. */
     static final double FINAL_BACK=.5;
     /** (2.161.1) How high up the one struck's body its last blow lands from over them: at their face. */
@@ -772,38 +751,62 @@ public final class GoldBeatdown {
         shape.ahead=ahead;shape.raise=raise;shape.lean=lean;
         return true;
     }
-    /** How strongly afterimage {@code i} of the rush's arms shows in a cutscene (0 none), its stances into {@code into}: from a moment into the rush until it draws back. */
-    static float phantom(Beat b,int i,float delta,GoldExperienceLook into){
-        if(!b.scene||i>=GoldRush.PHANTOMS.length)return 0;
-        float t=b.age(delta),at=b.cut&&!Float.isNaN(b.ended)?Math.min(t,b.ended):t;
+    /**
+     * (2.161.3, "러쉬 꽂을때 잔상이 더 많이 그리고 더 잘 보여야") The afterimages of its arms through the rush: eighteen
+     * (2.150.0 to 2.161.2 had the muda rush's ten, faint, and for the cutscene's own camera only from the "WRYYY" on),
+     * round it on every side but over its shoulders (they would hide its head), each throwing its fists a little out of
+     * step with the body's (seconds behind, all within a fist's time: a storm of fists): {seconds behind, to its right
+     * and up (blocks), turned (degrees), how strongly it shows}.
+     */
+    static final float[][] PHANTOMS={
+        {.006f,.30f,.10f,7,.85f},{.050f,-.32f,.04f,-8,.82f},{.028f,.55f,-.08f,13,.78f},{.072f,-.58f,.12f,-14,.76f},
+        {.015f,-.20f,-.30f,-5,.74f},{.061f,.22f,-.36f,5,.72f},{.039f,.78f,.06f,18,.7f},{.083f,-.80f,-.04f,-18,.68f},
+        {.022f,-.48f,-.22f,-11,.66f},{.067f,.46f,-.24f,11,.64f},{.033f,.12f,.16f,3,.62f},{.078f,-.10f,-.42f,-2,.6f},
+        {.011f,.66f,-.34f,15,.58f},{.055f,-.68f,-.30f,-15,.58f},{.044f,.36f,.14f,9,.56f},{.004f,-.40f,.14f,-9,.56f},
+        {.087f,.86f,-.18f,20,.55f},{.047f,-.88f,-.16f,-20,.55f}};
+    /** (2.161.3) How much of an afterimage shows {@code distance} blocks off the lens (its chest): none right on it, all from a block and a half. */
+    static float offTheLens(double distance){return smooth((float)((distance-.75)/.75));}
+    /** (2.161.3) Afterimage {@code i}'s place: beside the stand where it is drawn (to its right and up, blocks) and turned a little. */
+    static StandPresence.Body phantomBody(StandPresence.Body body,int i){
+        double r=Math.toRadians(body.yaw()),fx=-Math.sin(r),fz=Math.cos(r),right=PHANTOMS[i][1];
+        return new StandPresence.Body(body.at().add(-fz*right,PHANTOMS[i][2],fx*right),body.yaw()+PHANTOMS[i][3],body.scale());
+    }
+    /** (2.161.3) How strongly afterimage {@code i} shows at {@code t} (0 none): from a moment into the rush until it draws back, by the shot it is in. */
+    static float phantomShow(Beat b,int i,float t){
+        if(!b.scene||i>=PHANTOMS.length)return 0;
+        float at=b.cut&&!Float.isNaN(b.ended)?Math.min(t,b.ended):t;
         // (2.161.2) held still with the stand on each heavy fist
         at=posed(at);
-        // (2.161.0) for its own cutscene's camera fewer, and only from under them on (the "WRYYY" and the shot upside
-        // down, the video's many arms rising): before it the video's stand has its two arms and nothing more (the first
-        // takes' ten afterimages were a gold blur over every shot)
-        float own=1;
-        if(cinematic()==b){if(at<GoldBeatdownCamera.C_WRY)return 0;own=.4f;}
-        float show=own*barrage(at)*phantoms(at)*(b.cut&&!Float.isNaN(b.ended)?1-smooth((t-b.ended)/.15f):1);if(show<=0)return 0;
+        float shots=cinematic()==b?ownPhantoms(at):phantoms(at);
+        return shots*barrage(at)*(b.cut&&!Float.isNaN(b.ended)?1-smooth((t-b.ended)/.15f):1)*PHANTOMS[i][4];
+    }
+    /** How strongly afterimage {@code i} of the rush's arms shows in a cutscene (0 none), its stances into {@code into}: from a moment into the rush until it draws back. */
+    static float phantom(Beat b,int i,float delta,GoldExperienceLook into){
+        float t=b.age(delta),show=phantomShow(b,i,t);if(show<=0)return 0;
+        float at=posed(b.cut&&!Float.isNaN(b.ended)?Math.min(t,b.ended):t);
         var w=into.weights;java.util.Arrays.fill(w,0);
-        GoldRush.barrage(at-BARRAGE_FROM-GoldRush.PHANTOMS[i][0],b.seed+101*(i+1),w,1);
+        GoldRush.barrage(at-BARRAGE_FROM-PHANTOMS[i][0],b.seed+101*(i+1),w,1);
         float size=armSize(b,t),left=GoldRush.out(w,GoldRush.LEFT),right=GoldRush.out(w,GoldRush.RIGHT);
         into.armL=size*(1+GoldRush.STRETCH*left);into.armR=size*(1+GoldRush.STRETCH*right);
         into.showL=smooth(left);into.showR=smooth(right);
-        return show*GoldRush.PHANTOMS[i][4]*.8f;
+        return show;
     }
     /**
-     * How strongly the afterimages of its arms show at {@code t} (0 to 1), by the cutscene's shots (the first take had
-     * them all through it: in the close shots they were slabs of gold across the whole frame, hiding the fists and the
-     * one struck): none through the first cuts back and forth, some from behind the one struck, none in the close shots
-     * of them, all of them in the shot from their eyes (the video's, the stand's many fists), fewer from then on.
+     * How strongly the afterimages of its arms show at {@code t} for everyone but the cutscene's two (0 to 1):
+     * (2.161.3) all through the rush.
      */
-    static float phantoms(float t){
-        // (2.161.0: the video's many arms, all through the rush but in the close shots, which see no stand at all)
-        float muda=.3f*smooth((t-GoldBeatdownCamera.C_PINK)/.15f);
-        float behind=.45f*smooth((t-GoldBeatdownCamera.C_BEHIND)/.15f);
+    static float phantoms(float t){return .75f*smooth((t-GoldBeatdownCamera.C_PINK)/.15f);}
+    /**
+     * (2.161.3) How strongly they show at {@code t} for the cutscene's own camera: through every shot of the rush that
+     * shows the stand (the close shots of them from where it is see none of it), most from their eyes as its fists come
+     * at the lens. (2.161.0 to 2.161.2 had none of them before the "WRYYY" and fewer after: the first takes' ten were a
+     * gold blur over every shot; these are kept off the lens where they come too near it: GoldPresence.)
+     */
+    static float ownPhantoms(float t){
+        float in=smooth((t-GoldBeatdownCamera.C_PINK)/.15f);
         float close=smooth((t-(GoldBeatdownCamera.C_CLOSE-.05f))/.05f)*(1-smooth((t-GoldBeatdownCamera.C_EYES)/.05f));
-        float eyes=smooth((t-GoldBeatdownCamera.C_EYES)/.15f)*(1-.4f*smooth((t-(WRY-.1f))/.2f));
-        return t<GoldBeatdownCamera.C_EYES?Math.max(muda,behind)*(1-close):eyes;
+        float level=t<GoldBeatdownCamera.C_BEHIND?.8f:t<GoldBeatdownCamera.C_EYES?.85f:t<GoldBeatdownCamera.C_WRY?1f:.9f;
+        return in*(1-close)*level;
     }
     /** (2.161.0) Whether the stand of beatdown {@code b} is not drawn this frame for this client's camera: the cutscene's shots of its user's eyes, of the one struck's startled face and close on them (GoldBeatdownCamera.standHidden). */
     public static boolean standHidden(Beat b,float delta){

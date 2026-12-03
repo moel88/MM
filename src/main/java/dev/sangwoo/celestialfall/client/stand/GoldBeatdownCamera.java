@@ -264,7 +264,9 @@ public final class GoldBeatdownCamera {
             Body lying=victim(b,Math.min(t,FINAL-.03f),false);Vec3d eyes=head(b,lying),c=chest(b,lying);
             Vec3d eye=eyes.lerp(c,-.3);
             float wideAt=IN_FROM-.05f,closeAt=IN_TO+.06f;
-            Shot wide=framed(eye,standPoint(b,wideAt,.2,CROWN),.02,.46,standPoint(b,wideAt,0,.12),.42,-.42,true,2.4f);
+            // (2.161.3) framed as it is when it has come on furthest before it is in at them, bigger in the frame (the anime's
+            // and the video's: from half the frame to three quarters of it as it comes on), smaller before as it was further
+            Shot wide=framed(eye,standPoint(b,wideAt,.2,CROWN),.02,.6,standPoint(b,wideAt,0,.12),.42,-.56,true,2.4f);
             Shot close=framed(eye,standPoint(b,closeAt,.42,FACE),-.48,.16,standPoint(b,closeAt,.25,CHEST),-.1,-.8,true,2.4f);
             if(t<C_FIST){
                 float drift=u(t,C_WIND,IN_FROM),in=u(t,IN_FROM-.02f,IN_TO+.04f),on=u(t,IN_TO,FINAL);

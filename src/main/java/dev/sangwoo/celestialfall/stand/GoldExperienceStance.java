@@ -9,7 +9,7 @@ public final class GoldExperienceStance {
      * and its right hand hanging at its thigh); and standing straight as the model is built, for looking at it.
      */
     public static final List<String> NAMES=List.of("idle","hero","stand","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","over_wind","over_punch","mend","ground",
-        "jab_wind","jab","cross_wind","cross","hook_wind","hook","finish_wind","finish");
+        "jab_wind","jab","cross_wind","cross","hook_wind","hook","finish_wind","finish","beat_wind","beat_load");
     /** SUMMON (2.146.0): curled up behind its crossed forearms, as it comes out of its user and goes back into them. */
     public static final int IDLE=0,HERO=1,STAND=2,SUMMON=3;
     /**
@@ -31,6 +31,12 @@ public final class GoldExperienceStance {
      * hook, 4 a right with the whole body behind it (client/stand/GoldCombo goes guard, loaded, thrown, guard).
      */
     public static final int JAB_WIND=15,JAB=16,CROSS_WIND=17,CROSS=18,HOOK_WIND=19,HOOK=20,FINISH_WIND=21,FINISH=22;
+    /**
+     * (2.161.3) G, the seven pages' last blow ("팔을 뒤로 뺏다가 힘을 모아서 강펀치를 꽂아서 날려버려야"): its right arm drawn
+     * far back, its fist behind its head on its right; then wound further, loading (client/stand/GoldBeatdown goes the
+     * guard, these two, the fourth punch's straight right FINISH).
+     */
+    public static final int PULL_BACK=23,PULL_LOAD=24;
     /** How long the figure takes to go over from one stance to another (ticks). */
     public static final float CROSSFADE=12;
     private GoldExperienceStance(){}
