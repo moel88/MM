@@ -66,9 +66,32 @@ public final class SamuraiClient {
         /** Its sounds begun so far, the blows its user's damage numbers have shown, and whether its two's cameras were handed back. */
         int cues,fed;boolean handed;
         final java.util.List<Voice> voices=new java.util.ArrayList<>();
+        /**
+         * (2.160.0) One its user's client drew at its press, ahead of the server's word (on the combat engine): its
+         * press's tick here and this client's tick count then; the server's start once its word came ({@link #UNHEARD}
+         * till then), the server's age as that word told it and this client's tick count as it came, its age here and
+         * the server's then; the server's age as the word of its cutscene told it, and the tick count as it came (NaN
+         * till then). Its clock ({@link #clock}): SamuraiRules.predictedAge till its cutscene, the server's from it.
+         */
+        boolean predicted;long pressed,serverStart=UNHEARD;int received0,startReceived,sceneReceived;
+        float startServerAge,bindAge,bindServer,sceneServerAge=Float.NaN;
         Flash(UUID user,int target,UUID targetId,float yaw,Vec3d from,Vec3d targetFrom,StandClient.Cast cast){
             this.user=user;this.target=target;this.targetId=targetId;this.yaw=yaw;this.from=from;this.targetFrom=targetFrom;this.cast=cast;
             spot=from;hold=targetFrom;f=Vec3d.fromPolar(0,yaw);
+        }
+        /** (2.160.0) Whether the server's word with start {@code start} is of this one (one drawn here: once bound, by the server's start). */
+        boolean is(long start){return predicted?serverStart==start:cast.start()==start;}
+        /**
+         * (2.160.0) A predicted one's age this frame (its cast's clock, StandClient.clock): as SamuraiRules.predictedAge
+         * till its cutscene; the server's once its cutscene began; on as pressed once it was stopped before one (nothing
+         * of it drawn then: it is let go in time).
+         */
+        float clock(float delta){
+            float local=StandClient.ticks()-received0+delta;
+            if(inScene())return sceneServerAge+(StandClient.ticks()-sceneReceived)+delta;
+            if(ended())return Math.max(local,ended);
+            if(serverStart==UNHEARD)return dev.sangwoo.celestialfall.samurai.SamuraiRules.predictedAge(local,0,0,0,false);
+            return dev.sangwoo.celestialfall.samurai.SamuraiRules.predictedAge(local,startServerAge+(StandClient.ticks()-startReceived)+delta,bindAge,bindServer,true);
         }
         /** Ticks on its clock this frame. */
         public float age(float delta){return cast.age(delta);}
@@ -90,6 +113,14 @@ public final class SamuraiClient {
         public float facing(float t){return inScene()&&t>=DASH?MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(-f.x,f.z))+180):yaw;}
     }
     private static final Map<UUID,Flash> FLASHES=new HashMap<>();
+    /** (2.160.0) A predicted G's server start not heard yet. */
+    static final long UNHEARD=Long.MIN_VALUE;
+    /**
+     * (2.160.0) Its G on the combat engine: pressed with its number, this client's time and the one in the crosshair,
+     * drawn here at once if it may be (its start only: its cutscene, whom it holds where, is the server's word).
+     */
+    static final dev.sangwoo.celestialfall.engine.CastPrediction PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(
+        new dev.sangwoo.celestialfall.engine.CastPrediction("samurai_g",SamuraiClient::undo));
     /** When each player's G is ready again (the server's world time), as told. */
     private static final Map<UUID,Long> READY=new HashMap<>();
     private static Object world;
@@ -113,9 +144,21 @@ public final class SamuraiClient {
                 if(world!=mc.world){clear();world=mc.world;}
                 if(type!=SamuraiUltimate.START&&type!=SamuraiUltimate.SCENE)READY.put(user,ready);
                 var d=FLASHES.get(user);
-                if(type==SamuraiUltimate.START){start(mc,user,target,targetId,start,now,yaw,from,targetFrom);return;}
-                if(d==null||d.cast.start()!=start)return;
-                if(type==SamuraiUltimate.SCENE){if(!d.inScene()&&!d.ended())scene(mc,d,yaw,spot,hold);return;}
+                if(type==SamuraiUltimate.START){
+                    // (2.160.0) the local player's own, drawn here at its press: that one it is
+                    if(d!=null&&d.predicted&&d.serverStart==start)return;
+                    if(mc.player!=null&&mc.player.getUuid().equals(user)&&bind(mc,d,target,targetId,start,now,yaw,from,targetFrom))return;
+                    start(mc,user,target,targetId,start,now,yaw,from,targetFrom);return;
+                }
+                if(d==null||!d.is(start))return;
+                if(type==SamuraiUltimate.SCENE){
+                    if(!d.inScene()&&!d.ended()){
+                        // (2.160.0) a predicted one's clock is the server's from its cutscene on
+                        if(d.predicted){d.sceneServerAge=now-start;d.sceneReceived=StandClient.ticks();}
+                        scene(mc,d,yaw,spot,hold);
+                    }
+                    return;
+                }
                 if(d.ended())return;
                 d.ended=d.age(0);d.how=type;
                 if(d.stopped())for(var v:d.voices)v.fade();
@@ -130,12 +173,12 @@ public final class SamuraiClient {
     private static Vec3d vec(net.minecraft.network.PacketByteBuf b){return new Vec3d(b.readDouble(),b.readDouble(),b.readDouble());}
     static void clear(){
         var mc=MinecraftClient.getInstance();
-        for(var d:FLASHES.values())for(var v:d.voices)if(!v.isDone())mc.getSoundManager().stop(v);
+        for(var d:FLASHES.values()){for(var v:d.voices)if(!v.isDone())mc.getSoundManager().stop(v);if(d.predicted)StandClient.clock(d.cast.id(),null);}
         FLASHES.clear();CASTS.clear();READY.clear();world=null;
     }
     private static void start(MinecraftClient mc,UUID user,int target,UUID targetId,long start,long now,float yaw,Vec3d from,Vec3d targetFrom){
         var old=FLASHES.remove(user);
-        if(old!=null){CASTS.remove(old.cast.id());for(var v:old.voices)v.fade();}
+        if(old!=null){CASTS.remove(old.cast.id());if(old.predicted)StandClient.clock(old.cast.id(),null);for(var v:old.voices)v.fade();}
         var cast=new StandClient.Cast(UUID.randomUUID(),user,mc.world.getRegistryKey().getValue(),SKILL,0,start,now,StandClient.ticks(),from,yaw,
             List.of(new StandClient.Target(targetId,target,targetFrom)));
         var d=new Flash(user,target,targetId,yaw,from,targetFrom,cast);
@@ -188,7 +231,7 @@ public final class SamuraiClient {
             }
         }
         // one long over is let go
-        FLASHES.values().removeIf(d->{boolean gone=d.age(0)>Math.max(d.over(),END)+60;if(gone)CASTS.remove(d.cast.id());return gone;});
+        FLASHES.values().removeIf(d->{boolean gone=d.age(0)>Math.max(d.over(),END)+60;if(gone){CASTS.remove(d.cast.id());if(d.predicted)StandClient.clock(d.cast.id(),null);}return gone;});
         READY.values().removeIf(at->at<mc.world.getTime()-20);
     }
 
@@ -199,12 +242,84 @@ public final class SamuraiClient {
         var mc=MinecraftClient.getInstance();if(window!=mc.getWindow().getHandle())return false;
         if(mc.currentScreen!=null||!MapClient.enabled()||mc.player==null||!StandManager.samurai(mc.player))return false;
         if(key!=org.lwjgl.glfw.GLFW.GLFW_KEY_G)return false;
-        if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS&&CombatClient.combatInput()&&ClientPlayNetworking.canSend(SamuraiUltimate.INPUT)){
+        // (2.160.0) on the combat engine: drawn here at once if it may be, the press sent with its number and this client's time
+        if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS&&CombatClient.combatInput()&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine()){
+            var target=aim(mc);
+            BotandCamera.prepareInteraction();
+            press(mc,target);
+        }
+        else if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS&&CombatClient.combatInput()&&ClientPlayNetworking.canSend(SamuraiUltimate.INPUT)){
             var target=aim(mc);
             BotandCamera.prepareInteraction();
             var b=PacketByteBufs.create();b.writeByte(G);b.writeVarInt(target==null?-1:target.getId());ClientPlayNetworking.send(SamuraiUltimate.INPUT,b);
         }
         return true;
+    }
+    /**
+     * (2.160.0) G pressed on the combat engine, {@code target} in the crosshair (null: none): drawn here at once if it may
+     * be as this client knows (SamuraiUltimate.cast's checks: one marked in the crosshair, free, its cooldown over), and
+     * sent with the one in the crosshair (the server checks them where its presser saw them, or finds the one their
+     * look met).
+     */
+    private static void press(MinecraftClient mc,LivingEntity target){
+        var me=mc.player;long now=mc.world.getTime();
+        boolean free=target!=null&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&!me.hasVehicle()&&!me.isSleeping()&&!holds(me)&&!marked(target);
+        int did=PREDICTION.press(now,free,ready(me.getUuid()));
+        if(did==dev.sangwoo.celestialfall.engine.Prediction.STARTED)drawn(mc,target,now);
+        var b=PacketByteBufs.create();b.writeVarInt(target==null?-1:target.getId());
+        byte[] payload=new byte[b.readableBytes()];b.readBytes(payload);
+        dev.sangwoo.celestialfall.client.engine.EngineClient.skill(PREDICTION,dev.sangwoo.celestialfall.engine.SkillKeys.G,0,payload,did);
+    }
+    /** (2.160.0) Whether {@code e} is one a G here (not over) marked: the server marks none twice. */
+    private static boolean marked(Entity e){for(var d:FLASHES.values())if(d.isTarget(e)&&!d.ended()&&d.age(0)<d.over())return true;return false;}
+    /** (2.160.0) The local player's G drawn here now at {@code target} (as SamuraiUltimate begins one: facing them, from where they stand). */
+    private static void drawn(MinecraftClient mc,LivingEntity target,long now){
+        var me=mc.player;Vec3d way=target.getPos().subtract(me.getPos());
+        float yaw=way.horizontalLengthSquared()<1e-6?MathHelper.wrapDegrees(me.getYaw()):(float)Math.toDegrees(Math.atan2(-way.x,way.z));
+        var cast=new StandClient.Cast(UUID.randomUUID(),me.getUuid(),mc.world.getRegistryKey().getValue(),SKILL,0,now,now,StandClient.ticks(),me.getPos(),yaw,
+            List.of(new StandClient.Target(target.getUuid(),target.getId(),target.getPos())));
+        var d=new Flash(me.getUuid(),target.getId(),target.getUuid(),yaw,me.getPos(),target.getPos(),cast);
+        d.predicted=true;d.pressed=now;d.received0=StandClient.ticks();
+        var old=FLASHES.put(me.getUuid(),d);
+        if(old!=null){CASTS.remove(old.cast.id());if(old.predicted)StandClient.clock(old.cast.id(),null);for(var v:old.voices)v.fade();}
+        CASTS.put(cast.id(),cast);StandClient.clock(cast.id(),d::clock);
+        me.setYaw(yaw);me.setHeadYaw(yaw);me.setBodyYaw(yaw);me.prevYaw=yaw;
+    }
+    /**
+     * (2.160.0) The server's start of the local player's G: the one drawn here at the press it began (bound: it goes on,
+     * held to the server's clock from now, on the server's one marked if not this client's); false if none was (drawn
+     * from the word, taken up).
+     */
+    private static boolean bind(MinecraftClient mc,Flash d,int target,UUID targetId,long start,long now,float yaw,Vec3d from,Vec3d targetFrom){
+        if(!dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine()||mc.world==null)return false;
+        long here=PREDICTION.began(start,mc.world.getTime());
+        if(here==dev.sangwoo.celestialfall.engine.CastPrediction.NONE){PREDICTION.took(start,mc.world.getTime());return false;}
+        if(d==null||!d.predicted||d.pressed!=here||d.serverStart!=UNHEARD||d.ended())return false;
+        float age=d.clock(0);
+        if(d.target!=target||!d.targetId.equals(targetId)){
+            // the server's one marked (the one this client saw was not fair there): its clock and its id go on
+            var cast=new StandClient.Cast(d.cast.id(),d.user,d.cast.dimension(),SKILL,0,d.cast.start(),d.cast.serverNow(),d.cast.received(),from,yaw,
+                List.of(new StandClient.Target(targetId,target,targetFrom)));
+            var again=new Flash(d.user,target,targetId,yaw,from,targetFrom,cast);
+            again.predicted=true;again.pressed=d.pressed;again.received0=d.received0;
+            FLASHES.put(d.user,again);CASTS.put(cast.id(),cast);StandClient.clock(cast.id(),again::clock);d=again;
+            if(mc.player!=null){mc.player.setYaw(yaw);mc.player.setHeadYaw(yaw);mc.player.setBodyYaw(yaw);mc.player.prevYaw=yaw;}
+        }
+        d.bindAge=age;d.bindServer=d.startServerAge=now-start;d.startReceived=StandClient.ticks();d.serverStart=start;
+        return true;
+    }
+    /** (2.160.0) The local player's G drawn here at {@code pressed} that the server did not begin: taken back. */
+    private static void undo(long pressed){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        var d=FLASHES.get(mc.player.getUuid());
+        if(d==null||!d.predicted||d.pressed!=pressed||d.serverStart!=UNHEARD)return;
+        FLASHES.remove(d.user);CASTS.remove(d.cast.id());StandClient.clock(d.cast.id(),null);
+        for(var v:d.voices)v.fade();
+    }
+    /** (2.160.0) For the checks: a G drawn here waiting for the server's word ("" if none). */
+    public static String describePrediction(){
+        var mc=MinecraftClient.getInstance();var d=mc.player==null?null:FLASHES.get(mc.player.getUuid());
+        return d!=null&&d.predicted&&d.serverStart==UNHEARD?"; samurai G drawn ahead":"";
     }
     /**
      * Whom the camera's middle looks at now (as X Chara's crosshair picks): the body nearest its middle line within

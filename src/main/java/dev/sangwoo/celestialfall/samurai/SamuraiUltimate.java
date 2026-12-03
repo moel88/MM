@@ -71,6 +71,8 @@ public final class SamuraiUltimate {
         boolean scene;Vec3d spot,hold;float dealt;
         /** Whether the one marked was thrown up (let go since). */
         boolean thrown;
+        /** (2.160.0) How far behind the server's clock its presser's ran as it was pressed (engine.Rewind.delta; -1 untimed): its checks judge the one marked where its user saw them. */
+        long delta=-1;
         Flash(ServerPlayerEntity user,LivingEntity target,long start,float yaw){
             this.user=user;this.target=target;world=user.getServerWorld();this.start=start;this.yaw=yaw;from=user.getPos();targetFrom=target.getPos();spot=from;hold=targetFrom;
         }
@@ -93,6 +95,8 @@ public final class SamuraiUltimate {
             server.execute(()->{if(heard(player))cast(player,target);});
         });
         ServerTickEvents.END_SERVER_TICK.register(SamuraiUltimate::tick);
+        // (2.160.0) its G through the combat engine's input, with its presser's time and the one in their crosshair
+        dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
             var p=handler.player;var d=BY_USER.get(p.getUuid());if(d==null)d=BY_TARGET.get(p.getUuid());
             if(d!=null)end(d,CUT);
@@ -147,20 +151,41 @@ public final class SamuraiUltimate {
 
     // ───────────────────────────── the press ─────────────────────────────
 
+    /**
+     * (2.160.0) Its G on the combat engine (engine.Attacks.Skill): pressed with its presser's time and the one in their
+     * crosshair (the payload: its entity id, a VarInt; none or -1: the server takes the one their look meets), taken as
+     * it comes; answered with whether it began.
+     */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILL=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
+        @Override public boolean skills(ServerPlayerEntity p,int code){return code==dev.sangwoo.celestialfall.engine.SkillKeys.G&&StandManager.samurai(p);}
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){return heard(p)&&cast(p,target(payload),pressed);}
+    };
+    /** (2.160.0) The one in its presser's crosshair, as its press carries it (a VarInt; -1 for none, or a press without). */
+    static int target(byte[] payload){
+        if(payload==null||payload.length==0)return -1;
+        try{return new net.minecraft.network.PacketByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(payload)).readVarInt();}catch(RuntimeException e){return -1;}
+    }
     /** G pressed by {@code p} with {@code targetId} in their crosshair (-1 none): it begins, if it may. Returns whether it did. */
-    public static boolean cast(ServerPlayerEntity p,int targetId){
+    public static boolean cast(ServerPlayerEntity p,int targetId){return cast(p,targetId,-1);}
+    /**
+     * (2.160.0) The same, pressed at {@code pressed} on its presser's clock (negative: none): the one in their crosshair is
+     * checked (and, with none, the one their look meets is found) where they saw them, and so is the one marked at the
+     * dash (engine.Rewind).
+     */
+    public static boolean cast(ServerPlayerEntity p,int targetId,long pressed){
         if(!StandManager.samurai(p)||p.isSpectator()||!p.isAlive())return false;
         var world=p.getServerWorld();long now=world.getTime();
         if(involved(p)||marked(p)||now<ready(p)&&!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))return false;
         if(CombatManager.busy(p)||CombatManager.cinematic(p)||CombatManager.actionLocked(p)||StarPlatinumTimeStop.holds(p)||StarPlatinumTimeStop.active(p))return false;
         if(p.hasVehicle()||p.isSleeping())return false;
+        long delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed),then=dev.sangwoo.celestialfall.engine.Rewind.back(now,delta);
         LivingEntity target=null;
-        if(targetId>=0&&world.getEntityById(targetId) instanceof LivingEntity e&&fair(p,e,AIM_RANGE+1.5))target=e;
-        if(target==null)target=looked(p);
+        if(targetId>=0&&world.getEntityById(targetId) instanceof LivingEntity e&&fair(p,e,AIM_RANGE+1.5,then))target=e;
+        if(target==null)target=looked(p,then);
         if(target==null)return false;
         // a boss marked is a boss struck (it guards, if it can)
         dev.sangwoo.celestialfall.boss.Bosses.provoke(target,p);
-        var d=new Flash(p,target,now,facing(p,target));
+        var d=new Flash(p,target,now,facing(p,target));d.delta=delta;
         BY_USER.put(p.getUuid(),d);BY_TARGET.put(target.getUuid(),d);
         // its user stops whatever they did and stands looking at the one marked
         turn(p,d.yaw);p.clearActiveItem();p.setSprinting(false);
@@ -179,13 +204,15 @@ public final class SamuraiUltimate {
      * eyes, in their sight, fair game (a player only where they may harm each other), and in no one's cutscene or stopped
      * time.
      */
-    static boolean fair(ServerPlayerEntity p,LivingEntity e,double range){
+    static boolean fair(ServerPlayerEntity p,LivingEntity e,double range){return fair(p,e,range,p.getWorld().getTime());}
+    /** (2.160.0) The same, {@code e} where it stood at {@code then} (engine.Rewind: where {@code p} saw it; as it stands if not before now). */
+    static boolean fair(ServerPlayerEntity p,LivingEntity e,double range,long then){
         if(e==p||!e.isAlive()||e.isRemoved()||e.isSpectator()||!e.canHit()||e.getWorld()!=p.getWorld())return false;
         if(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity||e instanceof dev.sangwoo.celestialfall.stand.GoldFlyEntity||e instanceof dev.sangwoo.celestialfall.stand.GoldTreeEntity)return false;
         if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))return false;
         // (2.157.0) nor one untouchable from their evasive
         if(dev.sangwoo.celestialfall.combat.CombatManager.untouchable(e))return false;
-        Vec3d eye=p.getEyePos(),chest=e.getPos().add(0,e.getHeight()*.55,0);
+        Vec3d eye=p.getEyePos(),chest=feet(e,then).add(0,e.getHeight()*.55,0);
         if(eye.squaredDistanceTo(chest)>range*range)return false;
         if(p.getWorld().raycast(new RaycastContext(eye,chest,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p)).getType()!=HitResult.Type.MISS)return false;
         return !caught(e);
@@ -198,18 +225,24 @@ public final class SamuraiUltimate {
         return e instanceof PlayerEntity q&&(dev.sangwoo.celestialfall.AtomicManager.immobilized(q)||dev.sangwoo.celestialfall.stand.StandArrow.stabbing(q));
     }
     /** The one {@code p}'s look meets within AIM_RANGE (their box half a block bigger), if they may be marked. */
-    static LivingEntity looked(ServerPlayerEntity p){
+    static LivingEntity looked(ServerPlayerEntity p){return looked(p,p.getWorld().getTime());}
+    /** (2.160.0) The same, each where it stood at {@code then} (engine.Rewind: where {@code p} saw it; the search grown by how far it may have gone since). */
+    static LivingEntity looked(ServerPlayerEntity p,long then){
+        long now=p.getWorld().getTime();
         Vec3d eye=p.getEyePos(),look=p.getRotationVec(1),end=eye.add(look.multiply(AIM_RANGE));
         var block=p.getWorld().raycast(new RaycastContext(eye,end,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
         double reach=block.getType()==HitResult.Type.MISS?AIM_RANGE:block.getPos().distanceTo(eye);
         LivingEntity best=null;double near=reach;
-        for(Entity e:p.getWorld().getOtherEntities(p,p.getBoundingBox().stretch(look.multiply(reach)).expand(1.5),x->x instanceof LivingEntity)){
-            var hit=e.getBoundingBox().expand(.5).raycast(eye,eye.add(look.multiply(reach)));
+        for(Entity e:p.getWorld().getOtherEntities(p,p.getBoundingBox().stretch(look.multiply(reach)).expand(1.5+(then<now?.6*(now-then):0)),x->x instanceof LivingEntity)){
+            var box=then<now?dev.sangwoo.celestialfall.engine.Rewind.boxAt((LivingEntity)e,then):e.getBoundingBox();
+            var hit=box.expand(.5).raycast(eye,eye.add(look.multiply(reach)));
             if(hit.isEmpty())continue;double dist=hit.get().distanceTo(eye);
-            if(dist<near&&!BY_TARGET.containsKey(e.getUuid())&&fair(p,(LivingEntity)e,AIM_RANGE+1.5)){near=dist;best=(LivingEntity)e;}
+            if(dist<near&&!BY_TARGET.containsKey(e.getUuid())&&fair(p,(LivingEntity)e,AIM_RANGE+1.5,then)){near=dist;best=(LivingEntity)e;}
         }
         return best;
     }
+    /** (2.160.0) Where {@code e}'s feet were at {@code then} (engine.Rewind), or are: as it stands if {@code then} is not before now. */
+    private static Vec3d feet(LivingEntity e,long then){return then<e.getWorld().getTime()?dev.sangwoo.celestialfall.engine.Rewind.feet(e,then):e.getPos();}
 
     // ───────────────────────────── its course ─────────────────────────────
 
@@ -229,7 +262,9 @@ public final class SamuraiUltimate {
                 if(CombatManager.guardTakes(t,u.getPos(),true)){end(d,BLOCKED);continue;}
                 if(age<DASH)continue;
                 // the one marked gone too far, out of sight, or caught by another's cutscene or stopped time meanwhile: called off
-                Vec3d eye=u.getEyePos(),chest=t.getPos().add(0,t.getHeight()*.55,0);
+                // (2.160.0: where its user saw them as it came to the dash there)
+                long then=dev.sangwoo.celestialfall.engine.Rewind.back(d.world.getTime(),d.delta);
+                Vec3d eye=u.getEyePos(),chest=feet(t,then).add(0,t.getHeight()*.55,0);
                 if(eye.squaredDistanceTo(chest)>REACH*REACH||caught(t)
                     ||d.world.raycast(new RaycastContext(eye,chest,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,u)).getType()!=HitResult.Type.MISS){end(d,CUT);continue;}
                 if(!scene(d)){end(d,CUT);continue;}

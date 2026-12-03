@@ -4,6 +4,30 @@ package dev.sangwoo.celestialfall.stand;
 public final class KagenoRules {
     public static final int M1=0,E=1,R=2,T=3,RUSH=4,Y=5,Q=6,H=7,G=8,P=9;
     public static final int T_DOWN=3,T_UP=4,CANCEL=9,PULSE=10,HOLD=8,POSE=11,POSE_CANCEL=12;
+    /**
+     * (2.160.0) T's key on the combat engine (engine.SkillKeys.T, the press's flags): it going down begins the hold
+     * ({@link #T_PRESS}); its presser says, as they let it go in time, that it was tapped (SkillKeys.TAP: T) or, held
+     * {@link #HOLD} ticks on their clock, that it was held (SkillKeys.HOLD: T held). So the server casts what its presser's
+     * client did (and drew at once), not what the line's lag made the hold look like there (the old way: T_UP's arrival,
+     * or HOLD ticks after T_DOWN's).
+     */
+    public static final int T_PRESS=2;
+    /** (2.160.0) How long past HOLD the server waits for its presser's word of a hold begun on the engine (ticks): then it is given up. */
+    public static final int HOLD_WAIT=40;
+    /**
+     * (2.160.0) Whether a word that T was held, made at {@code pressed} on its presser's clock (negative: none) and come at
+     * {@code now}, counts for the hold begun at {@code downAt} (made at {@code downPressed} there): held HOLD ticks on its
+     * presser's clock and not come sooner there than the line may jitter (engine.Swings.SLACK); untimed, held HOLD ticks
+     * on the server's.
+     */
+    public static boolean heldLong(long downAt,long downPressed,long now,long pressed){
+        if(pressed>=0&&downPressed>=0)return pressed-downPressed>=HOLD&&now-downAt>=HOLD-dev.sangwoo.celestialfall.engine.Swings.SLACK;
+        return now-downAt>=HOLD;
+    }
+    /** (2.160.0) Whether the server gives up a hold begun on the engine at {@code downAt} with no word of it by {@code now}. */
+    public static boolean holdLapsed(long downAt,long now){return now-downAt>HOLD+HOLD_WAIT;}
+    /** (2.160.0) Whether a hold whose key went down at {@code down} on its presser's clock is T held by {@code now} there (the word sent then). */
+    public static boolean heldBy(long down,long now){return now-down>=HOLD;}
     /** T: the blast 0.65 s after the cast. */
     public static final int T_STRIKE=13;
     /**
@@ -140,6 +164,17 @@ public final class KagenoRules {
     }
     /** How far up the line fire slash {@code i} has flown at {@code age} (ticks), or -1 before it leaves. */
     public static double rushSlash(int i,float age){float t=age-RUSH_SLASHES[i];return t<0?-1:Math.min(RUSH_RANGE,1+RUSH_SLASH_SPEED*t);}
+    /**
+     * (2.160.0) The stretch of fire slash {@code i}'s line (blocks up it from the cast spot) it sweeps on tick {@code age}
+     * of the cast, short of where it ended ({@code end}: on the first one it reached): {from, to}, or null if it sweeps
+     * none then (not thrown yet, or ended). The server finds whom it reaches there; so does the caster's own client, to
+     * dash where the server will (its mark) before the server's word of it comes.
+     */
+    public static double[] rushSweep(int i,int age,double end){
+        double from=Math.max(0,rushSlash(i,age-1)),to=Math.min(end,rushSlash(i,age));
+        if(to<0||age>RUSH_SLASHES[i]&&to<=from)return null;
+        return new double[]{from,to};
+    }
     /** Damage of fire slash {@code i}. */
     public static float rushSlashDamage(int i){return RUSH_SLASH_DAMAGE[i];}
     /** A point (forward, the caster's right and height from the cast spot, blocks) inside a slash's path from {@code from} to {@code to} blocks up the line. */

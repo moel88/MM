@@ -55,11 +55,25 @@ public final class KagenoManager {
         Cast(ServerPlayerEntity p,int skill,int combo,long start){this.player=p;world=p.getServerWorld();origin=p.getPos();yaw=p.getYaw();pitch=p.getPitch();this.skill=skill;this.combo=combo;this.start=start;}
         /** (2.158.0) M1: its blow has landed; when it began on its presser's clock, and whether it was pressed with a time at all (Swings.seen). */
         boolean struck;long startPressed;boolean timed;
+        /**
+         * (2.160.0) How far behind the server's clock its presser's ran as its press was taken (engine.Rewind.delta; -1:
+         * untimed, a press from the old packet): every blow and hold of it is judged where its presser saw its targets.
+         */
+        long delta=-1;
+        /** (2.160.0) The tick its targets are judged at now (engine.Rewind.back: where its presser saw them; now if untimed). */
+        long then(){return dev.sangwoo.celestialfall.engine.Rewind.back(world.getTime(),delta);}
         public int age(){return (int)(world.getTime()-start);}
     }
     private static final class State {
         final ServerWorld world;State(ServerPlayerEntity p){world=p.getServerWorld();}
         final long[] ready=new long[9];long press=-1,pulse=-1,overUntil,poseReady;int window,packets;float boost;
+        /**
+         * (2.160.0) T's hold begun through the combat engine (its presser's word ends it, KagenoRules.T_PRESS: no pulses),
+         * and when its key went down on its presser's clock (-1: none).
+         */
+        boolean engineHold;long holdPressed=-1;
+        /** (2.160.0) H's press's lag (engine.Rewind.delta) kept through its glow, for whom it takes as the glow ends (-1: untimed). */
+        long hDelta=-1;
         /** (2.158.0) M1's combo, on the combat engine: its four hits, the attack's rest (KagenoSwings; ready[M1] follows its rest for the cooldown list). */
         final KagenoSwings swings=new KagenoSwings();
     }
@@ -79,13 +93,15 @@ public final class KagenoManager {
         ServerPlayNetworking.registerGlobalReceiver(INPUT,(server,p,h,b,r)->{
             if(b.readableBytes()!=1)return;int action=b.readUnsignedByte();if(action>POSE_CANCEL)return;
             server.execute(()->{
-                var s=STATES.computeIfAbsent(p,k->new State(k));int win=server.getTicks()/20;
-                if(s.window!=win){s.window=win;s.packets=0;}if(++s.packets>50)return;
+                var s=STATES.computeIfAbsent(p,k->new State(k));
+                if(!heard(server,s))return;
                 input(p,action);
             });
         });
         ServerTickEvents.END_SERVER_TICK.register(KagenoManager::tick);
         dev.sangwoo.celestialfall.engine.Attacks.register(ENGINE);
+        // (2.160.0) the skill keys through the combat engine's input, with their presser's time
+        dev.sangwoo.celestialfall.engine.Attacks.register(SKILLS);
         ServerPlayConnectionEvents.DISCONNECT.register((h,s)->leave(h.player));
         ServerLifecycleEvents.SERVER_STOPPED.register(s->{CASTS.clear();STATES.clear();MARKS.clear();});
     }
@@ -120,7 +136,62 @@ public final class KagenoManager {
         return false;
     }
     public static void freeze(LivingEntity e){e.setVelocity(Vec3d.ZERO);e.fallDistance=0;e.setSprinting(false);e.clearActiveItem();}
-    public static boolean input(ServerPlayerEntity p,int action){
+    /** Whether a press is heard (at most 50 a second, the old packet's and (2.160.0) the engine's together). */
+    private static boolean heard(MinecraftServer server,State s){
+        int win=server==null?0:server.getTicks()/20;
+        if(s.window!=win){s.window=win;s.packets=0;}
+        return ++s.packets<=50;
+    }
+    /**
+     * (2.160.0) Kageno's skill keys on the combat engine (engine.Attacks.Skill): E, R, Y, Q, H, G and P pressed, each
+     * with its presser's time (taken as they come: they wait for nothing of the sword's, only refused while a hit holds
+     * its user); T's key pressed (its hold begun, KagenoRules.T_PRESS) and its presser's word of how it was let go
+     * (SkillKeys.TAP: T; SkillKeys.HOLD: T held); T let go otherwise (the hold given up: the old CANCEL) and P let go by
+     * walking (the old POSE_CANCEL). Each press is answered with whether its skill began (H: whether its glow did; T's
+     * key going down: whether its hold did).
+     */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILLS=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
+        @Override public boolean skills(ServerPlayerEntity p,int code){return MapGate.enabled(p)&&StandManager.kageno(p)&&action(code)>=0;}
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){
+            var s=STATES.computeIfAbsent(p,k->new State(k));
+            if(!heard(p.getServer(),s))return false;
+            if(code==dev.sangwoo.celestialfall.engine.SkillKeys.T)return tKey(p,s,flags,pressed);
+            return input(p,action(code),pressed);
+        }
+        @Override public void release(ServerPlayerEntity p,int code,long t,long pressed){
+            if(code==dev.sangwoo.celestialfall.engine.SkillKeys.T)input(p,CANCEL,-1);
+            else if(code==dev.sangwoo.celestialfall.engine.SkillKeys.P)input(p,POSE_CANCEL,-1);
+        }
+    };
+    /** (2.160.0) The action a skill key (engine.SkillKeys) is to Kageno (-1: none of his). */
+    static int action(int code){
+        return switch(code){
+            case dev.sangwoo.celestialfall.engine.SkillKeys.E->E;case dev.sangwoo.celestialfall.engine.SkillKeys.R->R;
+            case dev.sangwoo.celestialfall.engine.SkillKeys.T->T_DOWN;case dev.sangwoo.celestialfall.engine.SkillKeys.Y->Y;
+            case dev.sangwoo.celestialfall.engine.SkillKeys.Q->Q;case dev.sangwoo.celestialfall.engine.SkillKeys.H->H;
+            case dev.sangwoo.celestialfall.engine.SkillKeys.G->G;case dev.sangwoo.celestialfall.engine.SkillKeys.P->POSE;
+            default->-1;
+        };
+    }
+    /**
+     * (2.160.0) T's key on the engine: down, its hold begins as T_DOWN's does (T ready, its user free); then its presser's
+     * word, sent as they let it go in time (a tap: T) or as it was held HOLD ticks on their clock (T held: so long that
+     * far on there, KagenoRules.heldLong), casts what that client did, judged where they saw. Whether it began.
+     */
+    private static boolean tKey(ServerPlayerEntity p,State s,int flags,long pressed){
+        long now=p.getWorld().getTime();
+        if(flags==T_PRESS){
+            if(!input(p,T_DOWN,pressed))return false;
+            s.engineHold=true;s.holdPressed=pressed;return true;
+        }
+        if(s.press<0||!s.engineHold)return false;
+        boolean held=flags==dev.sangwoo.celestialfall.engine.SkillKeys.HOLD;
+        if(held&&!heldLong(s.press,s.holdPressed,now,pressed))return false;
+        s.press=-1;s.engineHold=false;
+        return begin(p,held?RUSH:T,dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed));
+    }
+    /** (2.160.0) A key of his pressed at {@code pressed} on its presser's clock (negative: none): what it casts is judged where they saw its targets. */
+    public static boolean input(ServerPlayerEntity p,int action,long pressed){
         var s=STATES.computeIfAbsent(p,k->new State(k));long now=p.getServerWorld().getTime();
         if(action==CANCEL){s.press=-1;return true;}
         // Movement may release an emote, but must never toggle a new emote on.
@@ -131,7 +202,7 @@ public final class KagenoManager {
         if(action==PULSE){if(s.press>=0)s.pulse=now;return s.press>=0;}
         if(action==T_UP){
             if(s.press<0)return false;long held=now-s.press;s.press=-1;
-            return begin(p,held>=HOLD?RUSH:T);
+            return begin(p,held>=HOLD?RUSH:T,dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed));
         }
         // P is an emote: pressing it again releases the pose; any other skill input releases it first.
         if(action==POSE){
@@ -142,8 +213,9 @@ public final class KagenoManager {
         }
         if(action!=Q)for(var c:new ArrayList<>(CASTS.values()))if(c.player==p&&c.skill==P)stop(c);
         if(!valid(p)||busy(p)||CombatManager.busy(p)||CombatManager.cinematic(p))return false;
-        if(action==T_DOWN){if(s.press<0&&ready(p,s,T,now)){s.press=s.pulse=now;return true;}return false;}
-        if(action==G)return AtomicManager.cast(p);
+        if(action==T_DOWN){if(s.press<0&&ready(p,s,T,now)){s.press=s.pulse=now;s.engineHold=false;s.holdPressed=-1;return true;}return false;}
+        // (2.160.0) its column judged where its presser saw them
+        if(action==G)return AtomicManager.cast(p,dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed));
         // Q's cooldown runs once the overdrive is over (user request, 2.44.0), put off with it by the hits that lengthen it.
         if(action==Q){
             if(s.overUntil>now||!ready(p,s,Q,now))return false;
@@ -155,17 +227,25 @@ public final class KagenoManager {
         if(action==M1)return press(p,now,-1);
         // (2.109.0, user request: "빛나는 메커니즘을 바꾸자 몸이 하늘색으로 빛나고 빛이 끝나고 스킬이 시전되게") H glows
         // first: its caster glows sky blue half a second (CutsceneGlow) and it is cast as the glow ends (glowed)
-        if(action==H)return ready(p,s,H,now)&&dev.sangwoo.celestialfall.combat.CutsceneGlow.begin(p,dev.sangwoo.celestialfall.combat.CutsceneGlow.KAGENO_H);
-        return begin(p,action);
+        // (2.160.0) whom it takes as the glow ends judged where its presser saw them (the press's lag kept through the glow)
+        if(action==H){
+            if(!ready(p,s,H,now)||!dev.sangwoo.celestialfall.combat.CutsceneGlow.begin(p,dev.sangwoo.celestialfall.combat.CutsceneGlow.KAGENO_H))return false;
+            s.hDelta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);return true;
+        }
+        return begin(p,action,dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed));
     }
+    public static boolean input(ServerPlayerEntity p,int action){return input(p,action,-1);}
     /** H once its glow is over (2.109.0, CutsceneGlow): cast as at its key, if it still may be. */
-    public static boolean glowed(ServerPlayerEntity p){return begin(p,H);}
+    public static boolean glowed(ServerPlayerEntity p){
+        var s=STATES.get(p);long delta=s==null?-1:s.hDelta;if(s!=null)s.hDelta=-1;
+        return begin(p,H,delta);
+    }
     /**
      * H's glow was cut short (2.109.0, CutsceneGlow: a blow landed on its caster as they glowed, "끊기고 쿨타임도 다시
      * 흐름"): its cooldown runs in full from now (none for a player the cooldowns are off for).
      */
     public static void glowCut(ServerPlayerEntity p){
-        var s=STATES.computeIfAbsent(p,k->new State(k));long now=p.getWorld().getTime();
+        var s=STATES.computeIfAbsent(p,k->new State(k));long now=p.getWorld().getTime();s.hDelta=-1;
         if(!NoCooldownState.enabled(p))s.ready[H]=Math.max(s.ready[H],now+COOLDOWN[H]);
         status(p,s);
     }
@@ -216,15 +296,18 @@ public final class KagenoManager {
         sync(c);status(p,s);
     }
     private static boolean ready(ServerPlayerEntity p,State s,int skill,long now){return NoCooldownState.enabled(p)||now>=s.ready[skill==RUSH?T:skill];}
-    private static boolean begin(ServerPlayerEntity p,int skill){
+    private static boolean begin(ServerPlayerEntity p,int skill){return begin(p,skill,-1);}
+    /** (2.160.0) The same, its press {@code delta} ticks behind the server's clock on its presser's (engine.Rewind.delta; -1 untimed). */
+    private static boolean begin(ServerPlayerEntity p,int skill,long delta){
         if(!valid(p)||busy(p)||CombatManager.busy(p)||CombatManager.cinematic(p))return false;
         var s=STATES.computeIfAbsent(p,k->new State(k));long now=p.getWorld().getTime();
         if(skill==M1)return press(p,now,-1);
         if(!ready(p,s,skill,now))return false;
-        var c=new Cast(p,skill,0);
+        var c=new Cast(p,skill,0);c.delta=delta;
         if(skill==R||skill==H){
             double radius=skill==R?STOP_RADIUS:HIGHEST_RADIUS;
-            for(var e:near(c.world,c.origin,radius,p,false)){
+            // (2.160.0) whom it holds judged where its presser saw them (held where they stand now)
+            for(var e:near(c.world,c.origin,radius,p,false,c.then())){
                 // (2.152.0) Gold Experience's tree is not one to hold (its blows on it come back all the same)
                 if(e instanceof GoldTreeEntity)continue;
                 c.targets.put(e,e.getPos());CombatManager.interrupt(e);if(e instanceof PlayerEntity target)cancelCaster(target);
@@ -235,14 +318,22 @@ public final class KagenoManager {
         sync(c);status(p,s);
         return true;
     }
-    private static List<LivingEntity> near(ServerWorld world,Vec3d origin,double radius,ServerPlayerEntity p,boolean sight){
+    private static List<LivingEntity> near(ServerWorld world,Vec3d origin,double radius,ServerPlayerEntity p,boolean sight){return near(world,origin,radius,p,sight,world.getTime());}
+    /**
+     * (2.160.0) The same judged where they stood at {@code then} (engine.Rewind: where the cast's presser saw them; now
+     * for an untimed one), the search grown by how far they may have gone since (as Star Platinum's time stop's).
+     */
+    private static List<LivingEntity> near(ServerWorld world,Vec3d origin,double radius,ServerPlayerEntity p,boolean sight,long then){
+        long now=world.getTime();double since=then<now?.6*(now-then):0;
         // (2.110.0) not one in their vanilla mode (VanillaMode): nobody's skills take them
-        return world.getEntitiesByClass(LivingEntity.class,new Box(origin,origin).expand(radius+1),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+        return world.getEntitiesByClass(LivingEntity.class,new Box(origin,origin).expand(radius+1+since),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof PlayerEntity q&&dev.sangwoo.celestialfall.map.VanillaMode.on(q))
             // (2.157.0) nor one untouchable from their evasive
             &&!dev.sangwoo.celestialfall.combat.CombatManager.untouchable(e)
-            &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity)&&inside(e.getPos().squaredDistanceTo(origin),radius)&&(!sight||p.canSee(e)));
+            &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity)&&inside(feet(e,then,now).squaredDistanceTo(origin),radius)&&(!sight||p.canSee(e)));
     }
+    /** (2.160.0) Where {@code e}'s feet were at {@code then} (engine.Rewind), or are: as they stand if {@code then} is not before {@code now}. */
+    private static Vec3d feet(LivingEntity e,long then,long now){return then<now?dev.sangwoo.celestialfall.engine.Rewind.feet(e,then):e.getPos();}
     public static List<LivingEntity> radiusTargets(ServerPlayerEntity p,double radius){return near(p.getServerWorld(),p.getPos(),radius,p,false);}
     /** Point in the cast frame: forward, lateral (character's right) and height relative to the origin. */
     private static Vec3d local(Cast c,Vec3d p){return local(c,p,c.yaw);}
@@ -274,17 +365,21 @@ public final class KagenoManager {
         }
         return met;
     }
+    /**
+     * Whom the strike of this cast due now lands on. (2.160.0) Judged where its presser saw them (Cast.then: the cast's
+     * press's lag, engine.Rewind), the caster and the spots as they stand.
+     */
     private static List<LivingEntity> strikeTargets(Cast c){
-        int age=c.age();
+        int age=c.age();long now=c.world.getTime(),then=c.then();
         // R's release: the time-stopped targets and whoever stands in the band it explodes along.
         if(c.skill==R&&age==R_RELEASE){
             var out=new LinkedHashSet<>(c.targets.keySet());
-            out.addAll(near(c.world,c.origin.add(Vec3d.fromPolar(0,c.yaw).multiply(3.5)),12,c.player,false).stream().filter(e->{var l=local(c,e.getPos());return rBand(l.x,l.y,l.z);}).toList());
+            out.addAll(near(c.world,c.origin.add(Vec3d.fromPolar(0,c.yaw).multiply(3.5)),12,c.player,false,then).stream().filter(e->{var l=local(c,feet(e,then,now));return rBand(l.x,l.y,l.z);}).toList());
             return new ArrayList<>(out);
         }
         if(c.skill==R||c.skill==H)return new ArrayList<>(c.targets.keySet());
         // T: the ≈6×6 character-height fire field, biased forward and to the sword side.
-        if(c.skill==T)return near(c.world,c.origin.add(Vec3d.fromPolar(0,c.yaw).multiply(3)),9,c.player,false).stream().filter(e->{var l=local(c,e.getPos());return l.x>=-2.6&&l.x<=8.6&&l.y>=-4.6&&l.y<=6.4&&l.z>=-2&&l.z<=7;}).toList();
+        if(c.skill==T)return near(c.world,c.origin.add(Vec3d.fromPolar(0,c.yaw).multiply(3)),9,c.player,false,then).stream().filter(e->{var l=local(c,feet(e,then,now));return l.x>=-2.6&&l.x<=8.6&&l.y>=-4.6&&l.y<=6.4&&l.z>=-2&&l.z<=7;}).toList();
         // T+: the arrival strike and the fire burst after it take whoever stands at the caster and the one the dash went
         // to; the spin cut everyone round him.
         if(c.skill==RUSH){
@@ -292,20 +387,22 @@ public final class KagenoManager {
             // Right after the dash the server still sees the caster a tick or two short of where his client took him:
             // the arrival and the burst strike at the end of the planned dash (unless something stopped him well short).
             if(age<RUSH_FINISH&&c.dash!=null&&c.dash.squaredDistanceTo(at)<6*6)at=c.dash;
-            var out=new LinkedHashSet<>(near(c.world,at,r,c.player,true));
-            if(c.mark!=null&&c.mark.isAlive()&&c.mark.getWorld()==c.world&&c.mark.squaredDistanceTo(at)<=(r+1.5)*(r+1.5))out.add(c.mark);
+            var out=new LinkedHashSet<>(near(c.world,at,r,c.player,true,then));
+            if(c.mark!=null&&c.mark.isAlive()&&c.mark.getWorld()==c.world&&feet(c.mark,then,now).squaredDistanceTo(at)<=(r+1.5)*(r+1.5))out.add(c.mark);
             return new ArrayList<>(out);
         }
         boolean field=c.skill==T||c.skill==Y;Vec3d center=c.skill==T?c.origin:c.player.getPos();double r=field?4:c.skill==RUSH?3.2:3.4;
         Vec3d facing=Vec3d.fromPolar(0,c.strikeYaw());
-        if(c.skill==E){Vec3d right=new Vec3d(facing.z,0,-facing.x);return near(c.world,center,r,c.player,true).stream().filter(e->{Vec3d offset=e.getPos().subtract(center);return thrustLane(offset.dotProduct(facing),offset.dotProduct(right),offset.y,e.getWidth()*.5);}).toList();}
-        return near(c.world,center,r,c.player,true).stream().filter(e->field||e.getPos().subtract(center).multiply(1,0,1).normalize().dotProduct(facing)>-.05).toList();
+        if(c.skill==E){Vec3d right=new Vec3d(facing.z,0,-facing.x);return near(c.world,center,r,c.player,true,then).stream().filter(e->{Vec3d offset=feet(e,then,now).subtract(center);return thrustLane(offset.dotProduct(facing),offset.dotProduct(right),offset.y,e.getWidth()*.5);}).toList();}
+        return near(c.world,center,r,c.player,true,then).stream().filter(e->field||feet(e,then,now).subtract(center).multiply(1,0,1).normalize().dotProduct(facing)>-.05).toList();
     }
     private static void tick(MinecraftServer server){
         for(var p:new ArrayList<>(STATES.keySet()))if(!valid(p)||server.getPlayerManager().getPlayer(p.getUuid())!=p||STATES.get(p).world!=p.getWorld())leave(p);
         for(var entry:new ArrayList<>(STATES.entrySet())){
             var p=entry.getKey();var s=entry.getValue();long now=p.getWorld().getTime();
-            if(s.press>=0){if(now-s.pulse>6||busy(p)){s.press=-1;}else if(now-s.press>=HOLD){s.press=-1;begin(p,RUSH);}}
+            // (2.160.0) a hold begun on the engine ends with its presser's word (no pulses), or is given up as they are busy or as it lapses
+            if(s.press>=0&&s.engineHold){if(busy(p)||holdLapsed(s.press,now)){s.press=-1;s.engineHold=false;}}
+            else if(s.press>=0){if(now-s.pulse>6||busy(p)){s.press=-1;}else if(now-s.press>=HOLD){s.press=-1;begin(p,RUSH);}}
             // (2.158.0) a combo's last chance waited past as long as a press made in time may come
             breakCombo(p,s,now-SETTLE_SLACK);
             if(s.overUntil>0&&now>=s.overUntil){s.overUntil=0;s.boost=0;status(p,s);}
@@ -336,12 +433,14 @@ public final class KagenoManager {
             // mark, where the dash goes.
             if(c.skill==RUSH&&age>=RUSH_SLASHES[0]&&age<=RUSH_ARRIVE){
                 boolean struck=false,thrown=false;
+                // (2.160.0) whom each slash reaches judged where its presser saw them
+                long now=c.world.getTime(),then=c.then();
                 for(int i=0;i<RUSH_SLASHES.length;i++){
                     if(age>=RUSH_SLASHES[i]&&Float.isNaN(c.aims[i])){c.aims[i]=MathHelper.wrapDegrees(c.player.getYaw());thrown=true;}
-                    double from=Math.max(0,rushSlash(i,age-1)),to=Math.min(c.slashEnd[i],rushSlash(i,age));if(to<0||age>RUSH_SLASHES[i]&&to<=from)continue;
+                    var sweep=rushSweep(i,age,c.slashEnd[i]);if(sweep==null)continue;double from=sweep[0],to=sweep[1];
                     float yaw=c.aims[i];Vec3d f=Vec3d.fromPolar(0,yaw);
                     LivingEntity first=null;double reach=0;
-                    for(var e:near(c.world,c.origin.add(f.multiply((from+to)/2)),(to-from)/2+4,c.player,false)){var l=local(c,e.getPos(),yaw);if(rushPath(l.x,l.y,l.z,from-.5,to+.5)&&(first==null||l.x<reach)){first=e;reach=l.x;}}
+                    for(var e:near(c.world,c.origin.add(f.multiply((from+to)/2)),(to-from)/2+4,c.player,false,then)){var l=local(c,feet(e,then,now),yaw);if(rushPath(l.x,l.y,l.z,from-.5,to+.5)&&(first==null||l.x<reach)){first=e;reach=l.x;}}
                     if(first==null)continue;
                     c.slashEnd[i]=Math.max(1,reach);hit(c,first,rushSlashDamage(i),age);
                     if(c.targets.containsKey(first)){struck=true;if(c.mark==null){c.mark=first;c.markAt=c.targets.get(first);}}

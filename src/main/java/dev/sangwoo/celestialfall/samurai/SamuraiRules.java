@@ -64,4 +64,23 @@ public final class SamuraiRules {
     public static boolean userHeld(long age){return age>=0&&age<END;}
     /** When G is ready again after one that ended (or was stopped) at {@code end}. */
     public static long ready(long end){return end+COOLDOWN;}
+    /** (2.160.0) How far short of its dash a G drawn ahead of the server's word is held (ticks): its cutscene is the server's word. */
+    public static final float HELD_SHORT=.05f;
+    /**
+     * (2.160.0) The age (ticks) a G drawn on its user's client at its press is drawn at before its cutscene (the
+     * server's word of it: whom it holds where, SamuraiClient). {@code local}: ticks since its press here. Before the
+     * server's start is heard ({@code bound} false) it runs on as pressed, held {@link #HELD_SHORT} short of the dash.
+     * Once heard, its age here then {@code bindAge} and the server's then {@code bindServer}, it runs on with the
+     * server's age as this client counts it ({@code server}): from where it was to the dash as the server reaches it,
+     * slower by the way it was ahead (no pause before the dash: its clip and its red light slowed instead), and still
+     * held short of the dash till the server's word of it comes.
+     */
+    public static float predictedAge(float local,float server,float bindAge,float bindServer,boolean bound){
+        float held=DASH-HELD_SHORT;
+        if(!bound)return Math.min(local,held);
+        // (the server past its dash as its start is heard: held where it is till the word of its cutscene)
+        if(bindServer>=DASH)return Math.min(bindAge,held);
+        float f=Math.max(0,Math.min(1,(server-bindServer)/(DASH-bindServer)));
+        return Math.min(bindAge+(DASH-bindAge)*f,held);
+    }
 }

@@ -20,8 +20,9 @@ import net.minecraft.util.math.*;
 
 /** Stationary world-space attack. Terrain geometry is client-only; server blocks never change. */
 public final class AtomicManager {
+    /** (2.160.0) {@code delta}: how far behind the server's clock its presser's ran (engine.Rewind.delta; -1 untimed): its column judges them where they saw them. */
     private record Cast(UUID id,UUID caster,ServerWorld world,Vec3d origin,float yaw,long start,
-                        double visualRadius,double damage,Set<UUID> viewers,Set<UUID> held) {}
+                        double visualRadius,double damage,Set<UUID> viewers,Set<UUID> held,long delta) {}
     private static final RegistryKey<DamageType> ATOMIC_DAMAGE=RegistryKey.of(RegistryKeys.DAMAGE_TYPE,new Identifier("celestialfall","atomic"));
     private static final List<Cast> ACTIVE=new ArrayList<>();
     private static final Map<UUID,Long> COOLDOWNS=new HashMap<>();
@@ -52,16 +53,20 @@ public final class AtomicManager {
     public static boolean castBy(LivingEntity caster) {
         if(caster instanceof ServerPlayerEntity||!(caster.getWorld() instanceof ServerWorld world)||!caster.isAlive())return false;
         if(!dev.sangwoo.celestialfall.map.MapGate.enabled(world)||hasActive()||SpellManager.hasActive()||HeavenManager.hasActive())return false;
-        begin(caster,world,world.getTime());return true;
+        begin(caster,world,world.getTime(),-1);return true;
     }
-    private static Cast begin(LivingEntity caster,ServerWorld world,long now) {
+    private static Cast begin(LivingEntity caster,ServerWorld world,long now,long delta) {
         var c=CelestialFall.CONFIG;
         Cast cast=new Cast(UUID.randomUUID(),caster.getUuid(),world,caster.getPos(),caster.getYaw(),now,
-            c.atomicVisualRadius,c.atomicDamagePerSecond,new HashSet<>(),new HashSet<>());
-        ACTIVE.add(cast);slowNearby(caster,c.atomicVisualRadius);sync(cast);
+            c.atomicVisualRadius,c.atomicDamagePerSecond,new HashSet<>(),new HashSet<>(),delta);
+        ACTIVE.add(cast);slowNearby(caster,c.atomicVisualRadius,delta);sync(cast);
         return cast;
     }
-    public static boolean cast(ServerPlayerEntity player) {
+    /**
+     * (2.160.0) G cast by {@code player}, its press {@code delta} ticks behind the server's clock on its presser's (engine.Rewind.delta;
+     * -1 untimed): whom its column takes (and whom it slows as it is cast) is judged where its presser saw them.
+     */
+    public static boolean cast(ServerPlayerEntity player,long delta) {
         if(!dev.sangwoo.celestialfall.map.MapGate.require(player))return false;
         if(!dev.sangwoo.celestialfall.progression.ProgressManager.canUseKageno(player)){
             player.sendMessage(Text.literal("카게노 스탠드가 없습니다. 스탠드를 다시 획득해야 아토믹을 사용할 수 있어요."),true);return false;
@@ -81,14 +86,17 @@ public final class AtomicManager {
         // The cooldown runs once the Atomic is over (user request, 2.44.0, see cooldown); until then the ledger holds the
         // cast's whole length and the cooldown after it (kept with the world too, 2.73.0: LongCooldowns).
         if(!free){long ready=now+AtomicTimeline.END+CelestialFall.CONFIG.atomicCooldownSeconds*20L;COOLDOWNS.put(player.getUuid(),ready);LongCooldowns.note(player.getServer(),player.getUuid(),LongCooldowns.Skill.ATOMIC,ready);}
-        begin(player,player.getServerWorld(),now);
+        begin(player,player.getServerWorld(),now,delta);
         player.sendMessage(Text.translatable("message.celestialfall.atomic_cast"),true);return true;
     }
+    public static boolean cast(ServerPlayerEntity player) {return cast(player,-1);}
     /** On cast, enemies around the caster are slowed by 99 % for 4 seconds (players only by a player caster, with PvP). */
-    private static void slowNearby(LivingEntity caster,double radius) {
-        var world=(ServerWorld)caster.getWorld();var box=caster.getBoundingBox().expand(radius,radius*.5,radius);
+    private static void slowNearby(LivingEntity caster,double radius,long delta) {
+        // (2.160.0) judged where its presser saw them (the search grown by how far they may have gone since)
+        var world=(ServerWorld)caster.getWorld();long now=world.getTime(),then=dev.sangwoo.celestialfall.engine.Rewind.back(now,delta);double since=.6*(now-then);
+        var box=caster.getBoundingBox().expand(radius+since,radius*.5+since,radius+since);
         for(var e:world.getEntitiesByClass(LivingEntity.class,box,e->e.isAlive()&&e!=caster&&!e.isSpectator())){
-            if(e.squaredDistanceTo(caster)>radius*radius)continue;
+            if((then<now?dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).squaredDistanceTo(caster.getPos()):e.squaredDistanceTo(caster))>radius*radius)continue;
             if(!(e instanceof Monster)&&!(e instanceof net.minecraft.entity.player.PlayerEntity target&&caster instanceof net.minecraft.entity.player.PlayerEntity owner&&owner.shouldDamagePlayer(target)))continue;
             e.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.SLOWNESS,80,6,false,false,true),caster);
         }
@@ -162,12 +170,14 @@ public final class AtomicManager {
     /** What the column catches at radius r: monsters and other players the caster may hurt (PvP), never the caster or spectators. */
     private static List<LivingEntity> caught(Cast s,net.minecraft.entity.player.PlayerEntity owner,double r) {
         double height=AtomicTimeline.damageHeight(s.visualRadius);
-        Box bounds=new Box(s.origin.x-r,s.origin.y-2,s.origin.z-r,s.origin.x+r,s.origin.y+height,s.origin.z+r);
+        // (2.160.0) judged where its presser saw them, as long as it stands (the search grown by how far they may have gone since)
+        long now=s.world.getTime(),then=dev.sangwoo.celestialfall.engine.Rewind.back(now,s.delta);
+        Box bounds=new Box(s.origin.x-r,s.origin.y-2,s.origin.z-r,s.origin.x+r,s.origin.y+height,s.origin.z+r).expand(.6*(now-then));
         var caught=new ArrayList<LivingEntity>();
         // Query loaded entities only. The bright cylinder and damage cylinder share their dimensions.
         for(var e:s.world.getEntitiesByClass(LivingEntity.class,bounds,e->e.isAlive()&&!e.getUuid().equals(s.caster) && (e instanceof Monster||e instanceof net.minecraft.entity.player.PlayerEntity&&e!=owner))) {
             if(e instanceof net.minecraft.entity.player.PlayerEntity target&&(owner==null||!owner.shouldDamagePlayer(target)))continue;
-            Vec3d d=e.getPos().subtract(s.origin);
+            Vec3d d=(then<now?dev.sangwoo.celestialfall.engine.Rewind.feet(e,then):e.getPos()).subtract(s.origin);
             if(e.isSpectator() || !AtomicTimeline.insideColumn(d.x,d.y,d.z,r,height))continue;
             caught.add(e);
         }

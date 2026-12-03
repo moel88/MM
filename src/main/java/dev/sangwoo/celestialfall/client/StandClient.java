@@ -28,9 +28,22 @@ public final class StandClient {
         public Cast(UUID id,UUID caster,Identifier dimension,int skill,int combo,long start,long serverNow,long received,Vec3d origin,float yaw,List<Target> targets){
             this(id,caster,dimension,skill,combo,start,serverNow,received,origin,yaw,targets,new float[]{Float.NaN,Float.NaN,Float.NaN});
         }
-        public float age(float delta){return MinecraftClient.getInstance().world==null?9999:new KagenoCastClock(serverNow-start,received).age(ticks,delta);}
+        public float age(float delta){
+            // (2.160.0) a cast drawn on a clock of its own here (CLOCKS)
+            if(!CLOCKS.isEmpty()){var k=CLOCKS.get(id);if(k!=null)return k.age(delta);}
+            return MinecraftClient.getInstance().world==null?9999:new KagenoCastClock(serverNow-start,received).age(ticks,delta);
+        }
         public boolean includes(UUID id){return caster.equals(id)||targets.stream().anyMatch(t->t.uuid.equals(id));}
     }
+    /**
+     * (2.160.0) A cast's clock where it is not the server's as told (ticks into it at this frame's share of a tick,
+     * {@code delta}): a skill drawn on its user's client ahead of the server's word, held to that word (the samurai's G
+     * before its dash, SamuraiClient).
+     */
+    public interface Clock{float age(float delta);}
+    private static final Map<UUID,Clock> CLOCKS=new HashMap<>();
+    /** (2.160.0) The cast with id {@code cast} drawn on {@code clock} from now (null: on the server's again). */
+    public static void clock(UUID cast,Clock clock){if(clock==null)CLOCKS.remove(cast);else CLOCKS.put(cast,clock);}
     public record Mark(UUID id,int entity,long until){}
     public record Status(long until,float boost,long[] ready,List<Mark> marks){}
     public static final Map<UUID,Cast> CASTS=new LinkedHashMap<>();
@@ -68,7 +81,7 @@ public final class StandClient {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.sangwoo.celestialfall.client.kageno.KagenoClips::trackGuards);
         KagenoSword.initialize();KagenoFire.initialize();dev.sangwoo.celestialfall.client.atomic.AtomicShader.initialize();dev.sangwoo.celestialfall.client.vfx.Vfx.initialize();dev.sangwoo.celestialfall.client.vfx.FxLayer.initialize();
         KagenoManager.setClientFrozen(StandClient::frozen);
-        KagenoSwingClient.initialize();
+        KagenoSwingClient.initialize();KagenoCastClient.initialize();
         ClientPlayNetworking.registerGlobalReceiver(KagenoManager.CAST,(mc,h,b,r)->{
             UUID id=b.readUuid(),caster=b.readUuid();var dim=b.readIdentifier();int skill=b.readUnsignedByte(),combo=b.readUnsignedByte();long start=b.readLong(),serverNow=b.readLong();Vec3d origin=vec(b);float yaw=b.readFloat();int n=b.readVarInt();
             if(skill<0||skill>H&&skill!=P||n<0||n>4096)return;
@@ -76,22 +89,25 @@ public final class StandClient {
             float[] aims=new float[3];for(int i=0;i<aims.length;i++){float a=b.readFloat();aims[i]=Float.isFinite(a)?a:Float.NaN;}
             mc.execute(()->{if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dim))return;observe(mc);
                 // (2.158.0) the local player's own M1, predicted here: the hit drawn here it is (KagenoSwingClient)
-                var cast=KagenoSwingClient.heard(mc,new Cast(id,caster,dim,skill,combo,start,serverNow,ticks,origin,yaw,List.copyOf(targets),aims));
+                // (2.160.0) and their skills predicted here: the cast drawn here it is (KagenoCastClient)
+                var cast=KagenoCastClient.heard(mc,KagenoSwingClient.heard(mc,new Cast(id,caster,dim,skill,combo,start,serverNow,ticks,origin,yaw,List.copyOf(targets),aims)));
                 if(cast!=null)acceptCast(cast);});
         });
         ClientPlayNetworking.registerGlobalReceiver(KagenoManager.STOP,(mc,h,b,r)->{UUID sent=b.readUuid();mc.execute(()->{
             // (2.158.0) one of the local player's hits drawn here: that one
-            UUID id=KagenoSwingClient.stopped(mc,sent);
+            UUID id=KagenoCastClient.stopped(KagenoSwingClient.stopped(mc,sent));
             var c=CASTS.remove(id);if(c!=null&&c.age(0)>=DURATION[c.skill]-2)KagenoAudio.finish(id);else KagenoAudio.stop(id);});});
         ClientPlayNetworking.registerGlobalReceiver(KagenoManager.STATUS,(mc,h,b,r)->{
             UUID id=b.readUuid();var dim=b.readIdentifier();long until=b.readLong();float boost=b.readFloat();long[] ready=new long[9];for(int i=0;i<9;i++)ready[i]=b.readLong();int n=b.readVarInt();if(n<0||n>4096)return;
             var marks=new ArrayList<Mark>();for(int i=0;i<n;i++)marks.add(new Mark(b.readUuid(),b.readInt(),b.readLong()));
             mc.execute(()->{if(mc.world==null||!MapClient.enabled()||!mc.world.getRegistryKey().getValue().equals(dim))return;observe(mc);
                 long now=mc.world.getTime();var old=STATES.get(id);
+                // (2.160.0) the local player's overdrive drawn here ahead of the server's word stands until that word (KagenoCastClient)
+                var st=KagenoCastClient.status(mc,id,old,new Status(until,boost,ready,marks));
                 // A fresh activation runs 30 s; refreshes and late joins never replay the glow.
-                if(until-now>=585&&(old==null||old.until()<=now))OVERDRIVE.put(id,now);
-                if(until<=now)OVERDRIVE.remove(id);
-                STATES.put(id,new Status(until,boost,ready,marks));});
+                if(st.until()-now>=585&&(old==null||old.until()<=now))OVERDRIVE.put(id,now);
+                if(st.until()<=now)OVERDRIVE.remove(id);
+                STATES.put(id,st);});
         });
         ClientPlayNetworking.registerGlobalReceiver(KagenoManager.DAMAGE,(mc,h,b,r)->{int entity=b.readVarInt();float amount=b.readFloat(),yaw=b.readFloat();if(!Float.isFinite(amount)||amount<0||amount>10000)return;mc.execute(()->{if(MapClient.enabled())dev.sangwoo.celestialfall.client.kageno.HitFeedback.hit(mc,entity,amount,yaw);});});
         ClientTickEvents.START_CLIENT_TICK.register(StandClient::tick);
@@ -119,13 +135,15 @@ public final class StandClient {
     // (2.74.0: not the cooldown list, which keeps its boxes over a respawn, a new body of the same player, and clears
     // itself as the world or the player changes, CooldownHud.tick: long cooldowns begun again as one comes back to life
     // drain away like an hourglass as the new ones come in, rather than all vanishing at once)
-    public static void clear(MinecraftClient mc){cancelledPose=handedOff=null;KagenoSwingClient.clear();dev.sangwoo.celestialfall.client.kageno.KagenoClips.clear();KagenoAudio.clear();CASTS.clear();STATES.clear();OVERDRIVE.clear();dev.sangwoo.celestialfall.client.kageno.HitFeedback.clear();holdingT=false;captured.clear();nextPunch=lastThemeUntil=0;world=player=null;if(theme!=null)mc.getSoundManager().stop(theme);theme=null;}
+    public static void clear(MinecraftClient mc){cancelledPose=handedOff=null;KagenoSwingClient.clear();KagenoCastClient.clear();dev.sangwoo.celestialfall.client.kageno.KagenoClips.clear();KagenoAudio.clear();CASTS.clear();STATES.clear();OVERDRIVE.clear();dev.sangwoo.celestialfall.client.kageno.HitFeedback.clear();holdingT=false;captured.clear();nextPunch=lastThemeUntil=0;world=player=null;if(theme!=null)mc.getSoundManager().stop(theme);theme=null;}
     private static void tick(MinecraftClient mc){
         observe(mc);if(mc.world==null||mc.player==null||!MapClient.enabled()){clear(mc);return;}
         ticks++;long now=mc.world.getTime();
         CASTS.values().removeIf(c->!c.dimension.equals(mc.world.getRegistryKey().getValue())||c.age(0)>=DURATION[c.skill]||c.age(0)<0||deadCaster(mc,c));
         KagenoAudio.retain(CASTS.keySet());
         KagenoSwingClient.tick(mc);
+        // (2.160.0) his skills predicted here: T's hold decided, H's cast as its glow ends, T held's slashes judged (before its dash moves him)
+        KagenoCastClient.tick(mc);
         dev.sangwoo.celestialfall.client.kageno.RushDash.drive(mc);
         // (2.80.0) Lee So-sang's empowered fourth's step back, moved by its user's own client as the dash is
         dev.sangwoo.celestialfall.client.isosang.IsosangClient.drive(mc);
@@ -154,7 +172,7 @@ public final class StandClient {
         if(mc.player==null||mc.currentScreen!=null||!mc.isWindowFocused()||!MapClient.enabled())return;
         if(Math.abs(input.movementForward)<.01f&&Math.abs(input.movementSideways)<.01f)return;
         var c=action(mc.player.getUuid());if(c==null||c.skill!=P)return;
-        cancelledPose=c.id;send(POSE_CANCEL);CASTS.remove(c.id);KagenoAudio.stop(c.id);
+        cancelledPose=c.id;if(KagenoCastClient.engine())KagenoCastClient.poseUp();else send(POSE_CANCEL);CASTS.remove(c.id);KagenoAudio.stop(c.id);
     }
     public static boolean frozen(LivingEntity e){return e.isAlive()&&MapClient.enabled()&&(AtomicClient.locked(e.getUuid())||dev.sangwoo.celestialfall.client.xchara.XCharaClient.holds(e)||dev.sangwoo.celestialfall.client.samurai.SamuraiClient.holds(e)||dev.sangwoo.celestialfall.client.stand.StandArrowClient.holds(e)||dev.sangwoo.celestialfall.client.stand.StandBeatdown.holds(e)||dev.sangwoo.celestialfall.client.stand.StandTimeStop.holds(e)||CASTS.values().stream().anyMatch(c->(KagenoRules.frozen(c.skill,c.age(0))&&(c.skill!=R&&c.caster.equals(e.getUuid())||c.targets.stream().anyMatch(t->t.uuid.equals(e.getUuid())))||KagenoRules.trapped(c.skill,c.age(0)+(c.skill==RUSH?TRAP_LEAD:0))&&c.targets.stream().anyMatch(t->t.uuid.equals(e.getUuid())))));}
     /**
@@ -245,7 +263,7 @@ public final class StandClient {
     public static boolean punch(){
         var mc=MinecraftClient.getInstance();if(!StandManager.kageno(mc.player))return false;
         // (2.158.0) on the combat engine: the hit begun here at once, the press sent with its number and this client's time
-        if(skillInput()&&mc.world.getTime()>=nextPunch){BotandCamera.prepareInteraction();KagenoSwingClient.press();nextPunch=mc.world.getTime()+1;}
+        if(skillInput()&&mc.world.getTime()>=nextPunch){BotandCamera.prepareInteraction();if(KagenoCastClient.engine())KagenoCastClient.attacking(mc);KagenoSwingClient.press();nextPunch=mc.world.getTime()+1;}
         return true;
     }
     /** The pose holds the body still but not the keys that end it: P again or any skill (the server releases the pose first). */
@@ -259,7 +277,7 @@ public final class StandClient {
     public static boolean useSkill(){return false;}
     public static boolean key(long window,int key,int action,int modifiers){
         var mc=MinecraftClient.getInstance();if(window!=mc.getWindow().getHandle())return false;
-        if(action==GLFW.GLFW_RELEASE&&captured.remove(key)){if(key==GLFW.GLFW_KEY_T){if(holdingT)send(T_UP);holdingT=false;}return true;}
+        if(action==GLFW.GLFW_RELEASE&&captured.remove(key)){if(key==GLFW.GLFW_KEY_T){if(holdingT)send(T_UP);holdingT=false;KagenoCastClient.tUp(mc);}return true;}
         if(captured.contains(key))return true;
         if(mc.currentScreen!=null||!StandManager.kageno(mc.player)||key==GLFW.GLFW_KEY_Q&&(modifiers&GLFW.GLFW_MOD_CONTROL)!=0||key==GLFW.GLFW_KEY_G&&(modifiers&GLFW.GLFW_MOD_ALT)!=0)return false;
         if(action!=GLFW.GLFW_PRESS)return false;
@@ -269,9 +287,14 @@ public final class StandClient {
             if(key==GLFW.GLFW_KEY_ENTER){mc.setScreen(new net.minecraft.client.gui.screen.ChatScreen(""));return true;}
             return false;
         }
-        captured.add(key);if(skillInput()){BotandCamera.prepareInteraction();send(skill);if(skill==T_DOWN)holdingT=true;}
+        captured.add(key);if(skillInput()){BotandCamera.prepareInteraction();
+            // (2.160.0) on the combat engine: begun here at once if it may be, the press sent with its number and this client's time (KagenoCastClient)
+            if(KagenoCastClient.engine())KagenoCastClient.press(mc,skill);
+            else{send(skill);if(skill==T_DOWN)holdingT=true;}}
         return true;
     }
+    /** (2.160.0) The local player's pose let go here at once (a press of theirs lets it go there too, KagenoCastClient): its later words are not taken. */
+    static void dropPose(UUID id){cancelledPose=id;CASTS.remove(id);KagenoAudio.stop(id);}
     public static float cameraBlend(float delta){var c=cinematic();return c==null?0:dev.sangwoo.celestialfall.client.kageno.KagenoCamera.blend(c,delta);}
     public static double cameraFov(float delta){var c=cinematic();return c==null?60:dev.sangwoo.celestialfall.client.kageno.KagenoCamera.fov(c,delta);}
     public static CinematicDirector.Pose camera(float delta){var c=cinematic();return c==null?null:dev.sangwoo.celestialfall.client.kageno.KagenoCamera.pose(c,delta);}
