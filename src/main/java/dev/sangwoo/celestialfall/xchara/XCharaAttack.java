@@ -257,7 +257,7 @@ public final class XCharaAttack {
      */
     static boolean skillAt(ServerPlayerEntity p,int skill,long t,long pressed,Vec3d aim){
         boolean hack=XCharaHack.on(p);
-        if(!able(p)||(XCharaCombo.erase(skill)?!hack:hack)||XCharaHack.held(p)||CombatManager.actionLocked(p))return false;
+        if(!able(p)||(XCharaCombo.erase(skill)?!hack:hack)||XCharaHack.held(p)||CombatManager.actionLocked(p)||skill==SLAM&&!p.isOnGround())return false;
         var s=state(p);ready(p,s);long now=p.getWorld().getTime();
         // (not counted before the hit on began: as an attack's press)
         t=Math.max(t,Math.min(s.start,now));

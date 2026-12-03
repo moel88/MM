@@ -53,8 +53,13 @@ public class KnifeSwings extends Swings.Combo {
     }
     @Override public long due(){return queued?may():Long.MAX_VALUE;}
     @Override public boolean open(long now){
-        return valid(combo)&&(flying(now)||queued||!last(combo)&&!skill(combo)&&broken(combo,start,now-Swings.SLACK)<0);
+        return valid(combo)&&(flying(now)||queued||!last(combo)&&!skill(combo)&&broken(combo,start,now-Swings.SLACK)<0)
+            // (2.160.0) or one of the knife's skills over no more than SLACK ticks ago (as Star Platinum's, 2.159.0): a press
+            // made as it ended counts on its presser's clock, begun there or not as there
+            ||now<skillEnd+Swings.SLACK;
     }
+    /** (2.160.0) When the last of the knife's skills here ended (or was cut short; -1000: none): {@link #open}. */
+    public long skillEnd=-1000;
     /** Whether a hit (or a skill) is in its motion at {@code now}. */
     public boolean flying(long now){return valid(combo)&&now-start<LENGTH[combo];}
     /**
@@ -139,7 +144,7 @@ public class KnifeSwings extends Swings.Combo {
      * are off for: ready at once, 0).
      */
     public void beginSkill(long t,int skill){
-        combo=skill;start=t;queued=false;
+        combo=skill;start=t;queued=false;skillEnd=t+LENGTH[skill];
         if(skill==JAB)jabReady=noCooldown?0:XCharaCombo.jabReady(t);
         else if(skill==SLAM)slamReady=noCooldown?0:SlamRules.ready(t);
         else if(cutter(skill))cutterReady=noCooldown?0:CutterRules.ready(skill,t);
@@ -160,7 +165,7 @@ public class KnifeSwings extends Swings.Combo {
             if(combo==XSLASH)xslashReady=r;else if(erase(combo))eraseReady=r;else if(combo==KNIVES)knivesReady=r;else if(combo==SHOT)shotReady=r;
             else if(cutter(combo))cutterReady=r;else if(combo==SLAM)slamReady=r;else if(combo==JAB)jabReady=r;
         }
-        queued=false;combo=0;
+        queued=false;combo=0;skillEnd=Math.min(skillEnd,t);
         return true;
     }
     /** (2.160.0) Another skill of its user's began (XCharaAttack.skillUsed: the hack's casts with their "!!!", the blink): an open combo is over, no rest added, a press kept gone. */
