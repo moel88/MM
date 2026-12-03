@@ -403,7 +403,9 @@ public final class MpServer implements ModInitializer {
         boolean standOut=server.getPlayerManager().getPlayerList().stream().anyMatch(q->caster(q)&&dev.sangwoo.celestialfall.stand.StandSummon.out(q));
         // (2.114.0: and in X Chara's basic attack's script, where it is sent 6 blocks away and thrown by the finisher)
         // (2.130.0: and in X Chara's knives' script, where it stands 6 and 30 blocks off for them to fly to)
-        for(var p:server.getPlayerManager().getPlayerList()){boolean c=caster(p);if(!c&&(standOut||ISOSANG_ONLY||XCHARAM1_ONLY||XCHARASHOT_ONLY||XCHARAKNIVES_ONLY||XCHARAERASE_ONLY||XCHARAX_ONLY))continue;
+        // (2.160.0: and in the characters' skills' checks, where the script puts it before each skill)
+        // (and the caster too: its dashes, slams and teleports leave it where they end, the watcher put before it each time)
+        for(var p:server.getPlayerManager().getPlayerList()){boolean c=caster(p);if(SKILLS2160_ONLY)continue;if(!c&&(standOut||ISOSANG_ONLY||XCHARAM1_ONLY||XCHARASHOT_ONLY||XCHARAKNIVES_ONLY||XCHARAERASE_ONLY||XCHARAX_ONLY))continue;
             // (2.82.0: nor a player on Lee So-sang's sword formation, held up on its middle sword)
             if(p.isOnGround()&&!dev.sangwoo.celestialfall.stand.StandSummon.out(p)&&!thrownLately(p,server)&&dev.sangwoo.celestialfall.isosang.IsosangAttack.formationNow(p)==null&&!((XCHARASLAM_ONLY||XCHARACUT_ONLY||XCHARASHOT_ONLY||XCHARAERASE_ONLY)&&c)&&!dev.sangwoo.celestialfall.samurai.SamuraiUltimate.involved(p)&&p.squaredDistanceTo(.5,ground,c?.5:3)>1.2*1.2)home(p);}
     }
@@ -831,6 +833,8 @@ public final class MpServer implements ModInitializer {
         ||java.util.Set.of("goskills","xcskills","isskills","kgskills").contains(System.getProperty("botand.mp.only"));
     /** (2.159.0) Star Platinum's skills on the combat engine (MP_ONLY=spskills): as for the basic attacks, and every player's rush, inhale and time stop as the server has them. */
     static final boolean SPSKILLS_ONLY="spskills".equals(System.getProperty("botand.mp.only"));
+    /** (2.160.0) The other characters' skills on the combat engine (MP_ONLY=goskills, xcskills, isskills, kgskills). */
+    static final boolean SKILLS2160_ONLY=java.util.Set.of("goskills","xcskills","isskills","kgskills").contains(System.getProperty("botand.mp.only"));
     private final Map<UUID,String> spLogged=new HashMap<>();
     private final Map<UUID,String> swingsLogged=new HashMap<>();private final Map<UUID,Float> swingsHealth=new HashMap<>();
     private final Map<UUID,String> engineLogged=new HashMap<>();

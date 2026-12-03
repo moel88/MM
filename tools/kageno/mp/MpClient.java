@@ -1020,8 +1020,10 @@ public final class MpClient implements ClientModInitializer {
      * the watcher its health; the server both players' attacks, health and every blow judged.
      */
     private static final String[] GOSKILLS_SCRIPT=twice(new String[]{"5 GOLD","8 NOCDOFF","10 DEBUG","25 QOUT","32 QOUT","38 QOUT"},new String[]{
-        "45 HOME","50 HEAL","55 R","85 R",
-        "100 NOCDON",
+        // (the cooldowns off through each block: this client does not hear of /botand nocooldown, so a skill on its cooldown
+        // here when they are turned off would be the server's to begin; turned on again at the end for one refused here)
+        "40 NOCDON",
+        "45 HOME","50 HEAL","55 R",
         "110 HOME","115 HURT","125 Y",
         "150 CHURT","160 Y+","190 Y-",
         "215 HOME","220 HEAL","225 EMPTY","230 T",
@@ -1030,19 +1032,19 @@ public final class MpClient implements ClientModInitializer {
         "410 HOME","415 HEAL","420 M1+","427 R","450 M1-",
         "490 HOME","495 HEAL","500 G",
         "1170 HOME","1175 HEAL","1180 H",
-        "1620 NOCDOFF"},1650);
+        "1600 NOCDOFF","1605 HOME","1610 E+","1620 E-","1630 E+","1635 E-"},1650);
     /**
-     * X Chara's skills on the combat engine (2.160.0, MP_ONLY=xcskills): the caster takes X Chara, its cooldowns on, the
-     * hack off: the three cuts on the watcher right ahead (E: no dash) and E again at once (refused); then the cooldowns
-     * off: the cuts with the watcher 6 blocks off (the dash first), the jab (R), the knives shot (Y), the small knives
-     * (T), the slam (G, looking down at the watcher), R pressed through a hit, the teleport (Z); the hack on (Q): the
-     * restore (E, the caster hurt), the double (R), the weakening (T), the pull (Y), the sword dance (G), the teleport;
-     * the hack off and on again with E pressed right after it (the restore, the hack on); first as things are and then
-     * with 300 ms on the caster's connection. Logged as for MP_ONLY=goskills.
+     * X Chara's skills on the combat engine (2.160.0, MP_ONLY=xcskills): the caster takes X Chara, the cooldowns off, the
+     * hack off: the three cuts on the watcher right ahead (E: no dash), the cuts with the watcher 6 blocks off (the dash
+     * first), the jab (R), the knives shot (Y), the small knives (T), the slam (G, looking down at the watcher), R pressed
+     * through a hit, the teleport (Z); the hack on (Q): the restore (E, the caster hurt), the double (R), the weakening
+     * (T), the pull (Y), the sword dance (G), the teleport; the hack off and on again with E pressed right after it (the
+     * restore, the hack on); the cooldowns on, T twice (the second refused); first as things are and then with 300 ms on
+     * the caster's connection. Logged as for MP_ONLY=goskills.
      */
     private static final String[] XCSKILLS_SCRIPT=twice(new String[]{"5 XCHARA","8 NOCDOFF","10 DEBUG"},new String[]{
-        "40 DIST3","45 HEAL","60 E","95 E",
-        "110 NOCDON",
+        "30 NOCDON",
+        "40 DIST3","45 HEAL","60 E",
         "120 DIST6","125 HEAL","135 E",
         "180 DIST3","185 HEAL","190 R",
         "230 DIST6","235 HEAL","245 Y",
@@ -1058,19 +1060,19 @@ public final class MpClient implements ClientModInitializer {
         "800 DIST5","805 HEAL","810 G",
         "1050 DIST8","1055 Z",
         "1075 Q","1095 Q","1097 E",
-        "1130 Q","1150 NOCDOFF"},1200);
+        "1130 Q",
+        "1140 NOCDOFF","1150 DIST6","1152 HEAL","1155 T","1175 T"},1200);
     /**
-     * Lee So-sang's skills on the combat engine (2.160.0, MP_ONLY=isskills): the caster takes Lee So-sang, the watcher
-     * 2.5 blocks in front: E and the empowered combo pressed right after it (the three swords at once here), R in front
-     * and R again at once (refused); then the cooldowns off: R held at the watcher 25 blocks ahead, R pressed through the
-     * hits; the gauge filled and H: on the formation Z onto a sword, the volley, T and Y at the watcher 20 blocks ahead,
-     * H again (the finale); G at the watcher 30 blocks off; first as things are and then with 300 ms on the caster's
-     * connection. Logged as for MP_ONLY=goskills.
+     * Lee So-sang's skills on the combat engine (2.160.0, MP_ONLY=isskills): the caster takes Lee So-sang, the cooldowns
+     * off, the watcher 2.5 blocks in front: E and the empowered combo pressed right after it (the three swords at once
+     * here), R in front, R held at the watcher 25 blocks ahead, R pressed through the hits; the gauge filled and H: on the
+     * formation Z onto a sword, the volley, T and Y at the watcher 20 blocks ahead, H again (the finale); G at the watcher
+     * 30 blocks off; first as things are and then with 300 ms on the caster's connection. Logged as for MP_ONLY=goskills.
      */
     private static final String[] ISSKILLS_SCRIPT=twice(new String[]{"5 ISOSANG","8 NOCDOFF","10 DEBUG"},new String[]{
+        "30 NOCDON",
         "40 HOME","45 HEAL","60 E","63 M1+","131 M1-",
-        "150 HOME","155 HEAL","165 R","180 R",
-        "200 NOCDON",
+        "150 HOME","155 HEAL","165 R",
         "205 PITCH2","210 DIST25","215 HEAL","220 R+","232 R-",
         "280 HOME","285 HEAL","290 M1+","300 R","312 M1-",
         "360 DIST20","365 HEAL","370 GAUGE","380 H",
@@ -1080,15 +1082,17 @@ public final class MpClient implements ClientModInitializer {
         "600 VAIM","604 VY",
         "660 H",
         "800 DIST30","805 HEAL","815 G",
-        "1050 NOCDOFF"},1100);
+        "1060 PITCH8"},1100);
     /**
-     * Kageno's and the samurai's skills on the combat engine (2.160.0, MP_ONLY=kgskills): the caster is Kageno, its
+     * Kageno's and the samurai's skills on the combat engine (2.160.0, MP_ONLY=kgskills): the caster is Kageno, the
      * cooldowns off, the watcher 2.5 blocks in front and healed before each: E, R, T tapped, T held (its rush), Y, Q (the
      * overdrive), H (its glow first), E pressed through a hit (the attack held), P twice (the pose, on and off); then
      * the samurai: G at the watcher 5 blocks off; first as things are and then with 300 ms on the caster's connection.
-     * Logged as for MP_ONLY=goskills.
+     * (Not the Atomic: its ten minutes begin as the caster joins, which this client knows and the server's
+     * /botand nocooldown does not tell it.) Logged as for MP_ONLY=goskills.
      */
-    private static final String[] KGSKILLS_SCRIPT=twice(new String[]{"5 NOCDON","10 DEBUG"},new String[]{
+    private static final String[] KGSKILLS_SCRIPT=twice(new String[]{"8 NOCDOFF","10 DEBUG"},new String[]{
+        "20 NOCDON",
         "30 HOME","35 HEAL","40 E",
         "130 HOME","135 HEAL","140 R",
         "235 HOME","240 HEAL","245 T",
