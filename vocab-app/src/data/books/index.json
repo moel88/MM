@@ -1,0 +1,44 @@
+[
+  {
+    "id": "ms-basic",
+    "title": "중등 BASIC",
+    "level": "중등",
+    "dayCount": 40,
+    "wordCount": 800
+  },
+  {
+    "id": "ms-adv",
+    "title": "중등 실력",
+    "level": "중등",
+    "dayCount": 40,
+    "wordCount": 1200
+  },
+  {
+    "id": "ms-hard",
+    "title": "중등 고난도",
+    "level": "중등",
+    "dayCount": 30,
+    "wordCount": 2980
+  },
+  {
+    "id": "hs-basic",
+    "title": "고등 Basic",
+    "level": "고등",
+    "dayCount": 30,
+    "wordCount": 1150
+  },
+  {
+    "id": "hs-complete",
+    "title": "고등 Complete",
+    "level": "고등",
+    "dayCount": 40,
+    "wordCount": 1200
+  },
+  {
+    "id": "essential-2000",
+    "title": "필수 영단어 2000",
+    "level": "수능",
+    "dayCount": 50,
+    "wordCount": 2000
+  }
+]
