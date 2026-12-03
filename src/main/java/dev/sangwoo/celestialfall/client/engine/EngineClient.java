@@ -150,13 +150,9 @@ public final class EngineClient {
         return true;
     }
     /**
-     * (2.158.0) Whether this client's player is free to begin a swing as far as the engine here knows: no guard up, no
-     * dash or evasive under way, nothing holding them (a blow, an incapacitation, a broken guard).
-     */
-    /**
      * (2.160.0) As {@link #swingSkill(SwingClient.Kind,int,int)}, the press carrying {@code payload} after it (null for
      * none) and, {@code yields}, marked as one a swing the server begins by itself before it comes gives way to there
-     * (SwingPrediction.yielding: a skill of the line that begins no swing of its own, Lee So-sang's E, H, G). What the
+     * (SwingPrediction.yielding: Lee So-sang's line skills, E, R, H and G). What the
      * machine did with it here (Swings.NOTHING if it was not sent).
      */
     public static int swingSkill(SwingClient.Kind k,int code,int flags,byte[] payload,boolean yields){
@@ -171,6 +167,10 @@ public final class EngineClient {
         ClientPlayNetworking.send(EngineNet.INPUT,buf);
         return did;
     }
+    /**
+     * (2.158.0) Whether this client's player is free to begin a swing as far as the engine here knows: no guard up, no
+     * dash or evasive under way, nothing holding them (a blow, an incapacitation, a broken guard).
+     */
     public static boolean free(){
         var mc=MinecraftClient.getInstance();if(mc.world==null)return false;
         long now=now(mc);

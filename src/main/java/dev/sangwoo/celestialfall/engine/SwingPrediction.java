@@ -276,12 +276,12 @@ public final class SwingPrediction {
             int k=since(s.swing(),s.start());
             if(k==0){
                 // the server is on the last swing drawn here: its press kept for the next as the server has it
-                // ((2.160.0) not while a skill key's press is on its way: it may have dropped the press kept here, the word
-                // that came the server's from before it came there: Lee So-sang's E, H, G)
-                if(mine==s.swing()&&s.queued()&&!shadow.queued()&&!skillOnItsWay()){why("kept as there",now);shadow.queued(true);adopted++;}
-                // ((2.160.0) not on the word of a swing begun alone, began: it says nothing of what is kept there, a skill
-                // kept for after it, Lee So-sang's R, staying so)
-                else if(mine==s.swing()&&!s.queued()&&shadow.queued()&&calm&&!guessed){why("not kept as there",now);shadow.queued(false);undone++;}
+                // ((2.160.0) for a line's (lines) not while a skill key's press is on its way: it may have dropped the press
+                // kept here, the word that came the server's from before it came there: Lee So-sang's E, H, G)
+                if(mine==s.swing()&&s.queued()&&!shadow.queued()&&!(lines&&skillOnItsWay())){why("kept as there",now);shadow.queued(true);adopted++;}
+                // ((2.160.0) for a line's (lines) not on the word of a swing begun alone, began: it says nothing of what is
+                // kept there, a skill kept for after it, Lee So-sang's R, staying so)
+                else if(mine==s.swing()&&!s.queued()&&shadow.queued()&&calm&&!(lines&&guessed)){why("not kept as there",now);shadow.queued(false);undone++;}
                 // ready sooner there than reckoned here (a player the cooldowns are off for: no rest after the last swing)
                 if(mine==s.swing()&&s.ready()>0&&here(s.ready())<shadow.ready()-1)shadow.take(mine,shadow.start(),shadow.queued(),here(s.ready()));
                 return;
@@ -318,6 +318,15 @@ public final class SwingPrediction {
     private int drawn,kept;
     /** (2.160.0) Whether what is kept there is guessed (the word of a swing begun, not the server's state: began). */
     private boolean guessed;
+    /** (2.160.0) Whether this is a line's whose skill keys may drop or keep a press here (lines). */
+    private boolean lines;
+    /**
+     * (2.160.0) For a machine whose line's skill keys begin no swing of their own but may drop the press kept here (Lee
+     * So-sang's E, H, G) or keep one of their own for after a swing (her R): the server's word that a press is kept there
+     * is not taken while such a press is on its way, nor its word that none is on the word of a swing begun alone (began).
+     * Off for the others: as 2.159.0.
+     */
+    public SwingPrediction lines(){lines=true;return this;}
     private void record(int number,long start){
         int j=(drawn-1)&7;
         if(kept>0&&drawnNumber[j]==number&&drawnStart[j]==start)return;

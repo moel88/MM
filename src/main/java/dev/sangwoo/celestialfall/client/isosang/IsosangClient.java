@@ -296,6 +296,8 @@ public final class IsosangClient {
             @Override public void skill(int code,int did,long now){skillHere(code,did,now);}
             @Override public void refused(int code,int did,long at){skillRefused(code,did,at);}
         }));
+    // (2.160.0) her line's skill keys may drop the press kept here or keep R for after a hit (SwingPrediction.lines)
+    static{PREDICTED.prediction.lines();}
     /** (2.158.0) The server's id of each of her predicted hits, as its news came: its id here. */
     private static final Map<UUID,UUID> ALIAS=new HashMap<>();
     /** (2.158.0) Each predicted hit's start on this client's world clock, by its id here. */

@@ -366,7 +366,7 @@ class IsosangSkillsTest {
             prediction=new SwingPrediction(shadow,new SwingPrediction.Drawer(){
                 @Override public void stop(int swing,long start){for(var d:drawn)if(d[0]==swing&&d[1]==start)d[3]=1;}
                 @Override public void refused(int code,int did,long at){eUndone++;}
-            });
+            }).lines();
         }
         void draw(int swing,long here){prediction.boundFor(swing);drawn.add(new long[]{swing,here,Long.MIN_VALUE,0});}
         String seen="";final StringBuilder whys=new StringBuilder();
