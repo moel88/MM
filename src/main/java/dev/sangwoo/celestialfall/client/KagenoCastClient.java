@@ -186,8 +186,18 @@ public final class KagenoCastClient {
         for(var c:StandClient.CASTS.values())if(c.caster().equals(me)&&c.skill()==KagenoRules.P&&c.age(0)<KagenoRules.DURATION[KagenoRules.P])return c;
         return null;
     }
-    /** Whether he may cast as far as this client knows: Kageno's, his keys going through (nothing holding him), free of a guard, a dash or a blow. */
-    private static boolean free(MinecraftClient mc){return CombatClient.combatInput()&&EngineClient.free()&&StandManager.kageno(mc.player);}
+    /**
+     * Whether he may cast as far as this client knows (KagenoManager.input's checks): Kageno's, his keys going through
+     * (nothing holding him), free of a guard, a dash or a blow, not riding or asleep, and no cast of his still holding
+     * its keys (KagenoManager.busy: one heard runs here up to the way behind the server's, so a press near its end is
+     * left to the server rather than drawn).
+     */
+    private static boolean free(MinecraftClient mc){
+        var p=mc.player;
+        if(!CombatClient.combatInput()||!EngineClient.free()||!StandManager.kageno(p)||p.hasVehicle()||p.isSleeping())return false;
+        for(var c:StandClient.CASTS.values())if(c.caster().equals(p.getUuid())&&c.age(0)<KagenoRules.inputEnd(c.skill()))return false;
+        return true;
+    }
     /** When skill {@code skill} is ready again as the server last said (its tick; MIN_VALUE: ready). */
     private static long ready(MinecraftClient mc,int skill){
         var st=StandClient.STATES.get(mc.player.getUuid());if(st==null)return Long.MIN_VALUE;
