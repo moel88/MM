@@ -62,9 +62,8 @@ public final class AtomicManager {
         ACTIVE.add(cast);slowNearby(caster,c.atomicVisualRadius,delta);sync(cast);
         return cast;
     }
-    public static boolean cast(ServerPlayerEntity player) {return cast(player,-1);}
     /**
-     * (2.160.0) The same, its press {@code delta} ticks behind the server's clock on its presser's (engine.Rewind.delta;
+     * (2.160.0) G cast by {@code player}, its press {@code delta} ticks behind the server's clock on its presser's (engine.Rewind.delta;
      * -1 untimed): whom its column takes (and whom it slows as it is cast) is judged where its presser saw them.
      */
     public static boolean cast(ServerPlayerEntity player,long delta) {
@@ -90,6 +89,7 @@ public final class AtomicManager {
         begin(player,player.getServerWorld(),now,delta);
         player.sendMessage(Text.translatable("message.celestialfall.atomic_cast"),true);return true;
     }
+    public static boolean cast(ServerPlayerEntity player) {return cast(player,-1);}
     /** On cast, enemies around the caster are slowed by 99 % for 4 seconds (players only by a player caster, with PvP). */
     private static void slowNearby(LivingEntity caster,double radius,long delta) {
         // (2.160.0) judged where its presser saw them (the search grown by how far they may have gone since)

@@ -190,8 +190,7 @@ public final class KagenoManager {
         s.press=-1;s.engineHold=false;
         return begin(p,held?RUSH:T,dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed));
     }
-    public static boolean input(ServerPlayerEntity p,int action){return input(p,action,-1);}
-    /** (2.160.0) The same, pressed at {@code pressed} on its presser's clock (negative: none): what it casts is judged where they saw its targets. */
+    /** (2.160.0) A key of his pressed at {@code pressed} on its presser's clock (negative: none): what it casts is judged where they saw its targets. */
     public static boolean input(ServerPlayerEntity p,int action,long pressed){
         var s=STATES.computeIfAbsent(p,k->new State(k));long now=p.getServerWorld().getTime();
         if(action==CANCEL){s.press=-1;return true;}
@@ -235,6 +234,7 @@ public final class KagenoManager {
         }
         return begin(p,action,dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed));
     }
+    public static boolean input(ServerPlayerEntity p,int action){return input(p,action,-1);}
     /** H once its glow is over (2.109.0, CutsceneGlow): cast as at its key, if it still may be. */
     public static boolean glowed(ServerPlayerEntity p){
         var s=STATES.get(p);long delta=s==null?-1:s.hDelta;if(s!=null)s.hDelta=-1;
