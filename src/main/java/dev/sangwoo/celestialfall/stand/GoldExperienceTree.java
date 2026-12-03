@@ -82,6 +82,8 @@ public final class GoldExperienceTree {
         /** The tree it brought up, while it stands. */
         GoldTreeEntity tree;
         int window,presses;
+        /** (2.160.0) The press's delta (engine.Rewind.delta; negative: untimed): whom the burst reaches is judged where its presser saw them. */
+        long delta=-1;
         boolean holding(long now){return !burst&&now-start<TREE_BURST;}
     }
     /** A tree standing in a world: when it is to be gone. */
@@ -102,12 +104,8 @@ public final class GoldExperienceTree {
         TREE=Registry.register(Registries.ENTITY_TYPE,CelestialFall.id("gold_tree"),FabricEntityTypeBuilder.<GoldTreeEntity>create(SpawnGroup.MISC,GoldTreeEntity::new)
             .dimensions(EntityDimensions.fixed(1.6f,6.5f)).trackRangeBlocks(160).trackedUpdateRate(20).fireImmune().disableSummon().build());
         FabricDefaultAttributeRegistry.register(TREE,GoldTreeEntity.attributes());
-        ServerPlayNetworking.registerGlobalReceiver(INPUT,(server,player,handler,buf,response)->server.execute(()->{
-            var s=state(player);int second=server.getTicks()/20;
-            if(s.window!=second){s.window=second;s.presses=0;}
-            if(++s.presses>RATE)return;
-            request(player);
-        }));
+        ServerPlayNetworking.registerGlobalReceiver(INPUT,(server,player,handler,buf,response)->server.execute(()->pressed(player,-1)));
+        dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
         ServerTickEvents.END_SERVER_TICK.register(GoldExperienceTree::tick);
         ServerLivingEntityEvents.AFTER_DEATH.register((entity,source)->{if(entity instanceof ServerPlayerEntity p)makerGone(p);});
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{makerGone(handler.player);STATES.remove(handler.player.getUuid());LEAPS.remove(handler.player.getUuid());});
@@ -152,13 +150,27 @@ public final class GoldExperienceTree {
         if(s.holding(now)||s.tree!=null&&!s.tree.isRemoved())return false;
         return now>=s.ready||NoCooldownState.enabled(p);
     }
+    /** (2.160.0) The tree on the combat engine (engine.Attacks.Skill): H pressed with its presser's time, taken as it comes (the facing told before it, as for the old packet). */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILL=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
+        @Override public boolean skills(ServerPlayerEntity p,int code){return code==dev.sangwoo.celestialfall.engine.SkillKeys.H&&StandManager.goldExperience(p);}
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){return pressed(p,pressed);}
+    };
+    /** (2.160.0) H pressed (gold_tree_v1's, untimed; or the engine's at {@code pressed} on its presser's clock), counted against RATE as the old receiver did. Returns whether the palm went down. */
+    static boolean pressed(ServerPlayerEntity p,long pressed){
+        var s=state(p);int second=p.getServer()==null?0:p.getServer().getTicks()/20;
+        if(s.window!=second){s.window=second;s.presses=0;}
+        if(++s.presses>RATE)return false;
+        return request(p,pressed);
+    }
     /** H: the stand lays its palm on the ground, if it may. Returns whether it did. */
-    public static boolean request(ServerPlayerEntity p){
+    public static boolean request(ServerPlayerEntity p){return request(p,-1);}
+    /** (2.160.0) The same, pressed at {@code pressed} on its presser's clock (negative: none): whom the burst reaches is judged where they saw them. */
+    public static boolean request(ServerPlayerEntity p,long pressed){
         var s=state(p);long now=p.getWorld().getTime();
         if(!may(p,s,now))return false;
         // (2.154.0) a punch of the basic attack in flight gives way to it
         GoldExperienceAttack.yieldTo(p);
-        s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.spot=p.getPos();s.burst=false;s.tree=null;
+        s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.spot=p.getPos();s.burst=false;s.tree=null;s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
         s.ready=NoCooldownState.enabled(p)?now+TREE_END:treeReady(now+TREE_END);
         p.setSprinting(false);p.clearActiveItem();KagenoManager.freeze(p);
         send(p,s,TOUCH,now,null,null,0,false);
@@ -251,11 +263,14 @@ public final class GoldExperienceTree {
         var source=world.getDamageSources().playerAttack(p);
         List<LivingEntity> struck=new ArrayList<>();List<Boolean> guarded=new ArrayList<>();
         Vec3d from=at.add(0,1,0);
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(TREE_RADIUS+2,TREE_ABOVE+2,TREE_RADIUS+2),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+        // (2.160.0) whom it reaches judged where its presser saw them as it burst (GoldRewind; its sight of them, the push and the blow's way as they stand)
+        long then=GoldRewind.then(now,s.delta);double grow=GoldRewind.grow(then,now);
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(TREE_RADIUS+2+grow,TREE_ABOVE+2+grow,TREE_RADIUS+2+grow),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity)&&!(e instanceof GoldTreeEntity)&&!(e instanceof GoldFlyEntity)
             &&!(e instanceof PlayerEntity q&&dev.sangwoo.celestialfall.map.VanillaMode.on(q)))){
+            Vec3d seen=GoldRewind.feet(e,then,now).subtract(at);
+            if(!treeArea(seen.x,seen.y,seen.z,e.getWidth()*.5))continue;
             Vec3d d=e.getPos().subtract(at);
-            if(!treeArea(d.x,d.y,d.z,e.getWidth()*.5))continue;
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
             // (not through a wall: the ground bursts up round the trunk, in sight of it)
             Vec3d chest=e.getPos().add(0,e.getHeight()*.5,0);

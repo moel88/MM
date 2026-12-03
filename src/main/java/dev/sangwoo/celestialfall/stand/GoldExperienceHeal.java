@@ -61,6 +61,8 @@ public final class GoldExperienceHeal {
         /** What is on (0 nothing, TAP, HOLD), since when, the way the hand goes, whether its fist has gone in, and the tick Y is ready again. */
         int on;long start=Long.MIN_VALUE/4,ready;float yaw;boolean touched;
         int window,presses;
+        /** (2.160.0) The tap's delta (engine.Rewind.delta; negative: untimed): whom the hand finds is judged where its presser saw them. */
+        long delta=-1;
     }
     private static final Map<UUID,State> STATES=new HashMap<>();
     private GoldExperienceHeal(){}
@@ -69,14 +71,9 @@ public final class GoldExperienceHeal {
         ServerPlayNetworking.registerGlobalReceiver(INPUT,(server,player,handler,buf,response)->{
             if(buf.readableBytes()!=1)return;
             int what=buf.readByte();
-            server.execute(()->{
-                var s=state(player);int second=server.getTicks()/20;
-                if(s.window!=second){s.window=second;s.presses=0;}
-                // (a release is not counted: it asks for nothing since 2.153.0)
-                if(what!=RELEASE&&++s.presses>RATE)return;
-                if(what==TAP)mend(player);else if(what==HOLD)self(player);else if(what==RELEASE)release(player);
-            });
+            server.execute(()->input(player,what,-1));
         });
+        dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
         ServerTickEvents.END_SERVER_TICK.register(GoldExperienceHeal::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{slow(handler.player,false);STATES.remove(handler.player.getUuid());});
         ServerLifecycleEvents.SERVER_STOPPED.register(server->STATES.clear());
@@ -99,20 +96,41 @@ public final class GoldExperienceHeal {
     /** This player's stand is not Gold Experience (StandManager): its cooldown is gone. */
     public static void forget(PlayerEntity p){var s=STATES.get(p.getUuid());if(s!=null)s.ready=0;}
 
+    /** (2.160.0) Y on the combat engine (engine.Attacks.Skill), taken as it comes: tapped (SkillKeys.TAP) the hand for another, held (HOLD) the fist for its user, let go nothing. */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILL=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
+        @Override public boolean skills(ServerPlayerEntity p,int code){return code==dev.sangwoo.celestialfall.engine.SkillKeys.Y&&StandManager.goldExperience(p);}
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){
+            return input(p,flags==dev.sangwoo.celestialfall.engine.SkillKeys.HOLD?HOLD:TAP,pressed);
+        }
+        @Override public void release(ServerPlayerEntity p,int code,long t,long pressed){input(p,RELEASE,pressed);}
+    };
+    /** (2.160.0) What the client says (gold_heal_v1's byte, untimed; or the engine's at {@code pressed} on its presser's clock), counted against RATE as the old receiver did. Returns whether what it asked for began. */
+    static boolean input(ServerPlayerEntity p,int what,long pressed){
+        var s=state(p);int second=p.getServer()==null?0:p.getServer().getTicks()/20;
+        if(s.window!=second){s.window=second;s.presses=0;}
+        // (a release is not counted: it asks for nothing since 2.153.0)
+        if(what!=RELEASE&&++s.presses>RATE)return false;
+        if(what==TAP)return mend(p,pressed);
+        if(what==HOLD)return self(p);
+        if(what==RELEASE)release(p);
+        return false;
+    }
     private static boolean may(ServerPlayerEntity p,State s,long now){
         if(!heals(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p))return false;
         if(s.on!=0||GoldExperienceOverdrive.punching(p)||StarPlatinumRush.rushing(p)||GoldExperienceBeatdown.opening(p)||GoldExperienceLife.punching(p))return false;
         return now>=s.ready||NoCooldownState.enabled(p);
     }
     /** Y tapped: the hand goes out to the first one in its way, if there is one. Returns whether it did. */
-    public static boolean mend(ServerPlayerEntity p){
+    public static boolean mend(ServerPlayerEntity p){return mend(p,-1);}
+    /** (2.160.0) The same, tapped at {@code pressed} on its presser's clock (negative: none): the one in its way judged where they saw them. */
+    public static boolean mend(ServerPlayerEntity p,long pressed){
         var s=state(p);long now=p.getWorld().getTime();
         if(!may(p,s,now))return false;
-        float yaw=MathHelper.wrapDegrees(p.getYaw());
-        var e=first(p,yaw);if(e==null)return false;
+        float yaw=MathHelper.wrapDegrees(p.getYaw());long delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
+        var e=first(p,yaw,GoldRewind.then(now,delta));if(e==null)return false;
         // (2.154.0) a punch of the basic attack in flight gives way to it
         GoldExperienceAttack.yieldTo(p);
-        s.on=TAP;s.start=now;s.yaw=yaw;s.touched=false;
+        s.on=TAP;s.start=now;s.yaw=yaw;s.touched=false;s.delta=delta;
         s.ready=NoCooldownState.enabled(p)?now+MEND_LENGTH:healReady(now+MEND_LENGTH);
         send(p,s,MENDING,e,0);
         return true;
@@ -167,13 +185,13 @@ public final class GoldExperienceHeal {
         if(self)slow(p,false);
         send(p,s,END,stopped?p:null,0);
     }
-    /** The first one in the hand's reach (the nearest, to its near side), in sight: anyone alive on the map but a merchant. */
-    private static LivingEntity first(ServerPlayerEntity p,float yaw){
-        var world=p.getServerWorld();Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,yaw),right=new Vec3d(-f.z,0,f.x);
+    /** The first one in the hand's reach (the nearest, to its near side), in sight: anyone alive on the map but a merchant; (2.160.0) by where they stood at {@code then} (GoldRewind). */
+    private static LivingEntity first(ServerPlayerEntity p,float yaw,long then){
+        var world=p.getServerWorld();long now=world.getTime();Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,yaw),right=new Vec3d(-f.z,0,f.x);
         LivingEntity first=null;double best=Double.MAX_VALUE;
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(StarPlatinumRules.REACH_BIG+2),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(StarPlatinumRules.REACH_BIG+2+GoldRewind.grow(then,now)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
-            Vec3d d=e.getPos().subtract(at);double ahead=d.dotProduct(f),half=e.getWidth()*.5;
+            Vec3d d=GoldRewind.feet(e,then,now).subtract(at);double ahead=d.dotProduct(f),half=e.getWidth()*.5;
             if(!mendLane(ahead,d.dotProduct(right),d.y,half)||!p.canSee(e))continue;
             // (one who has taken themselves off the map's rules, /botand vanilla, is not its to touch)
             if(e instanceof PlayerEntity other&&!MapGate.enabled(other))continue;
@@ -186,7 +204,7 @@ public final class GoldExperienceHeal {
     /** The hand touches the first one in its way: they are healed. */
     private static void touch(ServerPlayerEntity p,State s){
         s.touched=true;
-        var e=first(p,s.yaw);
+        var e=first(p,s.yaw,GoldRewind.then(p.getWorld().getTime(),s.delta));
         if(e==null){send(p,s,MENDED,null,0);return;}
         float before=e.getHealth();e.heal(GoldExperienceRules.MEND);
         send(p,s,MENDED,e,e.getHealth()-before);

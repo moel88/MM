@@ -108,6 +108,14 @@ public final class GoldBeatdown {
         boolean cried;StandAttack.Shout voice;
         /** The world tick G is ready again (0: not known, the cutscene still on). */
         long ready;
+        /**
+         * (2.160.0) Its opening punch drawn here as its user's glow ended (the local player's, GoldCasts): the tick here G
+         * went down (its glow's, the prediction's), the server's start of the punch once told (MIN_VALUE: not yet), and the
+         * ready it had before (back to it if the server never threw it).
+         */
+        boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
+        /** (2.160.0) Whether it is the beatdown the server began its punch at {@code s} for (its start there: one drawn here knows it once told). */
+        boolean is(long s){return start==s||serverStart==s;}
         Beat(UUID user,long start,long serverAge,float yaw,float aim){
             this.user=user;this.start=start;this.serverAge=serverAge;received=ticks;this.yaw=yaw;this.aim=aim;skin=GoldSkin.of(user);
             f=Vec3d.fromPolar(0,yaw);r=new Vec3d(-f.z,0,f.x);
@@ -130,6 +138,18 @@ public final class GoldBeatdown {
         public net.minecraft.client.sound.SoundInstance voice(){return voice;}
     }
     private static final Map<UUID,Beat> BEATS=new HashMap<>();
+    /**
+     * (2.160.0) The local player's G as this client predicts it (engine.CastPrediction): the glow begins here as G goes
+     * down if it may (CutsceneFlash.predict), and its opening punch is thrown here as the glow ends (as the server's
+     * GoldExperienceBeatdown.glowed has it), the press going in the engine's input. The server tells its presser the
+     * glow's tick (GoldExperienceBeatdown.GLOW), which binds the prediction; the punch's word (OPEN) binds the punch drawn
+     * here; the cutscene is the server's, drawn from its word as for anyone. One the server never began stops: the glow
+     * fades as one cut short, the punch stops short.
+     */
+    static final dev.sangwoo.celestialfall.engine.CastPrediction PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(
+        new dev.sangwoo.celestialfall.engine.CastPrediction("gold_experience_beatdown",GoldBeatdown::undo));
+    /** (2.160.0) The world tick here the local player's predicted glow began (MIN_VALUE: none glowing toward its punch), and the ready G had before it. */
+    private static long glowAt=Long.MIN_VALUE,glowPrior;
     static long ticks;
     private static Object world;
     private static boolean heldG;
@@ -139,7 +159,7 @@ public final class GoldBeatdown {
         ClientPlayNetworking.registerGlobalReceiver(GoldExperienceBeatdown.EVENT,(mc,handler,b,response)->{
             int type=b.readUnsignedByte();UUID user=b.readUuid();Identifier dim=b.readIdentifier();
             long start=b.readLong(),now=b.readLong();float yaw=b.readFloat();long ready=b.readLong();
-            if(type<=GoldExperienceBeatdown.STOPPED){
+            if(type<=GoldExperienceBeatdown.STOPPED||type==GoldExperienceBeatdown.GLOW){
                 float aim=b.readFloat();int met=b.readInt();boolean broke=b.readBoolean();
                 if(!Float.isFinite(yaw))return;
                 mc.execute(()->{if(heard(mc,dim))punch(user,type,start,now,yaw,ready,aim,met,broke);});
@@ -153,7 +173,8 @@ public final class GoldBeatdown {
                 if(!heard(mc,dim))return;
                 if(type==GoldExperienceBeatdown.START){
                     var beat=BEATS.get(user);
-                    if(beat==null||beat.start!=start){beat=new Beat(user,start,now-start,yaw,Float.NaN);BEATS.put(user,beat);}
+                    // (2.160.0) the cutscene is the server's: one whose punch was drawn here is drawn from its word, as for anyone
+                    if(beat==null||!beat.is(start)||beat.here){beat=new Beat(user,start,now-start,yaw,Float.NaN);BEATS.put(user,beat);}
                     beat.victim=victim;beat.victimId=victimId;beat.from=from;beat.victimFrom=victimFrom;beat.hold=hold;beat.drift=drift;beat.lift=lift;beat.high=Math.max(lift,high);beat.land=land;beat.damage=damage;
                     beat.scene=true;beat.sceneAt=Math.max(CUT,beat.age(0));beat.landedAt=CUT;beat.met=victim;beat.ready=0;
                     start(mc,beat);
@@ -174,19 +195,38 @@ public final class GoldBeatdown {
     private static Vec3d vec(net.minecraft.network.PacketByteBuf b){return new Vec3d(b.readDouble(),b.readDouble(),b.readDouble());}
     private static void punch(UUID user,int type,long start,long now,float yaw,long ready,float aim,int met,boolean broke){
         var beat=BEATS.get(user);
+        var mc=MinecraftClient.getInstance();
+        boolean own=mc.player!=null&&mc.player.getUuid().equals(user)&&GoldCasts.engine()&&mc.world!=null;
         switch(type){
+            case GoldExperienceBeatdown.GLOW->{
+                // (2.160.0) its presser's glow began there now: the glow predicted here is this one; one never drawn here
+                // is drawn from the glow's own word (CutsceneFlash) and its punch from its word, as before
+                if(own&&PREDICTION.began(start,mc.world.getTime())==dev.sangwoo.celestialfall.engine.CastPrediction.NONE)PREDICTION.took(start,mc.world.getTime());
+            }
             case GoldExperienceBeatdown.OPEN->{
+                // (2.160.0) the local player's, thrown here as its glow ended: the punch drawn here now knows the server's start
+                if(own){
+                    if(awaited(beat)){beat.serverStart=start;beat.ready=ready;return;}
+                    // (heard before the glow here ended: drawn from the word, none thrown here)
+                    glowAt=Long.MIN_VALUE;
+                }
                 var old=beat;
                 beat=new Beat(user,start,now-start,yaw,aim);beat.ready=ready;BEATS.put(user,beat);
                 if(old!=null&&old.voice!=null)old.voice.fade();
             }
             case GoldExperienceBeatdown.LANDED->{
-                if(beat==null||beat.start!=start||beat.scene)return;
-                beat.ready=ready;beat.landedAt=(now-start)/20f;beat.met=met;beat.broke=broke;
+                if(beat==null||!beat.is(start)||beat.scene)return;
+                beat.ready=ready;beat.landedAt=GoldCasts.when(beat.here,now,start,beat.age(0));beat.met=met;beat.broke=broke;
             }
             case GoldExperienceBeatdown.STOPPED->{
+                // (2.160.0) the local player's glow cut short there (its punch not thrown there): the glow on its way here is
+                // not thrown, the punch thrown here before the word stops short; told, the cooldown
+                if(own&&(glowAt!=Long.MIN_VALUE||awaited(beat))){
+                    glowAt=Long.MIN_VALUE;
+                    if(awaited(beat)){beat.ready=ready;if(Float.isNaN(beat.stopped))beat.stopped=Math.max(0,beat.age(0));return;}
+                }
                 // (the glow cut short tells only its cooldown: no punch was thrown)
-                if(beat==null||beat.scene||beat.start!=start){
+                if(beat==null||beat.scene||!beat.is(start)){
                     if(beat==null||!beat.scene||beat.ended()){var only=new Beat(user,start,1000,yaw,Float.NaN);only.stopped=0;only.ready=ready;BEATS.put(user,only);}
                     return;
                 }
@@ -195,10 +235,12 @@ public final class GoldBeatdown {
             default->{}
         }
     }
+    /** (2.160.0) Whether {@code b} is an opening punch thrown here as its glow ended whose word (OPEN) has not come yet (and lately: one the server never threw is let be). */
+    private static boolean awaited(Beat b){return b!=null&&b.here&&b.serverStart==Long.MIN_VALUE&&!b.scene&&b.age(0)<BEAT_OPENER_LENGTH/20f;}
     static void clear(){
         var mc=MinecraftClient.getInstance();
         for(var b:BEATS.values())if(b.voice!=null&&!b.voice.isDone())mc.getSoundManager().stop(b.voice);
-        BEATS.clear();world=null;
+        BEATS.clear();world=null;glowAt=Long.MIN_VALUE;
     }
     /** The cutscene starts: its sound, the video's from its second shot on, on its tick: loud for its two, fading out to 40 blocks for those near; none if it was heard too late to come on its beat. */
     private static void start(MinecraftClient mc,Beat b){
@@ -222,6 +264,8 @@ public final class GoldBeatdown {
         ticks++;
         // one long over is let go once its cooldown is told and past (CooldownHud reads it from here)
         long now=mc.world.getTime();
+        // (2.160.0) the local player's predicted glow is over: its opening punch is thrown here now, the way they face
+        if(glowAt!=Long.MIN_VALUE&&now>=glowAt+dev.sangwoo.celestialfall.combat.CutsceneGlow.TICKS){long at=glowAt;glowAt=Long.MIN_VALUE;throwHere(mc,at,now);}
         BEATS.values().removeIf(b->b.age(0)>b.over()+2.5f&&now>=b.ready);
     }
 
@@ -598,11 +642,64 @@ public final class GoldBeatdown {
         if(heldG)return true;
         if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!StandManager.goldExperience(mc.player))return false;
         heldG=true;
-        if(GoldPresence.out(mc.player)&&CombatClient.combatInput()&&ClientPlayNetworking.canSend(GoldExperienceBeatdown.INPUT)){
+        boolean engine=GoldCasts.engine();
+        if(GoldPresence.out(mc.player)&&CombatClient.combatInput()&&(engine||ClientPlayNetworking.canSend(GoldExperienceBeatdown.INPUT))){
             BotandCamera.prepareInteraction();
             mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
-            ClientPlayNetworking.send(GoldExperienceBeatdown.INPUT,PacketByteBufs.empty());
+            // (2.160.0) on the combat engine: the glow begun here at once, the press sent with its number and this client's
+            // time; a server without it is asked as before
+            if(engine)dev.sangwoo.celestialfall.client.engine.EngineClient.skill(PREDICTION,dev.sangwoo.celestialfall.engine.SkillKeys.G,0,null,predict(mc));
+            else ClientPlayNetworking.send(GoldExperienceBeatdown.INPUT,PacketByteBufs.empty());
         }
         return true;
+    }
+    /**
+     * (2.160.0) G pressed here: the local player's glow begins at once if the beatdown may be begun as far as this client
+     * knows (the stand out, its user free and no other skill of the stand's on, it ready again: the cooldown's edge left
+     * to the server); a punch in flight stops short, as the server's request has it. What it did.
+     */
+    private static int predict(MinecraftClient mc){
+        var pl=mc.player;long now=mc.world.getTime();var old=BEATS.get(pl.getUuid());
+        boolean free=StandManager.goldExperience(pl)&&GoldPresence.out(pl)&&GoldCasts.free()&&glowAt==Long.MIN_VALUE&&(old==null||!old.scene||old.ended());
+        int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
+        if(GoldCasts.started(did)){
+            GoldCombo.yieldTo(now);
+            dev.sangwoo.celestialfall.client.CutsceneFlash.predict(pl.getUuid());
+            glowAt=now;glowPrior=old==null?0:old.ready;
+        }
+        return did;
+    }
+    /** (2.160.0) The local player's glow predicted here is over (begun at {@code at}): the opening punch is thrown now, the way they face, as far out as whoever is in its way here. */
+    private static void throwHere(MinecraftClient mc,long at,long now){
+        var pl=mc.player;if(pl==null||!pl.isAlive()||!GoldPresence.out(pl))return;
+        float yaw=MathHelper.wrapDegrees(pl.getYaw());UUID id=pl.getUuid();
+        var old=BEATS.get(id);if(old!=null&&old.voice!=null)old.voice.fade();
+        var beat=new Beat(id,now,0,yaw,GoldCasts.aim(mc,yaw,false));
+        beat.here=true;beat.pressedAt=at;beat.prior=glowPrior;beat.ready=glowPrior;
+        BEATS.put(id,beat);
+    }
+    /** (2.160.0) A beatdown predicted here that the server never began (CastPrediction: {@code start} its press's tick here): its glow fades as one cut short, its punch thrown here stops short, its cooldown as it was. */
+    static void undo(long start){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        UUID id=mc.player.getUuid();
+        if(glowAt==start){glowAt=Long.MIN_VALUE;dev.sangwoo.celestialfall.client.CutsceneFlash.unpredict(id);return;}
+        var beat=BEATS.get(id);
+        if(beat==null||!beat.here||beat.pressedAt!=start||beat.serverStart!=Long.MIN_VALUE||beat.scene)return;
+        if(Float.isNaN(beat.stopped))beat.stopped=Math.max(0,beat.age(0));
+        beat.ready=beat.prior;
+    }
+    /** (2.160.0) Whether the local player's G holds them now as far as this client knows (GoldCasts.busy: the server's GoldExperienceBeatdown.opening, and its glow). */
+    public static boolean localOpening(){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return false;
+        if(glowAt!=Long.MIN_VALUE)return true;
+        var b=BEATS.get(mc.player.getUuid());
+        return b!=null&&!b.scene&&Float.isNaN(b.stopped)&&b.age(0)<BEAT_OPENER_LENGTH/20f;
+    }
+    /** (2.160.0) For the checks: this player's beatdown as drawn here or not ("glow@tick", "here/bound@age", "word@age", "none") and its prediction's counters. */
+    static String predictedDescribe(UUID id){
+        var mc=MinecraftClient.getInstance();var b=BEATS.get(id);
+        String what=mc.player!=null&&mc.player.getUuid().equals(id)&&glowAt!=Long.MIN_VALUE?"glow@"+glowAt
+            :b==null?"none":String.format(java.util.Locale.ROOT,(b.here?(b.serverStart!=Long.MIN_VALUE?"bound":"here"):"word")+(b.scene?"-scene":"")+"@%.2f",b.age(0));
+        return what+"["+GoldCasts.counters(PREDICTION)+"]";
     }
 }

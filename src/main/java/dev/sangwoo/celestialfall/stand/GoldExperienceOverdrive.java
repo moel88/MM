@@ -43,11 +43,19 @@ import static dev.sangwoo.celestialfall.stand.GoldExperienceRules.*;
  */
 public final class GoldExperienceOverdrive {
     public static final Identifier INPUT=CelestialFall.id("gold_overdrive_v1"),EVENT=CelestialFall.id("gold_overdrive_event_v1");
+    /**
+     * (2.160.0) A channel the server takes nothing on, only says it has: Gold Experience's R, Y, G, T and H go through the
+     * engine's input here (Attacks.Skill). Its user's client asks so (client/stand/GoldCasts.engine): a server before
+     * 2.160.0 is asked through the old packets.
+     */
+    public static final Identifier ENGINE=CelestialFall.id("gold_engine_v1");
     /** The event's kinds: the punch begins, lands (on whom, if anyone, and whether their guard took it), is stopped short; a body's soul is out of it (until when), and back in it early. */
     public static final int PUNCH=0,LANDED=1,STOPPED=2,OUT=3,BACK=4;
     private static final int RATE=20;
     private static final class Punch {
         final ServerWorld world;long start=Long.MIN_VALUE/4,ready;float yaw;boolean landed=true;int window,presses;
+        /** (2.160.0) The press's delta (engine.Rewind.delta; negative: untimed): whom it lands on is judged where its presser saw them. */
+        long delta=-1;
         Punch(ServerPlayerEntity p){world=p.getServerWorld();}
         boolean flying(long now){return now-start<OVER_LENGTH;}
     }
@@ -57,12 +65,9 @@ public final class GoldExperienceOverdrive {
     private GoldExperienceOverdrive(){}
 
     public static void initialize(){
-        ServerPlayNetworking.registerGlobalReceiver(INPUT,(server,player,handler,buf,response)->server.execute(()->{
-            var s=state(player);int second=server.getTicks()/20;
-            if(s.window!=second){s.window=second;s.presses=0;}
-            if(++s.presses>RATE)return;
-            request(player);
-        }));
+        ServerPlayNetworking.registerGlobalReceiver(INPUT,(server,player,handler,buf,response)->server.execute(()->pressed(player,-1)));
+        ServerPlayNetworking.registerGlobalReceiver(ENGINE,(server,player,handler,buf,response)->{});
+        dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
         ServerTickEvents.END_SERVER_TICK.register(GoldExperienceOverdrive::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->PUNCHES.remove(handler.player.getUuid()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server->{PUNCHES.clear();OUTS.clear();});
@@ -88,14 +93,28 @@ public final class GoldExperienceOverdrive {
     /** This player's stand is not Gold Experience (StandManager): its cooldown is gone. */
     public static void forget(PlayerEntity p){var s=PUNCHES.get(p.getUuid());if(s!=null)s.ready=0;}
 
+    /** (2.160.0) The overdrive on the combat engine (engine.Attacks.Skill): R pressed with its presser's time, taken as it comes. */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILL=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
+        @Override public boolean skills(ServerPlayerEntity p,int code){return code==dev.sangwoo.celestialfall.engine.SkillKeys.R&&StandManager.goldExperience(p);}
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){return pressed(p,pressed);}
+    };
+    /** (2.160.0) R pressed (gold_overdrive_v1's, untimed; or the engine's at {@code pressed} on its presser's clock), counted against RATE as the old receiver did. Returns whether the punch began. */
+    static boolean pressed(ServerPlayerEntity p,long pressed){
+        var s=state(p);int second=p.getServer()==null?0:p.getServer().getTicks()/20;
+        if(s.window!=second){s.window=second;s.presses=0;}
+        if(++s.presses>RATE)return false;
+        return request(p,pressed);
+    }
     /** R: the punch starts now if it may. Returns whether it did. */
-    public static boolean request(ServerPlayerEntity p){
+    public static boolean request(ServerPlayerEntity p){return request(p,-1);}
+    /** (2.160.0) The same, pressed at {@code pressed} on its presser's clock (negative: none): whom it lands on is judged where they saw them. */
+    public static boolean request(ServerPlayerEntity p,long pressed){
         if(!punches(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p)||GoldExperienceHeal.active(p)||GoldExperienceBeatdown.opening(p)||GoldExperienceLife.punching(p))return false;
         var s=state(p);long now=p.getWorld().getTime();boolean free=NoCooldownState.enabled(p);
         if(s.flying(now)||now<s.ready&&!free)return false;
         // (2.154.0) a punch of the basic attack in flight gives way to it (the clients' stand takes over from it)
         GoldExperienceAttack.yieldTo(p);
-        s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;
+        s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
         s.ready=free?now+OVER_LENGTH:overReady(now+OVER_LENGTH);
         send(p,s,PUNCH,null,false,0);
         return true;
@@ -129,13 +148,13 @@ public final class GoldExperienceOverdrive {
         s.start=Long.MIN_VALUE/4;s.landed=true;s.ready=NoCooldownState.enabled(p)?now:overReady(now);
         send(p,s,STOPPED,null,false,0);
     }
-    /** The first one in the punch's way (the nearest, to its near side), in sight, or null. */
-    private static LivingEntity first(ServerPlayerEntity p,Punch s){
-        var world=p.getServerWorld();Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,s.yaw),right=new Vec3d(-f.z,0,f.x);
+    /** The first one in the punch's way (the nearest, to its near side), in sight, or null: (2.160.0) by where they stood at {@code then} (GoldRewind; now: as they stand). */
+    private static LivingEntity first(ServerPlayerEntity p,Punch s,long then){
+        var world=p.getServerWorld();long now=world.getTime();Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,s.yaw),right=new Vec3d(-f.z,0,f.x);
         LivingEntity first=null;double best=Double.MAX_VALUE;
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(StarPlatinumRules.REACH_BIG+2),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(StarPlatinumRules.REACH_BIG+2+GoldRewind.grow(then,now)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
-            Vec3d d=e.getPos().subtract(at);double ahead=d.dotProduct(f),half=e.getWidth()*.5;
+            Vec3d d=GoldRewind.feet(e,then,now).subtract(at);double ahead=d.dotProduct(f),half=e.getWidth()*.5;
             if(!overLane(ahead,d.dotProduct(right),d.y,half)||!p.canSee(e))continue;
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
             if(ahead-half<best){best=ahead-half;first=e;}
@@ -145,7 +164,7 @@ public final class GoldExperienceOverdrive {
     /** The punch lands on the first one in its way: a guard takes it; landing, it knocks them back a little and their soul is out of their body. */
     private static void strike(ServerPlayerEntity p,Punch s,long now){
         s.landed=true;
-        var world=p.getServerWorld();var e=first(p,s);
+        var world=p.getServerWorld();var e=first(p,s,GoldRewind.then(now,s.delta));
         if(e==null){send(p,s,LANDED,null,false,0);return;}
         boolean guarded=CombatManager.guardTakes(e,p.getPos(),false);
         // (no sound of its own yet: the user sends one later; until then the game's own blow is heard as it lands)
@@ -197,7 +216,7 @@ public final class GoldExperienceOverdrive {
     private static void send(ServerPlayerEntity p,Punch s,int type,LivingEntity struck,boolean guarded,long until){
         var world=p.getServerWorld();long now=world.getTime();
         float aim=Float.NaN;
-        if(type==PUNCH){var e=first(p,s);if(e!=null)aim=(float)(e.getPos().subtract(p.getPos()).dotProduct(Vec3d.fromPolar(0,s.yaw))-e.getWidth()*.5);}
+        if(type==PUNCH){var e=first(p,s,p.getWorld().getTime());if(e!=null)aim=(float)(e.getPos().subtract(p.getPos()).dotProduct(Vec3d.fromPolar(0,s.yaw))-e.getWidth()*.5);}
         for(var viewer:world.getPlayers()){
             if(viewer!=p&&viewer!=struck&&viewer.squaredDistanceTo(p)>128*128)continue;
             if(!ServerPlayNetworking.canSend(viewer,EVENT))continue;
