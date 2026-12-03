@@ -569,7 +569,7 @@ public final class GoldBeatdown {
         // down, the video's many arms rising): before it the video's stand has its two arms and nothing more (the first
         // takes' ten afterimages were a gold blur over every shot)
         float own=1;
-        if(cinematic()==b){if(at<GoldBeatdownCamera.C_WRY)return 0;own=.6f;}
+        if(cinematic()==b){if(at<GoldBeatdownCamera.C_WRY)return 0;own=.4f;}
         float show=own*barrage(at)*phantoms(at)*(b.cut&&!Float.isNaN(b.ended)?1-smooth((t-b.ended)/.15f):1);if(show<=0)return 0;
         var w=into.weights;java.util.Arrays.fill(w,0);
         GoldRush.barrage(at-BARRAGE_FROM-GoldRush.PHANTOMS[i][0],b.seed+101*(i+1),w,1);

@@ -834,7 +834,7 @@ public final class SkillShots implements ClientModInitializer {
         {
             var gold=dev.sangwoo.celestialfall.client.stand.GoldBeatdown.describe(mc.player,mc.getTickDelta());
             String key=gold==null?"":gold.substring(gold.indexOf(',')+1,gold.lastIndexOf(','));
-            if(!key.equals(goldBeatLogged)){goldBeatLogged=key;if(gold!=null)log.append("  gold beatdown at ").append(age).append(" (age,scene,ended,cut,landed,met,broke,stopped,bars): ").append(gold).append(dev.sangwoo.celestialfall.client.stand.GoldBeatdown.cinematic()!=null?", its camera":"").append('\n');}
+            if(!key.equals(goldBeatLogged)){goldBeatLogged=key;if(gold!=null)log.append("  gold beatdown at ").append(age).append(" (age,scene,ended,cut,landed,met,broke,stopped): ").append(gold).append(dev.sangwoo.celestialfall.client.stand.GoldBeatdown.cinematic()!=null?", its camera":"").append('\n');}
         }
         // (2.148.0) Gold Experience's overdrive punch and the soul out of the local player's body
         {

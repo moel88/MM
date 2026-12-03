@@ -32,8 +32,8 @@ import static dev.sangwoo.celestialfall.client.stand.GoldBeatdown.*;
  * <li>The stand from their eyes (10.48 to 15.28 s): its fists and their afterimages straight into the lens.</li>
  * <li>"WRYYY" (15.28 to 20.23 s): from in front of the stand, low, looking up at them as it drives them up from under
  * them, slowly coming down until its face is in the frame under them.</li>
- * <li>Upside down (20.23 to 28.28 s): from beside them, its face at the top of the frame looking up at the eye, their
- * head big at the bottom, its arms between from one to the other; coming in on their face.</li>
+ * <li>Upside down (20.23 to 28.28 s): from just by their head, its face at the top of the frame looking up into the
+ * lens, their head big at the bottom, its arms coming up between; coming in on their face.</li>
  * <li>The last blow: the stand whole and small, its fist drawn far back (28.28 s); close on its face (28.92 s); its fist
  * into the lens from their eyes (29.48 s).</li>
  * <li>Sent flying (the end as it was): from behind the stand after them, then beside their fall to where they lie.</li>
@@ -138,10 +138,10 @@ public final class GoldBeatdownCamera {
         if(t<C_FACE){
             // its user's eyes, straight in front of their face: the brows, the eyes and the nose across the frame (the
             // lines down its sides and the black after it are drawn over this, GoldBeatdownHud)
-            // (the eye half a block in front of their face, the face nearly the frame's width;
+            // (the eye two thirds of a block in front of their face, their eyes a little under the middle of the frame;
             // the one struck, behind the eye and maybe about it, not drawn)
-            Vec3d eye=o.add(0,USER_EYES-.02,0);float k=u(t,CUT,C_BLACK);
-            return new Shot(eye.add(f.multiply(.8-.04*k)),eye,31-1.5*k,0,true,0);
+            Vec3d eye=o.add(0,USER_EYES,0);float k=u(t,CUT,C_BLACK);
+            return new Shot(eye.add(f.multiply(.9-.04*k)),eye.add(0,.02,0),31-1.5*k,0,true,0);
         }
         if(t<C_PINK){
             // their face, startled, close, tipped far over (the stand, where the eye is, not drawn: standHidden)
@@ -189,11 +189,12 @@ public final class GoldBeatdownCamera {
             return framed(eye,vc,-.05+.05*down,.5+1.1*down,face,-.3-.14*down,-1.25+.8*down,false,1.3f);
         }
         if(t<C_WIND){
-            // upside down: beside them, a little beyond them, its face at the top of the frame looking up at the eye
-            // (under them it looks up into their face: seen from past their side), their head big at the bottom on the
-            // left, its arms between; coming in on their face
+            // upside down: from beside them a block and a half off, level with their head, a little back toward the stand
+            // (nowhere else is the stand under them clear of their body: from by their head, or from far off on a long
+            // lens past it, a training dummy's bulk filled the frame), its face at the top of the frame, their head at the
+            // bottom on the left, its arms coming up between; coming in on their face, rising over them
             float k=u(t,vid(22.8f),vid(25.2f));
-            Vec3d eye=vh.add(f.multiply(.1+.4*k)).add(r.multiply(1.1-.3*k)).add(0,-.1+.1*k,0);
+            Vec3d eye=vh.add(f.multiply(-.5-.6*k)).add(r.multiply(1.4-.6*k)).add(0,.8*k,0);
             return framed(eye,vh,-.8+.18*k,-.55+.4*k,face,0,.55+.4*k,false,1.5f);
         }
         if(t<C_STAND_FACE){
@@ -207,9 +208,10 @@ public final class GoldBeatdownCamera {
             return framed(eye,crown,.09,.28,feet,.09,-.9,false,1);
         }
         if(t<C_FIST){
-            // close on its face, its fist drawn back, from in front of it to its right
+            // close on its face over its drawn fist, from in front of it to its left (from its right its arm drawn back
+            // was across the whole frame)
             float k=u(t,C_STAND_FACE,C_FIST);
-            return framed(face.add(f.multiply(.9-.06*k)).add(r.multiply(.4)).add(0,-.1,0),face,-.44,.22,sc,-.3,-.72,false,1);
+            return new Shot(standPoint(b,t,1.15,CHEST).add(r.multiply(-1.05+.1*k)),face,40-4*k,8+3*k,false,1);
         }
         if(t<C_AFTER){
             // its fist into the lens: from the one struck's eyes, its face big on the right (looking where its face was

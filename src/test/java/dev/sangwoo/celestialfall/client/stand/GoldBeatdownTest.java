@@ -249,8 +249,8 @@ class GoldBeatdownTest {
         assertFalse(GoldBeatdownCamera.standHidden(GoldBeatdownCamera.C_EYES+.01f));
         float c=GoldBeatdownCamera.C_CLOSE+.3f;int n=fists(c);
         assertNotEquals(GoldBeatdownCamera.onChest(fistAt(n)+.01f),GoldBeatdownCamera.onChest(fistAt(n+1)+.01f));
-        // upside down from over them, the WRYYY's from below them
-        assertTrue(Math.abs(wrap(GoldBeatdownCamera.at(b,rec(23)).roll()-180))<6,"upside down");
+        // upside down from by their head, the WRYYY's from below them
+        assertTrue(Math.abs(wrap(GoldBeatdownCamera.at(b,rec(23)).roll()-180))<15,"upside down");
         assertTrue(Math.abs(wrap(GoldBeatdownCamera.at(b,vid(16.2f)).roll()))<10,"the WRYYY's level");
         assertTrue(GoldBeatdownCamera.at(b,vid(16.2f)).eye().y<chest(b,victim(b,vid(16.2f),false)).y-.8,"under them, looking up");
         // where the video has them: the shots laid out by two points of the bodies (framed) put them there

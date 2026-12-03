@@ -1711,7 +1711,7 @@ public final class MpClient implements ClientModInitializer {
             String shape=beat.substring(beat.indexOf(',')+1,beat.lastIndexOf(','));
             if(!shape.equals(beatsSeen.put(p.getUuid(),shape))){
                 var b=dev.sangwoo.celestialfall.client.stand.GoldBeatdown.of(p.getUuid());
-                note((p==mc.player?"my":name(p.getUuid())+"'s")+" beatdown (age,scene,ended,cut,landed,met,broke,stopped,bars): "+beat+", ready in "+(dev.sangwoo.celestialfall.client.stand.GoldBeatdown.ready(p.getUuid())-mc.world.getTime())
+                note((p==mc.player?"my":name(p.getUuid())+"'s")+" beatdown (age,scene,ended,cut,landed,met,broke,stopped): "+beat+", ready in "+(dev.sangwoo.celestialfall.client.stand.GoldBeatdown.ready(p.getUuid())-mc.world.getTime())
                     +(b!=null&&b.voice()!=null?", its sound "+(mc.getSoundManager().isPlaying(b.voice())?"playing":"queued or over"):", no sound of it here"));
             }
         }
