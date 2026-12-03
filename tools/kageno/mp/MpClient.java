@@ -1905,6 +1905,11 @@ public final class MpClient implements ClientModInitializer {
         var counts=new StringBuilder();var cm=java.util.regex.Pattern.compile("acked \\d+ undone \\d+ adopted \\d+( left \\d+)?").matcher(desc);
         while(cm.find())counts.append(cm.group()).append(';');
         if(!counts.toString().equals(swingCounts)){swingCounts=counts.toString();note("prediction: "+desc);}
+        // (2.160.0) Kageno's casts and the samurai's G as their predictions draw them ahead of the server's word
+        if(SKILLS2160){
+            spNote("kageno's prediction",dev.sangwoo.celestialfall.client.KagenoCastClient.describe());
+            spNote("the samurai's prediction",dev.sangwoo.celestialfall.client.samurai.SamuraiClient.describePrediction());
+        }
         float h=mc.player.getHealth();
         if(swingHealth>=0&&Math.abs(h-swingHealth)>1e-3f)note(String.format(Locale.ROOT,"my health %.1f -> %.1f at %d (world %d)",swingHealth,h,age,now));
         swingHealth=h;
