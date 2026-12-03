@@ -2,16 +2,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import {
   Image,
+  Keyboard,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Butterflies, Glow } from '../components/Decor';
 import { Button, Card, ProgressBar, Txt } from '../components/ui';
 import { displayMeaning, findWord, getBook, makeChoices, shuffle } from '../lib/books';
@@ -80,6 +82,23 @@ export default function StudyScreen() {
   const [round, setRound] = useState(1);
   const [speaking, setSpeaking] = useState(false);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const headerHeight = useHeaderHeight();
+  const insets = useSafeAreaInsets();
+  const [kbVisible, setKbVisible] = useState(false);
+
+  // 키보드가 올라오면 문제 카드/피드백이 가려지지 않도록 아래로 스크롤
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => {
+      setKbVisible(true);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKbVisible(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const current = queue[index];
@@ -159,6 +178,7 @@ export default function StudyScreen() {
       if (!current || answer) return;
       setAnswer({ ok, input: inputText });
       setResults((r) => [...r, { word: current, ok }]);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
       record(current.id, ok);
       if (hear) speakWord(current.word); // 정답 공개 후 한 번 더
       if (ok) advanceTimer.current = setTimeout(goNext, 1000);
@@ -270,13 +290,15 @@ export default function StudyScreen() {
   const ngCount = results.length - okCount;
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}
-    >
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={headerHeight}>
       <Stack.Screen options={{ title }} />
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={scrollRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="none"
+      >
         <View style={styles.progressRow}>
           <Txt style={styles.progressText}>
             <Txt style={[styles.progressText, { color: colors.text }]}>{index + 1}</Txt> / {queue.length}
@@ -345,46 +367,7 @@ export default function StudyScreen() {
           )}
         </Card>
 
-        {typing ? (
-          <View style={{ gap: 10 }}>
-            <TextInput
-              ref={inputRef}
-              testID="answer-input"
-              style={[
-                styles.input,
-                answer && {
-                  borderColor: answer.ok ? colors.success : colors.danger,
-                  color: answer.ok ? colors.success : colors.danger,
-                },
-              ]}
-              placeholder="뜻을 입력하세요"
-              placeholderTextColor={colors.muted}
-              value={input}
-              onChangeText={setInput}
-              editable={!answer}
-              onSubmitEditing={onTypeSubmit}
-              returnKeyType="done"
-              blurOnSubmit={false}
-              autoCorrect={false}
-              autoCapitalize="none"
-            />
-            {!answer ? (
-              <Button title="확인" onPress={onTypeSubmit} disabled={!input.trim()} />
-            ) : (
-              <>
-                {!answer.ok && (
-                  <Button
-                    title="사실 맞았어요 (정답 처리)"
-                    icon="checkmark"
-                    variant="secondary"
-                    onPress={overrideCorrect}
-                  />
-                )}
-                <Button title="다음" icon="arrow-forward" onPress={goNext} />
-              </>
-            )}
-          </View>
-        ) : (
+        {!typing && (
           <View style={{ gap: 10 }}>
             {choices.map((c, i) => {
               const isAnswer = c === displayMeaning(current.meaning);
@@ -437,8 +420,50 @@ export default function StudyScreen() {
             )}
           </View>
         )}
-        <View style={{ height: 40 }} />
+        <View style={{ height: typing ? 12 : 40 }} />
       </ScrollView>
+      {typing && (
+        <View style={[styles.bottomBar, { paddingBottom: kbVisible ? 10 : Math.max(insets.bottom, 10) }]}>
+          <View style={{ gap: 10 }}>
+            <TextInput
+              ref={inputRef}
+              testID="answer-input"
+              style={[
+                styles.input,
+                answer && {
+                  borderColor: answer.ok ? colors.success : colors.danger,
+                  color: answer.ok ? colors.success : colors.danger,
+                },
+              ]}
+              placeholder="뜻을 입력하세요"
+              placeholderTextColor={colors.muted}
+              value={input}
+              onChangeText={setInput}
+              editable={!answer}
+              onSubmitEditing={onTypeSubmit}
+              returnKeyType="done"
+              blurOnSubmit={false}
+              autoCorrect={false}
+              autoCapitalize="none"
+            />
+            {!answer ? (
+              <Button title="확인" onPress={onTypeSubmit} disabled={!input.trim()} />
+            ) : (
+              <>
+                {!answer.ok && (
+                  <Button
+                    title="사실 맞았어요 (정답 처리)"
+                    icon="checkmark"
+                    variant="secondary"
+                    onPress={overrideCorrect}
+                  />
+                )}
+                <Button title="다음" icon="arrow-forward" onPress={goNext} />
+              </>
+            )}
+          </View>
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -526,6 +551,13 @@ const styles = StyleSheet.create({
   feedbackTitle: { fontSize: 14, ...w.bold },
   feedbackMeaning: { fontSize: 19, ...w.bold, color: colors.text, textAlign: 'center', marginTop: 6, lineHeight: 27 },
   feedbackFull: { fontSize: 14, color: colors.text2, marginTop: 4, textAlign: 'center', lineHeight: 20 },
+  bottomBar: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    backgroundColor: colors.bg,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
   input: {
     backgroundColor: colors.card,
     borderWidth: 2,
