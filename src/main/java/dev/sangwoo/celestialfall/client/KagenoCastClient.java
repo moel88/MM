@@ -228,8 +228,10 @@ public final class KagenoCastClient {
         if(holding&&!decided&&KagenoRules.heldBy(downAt,now))decide(mc,true);
         for(var d:new ArrayList<>(DRAWN)){
             if(d.gone)continue;
-            if(d.skill==KagenoRules.H&&d.here==null&&d.server==null&&now>=d.pressed+CutsceneGlow.TICKS){
-                // the glow over here: its cast (the cutscene) begins, its struck those within its reach as this client sees them
+            if(d.skill==KagenoRules.H&&d.here==null&&d.server==null&&d.bound&&now>=d.pressed+CutsceneGlow.TICKS){
+                // the glow over here, and the server's begun (its word of the glow come: a cutscene is not begun here for a press
+                // the server may still refuse, over a line slower than the glow): its cast (the cutscene) begins, its struck
+                // those within its reach as this client sees them
                 var p=mc.player;d.here=UUID.randomUUID();
                 StandClient.acceptCast(new StandClient.Cast(d.here,p.getUuid(),mc.world.getRegistryKey().getValue(),KagenoRules.H,0,now,now,StandClient.ticks(),p.getPos(),MathHelper.wrapDegrees(p.getYaw()),
                     near(mc,KagenoRules.HIGHEST_RADIUS)));
