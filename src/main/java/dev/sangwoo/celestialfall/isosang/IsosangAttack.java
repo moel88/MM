@@ -69,6 +69,16 @@ public final class IsosangAttack {
      */
     public static final int HIT=0,LANDED=1,RESTS=2,STOPPED=3,THROWN=4,EMPOWERED=5,SPENT=6,CROSSED=7;
     /**
+     * (2.160.0) A hit her machine began by itself gave way to a line skill pressed before it (its press counted so there):
+     * told to her own client so (engine.SwingPrediction.gaveWay: it never drew it), to every other viewer as STOPPED.
+     */
+    public static final int GAVE_WAY=8;
+    /**
+     * (2.160.0) The skill key's code H's basic attack (회풍만검) comes in on the combat engine with its aim (whom the
+     * crosshair picks and where it meets: as isosang_attack_v1 carried): no key of its own (engine.SkillKeys has none).
+     */
+    public static final int VOLLEY_CODE=32;
+    /**
      * The skills the skill packet asks for: E (2.80.0), R (2.81.0) and R held (2.81.1: the key held down
      * {@link IsosangRules#R_HOLD_TICKS} ticks, the client's call, as Kageno's T held is), H (2.82.0) and G (2.83.0), Z
      * (2.93.0), T (2.96.0) and Y (2.97.0).
@@ -98,7 +108,7 @@ public final class IsosangAttack {
          * combo is over), the next hit begins it again from the first ({@code restart}: E was used, none of its hits has
          * begun yet), the hit in flight is one of the empowered combo's ({@code empowered}), and the tick E is ready again.
          */
-        long eReady;
+        // (2.160.0: E's ready tick is the machine's now, IsosangSwings.eReady)
         /** Where the hit in flight began (the empowered fourth leaps back from it and throws from there). */
         Vec3d origin=Vec3d.ZERO;
         /** (2.80.1) How far back the empowered fourth in flight may leap (blocks: BACKSTEP, or less for a block behind them, {@link #room}). */
@@ -108,7 +118,17 @@ public final class IsosangAttack {
         /** The empowered first's swords in flight. */
         final List<Sword> swords=new ArrayList<>();
         /** (2.81.0) R's sweep in flight or the last one (null for none), the tick R is ready again, and a press of R kept for when a hit lets go of them. */
-        Sweep sweep;long rReady;boolean rQueued,rHeld;
+        Sweep sweep;
+        /**
+         * (2.160.0: R's ready tick and R kept are the machine's now, IsosangSwings.rReady, rKept, rHeld.) The hit her
+         * machine began by itself (a press kept, its own turn) as things were before it began: a line skill pressed before
+         * it takes its place ({@link #line}). Null for none.
+         */
+        Undo undo;
+        /** (2.160.0) R kept: the delta of its press (engine.Rewind.delta, -1 for none), its sweep's when it begins. */
+        long rKeptDelta=-1;
+        /** (2.160.0) G's press, as its glow runs: its delta (-1 for none), its nonce (her client's, for G's id) and the recording it asked for (-1 for none). */
+        long gDelta=-1,gNonce;boolean gNonced;int gVariant=-1;
         /** (2.82.0) H's sword formation under way (null for none) and the tick H is ready again. */
         Formation form;long hReady;
         /** (2.83.0) G under way or the last one (null for none), and the tick G is ready again. */
@@ -143,6 +163,8 @@ public final class IsosangAttack {
      */
     private static final class Finale {
         final UUID id,form;final long start,formStart;final Vec3d spot,centre;final float yaw,formYaw;final int variant,on;int blows;
+        /** (2.160.0) Its press's delta (-1 for none). */
+        long delta=-1;
         Finale(UUID id,long start,Vec3d spot,float yaw,int variant,Formation f){
             this.id=id;this.start=start;this.spot=spot;this.yaw=yaw;this.variant=variant;
             this.form=f.id;this.formStart=f.start;this.centre=f.centre;this.formYaw=f.yaw;this.on=f.on;
@@ -166,6 +188,8 @@ public final class IsosangAttack {
      */
     private static final class Volley {
         final UUID id;final long start;final float yaw;final int target;final Vec3d point,centre;Vec3d last;int blows;
+        /** (2.160.0) Its press's delta (-1 for none): its foe followed and struck where its presser saw. */
+        long delta=-1;
         Volley(UUID id,long start,float yaw,int target,Vec3d point,Vec3d centre){this.id=id;this.start=start;this.yaw=yaw;this.target=target;this.point=point;this.last=point;this.centre=centre;}
     }
     /**
@@ -179,7 +203,14 @@ public final class IsosangAttack {
         Lunge(Volley aim,int from,int to,Vec3d past){this.aim=aim;this.from=from;this.to=to;this.past=past;}
     }
     /** (2.96.4) A press of T kept (what its client said: whether it aimed, at whom and where). */
-    private record TPress(boolean aimed,int foe,Vec3d meets){}
+    private record TPress(boolean aimed,int foe,Vec3d meets,long delta){}
+    /** (2.160.0) Things as they were (the machine and the hit's own: its id, the way it went, its blows, where it began and its leap's room). */
+    private record Was(IsosangSwings.Saved machine,UUID id,float yaw,int blows,Vec3d origin,double room){
+        static Was of(State s){return new Was(s.save(),s.id,s.yaw,s.blows,s.origin,s.room);}
+        void back(State s){s.load(machine);s.id=id;s.yaw=yaw;s.blows=blows;s.origin=origin;s.room=room;}
+    }
+    /** (2.160.0) A hit her machine began by itself: things before it ({@code before}), and the hit (its id, kind, start and way) to tell of as it gives way. */
+    private record Undo(Was before,UUID hit,int combo,long start,float yaw){}
     /** (2.83.0) For the film harness only (as StandArrow.rigged): the recording the next G plays (0 or 1), -1 to roll. */
     public static volatile int riggedVariant=-1;
     /** (2.101.0) For the film harness only: the recording the next finale plays (0 to 2), -1 to roll. */
@@ -191,6 +222,8 @@ public final class IsosangAttack {
      */
     private static final class Ultimate {
         final UUID id;final long start;final Vec3d at,strike;final float yaw;final int variant;boolean struck,over;
+        /** (2.160.0) Its press's delta (-1 for none): whom its blast takes judged where its presser saw. */
+        long delta=-1;
         Ultimate(UUID id,long start,Vec3d at,float yaw,int variant,Vec3d strike){this.id=id;this.start=start;this.at=at;this.yaw=yaw;this.variant=variant;this.strike=strike;}
     }
     /**
@@ -201,6 +234,8 @@ public final class IsosangAttack {
      */
     private static final class Formation {
         final UUID id;final long start;final Vec3d centre,spot;final float yaw;
+        /** (2.160.0) Its press's delta (-1 for none): whom its swords strike judged where its presser saw. */
+        long delta=-1;
         /**
          * (2.93.0) Z: the sword its user stands on now (by its place in IsosangRules.formationSwords: the one struck under
          * them at first), the one they flew from (-1 for none yet), and the tick they left it.
@@ -264,11 +299,15 @@ public final class IsosangAttack {
      */
     private static final class Sweep {
         final UUID id;final long start;final Vec3d at;final float yaw;final int target;final Set<UUID> struck=new HashSet<>();boolean released;
+        /** (2.160.0) Its press's delta (engine.Rewind.delta: -1 for none): its blade passes judged where its presser saw. */
+        long delta=-1;
         Sweep(UUID id,long start,Vec3d at,float yaw,int target){this.id=id;this.start=start;this.at=at;this.yaw=yaw;this.target=target;}
     }
     /** A sword of the empowered first thrown flying: its hit's id and start, which of the three, when, from where, which way, how far it may fly, and whether it is spent. */
     private static final class Sword {
         final UUID id;final long start;final int index;final long thrown;final Vec3d from,dir;final double most;boolean spent;
+        /** (2.160.0) Its hit's press's delta (-1 for none): whom it meets judged where its presser saw as it flew. */
+        long delta=-1;
         /** How far it flew (blocks): its range or the block in its way, else where it struck a body. */
         double end;
         Sword(UUID id,long start,int index,long thrown,Vec3d from,Vec3d dir,double most){this.id=id;this.start=start;this.index=index;this.thrown=thrown;this.from=from;this.dir=dir;this.most=end=most;}
@@ -276,6 +315,8 @@ public final class IsosangAttack {
     /** The finisher's slash flying: its hit's id and start, the tick it was thrown, from where and which way, and whom it has struck. */
     private static final class Wave {
         final UUID id;final long start,thrown;final Vec3d from;final float yaw;final Set<UUID> struck=new HashSet<>();
+        /** (2.160.0) Its hit's press's delta (-1 for none). */
+        long delta=-1;
         Wave(UUID id,long start,long thrown,Vec3d from,float yaw){this.id=id;this.start=start;this.thrown=thrown;this.from=from;this.yaw=yaw;}
     }
     /**
@@ -285,6 +326,8 @@ public final class IsosangAttack {
      */
     private static final class Giant {
         final UUID id;final long start,thrown;final Vec3d from;final float yaw;final double most;final Set<UUID> struck=new HashSet<>();
+        /** (2.160.0) Its hit's press's delta (-1 for none). */
+        long delta=-1;
         Giant(UUID id,long start,long thrown,Vec3d from,float yaw,double most){this.id=id;this.start=start;this.thrown=thrown;this.from=from;this.yaw=yaw;this.most=most;}
     }
     private static final Map<UUID,State> STATES=new HashMap<>();
@@ -338,6 +381,10 @@ public final class IsosangAttack {
         });
         // (2.158.0) her hits on the combat engine: presses come in the engine's input, counted as she made them
         dev.sangwoo.celestialfall.engine.Attacks.register(ENGINE);
+        // (2.160.0) and her skills: her line's (E, R, H, G) counted as she made them, her formation's (Z, T, Y, its basic
+        // attack) as they come; the packets above stay for a client without the engine
+        dev.sangwoo.celestialfall.engine.Attacks.register(LINE);
+        dev.sangwoo.celestialfall.engine.Attacks.register(CASTS);
         ServerTickEvents.END_SERVER_TICK.register(IsosangAttack::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
             // (2.82.0) a formation under way ends with them: every viewer is told, its swords go
@@ -509,7 +556,7 @@ public final class IsosangAttack {
     public static void forget(PlayerEntity p){
         var s=STATES.get(p.getUuid());
         if(s!=null){
-            s.ready=0;s.eReady=0;s.rReady=0;s.hReady=0;s.gReady=0;s.yReady=0;s.charged=s.restart=s.rQueued=s.rHeld=false;s.tQueued=null;
+            s.ready=0;s.eReady=0;s.rReady=0;s.hReady=0;s.gReady=0;s.yReady=0;s.charged=s.restart=s.rKept=s.rHeld=false;s.tQueued=null;
             // (2.113.0) and H's gauge is empty (it is theirs as Lee So-sang)
             if(s.gauge>0&&p instanceof ServerPlayerEntity sp){s.gauge=0;gauge(sp,s);}
         }
@@ -557,7 +604,10 @@ public final class IsosangAttack {
         // (2.82.0) on H's sword only R and Z were used (the user's word: "일단은 R만 됨"); (2.95.0) and its own basic attack
         if(forming(s,now))return volley(p,s,now,aimed,foe,meets);
         ready(p,s);
-        return s.pressed(t,pressed,()->rested(p,s),()->began(p,s))!=dev.sangwoo.celestialfall.engine.Swings.NOTHING;
+        // (2.160.0) a swing begun here (a kept one first, at its due, then the press's) is no longer one her machine began
+        // by itself at its own turn (Undo); R kept begins its sweep so too (IsosangSwings.startKept)
+        boolean spent=s.empowered;
+        return s.pressed(t,pressed,()->rested(p,s),()->{s.undo=null;if(s.combo==SWEEP)unleashed(p,s,s.start,spent,s.rKeptDelta);else began(p,s);})!=dev.sangwoo.celestialfall.engine.Swings.NOTHING;
     }
     /** (2.158.0) Her hits on the combat engine (engine.Attacks): presses counted as she made them. */
     public static final dev.sangwoo.celestialfall.engine.Attacks.Attack ENGINE=new dev.sangwoo.celestialfall.engine.Attacks.Attack(){
@@ -566,10 +616,114 @@ public final class IsosangAttack {
         @Override public boolean press(ServerPlayerEntity p,long t,long pressed){return IsosangAttack.press(p,t,pressed,false,-1,null);}
         @Override public dev.sangwoo.celestialfall.engine.Swings.Told told(ServerPlayerEntity p){var s=STATES.get(p.getUuid());return s==null?dev.sangwoo.celestialfall.engine.Swings.Told.NONE:s.told();}
     };
+    /** (2.160.0) A skill's press within the presses a second her packets allow (RATE, shared with isosang_attack_v1 and isosang_skill_v1). */
+    private static boolean rate(MinecraftServer server,State s){
+        int second=server.getTicks()/20;
+        if(s.window!=second){s.window=second;s.presses=0;}
+        return ++s.presses<=RATE;
+    }
+    /** (2.160.0) A press's nonce and the recording it asks for (H, G: 8 bytes and 1), if it carries them: {nonce or null, recording or -1}. */
+    private static Object[] nonce(byte[] payload){
+        if(payload==null||payload.length<8)return new Object[]{null,-1};
+        long n=java.nio.ByteBuffer.wrap(payload,0,8).getLong();
+        return new Object[]{n,payload.length>=9?payload[8]:-1};
+    }
+    /**
+     * (2.160.0) Her line's skills on the combat engine (engine.Attacks): E, R (its flag: held or not), H (on her formation:
+     * H again, as it comes) and G, counted as she made them (anchored to her hit on, engine.Swings.at), each by its own
+     * rules at the tick counted ({@link #empowerAt}, {@link #sweepAt}, {@link #formationAt}, {@link #ultimateAt}): what
+     * it did, the answer. H and G may carry her client's nonce (their ids: the formation's swords laid where her client
+     * laid them) and the recording it plays (G, H again).
+     */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill LINE=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
+        @Override public boolean skills(ServerPlayerEntity p,int code){
+            return attacks(p)&&(code==dev.sangwoo.celestialfall.engine.SkillKeys.E||code==dev.sangwoo.celestialfall.engine.SkillKeys.R
+                ||code==dev.sangwoo.celestialfall.engine.SkillKeys.H||code==dev.sangwoo.celestialfall.engine.SkillKeys.G);
+        }
+        @Override public boolean anchored(){return true;}
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){
+            var s=state(p);if(!rate(p.getServer(),s))return false;
+            long now=p.getWorld().getTime(),delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
+            var asked=nonce(payload);Long n=(Long)asked[0];int variant=((Number)asked[1]).intValue();
+            // H again on her formation: its finale, as it comes (the formation's own clock: no hit of hers is on)
+            if(code==dev.sangwoo.celestialfall.engine.SkillKeys.H&&able(p)&&forming(s,now)){settle(p,s,now);return finale(p,s,now,delta,n,variant);}
+            java.util.function.LongPredicate skill=code==dev.sangwoo.celestialfall.engine.SkillKeys.E?x->empowerAt(p,x)
+                :code==dev.sangwoo.celestialfall.engine.SkillKeys.R?x->sweepAt(p,x,pressed,flags==dev.sangwoo.celestialfall.engine.SkillKeys.HOLD)
+                :code==dev.sangwoo.celestialfall.engine.SkillKeys.H?x->formationAt(p,x,delta,n)
+                :x->ultimateAt(p,x,delta,n,variant);
+            return line(p,s,t,now,skill);
+        }
+    };
+    /**
+     * (2.160.0) A line skill counted at {@code t}: as engine.Attacks counts it (not before the hit on began: as an attack's
+     * press, StarPlatinumAttack's), unless her machine began that hit by itself (a press kept, at its own turn) while this
+     * press was on the way, and none of its blows has landed: then things are had back as they were before it began and
+     * the skill is asked for at {@code t}; taken, the hit gives way to it (as on her screen, where it never began: engine.
+     * SwingPrediction.LEFT), every viewer told; not taken, things stay as they are and it is asked for as ever.
+     */
+    private static boolean line(ServerPlayerEntity p,State s,long t,long now,java.util.function.LongPredicate skill){
+        var u=s.undo;
+        if(u!=null&&valid(s.combo)&&s.combo==u.combo()&&s.start==u.start()&&s.id.equals(u.hit())&&s.blows==0&&t<s.start&&s.start<=now){
+            var was=Was.of(s);
+            u.before().back(s);
+            if(skill.test(t)){if(s.undo==u)s.undo=null;gaveWay(p,u);return true;}
+            was.back(s);
+        }
+        t=Math.max(t,Math.min(s.start,now));
+        // as her client has it: its own turn at t first (a press or R kept due by then begins), then the key
+        if(able(p)){
+            settle(p,s,t);
+            if(s.due()<=t){
+                s.able=true;boolean spent=s.empowered;
+                if(s.startKept(t)>0){s.undo=null;if(s.combo==SWEEP)unleashed(p,s,s.start,spent,s.rKeptDelta);else began(p,s);}
+            }
+        }
+        return skill.test(t);
+    }
+    /** (2.160.0) Told: the hit her machine began by itself gave way (her client: GAVE_WAY; every other viewer: it stopped). */
+    private static void gaveWay(ServerPlayerEntity p,Undo u){
+        selfType=GAVE_WAY;
+        try{send(p,u.hit(),u.combo(),u.start(),u.yaw(),STOPPED,-1,null,null,null);}finally{selfType=-1;}
+    }
+    /** (2.160.0) The type her own client is told instead of the one sent (-1: the same). */
+    private static int selfType=-1;
+    /** (2.160.0) A press's aim (T, Y, H's basic attack: as isosang_attack_v1 carried it, a VarInt and three doubles), null for none, INVALID for a bad one. */
+    private record Aim(int foe,Vec3d at){static final Aim INVALID=new Aim(-1,null);}
+    private static Aim aim(byte[] payload){
+        if(payload==null||payload.length==0)return null;
+        if(payload.length<25||payload.length>29)return Aim.INVALID;
+        var b=new net.minecraft.network.PacketByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(payload));
+        int foe=b.readVarInt();Vec3d at=new Vec3d(b.readDouble(),b.readDouble(),b.readDouble());
+        if(b.isReadable()||!Double.isFinite(at.x)||!Double.isFinite(at.y)||!Double.isFinite(at.z))return Aim.INVALID;
+        return new Aim(foe,at);
+    }
+    /**
+     * (2.160.0) Her formation's skills on the combat engine: Z (its sword a byte), T and Y (with whom the crosshair picks
+     * and where it meets) and its basic attack ({@link #VOLLEY_CODE}, the same), cast as they come (as their packets
+     * were), their press's delta kept: whom they pick, follow and strike judged where she saw.
+     */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill CASTS=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
+        @Override public boolean skills(ServerPlayerEntity p,int code){
+            return attacks(p)&&(code==dev.sangwoo.celestialfall.engine.SkillKeys.Z||code==dev.sangwoo.celestialfall.engine.SkillKeys.T
+                ||code==dev.sangwoo.celestialfall.engine.SkillKeys.Y||code==VOLLEY_CODE);
+        }
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){
+            var s=state(p);if(!rate(p.getServer(),s))return false;
+            long now=p.getWorld().getTime(),delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
+            if(code==dev.sangwoo.celestialfall.engine.SkillKeys.Z)return payload!=null&&payload.length==1&&cross(p,payload[0]&0xff);
+            var a=aim(payload);if(a==Aim.INVALID)return false;
+            boolean aimed=a!=null;int foe=aimed?a.foe():-1;Vec3d at=aimed?a.at():null;
+            if(code==dev.sangwoo.celestialfall.engine.SkillKeys.T)return lunge(p,aimed,foe,at,delta);
+            if(code==dev.sangwoo.celestialfall.engine.SkillKeys.Y)return cage(p,aimed,foe,at,delta);
+            // its basic attack: on her formation H's (회풍만검); off it (it ended on the way) a hit as it comes, as the packet's
+            if(able(p)&&forming(s,now)){settle(p,s,now);return volley(p,s,now,aimed,foe,at,delta);}
+            return IsosangAttack.press(p,now,-1,aimed,foe,at);
+        }
+    };
     /** What the machine needs before a turn: whether the cooldowns are off for her, and until when R holds her (its sword not let go). */
     private static void ready(ServerPlayerEntity p,State s){
         s.noCooldown=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
-        var w=s.sweep;s.free=w!=null&&!w.released?w.start+HOLD[SWEEP]:Long.MIN_VALUE;
+        // (2.160.0: R's hold is the machine's own, IsosangSwings.beginSweep and releaseSweep)
     }
     /** The combo broke (IsosangSwings.settle): E's empowerment spent if it was the empowered combo, and every viewer told of the rest. */
     private static void rested(ServerPlayerEntity p,State s){
@@ -583,14 +737,19 @@ public final class IsosangAttack {
      * empowerment already, or before E is ready again ({@link IsosangRules#E_COOLDOWN} after the last empowered combo was
      * over; none for a player the cooldowns are off for, /botand nocooldown).
      */
-    public static boolean empower(ServerPlayerEntity p){
+    public static boolean empower(ServerPlayerEntity p){return empowerAt(p,p.getWorld().getTime());}
+    /**
+     * (2.160.0) E counted at {@code t} (its line's skill, {@link #LINE}: as she pressed it, anchored to her hit on), by
+     * 2.80.0's rules then (IsosangSwings.mayEmpower; not on her formation). Told of as of {@code t}.
+     */
+    static boolean empowerAt(ServerPlayerEntity p,long t){
         if(!able(p))return false;
-        var s=state(p);long now=p.getWorld().getTime();
-        settle(p,s,now);
-        boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
-        if(forming(s,now)||s.charged||s.empowered&&valid(s.combo)&&now<s.start+LENGTH[s.combo]||now<s.eReady&&!free)return false;
+        var s=state(p);
+        settle(p,s,t);
+        s.eAble=!forming(s,t);boolean may=s.mayEmpower(t);s.eAble=true;
+        if(!may)return false;
         s.empower();
-        send(p,new UUID(0,0),0,now,MathHelper.wrapDegrees(p.getYaw()),EMPOWERED,-1,null,null,null);
+        send(p,new UUID(0,0),0,t,MathHelper.wrapDegrees(p.getYaw()),EMPOWERED,-1,null,null,null);
         return true;
     }
     /**
@@ -601,21 +760,26 @@ public final class IsosangAttack {
      * sweeps right in front of its user; R held (2.81.1, user request: "그냥 r은 원래처럼 앞만 베고 R홀드를 해야지 보고 있는
      * 적에게 검이 순간이동 되게 만들자") sends the sword to the foe in the crosshair (aimSweep); the two share the cooldown.
      */
-    public static boolean sweep(ServerPlayerEntity p,boolean held){
+    public static boolean sweep(ServerPlayerEntity p,boolean held){return sweepAt(p,p.getWorld().getTime(),-1,held);}
+    /**
+     * (2.160.0) R counted at {@code t} (its line's skill, {@link #LINE}), made at {@code pressed} on her clock (-1 for
+     * none): 2.81.0's rules then, now her machine's (IsosangSwings.requestSkill: begun now, or kept for when the hit
+     * holding her lets go, its delta kept for then).
+     */
+    static boolean sweepAt(ServerPlayerEntity p,long t,long pressed,boolean held){
         if(!able(p))return false;
         var s=state(p);long now=p.getWorld().getTime();
-        settle(p,s,now);
-        if(sweeping(s,now)||now<s.rReady&&!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))return false;
+        settle(p,s,t);
         // (2.93.0) not while Z flies them from one of their formation's swords to another; (2.95.0) nor while H's basic
-        // attack's swords fan out behind them
-        if(s.form!=null&&forming(s,now)&&(s.form.flying(now)||volleyHolds(s,now)||lungeHolds(s,now)||cageHolds(s,now)))return false;
-        if(holding(s.combo,s.start,now)){
-            long free=s.start+HOLD[s.combo];
-            if(free-now<=BUFFER){s.rQueued=true;s.rHeld=held;return true;}
-            return false;
-        }
-        unleash(p,s,now,held);
-        return true;
+        // attack's swords fan out behind them (nor T's or Y's hold)
+        s.rAble=!(s.form!=null&&forming(s,t)&&(s.form.flying(t)||volleyHolds(s,t)||lungeHolds(s,t)||cageHolds(s,t)));
+        s.rAsk=held;boolean spent=s.empowered;
+        int did=s.requestSkill(t,dev.sangwoo.celestialfall.engine.SkillKeys.R);
+        s.rAble=true;
+        long delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
+        if(did==dev.sangwoo.celestialfall.engine.Swings.KEPT)s.rKeptDelta=delta;
+        else if(did==dev.sangwoo.celestialfall.engine.Swings.STARTED){s.timed=pressed>=0;s.delta=s.timed?t-pressed:0;unleashed(p,s,t,spent,delta);}
+        return did!=dev.sangwoo.celestialfall.engine.Swings.NOTHING;
     }
     /**
      * The foe in the crosshair (2.81.0, the user's word: "쉬프트 락 기준으로 십자선으로 보고 있는 적"): the first body their
@@ -623,15 +787,21 @@ public final class IsosangAttack {
      * behind a block; null for none. Their client turns them to where the camera's crosshair is before it asks for R
      * (BotandCamera.prepareInteraction), so their sight is the crosshair's.
      */
-    public static LivingEntity aimed(ServerPlayerEntity p){
+    public static LivingEntity aimed(ServerPlayerEntity p){return aimed(p,p.getWorld().getTime());}
+    /**
+     * (2.160.0) The same, each body where its presser saw it at {@code then} (engine.Rewind: their sight is their own,
+     * as it is now).
+     */
+    static LivingEntity aimed(ServerPlayerEntity p,long then){
         var world=p.getServerWorld();Vec3d eye=p.getEyePos(),look=p.getRotationVec(1f);double far=SWEEP_AIM;
+        double moved=Math.max(0,p.getWorld().getTime()-then)*.6;
         var block=world.raycast(new RaycastContext(eye,eye.add(look.multiply(far)),RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
         if(block.getType()!=net.minecraft.util.hit.HitResult.Type.MISS)far=eye.distanceTo(block.getPos());
         Vec3d end=eye.add(look.multiply(far));LivingEntity best=null;double nearest=Double.MAX_VALUE;
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(eye,end).expand(SWEEP_AIM_SLACK+1),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(eye,end).expand(SWEEP_AIM_SLACK+1+moved),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
-            Box box=e.getBoundingBox().expand(SWEEP_AIM_SLACK);double at;
+            Box box=dev.sangwoo.celestialfall.engine.Rewind.boxAt(e,then).expand(SWEEP_AIM_SLACK);double at;
             if(box.contains(eye))at=0;
             else{var hit=box.raycast(eye,end);if(hit.isEmpty())continue;at=eye.distanceTo(hit.get());}
             if(at<nearest){nearest=at;best=e;}
@@ -644,28 +814,31 @@ public final class IsosangAttack {
      * the crosshair, the user's choice then "적에게로 옮겨 감"), out toward the foe in the crosshair if there is one, so its
      * blade passes them (IsosangRules.sweepShift), at their height: the sword shows there, not at its user.
      */
-    static Sweep aimSweep(ServerPlayerEntity p,long now,boolean held){
-        var foe=held?aimed(p):null;Vec3d feet=p.getPos();float yaw=MathHelper.wrapDegrees(p.getYaw());
+    static Sweep aimSweep(ServerPlayerEntity p,long now,boolean held){return aimSweep(p,now,held,-1);}
+    /** (2.160.0) The same, begun at {@code now} by a press of delta {@code delta} (-1 for none): the foe in the crosshair where its presser saw it, its blade's passes judged so. */
+    static Sweep aimSweep(ServerPlayerEntity p,long now,boolean held,long delta){
+        long then=dev.sangwoo.celestialfall.engine.Rewind.back(p.getWorld().getTime(),delta);
+        var foe=held?aimed(p,then):null;Vec3d feet=p.getPos();float yaw=MathHelper.wrapDegrees(p.getYaw());
         // (2.82.0) from H's sword: the sweep stands on the formation's ground under them, not up where they stand
         var st=STATES.get(p.getUuid());if(st!=null&&forming(st,now))feet=new Vec3d(feet.x,st.form.centre.y,feet.z);
-        if(foe==null)return new Sweep(UUID.randomUUID(),now,feet,yaw,-1);
-        Vec3d d=foe.getPos().subtract(feet);double far=Math.sqrt(d.x*d.x+d.z*d.z);
+        if(foe==null){var w=new Sweep(UUID.randomUUID(),now,feet,yaw,-1);w.delta=delta;return w;}
+        Vec3d seen=dev.sangwoo.celestialfall.engine.Rewind.feet(foe,then);
+        Vec3d d=seen.subtract(feet);double far=Math.sqrt(d.x*d.x+d.z*d.z);
         if(far>1e-3)yaw=MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(-d.x,d.z)));
         Vec3d at=feet.add(Vec3d.fromPolar(0,yaw).multiply(sweepShift(far)));
-        return new Sweep(UUID.randomUUID(),now,new Vec3d(at.x,foe.getY(),at.z),yaw,foe.getId());
+        var w=new Sweep(UUID.randomUUID(),now,new Vec3d(at.x,seen.y,at.z),yaw,foe.getId());w.delta=delta;return w;
     }
     /**
      * R begins (2.81.0): the combo in flight ends here with no rest (the next hit is the first again; an empowered combo
      * under way is spent, E's cooldown running from now), the sweep stands where its aim puts it, and R is ready again
      * {@link IsosangRules#R_COOLDOWN} after its motion is over.
      */
-    private static void unleash(ServerPlayerEntity p,State s,long now,boolean held){
-        s.rQueued=false;s.rHeld=false;s.queued=false;
-        boolean spent=s.empowered;
-        s.combo=0;s.blows=0;s.empowered=false;
+    private static void unleashed(ServerPlayerEntity p,State s,long now,boolean spent,long delta){
+        // (2.160.0) the machine has begun it (IsosangSwings.beginSweep: the press kept dropped, the combo on R, R's cooldown,
+        // R's hold); here its sweep stands where its aim puts it, an empowered combo it ended spent
+        s.blows=0;s.undo=null;
         if(spent)spend(p,s,now);
-        s.sweep=aimSweep(p,now,held);
-        s.rReady=dev.sangwoo.celestialfall.NoCooldownState.enabled(p)?0:now+LENGTH[SWEEP]+R_COOLDOWN;
+        s.sweep=aimSweep(p,now,s.rHeld,delta);
         p.clearActiveItem();p.setSprinting(false);p.swingHand(Hand.MAIN_HAND,true);CombatManager.interrupt(p);
         send(p,s.sweep.id,SWEEP,now,s.sweep.yaw,HIT,-1,null,null,s.sweep);
     }
@@ -680,10 +853,12 @@ public final class IsosangAttack {
         double a0=sweepAngle((age-1)/20.0),a1=sweepAngle(age/20.0);if(a1>=a0)return;
         Vec3d f=Vec3d.fromPolar(0,w.yaw),right=new Vec3d(-f.z,0,f.x);var world=p.getWorld();
         Vec3d pivot=w.at.add(f.multiply(SWEEP_PIVOT_FW)).add(0,SWEEP_PIVOT_UP,0);
-        var struck=strike(p,SWEEP,0,w.start,w.yaw,now,w.at,e->{
-            Vec3d d=e.getPos().subtract(w.at);
+        // (2.160.0) whom its blade passes judged where its presser saw them (engine.Rewind)
+        long then=dev.sangwoo.celestialfall.engine.Rewind.back(now,w.delta);
+        var struck=strike(p,SWEEP,0,w.start,w.yaw,now,then,w.at,e->{
+            Vec3d seen=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then),d=seen.subtract(w.at);
             if(!swept(a0,a1,d.dotProduct(f),d.dotProduct(right),d.y,e.getWidth()*.5))return false;
-            Vec3d chest=e.getPos().add(0,e.getHeight()*.5,0);
+            Vec3d chest=seen.add(0,e.getHeight()*.5,0);
             return world.raycast(new RaycastContext(pivot,chest,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p)).getType()==net.minecraft.util.hit.HitResult.Type.MISS;
         },w.struck,false);
         if(!struck.isEmpty())send(p,w.id,SWEEP,w.start,w.yaw,LANDED,0,struck,null,null);
@@ -696,7 +871,9 @@ public final class IsosangAttack {
         var w=s.sweep;if(w==null||w.released||now-w.start>=LENGTH[SWEEP])return;
         boolean turning=(now-w.start)/20.0>=SWEEP_START;
         w.released=true;
-        if(!turning){s.sweep=null;if(!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))s.rReady=now+R_COOLDOWN;}
+        // (2.160.0) the machine lets go of it (its hold gone; R's cooldown from now if it stopped short)
+        s.noCooldown=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);s.releaseSweep(now);
+        if(!turning)s.sweep=null;
         send(p,w.id,SWEEP,w.start,w.yaw,STOPPED,-1,null,null,null);
     }
     /**
@@ -706,32 +883,41 @@ public final class IsosangAttack {
      * after the last one was over; none for a player the cooldowns are off for).
      */
     public static boolean formation(ServerPlayerEntity p){
-        if(!able(p))return false;
-        var s=state(p);long now=p.getWorld().getTime();
-        settle(p,s,now);
+        long now=p.getWorld().getTime();var s=STATES.get(p.getUuid());
         // (2.101.0) H again on her formation: its finale
-        if(forming(s,now))return finale(p,s,now);
-        if(finaling(s,now)||now<s.hReady&&!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))return false;
+        if(able(p)&&s!=null&&forming(s,now))return finale(p,s,now,-1,null,-1);
+        return formationAt(p,now,-1,null);
+    }
+    /**
+     * (2.160.0) H counted at {@code t} (its line's skill, {@link #LINE}), its press's delta {@code delta} (-1 for none)
+     * and its client's nonce (null for none: the formation's id is the server's own then), by 2.82.0's rules then.
+     */
+    static boolean formationAt(ServerPlayerEntity p,long t,long delta,Long nonce){
+        if(!able(p))return false;
+        var s=state(p);
+        settle(p,s,t);
+        if(forming(s,t)||finaling(s,t)||t<s.hReady&&!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))return false;
         // (2.113.0) only with H's gauge full (its cooldown run too: the user's choice, "그대로 둠")
         if(!IsosangRules.gaugeFull(s.gauge))return false;
-        if(holding(s.combo,s.start,now)||sweepHolds(s,now))return false;
-        unfold(p,s,now);
+        if(holding(s.combo,s.start,t)||s.sweepHolds(t))return false;
+        unfold(p,s,t,delta,nonce);
         return true;
     }
     /**
      * H begins (2.82.0): the combo in flight ends here with no rest (an empowered combo under way is spent), the formation
      * is laid round them on the ground under them, and H is ready again {@link IsosangRules#H_COOLDOWN} after it is over.
      */
-    private static void unfold(ServerPlayerEntity p,State s,long now){
-        s.queued=false;s.rQueued=false;
-        boolean spent=s.empowered;
-        s.combo=0;s.blows=0;s.empowered=false;
+    private static void unfold(ServerPlayerEntity p,State s,long now,long delta,Long nonce){
+        // (2.160.0: the machine's cut, IsosangSwings.cut: the press and R kept dropped, the combo ended with no rest)
+        boolean spent=s.cut(now);s.blows=0;s.undo=null;
         if(spent)spend(p,s,now);
         var world=p.getServerWorld();Vec3d at=p.getPos();double y=at.y;
         var hit=world.raycast(new RaycastContext(at.add(0,.2,0),at.add(0,-6,0),RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
         if(hit.getType()!=net.minecraft.util.hit.HitResult.Type.MISS)y=hit.getPos().y;
         // (2.82.4: the formation's middle ahead of them, they on its outer ring where they stood)
-        s.form=new Formation(UUID.randomUUID(),now,new Vec3d(at.x,y,at.z),MathHelper.wrapDegrees(p.getYaw()));
+        // (2.160.0) its id from her client's nonce when it gave one (its swords where her client laid them as it began there)
+        s.form=new Formation(nonce==null?UUID.randomUUID():IsosangRules.castId(p.getUuid(),nonce),now,new Vec3d(at.x,y,at.z),MathHelper.wrapDegrees(p.getYaw()));
+        s.form.delta=delta;
         s.hReady=dev.sangwoo.celestialfall.NoCooldownState.enabled(p)?0:hReadyAfter(s.form);
         // (2.113.0) H spends its gauge: on it, the gauge drains from full as its formation stands (Formation.emptyAge)
         s.gauge=0;s.gaugeFoes.clear();s.gaugeHit=Long.MIN_VALUE;
@@ -750,14 +936,15 @@ public final class IsosangAttack {
      * looks now (her crosshair's: her client turned her to it), from where she stands; H is ready again its cooldown after
      * the finale's swords are gone (IsosangRules.finaleReady). One of its recordings at random (the server's roll).
      */
-    private static boolean finale(ServerPlayerEntity p,State s,long now){
+    private static boolean finale(ServerPlayerEntity p,State s,long now,long delta,Long nonce,int asked){
         var f=s.form;
         if(!IsosangRules.finaleTime((now-f.start)/20.0,f.end())||f.flying(now)||f.lunging(now)||sweepHolds(s,now)||volleyHolds(s,now)||lungeHolds(s,now)||cageHolds(s,now))return false;
         boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
         float yaw=MathHelper.wrapDegrees(p.getYaw());
-        int variant=riggedFinale>=0?Math.min(riggedFinale,FINALE_VARIANTS-1):p.getRandom().nextInt(FINALE_VARIANTS);riggedFinale=-1;
-        s.finale=new Finale(UUID.randomUUID(),now,f.spotAt(now),yaw,variant,f);
-        s.queued=false;s.rQueued=false;s.tQueued=null;
+        // (2.160.0) the recording her client asked for, if it did (it plays it as it begins there)
+        int variant=riggedFinale>=0?Math.min(riggedFinale,FINALE_VARIANTS-1):asked>=0&&asked<FINALE_VARIANTS?asked:p.getRandom().nextInt(FINALE_VARIANTS);riggedFinale=-1;
+        s.finale=new Finale(nonce==null?UUID.randomUUID():IsosangRules.castId(p.getUuid(),nonce),now,f.spotAt(now),yaw,variant,f);s.finale.delta=delta;
+        s.queued=false;s.rKept=false;s.tQueued=null;
         // the formation is over as it begins: its swords are the finale's now (T's and Y's blows still to come go on)
         s.form=null;
         s.hReady=IsosangRules.finaleReady(now,free);
@@ -785,9 +972,10 @@ public final class IsosangAttack {
             p.fallDistance=0;
         }
         Vec3d fw=Vec3d.fromPolar(0,u.yaw),rt=new Vec3d(-fw.z,0,fw.x),mid=u.spot.add(fw.multiply((FINALE_NEAR+FINALE_REACH)/2));
+        long then=dev.sangwoo.celestialfall.engine.Rewind.back(now,u.delta);
         while(u.blows<blows(FINALE)&&age>=blowAt(FINALE,u.blows)){
             int i=u.blows++;
-            var struck=strike(p,FINALE,i,u.start,u.yaw,now,mid,e->{Vec3d d=e.getPos().subtract(u.spot);return IsosangRules.finaleIn(d.dotProduct(fw),d.dotProduct(rt),d.y,e.getWidth()*.5);},null,false);
+            var struck=strike(p,FINALE,i,u.start,u.yaw,now,then,mid,e->{Vec3d d=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).subtract(u.spot);return IsosangRules.finaleIn(d.dotProduct(fw),d.dotProduct(rt),d.y,e.getWidth()*.5);},null,false);
             if(!struck.isEmpty())send(p,u.id,FINALE,u.start,u.yaw,LANDED,i,struck,null,null,null,null,null,null,null,u);
         }
     }
@@ -864,23 +1052,27 @@ public final class IsosangAttack {
      * (IsosangRules.volleyTime), not while Z flies them or R holds them, one at a time, and once every 3 s
      * (IsosangRules.volleyReady; as soon as the last is over for a player the cooldowns are off for).
      */
-    private static boolean volley(ServerPlayerEntity p,State s,long now,boolean aimed,int foe,Vec3d meets){
+    private static boolean volley(ServerPlayerEntity p,State s,long now,boolean aimed,int foe,Vec3d meets){return volley(p,s,now,aimed,foe,meets,-1);}
+    /** (2.160.0) The same, its press's delta {@code delta} (-1 for none): its foe judged, followed and struck where its presser saw. */
+    private static boolean volley(ServerPlayerEntity p,State s,long now,boolean aimed,int foe,Vec3d meets,long delta){
         var f=s.form;if(f==null||!IsosangRules.volleyTime((now-f.start)/20.0,f.end())||f.flying(now)||sweepHolds(s,now)||lungeHolds(s,now)||cageHolds(s,now))return false;
         boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
         if(s.volley!=null&&now<s.volley.start+VOLLEY_LENGTH||now<s.vReady&&!free)return false;
         Vec3d eye=p.getEyePos();LivingEntity target=null;Vec3d at;
+        // (2.160.0) whom its press picked (or its sight meets), judged where its presser saw them (engine.Rewind)
+        long then=dev.sangwoo.celestialfall.engine.Rewind.back(now,delta);
         if(aimed){
-            if(foe>=0&&p.getWorld().getEntityById(foe) instanceof LivingEntity e&&fair(p,e)&&within(f.centre,e,1)&&p.canSee(e))target=e;
+            if(foe>=0&&p.getWorld().getEntityById(foe) instanceof LivingEntity e&&fair(p,e)&&within(f.centre,e,1,then)&&sees(p,e,then))target=e;
             at=meets==null?eye:meets;
         }else{
             // (an older client's press: whom their sight meets first, R held's way; else where it meets a block)
-            target=aimed(p);if(target!=null&&!within(f.centre,target,0))target=null;
+            target=aimed(p,then);if(target!=null&&!within(f.centre,target,0,then))target=null;
             Vec3d look=p.getRotationVec(1f);at=eye.add(look.multiply(VOLLEY_RANGE));
             var block=p.getServerWorld().raycast(new RaycastContext(eye,at,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
             if(block.getType()!=net.minecraft.util.hit.HitResult.Type.MISS)at=block.getPos();
         }
-        at=target!=null?chest(target):downAt(p,f.centre,eye,at);
-        s.volley=new Volley(UUID.randomUUID(),now,MathHelper.wrapDegrees(p.getYaw()),target==null?-1:target.getId(),at,f.centre);
+        at=target!=null?chest(target,then):downAt(p,f.centre,eye,at);
+        s.volley=new Volley(UUID.randomUUID(),now,MathHelper.wrapDegrees(p.getYaw()),target==null?-1:target.getId(),at,f.centre);s.volley.delta=delta;
         s.vReady=IsosangRules.volleyReady(now,free);
         send(p,s.volley.id,VOLLEY,now,s.volley.yaw,HIT,-1,null,null,null,f,null,s.volley);
         return true;
@@ -889,6 +1081,18 @@ public final class IsosangAttack {
     private static boolean within(Vec3d centre,LivingEntity e,double slack){
         Vec3d d=e.getPos().subtract(centre);return IsosangRules.volleyIn(d.x,d.z,d.y,e.getWidth()*.5,slack);
     }
+    /** (2.160.0) The same, the body where its presser saw it at {@code then} (engine.Rewind). */
+    private static boolean within(Vec3d centre,LivingEntity e,double slack,long then){
+        Vec3d d=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).subtract(centre);return IsosangRules.volleyIn(d.x,d.z,d.y,e.getWidth()*.5,slack);
+    }
+    /** (2.160.0) Whether she sees {@code e} where its presser saw it at {@code then} (as LivingEntity.canSee: no block between the eyes). */
+    private static boolean sees(ServerPlayerEntity p,LivingEntity e,long then){
+        if(then>=p.getWorld().getTime())return p.canSee(e);
+        Vec3d to=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).add(0,e.getStandingEyeHeight(),0);
+        return p.getWorld().raycast(new RaycastContext(p.getEyePos(),to,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p)).getType()==net.minecraft.util.hit.HitResult.Type.MISS;
+    }
+    /** (2.160.0) A body's chest where its presser saw it at {@code then}. */
+    private static Vec3d chest(LivingEntity e,long then){return dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).add(0,e.getHeight()*.55,0);}
     /**
      * Where H's basic attack's swords come down with no foe (2.95.2): where the crosshair met, within the reach
      * (IsosangRules.volleyPoint: else where the line to it from their eyes goes out of the reach); brought in, onto the
@@ -917,20 +1121,24 @@ public final class IsosangAttack {
      * swords fan out or T holds them, and once it is ready again (IsosangRules.lungeReady, 2.96.4: as they stand on the far
      * sword, no cooldown for now; the T before still brings its last blows down).
      */
-    public static boolean lunge(ServerPlayerEntity p,boolean aimed,int foe,Vec3d meets){
+    public static boolean lunge(ServerPlayerEntity p,boolean aimed,int foe,Vec3d meets){return lunge(p,aimed,foe,meets,-1);}
+    /** (2.160.0) The same, its press's delta {@code delta} (-1 for none): its foe judged, landed by and struck where its presser saw. */
+    static boolean lunge(ServerPlayerEntity p,boolean aimed,int foe,Vec3d meets,long delta){
         if(!able(p))return false;
         var s=state(p);long now=p.getWorld().getTime();var f=s.form;
         // (2.96.4) pressed while the one under way still holds her, a moment before it lets go: kept for then
-        if(f!=null&&forming(s,now)&&lungeHolds(s,now)&&s.lunge.aim.start+HOLD[LUNGE]-now<=BUFFER){s.tQueued=new TPress(aimed,foe,meets);return true;}
+        if(f!=null&&forming(s,now)&&lungeHolds(s,now)&&s.lunge.aim.start+HOLD[LUNGE]-now<=BUFFER){s.tQueued=new TPress(aimed,foe,meets,delta);return true;}
         if(f==null||!forming(s,now)||!IsosangRules.lungeTime((now-f.start)/20.0,f.end())||f.flying(now)||sweepHolds(s,now)||volleyHolds(s,now)||lungeHolds(s,now)||cageHolds(s,now))return false;
         boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
         if(now<s.tReady&&!free)return false;
         Vec3d eye=p.getEyePos();LivingEntity target=null;Vec3d at;
+        // (2.160.0) whom its press picked (or its sight meets), judged where its presser saw them (engine.Rewind)
+        long then=dev.sangwoo.celestialfall.engine.Rewind.back(now,delta);
         if(aimed){
-            if(foe>=0&&p.getWorld().getEntityById(foe) instanceof LivingEntity e&&fair(p,e)&&within(f.centre,e,1)&&p.canSee(e))target=e;
+            if(foe>=0&&p.getWorld().getEntityById(foe) instanceof LivingEntity e&&fair(p,e)&&within(f.centre,e,1,then)&&sees(p,e,then))target=e;
             at=meets==null?eye:meets;
         }else{
-            target=aimed(p);if(target!=null&&!within(f.centre,target,0))target=null;
+            target=aimed(p,then);if(target!=null&&!within(f.centre,target,0,then))target=null;
             Vec3d look=p.getRotationVec(1f);at=eye.add(look.multiply(VOLLEY_RANGE));
             var block=p.getServerWorld().raycast(new RaycastContext(eye,at,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
             if(block.getType()!=net.minecraft.util.hit.HitResult.Type.MISS)at=block.getPos();
@@ -939,11 +1147,11 @@ public final class IsosangAttack {
         // far sword and the camera is still turning): the one before's foe again, as the video brings T after T down on one
         var last=s.lunge;
         if(target==null&&last!=null&&now-last.aim.start<IsosangRules.LUNGE_LENGTH&&last.aim.target>=0
-            &&p.getWorld().getEntityById(last.aim.target) instanceof LivingEntity prev&&fair(p,prev)&&within(f.centre,prev,1)&&p.canSee(prev))target=prev;
-        at=target!=null?chest(target):downAt(p,f.centre,eye,at);
+            &&p.getWorld().getEntityById(last.aim.target) instanceof LivingEntity prev&&fair(p,prev)&&within(f.centre,prev,1,then)&&sees(p,prev,then))target=prev;
+        at=target!=null?chest(target,then):downAt(p,f.centre,eye,at);
         // where they land: just in front of the foe at its side (2.96.2, IsosangRules.lungeLanding), on the ground there
         // (with none, where they come down), short of a block in the way
-        Vec3d start=f.place(f.on),goal=target!=null?target.getPos():at;
+        Vec3d start=f.place(f.on),goal=target!=null?dev.sangwoo.celestialfall.engine.Rewind.feet(target,then):at;
         Vec3d way=new Vec3d(goal.x-start.x,0,goal.z-start.z);double reach=way.length();
         way=way.lengthSquared()<1e-4?Vec3d.fromPolar(0,p.getYaw()):way.normalize();
         Vec3d past=at;
@@ -962,7 +1170,7 @@ public final class IsosangAttack {
         // the server's roll; 2.96.0 the farthest from the foe)
         int onto=IsosangRules.oppositeSword(f.swords,f.on,p.getRandom().nextInt(1<<20));
         float yaw=(float)Math.toDegrees(Math.atan2(-way.x,way.z));
-        s.lunge=new Lunge(new Volley(UUID.randomUUID(),now,MathHelper.wrapDegrees(yaw),target==null?-1:target.getId(),at,f.centre),f.on,onto,past);
+        s.lunge=new Lunge(new Volley(UUID.randomUUID(),now,MathHelper.wrapDegrees(yaw),target==null?-1:target.getId(),at,f.centre),f.on,onto,past);s.lunge.aim.delta=delta;
         s.lunges.add(s.lunge);
         f.lungeAt=now;f.lungeFrom=f.on;f.past=past;f.from=f.on;f.on=onto;f.moved=now+IsosangRules.LUNGE_HOP;
         s.tReady=IsosangRules.lungeReady(now,free);
@@ -989,13 +1197,13 @@ public final class IsosangAttack {
         // (2.101.0: H again ends the formation; what T still brings down goes on)
         if(!attacks(p)||s.form==null&&s.finale==null){halt(p,s,now);return;}
         for(var l:List.copyOf(s.lunges)){
-            var v=l.aim;long age=now-v.start;
+            var v=l.aim;long age=now-v.start;long then=dev.sangwoo.celestialfall.engine.Rewind.back(now,v.delta);
             LivingEntity foe=null;
-            if(v.target>=0&&p.getWorld().getEntityById(v.target) instanceof LivingEntity e&&fair(p,e)&&within(v.centre,e,IsosangRules.VOLLEY_LEASH)){foe=e;v.last=chest(e);}
+            if(v.target>=0&&p.getWorld().getEntityById(v.target) instanceof LivingEntity e&&fair(p,e)&&within(v.centre,e,IsosangRules.VOLLEY_LEASH,then)){foe=e;v.last=chest(e,then);}
             while(v.blows<blows(LUNGE)&&age>=blowAt(LUNGE,v.blows)){
                 int i=v.blows++;List<LivingEntity> struck;
-                if(foe!=null){var target=foe;struck=strike(p,LUNGE,i,v.start,v.yaw,now,target.getPos(),e->e==target,null,false);}
-                else{Vec3d at=v.last;struck=strike(p,LUNGE,i,v.start,v.yaw,now,at,e->e.getBoundingBox().expand(VOLLEY_SPOT).contains(at),null,false);}
+                if(foe!=null){var target=foe;struck=strike(p,LUNGE,i,v.start,v.yaw,now,then,dev.sangwoo.celestialfall.engine.Rewind.feet(target,then),e->e==target,null,false);}
+                else{Vec3d at=v.last;struck=strike(p,LUNGE,i,v.start,v.yaw,now,then,at,e->dev.sangwoo.celestialfall.engine.Rewind.boxAt(e,then).expand(VOLLEY_SPOT).contains(at),null,false);}
                 if(!struck.isEmpty())send(p,v.id,LUNGE,v.start,v.yaw,LANDED,i,struck,null,null,s.form,null,v,l);
             }
             if(age>=IsosangRules.LUNGE_LENGTH){s.lunges.remove(l);if(s.lunge==l)s.lunge=null;}
@@ -1037,27 +1245,31 @@ public final class IsosangAttack {
      * swords fan out, T holds them or Y does, one at a time, and once it is ready again (IsosangRules.cageReady: its
      * cooldown from when its swords are gone; at once for a player the cooldowns are off for).
      */
-    public static boolean cage(ServerPlayerEntity p,boolean aimed,int foe,Vec3d meets){
+    public static boolean cage(ServerPlayerEntity p,boolean aimed,int foe,Vec3d meets){return cage(p,aimed,foe,meets,-1);}
+    /** (2.160.0) The same, its press's delta {@code delta} (-1 for none): its foe judged, followed and caged where its presser saw. */
+    static boolean cage(ServerPlayerEntity p,boolean aimed,int foe,Vec3d meets,long delta){
         if(!able(p))return false;
         var s=state(p);long now=p.getWorld().getTime();var f=s.form;
         if(f==null||!forming(s,now)||!IsosangRules.cageTime((now-f.start)/20.0,f.end())||f.flying(now)||sweepHolds(s,now)||volleyHolds(s,now)||lungeHolds(s,now))return false;
         boolean free=dev.sangwoo.celestialfall.NoCooldownState.enabled(p);
         if(s.cage!=null&&now<s.cage.aim.start+CAGE_LENGTH||now<s.yReady&&!free)return false;
         Vec3d eye=p.getEyePos();LivingEntity target=null;Vec3d at;
+        // (2.160.0) whom its press picked (or its sight meets), judged where its presser saw them (engine.Rewind)
+        long then=dev.sangwoo.celestialfall.engine.Rewind.back(now,delta);
         if(aimed){
-            if(foe>=0&&p.getWorld().getEntityById(foe) instanceof LivingEntity e&&fair(p,e)&&within(f.centre,e,1)&&p.canSee(e))target=e;
+            if(foe>=0&&p.getWorld().getEntityById(foe) instanceof LivingEntity e&&fair(p,e)&&within(f.centre,e,1,then)&&sees(p,e,then))target=e;
             at=meets==null?eye:meets;
         }else{
-            target=aimed(p);if(target!=null&&!within(f.centre,target,0))target=null;
+            target=aimed(p,then);if(target!=null&&!within(f.centre,target,0,then))target=null;
             Vec3d look=p.getRotationVec(1f);at=eye.add(look.multiply(VOLLEY_RANGE));
             var block=p.getServerWorld().raycast(new RaycastContext(eye,at,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
             if(block.getType()!=net.minecraft.util.hit.HitResult.Type.MISS)at=block.getPos();
         }
-        Vec3d point=target!=null?chest(target):downAt(p,f.centre,eye,at);
-        Vec3d ring=cageGround(p.getWorld(),p,target!=null?target.getPos():point,f.centre.y);
+        Vec3d point=target!=null?chest(target,then):downAt(p,f.centre,eye,at);
+        Vec3d ring=cageGround(p.getWorld(),p,target!=null?dev.sangwoo.celestialfall.engine.Rewind.feet(target,then):point,f.centre.y);
         // its way: from where she stands to it (her body turns to it), else the way she looks
         Vec3d d=ring.subtract(p.getPos());float yaw=d.x*d.x+d.z*d.z<1e-4?p.getYaw():(float)Math.toDegrees(Math.atan2(-d.x,d.z));
-        s.cage=new Cage(new Volley(UUID.randomUUID(),now,MathHelper.wrapDegrees(yaw),target==null?-1:target.getId(),point,f.centre),ring);
+        s.cage=new Cage(new Volley(UUID.randomUUID(),now,MathHelper.wrapDegrees(yaw),target==null?-1:target.getId(),point,f.centre),ring);s.cage.aim.delta=delta;
         s.yReady=IsosangRules.cageReady(now,free);
         send(p,s.cage.aim.id,CAGE,now,s.cage.aim.yaw,HIT,-1,null,null,null,f,null,s.cage.aim,null,s.cage);
         return true;
@@ -1083,20 +1295,20 @@ public final class IsosangAttack {
      * as time moves again). Its user gone (dead, off the map, Lee So-sang no more, their formation over) calls the rest off.
      */
     private static void trap(ServerPlayerEntity p,State s,long now){
-        var c=s.cage;var v=c.aim;long age=now-v.start;
+        var c=s.cage;var v=c.aim;long age=now-v.start;long then=dev.sangwoo.celestialfall.engine.Rewind.back(now,v.delta);
         if(age>=CAGE_LENGTH){s.cage=null;return;}
         // (2.101.0: H again ends the formation; Y's swords stand on through it)
         if(!attacks(p)||s.form==null&&s.finale==null){stopCage(p,s,now);return;}
         if(!c.planted){
-            if(v.target>=0&&p.getWorld().getEntityById(v.target) instanceof LivingEntity e&&fair(p,e)&&within(v.centre,e,IsosangRules.VOLLEY_LEASH)){
-                v.last=chest(e);c.at=cageGround(p.getWorld(),p,e.getPos(),v.centre.y);
+            if(v.target>=0&&p.getWorld().getEntityById(v.target) instanceof LivingEntity e&&fair(p,e)&&within(v.centre,e,IsosangRules.VOLLEY_LEASH,then)){
+                v.last=chest(e,then);c.at=cageGround(p.getWorld(),p,dev.sangwoo.celestialfall.engine.Rewind.feet(e,then),v.centre.y);
             }
             // set: every viewer is told where it stays (their swords come down there)
             if(age>=CAGE_PLANT){c.planted=true;send(p,v.id,CAGE,v.start,v.yaw,THROWN,-1,null,null,null,s.form,null,v,null,c);}
         }
         while(v.blows<blows(CAGE)&&age>=blowAt(CAGE,v.blows)){
             int i=v.blows++;Vec3d ring=c.at;
-            var struck=strike(p,CAGE,i,v.start,v.yaw,now,ring,e->{Vec3d d=e.getPos().subtract(ring);return IsosangRules.caged(d.x,d.z,d.y,e.getWidth()*.5);},null,false);
+            var struck=strike(p,CAGE,i,v.start,v.yaw,now,then,ring,e->{Vec3d d=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).subtract(ring);return IsosangRules.caged(d.x,d.z,d.y,e.getWidth()*.5);},null,false);
             for(var e:struck)if(c.caged.add(e.getUuid())){int left=(int)Math.max(1,v.start+CAGE_FREE-now);CombatManager.incapacitate(e,left,left,CAGE_SLOW);}
             if(!struck.isEmpty())send(p,v.id,CAGE,v.start,v.yaw,LANDED,i,struck,null,null,s.form,null,v,null,c);
         }
@@ -1132,14 +1344,14 @@ public final class IsosangAttack {
      * no more) calls the rest off.
      */
     private static void shower(ServerPlayerEntity p,State s,long now){
-        var v=s.volley;long age=now-v.start;
+        var v=s.volley;long age=now-v.start;long then=dev.sangwoo.celestialfall.engine.Rewind.back(now,v.delta);
         if(!attacks(p)){s.volley=null;send(p,v.id,VOLLEY,v.start,v.yaw,STOPPED,-1,null,null,null,s.form,null,v);return;}
         LivingEntity foe=null;
-        if(v.target>=0&&p.getWorld().getEntityById(v.target) instanceof LivingEntity e&&fair(p,e)&&within(v.centre,e,IsosangRules.VOLLEY_LEASH)){foe=e;v.last=chest(e);}
+        if(v.target>=0&&p.getWorld().getEntityById(v.target) instanceof LivingEntity e&&fair(p,e)&&within(v.centre,e,IsosangRules.VOLLEY_LEASH,then)){foe=e;v.last=chest(e,then);}
         while(v.blows<VOLLEY_SWORDS&&age>=blowAt(VOLLEY,v.blows)){
             int i=v.blows++;List<LivingEntity> struck;
-            if(foe!=null){var target=foe;struck=strike(p,VOLLEY,i,v.start,v.yaw,now,target.getPos(),e->e==target,null,false);}
-            else{Vec3d at=v.last;struck=strike(p,VOLLEY,i,v.start,v.yaw,now,at,e->e.getBoundingBox().expand(VOLLEY_SPOT).contains(at),null,false);}
+            if(foe!=null){var target=foe;struck=strike(p,VOLLEY,i,v.start,v.yaw,now,then,dev.sangwoo.celestialfall.engine.Rewind.feet(target,then),e->e==target,null,false);}
+            else{Vec3d at=v.last;struck=strike(p,VOLLEY,i,v.start,v.yaw,now,then,at,e->dev.sangwoo.celestialfall.engine.Rewind.boxAt(e,then).expand(VOLLEY_SPOT).contains(at),null,false);}
             if(!struck.isEmpty())send(p,v.id,VOLLEY,v.start,v.yaw,LANDED,i,struck,null,null,s.form,null,v);
         }
         if(age>=VOLLEY_LENGTH)s.volley=null;
@@ -1194,12 +1406,14 @@ public final class IsosangAttack {
     /** The formation strikes (2.82.0): everyone in it, alive, the user's own aside, takes its damage; the first time, what they were doing stops. */
     private static void zone(ServerPlayerEntity p,Formation f,long age){
         var world=p.getServerWorld();float amount=formationDamage(age);boolean impact=age==FORMATION_IMPACT_AT;
+        // (2.160.0) whom its swords strike judged where its presser saw them (engine.Rewind)
+        long now=world.getTime(),then=dev.sangwoo.celestialfall.engine.Rewind.back(now,f.delta);double moved=Math.max(0,now-then)*.6;
         var source=new net.minecraft.entity.damage.DamageSource(world.getRegistryManager().get(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE).entryOf(FORMATION_DAMAGE),p);
         List<LivingEntity> struck=new ArrayList<>();
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(f.centre,f.centre).expand(FORMATION_RADIUS+2,FORMATION_HIGH+2,FORMATION_RADIUS+2),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(f.centre,f.centre).expand(FORMATION_RADIUS+2+moved,FORMATION_HIGH+2+moved,FORMATION_RADIUS+2+moved),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
-            Vec3d d=e.getPos().subtract(f.centre);
+            Vec3d d=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).subtract(f.centre);
             if(!formationOver(d.x,d.z,d.y,e.getWidth()*.5))continue;
             if(impact)CombatManager.interrupt(e);
             e.timeUntilRegen=0;
@@ -1226,13 +1440,25 @@ public final class IsosangAttack {
         // first: its user glows sky blue half a second (CutsceneGlow) and G is cast as the glow ends (ultimateGlowed)
         return ultimateMay(p)&&dev.sangwoo.celestialfall.combat.CutsceneGlow.begin(p,dev.sangwoo.celestialfall.combat.CutsceneGlow.ISOSANG_G);
     }
-    /** Whether G may be begun now (its glow at its key, its cast as the glow ends). */
-    private static boolean ultimateMay(ServerPlayerEntity p){
+    /**
+     * (2.160.0) G counted at {@code t} (its line's skill, {@link #LINE}): it may then by 2.83.0's rules, and it glows as
+     * ever; its press's delta, nonce (null for none) and the recording asked for (-1 for none) kept for its cast as the
+     * glow ends.
+     */
+    static boolean ultimateAt(ServerPlayerEntity p,long t,long delta,Long nonce,int variant){
+        if(!ultimateMay(p,t))return false;
+        var s=state(p);
+        if(!dev.sangwoo.celestialfall.combat.CutsceneGlow.begin(p,dev.sangwoo.celestialfall.combat.CutsceneGlow.ISOSANG_G))return false;
+        s.gDelta=delta;s.gNonced=nonce!=null;s.gNonce=nonce==null?0:nonce;s.gVariant=variant;
+        return true;
+    }
+    private static boolean ultimateMay(ServerPlayerEntity p){return ultimateMay(p,p.getWorld().getTime());}
+    private static boolean ultimateMay(ServerPlayerEntity p,long t){
         if(!able(p))return false;
-        var s=state(p);long now=p.getWorld().getTime();
-        settle(p,s,now);
-        if(casting(s,now)||now<s.gReady&&!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))return false;
-        return !(holding(s.combo,s.start,now)||sweepHolds(s,now)||forming(s,now));
+        var s=state(p);
+        settle(p,s,t);
+        if(casting(s,t)||t<s.gReady&&!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))return false;
+        return !(holding(s.combo,s.start,t)||s.sweepHolds(t)||forming(s,t));
     }
     /**
      * G's glow was cut short (2.109.0, CutsceneGlow: a blow landed on its user as they glowed, "끊기고 쿨타임도 다시
@@ -1247,17 +1473,19 @@ public final class IsosangAttack {
     public static boolean ultimateGlowed(ServerPlayerEntity p){
         if(!ultimateMay(p))return false;
         var s=state(p);long now=p.getWorld().getTime();
-        s.queued=false;s.rQueued=false;
-        boolean spent=s.empowered;
-        s.combo=0;s.blows=0;s.empowered=false;
+        // (2.160.0: the machine's cut, IsosangSwings.cut)
+        boolean spent=s.cut(now);s.blows=0;s.undo=null;
         if(spent)spend(p,s,now);
         var world=p.getServerWorld();Vec3d at=p.getPos();float yaw=MathHelper.wrapDegrees(p.getYaw());
         // where its sword strikes: G_AHEAD blocks ahead the way they face, on the first thing under the sky there
         Vec3d over=at.add(Vec3d.fromPolar(0,yaw).multiply(G_AHEAD));double y=at.y;
         var down=world.raycast(new RaycastContext(new Vec3d(over.x,at.y+24,over.z),new Vec3d(over.x,at.y-24,over.z),RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
         if(down.getType()!=net.minecraft.util.hit.HitResult.Type.MISS)y=down.getPos().y;
-        int variant=riggedVariant>=0?Math.min(riggedVariant,G_VARIANTS-1):p.getRandom().nextInt(G_VARIANTS);riggedVariant=-1;
-        s.ult=new Ultimate(UUID.randomUUID(),now,at,yaw,variant,new Vec3d(over.x,y,over.z));
+        // (2.160.0) the recording her client asked for, if it did, and its id from her client's nonce (her cutscene begins
+        // there as the glow ends: FallingSword)
+        int variant=riggedVariant>=0?Math.min(riggedVariant,G_VARIANTS-1):s.gVariant>=0&&s.gVariant<G_VARIANTS?s.gVariant:p.getRandom().nextInt(G_VARIANTS);riggedVariant=-1;
+        s.ult=new Ultimate(s.gNonced?IsosangRules.castId(p.getUuid(),s.gNonce):UUID.randomUUID(),now,at,yaw,variant,new Vec3d(over.x,y,over.z));
+        s.ult.delta=s.gDelta;s.gDelta=-1;s.gNonced=false;s.gVariant=-1;
         s.gReady=dev.sangwoo.celestialfall.NoCooldownState.enabled(p)?0:now+HOLD[ULTIMATE]+G_COOLDOWN;
         p.clearActiveItem();p.setSprinting(false);CombatManager.interrupt(p);
         send(p,s.ult.id,ULTIMATE,now,yaw,HIT,-1,null,null,null,null,s.ult);
@@ -1289,7 +1517,7 @@ public final class IsosangAttack {
      * within 30, 20 further on, GExplosionRules); its user aside.
      */
     private static void strike(ServerPlayerEntity p,Ultimate u){
-        List<LivingEntity> struck=GExplosionDamage.apply(p,u.strike,u.yaw,u.id);
+        List<LivingEntity> struck=GExplosionDamage.apply(p,u.strike,u.yaw,u.id,dev.sangwoo.celestialfall.engine.Rewind.back(p.getWorld().getTime(),u.delta));
         if(!struck.isEmpty())p.onAttacking(struck.get(0));
         send(p,u.id,ULTIMATE,u.start,u.yaw,LANDED,0,struck,null,null,null,u);
     }
@@ -1314,7 +1542,7 @@ public final class IsosangAttack {
         send(p,s.id,s.combo,s.start,s.yaw,SPENT,-1,null,null,null);
     }
     /** The user was struck (staggered or incapacitated, CombatManager): the hit in flight stops short; so does R before its sword turns (2.81.0). */
-    public static void struck(ServerPlayerEntity p){var s=STATES.get(p.getUuid());if(s!=null){long now=p.getWorld().getTime();stop(p,s,now);release(p,s,now);s.rQueued=false;}}
+    public static void struck(ServerPlayerEntity p){var s=STATES.get(p.getUuid());if(s!=null){long now=p.getWorld().getTime();stop(p,s,now);release(p,s,now);s.rKept=false;}}
     /**
      * The combo broke (the next hit is late): the attack rests and starts again from the first hit; a rest over ends the
      * combo. (2.80.0) After E the combo it cut off breaks with no rest, and the empowered combo breaking spends E's
@@ -1370,19 +1598,24 @@ public final class IsosangAttack {
             // (2.101.0) and H again (nothing harms her while it holds her; only what takes her away calls it off)
             if(s.finale!=null)conclude(p,s,now);
             // (2.96.4) a press of T kept goes as the one before lets go of her (if it may then)
-            if(s.tQueued!=null&&!lungeHolds(s,now)){var q=s.tQueued;s.tQueued=null;lunge(p,q.aimed(),q.foe(),q.meets());}
+            if(s.tQueued!=null&&!lungeHolds(s,now)){var q=s.tQueued;s.tQueued=null;lunge(p,q.aimed(),q.foe(),q.meets(),q.delta());}
             // (2.80.0) dead, or off the map: an empowerment held is spent (a character changed forgets it, StandManager)
             if(s.charged&&!attacks(p)&&"isosang".equals(dev.sangwoo.celestialfall.progression.ProgressManager.profile(p).stand())){s.empowered=false;spend(p,s,now);}
             // (2.113.0) and H's gauge is emptied (dead, off the map, in their vanilla mode)
             if(s.gauge>0&&!attacks(p)){s.gauge=0;gauge(p,s);}
-            if(held(p)){stop(p,s,now);release(p,s,now);s.rQueued=false;continue;}
+            if(held(p)){stop(p,s,now);release(p,s,now);s.rKept=false;continue;}
             // (2.158.0) a combo's last chance waited past as long as a press made in time may come
             settle(p,s,now-SETTLE_SLACK);
-            // (2.81.0) R kept for when the hit holding them lets go
-            if(s.rQueued&&!holding(s.combo,s.start,now)){if(able(p)&&!sweeping(s,now))unleash(p,s,now,s.rHeld);else s.rQueued=false;}
-            // a press kept: its hit begins once it may (at the tick it may: a press that came late there is begun as she saw it)
+            // a press kept: its hit begins once it may (at the tick it may: a press that came late there is begun as she saw it);
+            // (2.81.0) R kept for when the hit holding them lets go, first (2.160.0: the machine's, IsosangSwings.startKept)
             ready(p,s);
-            if(s.due()<=now){s.able=able(p);if(s.startKept(now)>0)began(p,s);}
+            if(s.due()<=now){
+                s.able=able(p);var before=Was.of(s);boolean spent=s.empowered;
+                if(s.startKept(now)>0){
+                    if(s.combo==SWEEP)unleashed(p,s,s.start,spent,s.rKeptDelta);
+                    else{began(p,s);if(valid(s.combo))s.undo=new Undo(before,s.id,s.combo,s.start,s.yaw);}
+                }
+            }
             while(valid(s.combo)&&s.blows<blows(s.combo)&&now>=s.start+blowAt(s.combo,s.blows))blow(p,s,now);
             // the empowered fourth's leap back: a player's own client moves them (IsosangClient.drive); a boss, here
             if(s.combo==THRUST&&p instanceof dev.sangwoo.celestialfall.boss.BossPlayer&&now-s.start<=BACKSTEP_TO){
@@ -1400,7 +1633,7 @@ public final class IsosangAttack {
         // (IsosangSwings.stop: the hit in flight or the combo open, or a press kept, rests from now)
         ready(p,s);
         if(!s.stop(now))return;
-        s.blows=0;
+        s.blows=0;s.undo=null;
         if(!s.noCooldown&&thrust)s.eReady=Math.min(s.eReady,now+E_COOLDOWN);
         send(p,s.id,s.combo,s.start,s.yaw,STOPPED,-1,null,null,null);
         if(empowered)spend(p,s,now);
@@ -1412,13 +1645,13 @@ public final class IsosangAttack {
      */
     private static void blow(ServerPlayerEntity p,State s,long now){
         int combo=s.combo,i=s.blows++;
-        if(combo==4){s.wave=new Wave(s.id,s.start,now,p.getPos(),s.yaw);fly(p,s,now);return;}
+        if(combo==4){s.wave=new Wave(s.id,s.start,now,p.getPos(),s.yaw);s.wave.delta=s.timed?now-(s.startPressed()+blowAt(combo,i)):-1;fly(p,s,now);return;}
         // (2.80.0) the empowered first: a sword thrown flying the way they look now
         if(combo==THROWS){toss(p,s,i,now);return;}
         // (2.80.1) the empowered fourth: the giant sword thrown flying from where the leap carried them, the way they faced as it began
         if(combo==THRUST){
             Vec3d from=throwFrom(s.origin,s.yaw,s.room);
-            s.giant=new Giant(s.id,s.start,now,from,s.yaw,giantMost(p.getWorld(),p,from,s.yaw));
+            s.giant=new Giant(s.id,s.start,now,from,s.yaw,giantMost(p.getWorld(),p,from,s.yaw));s.giant.delta=s.timed?now-(s.startPressed()+blowAt(combo,i)):-1;
             var told=new Sword(s.id,s.start,0,now,from,Vec3d.fromPolar(0,s.yaw),s.giant.most);
             send(p,s.id,THRUST,s.start,s.yaw,THROWN,0,null,told,null);
             hurl(p,s,now);
@@ -1429,7 +1662,7 @@ public final class IsosangAttack {
         // (2.158.0) judged against where whom it meets stood as she saw them as the blow landed there (engine.Swings.seen, Rewind)
         long then=dev.sangwoo.celestialfall.engine.Swings.seen(now,s.startPressed(),blowAt(combo,i),s.timed);
         List<LivingEntity> judged=new ArrayList<>();
-        var struck=strike(p,combo,i,s.start,s.yaw,now,at,e->{
+        var struck=strike(p,combo,i,s.start,s.yaw,now,then,at,e->{
             Vec3d d=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).subtract(at);
             boolean in=lane(combo,i,d.dotProduct(f),d.dotProduct(right),d.y,e.getWidth()*.5);
             if(in)judged.add(e);return in;
@@ -1445,13 +1678,15 @@ public final class IsosangAttack {
      */
     private static void toss(ServerPlayerEntity p,State s,int i,long now){
         var world=p.getServerWorld();float yaw=p.getYaw();
+        // (2.160.0) its press's delta: where its sight meets a body, and whom it meets as it flies, judged where its presser saw
+        long delta=s.timed?now-(s.startPressed()+blowAt(THROWS,i)):-1,then=dev.sangwoo.celestialfall.engine.Rewind.back(now,delta);double moved=Math.max(0,now-then)*.6;
         Vec3d f=Vec3d.fromPolar(0,yaw),right=new Vec3d(-f.z,0,f.x);double[] o=SWORD_FROM[Math.min(i,SWORD_FROM.length-1)];
         Vec3d from=p.getPos().add(f.multiply(o[0])).add(0,o[1],0).add(right.multiply(o[2]));
         Vec3d eye=p.getEyePos(),look=p.getRotationVec(1f);double far=SWORD_AIM;
         var block=world.raycast(new RaycastContext(eye,eye.add(look.multiply(far)),RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
         if(block.getType()!=net.minecraft.util.hit.HitResult.Type.MISS)far=eye.distanceTo(block.getPos());
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(eye,eye.add(look.multiply(far))).expand(1),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit())){
-            var hit=e.getBoundingBox().expand(.3).raycast(eye,eye.add(look.multiply(far)));
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(eye,eye.add(look.multiply(far))).expand(1+moved),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit())){
+            var hit=dev.sangwoo.celestialfall.engine.Rewind.boxAt(e,then).expand(.3).raycast(eye,eye.add(look.multiply(far)));
             if(hit.isPresent())far=Math.min(far,eye.distanceTo(hit.get()));
         }
         Vec3d aim=eye.add(look.multiply(Math.max(SWORD_AIM_MIN,far))),dir=aim.subtract(from);
@@ -1459,7 +1694,7 @@ public final class IsosangAttack {
         double most=SWORD_RANGE;
         var wall=world.raycast(new RaycastContext(from,from.add(dir.multiply(SWORD_RANGE)),RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
         if(wall.getType()!=net.minecraft.util.hit.HitResult.Type.MISS)most=from.distanceTo(wall.getPos());
-        var sword=new Sword(s.id,s.start,i,now,from,dir,most);s.swords.add(sword);
+        var sword=new Sword(s.id,s.start,i,now,from,dir,most);sword.delta=delta;s.swords.add(sword);
         send(p,s.id,THROWS,s.start,s.yaw,THROWN,i,null,sword,null);
         fly(p,s,sword,now);
     }
@@ -1471,10 +1706,11 @@ public final class IsosangAttack {
         double t=now-w.thrown,d0=swordFlown(t-1,w.most),d1=swordFlown(t,w.most);
         Vec3d a=w.from.add(w.dir.multiply(d0)),b=w.from.add(w.dir.multiply(d1));
         var world=p.getServerWorld();LivingEntity first=null;double nearest=Double.MAX_VALUE;
-        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(a,b).expand(SWORD_RADIUS+1.5),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+        long then=dev.sangwoo.celestialfall.engine.Rewind.back(now,w.delta);
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(a,b).expand(SWORD_RADIUS+1.5+Math.max(0,now-then)*.6),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
-            Box box=e.getBoundingBox().expand(SWORD_RADIUS);double at;
+            Box box=dev.sangwoo.celestialfall.engine.Rewind.boxAt(e,then).expand(SWORD_RADIUS);double at;
             if(box.contains(a))at=0;
             else{var hit=d1>d0?box.raycast(a,b):java.util.Optional.<Vec3d>empty();if(hit.isEmpty())continue;at=a.distanceTo(hit.get());}
             if(at<nearest){nearest=at;first=e;}
@@ -1482,7 +1718,7 @@ public final class IsosangAttack {
         if(first!=null){
             // (it stops where it reached them, struck or guarded against: every viewer is told how far it flew)
             w.spent=true;w.end=d0+nearest;var target=first;
-            var struck=strike(p,THROWS,w.index,w.start,MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(-w.dir.x,w.dir.z))),now,a,e->e==target,null,true);
+            var struck=strike(p,THROWS,w.index,w.start,MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(-w.dir.x,w.dir.z))),now,then,a,e->e==target,null,true);
             send(p,w.id,THROWS,w.start,s.yaw,LANDED,w.index,struck,w,null);
             return;
         }
@@ -1496,8 +1732,9 @@ public final class IsosangAttack {
         var w=s.wave;double to=now-w.thrown,from=Math.max(0,to-1);
         if(!waveFlying(to)){s.wave=null;return;}
         Vec3d f=Vec3d.fromPolar(0,w.yaw),right=new Vec3d(-f.z,0,f.x);
-        var struck=strike(p,4,0,w.start,w.yaw,now,w.from,e->{
-            Vec3d d=e.getPos().subtract(w.from);
+        long then=dev.sangwoo.celestialfall.engine.Rewind.back(now,w.delta);
+        var struck=strike(p,4,0,w.start,w.yaw,now,then,w.from,e->{
+            Vec3d d=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).subtract(w.from);
             return waveSweeps(from,to,d.dotProduct(f),d.dotProduct(right),d.y,e.getWidth()*.5);
         },w.struck,false);
         if(!struck.isEmpty()||to==0)send(p,w.id,4,w.start,w.yaw,LANDED,0,struck,null,null);
@@ -1511,11 +1748,12 @@ public final class IsosangAttack {
         var g=s.giant;double t=now-g.thrown;
         if(!giantFlying(t,g.most)){s.giant=null;return;}
         Vec3d f=Vec3d.fromPolar(0,g.yaw),right=new Vec3d(-f.z,0,f.x);var world=p.getWorld();
-        var struck=strike(p,THRUST,0,g.start,g.yaw,now,g.from,e->{
-            Vec3d d=e.getPos().subtract(g.from);double fw=d.dotProduct(f);
+        long then=dev.sangwoo.celestialfall.engine.Rewind.back(now,g.delta);
+        var struck=strike(p,THRUST,0,g.start,g.yaw,now,then,g.from,e->{
+            Vec3d seen=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then),d=seen.subtract(g.from);double fw=d.dotProduct(f);
             if(!giantOver(t,g.most,fw,d.dotProduct(right),d.y,e.getWidth()*.5))return false;
             // (not through a wall beside its way)
-            Vec3d on=g.from.add(f.multiply(Math.max(0,Math.min(g.most,fw)))).add(0,GIANT_HEIGHT,0),chest=e.getPos().add(0,e.getHeight()*.5,0);
+            Vec3d on=g.from.add(f.multiply(Math.max(0,Math.min(g.most,fw)))).add(0,GIANT_HEIGHT,0),chest=seen.add(0,e.getHeight()*.5,0);
             return world.raycast(new RaycastContext(on,chest,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p)).getType()==net.minecraft.util.hit.HitResult.Type.MISS;
         },g.struck,true);
         if(!struck.isEmpty())send(p,g.id,THRUST,g.start,g.yaw,LANDED,0,struck,null,null);
@@ -1526,6 +1764,14 @@ public final class IsosangAttack {
      * sight: without knockback, staggered until the next blow could land; the finisher takes no guard. Returns whom.
      */
     private static List<LivingEntity> strike(ServerPlayerEntity p,int combo,int i,long start,float yaw,long now,Vec3d at,java.util.function.Predicate<LivingEntity> test,Set<UUID> done,boolean empowered){
+        return strike(p,combo,i,start,yaw,now,now,at,test,done,empowered);
+    }
+    /**
+     * (2.160.0) The same, {@code test} judging each body where its presser saw it at {@code then} (engine.Rewind): the
+     * search's box grown by as far as a body may have gone since.
+     */
+    private static List<LivingEntity> strike(ServerPlayerEntity p,int combo,int i,long start,float yaw,long now,long then,Vec3d at,java.util.function.Predicate<LivingEntity> test,Set<UUID> done,boolean empowered){
+        double moved=Math.max(0,now-then)*.6;
         var world=p.getServerWorld();var source=world.getDamageSources().playerAttack(p);float amount=damage(combo,i,empowered);
         List<LivingEntity> struck=new ArrayList<>();
         // (2.80.0: a thrown sword strikes the body it reached, wherever that is: the sword flew a way clear of blocks to it;
@@ -1536,7 +1782,7 @@ public final class IsosangAttack {
         // (2.101.0: and H again's, coming down into the band ahead of her)
         boolean thrown=combo==THROWS||combo==THRUST||combo==SWEEP||combo==VOLLEY||combo==LUNGE||combo==CAGE||combo==FINALE;
         for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand((combo==THROWS||combo==VOLLEY||combo==LUNGE||combo==CAGE?2:combo==SWEEP?SWEEP_PIVOT_FW+SWEEP_REACH
-            :combo==FINALE?Math.hypot((FINALE_REACH-FINALE_NEAR)/2,FINALE_HALF):MAX_REACH)+3),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+            :combo==FINALE?Math.hypot((FINALE_REACH-FINALE_NEAR)/2,FINALE_HALF):MAX_REACH)+3+moved),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
             if(done!=null&&done.contains(e.getUuid()))continue;
             if(!test.test(e)||!thrown&&!p.canSee(e))continue;
@@ -1664,7 +1910,7 @@ public final class IsosangAttack {
             if(viewer!=p&&viewer.squaredDistanceTo(p)>128*128&&(struck==null||!struck.contains(viewer)))continue;
             if(!ServerPlayNetworking.canSend(viewer,EVENT))continue;
             var b=PacketByteBufs.create();
-            b.writeUuid(p.getUuid());b.writeIdentifier(world.getRegistryKey().getValue());b.writeByte(type);b.writeUuid(id);b.writeByte(combo);b.writeByte(blow);
+            b.writeUuid(p.getUuid());b.writeIdentifier(world.getRegistryKey().getValue());b.writeByte(viewer==p&&selfType>=0?selfType:type);b.writeUuid(id);b.writeByte(combo);b.writeByte(blow);
             b.writeLong(start);b.writeLong(now);b.writeDouble(p.getX());b.writeDouble(p.getY());b.writeDouble(p.getZ());b.writeFloat(yaw);b.writeLong(s.ready);
             int n=struck==null?0:struck.size();b.writeVarInt(n);
             for(int i=0;i<n;i++){var e=struck.get(i);b.writeUuid(e.getUuid());b.writeInt(e.getId());b.writeDouble(e.getX());b.writeDouble(e.getY());b.writeDouble(e.getZ());}

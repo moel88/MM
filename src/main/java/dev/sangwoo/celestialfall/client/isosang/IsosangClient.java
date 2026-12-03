@@ -187,7 +187,7 @@ public final class IsosangClient {
         ClientPlayNetworking.registerGlobalReceiver(IsosangAttack.EVENT,(mc,handler,b,response)->{
             UUID caster=b.readUuid();var dim=b.readIdentifier();int type=b.readUnsignedByte();UUID id=b.readUuid();int combo=b.readUnsignedByte(),blow=b.readByte();
             long start=b.readLong(),serverNow=b.readLong();Vec3d at=new Vec3d(b.readDouble(),b.readDouble(),b.readDouble());float yaw=b.readFloat();long ready=b.readLong();
-            int n=b.readVarInt();if(n<0||n>512||type>IsosangAttack.CROSSED||combo>IsosangRules.FINALE)return;
+            int n=b.readVarInt();if(n<0||n>512||type>IsosangAttack.GAVE_WAY||combo>IsosangRules.FINALE)return;
             var struck=new ArrayList<StandClient.Target>();
             for(int i=0;i<n;i++)struck.add(new StandClient.Target(b.readUuid(),b.readInt(),new Vec3d(b.readDouble(),b.readDouble(),b.readDouble())));
             // (2.80.0) whether the hit is of the empowered combo, whether the user holds an empowerment, when E is ready
@@ -289,10 +289,15 @@ public final class IsosangClient {
         "isosang",dev.sangwoo.celestialfall.isosang.IsosangSwings.predicting(),new dev.sangwoo.celestialfall.client.engine.SwingClient.Hooks(){
             @Override public boolean mine(){var mc=MinecraftClient.getInstance();return IsosangClient.attacks(mc.player);}
             @Override public boolean able(){var mc=MinecraftClient.getInstance();return CombatClient.combatInput()&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&mc.player!=null&&formationOf(mc.player.getUuid())==null;}
-            @Override public void prepare(dev.sangwoo.celestialfall.engine.Swings.Machine m){var k=(dev.sangwoo.celestialfall.isosang.IsosangSwings)m;k.free=sweepFree();k.able=able();}
+            @Override public void prepare(dev.sangwoo.celestialfall.engine.Swings.Machine m){var k=(dev.sangwoo.celestialfall.isosang.IsosangSwings)m;k.free=sweepFree();k.able=able();lineAble(k);}
             @Override public void draw(int swing,long start){predicted(swing,start);}
             @Override public void stop(int swing,long start){undo(swing,start);}
+            // (2.160.0) her line's skills (E, R, H, G) begun or kept here at their key; one the server would not take undone
+            @Override public void skill(int code,int did,long now){skillHere(code,did,now);}
+            @Override public void refused(int code,int did,long at){skillRefused(code,did,at);}
         }));
+    // (2.160.0) her line's skill keys may drop the press kept here or keep R for after a hit (SwingPrediction.lines)
+    static{PREDICTED.prediction.lines();}
     /** (2.158.0) The server's id of each of her predicted hits, as its news came: its id here. */
     private static final Map<UUID,UUID> ALIAS=new HashMap<>();
     /** (2.158.0) Each predicted hit's start on this client's world clock, by its id here. */
@@ -318,8 +323,10 @@ public final class IsosangClient {
      * effects, its sound; the empowered fourth's leap back her own client drives from it, as ever).
      */
     static void predicted(int combo,long start){
-        var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null||!IsosangRules.valid(combo))return;
+        var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null||!IsosangRules.valid(combo)&&combo!=IsosangRules.SWEEP)return;
         if(world!=mc.world)clear(mc);
+        // (2.160.0) R's sweep begun here (at its key, or kept for the hit's letting go): where it stands as the server's would
+        if(combo==IsosangRules.SWEEP){sweepHere(mc,start);return;}
         var dim=mc.world.getRegistryKey().getValue();long now=mc.world.getTime();
         UUID id=UUID.randomUUID();
         var cast=new StandClient.Cast(id,mc.player.getUuid(),dim,IsosangRules.SKILL,combo,start,now,StandClient.ticks(),mc.player.getPos(),net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw()),List.of());
@@ -338,6 +345,131 @@ public final class IsosangClient {
     }
     private static UUID drawnAt(long start,int combo){for(var c:SWINGS.values())if(c.combo()==combo&&HERE.getOrDefault(c.id(),Long.MIN_VALUE)==start)return c.id();return null;}
 
+    // ---- (2.160.0) her skills on the combat engine ----
+
+    /** Whether her presses go on the combat engine (the server has its input). */
+    private static boolean engine(){return dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();}
+    /** E's flash drawn here at its key (null: none waiting for the server's word of it); H's nonce for the press on its way. */
+    private static UUID eFlash;private static long nonce;
+    /** H's formation laid here at its key (its id: IsosangRules.castId of her and its nonce), till the server's word or its refusal. */
+    private static UUID formationHere;
+    /** What her line's skills did here (for the debug line, describe): begun or kept here, refused there. */
+    private static int eHere,rHere,hHere,gHere,refused;
+    /** A skill of her formation's on the engine, as it comes there (not drawn here: Z, T, Y, its basic attack), with what follows its press. */
+    private static void cast(int code,byte[] payload){
+        dev.sangwoo.celestialfall.client.engine.EngineClient.skill(null,code,0,payload,dev.sangwoo.celestialfall.engine.Prediction.NOTHING);
+    }
+    /** An aim as the packets carried it (a VarInt and three doubles), null for none. */
+    private static byte[] aimBytes(SwordVolley.Aim aim){
+        if(aim==null)return null;
+        var b=PacketByteBufs.create();b.writeVarInt(aim.target());b.writeDouble(aim.point().x);b.writeDouble(aim.point().y);b.writeDouble(aim.point().z);
+        byte[] a=new byte[b.readableBytes()];b.readBytes(a);return a;
+    }
+    /** Her cooldowns as the server's word has them, on this client's clock (her machine never takes them sooner: IsosangSwings.heard). */
+    private static void heard(long eReady,long rReady){
+        var p=PREDICTED.prediction;machine().heard(eReady<=0?eReady:p.here(eReady),rReady<=0?rReady:p.here(rReady));
+    }
+    /** Whether a cast of hers of {@code combo} still holds her here (drawn, not stopped). */
+    private static boolean onHere(UUID me,int combo){
+        for(var c:SWINGS.values())if(c.combo()==combo&&c.caster().equals(me)&&!STOPPED.contains(c.id())&&c.age(0)<IsosangRules.HOLD[combo])return true;
+        return false;
+    }
+    /**
+     * What her machine may do here beyond its own rules (IsosangSwings.eAble, hAble, gAble): E not on her formation; H with
+     * its gauge full and ready (on her formation H is H again, the server's), G ready, neither while G or H again holds
+     * her or G glows. Their cooldowns as the server's word had them, on this client's clock.
+     */
+    private static void lineAble(dev.sangwoo.celestialfall.isosang.IsosangSwings k){
+        var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null)return;
+        UUID me=mc.player.getUuid();var p=PREDICTED.prediction;long now=mc.world.getTime();
+        boolean forming=formationOf(me)!=null,held=onHere(me,IsosangRules.ULTIMATE)||onHere(me,IsosangRules.FINALE)||dev.sangwoo.celestialfall.client.CutsceneFlash.localGlowing();
+        k.eAble=!forming;
+        long h=H_READY.getOrDefault(me,0L),g=G_READY.getOrDefault(me,0L);
+        k.hAble=!forming&&!held&&IsosangRules.gaugeFull(IsosangGaugeHud.units())&&(h<=0||now>=p.here(h));
+        k.gAble=!forming&&!held&&(g<=0||now>=p.here(g));
+    }
+    /** A line skill begun or kept here at its key (SwingClient.Hooks.skill): E's flash, H's formation, G's glow (R is drawn as its swing: predicted). */
+    private static void skillHere(int code,int did,long now){
+        var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null||did==dev.sangwoo.celestialfall.engine.Swings.NOTHING)return;
+        if(world!=mc.world)clear(mc);
+        UUID me=mc.player.getUuid();var dim=mc.world.getRegistryKey().getValue();
+        if(code==dev.sangwoo.celestialfall.engine.SkillKeys.E){
+            // E (2.80.0): its flash of moonlight, as the server's word draws it (accept: EMPOWERED), now
+            var cast=new StandClient.Cast(UUID.randomUUID(),me,dim,IsosangRules.SKILL,0,now,now,StandClient.ticks(),mc.player.getPos(),net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw()),List.of());
+            SWINGS.put(cast.id(),cast);eFlash=cast.id();eHere++;
+        }else if(code==dev.sangwoo.celestialfall.engine.SkillKeys.H){
+            // H (2.82.0): its formation laid as the server lays it (IsosangAttack.unfold), its id the nonce's
+            Vec3d at=mc.player.getPos();double y=at.y;
+            var hit=mc.world.raycast(new net.minecraft.world.RaycastContext(at.add(0,.2,0),at.add(0,-6,0),net.minecraft.world.RaycastContext.ShapeType.COLLIDER,net.minecraft.world.RaycastContext.FluidHandling.NONE,mc.player));
+            if(hit.getType()!=net.minecraft.util.hit.HitResult.Type.MISS)y=hit.getPos().y;
+            float yaw=net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw());
+            Vec3d centre=new Vec3d(at.x,y,at.z).add(Vec3d.fromPolar(0,yaw).multiply(IsosangRules.FORMATION_STAND_BACK));
+            UUID id=IsosangRules.castId(me,nonce);
+            FORMATIONS.put(id,new Formation(centre,yaw));PERCHES.put(id,new Perch(IsosangRules.standSword(),-1,Long.MIN_VALUE/2));
+            FORMATION_PLANS.put(id,(float)IsosangRules.H_END);
+            var cast=new StandClient.Cast(id,me,dim,IsosangRules.SKILL,IsosangRules.FORMATION,now,now,StandClient.ticks(),at,yaw,List.of());
+            KagenoClips.begin(cast);SWINGS.put(id,cast);STRUCK.put(id,new int[IsosangRules.blows(IsosangRules.FORMATION)][]);HERE.put(id,now);
+            formationHere=id;hHere++;
+            voice(mc,id,me,IsosangRules.FORMATION);
+        }else if(code==dev.sangwoo.celestialfall.engine.SkillKeys.G){
+            // G (2.109.0): it glows first; its cutscene is the server's word's as the glow runs out there
+            dev.sangwoo.celestialfall.client.CutsceneFlash.predict(me);gHere++;
+        }
+    }
+    /** A line skill begun or kept here the server would not take (SwingClient.Hooks.refused): undone here. */
+    private static void skillRefused(int code,int did,long at){
+        var mc=MinecraftClient.getInstance();refused++;
+        if(code==dev.sangwoo.celestialfall.engine.SkillKeys.E){machine().spend();if(eFlash!=null){SWINGS.remove(eFlash);eFlash=null;}}
+        else if(code==dev.sangwoo.celestialfall.engine.SkillKeys.R)machine().rKept=false;
+        else if(code==dev.sangwoo.celestialfall.engine.SkillKeys.H){
+            var id=formationHere;formationHere=null;
+            if(id!=null){var v=VOICES.get(id);if(v!=null)v.fade();SWINGS.remove(id);FORMATIONS.remove(id);PERCHES.remove(id);HERE.remove(id);}
+        }
+        else if(code==dev.sangwoo.celestialfall.engine.SkillKeys.G&&mc.player!=null)dev.sangwoo.celestialfall.client.CutsceneFlash.unpredict(mc.player.getUuid());
+    }
+    /** R's sweep begun here at {@code start}: where it stands as the server's would (IsosangAttack.aimSweep: R held at the foe this client's crosshair picks). */
+    private static void sweepHere(MinecraftClient mc,long start){
+        var me=mc.player;var dim=mc.world.getRegistryKey().getValue();long now=mc.world.getTime();
+        Vec3d feet=me.getPos();float yaw=net.minecraft.util.math.MathHelper.wrapDegrees(me.getYaw());int target=-1;
+        var foe=machine().rHeld?aimedHere(mc):null;
+        if(foe!=null){
+            Vec3d d=foe.getPos().subtract(feet);double far=Math.sqrt(d.x*d.x+d.z*d.z);
+            if(far>1e-3)yaw=net.minecraft.util.math.MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(-d.x,d.z)));
+            Vec3d at=feet.add(Vec3d.fromPolar(0,yaw).multiply(IsosangRules.sweepShift(far)));feet=new Vec3d(at.x,foe.getY(),at.z);target=foe.getId();
+        }
+        UUID id=UUID.randomUUID();
+        SWEEPS.put(id,new Sweep(feet,yaw,target));
+        var cast=new StandClient.Cast(id,me.getUuid(),dim,IsosangRules.SKILL,IsosangRules.SWEEP,start,now,StandClient.ticks(),me.getPos(),yaw,List.of());
+        KagenoClips.begin(cast);SWINGS.put(id,cast);STRUCK.put(id,new int[IsosangRules.blows(IsosangRules.SWEEP)][]);HERE.put(id,start);rHere++;
+        if(PREDICTED.prediction.boundFor(IsosangRules.SWEEP)!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE&&upcoming!=null){ALIAS.put(upcoming,id);upcoming=null;}
+        voice(mc,id,me.getUuid(),IsosangRules.SWEEP);
+    }
+    /** The foe in her crosshair as the server finds it (IsosangAttack.aimed), here: the first body her sight meets within SWEEP_AIM blocks. */
+    private static net.minecraft.entity.LivingEntity aimedHere(MinecraftClient mc){
+        var p=mc.player;var w=mc.world;Vec3d eye=p.getEyePos(),look=p.getRotationVec(1f);double far=IsosangRules.SWEEP_AIM;
+        var block=w.raycast(new net.minecraft.world.RaycastContext(eye,eye.add(look.multiply(far)),net.minecraft.world.RaycastContext.ShapeType.COLLIDER,net.minecraft.world.RaycastContext.FluidHandling.NONE,p));
+        if(block.getType()!=net.minecraft.util.hit.HitResult.Type.MISS)far=eye.distanceTo(block.getPos());
+        Vec3d end=eye.add(look.multiply(far));net.minecraft.entity.LivingEntity best=null;double nearest=Double.MAX_VALUE;
+        for(var e:w.getEntitiesByClass(net.minecraft.entity.LivingEntity.class,new net.minecraft.util.math.Box(eye,end).expand(IsosangRules.SWEEP_AIM_SLACK+1),
+            e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()&&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
+            var box=e.getBoundingBox().expand(IsosangRules.SWEEP_AIM_SLACK);double at;
+            if(box.contains(eye))at=0;
+            else{var hit=box.raycast(eye,end);if(hit.isEmpty())continue;at=eye.distanceTo(hit.get());}
+            if(at<nearest){nearest=at;best=e;}
+        }
+        return best;
+    }
+    /**
+     * (2.160.0) Her line on the engine as this client has it, for the multiplayer check's log: her machine (the swing on,
+     * a press or R kept, E charged, E's and R's ready ticks here), what her line's skills did here and how many the server
+     * refused. (Their binding, undoing and taking up are the sword's prediction's: EngineClient.describe.)
+     */
+    public static String describe(){
+        var m=machine();
+        return String.format(java.util.Locale.ROOT,"isosang %d@%d kept %b R kept %b charged %b eReady %d rReady %d sweep %d; here E %d R %d H %d G %d, refused %d",
+            m.combo,m.start,m.queued,m.rKept,m.charged,m.eReady,m.rReady,m.sweepStart,eHere,rHere,hHere,gHere,refused);
+    }
+
     private static void accept(MinecraftClient mc,UUID caster,Identifier dim,int type,UUID id,int combo,int blow,long start,long serverNow,Vec3d at,float yaw,long ready,List<StandClient.Target> struck,
                                boolean empowered,boolean charged,long eReady,Sword sword,long rReady,Sweep sweep,long hReady,Formation form,long gReady,Ultimate ult,
                                IsosangRules.ZState z,Perch perch,long vReady,VolleyAim volley,long tReady,LungeRun lunge,long yReady,CageRing cage,FinaleRun finale,double formEnd){
@@ -348,16 +480,30 @@ public final class IsosangClient {
         // before, and the prediction takes it up. E and its end, the rests and the stops, the prediction's too.
         if(own(mc,caster)){
             long now=mc.world.getTime();
-            if(type==IsosangAttack.HIT&&IsosangRules.valid(combo)){
+            if(type==IsosangAttack.HIT&&(IsosangRules.valid(combo)||combo==IsosangRules.SWEEP)){
                 long here=PREDICTED.began(combo,start,ready,now);
-                if(here==dev.sangwoo.celestialfall.engine.SwingPrediction.UPCOMING){upcoming=id;READY.put(caster,ready);return;}
-                if(here!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE){var drawn=drawnAt(here,combo);if(drawn!=null)ALIAS.put(id,drawn);READY.put(caster,ready);CHARGED.put(caster,charged);E_READY.put(caster,eReady);return;}
+                if(here==dev.sangwoo.celestialfall.engine.SwingPrediction.UPCOMING){upcoming=id;READY.put(caster,ready);if(combo==IsosangRules.SWEEP&&sweep!=null)SWEEPS.put(id,sweep);return;}
+                // (2.160.0) one left here (a line skill pressed before it there takes its place: GAVE_WAY comes for it)
+                if(here==dev.sangwoo.celestialfall.engine.SwingPrediction.LEFT){READY.put(caster,ready);return;}
+                if(here!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE){
+                    var drawn=drawnAt(here,combo);if(drawn!=null)ALIAS.put(id,drawn);
+                    // (2.160.0) R held drawn here at the foe this client picked: where the server has its sword stand
+                    if(drawn!=null&&combo==IsosangRules.SWEEP&&sweep!=null)SWEEPS.put(drawn,sweep);
+                    READY.put(caster,ready);CHARGED.put(caster,charged);E_READY.put(caster,eReady);R_READY.put(caster,rReady);heard(eReady,rReady);return;
+                }
                 PREDICTED.prediction.adopted(combo,PREDICTED.prediction.here(start),false,now);
             }
+            // (2.160.0) a hit the server began by itself gave way to a line skill of hers pressed before it: never drawn here
+            // (left), or drawn from its word, stopped
+            if(type==IsosangAttack.GAVE_WAY){PREDICTED.prediction.gaveWay(start);var gone=here(id);var v=VOICES.get(gone);if(v!=null)v.fade();SWINGS.remove(gone);return;}
+            // (2.160.0) R let go of there: here too (its hold gone; before its sword turned, its cooldown from then)
+            if(type==IsosangAttack.STOPPED&&combo==IsosangRules.SWEEP)machine().releaseSweep(PREDICTED.prediction.here(serverNow));
             if(type==IsosangAttack.EMPOWERED&&!machine().charged)machine().empower();
             if(type==IsosangAttack.SPENT)machine().spend();
             if(type==IsosangAttack.RESTS)PREDICTED.prediction.rests(ready,now);
             if(type==IsosangAttack.STOPPED&&!IsosangRules.drawn(combo))PREDICTED.prediction.stopped(ready,now);
+            // (2.160.0) her cooldowns as the server has them (never sooner than her machine here has them)
+            heard(eReady,rReady);
         }
         id=here(id);
         // (2.113.0) the end of the formation the news is of (its own, or the one its user stands on: T moves it sooner)
@@ -387,7 +533,7 @@ public final class IsosangClient {
             // (2.81.0) R's sweep: where it stands with it (it may stand out toward the foe in the crosshair)
             if(combo==IsosangRules.SWEEP){if(sweep==null)return;SWEEPS.put(id,sweep);}
             // (2.82.0) H's formation: where its middle is
-            if(combo==IsosangRules.FORMATION){if(form==null)return;FORMATIONS.put(id,form);}
+            if(combo==IsosangRules.FORMATION){if(form==null)return;FORMATIONS.put(id,form);if(id.equals(formationHere))formationHere=null;}
             // (2.83.0) G: which recording it plays and where its sword strikes
             if(combo==IsosangRules.ULTIMATE){if(ult==null)return;ULTIMATES.put(id,ult);}
             // (2.95.0) H's basic attack: whom its swords come down on, or where
@@ -427,6 +573,8 @@ public final class IsosangClient {
                 FINALES.put(id,finale);TAKEN.put(finale.form(),id);ENDED.add(finale.form());
                 var v=VOICES.get(finale.form());if(v!=null)v.fade();
             }
+            // (2.160.0) begun here at its key (H's formation: its id the one her client gave it): drawn already, its data taken above
+            if(HERE.containsKey(id)&&SWINGS.containsKey(id))return;
             var cast=new StandClient.Cast(id,caster,dim,IsosangRules.SKILL,combo,start,serverNow,StandClient.ticks(),at,yaw,List.of());
             if(cast.age(0)/20f>=life(combo))return;
             // (2.95.0: H's basic attack moves no body, standing on in the formation's)
@@ -437,6 +585,8 @@ public final class IsosangClient {
             if(empowered)EMPOWERED.add(id);
             if(serverNow-start<=LATE)voice(mc,id,caster,combo);
         }else if(type==IsosangAttack.EMPOWERED){
+            // (2.160.0) her own E's flash drawn here at its key already
+            if(eFlash!=null&&mc.player!=null&&mc.player.getUuid().equals(caster)){eFlash=null;return;}
             // E (2.80.0): a flash of moonlight round them, drawn as a swing of its own with no body motion (combo 0)
             var cast=new StandClient.Cast(UUID.randomUUID(),caster,dim,IsosangRules.SKILL,0,start,serverNow,StandClient.ticks(),at,yaw,List.of());
             if(cast.age(0)<20)SWINGS.put(cast.id(),cast);
@@ -1089,6 +1239,8 @@ public final class IsosangClient {
         // Platinum's.
         if(key==org.lwjgl.glfw.GLFW.GLFW_KEY_R&&action==org.lwjgl.glfw.GLFW.GLFW_PRESS){heldR=true;askedR=false;rDown=ticks;return true;}
         if(key==org.lwjgl.glfw.GLFW.GLFW_KEY_E){
+            // (2.160.0) on the combat engine: charged here at once (her machine's), judged there as she pressed it
+            if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS&&CombatClient.combatInput()&&engine()){dev.sangwoo.celestialfall.client.engine.EngineClient.swingSkill(PREDICTED,dev.sangwoo.celestialfall.engine.SkillKeys.E,0,null,true);return true;}
             if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS&&CombatClient.combatInput()&&ClientPlayNetworking.canSend(IsosangAttack.SKILL)){
                 var b=PacketByteBufs.create();b.writeByte(IsosangAttack.E);ClientPlayNetworking.send(IsosangAttack.SKILL,b);
             }
@@ -1097,6 +1249,12 @@ public final class IsosangClient {
         // (2.82.0) H: the sword formation (H is always this for Lee So-sang's player on the map, as it is the time stop's for
         // Star Platinum's)
         if(key==org.lwjgl.glfw.GLFW.GLFW_KEY_H){
+            // (2.160.0) on the combat engine: the formation laid here at once (its id from the nonce it carries), judged there
+            // as she pressed it; on her formation H again (as it comes there)
+            if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS&&CombatClient.combatInput()&&engine()){
+                BotandCamera.prepareInteraction();nonce=java.util.concurrent.ThreadLocalRandom.current().nextLong();
+                dev.sangwoo.celestialfall.client.engine.EngineClient.swingSkill(PREDICTED,dev.sangwoo.celestialfall.engine.SkillKeys.H,0,java.nio.ByteBuffer.allocate(8).putLong(nonce).array(),true);return true;
+            }
             if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS&&CombatClient.combatInput()&&ClientPlayNetworking.canSend(IsosangAttack.SKILL)){
                 BotandCamera.prepareInteraction();
                 var b=PacketByteBufs.create();b.writeByte(IsosangAttack.H);ClientPlayNetworking.send(IsosangAttack.SKILL,b);
@@ -1106,6 +1264,8 @@ public final class IsosangClient {
         // (2.83.0) G: the ultimate (G is always this for Lee So-sang's player on the map, as it is Atomic's for Kageno's and
         // the beatdown's for Star Platinum's)
         if(key==org.lwjgl.glfw.GLFW.GLFW_KEY_G){
+            // (2.160.0) on the combat engine: its glow here at once (CutsceneFlash.predict), judged there as she pressed it
+            if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS&&CombatClient.combatInput()&&engine()){BotandCamera.prepareInteraction();dev.sangwoo.celestialfall.client.engine.EngineClient.swingSkill(PREDICTED,dev.sangwoo.celestialfall.engine.SkillKeys.G,0,null,true);return true;}
             if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS&&CombatClient.combatInput()&&ClientPlayNetworking.canSend(IsosangAttack.SKILL)){
                 BotandCamera.prepareInteraction();
                 var b=PacketByteBufs.create();b.writeByte(IsosangAttack.G);ClientPlayNetworking.send(IsosangAttack.SKILL,b);
@@ -1117,7 +1277,9 @@ public final class IsosangClient {
         if(key==org.lwjgl.glfw.GLFW.GLFW_KEY_Z){
             if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS&&CombatClient.combatInput()&&ClientPlayNetworking.canSend(IsosangAttack.SKILL)){
                 int k=SwordStep.aimedNow(mc);
-                if(k>=0){var b=PacketByteBufs.create();b.writeByte(IsosangAttack.Z);b.writeByte(k);ClientPlayNetworking.send(IsosangAttack.SKILL,b);}
+                // (2.160.0) on the combat engine as it comes there (its sword a byte after it)
+                if(k>=0&&engine())cast(dev.sangwoo.celestialfall.engine.SkillKeys.Z,new byte[]{(byte)k});
+                else if(k>=0){var b=PacketByteBufs.create();b.writeByte(IsosangAttack.Z);b.writeByte(k);ClientPlayNetworking.send(IsosangAttack.SKILL,b);}
             }
             return true;
         }
@@ -1128,6 +1290,8 @@ public final class IsosangClient {
             if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS&&CombatClient.combatInput()&&ClientPlayNetworking.canSend(IsosangAttack.SKILL)){
                 BotandCamera.prepareInteraction();
                 var b=PacketByteBufs.create();b.writeByte(IsosangAttack.T);var aim=SwordVolley.aim(mc,true);
+                // (2.160.0) on the combat engine as it comes there, its time with it (whom it picks judged where she saw)
+                if(engine()){cast(dev.sangwoo.celestialfall.engine.SkillKeys.T,aimBytes(aim));return true;}
                 if(aim!=null){b.writeVarInt(aim.target());b.writeDouble(aim.point().x);b.writeDouble(aim.point().y);b.writeDouble(aim.point().z);}
                 ClientPlayNetworking.send(IsosangAttack.SKILL,b);
             }
@@ -1139,6 +1303,8 @@ public final class IsosangClient {
             if(action==org.lwjgl.glfw.GLFW.GLFW_PRESS&&CombatClient.combatInput()&&ClientPlayNetworking.canSend(IsosangAttack.SKILL)){
                 BotandCamera.prepareInteraction();
                 var b=PacketByteBufs.create();b.writeByte(IsosangAttack.Y);var aim=SwordVolley.aim(mc,IsosangRules.CAGE);
+                // (2.160.0) on the combat engine as it comes there, as T's
+                if(engine()){cast(dev.sangwoo.celestialfall.engine.SkillKeys.Y,aimBytes(aim));return true;}
                 if(aim!=null){b.writeVarInt(aim.target());b.writeDouble(aim.point().x);b.writeDouble(aim.point().y);b.writeDouble(aim.point().z);}
                 ClientPlayNetworking.send(IsosangAttack.SKILL,b);
             }
@@ -1204,6 +1370,12 @@ public final class IsosangClient {
     private static void askR(MinecraftClient mc,int which){
         askedR=true;
         if(mc.player==null||mc.currentScreen!=null||!MapClient.enabled()||!StandManager.isosang(mc.player))return;
+        // (2.160.0) on the combat engine: begun or kept here at once (her machine's), judged there as she let it go or held it
+        if(CombatClient.combatInput()&&engine()){
+            BotandCamera.prepareInteraction();
+            dev.sangwoo.celestialfall.client.engine.EngineClient.swingSkill(PREDICTED,dev.sangwoo.celestialfall.engine.SkillKeys.R,which==IsosangAttack.R_HELD?dev.sangwoo.celestialfall.engine.SkillKeys.HOLD:dev.sangwoo.celestialfall.engine.SkillKeys.TAP,null,true);
+            return;
+        }
         if(CombatClient.combatInput()&&ClientPlayNetworking.canSend(IsosangAttack.SKILL)){
             BotandCamera.prepareInteraction();
             var b=PacketByteBufs.create();b.writeByte(which);ClientPlayNetworking.send(IsosangAttack.SKILL,b);
@@ -1222,7 +1394,9 @@ public final class IsosangClient {
             // (2.158.0) off H's sword, on the combat engine: the hit begun here at once, the press sent with its number and
             // this client's time (judged on that clock there); on it (its aim the server's to have), or a server without
             // the engine, asked as before
-            if(aim!=null||!dev.sangwoo.celestialfall.client.engine.EngineClient.swing(PREDICTED)){
+            // (2.160.0) on it, on the combat engine too: its aim after its time (IsosangAttack.VOLLEY_CODE)
+            if(aim!=null&&engine())cast(IsosangAttack.VOLLEY_CODE,aimBytes(aim));
+            else if(aim!=null||!dev.sangwoo.celestialfall.client.engine.EngineClient.swing(PREDICTED)){
                 var b=PacketByteBufs.create();
                 if(aim!=null){b.writeVarInt(aim.target());b.writeDouble(aim.point().x);b.writeDouble(aim.point().y);b.writeDouble(aim.point().z);}
                 ClientPlayNetworking.send(IsosangAttack.INPUT,b);

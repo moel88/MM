@@ -92,6 +92,15 @@ public final class IsosangRules {
     /** Whether {@code kind} is a hit (1 to 4, the empowered 5 and 6). */
     public static boolean valid(int kind){return kind>=1&&kind<=THRUST;}
     /**
+     * (2.160.0) The id of a cast of hers begun on her client with {@code nonce} (H's formation, G, H again): the same on
+     * the server and on her client (a formation's swords are laid by its id: IsosangRules.formationSeed).
+     */
+    public static java.util.UUID castId(java.util.UUID who,long nonce){
+        long a=mix(who.getMostSignificantBits()^nonce),b=mix(who.getLeastSignificantBits()+0x9E3779B97F4A7C15L*nonce);
+        return new java.util.UUID((a&~0xF000L)|0x4000L,(b&0x3FFFFFFFFFFFFFFFL)|0x8000000000000000L);
+    }
+    private static long mix(long z){z=(z^(z>>>30))*0xBF58476D1CE4E5B9L;z=(z^(z>>>27))*0x94D049BB133111EBL;return z^(z>>>31);}
+    /**
      * Whether {@code kind} is a swing the clients draw: a hit, R's sweep (2.81.0), H's sword formation (2.82.0), G (2.83.0)
      * or H's basic attack (2.95.0, VOLLEY: its swords only, the body standing on in the formation's stance).
      */

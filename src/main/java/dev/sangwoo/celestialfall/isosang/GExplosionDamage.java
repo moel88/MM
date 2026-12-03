@@ -23,7 +23,16 @@ public final class GExplosionDamage {
    }
 
    public static List<LivingEntity> apply(ServerPlayerEntity var0, Vec3d var1, float var2, UUID var3) {
+      return apply(var0, var1, var2, var3, var0.getWorld().getTime());
+   }
+
+   /**
+    * (2.160.0) The same, whom it takes judged where its presser saw them at {@code then} (engine.Rewind: G's press's
+    * delta), the search's box grown by as far as a body may have gone since.
+    */
+   public static List<LivingEntity> apply(ServerPlayerEntity var0, Vec3d var1, float var2, UUID var3, long then) {
       ServerWorld var4 = var0.getServerWorld();
+      double moved = Math.max(0, var4.getTime() - then) * .6;
       // (2.87.1) the arena, or out of it 62 × 47 blocks round where the sword struck (GExplosionRules.area)
       GArenaBounds var5 = GArenaServer.arena(var3);
       if (var5 == null) {
@@ -35,14 +44,14 @@ public final class GExplosionDamage {
 
       for (LivingEntity var9 : var4.getEntitiesByClass(
          LivingEntity.class,
-         var5.box(),
+         var5.box().expand(moved),
          var1x -> var1x != var0 && var1x.isAlive() && !var1x.isSpectator() && var1x.canHit() && !(var1x instanceof MerchantEntity)
       )) {
          if (var9 instanceof PlayerEntity var10 && !var0.shouldDamagePlayer(var10)) {
             continue;
          }
 
-         float var12 = var5.damage(var9.getPos(), var1);
+         float var12 = var5.damage(dev.sangwoo.celestialfall.engine.Rewind.feet(var9, then), var1);
          if (!(var12 <= 0.0F)) {
             CombatManager.interrupt(var9);
             var9.timeUntilRegen = 0;
