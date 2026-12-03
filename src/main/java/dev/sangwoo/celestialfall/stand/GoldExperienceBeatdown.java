@@ -120,7 +120,12 @@ public final class GoldExperienceBeatdown {
     /** (2.160.0) The beatdown on the combat engine (engine.Attacks.Skill): G pressed with its presser's time, taken as it comes (the glow begins then). */
     public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILL=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
         @Override public boolean skills(ServerPlayerEntity p,int code){return code==dev.sangwoo.celestialfall.engine.SkillKeys.G&&StandManager.goldExperience(p);}
-        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){return pressed(p,pressed);}
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){
+            // (a press through the engine's input: its presser's client predicts the glow, and is told its tick, GLOW)
+            if(!pressed(p,pressed))return false;
+            glowWord(p,state(p),p.getWorld().getTime());
+            return true;
+        }
     };
     /** (2.160.0) G pressed (gold_beatdown_v1's, untimed; or the engine's at {@code pressed} on its presser's clock), counted against RATE as the old receiver did. Returns whether the glow began. */
     static boolean pressed(ServerPlayerEntity p,long pressed){
@@ -133,8 +138,8 @@ public final class GoldExperienceBeatdown {
     public static boolean request(ServerPlayerEntity p){return request(p,-1);}
     /**
      * (2.160.0) The same, pressed at {@code pressed} on its presser's clock (negative: none): whom the opening punch lands
-     * on is judged where they saw them (the press's delta, kept through the glow), and a timed presser is told the glow's
-     * tick ({@link #GLOW}).
+     * on is judged where they saw them (the press's delta, kept through the glow). An engine press's presser is told the
+     * glow's tick ({@link #GLOW}, SKILL).
      */
     public static boolean request(ServerPlayerEntity p,long pressed){
         if(!may(p))return false;
@@ -143,7 +148,6 @@ public final class GoldExperienceBeatdown {
         if(!CutsceneGlow.begin(p,CutsceneGlow.GOLD_BEATDOWN))return false;
         long now=p.getWorld().getTime();var s=state(p);
         s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
-        if(pressed>=0)glowWord(p,s,now);
         return true;
     }
     /** (2.160.0) Tells its presser the glow began now ({@link #GLOW}): the punch's start not known yet, the tick sent is the glow's. */

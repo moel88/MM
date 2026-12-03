@@ -106,6 +106,14 @@ public final class GoldLife {
         long ready;
         /** Its sounds (2.153.0): the frog's sheet or the punch's; and the frog's last croak (its clock). */
         final GoldSounds.Run sound;float croaked=-9;
+        /**
+         * (2.160.0) Drawn here as its user's key went down (the local player's, GoldCasts): its press's tick here (its
+         * {@link #start} too), the server's start once told (MIN_VALUE: not yet), and the ready it had before (back to it
+         * if the server never began it).
+         */
+        boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
+        /** (2.160.0) Whether it is the T the server began at {@code s} (its start there: one drawn here knows it once told). */
+        boolean is(long s){return start==s||serverStart==s;}
         Life(boolean frog,long start,long serverAge,long received,float yaw,float aim,int seed,ItemStack item){
             this.frog=frog;this.start=start;this.serverAge=serverAge;this.received=received;this.yaw=yaw;this.aim=aim;this.seed=seed;this.item=item;
             variant=Math.floorMod(seed,3);
@@ -123,6 +131,15 @@ public final class GoldLife {
         float age(float delta){return (StandRush.ticks-at+Math.max(0,Math.min(1,delta)))/20f;}
     }
     private static final Map<UUID,Life> LIVES=new HashMap<>();
+    /**
+     * (2.160.0) The local player's T as this client predicts it (engine.CastPrediction): the frog (an item in the hand
+     * here) or the punch (an empty hand) begins here as T goes down if it may (the stand out, its user free and no other
+     * skill of the stand's on, no frog or fly of theirs about, it ready again), the press going in the engine's input; the
+     * server's word binds to it (the server decides by the hand there: told the other, the one drawn here gives way to
+     * it), one the server never began is gone (the frog) or stops short (the punch).
+     */
+    static final dev.sangwoo.celestialfall.engine.CastPrediction PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(
+        new dev.sangwoo.celestialfall.engine.CastPrediction("gold_experience_life",GoldLife::undo));
     private static final Map<Integer,Down> DOWNS=new HashMap<>();
     /** Each body's parts that are flies now (entity id -> bits by GoldExperienceRules' parts), from the flies this client has. */
     private static final Map<Integer,Integer> MISSING=new HashMap<>();
@@ -157,24 +174,31 @@ public final class GoldLife {
         var l=LIVES.get(id);
         switch(type){
             case GoldExperienceLife.FROG,GoldExperienceLife.PUNCH->{
+                // (2.160.0) the local player's, predicted here: the frog or punch drawn here that it is now knows the
+                // server's start; one this client never drew (or of the other kind: the server's hand) is drawn from the word
+                if(own(mc,id)){
+                    long here=PREDICTION.began(start,mc.world.getTime());
+                    if(here==dev.sangwoo.celestialfall.engine.CastPrediction.NONE){PREDICTION.took(start,mc.world.getTime());l=LIVES.get(id);}
+                    else if(l!=null&&l.here&&l.pressedAt==here&&l.frog==(type==GoldExperienceLife.FROG)){l.serverStart=start;l.ready=ready;return;}
+                }
                 if(l!=null)l.sound.cut();
                 l=new Life(type==GoldExperienceLife.FROG,start,serverNow-start,StandRush.ticks,yaw,aim,(int)(start*31+id.getLeastSignificantBits()),item);
                 l.ready=ready;l.skin=GoldSkin.of(id);LIVES.put(id,l);
                 if(l.frog)GoldFrog.born(id);
             }
             case GoldExperienceLife.FROG_GONE->{
-                if(l==null||!l.frog||l.start!=start)return;
+                if(l==null||!l.frog||!l.is(start))return;
                 l.ready=ready;
                 if(flag&&Float.isNaN(l.early)){
-                    l.early=Math.max(0,(serverNow-start)/20f);
+                    l.early=Math.max(0,GoldCasts.when(l.here,serverNow,start,l.age(0)));
                     // ended early: what was to come is let go, and the frog bursts (if it had been born)
                     l.sound.cut();
                     if(l.early>=BORN)GoldSounds.play(mc,"gold_life_frog_burst",volume(mc,id,-1,null),1);
                 }
             }
             case GoldExperienceLife.REFLECTED->{
-                if(l==null||!l.frog||l.start!=start)return;
-                float at=(serverNow-start)/20f;
+                if(l==null||!l.frog||!l.is(start))return;
+                float at=GoldCasts.when(l.here,serverNow,start,l.age(0));
                 l.reflected.add(new Turned(at,whom,amount));
                 GoldFrog.croak(id,at);
                 // a croak and a ting going back (a barrage's blows now and then)
@@ -184,13 +208,13 @@ public final class GoldLife {
                 }
             }
             case GoldExperienceLife.LANDED->{
-                if(l==null||l.frog||l.start!=start)return;
-                l.ready=ready;l.landedAt=(serverNow-start)/20f;l.struck=whom;l.guarded=flag;l.part=part;l.fly=fly;
+                if(l==null||l.frog||!l.is(start))return;
+                l.ready=ready;l.landedAt=GoldCasts.when(l.here,serverNow,start,l.age(0));l.struck=whom;l.guarded=flag;l.part=part;l.fly=fly;
                 // it lands: the blow and the part popping off
                 if(whom>=0)GoldSounds.play(mc,"gold_life_strike",volume(mc,id,whom,null),1);
             }
             case GoldExperienceLife.STOPPED->{
-                if(l==null||l.frog||l.start!=start)return;
+                if(l==null||l.frog||!l.is(start))return;
                 l.ready=ready;if(Float.isNaN(l.stopped))l.stopped=Math.max(0,l.age(0));
                 if(!l.landed())l.sound.cut();
             }
@@ -458,6 +482,53 @@ public final class GoldLife {
     /** Where {@code id}'s raised hand (0) or frog (1) was drawn this frame (null if it was not). */
     static Vec3d drawn(UUID id,int which){var at=DRAWN_AT.get(id);return at==null||at!=frame?null:DRAWN.get(id)[which];}
 
+    /** (2.160.0) Whether {@code id} is the local player's, its T predicted here (the server takes the engine's input). */
+    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();}
+    /**
+     * (2.160.0) T pressed here, the hand holding something ({@code frog}) or not: the local player's T begins at once if
+     * it may as far as this client knows (the stand out, its user free and no other skill of the stand's on, no frog or
+     * fly of theirs about, it ready again: the cooldown's edge left to the server); the punch stops a punch of the basic
+     * attack in flight short, as the server's has it (the frog does not). What it did.
+     */
+    private static int predict(MinecraftClient mc,boolean frog){
+        var pl=mc.player;long now=mc.world.getTime();UUID id=pl.getUuid();var old=LIVES.get(id);
+        boolean frogOn=old!=null&&old.frog&&Float.isNaN(old.early)&&old.age(0)<GoldExperienceRules.FROG_END/20f;
+        boolean free=StandManager.goldExperience(pl)&&GoldPresence.out(pl)&&GoldCasts.free()&&!frogOn&&!(old!=null&&waitsForFly(old));
+        int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
+        if(GoldCasts.started(did)){
+            if(!frog)GoldCombo.yieldTo(now);
+            float yaw=MathHelper.wrapDegrees(pl.getYaw());
+            if(old!=null)old.sound.cut();
+            ItemStack item=ItemStack.EMPTY;
+            if(frog){item=pl.getMainHandStack().copy();item.setCount(1);}
+            var l=new Life(frog,now,0,StandRush.ticks,yaw,frog?Float.NaN:GoldCasts.aim(mc,yaw,false),(int)(now*31+id.getLeastSignificantBits()),item);
+            l.here=true;l.pressedAt=now;l.prior=old==null?0:old.ready;l.ready=l.prior;l.skin=GoldSkin.of(id);
+            LIVES.put(id,l);
+            if(frog)GoldFrog.born(id);
+        }
+        return did;
+    }
+    /** (2.160.0) A T predicted here that the server never began (CastPrediction: {@code start} its press's tick here): the frog is gone (the item never left the hand), the punch stops short; its cooldown as it was. */
+    static void undo(long start){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        UUID id=mc.player.getUuid();var l=LIVES.get(id);
+        if(l==null||!l.here||l.pressedAt!=start||l.serverStart!=Long.MIN_VALUE)return;
+        l.sound.cut();
+        if(l.frog){l.sound.stop(mc);LIVES.remove(id);GoldFrog.born(id);return;}
+        if(Float.isNaN(l.stopped))l.stopped=Math.max(0,l.age(0));
+        l.ready=l.prior;
+    }
+    /** (2.160.0) Whether the local player's stand is throwing T's punch now as far as this client knows (GoldCasts.busy: the server's GoldExperienceLife.punching). */
+    public static boolean localPunching(){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return false;
+        var l=LIVES.get(mc.player.getUuid());
+        return l!=null&&!l.frog&&Float.isNaN(l.stopped)&&l.age(0)<GoldExperienceRules.FLY_PUNCH_LENGTH/20f;
+    }
+    /** (2.160.0) For the checks: this player's T as drawn here or not ("here/bound@age", "word@age", "none"), frog or punch, and its prediction's counters. */
+    static String predictedDescribe(UUID id){
+        var l=LIVES.get(id);
+        return (l==null?"none":String.format(java.util.Locale.ROOT,(l.here?(l.serverStart!=Long.MIN_VALUE?"bound":"here"):"word")+(l.frog?"-frog":"-punch")+"@%.2f",l.age(0)))+"["+GoldCasts.counters(PREDICTION)+"]";
+    }
     /** This player's T (null if none was heard). */
     public static Life of(UUID id){return LIVES.get(id);}
     static Map<UUID,Life> all(){return LIVES;}
@@ -483,11 +554,18 @@ public final class GoldLife {
         if(heldT)return true;
         if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!StandManager.goldExperience(mc.player))return false;
         heldT=true;
-        if(usable(mc)&&ClientPlayNetworking.canSend(GoldExperienceLife.INPUT)){
+        boolean engine=dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+        if(usable(mc)&&(engine||ClientPlayNetworking.canSend(GoldExperienceLife.INPUT))){
             BotandCamera.prepareInteraction();
             // the way it goes is the way the player faces now: the turn goes to the server before the press
             mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
-            ClientPlayNetworking.send(GoldExperienceLife.INPUT,PacketByteBufs.empty());
+            // (2.160.0) on the combat engine: begun here at once by the hand here, the press sent with its number and this
+            // client's time (the frog's not one the punches in flight give way to there); a server without it is asked as before
+            if(engine){
+                boolean frog=!mc.player.getMainHandStack().isEmpty();
+                dev.sangwoo.celestialfall.client.engine.EngineClient.skill(PREDICTION,dev.sangwoo.celestialfall.engine.SkillKeys.T,0,null,predict(mc,frog),!frog);
+            }
+            else ClientPlayNetworking.send(GoldExperienceLife.INPUT,PacketByteBufs.empty());
         }
         return true;
     }

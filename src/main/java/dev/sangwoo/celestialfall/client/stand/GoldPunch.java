@@ -61,6 +61,14 @@ public final class GoldPunch {
         long ready;
         /** Its shout (2.153.0). */
         final GoldSounds.Run sound=new GoldSounds.Run(SOUND);
+        /**
+         * (2.160.0) Drawn here as its user's key went down (the local player's, GoldCasts): its press's tick here (its
+         * {@link #start} too), the server's start once told (MIN_VALUE: not yet), and the ready it had before (back to it
+         * if the server never threw it).
+         */
+        boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
+        /** (2.160.0) Whether it is the punch the server began at {@code s} (its start there: one drawn here knows it once told). */
+        boolean is(long s){return start==s||serverStart==s;}
         Punch(long start,long serverAge,long received,float yaw,float aim,int seed){this.start=start;this.serverAge=serverAge;this.received=received;this.yaw=yaw;this.aim=aim;this.seed=seed;}
         /** Seconds on its clock this frame. */
         public float age(float delta){return (serverAge+StandRush.ticks-received+Math.max(0,Math.min(1,delta)))/20f;}
@@ -74,6 +82,13 @@ public final class GoldPunch {
         public float yaw(){return yaw;}
     }
     private static final Map<UUID,Punch> PUNCHES=new HashMap<>();
+    /**
+     * (2.160.0) The local player's overdrive as this client predicts it (engine.CastPrediction): begun here as R goes down
+     * if it may (the stand out, its user free, no other skill of the stand's on, it ready again), the press going in the
+     * engine's input; the server's word binds to it, one the server never threw stops short.
+     */
+    static final dev.sangwoo.celestialfall.engine.CastPrediction PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(
+        new dev.sangwoo.celestialfall.engine.CastPrediction("gold_experience_overdrive",GoldPunch::undo));
     private static Object world;
     private static boolean heldR;
     private GoldPunch(){}
@@ -113,12 +128,21 @@ public final class GoldPunch {
         var p=PUNCHES.get(id);
         switch(type){
             case GoldExperienceOverdrive.PUNCH->{
+                // (2.160.0) the local player's, predicted here: the punch drawn here that it is now knows the server's start;
+                // one this client never drew is drawn from the word, as before, and the prediction takes it up
+                boolean own=own(mc,id);
+                if(own){
+                    long here=PREDICTION.began(start,mc.world.getTime());
+                    if(here==dev.sangwoo.celestialfall.engine.CastPrediction.NONE){PREDICTION.took(start,mc.world.getTime());p=PUNCHES.get(id);}
+                    else if(p!=null&&p.here&&p.pressedAt==here){p.serverStart=start;p.ready=ready;return;}
+                }
+                if(p!=null)p.sound.cut();
                 p=new Punch(start,serverNow-start,StandRush.ticks,yaw,aim,(int)(start*31+id.getLeastSignificantBits()));
                 p.ready=ready;p.skin=GoldSkin.of(id);PUNCHES.put(id,p);
             }
             case GoldExperienceOverdrive.LANDED->{
-                if(p==null||p.start!=start)return;
-                p.ready=ready;p.landedAt=(serverNow-start)/20f;p.struck=struck;p.guarded=guarded;p.hit=until>0;
+                if(p==null||!p.is(start))return;
+                p.ready=ready;p.landedAt=GoldCasts.when(p.here,serverNow,start,p.age(0));p.struck=struck;p.guarded=guarded;p.hit=until>0;
                 if(mc.world.getEntityById(struck) instanceof LivingEntity e)p.struckAt=e.getPos().add(0,e.getHeight()*.6,0);
             }
             case GoldExperienceOverdrive.STOPPED->{
@@ -201,6 +225,46 @@ public final class GoldPunch {
 
     // ───────────────────────────── what others ask ─────────────────────────────
 
+    /** (2.160.0) Whether {@code id} is the local player's, its overdrive predicted here (the server takes the engine's input). */
+    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();}
+    /**
+     * (2.160.0) R pressed here: the local player's overdrive begins at once if it may as far as this client knows (the
+     * stand out, its user free and no other skill of the stand's on, it ready again: the cooldown's edge left to the
+     * server); a punch in flight stops short, as the server's request has it. What it did.
+     */
+    private static int predict(MinecraftClient mc){
+        var pl=mc.player;long now=mc.world.getTime();var old=PUNCHES.get(pl.getUuid());
+        boolean free=StandManager.goldExperience(pl)&&GoldPresence.out(pl)&&GoldCasts.free();
+        int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
+        if(GoldCasts.started(did)){
+            GoldCombo.yieldTo(now);
+            float yaw=MathHelper.wrapDegrees(pl.getYaw());UUID id=pl.getUuid();
+            if(old!=null)old.sound.cut();
+            var p=new Punch(now,0,StandRush.ticks,yaw,GoldCasts.aim(mc,yaw,false),(int)(now*31+id.getLeastSignificantBits()));
+            p.here=true;p.pressedAt=now;p.prior=old==null?0:old.ready;p.ready=p.prior;p.skin=GoldSkin.of(id);
+            PUNCHES.put(id,p);
+        }
+        return did;
+    }
+    /** (2.160.0) An overdrive predicted here that the server never threw (CastPrediction: {@code start} its press's tick here): it stops short, its shout cut, its cooldown as it was. */
+    static void undo(long start){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        var p=PUNCHES.get(mc.player.getUuid());
+        if(p==null||!p.here||p.pressedAt!=start||p.serverStart!=Long.MIN_VALUE)return;
+        if(Float.isNaN(p.stopped))p.stopped=Math.max(0,p.age(0));
+        p.sound.cut();p.ready=p.prior;
+    }
+    /** (2.160.0) Whether the local player's stand is throwing its overdrive punch now as far as this client knows (GoldCasts.busy: the server's GoldExperienceOverdrive.punching). */
+    public static boolean localPunching(){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return false;
+        var p=PUNCHES.get(mc.player.getUuid());
+        return p!=null&&Float.isNaN(p.stopped)&&p.age(0)<dev.sangwoo.celestialfall.stand.GoldExperienceRules.OVER_LENGTH/20f;
+    }
+    /** (2.160.0) For the checks: this player's punch as drawn here or not ("here/bound@age", "word@age", "none") and its prediction's counters. */
+    static String predictedDescribe(UUID id){
+        var p=PUNCHES.get(id);
+        return (p==null?"none":String.format(java.util.Locale.ROOT,p.here?(p.serverStart!=Long.MIN_VALUE?"bound@%.2f":"here@%.2f"):"word@%.2f",p.age(0)))+"["+GoldCasts.counters(PREDICTION)+"]";
+    }
     /** This player's punch (null if none was heard). */
     public static Punch of(UUID id){return PUNCHES.get(id);}
     /** Everyone's punches that still show, with theirs. */
@@ -222,11 +286,15 @@ public final class GoldPunch {
         if(heldR)return true;
         if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!StandManager.goldExperience(mc.player))return false;
         heldR=true;
-        if(GoldPresence.out(mc.player)&&CombatClient.combatInput()&&ClientPlayNetworking.canSend(GoldExperienceOverdrive.INPUT)){
+        boolean engine=dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+        if(GoldPresence.out(mc.player)&&CombatClient.combatInput()&&(engine||ClientPlayNetworking.canSend(GoldExperienceOverdrive.INPUT))){
             BotandCamera.prepareInteraction();
             // the way it goes is the way the player faces now: the turn goes to the server before the press
             mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
-            ClientPlayNetworking.send(GoldExperienceOverdrive.INPUT,PacketByteBufs.empty());
+            // (2.160.0) on the combat engine: begun here at once, the press sent with its number and this client's time; a
+            // server without it is asked as before
+            if(engine)dev.sangwoo.celestialfall.client.engine.EngineClient.skill(PREDICTION,dev.sangwoo.celestialfall.engine.SkillKeys.R,0,null,predict(mc));
+            else ClientPlayNetworking.send(GoldExperienceOverdrive.INPUT,PacketByteBufs.empty());
         }
         return true;
     }

@@ -109,14 +109,20 @@ public final class EngineClient {
      * coming back to {@code owner}. False if the server takes no engine input (one before 2.159.0's skills: the
      * character's client asks as before).
      */
-    public static boolean skill(dev.sangwoo.celestialfall.engine.CastPrediction owner,int code,int flags,byte[] payload,int did){
+    public static boolean skill(dev.sangwoo.celestialfall.engine.CastPrediction owner,int code,int flags,byte[] payload,int did){return skill(owner,code,flags,payload,did,true);}
+    /**
+     * (2.160.0) The same, {@code yields} false for a cast begun here that the punches in flight do not give way to on the
+     * server (Gold Experience's frog: a punch the server begins before its press comes there goes on, and is taken up
+     * here as any, not left, SwingPrediction.LEFT).
+     */
+    public static boolean skill(dev.sangwoo.celestialfall.engine.CastPrediction owner,int code,int flags,byte[] payload,int did,boolean yields){
         if(!ClientPlayNetworking.canSend(EngineNet.INPUT))return false;
         var mc=MinecraftClient.getInstance();if(mc.world==null)return false;
         long now=now(mc);int seq=PREDICTION.number();
         if(owner!=null)owner.sent(seq,did,now);
         // (a skill begun here that the punches in flight give way to, a stand's rush say: a punch the server begins
         // before this press comes there gives way to it there, and is not taken up here: SwingPrediction.LEFT)
-        if(did==Prediction.STARTED&&swinging!=null)swinging.prediction.yielding(seq);
+        if(yields&&did==Prediction.STARTED&&swinging!=null)swinging.prediction.yielding(seq);
         var buf=PacketByteBufs.create();EngineNet.writeSkill(buf,false,seq,now,code,flags,payload);
         ClientPlayNetworking.send(EngineNet.INPUT,buf);
         return true;

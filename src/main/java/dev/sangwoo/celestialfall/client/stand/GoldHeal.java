@@ -73,6 +73,14 @@ public final class GoldHeal {
         long ready;
         /** Its sound (2.153.0). */
         final GoldSounds.Run sound;
+        /**
+         * (2.160.0) Drawn here as its user's key said it (the local player's, GoldCasts): its press's tick here (its
+         * {@link #start} too), the server's start once told (MIN_VALUE: not yet), and the ready it had before (back to it
+         * if the server never began it).
+         */
+        boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
+        /** (2.160.0) Whether it is the healing the server began at {@code s} (its start there: one drawn here knows it once told). */
+        boolean is(long s){return start==s||serverStart==s;}
         Heal(boolean self,long start,long serverAge,long received,float yaw,float aim,int seed){
             this.self=self;this.start=start;this.serverAge=serverAge;this.received=received;this.yaw=yaw;this.aim=aim;this.seed=seed;
             sound=new GoldSounds.Run(self?HOLD_SOUND:TAP_SOUND);
@@ -86,6 +94,14 @@ public final class GoldHeal {
         public float yaw(){return yaw;}
     }
     private static final Map<UUID,Heal> HEALS=new HashMap<>();
+    /**
+     * (2.160.0) The local player's Y as this client predicts it (engine.CastPrediction, the tap and the hold alike): begun
+     * here as the key says which (the tap if someone is in the hand's way here, as the server finds them where its
+     * presser saw them; the hold), the press going in the engine's input; the server's word binds to it, one the server
+     * never began stops short. Letting go is sent too (the server's hold goes on, as it does here).
+     */
+    static final dev.sangwoo.celestialfall.engine.CastPrediction PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(
+        new dev.sangwoo.celestialfall.engine.CastPrediction("gold_experience_heal",GoldHeal::undo));
     private static Object world;
     /** Y is down (the key is ours until it comes up), since which client tick, and whether the hold has been asked for. */
     private static boolean heldY,asked;private static long downAt;
@@ -110,12 +126,20 @@ public final class GoldHeal {
         var h=HEALS.get(id);
         switch(type){
             case GoldExperienceHeal.MENDING,GoldExperienceHeal.SELFING->{
+                // (2.160.0) the local player's, predicted here: the healing drawn here that it is now knows the server's
+                // start; one this client never drew is drawn from the word, as before, and the prediction takes it up
+                if(own(mc,id)){
+                    long here=PREDICTION.began(start,mc.world.getTime());
+                    if(here==dev.sangwoo.celestialfall.engine.CastPrediction.NONE){PREDICTION.took(start,mc.world.getTime());h=HEALS.get(id);}
+                    else if(h!=null&&h.here&&h.pressedAt==here&&h.self==(type==GoldExperienceHeal.SELFING)){h.serverStart=start;h.ready=ready;return;}
+                }
+                if(h!=null)h.sound.cut();
                 h=new Heal(type==GoldExperienceHeal.SELFING,start,serverNow-start,StandRush.ticks,yaw,aim,(int)(start*31+id.getLeastSignificantBits()));
                 h.ready=ready;h.skin=GoldSkin.of(id);HEALS.put(id,h);
             }
             case GoldExperienceHeal.MENDED->{
-                if(h==null||h.start!=start||h.self)return;
-                h.ready=ready;h.touchedAt=(serverNow-start)/20f;h.whom=whom;h.healed=healed;
+                if(h==null||!h.is(start)||h.self)return;
+                h.ready=ready;h.touchedAt=GoldCasts.when(h.here,serverNow,start,h.age(0));h.whom=whom;h.healed=healed;
                 if(mc.world.getEntityById(whom) instanceof LivingEntity e){
                     h.whomAt=e.getPos().add(0,e.getHeight()*.6,0);h.whomHeight=e.getHeight();h.whomWidth=e.getWidth();
                     if(healed>.05f)HealNumbers.show(e,healed,mc.world.getTime());
@@ -123,13 +147,13 @@ public final class GoldHeal {
             }
             case GoldExperienceHeal.BLOW->{
                 // the fist in its user: healed all at once
-                if(h==null||h.start!=start||!h.self)return;
-                h.touchedAt=(serverNow-start)/20f;h.healed=healed;h.whom=whom;
+                if(h==null||!h.is(start)||!h.self)return;
+                h.touchedAt=GoldCasts.when(h.here,serverNow,start,h.age(0));h.healed=healed;h.whom=whom;
                 if(mc.world.getEntityById(whom) instanceof LivingEntity e){h.whomAt=e.getPos().add(0,e.getHeight()*.6,0);h.whomHeight=e.getHeight();h.whomWidth=e.getWidth();}
                 if(healed>.05f)HealNumbers.show(id,healed,mc.world.getTime());
             }
             case GoldExperienceHeal.END->{
-                if(h==null||h.start!=start)return;
+                if(h==null||!h.is(start))return;
                 h.ready=ready;
                 float at=Math.max(0,h.age(0));
                 if(Float.isNaN(h.ended))h.ended=Math.min(at,LENGTH);
@@ -161,14 +185,70 @@ public final class GoldHeal {
     }
     private static boolean usable(MinecraftClient mc){return MapClient.enabled()&&StandManager.goldExperience(mc.player)&&GoldPresence.out(mc.player)&&CombatClient.combatInput();}
     private static void send(int what){
-        if(!ClientPlayNetworking.canSend(GoldExperienceHeal.INPUT))return;
+        boolean engine=dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+        if(!engine&&!ClientPlayNetworking.canSend(GoldExperienceHeal.INPUT))return;
         var mc=MinecraftClient.getInstance();
         if(what!=GoldExperienceHeal.RELEASE&&mc.player!=null){
             BotandCamera.prepareInteraction();
             // the way the hand goes is the way the player faces now: the turn goes to the server before the word
             mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
         }
+        // (2.160.0) on the combat engine: the tap or the hold begun here at once, sent with its number and this client's
+        // time (letting go too, for its number); a server without it is asked as before
+        if(engine){
+            int y=dev.sangwoo.celestialfall.engine.SkillKeys.Y;
+            if(what==GoldExperienceHeal.RELEASE)dev.sangwoo.celestialfall.client.engine.EngineClient.skillUp(PREDICTION,y);
+            else if(mc.player!=null&&mc.world!=null){
+                boolean hold=what==GoldExperienceHeal.HOLD;
+                dev.sangwoo.celestialfall.client.engine.EngineClient.skill(PREDICTION,y,hold?dev.sangwoo.celestialfall.engine.SkillKeys.HOLD:dev.sangwoo.celestialfall.engine.SkillKeys.TAP,null,predict(mc,hold));
+            }
+            return;
+        }
         var b=PacketByteBufs.create();b.writeByte(what);ClientPlayNetworking.send(GoldExperienceHeal.INPUT,b);
+    }
+    /** (2.160.0) Whether {@code id} is the local player's, its healing predicted here (the server takes the engine's input). */
+    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();}
+    /**
+     * (2.160.0) Y said here (tapped, or held: {@code hold}): the local player's healing begins at once if it may as far as
+     * this client knows (the stand out, its user free and no other skill of the stand's on, it ready again: the
+     * cooldown's edge left to the server; the tap only with someone in the hand's way here, the server refusing it with
+     * no one); a punch in flight stops short, as the server's has it. What it did.
+     */
+    private static int predict(MinecraftClient mc,boolean hold){
+        var pl=mc.player;long now=mc.world.getTime();var old=HEALS.get(pl.getUuid());
+        float yaw=net.minecraft.util.math.MathHelper.wrapDegrees(pl.getYaw());
+        boolean free=StandManager.goldExperience(pl)&&GoldPresence.out(pl)&&GoldCasts.free()&&(hold||GoldCasts.first(mc,yaw,true)!=null);
+        int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
+        if(GoldCasts.started(did)){
+            GoldCombo.yieldTo(now);
+            UUID id=pl.getUuid();
+            if(old!=null)old.sound.cut();
+            var h=new Heal(hold,now,0,StandRush.ticks,yaw,hold?Float.NaN:GoldCasts.aim(mc,yaw,true),(int)(now*31+id.getLeastSignificantBits()));
+            h.here=true;h.pressedAt=now;h.prior=old==null?0:old.ready;h.ready=hold?0:h.prior;h.skin=GoldSkin.of(id);
+            HEALS.put(id,h);
+        }
+        return did;
+    }
+    /** (2.160.0) A healing predicted here that the server never began (CastPrediction: {@code start} its press's tick here): it stops short, its sound cut, its cooldown as it was. */
+    static void undo(long start){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        var h=HEALS.get(mc.player.getUuid());
+        if(h==null||!h.here||h.pressedAt!=start||h.serverStart!=Long.MIN_VALUE)return;
+        float at=Math.max(0,h.age(0));
+        if(Float.isNaN(h.ended))h.ended=Math.min(at,LENGTH);
+        if(Float.isNaN(h.stopped))h.stopped=at;
+        h.sound.cut();h.ready=h.prior;
+    }
+    /** (2.160.0) Whether the local player's stand is healing (either way) now as far as this client knows (GoldCasts.busy: the server's GoldExperienceHeal.active). */
+    public static boolean localActive(){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return false;
+        var h=HEALS.get(mc.player.getUuid());
+        return h!=null&&Float.isNaN(h.ended)&&h.age(0)<GoldExperienceRules.MEND_LENGTH/20f;
+    }
+    /** (2.160.0) For the checks: this player's healing as drawn here or not ("here/bound@age", "word@age", "none"), tap or hold, and its prediction's counters. */
+    static String predictedDescribe(UUID id){
+        var h=HEALS.get(id);
+        return (h==null?"none":String.format(java.util.Locale.ROOT,(h.here?(h.serverStart!=Long.MIN_VALUE?"bound":"here"):"word")+(h.self?"-hold":"-tap")+"@%.2f",h.age(0)))+"["+GoldCasts.counters(PREDICTION)+"]";
     }
 
     // ───────────────────────────── the pose ─────────────────────────────

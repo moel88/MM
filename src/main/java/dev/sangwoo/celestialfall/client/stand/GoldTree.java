@@ -55,7 +55,7 @@ public final class GoldTree {
 
     /** An H as heard. */
     public static final class Tree {
-        public final long start;final long serverAge,received;public final float yaw;public Vec3d spot;
+        public final long start;long serverAge,received;public final float yaw;public Vec3d spot;
         /** (2.156.0) The skin its user's Gold Experience is drawn in (GoldSkin: its fists and size go by it); set as it begins and every frame it is drawn. */
         public GoldSkin skin=GoldSkin.ORIGINAL;
         /** Its clock when the tree burst up, when it was stopped short, when the tree began to wither early (NaN: not); the tree's entity. */
@@ -65,9 +65,20 @@ public final class GoldTree {
         long ready;
         /** Its sounds (2.153.0). */
         final GoldSounds.Run sound=new GoldSounds.Run(SOUNDS);
+        /**
+         * (2.160.0) Drawn here as its user's key went down (the local player's, GoldCasts): its press's tick here (its
+         * {@link #start} too), the server's start once told (MIN_VALUE: not yet), and the ready it had before (back to it
+         * if the server never began it). Its clock holds at {@link #cap} (NaN: none) until the server tells of the
+         * burst: what bursts and whom it strikes is the server's, and comes when it says (its clock is the server's then).
+         */
+        boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;float cap=Float.NaN;
+        /** (2.160.0) Whether it is the H the server began at {@code s} (its start there: one drawn here knows it once told). */
+        boolean is(long s){return start==s||serverStart==s;}
+        /** (2.160.0) Its clock is {@code serverNow-start} ticks now (the server's word): no longer held. */
+        void rebase(long ticks){serverAge=ticks;received=StandRush.ticks;cap=Float.NaN;}
         Tree(long start,long serverAge,long received,float yaw,Vec3d spot){this.start=start;this.serverAge=serverAge;this.received=received;this.yaw=yaw;this.spot=spot;}
-        /** Seconds on its clock this frame. */
-        public float age(float delta){return (serverAge+StandRush.ticks-received+Math.max(0,Math.min(1,delta)))/20f;}
+        /** Seconds on its clock this frame ((2.160.0) held at its cap while one drawn here waits for its burst). */
+        public float age(float delta){float a=(serverAge+StandRush.ticks-received+Math.max(0,Math.min(1,delta)))/20f;return Float.isNaN(cap)?a:Math.min(a,cap);}
         public boolean burst(){return !Float.isNaN(burst);}
     }
     /** One the burst struck, and whether a guard took it. */
@@ -75,6 +86,17 @@ public final class GoldTree {
     /** A blow the tree turned back: its clock then (seconds), the tree, who struck it, how much went back to them, whether it landed. */
     record Turned(float at,int tree,int striker,float amount,boolean landed){}
     private static final Map<UUID,Tree> TREES=new HashMap<>();
+    /**
+     * (2.160.0) The local player's H as this client predicts it (engine.CastPrediction): the stand comes round and lays its
+     * palm on the ground here as H goes down if it may (the stand out, on the ground, its user free and no other skill of
+     * the stand's on, no tree of theirs standing, it ready again), its user held there, the press going in the engine's
+     * input; the server's word binds to it. The burst (the tree, whom it strikes, the fling) is the server's: the clock
+     * here holds just before it until the server tells of it. One the server never began stops short.
+     */
+    static final dev.sangwoo.celestialfall.engine.CastPrediction PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(
+        new dev.sangwoo.celestialfall.engine.CastPrediction("gold_experience_tree",GoldTree::undo));
+    /** (2.160.0) Where the clock of an H drawn here holds until the server tells of its burst (seconds: a tick before it). */
+    static final float HELD=BURST-.05f;
     /** The client tick each tree last turned a blow back (for its jolt). */
     private static final Map<Integer,Long> JOLTS=new HashMap<>();
     private static Object world;
@@ -104,26 +126,40 @@ public final class GoldTree {
     private static void event(MinecraftClient mc,UUID maker,int type,long start,long serverNow,float yaw,Vec3d at,long ready,int tree,List<Hit> hits,int whom,float amount,boolean flag){
         var t=TREES.get(maker);
         switch(type){
-            case GoldExperienceTree.TOUCH->{if(t!=null)t.sound.cut();t=new Tree(start,serverNow-start,StandRush.ticks,yaw,at);t.ready=ready;t.skin=GoldSkin.of(maker);TREES.put(maker,t);}
+            case GoldExperienceTree.TOUCH->{
+                // (2.160.0) the local player's, predicted here: the H drawn here that it is now knows the server's start;
+                // one this client never drew is drawn from the word, as before, and the prediction takes it up
+                if(own(mc,maker)){
+                    long here=PREDICTION.began(start,mc.world.getTime());
+                    if(here==dev.sangwoo.celestialfall.engine.CastPrediction.NONE){PREDICTION.took(start,mc.world.getTime());t=TREES.get(maker);}
+                    else if(t!=null&&t.here&&t.pressedAt==here){t.serverStart=start;t.ready=ready;return;}
+                }
+                if(t!=null)t.sound.cut();t=new Tree(start,serverNow-start,StandRush.ticks,yaw,at);t.ready=ready;t.skin=GoldSkin.of(maker);TREES.put(maker,t);
+            }
             case GoldExperienceTree.BURST->{
                 // (one who came near it only now hears the burst alone)
-                if(t==null||t.start!=start){if(t!=null)t.sound.cut();t=new Tree(start,serverNow-start,StandRush.ticks,yaw,at);t.skin=GoldSkin.of(maker);TREES.put(maker,t);}
+                if(t==null||!t.is(start)){if(t!=null)t.sound.cut();t=new Tree(start,serverNow-start,StandRush.ticks,yaw,at);t.skin=GoldSkin.of(maker);TREES.put(maker,t);}
+                // (2.160.0) one drawn here held just before its burst: its clock is the server's from now on
+                if(t.here)t.rebase(serverNow-start);
                 t.burst=(serverNow-start)/20f;t.tree=tree;t.spot=at;t.ready=ready;t.hits.clear();t.hits.addAll(hits);
             }
             case GoldExperienceTree.STOPPED->{
-                if(t==null||t.start!=start)return;t.ready=ready;if(Float.isNaN(t.stopped))t.stopped=Math.max(0,t.age(0));
+                if(t==null||!t.is(start))return;t.ready=ready;
+                // (2.160.0) one drawn here held before its burst: it goes on from where it is held
+                if(!Float.isNaN(t.cap))t.rebase(Math.round(t.age(0)*20f));
+                if(Float.isNaN(t.stopped))t.stopped=Math.max(0,t.age(0));
                 if(!t.burst())t.sound.cut();
             }
             case GoldExperienceTree.REFLECTED->{
                 JOLTS.put(tree,StandRush.ticks);
-                if(t!=null&&t.start==start)t.turned.add(new Turned((serverNow-start)/20f,tree,whom,amount,flag));
+                if(t!=null&&t.is(start))t.turned.add(new Turned((serverNow-start)/20f,tree,whom,amount,flag));
                 // a thud on wood, and its leaves
                 boolean ours=mc.player!=null&&(mc.player.getUuid().equals(maker)||mc.player.getId()==whom);
                 var e=mc.world.getEntityById(tree);
                 GoldSounds.play(mc,"gold_tree_knock",GoldSounds.volume(mc,ours,e!=null?e.getPos():at),1);
             }
             case GoldExperienceTree.WITHERED->{
-                if(t==null||t.start!=start)return;t.ready=ready;
+                if(t==null||!t.is(start))return;t.ready=ready;
                 if(Float.isNaN(t.withered)){
                     t.withered=(serverNow-start)/20f;
                     // withering early: now, not on its moment (what is still sounding of the burst goes on)
@@ -158,6 +194,46 @@ public final class GoldTree {
 
     // ───────────────────────────── what others ask ─────────────────────────────
 
+    /** (2.160.0) Whether {@code id} is the local player's, their H predicted here (the server takes the engine's input). */
+    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();}
+    /** (2.160.0) Whether this H's tree still stands (as far as this client knows: from its burst till it has withered back into the ground). */
+    static boolean stands(Tree t){
+        if(t==null||!t.burst())return false;
+        float gone=Float.isNaN(t.withered)?GoldExperienceRules.TREE_END/20f:t.withered+(GoldExperienceRules.TREE_END-GoldExperienceRules.TREE_WITHER)/20f;
+        return t.age(0)<gone;
+    }
+    /**
+     * (2.160.0) H pressed here: the local player's H begins at once if it may as far as this client knows (the stand out,
+     * on the ground, its user free and no other skill of the stand's on, no tree of theirs standing, it ready again: the
+     * cooldown's edge left to the server); a punch in flight stops short, as the server's request has it. What it did.
+     */
+    private static int predict(MinecraftClient mc){
+        var pl=mc.player;long now=mc.world.getTime();UUID id=pl.getUuid();var old=TREES.get(id);
+        boolean free=StandManager.goldExperience(pl)&&GoldPresence.out(pl)&&pl.isOnGround()&&GoldCasts.free()&&!stands(old);
+        int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
+        if(GoldCasts.started(did)){
+            GoldCombo.yieldTo(now);
+            if(old!=null)old.sound.cut();
+            var t=new Tree(now,0,StandRush.ticks,net.minecraft.util.math.MathHelper.wrapDegrees(pl.getYaw()),pl.getPos());
+            t.here=true;t.pressedAt=now;t.prior=old==null?0:old.ready;t.ready=t.prior;t.cap=HELD;t.skin=GoldSkin.of(id);
+            TREES.put(id,t);
+        }
+        return did;
+    }
+    /** (2.160.0) An H predicted here that the server never began (CastPrediction: {@code start} its press's tick here): the stand gets up from where it is, its sounds cut, its cooldown as it was. */
+    static void undo(long start){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
+        var t=TREES.get(mc.player.getUuid());
+        if(t==null||!t.here||t.pressedAt!=start||t.serverStart!=Long.MIN_VALUE)return;
+        if(!Float.isNaN(t.cap))t.rebase(Math.round(t.age(0)*20f));
+        if(Float.isNaN(t.stopped))t.stopped=Math.max(0,t.age(0));
+        t.sound.cut();t.ready=t.prior;
+    }
+    /** (2.160.0) For the checks: this player's H as drawn here or not ("here/bound@age", "word@age", held, burst, "none") and its prediction's counters. */
+    static String predictedDescribe(UUID id){
+        var t=TREES.get(id);
+        return (t==null?"none":String.format(java.util.Locale.ROOT,(t.here?(t.serverStart!=Long.MIN_VALUE?"bound":"here"):"word")+(Float.isNaN(t.cap)?"":"-held")+(t.burst()?"-burst":"")+"@%.2f",t.age(0)))+"["+GoldCasts.counters(PREDICTION)+"]";
+    }
     /** This player's tree of life as heard (null if none). */
     public static Tree of(UUID id){return TREES.get(id);}
     static Map<UUID,Tree> all(){return TREES;}
@@ -188,11 +264,15 @@ public final class GoldTree {
         if(heldH)return true;
         if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!StandManager.goldExperience(mc.player))return false;
         heldH=true;
-        if(usable(mc)&&ClientPlayNetworking.canSend(GoldExperienceTree.INPUT)){
+        boolean engine=dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+        if(usable(mc)&&(engine||ClientPlayNetworking.canSend(GoldExperienceTree.INPUT))){
             BotandCamera.prepareInteraction();
             // the way it flings them is the way they face now: the turn goes to the server before the press
             mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
-            ClientPlayNetworking.send(GoldExperienceTree.INPUT,PacketByteBufs.empty());
+            // (2.160.0) on the combat engine: begun here at once, the press sent with its number and this client's time; a
+            // server without it is asked as before
+            if(engine)dev.sangwoo.celestialfall.client.engine.EngineClient.skill(PREDICTION,dev.sangwoo.celestialfall.engine.SkillKeys.H,0,null,predict(mc));
+            else ClientPlayNetworking.send(GoldExperienceTree.INPUT,PacketByteBufs.empty());
         }
         return true;
     }

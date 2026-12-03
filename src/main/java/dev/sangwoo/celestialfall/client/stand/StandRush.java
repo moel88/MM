@@ -209,6 +209,16 @@ public final class StandRush {
      */
     static final dev.sangwoo.celestialfall.engine.CastPrediction PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(
         new dev.sangwoo.celestialfall.engine.CastPrediction("star_platinum_rush",StandRush::undo));
+    /**
+     * (2.160.0) Gold Experience's muda rush as its user's client predicts it, as Star Platinum's is ({@link #PREDICTION}:
+     * the stand out, its user free and no other skill of the stand's on, it ready again; a punch in flight stops short
+     * and the rush starts once the stand is back in its guard, as the server's StarPlatinumRush.start has it). Its own
+     * prediction: the two stands' rushes keep their own cooldowns.
+     */
+    static final dev.sangwoo.celestialfall.engine.CastPrediction GOLD_PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(
+        new dev.sangwoo.celestialfall.engine.CastPrediction("gold_experience_rush",StandRush::undo));
+    /** (2.160.0) Whether E held down went to Gold Experience's rush's prediction (its release goes to the same). */
+    private static boolean heldGold;
     private StandRush(){}
 
     public static void initialize(){
@@ -245,10 +255,11 @@ public final class StandRush {
             case StarPlatinumRush.START->{
                 // (2.159.0) the local player's, predicted here: the rush drawn here that it is now knows the server's start;
                 // one this client never drew is drawn from the server's word, as before, and the prediction takes it up
-                // (Gold Experience's is not predicted yet: drawn from the server's word, as before)
-                boolean own=kind==StarPlatinumRush.STAR&&mc.player!=null&&id.equals(mc.player.getUuid())&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+                // ((2.160.0) Gold Experience's too, on its own prediction)
+                boolean own=mc.player!=null&&id.equals(mc.player.getUuid())&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+                var prediction=kind==StarPlatinumRush.GOLD?GOLD_PREDICTION:PREDICTION;
                 if(own){
-                    long here=PREDICTION.began(start,mc.world.getTime());
+                    long here=prediction.began(start,mc.world.getTime());
                     // (known by its press's tick: begun a few ticks on, after a punch in flight turned back, it is the same.
                     // 2.159.0's third multiplayer check: the attack key held, the rush pressed, its start three ticks on, the
                     // one drawn here was not found and the server's was drawn again from its word, its sound begun again)
@@ -259,7 +270,7 @@ public final class StandRush {
                 r=new Rush(start,serverNow-start,ticks,(int)(start*31+id.getLeastSignificantBits()));
                 r.aim=r.prevAim=yaw;r.kind=kind;
                 r.skin=GoldSkin.of(id);RUSHES.put(id,r);
-                if(own){PREDICTION.took(start,mc.world.getTime());r.predicted=true;r.serverStart=start;}
+                if(own){prediction.took(start,mc.world.getTime());r.predicted=true;r.serverStart=start;}
                 sound(mc,id,r);
             }
             case StarPlatinumRush.BLOW->{
@@ -338,7 +349,7 @@ public final class StandRush {
             if(action==GLFW.GLFW_RELEASE){
                 if(!held)return false;held=false;
                 // (2.159.0) on the combat engine: the rush predicted here stops at once, the release sent with its number and this client's time
-                if(dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine()){endHere(mc);dev.sangwoo.celestialfall.client.engine.EngineClient.skillUp(PREDICTION,dev.sangwoo.celestialfall.engine.SkillKeys.E);}
+                if(dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine()){endHere(mc);dev.sangwoo.celestialfall.client.engine.EngineClient.skillUp(heldGold?GOLD_PREDICTION:PREDICTION,dev.sangwoo.celestialfall.engine.SkillKeys.E);}
                 else send(false);
                 return true;
             }
@@ -351,7 +362,9 @@ public final class StandRush {
                 mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
                 // (2.159.0) on the combat engine: Star Platinum's rush begun here at once, the press sent with its number and
                 // this client's time (Gold Experience's from the server's word, as before); a server without it is asked as before
-                if(dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine())dev.sangwoo.celestialfall.client.engine.EngineClient.skill(PREDICTION,dev.sangwoo.celestialfall.engine.SkillKeys.E,0,null,predict(mc));
+                // ((2.160.0) Gold Experience's as well, on its own prediction)
+                heldGold=StandManager.goldExperience(mc.player);
+                if(dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine())dev.sangwoo.celestialfall.client.engine.EngineClient.skill(heldGold?GOLD_PREDICTION:PREDICTION,dev.sangwoo.celestialfall.engine.SkillKeys.E,0,null,heldGold?predictGold(mc):predict(mc));
                 else send(true);
             }
             return true;
@@ -381,6 +394,34 @@ public final class StandRush {
             sound(mc,p.getUuid(),rush);
         }
         return did;
+    }
+    /**
+     * (2.160.0) E pressed here by Gold Experience's user: its muda rush begins at once if it may as far as this client
+     * knows (the stand out, its user free and no other skill of the stand's on, no other rush on, it ready again: the
+     * cooldown's edge left to the server); a punch in flight stops short and the rush starts once the stand is back in
+     * its guard (GoldCombo.yieldTo, the server's GoldExperienceAttack.guardAt). What it did.
+     */
+    private static int predictGold(MinecraftClient mc){
+        var p=mc.player;long now=mc.world.getTime();var r=RUSHES.get(p.getUuid());
+        boolean free=StandManager.goldExperience(p)&&GoldPresence.out(p)&&GoldCasts.free()&&(r==null||!r.on()&&(!r.predicted||r.endHeard));
+        // (the other stand's rush's cooldown is not this one's, as on the server)
+        long ready=r==null||r.kind!=StarPlatinumRush.GOLD||r.ready<=0?Long.MIN_VALUE:r.ready;
+        int did=GOLD_PREDICTION.press(now,free,ready);
+        if(did==dev.sangwoo.celestialfall.engine.Prediction.STARTED){
+            long start=GoldCombo.yieldTo(now);
+            if(r!=null)stopSounds(mc,r);
+            var rush=new Rush(start,now-start,ticks,(int)(start*31+p.getUuid().getLeastSignificantBits()));
+            rush.aim=rush.prevAim=net.minecraft.util.math.MathHelper.wrapDegrees(p.getHeadYaw());rush.kind=StarPlatinumRush.GOLD;rush.skin=GoldSkin.of(p.getUuid());rush.predicted=true;rush.pressedAt=now;
+            RUSHES.put(p.getUuid(),rush);
+            sound(mc,p.getUuid(),rush);
+        }
+        return did;
+    }
+    /** (2.160.0) For the checks: this player's Gold Experience rush as drawn here or not ("here/bound@age", "word@age", "none") and its prediction's counters. */
+    static String goldDescribe(UUID id){
+        var r=RUSHES.get(id);
+        String what=r==null||!r.gold()?"none":String.format(java.util.Locale.ROOT,(r.predicted&&r.pressedAt!=Long.MIN_VALUE?(r.serverStart!=Long.MIN_VALUE?"bound":"here"):"word")+"@%.2f",r.age(0));
+        return what+"["+GoldCasts.counters(GOLD_PREDICTION)+"]";
     }
     /** (2.159.0) E let go here: the local player's rush predicted here stops at once (its fists back to the guard, its sound fading), as the server stops it as the release comes. */
     private static void endHere(MinecraftClient mc){

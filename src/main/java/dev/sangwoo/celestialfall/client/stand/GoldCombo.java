@@ -144,13 +144,17 @@ public final class GoldCombo {
      * this client's tick; each is drawn as it begins ({@link #predicted}) and bound to the server's as its news comes.
      */
     static final dev.sangwoo.celestialfall.client.engine.SwingClient.Kind PREDICTED=dev.sangwoo.celestialfall.client.engine.SwingClient.register(new dev.sangwoo.celestialfall.client.engine.SwingClient.Kind(
-        "gold_experience",new dev.sangwoo.celestialfall.stand.StandSwings(dev.sangwoo.celestialfall.stand.StandSwings.GOLD),new dev.sangwoo.celestialfall.client.engine.SwingClient.Hooks(){
+        // (2.160.0) GoldSwings: its punches give way to the stand's skills there (SwingPrediction.LEFT)
+        "gold_experience",new dev.sangwoo.celestialfall.stand.GoldSwings(),new dev.sangwoo.celestialfall.client.engine.SwingClient.Hooks(){
             @Override public boolean mine(){return GoldCombo.mine(MinecraftClient.getInstance());}
-            @Override public boolean able(){return CombatClient.combatInput()&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&!GoldHeal.localSelfing()&&!GoldTree.localHolding();}
+            // (2.160.0) nor while one of the stand's skills holds its user (GoldCasts.busy: the server's GoldExperienceAttack.other)
+            @Override public boolean able(){return CombatClient.combatInput()&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&!GoldHeal.localSelfing()&&!GoldTree.localHolding()&&!GoldCasts.busy();}
             // (a player the cooldowns are off for rests no less here: the server's word that it is ready sooner is taken, SwingPrediction.check)
             @Override public void prepare(dev.sangwoo.celestialfall.engine.Swings.Machine m){var s=(dev.sangwoo.celestialfall.stand.StandSwings)m;s.free=StandRush.localFreeAt();s.able=able();}
             @Override public void draw(int swing,long start){predicted(swing,start);}
             @Override public void stop(int swing,long start){undo(swing,start);}
+            // (2.160.0) a punch left here for a skill's press (SwingPrediction.LEFT) the server kept to after all
+            @Override public void adopt(int swing,long start,long startHere){fromWord(swing,start,startHere);}
         }));
     private static final Map<UUID,User> USERS=new HashMap<>();
     private static Object world;
@@ -243,6 +247,35 @@ public final class GoldCombo {
         var punch=new Punch(UNKNOWN,start,Math.max(0,now-start),StandRush.ticks,combo,yaw,aim(mc,combo,yaw));punch.here=start;punch.skin=GoldSkin.of(id);
         long bound=PREDICTED.prediction.boundFor(combo);
         if(bound!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE)punch.start=bound;
+        user.punches.addLast(punch);while(user.punches.size()>3)user.punches.removeFirst();
+    }
+    /**
+     * (2.160.0) One of the stand's skills begins here at {@code now} (its prediction): the punch in flight stops short (or
+     * the combo is cut off, a press kept let go), as the server's GoldExperienceAttack.yieldTo has it, the attack resting
+     * from now. When the stand is back in its guard from a punch it stopped (the rush starts then, as on the server:
+     * StarPlatinumRules.STOP_RETURN).
+     */
+    public static long yieldTo(long now){
+        var m=(dev.sangwoo.celestialfall.stand.StandSwings)PREDICTED.prediction.shadow;
+        m.stop(now,false);
+        var mc=MinecraftClient.getInstance();
+        if(mc.player!=null){
+            var user=USERS.get(mc.player.getUuid());
+            if(user!=null)for(var p:user.punches)if(Float.isNaN(p.stopped)&&p.age(0)<end(p))stop(p);
+        }
+        return Math.max(now,m.stoppedAt+dev.sangwoo.celestialfall.stand.StarPlatinumRules.STOP_RETURN);
+    }
+    /**
+     * (2.160.0) A punch of the local player's the prediction did not draw that the server kept to after all (one left,
+     * SwingPrediction.LEFT, the server taking no skill from it): drawn from its word now, begun at {@code here} on this
+     * client's clock, the way its user faces (as StandAttack.fromWord).
+     */
+    static void fromWord(int combo,long start,long here){
+        var mc=MinecraftClient.getInstance();if(mc.player==null||mc.world==null||combo<1||combo>4)return;
+        if(world!=mc.world){clear(mc);world=mc.world;}
+        UUID id=mc.player.getUuid();var user=USERS.computeIfAbsent(id,k->new User());
+        float yaw=net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw());
+        var punch=new Punch(start,Math.max(0,mc.world.getTime()-here),StandRush.ticks,combo,yaw,aim(mc,combo,yaw));punch.skin=GoldSkin.of(id);
         user.punches.addLast(punch);while(user.punches.size()>3)user.punches.removeFirst();
     }
     /** (2.158.0) A punch drawn here the server never came to: it stops short. */
