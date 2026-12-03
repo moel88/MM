@@ -36,12 +36,12 @@ public final class GoldBeatdownPose {
     static final R6.Pose THROWN=R6.pose().body(20,8,0).rArm(34,-6).lArm(-72,-26).head(0,-22,0);
     static final R6.Pose WATCH=R6.pose().rArm(-82,14).lArm(-82,-14).head(0,-16,0);
     static final Anim USER=Anim.of(
-        Anim.k(CUT,STAND),Anim.k(CUT+.3,MUDA),Anim.k(WRY-.15,MUDA),Anim.k(WRY+.3,WRYYY,Anim.Ease.OUT),Anim.k(WRY_END-.35,WRYYY),
+        Anim.k(CUT,STAND),Anim.k(RUSH-.05,STAND),Anim.k(RUSH+.25,MUDA),Anim.k(WRY-.15,MUDA),Anim.k(WRY+.3,WRYYY,Anim.Ease.OUT),Anim.k(WRY_END-.35,WRYYY),
         Anim.k(WRY_END+.25,UPWARD),Anim.k(WIND,UPWARD),Anim.k(WIND+.5,DRAWN),Anim.k(FINAL-.17,DRAWN),Anim.k(FINAL+.04,THROWN,Anim.Ease.OUT),
         Anim.k(FINAL+.55,THROWN),Anim.k(LAND,WATCH),Anim.k(LAND+.6,STAND));
     /** The right elbow's bend at the keys (degrees): straight thrust out, bent as it is drawn back. */
-    static final float[][] USER_ELBOW={{CUT,0},{CUT+.3f,-10},{WRY-.15f,-10},{WRY+.3f,-14},{WRY_END-.35f,-14},{WRY_END+.25f,-30},{WIND,-30},{WIND+.5f,-78},{FINAL-.17f,-78},{FINAL+.04f,-4},{FINAL+.55f,-4},{LAND,-8},{LAND+.6f,0}};
-    static final float[][] USER_LEFT_ELBOW={{CUT,0},{CUT+.3f,-70},{WRY-.15f,-70},{WRY+.3f,-12},{WRY_END-.35f,-12},{WRY_END+.25f,-50},{FINAL+.55f,-50},{LAND+.6f,0}};
+    static final float[][] USER_ELBOW={{CUT,0},{RUSH-.05f,0},{RUSH+.25f,-10},{WRY-.15f,-10},{WRY+.3f,-14},{WRY_END-.35f,-14},{WRY_END+.25f,-30},{WIND,-30},{WIND+.5f,-78},{FINAL-.17f,-78},{FINAL+.04f,-4},{FINAL+.55f,-4},{LAND,-8},{LAND+.6f,0}};
+    static final float[][] USER_LEFT_ELBOW={{CUT,0},{RUSH-.05f,0},{RUSH+.25f,-70},{WRY-.15f,-70},{WRY+.3f,-12},{WRY_END-.35f,-12},{WRY_END+.25f,-50},{FINAL+.55f,-50},{LAND+.6f,0}};
 
     // the one struck
     static final R6.Pose STRUCK=R6.pose().rArm(-30,40).lArm(-30,-40).head(0,-12,0);

@@ -116,6 +116,9 @@ public final class GoldPresence {
             var rush=s.place(p,delta,look);
             s.held.set(look);s.heldAt=s.puppet.getPos();s.heldYaw=s.puppet.getYaw();s.heldDelta=delta;
             if(look.alpha<.003f)continue;
+            // (2.161.0) the beatdown's cutscene: its user's eyes with the stand behind the eye, the one struck's startled
+            // face and the close shots of them from where the stand is: it is not drawn (the video's)
+            if(s.beat!=null&&GoldBeatdown.standHidden(s.beat,delta))continue;
             if(c.frustum()!=null&&!c.frustum().isVisible(s.puppet.getBoundingBox().expand(1.2)))continue;
             s.drawn=true;
             var at=s.puppet.getPos();float yaw=s.puppet.getYaw();
@@ -312,6 +315,9 @@ final float[] scratch=new float[dev.sangwoo.celestialfall.stand.GoldExperienceSt
             if(heal!=null)look.glow=Math.max(look.glow,look.out*(1+.4f*GoldHeal.glow(heal,heal.age(delta))));
             // and through its beatdown
             if(beat!=null)look.glow=Math.max(look.glow,look.out*(1+GoldBeatdown.glow(beat,beat.age(delta))));
+            // (2.161.0) but none for its own cutscene's camera: the video's stand and its user burn with no aura (its
+            // flames over the whole frame in the close shots hid the bubbles and the fists)
+            if(beat!=null&&GoldBeatdown.cinematic()==beat)look.glow=0;
             // and as it gives life
             if(life!=null)look.glow=Math.max(look.glow,look.out*(1+.5f*GoldLife.glow(life,life.age(delta))));
             // and as life goes into the ground for the tree

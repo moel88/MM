@@ -3,14 +3,19 @@
 
 usage: python3 -I tools/stand/cut_gold_beatdown.py VIDEO.mp4 [OUT_DIR]
 
-The cutscene is the video without its first shot (asked and answered: "눈 클로즈업 빼고 영상 그대로"): the close-up of
-the eyes ends 0.633 s in (the 38th of its 60 frames a second), and the second shot, the first fists, begins there. So
-the sound is cut there too and runs to the video's end, 29.62 s of it: "muda muda ..." all through, the "WRYYY" from
-14.65 s of the cut, the last "muda!" and its blow at 28.95 s (GoldExperienceRules.BEAT_*: the recording's second tau
-is BEAT_CUT + 20 tau ticks into the beatdown). It is played as the opening punch lands (client/stand/GoldBeatdown).
+Until 2.161.0 the cutscene was the video without its first shot (asked and answered: "눈 클로즈업 빼고 영상 그대로"),
+and its sound was cut where the second shot begins. From 2.161.0 (the remake: "지금 버전은 거의 갈아엎고 이 영상처럼";
+the close-up of the eyes "넣음 (영상처럼)") the cutscene begins with the eyes, and the sound is the video's from its
+very start, a sixtieth of a second of silence before it: the eyes end 0.633 s in (the 38th of its 60 frames a
+second), and with the silence that is 0.65 s, BEAT_EYES = 13 ticks to the tick, so that every moment after them falls
+on the same tick of the rush as before (GoldExperienceRules.BEAT_*: the old cut's second tau is BEAT_CUT + BEAT_EYES +
+20 tau ticks into the beatdown). It runs to the video's end, 30.27 s: "muda muda ..." all through, the "WRYYY" from
+15.28 s of the video, the last "muda!" and its blow at 29.58 s. It is played as the opening punch lands
+(client/stand/GoldBeatdown).
 
-Nothing else is changed: mono (the two channels averaged) at 48 kHz, 3 ms faded in and 80 ms out, its peak put 1 dB
-under full scale, as the user's other recordings are (tools/stand/cut_muda.py).
+Nothing else is changed: mono (the two channels averaged) at 48 kHz, 3 ms faded in and 80 ms out, at the gain it had
+when it was cut from the second shot (that part's peak 1 dB under full scale, as the user's other recordings are,
+tools/stand/cut_muda.py), so that it is as loud as it was.
 """
 import subprocess
 import sys
@@ -21,8 +26,10 @@ import numpy as np
 RATE = 48000
 PEAK_DB = -1.0
 FADE_IN, FADE_OUT = 0.003, 0.080
-# where the video's second shot begins (seconds): the cutscene's first moment
-START = 38 / 60
+# where the video's second shot begins (seconds): the cut until 2.161.0, and the part its gain is taken from
+SECOND = 38 / 60
+# (2.161.0) the silence before the video's first moment: the eyes and it are BEAT_EYES = 13 ticks
+LEAD = 1 / 60
 NAME = 'gold_experience_beatdown'
 
 
@@ -50,10 +57,13 @@ def main():
         sys.exit(__doc__)
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parents[2] / 'src/main/resources/assets/celestialfall/sounds'
     x = decode(sys.argv[1])
-    cut = fade(x[int(START * RATE):])
-    cut *= 10 ** (PEAK_DB / 20) / np.abs(cut).max()
+    gain = 10 ** (PEAK_DB / 20) / np.abs(x[int(SECOND * RATE):]).max()
+    cut = fade(np.concatenate([np.zeros(int(round(LEAD * RATE))), x])) * gain
+    peak = np.abs(cut).max()
+    if peak > 10 ** (-.1 / 20):
+        sys.exit('the eyes are louder than the rest: peak %.2f dB' % (20 * np.log10(peak)))
     write(cut, out / (NAME + '.ogg'))
-    print('%s.ogg: %.3f s from %.3f s of the video, gain %.2f dB' % (NAME, len(cut) / RATE, START, 20 * np.log10(10 ** (PEAK_DB / 20) / np.abs(x[int(START * RATE):]).max())))
+    print('%s.ogg: %.3f s (%.4f s of silence, then the video from its start), gain %.2f dB, peak %.2f dB' % (NAME, len(cut) / RATE, LEAD, 20 * np.log10(gain), 20 * np.log10(peak)))
 
 
 if __name__ == '__main__':

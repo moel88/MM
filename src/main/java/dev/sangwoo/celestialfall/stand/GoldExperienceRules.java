@@ -166,13 +166,21 @@ public final class GoldExperienceRules {
     // "WRYYY" as the stand drives them up into the air from under them (BEAT_WRY to BEAT_WRY_END), the rush again high
     // up, seen from over them; then it draws its fist far back (BEAT_WIND) and on the last "muda!" one blow
     // (BEAT_FINAL) sends them flying far off, to come down at BEAT_LAND.
+    // (2.161.0, user request: "골익 7페이지 무다러쉬를 리메이크 하자 지금 버전은 거의 갈아엎고 이 영상처럼 만들자", with a
+    // video of the scene made over in Minecraft, cut for cut the anime's; asked and answered: the close-up of the eyes
+    // "넣음 (영상처럼)") The cutscene now begins with the video's first shot, its user's eyes (38 of its frames, 0.633 s,
+    // and the black it cuts to: BEAT_EYES ticks); the rush comes that much later, every moment of it as before on the
+    // sound, which is now cut from the video's very start (a sixtieth of a second of silence before it, so that the
+    // eyes' 0.633 s and the silence are BEAT_EYES ticks to the tick).
 
     /** Ticks in: the opening punch lands (the cutscene begins there, and its sound), and how long the punch is if no cutscene comes of it. */
     public static final int BEAT_CUT=16,BEAT_OPENER_LENGTH=30,BEAT_SOUND=BEAT_CUT;
-    /** The tick of the recording's second {@code tau}. */
-    public static int beatTick(double tau){return BEAT_CUT+(int)Math.round(tau*20);}
+    /** (2.161.0) The close-up of its user's eyes, from the blow landing until the rush begins (the video's first shot, 0.633 s, and a sixtieth of silence before it). */
+    public static final int BEAT_EYES=13;
+    /** The tick of the recording's second {@code tau}, counted from the video's second shot as it was cut until 2.161.0 (the eyes are before it now). */
+    public static int beatTick(double tau){return BEAT_CUT+BEAT_EYES+(int)Math.round(tau*20);}
     /** The rush's blows: one every BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST, BEAT_RUSH_HITS in all, until the stand draws back for its last. */
-    public static final int BEAT_RUSH_FIRST=BEAT_CUT+2,BEAT_RUSH_EVERY=2,BEAT_RUSH_HITS=276,BEAT_RUSH_LAST=BEAT_RUSH_FIRST+BEAT_RUSH_EVERY*(BEAT_RUSH_HITS-1);
+    public static final int BEAT_RUSH_FIRST=BEAT_CUT+BEAT_EYES+2,BEAT_RUSH_EVERY=2,BEAT_RUSH_HITS=276,BEAT_RUSH_LAST=BEAT_RUSH_FIRST+BEAT_RUSH_EVERY*(BEAT_RUSH_HITS-1);
     /** "WRYYY" (the video's 15.28 to 20.2 s): the stand drives them up into the air. */
     public static final int BEAT_WRY=beatTick(14.65),BEAT_WRY_END=beatTick(19.55);
     /** It draws back for the last blow (the video's 28.28 s), the blow lands (29.58 s), they come down, it is over. */

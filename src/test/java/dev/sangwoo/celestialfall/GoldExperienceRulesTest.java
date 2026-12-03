@@ -83,11 +83,15 @@ class GoldExperienceRulesTest {
     @Test void theBeatdownIsTheVideosSevenPagesWeakerThanStarPlatinumsOnThreeMinutes()throws Exception{
         // its punch is to be seen coming, as Star Platinum's beatdown's blow (0.8 s)
         assertEquals(StarPlatinumRules.BEAT_CUT,BEAT_CUT);assertTrue(BEAT_OPENER_LENGTH>BEAT_CUT);
-        // the video's moments, its first shot (0.633 s) left out: the WRYYY at 15.28 s, the last blow at 29.58 s
-        assertEquals(BEAT_CUT+293,BEAT_WRY);assertEquals(BEAT_CUT+391,BEAT_WRY_END);assertEquals(BEAT_CUT+553,BEAT_WIND);assertEquals(BEAT_CUT+579,BEAT_FINAL);
-        assertEquals(15.28-.633,(BEAT_WRY-BEAT_CUT)/20.0,.03);assertEquals(29.58-.633,(BEAT_FINAL-BEAT_CUT)/20.0,.03);
-        // the rush all the way from the punch until it draws back for the last
-        assertEquals(BEAT_CUT+2,BEAT_RUSH_FIRST);assertTrue(BEAT_RUSH_LAST<BEAT_WIND&&BEAT_RUSH_LAST>=BEAT_WIND-2);
+        // the video's moments from the punch landing (2.161.0: its first shot, its user's eyes, 0.633 s and a sixtieth of
+        // silence before it, in): the WRYYY at 15.28 s, the last blow at 29.58 s
+        assertEquals(.633+1/60.0,BEAT_EYES/20.0,1e-3);
+        assertEquals(BEAT_CUT+BEAT_EYES+293,BEAT_WRY);assertEquals(BEAT_CUT+BEAT_EYES+391,BEAT_WRY_END);
+        assertEquals(BEAT_CUT+BEAT_EYES+553,BEAT_WIND);assertEquals(BEAT_CUT+BEAT_EYES+579,BEAT_FINAL);
+        assertEquals(15.28+1/60.0,(BEAT_WRY-BEAT_CUT)/20.0,.03);assertEquals(29.58+1/60.0,(BEAT_FINAL-BEAT_CUT)/20.0,.03);
+        // the rush all the way from the eyes until it draws back for the last; nothing lands on them while the camera is on its user's eyes
+        assertEquals(BEAT_CUT+BEAT_EYES+2,BEAT_RUSH_FIRST);assertTrue(BEAT_RUSH_LAST<BEAT_WIND&&BEAT_RUSH_LAST>=BEAT_WIND-2);
+        for(long age=BEAT_CUT;age<BEAT_RUSH_FIRST;age++)assertEquals(0,beatShare(age),0,"a blow at "+age);
         int blows=0;float dealt=0;
         for(long age=0;age<=BEAT_END;age++){float s=beatShare(age);if(s>0){blows++;dealt+=s;}}
         assertEquals(BEAT_RUSH_HITS+1,blows,"the rush's blows and the last");
@@ -104,7 +108,7 @@ class GoldExperienceRulesTest {
         // held where Star Platinum's holds them, driven higher by the WRYYY than through the rush
         assertEquals(StarPlatinumRules.beatHold(1.2),beatHold(1.2),1e-9);assertEquals(StarPlatinumRules.beatHold(5),beatHold(5),1e-9);
         assertTrue(BEAT_HIGH>BEAT_LIFT+2);
-        // the sound is the video's from its second shot to its end: it starts as the punch lands and its last blow is on the server's
+        // the sound is the video's from its first shot to its end (2.161.0: the eyes in): it starts as the punch lands and its last blow is on the server's
         var ogg=java.nio.file.Path.of("src/main/resources/assets/celestialfall/sounds/gold_experience_beatdown.ogg");
         assertTrue(java.nio.file.Files.size(ogg)>100_000,"the cutscene's sound");
         assertEquals(BEAT_CUT,BEAT_SOUND);

@@ -15,20 +15,28 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 import static dev.sangwoo.celestialfall.client.stand.GoldBeatdown.*;
+import static dev.sangwoo.celestialfall.client.stand.GoldBeatdownCamera.*;
 import static dev.sangwoo.celestialfall.client.stand.GoldRushFx.*;
 import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.burst;
 import static dev.sangwoo.celestialfall.stand.GoldExperienceStance.*;
 
 /**
- * The light of Gold Experience's beatdown (2.150.0), on the effect layer with the muda rush's (StandRushFx draws it),
- * in its gold, nothing over the whole screen: as the opening punch winds up light gathers into the drawn fist and
- * trails it as it is thrown, bursting where it lands (a guard it breaks bursts blue); through the cutscene every fist
- * of the rush bursts where it lands on the one struck, light sprayed out of their back, a ring of pressure running on
- * every few fists and the air streaming past them; as the "WRYYY" drives them up, rings race up after them and light
- * streaks up from the ground under the stand; the last blow gathers light into the drawn fist through its long
- * wind-up and lands in the biggest burst, rings racing on along it, a lance of light and sparks; a trail of light
- * follows the one struck as they fly, and where they come down a ring runs out over the ground, dust and chunks of the
- * floor thrown up. Each of them lights the world round it. All of it follows the bodies as the cutscene shows them.
+ * What Gold Experience's beatdown looks like besides its bodies, on the effect layer with the muda rush's (StandRushFx
+ * draws it), nothing over the whole screen (but for what CinematicHud draws: the lines down the eyes' sides, the black,
+ * the lines into the last blow).
+ * <p>
+ * (2.161.0, the remake: "이 영상처럼", the user's video of the scene made over in Minecraft; its reading answered
+ * "배경만 실제 월드 그대로": its shots and its effects, the world behind them) The video's, in place of 2.150.0's golden
+ * light that whitened the whole frame: where every fist lands on the one struck a bubble swells, clear with a white rim
+ * (a glass ball, a little dark inside on the side away from the light), blood flies off them in dark red bits and
+ * pale gold bits off the stand's arms, white lines of air run along the fists; the close shots have white lines
+ * falling past them; from their eyes, white and black lines run at the lens off the stand, a green light by its side,
+ * and twice a white flash behind it as a great arm comes round; through the "WRYYY" every fist rings them round with
+ * white and the bits fly up; high up, white swirls of air wrap round them; the last blow's light gathers into the drawn
+ * fist and lands in the biggest bubble and rings. The opening punch: light gathers into the drawn fist and trails it,
+ * and it lands in a bubble (blue on a guard it breaks). As they fly and come down (the end as it was): a trail of
+ * light after them, rings over the ground, dust and chunks of the floor. Each lights the world round it, a little.
+ * All of it follows the bodies as the cutscene shows them, on the beatdown's clock.
  */
 public final class GoldBeatdownFx {
     /** A beatdown near the camera this frame: its clock and the stand's body as drawn. */
@@ -36,6 +44,12 @@ public final class GoldBeatdownFx {
     private static final List<Shown> FRAME=new ArrayList<>();
     private static Vec3d eye=Vec3d.ZERO;
     private GoldBeatdownFx(){}
+    static final Vec3d UP=new Vec3d(0,1,0);
+    /** The video's colours: the bubbles' rim, the dark inside them, blood, the stand's bits, the green light by it. */
+    static final int RIM=0xf6faff,DARK=0x0e1626,BLOOD=0x6b0d10,BLOOD_LIGHT=0x9a1a1a,BIT_PALE=0xf2e6a0,BIT_GOLD=0xd8b040,BIT_GREEN=0xa8d070,TEAL=0x3ee6c4,LEAF=0x6cff58;
+    /** How long a fist's bubble stays (seconds), and how big it is at their face, chest or belly (blocks, its radius). */
+    static final float BUBBLE=.17f;
+    static final double[] BUBBLE_SIZE={.36,.27,.32};
 
     static boolean prepare(MinecraftClient mc,float delta,Vec3d camera){
         FRAME.clear();eye=camera;
@@ -80,62 +94,157 @@ public final class GoldBeatdownFx {
         Body v=victim(b,fistAt(k));
         return point(b,v,-.3,up).add(b.r.multiply(rt));
     }
-    /** How much a burst at {@code p} shows from where the camera is: none right in front of it (a shot from the one struck's eyes), all from a block on. */
+    /** How much what is at {@code p} shows from where the camera is: none right in front of it (a shot from the one struck's eyes), all from a block on. */
     static float near(Vec3d p){return Ease.smooth((float)p.distanceTo(eye),.45f,1.1f);}
+    /** The same for the bubbles, which the close shots have big in the frame: none only right at the lens. */
+    static float nearBubble(Vec3d p){return Ease.smooth((float)p.distanceTo(eye),.2f,.42f);}
+    /**
+     * (2.161.0) Where a thing on the one struck's body is drawn: brought toward the eye by up to {@code most} blocks
+     * (never more than 40% of the way), so it does not melt into the body behind it (the effect layer fades what is
+     * drawn within LAYER_SOFT of the world, and the first take's bubbles were all but gone into them).
+     */
+    static Vec3d lifted(Vec3d p,double most){
+        double d=p.distanceTo(eye);if(d<1e-4)return p;
+        return p.add(eye.subtract(p).multiply(Math.min(most,.4*d)/d));
+    }
+    /** How big a fist's bubble is at {@code p} (its radius, blocks): for its own cutscene's camera as big in the frame whatever its lens and however near (the video's: ABOUT of the frame's half-height), else BUBBLE_SIZE's. */
+    static double bubbleSize(Beat b,float t,Vec3d p,int height){
+        if(GoldBeatdown.cinematic()!=b)return BUBBLE_SIZE[height];
+        double fov=GoldBeatdownCamera.at(b,Math.min(t,b.over())).fov();
+        return ABOUT*p.distanceTo(eye)*Math.tan(Math.toRadians(fov/2));
+    }
+    /** How big the bubbles are in the cutscene's frame (its half-height). */
+    static final double ABOUT=.36;
     static float burstAlpha(float t,float at,float life){
         if(t<at-.01f||t>at+life)return 0;
         return Ease.smooth(t,at-.006f,at+.012f)*(float)Math.pow(1-Ease.unit(t,at,at+life),.7);
     }
     /** Where the last blow lands on the one struck: their face. */
     static Vec3d finalAt(Beat b){return point(b,launch(b),-.3,1.5);}
-
-    // ───────────────────────────── the passes ─────────────────────────────
-
-    static void alpha(EffectMesh m){
-        for(var s:FRAME){
-            var b=s.b;float t=s.t;
-            // ink under the big bursts, a little bigger, for their dark edge
-            float o=burstAlpha(t,CUT,.26f);
-            if(o>0&&b.landed()&&b.met>=0){Vec3d c=punchAt(s);if(c!=null)burst(m,c,1.5*1.14,.36,11,b.seed,INK,INK,.75f*o,.75f*o);}
-            if(!b.scene)continue;
-            float a=burstAlpha(t,FINAL,.4f);
-            if(a>0)burst(m,finalAt(b),2.7*1.14,.36,13,b.seed+31,INK,INK,.78f*a,.78f*a);
-        }
-    }
     /** Where the opening punch landed: on whom it met (the cutscene's one struck as they stood; anyone else where the fist stopped). */
     static Vec3d punchAt(Shown s){
         var b=s.b;
         if(b.scene)return b.victimFrom.add(0,1.25,0).subtract(b.f.multiply(.3));
         return fist(s,CUT);
     }
+
+    // ───────────────────────────── the video's shapes ─────────────────────────────
+
+    /** Two directions across the view at {@code p}: to the left of the frame and up it (StandPunchFx's star's). */
+    static Vec3d[] across(EffectMesh m,Vec3d p){
+        Vec3d n=m.camera().subtract(p);if(n.lengthSquared()<1e-8)n=UP;n=n.normalize();
+        Vec3d u=n.crossProduct(UP);if(u.lengthSquared()<1e-4)u=new Vec3d(1,0,0);u=u.normalize();
+        return new Vec3d[]{u,u.crossProduct(n).normalize()};
+    }
+    /** Where the light falls on a bubble from (radians round it from the left of the frame: its upper left), a little different for each. */
+    static double light(int seed){return Math.PI*.25+(Ease.hash(seed+3)-.5)*.5;}
+    /** One annulus of a bubble from radius {@code r0} to {@code r1}, its alpha from {@code a0} to {@code a1} times the shade round it. */
+    static void band(EffectMesh m,Vec3d p,Vec3d u,Vec3d v,double r0,double r1,float a0,float a1,int rgb,float alpha,double light,double toward,double power){
+        int n=32;
+        for(int i=0;i<n;i++){
+            double c0=2*Math.PI*i/n,c1=2*Math.PI*(i+1)/n;
+            float s0=shade(c0,light,toward,power),s1=shade(c1,light,toward,power);
+            Vec3d d0=u.multiply(Math.cos(c0)).add(v.multiply(Math.sin(c0))),d1=u.multiply(Math.cos(c1)).add(v.multiply(Math.sin(c1)));
+            m.vertex(p.add(d0.multiply(r0)),rgb,alpha*a0*s0);m.vertex(p.add(d1.multiply(r0)),rgb,alpha*a0*s1);
+            m.vertex(p.add(d1.multiply(r1)),rgb,alpha*a1*s1);m.vertex(p.add(d0.multiply(r1)),rgb,alpha*a1*s0);
+        }
+    }
+    /** How much of a bubble's band shows at {@code c} round it: brightest toward its light ({@code toward} 1), or away from it ({@code toward} -1). */
+    static float shade(double c,double light,double toward,double power){
+        double k=Math.cos(c-light)*toward;
+        return (float)(toward>0?.55+.45*Math.pow(.5+.5*k,power):Math.pow(Math.max(0,k),power));
+    }
+    /**
+     * A fist's bubble (the video's): a clear ball with a white rim, thick toward its light, a faint white haze over it
+     * and dark inside on the side away from the light, at {@code p}, {@code radius} big.
+     */
+    static void bubble(EffectMesh m,Vec3d p,double radius,float a,int seed){
+        if(a<=.004f||radius<=0)return;
+        Vec3d q=lifted(p,.4);radius*=q.distanceTo(eye)/Math.max(1e-4,p.distanceTo(eye));p=q;
+        var x=across(m,p);Vec3d u=x[0],v=x[1];double l=light(seed);
+        // the haze over it, the dark away from the light, the rim
+        band(m,p,u,v,0,.86*radius,.07f,.1f,RIM,a,l,1,1);
+        band(m,p,u,v,.38*radius,.8*radius,0,.34f,DARK,a,l,-1,1.6);
+        band(m,p,u,v,.8*radius,.93*radius,.34f,0,DARK,a,l,-1,1.6);
+        band(m,p,u,v,.6*radius,.9*radius,0,.5f,RIM,a,l,1,2);
+        band(m,p,u,v,.9*radius,radius,.5f,.95f,RIM,a,l,1,1.4);
+        band(m,p,u,v,radius,1.07*radius,.95f,0,RIM,a,l,1,1.4);
+    }
+    /** A bubble's shine: a small light toward its light and a thin bright arc along its rim there. */
+    static void shine(EffectMesh m,Vec3d p,double radius,float a,int seed){
+        if(a<=.004f||radius<=0)return;
+        Vec3d q=lifted(p,.4);radius*=q.distanceTo(eye)/Math.max(1e-4,p.distanceTo(eye));p=q;
+        var x=across(m,p);Vec3d u=x[0],v=x[1];double l=light(seed);
+        Vec3d d=u.multiply(Math.cos(l)).add(v.multiply(Math.sin(l)));
+        m.softDisc(p.add(d.multiply(.55*radius)),.2*radius,0xffffff,.6f*a);
+        for(int i=-5;i<5;i++){
+            double c0=l+i*.12,c1=l+(i+1)*.12;float fade=1-Math.abs(i+.5f)/5.5f;
+            Vec3d p0=p.add(u.multiply(Math.cos(c0)*.95*radius)).add(v.multiply(Math.sin(c0)*.95*radius));
+            Vec3d p1=p.add(u.multiply(Math.cos(c1)*.95*radius)).add(v.multiply(Math.sin(c1)*.95*radius));
+            m.line(p0,p1,.035*radius,0xffffff,.55f*a*fade);
+        }
+    }
+    /** A small square bit (blood, or off the stand's arms), turned {@code spin} round the view, {@code size} across. */
+    static void bit(EffectMesh m,Vec3d p,double size,double spin,int rgb,float a){
+        if(a<=.004f)return;
+        Vec3d q=lifted(p,.25);size*=q.distanceTo(eye)/Math.max(1e-4,p.distanceTo(eye));p=q;
+        var x=across(m,p);Vec3d u=x[0],v=x[1];
+        Vec3d s=u.multiply(Math.cos(spin)).add(v.multiply(Math.sin(spin))).multiply(size*.5),t=u.multiply(-Math.sin(spin)).add(v.multiply(Math.cos(spin))).multiply(size*.5);
+        m.quad(p.add(s).add(t),p.subtract(s).add(t),p.subtract(s).subtract(t),p.add(s).subtract(t),rgb,a);
+    }
+    /** A swirl of air: an arc round {@code c} in the plane of {@code u} and {@code v}, from angle {@code from} through {@code sweep}, widest in its middle, sharp at its ends. */
+    static void swirl(EffectMesh m,Vec3d c,Vec3d u,Vec3d v,double radius,double from,double sweep,double width,int rgb,float a){
+        if(a<=.004f)return;
+        int n=16;
+        for(int i=0;i<n;i++){
+            double s0=(double)i/n,s1=(double)(i+1)/n,c0=from+sweep*s0,c1=from+sweep*s1;
+            double w0=width*Math.sin(Math.PI*s0),w1=width*Math.sin(Math.PI*s1);
+            Vec3d d0=u.multiply(Math.cos(c0)).add(v.multiply(Math.sin(c0))),d1=u.multiply(Math.cos(c1)).add(v.multiply(Math.sin(c1)));
+            m.quad(c.add(d0.multiply(radius-w0*.5)),c.add(d1.multiply(radius-w1*.5)),c.add(d1.multiply(radius+w1*.5)),c.add(d0.multiply(radius+w0*.5)),rgb,a);
+        }
+    }
+
+    // ───────────────────────────── the passes ─────────────────────────────
+
+    /** Drawn over the world as they are (the video's white, its dark, its bits): the bubbles, the lines, the rings, the swirls. */
+    static void alpha(EffectMesh m){
+        for(var s:FRAME){
+            var b=s.b;float t=s.t;
+            openerBubble(m,s,t);
+            if(!b.scene)continue;
+            rush(m,s,t);
+            lines(m,s,t);
+            wryRings(m,s,t);
+            swirls(m,s,t);
+            lastBubble(m,s,t);
+        }
+    }
+    /** Light added over them: the gathering of the punches, the bubbles' shine, the green light by the stand, its flashes, the trail as they fly, the rings where they come down. */
     static void additive(EffectMesh m){
         for(var s:FRAME){
             var b=s.b;float t=s.t;
             opener(m,s,t);
             if(!b.scene)continue;
-            rush(m,s,t);
-            wry(m,s,t);
+            shines(m,s,t);
+            glows(m,s,t);
             last(m,s,t);
         }
     }
+
     /** Light gathered into a drawn fist at {@code q}, {@code c} of the way charged. */
     static void gather(EffectMesh m,Vec3d q,Vec3d w,float t,float c,int seed,double size){
         Vec3d r=StandPunchFx.right(w),up=StandPunchFx.up(w,r);
         float pulse=.5f+.5f*(float)Math.sin(t*Math.PI*2*(3+5*c));
-        m.softDisc(q,(.34+.1*pulse)*size,AMBER,.34f*c);m.softDisc(q,(.16+.04*pulse)*size,GOLD,.55f*c);m.star(q,(.12+.1*c)*size,WHITE,.5f*c);
-        for(int k=0;k<12;k++){
+        m.softDisc(q,(.22+.06*pulse)*size,GOLD,.3f*c);m.star(q,(.1+.08*c)*size,WHITE,.45f*c);
+        for(int k=0;k<10;k++){
             double u=(t*(2.2+1.4*Ease.hash(k*7+seed))+Ease.hash(k*13))%1;
             double a=Ease.hash(k*5+1)*Math.PI*2,e=(Ease.hash(k*11+2)-.5)*2.2;
             Vec3d d=r.multiply(Math.cos(a)*Math.cos(e)).add(up.multiply(Math.sin(e))).add(w.multiply(Math.sin(a)*Math.cos(e)));
-            Vec3d at=q.add(d.multiply((.15+.95*(1-u))*size));
-            m.needle(at,at.subtract(d.multiply(.2+.1*u)),.035,.45,k%3==0?WHITE:k%3==1?PALE:GOLD,(float)(c*u*.85));
-        }
-        for(int k=0;k<2;k++){
-            double u=(t*(1.6+2.2*c)+k*.5)%1;
-            FxLib.ringPlane(m,q,r,up,(.12+.75*(1-u))*size,.035,k==0?GOLD:PALE,(float)(c*u*.6));
+            Vec3d at=q.add(d.multiply((.15+.85*(1-u))*size));
+            m.needle(at,at.subtract(d.multiply(.18+.1*u)),.03,.45,k%2==0?WHITE:PALE,(float)(c*u*.7));
         }
     }
-    /** The opening punch: light gathers into the drawn fist, trails it as it is thrown, bursts where it lands (blue on a guard it breaks). */
+    /** The opening punch: light gathers into the drawn fist and trails it as it is thrown. */
     static void opener(EffectMesh m,Shown s,float t){
         var b=s.b;if(t>CUT+.5f)return;
         boolean stopped=!Float.isNaN(b.stopped);
@@ -149,152 +258,192 @@ public final class GoldBeatdownFx {
                 Vec3d along=q.subtract(from);
                 if(along.lengthSquared()>1e-4){
                     Vec3d tail=from.add(along.multiply(.1));
-                    m.softTaper(tail,q,.03,.52,AMBER,.5f*a);m.softTaper(tail,q,.015,.26,GOLD,.66f*a);
-                    m.needle(tail,q,.09,.85,WHITE,.45f*a);m.softDisc(q,.3,GOLD,.45f*a);
+                    m.softTaper(tail,q,.015,.22,GOLD,.45f*a);m.needle(tail,q,.07,.85,WHITE,.4f*a);
                 }
             }
         }
-        float a=burstAlpha(t,CUT,.26f);
+        float a=burstAlpha(t,CUT,.22f);
         if(a<=0||stopped||!b.landed())return;
-        Vec3d p=punchAt(s);if(p==null)return;
-        Vec3d r=b.r,up=FxLib_UP;
-        if(b.met<0){
-            // on no one: a small burst of air at the fist
-            burst(m,p,.5,.36,8,b.seed,PALE,GOLD,.6f*a,.5f*a);
-            FxLib.ringPlane(m,p,r,up,.15+.7*Ease.out(t,CUT,CUT+.22f),.06,GOLD,.6f*a);
+        Vec3d p=punchAt(s);if(p!=null)shine(m,p,.48,a*near(p),b.seed);
+    }
+    /** Where the opening punch lands: a bubble (a guard it breaks: blue rings and sparks), white lines of air on along it. */
+    static void openerBubble(EffectMesh m,Shown s,float t){
+        var b=s.b;if(t>CUT+.4f||!Float.isNaN(b.stopped)||!b.landed())return;
+        float a=burstAlpha(t,CUT,.26f);if(a<=0)return;
+        Vec3d p=punchAt(s);if(p==null)return;a*=near(p);
+        float u=Ease.unit(t,CUT,CUT+.26f);
+        if(b.met<0){bubble(m,p,.22+.12*Ease.out(u,0,.5f),.7f*a,b.seed);return;}
+        if(b.broke){
+            FxLib.ringPlane(m,p,b.r,UP,.3+.8*Ease.out(u,0,1),.07,GUARD_BLUE,.85f*a);
+            for(int k=0;k<10;k++){
+                double ang=Ease.hash(b.seed+k*5)*Math.PI*2;Vec3d d=b.f.multiply(-.4).add(b.r.multiply(Math.cos(ang))).add(UP.multiply(Math.sin(ang))).normalize();
+                Vec3d at=p.add(d.multiply(.2+.8*Ease.out(u,0,.6f)));m.needle(at,at.add(d.multiply(.22)),.04,.4,k%2==0?WHITE:GUARD_LIGHT,a);
+            }
             return;
         }
-        int core=b.broke?GUARD_LIGHT:PALE,rim=b.broke?GUARD_BLUE:GOLD;
-        float u=Ease.unit(t,CUT,CUT+.26f);
-        burst(m,p,1.5*(.75+.25*Ease.out(u,0,.4f)),.36,11,b.seed,core,rim,.9f*a,.78f*a);
-        m.star(p,.8,WHITE,.5f*a*(1-u));m.softDisc(p,1.3,b.broke?GUARD_BLUE:AMBER,.32f*a);
-        for(int k=0;k<3;k++){
-            float at=CUT+.025f*k,v=Ease.unit(t,at,at+.26f);if(t<at||v>=1)continue;
-            FxLib.ringPlane(m,p.add(b.f.multiply(.1+.9*k*Ease.out(t,at,at+.26f))),r,up,.25+(.9+.3*k)*Ease.out(t,at,at+.22f),.1,k==1?core:rim,.8f*(1-v));
-        }
-        for(int k=0;k<14;k++){
-            double ang=Ease.hash(b.seed+k*5)*Math.PI*2,spread=.25+.6*Ease.hash(b.seed+k*7);
-            Vec3d d=b.f.multiply(b.broke?-.4:1).add(r.multiply(Math.cos(ang)*spread)).add(up.multiply(Math.sin(ang)*spread)).normalize();
-            double len=(.5+1.1*Ease.hash(b.seed+k*11))*Ease.out(u,0,.6f);
-            Vec3d at=p.add(d.multiply(.2+len*.6));
-            m.needle(at,at.add(d.multiply(len*.5+.06)),.05,.3,k%3==0?WHITE:k%2==0?core:rim,a);
+        bubble(m,p,.38+.12*Ease.out(u,0,.4f),a,b.seed);
+        for(int k=0;k<8;k++){
+            double ang=Ease.hash(b.seed+k*5)*Math.PI*2,spread=.2+.5*Ease.hash(b.seed+k*7);
+            Vec3d d=b.f.add(b.r.multiply(Math.cos(ang)*spread)).add(UP.multiply(Math.sin(ang)*spread)).normalize();
+            Vec3d at=p.add(d.multiply(.3+1.4*Ease.out(u,0,.6f)));
+            m.needle(at,at.add(d.multiply(.5)),.03,.4,RIM,.8f*a);
         }
     }
-    private static final Vec3d FxLib_UP=new Vec3d(0,1,0);
-    /** The rush: every fist bursts where it lands on the one struck; a ring of pressure runs on every few fists; the air streams past them. */
+    /** The rush: every fist's bubble where it lands, blood off them, pale gold bits off the stand's arms. */
     static void rush(EffectMesh m,Shown s,float t){
-        var b=s.b;int n=fists(t);if(n<=0||t>WIND+.4f)return;
-        for(int k=Math.max(0,n-3);k<n;k++){
-            float age=t-fistAt(k);if(age<0||age>=GoldRushFx.BLOW)continue;
-            float u=age/GoldRushFx.BLOW,a=Ease.smooth(age,0,.015f)*(float)Math.pow(1-u,.8);
-            Vec3d at=spot(b,k);a*=near(at);if(a<=0)continue;
-            int seed=b.seed+k*131;
-            GoldRushFx.struck(m,new GoldRushFx.Hit(at,.5*(.8+.4*Ease.hash(seed+5))*(.7+.3*Ease.out(u,0,.3f)),a,u,way(b,fistAt(k)),false,seed));
+        var b=s.b;int n=fists(t);if(n<=0||t>WIND+.5f)return;
+        for(int k=Math.max(0,n-6);k<n;k++){
+            float age=t-fistAt(k);if(age<0)continue;
+            int seed=b.seed+k*131,h=fistHeight(fistStance(b,k));
+            Vec3d at=spot(b,k);
+            if(age<BUBBLE){
+                float u=age/BUBBLE,a=Ease.smooth(age,0,.012f)*(float)Math.pow(1-u,.6)*nearBubble(at);
+                double size=bubbleSize(b,t,at,h)*(.85+.3*Ease.hash(seed+5))*(.78+.22*Ease.out(u,0,.35f));
+                bubble(m,at,size,a,seed);
+            }
+            // blood: three dark red bits flung off them, falling
+            if(age<.42f){
+                Vec3d w=way(b,fistAt(k));
+                for(int j=0;j<3;j++){
+                    int q=seed+j*29;double az=(Ease.hash(q)-.5)*2.6,el=(Ease.hash(q+1)-.2)*1.6,speed=1.6+2.2*Ease.hash(q+2);
+                    Vec3d d=w.multiply(-.35).add(b.r.multiply(Math.sin(az))).add(UP.multiply(Math.sin(el))).add(w.multiply(Math.cos(az)*.6)).normalize();
+                    Vec3d p=at.add(d.multiply(speed*age)).add(0,-3.2*age*age,0);
+                    bit(m,p,.035+.04*Ease.hash(q+3),age*(6+8*Ease.hash(q+4)),j==0?BLOOD_LIGHT:BLOOD,(1-age/.42f)*near(p));
+                }
+            }
+            // pale gold bits off the stand's arm, flying on past them along the fist
+            if(age<.32f){
+                Vec3d w=way(b,fistAt(k));
+                for(int j=0;j<2;j++){
+                    int q=seed+j*53+7;double side=(Ease.hash(q)-.5)*.8,lift=(Ease.hash(q+1)-.5)*.7;
+                    Vec3d d=w.add(b.r.multiply(side)).add(UP.multiply(lift)).normalize();
+                    Vec3d p=at.subtract(w.multiply(.5)).add(d.multiply((1.2+1.8*Ease.hash(q+2))*age*3));
+                    bit(m,p,.045+.045*Ease.hash(q+3),age*9,j==0?BIT_PALE:(Ease.hash(q+4)<.5?BIT_GOLD:BIT_GREEN),(1-age/.32f)*.95f*near(p));
+                }
+            }
         }
-        float on=barrage(t);if(on<=0)return;
+    }
+    /**
+     * The white lines of air: along the fists past the one struck through the rush (the video's diagonal lines), falling
+     * past them through the close shots and high up (its vertical ones); from their eyes, white and black lines at the
+     * lens off the stand.
+     */
+    static void lines(EffectMesh m,Shown s,float t){
+        var b=s.b;float on=barrage(t);if(on<=0)return;
         Vec3d w=way(b,t),r=b.r,up=StandPunchFx.up(w,r);
         Vec3d c=chest(b,victim(b,t,false));
-        // a ring of pressure every four fists, running on past them
-        for(int k=Math.max(0,n-8);k<n;k++){
-            if(k%4!=0)continue;
-            float at=fistAt(k),v=Ease.unit(t,at,at+.3f);if(t<at||v>=1)continue;
-            Vec3d o=c.add(w.multiply(.3+2.2*Ease.out(t,at,at+.3f)));
-            FxLib.ringPlane(m,o,r,up,.4+.9*v,.07,k%8==0?PALE:GOLD,.5f*on*(1-v)*near(o));
-        }
-        // the air streaming past them along the fists' way
-        for(int k=0;k<16;k++){
-            float period=.18f+.1f*(float)Ease.hash(k*7+b.seed),phase=(float)Ease.hash(k*11+b.seed)*period;
+        boolean falling=t>=C_CLOSE&&t<C_EYES||t>=C_OVER&&t<C_WIND;
+        boolean eyes=t>=C_EYES&&t<C_WRY;
+        for(int k=0;k<18;k++){
+            float period=.16f+.1f*(float)Ease.hash(k*7+b.seed),phase=(float)Ease.hash(k*11+b.seed)*period;
             float u=((t+phase)%period)/period;
-            double side=(Ease.hash(k*13+b.seed)-.5)*1.9,lift=(Ease.hash(k*17+b.seed)-.5)*1.9,len=.4+.6*Ease.hash(k*19+b.seed);
-            Vec3d start=c.add(r.multiply(side)).add(up.multiply(lift)).add(w.multiply(-.9+3.2*u));
-            float a=on*(float)Math.sin(Math.PI*u)*.6f*near(start);
-            m.needle(start,start.add(w.multiply(len)),.035,.7,k%6==0?WHITE:k%3==1?PALE:k%2==0?AMBER:GOLD,a);
+            double side=(Ease.hash(k*13+b.seed)-.5)*2.2,lift=(Ease.hash(k*17+b.seed)-.5)*2.0,len=.5+.8*Ease.hash(k*19+b.seed);
+            Vec3d from,dir;
+            if(falling){from=c.add(r.multiply(side)).add(b.f.multiply(-.6-.5*Ease.hash(k*23+b.seed))).add(0,1.6-3.4*u,0);dir=new Vec3d(0,-1,0);}
+            else if(eyes){Vec3d sp=standPoint(b,t,.3,b.skin.chest);from=sp.add(r.multiply(side*1.3)).add(UP.multiply(lift*1.1)).add(w.multiply(-.4+3.0*u));dir=w;}
+            else{from=c.add(r.multiply(side)).add(up.multiply(lift)).add(w.multiply(-1.4+3.4*u));dir=w;}
+            float a=on*(float)Math.sin(Math.PI*u)*.75f*near(from);
+            boolean dark=eyes&&k%3==0;
+            m.needle(from,from.add(dir.multiply(len)),dark?.07:.028,dark?.5:.6,dark?DARK:RIM,dark?a*.8f:a);
         }
     }
-    /** "WRYYY": rings race up after the one struck as they are driven up, and light streaks up from the ground under the stand. */
-    static void wry(EffectMesh m,Shown s,float t){
+    /** "WRYYY": every fist rings them round with white where it lands, and the bits fly up. */
+    static void wryRings(EffectMesh m,Shown s,float t){
         var b=s.b;if(t<WRY-.05f||t>WRY_END+.3f)return;
-        float on=Ease.smooth(t,WRY-.05f,WRY+.15f)*(1-Ease.smooth(t,WRY_END-.2f,WRY_END+.3f));
-        Vec3d c=chest(b,victim(b,t,false));
-        Vec3d ground=new Vec3d(c.x-b.f.x*.8,b.from.y+.06,c.z-b.f.z*.8);
-        // as it begins: a ring runs out over the ground under them
-        float u0=Ease.unit(t,WRY,WRY+.5f);
-        if(t>=WRY&&u0<1){
-            FxLib.ring(m,ground,.4+4.2*Ease.out(t,WRY,WRY+.45f),.4,GOLD,.65f*(1-u0));
-            FxLib.ring(m,ground,.3+2.8*Ease.out(t,WRY+.05f,WRY+.5f),.26,PALE,.5f*(1-u0));
+        int n=fists(t);Vec3d w=way(b,t),r=b.r,across=StandPunchFx.up(w,r);
+        for(int k=Math.max(0,n-4);k<n;k++){
+            float at=fistAt(k);if(at<WRY)continue;
+            float age=t-at,life=.22f;if(age<0||age>=life)continue;
+            float u=age/life;Vec3d p=lifted(spot(b,k).add(w.multiply(.12)),.35);
+            FxLib.ringPlane(m,p,r,across,.24+.36*Ease.out(u,0,1),.045*(1-.5*u),RIM,.9f*(1-u)*near(p));
         }
-        // rings racing up after them, one every 0.35 s
-        for(int k=0;k<4;k++){
-            float period=.35f,u=((t-WRY+k*period*.25f)%period)/period;
-            Vec3d o=c.add(0,-2.2+2.6*u,0).subtract(b.f.multiply(.4));
-            FxLib.ring(m,o,.5+.9*u,.12,k%2==0?GOLD:PALE,.5f*on*(1-u)*Ease.smooth(u,0,.1f)*near(o));
-        }
-        // light streaking up from the ground past the stand
-        for(int k=0;k<20;k++){
-            float period=.3f+.2f*(float)Ease.hash(k*7+b.seed+3),u=((t+(float)Ease.hash(k*11+b.seed)*period)%period)/period;
-            double ang=Ease.hash(k*5+b.seed)*Math.PI*2,rad=.5+1.3*Ease.hash(k*13+b.seed);
-            double top=Math.max(2,c.y-ground.y+1.5);
-            Vec3d p=ground.add(Math.cos(ang)*rad,top*u,Math.sin(ang)*rad);
-            m.needle(p,p.add(0,.5+.6*Ease.hash(k*19+b.seed),0),.04,.6,k%5==0?WHITE:k%3==0?PALE:k%2==0?AMBER:GOLD,on*(float)Math.sin(Math.PI*u)*.55f*near(p));
+        // the bits flying up past them
+        for(int k=0;k<14;k++){
+            float period=.45f+.3f*(float)Ease.hash(k*7+b.seed+5),u=((t+(float)Ease.hash(k*11+b.seed)*period)%period)/period;
+            Vec3d c=chest(b,victim(b,t,false));
+            Vec3d p=c.add(r.multiply((Ease.hash(k*13+b.seed)-.5)*1.8)).add(b.f.multiply((Ease.hash(k*17+b.seed)-.5)*1.2)).add(w.multiply(-1.6+3.4*u));
+            float a=(float)Math.sin(Math.PI*u)*Ease.smooth(t,WRY,WRY+.2f)*(1-Ease.smooth(t,WRY_END-.2f,WRY_END+.3f))*near(p);
+            bit(m,p,.05+.05*Ease.hash(k*19+b.seed),t*(3+5*Ease.hash(k*23+b.seed)),k%3==0?BIT_GREEN:k%3==1?BIT_PALE:BIT_GOLD,a);
         }
     }
-    /** The last blow: light gathers into the drawn fist through its wind-up; it lands in the biggest burst, rings racing on along it, a lance of light and sparks; a trail of light after the one struck as they fly; a ring over the ground where they come down. */
+    /** High up, from the video's 24.8 s: white swirls of air wrap round them, round and round. */
+    static void swirls(EffectMesh m,Shown s,float t){
+        var b=s.b;float from=vid(24.8f);if(t<from-.1f||t>WIND+.25f)return;
+        float on=Ease.smooth(t,from-.1f,from+.15f)*(1-Ease.smooth(t,WIND-.1f,WIND+.25f));
+        Vec3d c=chest(b,victim(b,t,false)),w=way(b,t),r=b.r,across=StandPunchFx.up(w,r);
+        for(int k=0;k<4;k++){
+            float period=.32f+.08f*k,u=((t-from+k*period*.37f)%period)/period;if(u<0)u+=1;
+            double tilt=(k-1.5)*.35,spinAt=(k*1.7+t*(9+2*k))%(Math.PI*2);
+            Vec3d uu=r.multiply(Math.cos(tilt)).add(w.multiply(Math.sin(tilt))),vv=across;
+            swirl(m,c.add(w.multiply(-.1+.15*k)),uu,vv,.55+.18*k+.25*u,spinAt,1.6+.8*u,.09+.05*(1-u),RIM,.5f*on*(float)Math.sin(Math.PI*u)*near(c));
+        }
+    }
+    /** The last blow: it lands in the biggest bubble, rings racing on along it. */
+    static void lastBubble(EffectMesh m,Shown s,float t){
+        var b=s.b;if(t<FINAL-.01f||t>FINAL+.5f)return;
+        Vec3d p=finalAt(b),w=way(b,FINAL),r=b.r,up=StandPunchFx.up(w,r);
+        float a=burstAlpha(t,FINAL,.4f),u=Ease.unit(t,FINAL,FINAL+.4f);
+        bubble(m,p,.62+.3*Ease.out(u,0,.4f),a*nearBubble(p),b.seed+31);
+        for(int k=0;k<4;k++){
+            float at=FINAL+.025f*k,v=Ease.unit(t,at,at+.34f);if(t<at||v>=1)continue;
+            Vec3d o=p.add(w.multiply(.2+(1.1+1.2*k)*Ease.out(t,at,at+.34f)));
+            FxLib.ringPlane(m,o,r,up,.35+(.8+.3*k)*Ease.out(t,at,at+.3f),.07,RIM,.85f*(1-v)*Ease.smooth(t,at,at+.015f)*near(o));
+        }
+        for(int k=0;k<16;k++){
+            double ang=Ease.hash(b.seed+k*5)*Math.PI*2,spread=.15+.45*Ease.hash(b.seed+k*7);
+            Vec3d d=w.add(r.multiply(Math.cos(ang)*spread)).add(up.multiply(Math.sin(ang)*spread)).normalize();
+            Vec3d at=p.add(d.multiply(.4+3.2*Ease.out(u,0,.6f)));
+            m.needle(at,at.add(d.multiply(.9)),.04,.35,RIM,.8f*a*near(at));
+        }
+    }
+    /** The bubbles' shine. */
+    static void shines(EffectMesh m,Shown s,float t){
+        var b=s.b;int n=fists(t);if(n<=0||t>WIND+.5f)return;
+        for(int k=Math.max(0,n-3);k<n;k++){
+            float age=t-fistAt(k);if(age<0||age>=BUBBLE)continue;
+            int seed=b.seed+k*131,h=fistHeight(fistStance(b,k));Vec3d at=spot(b,k);
+            float u=age/BUBBLE,a=Ease.smooth(age,0,.012f)*(float)Math.pow(1-u,.6)*nearBubble(at);
+            shine(m,at,bubbleSize(b,t,at,h)*(.85+.3*Ease.hash(seed+5))*(.78+.22*Ease.out(u,0,.35f)),a,seed);
+        }
+    }
+    /** The light by the stand: teal behind it as it throws its fists at the lens over their shoulder, green by its side and twice a white flash behind it as a great arm comes round, from their eyes (the video's). */
+    static void glows(EffectMesh m,Shown s,float t){
+        var b=s.b;if(t<C_BEHIND-.1f||t>C_WRY+.2f)return;
+        Vec3d sc=standPoint(b,t,.1,b.skin.chest);
+        float behind=Ease.smooth(t,C_BEHIND,C_BEHIND+.1f)*(1-Ease.smooth(t,C_CLOSE-.1f,C_CLOSE));
+        if(behind>0)m.softDisc(sc.subtract(b.f.multiply(.35)),1.5,TEAL,.32f*behind);
+        float eyes=Ease.smooth(t,C_EYES,C_EYES+.1f)*(1-Ease.smooth(t,C_WRY-.1f,C_WRY));
+        if(eyes>0){
+            m.softDisc(sc.add(b.r.multiply(.55)).add(0,-.75,0).subtract(b.f.multiply(.2)),.95,LEAF,.36f*eyes);
+            for(float at:new float[]{vid(12.33f),vid(14.67f)}){
+                float k=FxLib.kick(t,at,.22f);
+                if(k>.01f)m.softDisc(sc.subtract(b.f.multiply(.5)),2.2,0xf0fff0,.5f*k*eyes);
+            }
+        }
+    }
+    /** The last blow: light gathers into the drawn fist through its wind-up; its bubble's shine; a trail of light after the one struck as they fly; rings over the ground where they come down. */
     static void last(EffectMesh m,Shown s,float t){
         var b=s.b;if(t<WIND)return;
-        Vec3d w=way(b,Math.min(t,FINAL)),r=b.r,up=StandPunchFx.up(w,r);
+        Vec3d w=way(b,Math.min(t,FINAL));
         float c=Ease.smooth(t,WIND+.2f,FINAL-.2f)*(1-Ease.smooth(t,FINAL-.12f,FINAL));
         Vec3d q=fist(s,t);
-        if(c>0&&q!=null)gather(m,q,w,t,c,b.seed+5,1.5);
+        if(c>0&&q!=null)gather(m,q,w,t,c,b.seed+5,1.3);
         if(t>FINAL-.17f&&t<FINAL+.1f&&q!=null){
             float a=Ease.smooth(t,FINAL-.14f,FINAL-.08f)*(1-Ease.smooth(t,FINAL,FINAL+.1f));
             Vec3d from=fist(s,FINAL-.17f);
             if(a>0&&from!=null){
                 Vec3d along=q.subtract(from);
-                if(along.lengthSquared()>1e-4){
-                    Vec3d tail=from.add(along.multiply(.1));
-                    m.softTaper(tail,q,.04,.7,AMBER,.55f*a);m.softTaper(tail,q,.02,.36,GOLD,.7f*a);
-                    m.needle(tail,q,.12,.85,WHITE,.5f*a);m.softDisc(q,.42,GOLD,.5f*a);
-                }
+                if(along.lengthSquared()>1e-4){Vec3d tail=from.add(along.multiply(.1));m.softTaper(tail,q,.02,.3,GOLD,.45f*a);m.needle(tail,q,.1,.85,WHITE,.45f*a);}
             }
         }
         Vec3d p=finalAt(b);
-        float a=burstAlpha(t,FINAL,.4f)*near(p);
-        if(a>0){
-            float u=Ease.unit(t,FINAL,FINAL+.4f);
-            burst(m,p,2.7*(.75+.25*Ease.out(u,0,.4f)),.36,13,b.seed+31,PALE,GOLD,.92f*a,.8f*a);
-            m.star(p,1.3,WHITE,.55f*a*(1-u));m.softDisc(p,2.2,AMBER,.36f*a);m.softDisc(p,.7,WHITE,.5f*a*(1-u));
-        }
-        // rings racing on along the blow
-        for(int k=0;k<6;k++){
-            float at=FINAL+.02f*k,v=Ease.unit(t,at,at+.36f);if(t<at||v>=1)continue;
-            Vec3d o=p.add(w.multiply(.3+(1.4+1.3*k)*Ease.out(t,at,at+.36f)));
-            FxLib.ringPlane(m,o,r,up,.4+(1.1+.35*k)*Ease.out(t,at,at+.3f),.14,k%2==0?GOLD:PALE,.85f*(1-v)*Ease.smooth(t,at,at+.015f));
-        }
-        // a lance of light along it
-        float lance=Ease.smooth(t,FINAL-.02f,FINAL+.005f)*(1-Ease.smooth(t,FINAL+.08f,FINAL+.26f));
-        if(lance>0){
-            Vec3d end=p.add(w.multiply(9));
-            m.softTaper(p,end,.5,.05,AMBER,.5f*lance);m.softTaper(p,end,.26,.03,GOLD,.7f*lance);m.needle(p,end,.1,.2,WHITE,.6f*lance);
-        }
-        // sparks thrown on, falling
-        float life=.7f,age=t-FINAL;
-        if(age>=0&&age<life){
-            float u=age/life;
-            for(int k=0;k<60;k++){
-                int seed=b.seed+k*17;
-                double az=(Ease.hash(seed+3)-.5)*2.4,el=(Ease.hash(seed+7)-.4)*1.5,speed=4+7*Ease.hash(seed+9);
-                Vec3d d=w.multiply(Math.cos(el)*Math.cos(az)).add(r.multiply(Math.cos(el)*Math.sin(az))).add(up.multiply(Math.sin(el))).normalize();
-                Vec3d at=p.add(d.multiply(speed*life*(1-Math.pow(1-u,2))*.5)).add(0,-2.2*age*age,0);
-                m.needle(at.subtract(d.multiply(.2*(1-u)+.03)),at,.055,.3,k%4==0?WHITE:k%3==0?PALE:k%2==0?AMBER:GOLD,(1-u)*Ease.smooth(age,0,.015f));
-            }
-        }
+        float a=burstAlpha(t,FINAL,.4f)*nearBubble(p);
+        if(a>0)shine(m,p,.62+.3*Ease.out(Ease.unit(t,FINAL,FINAL+.4f),0,.4f),a,b.seed+31);
         // the one struck trails light as they fly
         float fly=Ease.smooth(t,FINAL+FINAL_STOP-.02f,FINAL+FINAL_STOP+.04f)*(1-Ease.smooth(t,LAND-.1f,LAND+.15f));
         if(fly>0){
             Vec3d now=flight(b,Math.min(t,LAND)).feet().add(0,.9,0),then=flight(b,Math.max(FINAL+FINAL_STOP,Math.min(t,LAND)-.22f)).feet().add(0,.9,0);
-            if(now.squaredDistanceTo(then)>1e-4){
-                m.softTaper(then,now,.04,.6,AMBER,.4f*fly);m.softTaper(then,now,.02,.3,GOLD,.55f*fly);m.softDisc(now,.6,GOLD,.3f*fly);
-            }
+            if(now.squaredDistanceTo(then)>1e-4){m.softTaper(then,now,.04,.6,AMBER,.35f*fly);m.softTaper(then,now,.02,.3,GOLD,.45f*fly);m.softDisc(now,.5,GOLD,.25f*fly);}
         }
         // where they come down: rings run out over the ground
         float u=Ease.unit(t,LAND,LAND+.5f);
@@ -316,17 +465,17 @@ public final class GoldBeatdownFx {
         }
         if(!dust.isEmpty())KagenoFire.dust(matrix,camera,dust,puffs,(float)(world.getTime()+MinecraftClient.getInstance().getTickDelta()));
     }
-    /** Each blow lights the world round it; the one struck glows as they fly. */
+    /** Each blow lights the world round it, a little (2.150.0's golden light whitened the frame); the one struck glows as they fly. */
     static void frame(FxFrame f,Vec3d camera){
         for(var s:FRAME){
             var b=s.b;float t=s.t;
-            if(t<CUT+.6f&&b.landed()&&b.met>=0){Vec3d p=punchAt(s);if(p!=null)f.light(p,b.broke?0xb8c8ff:0xffe6a8,11,3.2f*FxLib.kick(t,CUT,.16f));}
+            if(t<CUT+.6f&&b.landed()&&b.met>=0){Vec3d p=punchAt(s);if(p!=null)f.light(p,b.broke?0xb8c8ff:0xfff4dc,8,1.4f*FxLib.kick(t,CUT,.16f));}
             if(!b.scene)continue;
             int n=fists(t);
-            if(n>0&&t<WIND+.3f)f.light(chest(b,victim(b,t,false)),0xffe0a0,8,1.7f*FxLib.kick(t,fistAt(n-1),.08f)+.4f*barrage(t));
-            if(t>=FINAL-.01f&&t<FINAL+.7f)f.light(finalAt(b),0xffe6a8,16,4.8f*FxLib.kick(t,FINAL,.22f));
+            if(n>0&&t<WIND+.3f)f.light(chest(b,victim(b,t,false)),0xf4f4ff,5,.7f*FxLib.kick(t,fistAt(n-1),.08f)+.15f*barrage(t));
+            if(t>=FINAL-.01f&&t<FINAL+.7f)f.light(finalAt(b),0xfff4dc,10,2.2f*FxLib.kick(t,FINAL,.22f));
             float fly=Ease.smooth(t,FINAL+FINAL_STOP-.02f,FINAL+FINAL_STOP+.04f)*(1-Ease.smooth(t,LAND,LAND+.3f));
-            if(fly>0)f.light(flight(b,Math.min(t,LAND)).feet().add(0,.9,0),0xffc860,7,1.6f*fly);
+            if(fly>0)f.light(flight(b,Math.min(t,LAND)).feet().add(0,.9,0),0xffc860,6,1.2f*fly);
             if(t>=LAND-.01f&&t<LAND+1.1f)f.light(b.land.add(0,1,0),0xffe0a0,6,1.3f*FxLib.kick(t,LAND,.16f));
         }
     }

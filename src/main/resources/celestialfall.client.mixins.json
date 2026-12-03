@@ -51,7 +51,8 @@
     "IsosangStageMixin",
     "IsosangStageParticlesMixin",
     "IsosangStageBlockEntityMixin",
-    "DeathMessageMixin"
+    "DeathMessageMixin",
+    "GoldBeatdownUnhurtMixin"
   ],
   "injectors": {
     "defaultRequire": 1

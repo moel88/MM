@@ -14,6 +14,16 @@ public final class TrainingDummyRenderer extends software.bernie.geckolib.render
     public TrainingDummyRenderer(EntityRendererFactory.Context context){super(context,new dev.sangwoo.celestialfall.client.integration.GeckoDummyModel());shadowRadius=.4f;}
     public static void initialize(){for(var type:TrainingDummies.TYPES.values())EntityRendererRegistry.register(type,TrainingDummyRenderer::new);}
     @Override public Identifier getTexture(TrainingDummyEntity d){return SKIN;}
+    /** (2.161.0) None of the red of being hurt through Gold Experience's beatdown's rush (GoldBeatdown.unhurt, GoldBeatdownUnhurtMixin's for the rest). */
+    @Override public int getPackedOverlay(TrainingDummyEntity d,float u,float delta){
+        if(dev.sangwoo.celestialfall.client.stand.GoldBeatdown.unhurt(d))return OverlayTexture.packUv(OverlayTexture.getU(u),OverlayTexture.getV(false));
+        return super.getPackedOverlay(d,u,delta);
+    }
+    @SuppressWarnings("deprecation")
+    @Override public int getPackedOverlay(TrainingDummyEntity d,float u){
+        if(dev.sangwoo.celestialfall.client.stand.GoldBeatdown.unhurt(d))return OverlayTexture.packUv(OverlayTexture.getU(u),OverlayTexture.getV(false));
+        return super.getPackedOverlay(d,u);
+    }
     /** The Atomic dummy holds the stand's sword through its Atomic, as the caster's held-item layer would draw it. */
     @Override public void render(TrainingDummyEntity d,float yaw,float delta,MatrixStack matrices,VertexConsumerProvider vertices,int light) {
         // (2.125.0) drawn again as X Chara's double of it: its bones posed for that (GeckoLib would leave them as its own drawing this frame had them)
