@@ -1212,7 +1212,7 @@ public final class MpClient implements ClientModInitializer {
      * out of reach ("AWAY"): the punch on no one. G and the caster struck as its punch flies ("HITME", 2.153.0): stopped
      * short, the stand back to its guard on both clients (they are told with the punch's own start). G on the watcher:
      * the cutscene, both held, the watcher's health going
-     * down through the rush and never under 1 before it lands, put down where the last blow sent it, 637 ticks from
+     * down through the rush and never under 1 before it lands, put down where the last blow sent it, 650 ticks from
      * the punch's start; each client's camera, sound and where it draws the watcher.
      */
     private static final String[] GOLDBEAT_SCRIPT={

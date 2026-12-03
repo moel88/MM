@@ -2,11 +2,11 @@
 usage: python3 -I tools/stand/shots/mux_gold_beatdown.py AUDIO_DIR FILM_DIR ENTRY START END FILM.mp4 OUT.mp4
 
 As tools/stand/shots/mux_beatdown.py, for Gold Experience's: its cutscene's sound (the user's video's, from its second
-shot on: client/stand/GoldBeatdown) starts GoldExperienceRules.BEAT_SOUND (16) ticks into the beatdown, as its opening
-punch lands, on each client. The recording is laid at it: found in the recording by its own waveform and laid where the
-film run's beatdown started (+16 ticks). Each run's log.txt says, in the entry's part of it, on which tick of the
-shot's clock the beatdown's punch began on the client ("gold beatdown at T (...): AGE,...": T less AGE ticks, up to
-the whole tick).
+shot on until 2.161.0, from its start since: client/stand/GoldBeatdown) starts GoldExperienceRules.BEAT_SOUND (16)
+ticks into the beatdown, as its opening punch lands, on each client. The recording is laid at it: found in the
+recording by its own waveform and laid where the film run's beatdown started (+16 ticks). Each run's log.txt says, in
+the entry's part of it, on which tick of the shot's clock the beatdown's punch began on the client ("gold beatdown at
+T (...): AGE,...": T less AGE ticks, up to the whole tick).
 """
 import math
 import os
