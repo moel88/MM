@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { CoverImage } from '../components/Decor';
+import { img } from '../lib/character';
 import { Button, Card, Chip, Row, SectionTitle, Txt } from '../components/ui';
 import { RATES, TEXT_SCALES, useSettings } from '../lib/settings';
 import { colors, radius, w } from '../lib/theme';
@@ -43,6 +45,9 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      <View style={bannerStyle.banner}>
+        <CoverImage source={img.bgStars} aspect={1400 / 788} focusX={0.3} focusY={0.45} />
+      </View>
       <SectionTitle>발음</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         <Row
@@ -226,9 +231,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tipCard: { backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' },
+  tipCard: { backgroundColor: colors.warningSoft, borderWidth: 1, borderColor: '#5A4420' },
   tipText: { fontSize: 14, color: colors.text2, lineHeight: 21 },
   previewBox: { marginTop: 14, padding: 16, borderRadius: radius.md, backgroundColor: colors.bg, alignItems: 'center' },
   previewWord: { fontSize: 30, ...w.bold, color: colors.text },
   previewMeaning: { fontSize: 17, color: colors.text2, marginTop: 6, textAlign: 'center', lineHeight: 24 },
+});
+
+const bannerStyle = StyleSheet.create({
+  banner: { height: 120, borderRadius: 22, overflow: 'hidden', marginBottom: 14, opacity: 0.95 },
 });

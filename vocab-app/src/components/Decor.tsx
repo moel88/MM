@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import React from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import React, { useState } from 'react';
+import { Image, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import { colors } from '../lib/theme';
 
 type Fly = { x: number; y: number; size: number; rot: number; op: number; color?: string };
@@ -65,5 +65,45 @@ export function Glow({
         style,
       ]}
     />
+  );
+}
+
+/**
+ * 컨테이너를 꽉 채우는 배경 이미지(cover). RN Web의 ImageBackground가 내부 이미지를
+ * 원본 크기로 그리는 문제를 피하고, 인물이 있는 쪽(focusX 0~1)이 잘리지 않게 맞춘다.
+ */
+export function CoverImage({
+  source,
+  aspect,
+  focusX = 0.5,
+  focusY = 0.5,
+  style,
+}: {
+  source: ImageSourcePropType;
+  /** 이미지 가로/세로 비율 */
+  aspect: number;
+  /** 보여주고 싶은 지점의 가로 위치 (0=왼쪽 끝, 1=오른쪽 끝) */
+  focusX?: number;
+  focusY?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  let img: { width: number; height: number; left: number; top: number } | null = null;
+  if (box.w && box.h) {
+    const scale = Math.max(box.w / aspect, box.h); // 높이 기준
+    const height = scale;
+    const width = scale * aspect;
+    const left = Math.min(0, Math.max(box.w - width, box.w / 2 - width * focusX));
+    const top = Math.min(0, Math.max(box.h - height, box.h / 2 - height * focusY));
+    img = { width, height, left, top };
+  }
+  return (
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { overflow: 'hidden' }, style]}
+      onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+    >
+      {img && <Image source={source} style={{ position: 'absolute', ...img }} resizeMode="stretch" />}
+    </View>
   );
 }

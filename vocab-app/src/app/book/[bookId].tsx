@@ -1,7 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { CoverImage } from '../../components/Decor';
+import { LinearGradient } from 'expo-linear-gradient';
+import { img, modeSticker } from '../../lib/character';
 import { Button, Card, Chip, SectionTitle, Txt, type IconName } from '../../components/ui';
 import { bookHasPlus, getBook, wordsForDays } from '../../lib/books';
 import { useStore } from '../../lib/store';
@@ -72,15 +75,24 @@ export default function BookScreen() {
     <>
       <Stack.Screen options={{ title: book.title }} />
       <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.header}>
-          <View style={[styles.headerIcon, { backgroundColor: soft }]}>
-            <Ionicons name="library" size={26} color={accent} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Txt style={styles.title}>{book.title}</Txt>
-            <Txt style={styles.sub}>
-              {book.wordCount.toLocaleString()}단어 · {book.dayCount} Days
-            </Txt>
+        <View style={styles.banner}>
+          <CoverImage source={img.bgBook} aspect={1400 / 788} focusX={0.5} focusY={0.35} />
+          <LinearGradient
+            colors={['rgba(20,15,43,0.05)', 'rgba(20,15,43,0.85)']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.bannerBottom}>
+            <View style={[styles.headerIcon, { backgroundColor: soft }]}>
+              <Ionicons name="library" size={22} color={accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Txt style={styles.title}>{book.title}</Txt>
+              <Txt style={styles.sub}>
+                {book.wordCount.toLocaleString()}단어 · {book.dayCount} Days
+              </Txt>
+            </View>
           </View>
         </View>
 
@@ -166,8 +178,11 @@ export default function BookScreen() {
                 onPress={() => setMode(m.id)}
                 style={[styles.modeCard, selected && { borderColor: accent, backgroundColor: soft }]}
               >
-                <View style={[styles.modeIcon, { backgroundColor: selected ? accent : colors.bg }]}>
-                  <Ionicons name={MODE_ICON[m.id]} size={18} color={selected ? colors.onPrimary : colors.text2} />
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <View style={[styles.modeIcon, { backgroundColor: selected ? accent : colors.bg }]}>
+                    <Ionicons name={MODE_ICON[m.id]} size={18} color={selected ? colors.onPrimary : colors.text2} />
+                  </View>
+                  <Image source={modeSticker[m.id]} style={styles.modeSticker} />
                 </View>
                 <Txt style={[styles.modeTitle, selected && { color: accent }]}>{m.title}</Txt>
                 <Txt style={styles.modeDesc}>{m.desc}</Txt>
@@ -215,10 +230,12 @@ function LegendItem({ color, label, round }: { color: string; label: string; rou
 const styles = StyleSheet.create({
   container: { padding: 16 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 10 },
-  headerIcon: { width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 24, ...w.bold, color: colors.text, letterSpacing: -0.4 },
-  sub: { color: colors.muted, marginTop: 3, fontSize: 14 },
+  banner: { height: 170, borderRadius: radius.xl, overflow: 'hidden', justifyContent: 'flex-end', marginBottom: 6 },
+  bannerBottom: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
+  modeSticker: { width: 44, height: 44, marginTop: -6, marginRight: -6 },
+  headerIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 22, ...w.bold, color: '#fff', letterSpacing: -0.4 },
+  sub: { color: colors.text2, marginTop: 2, fontSize: 13 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   dayCell: {
     width: 46,

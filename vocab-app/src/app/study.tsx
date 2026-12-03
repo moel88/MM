@@ -15,7 +15,7 @@ import {
 import { Butterflies, Glow } from '../components/Decor';
 import { Button, Card, ProgressBar, Txt } from '../components/ui';
 import { displayMeaning, findWord, getBook, makeChoices, shuffle } from '../lib/books';
-import { character, reactionLine, resultLine } from '../lib/character';
+import { reaction, resultLine } from '../lib/character';
 import { isCorrectAnswer } from '../lib/grading';
 import { useSettings } from '../lib/settings';
 import { useStore } from '../lib/store';
@@ -227,7 +227,11 @@ export default function StudyScreen() {
               <Txt style={styles.resultLine}>“{r.line}”</Txt>
             </View>
           </View>
-          <Image source={r.image} style={styles.resultImage} resizeMode="cover" />
+          {r.cutout ? (
+            <Image source={r.image} style={styles.resultCutout} resizeMode="contain" />
+          ) : (
+            <Image source={r.image} style={styles.resultImage} resizeMode="cover" />
+          )}
         </LinearGradient>
 
         {wrong.length > 0 && (
@@ -334,8 +338,8 @@ export default function StudyScreen() {
                 <Txt style={styles.feedbackFull}>{current.full ?? current.meaning}</Txt>
               )}
               <View style={styles.reactionRow}>
-                <Image source={character.images.face} style={styles.reactionFace} />
-                <Txt style={styles.reactionText}>{reactionLine(answer.ok, index)}</Txt>
+                <Image source={reaction(answer.ok, index).sticker} style={styles.reactionSticker} />
+                <Txt style={styles.reactionText}>{reaction(answer.ok, index).line}</Txt>
               </View>
             </View>
           )}
@@ -569,6 +573,7 @@ const styles = StyleSheet.create({
   },
   resultLine: { fontSize: 13, lineHeight: 19, color: '#fff', ...w.medium },
   resultImage: { width: 140, height: 264, marginTop: -22, marginBottom: -22 },
+  resultCutout: { width: 150, height: 250, marginTop: -10, marginBottom: -22, marginRight: -6 },
   reactionRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -579,7 +584,7 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(255,255,255,0.12)',
     alignSelf: 'stretch',
   },
-  reactionFace: { width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, borderColor: colors.primary },
+  reactionSticker: { width: 52, height: 52 },
   reactionText: { flex: 1, fontSize: 13, lineHeight: 18, color: colors.text2, ...w.medium },
   wrongTitle: { fontSize: 16, ...w.bold, color: colors.danger, marginVertical: 8 },
   wrongRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 10 },

@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Image, Pressable, StyleSheet, View } from 'react-native';
+import { img } from '../lib/character';
 import { Button, Chip, Txt } from '../components/ui';
 import { findWord, getBookMeta } from '../lib/books';
 import { useStore } from '../lib/store';
@@ -30,9 +31,7 @@ export default function WrongNote() {
   if (items.length === 0) {
     return (
       <View style={styles.center}>
-        <View style={styles.emptyIcon}>
-          <Ionicons name="checkmark-done" size={36} color={colors.success} />
-        </View>
+        <Image source={img.stSmile} style={{ width: 140, height: 140 }} />
         <Txt style={styles.emptyTitle}>오답노트가 비어 있어요</Txt>
         <Txt style={styles.emptySub}>틀린 단어는 자동으로 여기에 모이고,{'\n'}연속 2번 맞히면 졸업합니다.</Txt>
       </View>
@@ -46,9 +45,14 @@ export default function WrongNote() {
       contentContainerStyle={styles.container}
       ListHeaderComponent={
         <View style={styles.headerBox}>
-          <Txt style={styles.headerTitle}>{items.length}개 단어 복습 대기</Txt>
-          <Txt style={styles.headerSub}>연속 2번 맞히면 오답노트에서 졸업해요</Txt>
-          <View style={styles.modeRow}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Image source={img.stWriting} style={{ width: 64, height: 64 }} />
+            <View style={{ flex: 1 }}>
+              <Txt style={styles.headerTitle}>{items.length}개 단어 복습 대기</Txt>
+              <Txt style={styles.headerSub}>연속 2번 맞히면 오답노트에서 졸업해요</Txt>
+            </View>
+          </View>
+          <View style={[styles.modeRow, { marginTop: 14 }]}>
             {MODES.map((m) => (
               <Chip key={m.id} label={m.title} selected={mode === m.id} onPress={() => setMode(m.id)} />
             ))}
@@ -100,7 +104,7 @@ const styles = StyleSheet.create({
   emptySub: { color: colors.muted, textAlign: 'center', lineHeight: 21, fontSize: 14 },
   headerBox: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 18, marginBottom: 12, ...shadow },
   headerTitle: { fontSize: 19, ...w.bold, color: colors.text },
-  headerSub: { color: colors.muted, fontSize: 13, marginTop: 3, marginBottom: 14 },
+  headerSub: { color: colors.muted, fontSize: 13, marginTop: 3 },
   modeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   row: {
     flexDirection: 'row',

@@ -2,12 +2,12 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Butterflies, Glow } from '../components/Decor';
+import { Butterflies, CoverImage } from '../components/Decor';
 import { IconButton, ProgressBar, SectionTitle, Tag, Txt } from '../components/ui';
 import { BOOK_LIST, getBook } from '../lib/books';
-import { character, homeLine } from '../lib/character';
+import { character, homeLine, img } from '../lib/character';
 import { summarizeBook, useStore } from '../lib/store';
 import { colors, levelColor, levelSoft, radius, shadow, shadowLg, w } from '../lib/theme';
 
@@ -54,39 +54,44 @@ export default function Home() {
           />
         </View>
 
-        {/* 캐릭터 히어로 */}
-        <LinearGradient
-          colors={[...colors.gradientDeep]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.hero}
-        >
-          <Glow style={{ right: -60, top: -40 }} color={colors.accent} size={200} />
-          <Glow style={{ left: -70, bottom: -90 }} size={240} />
-          <View style={styles.heroLeft}>
+        {/* 캐릭터 히어로: A01 배경, 인물은 왼쪽 → 글은 오른쪽 스크림 위에 */}
+        <View style={styles.hero}>
+          <CoverImage source={img.bgHome} aspect={1400 / 788} focusX={0.3} focusY={0.32} />
+          <LinearGradient
+            colors={['rgba(20,15,43,0)', 'rgba(20,15,43,0.55)', 'rgba(20,15,43,0.92)']}
+            locations={[0.25, 0.5, 1]}
+            start={{ x: 0, y: 0.3 }}
+            end={{ x: 1, y: 0.7 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <LinearGradient
+            colors={['rgba(20,15,43,0)', 'rgba(20,15,43,0.75)']}
+            start={{ x: 0, y: 0.45 }}
+            end={{ x: 0, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.heroRight}>
             <View style={styles.bubble}>
               <Txt style={styles.bubbleText}>{line}</Txt>
-              <View style={styles.bubbleTail} />
             </View>
-            <View style={styles.heroStats}>
-              <HeroStat value={today.studiedWords} label="오늘 학습" />
-              <HeroStat
-                value={today.words ? `${Math.round((today.correct / today.words) * 100)}%` : '–'}
-                label="정답률"
-              />
-              <HeroStat value={wrongIds.length} label="오답" />
-            </View>
+          </View>
+          <View style={styles.heroBottom}>
+            <HeroStat value={today.studiedWords} label="오늘 학습" />
+            <HeroStat
+              value={today.words ? `${Math.round((today.correct / today.words) * 100)}%` : '–'}
+              label="정답률"
+            />
+            <HeroStat value={wrongIds.length} label="오답" />
             {streak > 0 && (
               <View style={styles.streak}>
                 <Ionicons name="flame" size={13} color={colors.gold} />
                 <Txt scale={false} style={styles.streakText}>
-                  {streak}일 연속 학습 중
+                  {streak}일 연속
                 </Txt>
               </View>
             )}
           </View>
-          <Image source={character.images.full} style={styles.heroImage} resizeMode="cover" />
-        </LinearGradient>
+        </View>
 
         <View style={styles.quickRow}>
           <QuickCard
@@ -186,7 +191,7 @@ function countStreak(times: number[]) {
 
 function HeroStat({ value, label }: { value: string | number; label: string }) {
   return (
-    <View style={{ alignItems: 'flex-start', marginRight: 18 }}>
+    <View style={{ alignItems: 'flex-start' }}>
       <Txt scale={false} style={styles.heroValue}>
         {value}
       </Txt>
@@ -223,7 +228,7 @@ function QuickCard({
   );
 }
 
-const HERO_H = 250;
+const HERO_H = 236;
 
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 12 },
@@ -233,40 +238,36 @@ const styles = StyleSheet.create({
   hero: {
     borderRadius: radius.xl,
     height: HERO_H,
-    flexDirection: 'row',
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: '#4B3C86',
+    justifyContent: 'space-between',
     ...shadowLg,
   },
-  heroLeft: { flex: 1, padding: 18, justifyContent: 'space-between' },
-  heroImage: { width: 150, height: HERO_H, alignSelf: 'flex-end' },
+  heroRight: { alignItems: 'flex-end', padding: 14 },
   bubble: {
-    backgroundColor: 'rgba(255,255,255,0.10)',
+    maxWidth: '58%',
+    backgroundColor: 'rgba(20,15,43,0.55)',
     borderRadius: 16,
-    borderTopLeftRadius: 4,
+    borderTopRightRadius: 4,
     padding: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
+    borderColor: 'rgba(255,255,255,0.18)',
   },
   bubbleText: { fontSize: 14, lineHeight: 21, color: colors.text, ...w.medium },
-  bubbleTail: {
-    position: 'absolute',
-    right: -7,
-    top: 16,
-    width: 0,
-    height: 0,
-    borderTopWidth: 7,
-    borderBottomWidth: 7,
-    borderLeftWidth: 8,
-    borderTopColor: 'transparent',
-    borderBottomColor: 'transparent',
-    borderLeftColor: 'rgba(255,255,255,0.14)',
-  },
-  heroStats: { flexDirection: 'row', marginTop: 12 },
+  heroBottom: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 18, paddingBottom: 14, gap: 18 },
   heroValue: { color: '#fff', fontSize: 22, ...w.bold },
   heroLabel: { color: colors.text2, fontSize: 11, marginTop: 1, ...w.medium },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10 },
+  streak: {
+    marginLeft: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(242,207,138,0.15)',
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
   streakText: { color: colors.gold, fontSize: 12, ...w.bold },
   quickRow: { flexDirection: 'row', gap: 12 },
   quick: { flex: 1, borderRadius: radius.lg, padding: 16, backgroundColor: colors.card, ...shadow },

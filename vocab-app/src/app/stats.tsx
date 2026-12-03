@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { CoverImage } from '../components/Decor';
+import { img } from '../lib/character';
 import { Button, Card, ProgressBar, SectionTitle, Stat, Txt } from '../components/ui';
 import { getBookMeta } from '../lib/books';
 import { modeAccuracy, useStore } from '../lib/store';
@@ -45,6 +47,9 @@ export default function StatsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      <View style={bannerStyle.banner}>
+        <CoverImage source={img.bgStars} aspect={1400 / 788} focusX={0.3} focusY={0.45} />
+      </View>
       <Card>
         <View style={{ flexDirection: 'row' }}>
           <Stat label="학습한 단어" value={overall.studied} />
@@ -172,4 +177,8 @@ const styles = StyleSheet.create({
   sessionMeta: { fontSize: 12, color: colors.muted, marginTop: 3 },
   sessionPct: { fontSize: 17, ...w.bold },
   sessionCount: { fontSize: 11, color: colors.muted, marginTop: 1 },
+});
+
+const bannerStyle = StyleSheet.create({
+  banner: { height: 120, borderRadius: 22, overflow: 'hidden', marginBottom: 14, opacity: 0.95 },
 });
