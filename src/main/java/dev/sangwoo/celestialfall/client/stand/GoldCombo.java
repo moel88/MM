@@ -159,6 +159,8 @@ public final class GoldCombo {
     private static final Map<UUID,User> USERS=new HashMap<>();
     private static Object world;
     private static long lastAsk=-100;
+    /** (2.160.0) The world tick the attack key last asked here (GoldCombo.yieldTo: a punch begun this tick by a press, or by the machine's own turn). */
+    private static long askedAt=Long.MIN_VALUE;
     private GoldCombo(){}
 
     public static void initialize(){
@@ -257,11 +259,20 @@ public final class GoldCombo {
      */
     public static long yieldTo(long now){
         var m=(dev.sangwoo.celestialfall.stand.StandSwings)PREDICTED.prediction.shadow;
+        // a punch the machine began by itself this very tick (a press kept: its turn here comes before this tick's keys,
+        // SwingClient.Kind) was never begun there: the server takes the skill's press before its turn, cutting the combo
+        // off, the punch's press let go. Not here either: it never shows (and the stand is back in its guard no later)
+        boolean fresh=m.flying(now)&&m.start==now&&askedAt!=now;long was=m.stoppedAt;
         m.stop(now,false);
+        // (the combo cut off there between punches: resting from now, whatever the fourth punch begun here would have rested for)
+        if(fresh){m.stoppedAt=was;m.ready=m.noCooldown?now:now+m.rules.rest();}
         var mc=MinecraftClient.getInstance();
         if(mc.player!=null){
             var user=USERS.get(mc.player.getUuid());
-            if(user!=null)for(var p:user.punches)if(Float.isNaN(p.stopped)&&p.age(0)<end(p))stop(p);
+            if(user!=null)for(var p:user.punches)if(Float.isNaN(p.stopped)&&p.age(0)<end(p)){
+                if(fresh&&p.predicted()&&p.here==now){p.stopped=0;p.sound.cut();}
+                else stop(p);
+            }
         }
         return Math.max(now,m.stoppedAt+dev.sangwoo.celestialfall.stand.StarPlatinumRules.STOP_RETURN);
     }
@@ -348,7 +359,7 @@ public final class GoldCombo {
         mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
         // (2.158.0) on the combat engine: the punch begun here at once, the press sent with its number and this client's time
         if(!dev.sangwoo.celestialfall.client.engine.EngineClient.swing(PREDICTED))ClientPlayNetworking.send(GoldExperienceAttack.INPUT,PacketByteBufs.empty());
-        lastAsk=StandRush.ticks;
+        lastAsk=StandRush.ticks;askedAt=mc.world==null?Long.MIN_VALUE:mc.world.getTime();
     }
 
     // ───────────────────────────── the pose ─────────────────────────────
