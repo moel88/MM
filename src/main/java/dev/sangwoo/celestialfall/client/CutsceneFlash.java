@@ -87,6 +87,8 @@ public final class CutsceneFlash {
     /** The server's news of {@code id}'s glow (CutsceneGlow): {@code event} BEGIN, CUT or CAST, for {@code skill}. */
     static void heard(MinecraftClient mc,UUID id,int event,int skill){
         boolean local=mc.player!=null&&mc.player.getUuid().equals(id);
+        // (2.160.0) Kageno's H predicted on the combat engine: its press bound by the glow's beginning, or taken back as it is cut
+        if(local&&skill==dev.sangwoo.celestialfall.combat.CutsceneGlow.KAGENO_H)KagenoCastClient.glow(mc,event);
         float delta=mc.getTickDelta();
         if(event==dev.sangwoo.celestialfall.combat.CutsceneGlow.BEGIN){
             // (2.159.0) the local player's glow predicted here as the key went down is this one: it goes on from there

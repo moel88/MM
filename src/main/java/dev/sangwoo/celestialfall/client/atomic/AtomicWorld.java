@@ -34,6 +34,8 @@ public final class AtomicWorld {
     private AtomicWorld() {}
 
     static AtomicScene scene(AtomicClient.Cast c) { return SCENES.computeIfAbsent(c.id,k->new AtomicScene(c.id,c.origin,c.yaw,c.radius)); }
+    /** (2.160.0) The scene of the cast with this id made again as it is next drawn (a predicted one whose radius the server's word changed, AtomicClient.bind). */
+    public static void forget(java.util.UUID id) { SCENES.remove(id); }
     static double h(double n) { double x=Math.sin(n*12.9898+78.233)*43758.5453;return x-Math.floor(x); }
     static float smooth(float a,float b,float c) { return AtomicLook.smooth(a,b,c); }
     static float out(float a,float b,float c) { float t=1-AtomicLook.unit(a,b,c);return 1-t*t*t; }

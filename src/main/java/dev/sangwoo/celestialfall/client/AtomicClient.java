@@ -21,20 +21,58 @@ public final class AtomicClient {
         public final float yaw;
         public final long start;
         public final double radius;
-        final CinematicSoundSequence audio=new CinematicSoundSequence(CinematicAudioPlan.ATOMIC);
+        final CinematicSoundSequence audio;
+        /** (2.160.0) The server's id of one drawn here ahead of its word (KagenoCastClient), once it told of it; null otherwise. */
+        UUID server;
         Cast(UUID id,UUID caster,Identifier dimension,Vec3d origin,float yaw,long start,double radius) {
-            this.id=id;this.caster=caster;this.dimension=dimension;this.origin=origin;this.yaw=yaw;this.start=start;
-            this.radius=Math.max(8,Math.min(768,radius));
+            this(id,caster,dimension,origin,yaw,start,radius,new CinematicSoundSequence(CinematicAudioPlan.ATOMIC));
         }
+        private Cast(UUID id,UUID caster,Identifier dimension,Vec3d origin,float yaw,long start,double radius,CinematicSoundSequence audio) {
+            this.id=id;this.caster=caster;this.dimension=dimension;this.origin=origin;this.yaw=yaw;this.start=start;
+            this.radius=clamp(radius);this.audio=audio;
+        }
+        private static double clamp(double radius){return Math.max(8,Math.min(768,radius));}
         public float age(float delta) { var w=MinecraftClient.getInstance().world;return w==null?AtomicTimeline.END:Math.max(0,w.getTime()-start+delta); }
     }
     private AtomicClient() {}
+    /** (2.160.0) The radius the server's last Atomic here was cast with (NaN until one is heard): a predicted one's. */
+    private static double heardRadius=Double.NaN;
+    /**
+     * (2.160.0) The local player's Atomic drawn here at once as its key went down (KagenoCastClient, on the combat
+     * engine): from where they stand, the way they face, now; the radius the server's last was cast with (this
+     * client's config till one is heard: the server's own config may differ, and its word then sets it). Its id here.
+     */
+    static UUID predict(MinecraftClient mc,long now){
+        var p=mc.player;UUID id=UUID.randomUUID();
+        double radius=Double.isFinite(heardRadius)?heardRadius:CelestialFall.CONFIG.atomicVisualRadius;
+        if(CASTS.size()>=4) { var oldest=CASTS.remove(CASTS.keySet().iterator().next());oldest.audio.stop(mc); }
+        CASTS.put(id,new Cast(id,p.getUuid(),mc.world.getRegistryKey().getValue(),p.getPos(),p.getYaw(),now,radius));
+        return id;
+    }
+    /**
+     * (2.160.0) The server's word of one drawn here (its id {@code server}, its radius): the one drawn here goes on as
+     * it is (its id, the seed of its effects, its clock, its sound), answering to the server's id from now; its
+     * radius made the server's if it was not. False if it is gone.
+     */
+    static boolean bind(UUID local,UUID server,double radius){
+        var c=CASTS.get(local);if(c==null)return false;
+        if(Math.abs(Cast.clamp(radius)-c.radius)>1e-6&&Double.isFinite(radius)){
+            var again=new Cast(c.id,c.caster,c.dimension,c.origin,c.yaw,c.start,radius,c.audio);
+            CASTS.put(local,again);c=again;AtomicWorld.forget(local);
+        }
+        c.server=server;return true;
+    }
+    /** (2.160.0) One drawn here that the server did not begin: taken back, its sound stopped. */
+    static void unpredict(MinecraftClient mc,UUID local){var c=CASTS.remove(local);if(c!=null)c.audio.stop(mc);}
     public static void initialize() {
         ClientPlayNetworking.registerGlobalReceiver(CelestialFall.ATOMIC_PACKET,(mc,h,b,r)->{
             UUID id=b.readUuid(),caster=b.readUuid();Identifier dim=b.readIdentifier();
             Vec3d pos=new Vec3d(b.readDouble(),b.readDouble(),b.readDouble());float yaw=b.readFloat();long start=b.readLong();double radius=b.readDouble();
             mc.execute(()->{
                 if(!MapClient.enabled()||mc.world==null || mc.player==null || !mc.world.getRegistryKey().getValue().equals(dim) || !Double.isFinite(radius))return;
+                heardRadius=radius;
+                // (2.160.0) the local player's own, drawn here ahead of this word: that one it is
+                if(caster.equals(mc.player.getUuid())&&KagenoCastClient.atomic(mc,id,start,radius))return;
                 int age=(int)Math.max(0,mc.world.getTime()-start);
                 if(age>=AtomicTimeline.END || CASTS.containsKey(id))return;
                 // A fresh cast starts on arrival, so its one-frame flash is never lost to network delay.
@@ -44,7 +82,10 @@ public final class AtomicClient {
             });
         });
         ClientPlayNetworking.registerGlobalReceiver(CelestialFall.ATOMIC_STOP_PACKET,(mc,h,b,r)->{
-            UUID id=b.readUuid();mc.execute(()->{var removed=CASTS.remove(id);if(removed!=null)removed.audio.stop(mc);});
+            UUID id=b.readUuid();mc.execute(()->{var removed=CASTS.remove(id);
+                // (2.160.0) one drawn here answers to the server's id
+                if(removed==null)for(var c:CASTS.values())if(id.equals(c.server)){removed=CASTS.remove(c.id);break;}
+                if(removed!=null)removed.audio.stop(mc);});
         });
         ClientTickEvents.END_CLIENT_TICK.register(AtomicClient::tick);
         WorldRenderEvents.LAST.register(AtomicWorld::render);
@@ -91,6 +132,6 @@ public final class AtomicClient {
     }
     public static void clear(MinecraftClient mc) {
         for(var s:CASTS.values())s.audio.stop(mc);
-        CASTS.clear();
+        CASTS.clear();heardRadius=Double.NaN;
     }
 }
