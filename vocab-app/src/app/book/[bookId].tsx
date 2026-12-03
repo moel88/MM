@@ -115,7 +115,7 @@ export default function BookScreen() {
                     scale={false}
                     style={[
                       styles.dayText,
-                      selected && { color: '#fff' },
+                      selected && { color: colors.onPrimary },
                       !selected && complete && { color: colors.success },
                     ]}
                   >
@@ -167,7 +167,7 @@ export default function BookScreen() {
                 style={[styles.modeCard, selected && { borderColor: accent, backgroundColor: soft }]}
               >
                 <View style={[styles.modeIcon, { backgroundColor: selected ? accent : colors.bg }]}>
-                  <Ionicons name={MODE_ICON[m.id]} size={18} color={selected ? '#fff' : colors.text2} />
+                  <Ionicons name={MODE_ICON[m.id]} size={18} color={selected ? colors.onPrimary : colors.text2} />
                 </View>
                 <Txt style={[styles.modeTitle, selected && { color: accent }]}>{m.title}</Txt>
                 <Txt style={styles.modeDesc}>{m.desc}</Txt>

@@ -1,24 +1,33 @@
 import type { TextStyle } from 'react-native';
 
+/**
+ * "카스토리스" 테마: 깊은 밤의 보라, 라벤더, 나비의 연분홍.
+ * 어두운 배경 위에 밝은 라벤더 글자로 가독성을 유지한다.
+ */
 export const colors = {
-  primary: '#5B5BD6',
-  primaryDark: '#4338CA',
-  primarySoft: '#EEF0FF',
-  gradient: ['#6366F1', '#8B5CF6'] as const,
-  accent: '#F59E0B',
-  accentSoft: '#FFF4E0',
-  bg: '#F3F4F8',
-  card: '#FFFFFF',
-  text: '#1A1D2E',
-  text2: '#4A5068',
-  muted: '#8A90A6',
-  border: '#E6E8F0',
-  success: '#16A34A',
-  successSoft: '#E7F8EC',
-  danger: '#E5484D',
-  dangerSoft: '#FDECEC',
-  warning: '#D97706',
-  warningSoft: '#FFF4E0',
+  primary: '#B49CFF',
+  onPrimary: '#1B1340',
+  primaryDark: '#8B6CF6',
+  primarySoft: '#2E2459',
+  gradient: ['#6D4BD8', '#B06AD9'] as const,
+  gradientDeep: ['#241B4A', '#3A2A6E'] as const,
+  accent: '#FF8FC1',
+  accentSoft: '#3D2244',
+  gold: '#F2CF8A',
+  bg: '#140F2B',
+  bg2: '#1B1538',
+  card: '#221B45',
+  cardAlt: '#2A2155',
+  text: '#F1ECFF',
+  text2: '#C9BFEA',
+  muted: '#8E85B5',
+  border: '#352B63',
+  success: '#6EE7B7',
+  successSoft: '#163A33',
+  danger: '#FF8A9B',
+  dangerSoft: '#452033',
+  warning: '#FBBF77',
+  warningSoft: '#3E2F22',
 };
 
 export const radius = { sm: 12, md: 16, lg: 22, xl: 28 };
@@ -30,7 +39,6 @@ export const fonts = {
   bold: 'Pretendard-Bold',
 };
 
-/** 폰트 웨이트 → 폰트 패밀리 (커스텀 폰트는 fontWeight 대신 패밀리로 지정) */
 export const w = {
   regular: { fontFamily: fonts.regular } as TextStyle,
   medium: { fontFamily: fonts.medium } as TextStyle,
@@ -39,28 +47,37 @@ export const w = {
 };
 
 export const levelColor: Record<string, string> = {
-  중등: '#0EA5E9',
-  고등: '#8B5CF6',
-  수능: '#EC4899',
+  중등: '#7DD3FC',
+  고등: '#C4B5FD',
+  수능: '#F9A8D4',
 };
 export const levelSoft: Record<string, string> = {
-  중등: '#E0F4FD',
-  고등: '#F1EAFE',
-  수능: '#FDE7F3',
+  중등: '#1E3A55',
+  고등: '#33296A',
+  수능: '#4A2446',
 };
 
 export const shadow = {
-  shadowColor: '#3B3F6B',
-  shadowOpacity: 0.07,
+  shadowColor: '#000',
+  shadowOpacity: 0.35,
   shadowRadius: 14,
-  shadowOffset: { width: 0, height: 4 },
-  elevation: 2,
+  shadowOffset: { width: 0, height: 6 },
+  elevation: 3,
 };
 
 export const shadowLg = {
-  shadowColor: '#3B3F6B',
-  shadowOpacity: 0.14,
-  shadowRadius: 22,
-  shadowOffset: { width: 0, height: 10 },
+  shadowColor: '#000',
+  shadowOpacity: 0.45,
+  shadowRadius: 24,
+  shadowOffset: { width: 0, height: 12 },
+  elevation: 8,
+};
+
+/** 라벤더 빛 번짐 (주요 버튼/카드 강조용) */
+export const glow = {
+  shadowColor: '#B49CFF',
+  shadowOpacity: 0.45,
+  shadowRadius: 18,
+  shadowOffset: { width: 0, height: 6 },
   elevation: 6,
 };

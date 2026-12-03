@@ -31,7 +31,7 @@ export default function RootLayout() {
   return (
     <SettingsProvider>
       <StoreProvider>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         <Stack
           screenOptions={{
             headerStyle: { backgroundColor: colors.bg },

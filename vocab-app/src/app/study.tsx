@@ -2,9 +2,20 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+import { Butterflies, Glow } from '../components/Decor';
 import { Button, Card, ProgressBar, Txt } from '../components/ui';
 import { displayMeaning, findWord, getBook, makeChoices, shuffle } from '../lib/books';
+import { character, reactionLine, resultLine } from '../lib/character';
 import { isCorrectAnswer } from '../lib/grading';
 import { useSettings } from '../lib/settings';
 import { useStore } from '../lib/store';
@@ -193,26 +204,30 @@ export default function StudyScreen() {
     const correct = results.filter((r) => r.ok).length;
     const wrong = results.filter((r) => !r.ok).map((r) => r.word);
     const pct = Math.round((correct / results.length) * 100);
-    const msg =
-      pct === 100 ? '완벽해요!' : pct >= 80 ? '아주 잘했어요' : pct >= 50 ? '조금만 더!' : '다시 한 번 복습해요';
+    const r = resultLine(pct);
+    const grad: readonly [string, string] =
+      pct >= 80 ? ['#2F6B5A', '#3E8E7E'] : pct >= 50 ? ['#5B3F8C', '#8B5CB8'] : ['#4A2A5E', '#6E3A6A'];
     return (
       <ScrollView contentContainerStyle={styles.container}>
         <Stack.Screen options={{ title: '결과' }} />
-        <LinearGradient
-          colors={pct >= 80 ? ['#22C55E', '#14B8A6'] : pct >= 50 ? ['#F59E0B', '#F97316'] : ['#6366F1', '#8B5CF6']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.resultCard}
-        >
-          <Txt scale={false} style={styles.resultMsg}>
-            {msg}
-          </Txt>
-          <Txt scale={false} style={styles.resultPct}>
-            {pct}%
-          </Txt>
-          <Txt scale={false} style={styles.resultSub}>
-            {results.length}문제 중 {correct}개 정답{round > 1 ? ` · ${round}회차` : ''}
-          </Txt>
+        <LinearGradient colors={grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.resultCard}>
+          <Butterflies />
+          <Glow style={{ right: -40, top: -50 }} color={colors.accent} size={180} />
+          <View style={{ flex: 1, paddingRight: 8 }}>
+            <Txt scale={false} style={styles.resultMsg}>
+              {r.title}
+            </Txt>
+            <Txt scale={false} style={styles.resultPct}>
+              {pct}%
+            </Txt>
+            <Txt scale={false} style={styles.resultSub}>
+              {results.length}문제 중 {correct}개 정답{round > 1 ? ` · ${round}회차` : ''}
+            </Txt>
+            <View style={styles.resultBubble}>
+              <Txt style={styles.resultLine}>“{r.line}”</Txt>
+            </View>
+          </View>
+          <Image source={r.image} style={styles.resultImage} resizeMode="cover" />
         </LinearGradient>
 
         {wrong.length > 0 && (
@@ -314,10 +329,14 @@ export default function StudyScreen() {
                   {answer.ok ? '정답' : '오답'}
                 </Txt>
               </View>
-              <Txt style={styles.feedbackMeaning}>{current.meaning}</Txt>
-              {current.full && current.full !== current.meaning && (
-                <Txt style={styles.feedbackFull}>{current.full}</Txt>
+              <Txt style={styles.feedbackMeaning}>{displayMeaning(current.meaning)}</Txt>
+              {(current.full ?? current.meaning) !== displayMeaning(current.meaning) && (
+                <Txt style={styles.feedbackFull}>{current.full ?? current.meaning}</Txt>
               )}
+              <View style={styles.reactionRow}>
+                <Image source={character.images.face} style={styles.reactionFace} />
+                <Txt style={styles.reactionText}>{reactionLine(answer.ok, index)}</Txt>
+              </View>
             </View>
           )}
         </Card>
@@ -526,10 +545,42 @@ const styles = StyleSheet.create({
   choiceBadge: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   choiceBadgeText: { fontSize: 13, ...w.bold },
   choiceText: { flex: 1, fontSize: 17, ...w.semibold, lineHeight: 25 },
-  resultCard: { borderRadius: radius.xl, padding: 28, alignItems: 'center', ...shadowLg },
-  resultMsg: { color: 'rgba(255,255,255,0.9)', fontSize: 16, ...w.semibold },
-  resultPct: { color: '#fff', fontSize: 56, ...w.bold, marginTop: 6, letterSpacing: -1 },
-  resultSub: { color: 'rgba(255,255,255,0.9)', marginTop: 2, fontSize: 14, ...w.medium },
+  resultCard: {
+    borderRadius: radius.xl,
+    flexDirection: 'row',
+    overflow: 'hidden',
+    height: 264,
+    paddingLeft: 22,
+    paddingVertical: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    ...shadowLg,
+  },
+  resultMsg: { color: 'rgba(255,255,255,0.85)', fontSize: 15, ...w.semibold },
+  resultPct: { color: '#fff', fontSize: 52, ...w.bold, marginTop: 2, letterSpacing: -1 },
+  resultSub: { color: 'rgba(255,255,255,0.85)', marginTop: 2, fontSize: 13, ...w.medium },
+  resultBubble: {
+    marginTop: 14,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderRadius: 14,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+  },
+  resultLine: { fontSize: 13, lineHeight: 19, color: '#fff', ...w.medium },
+  resultImage: { width: 140, height: 264, marginTop: -22, marginBottom: -22 },
+  reactionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.12)',
+    alignSelf: 'stretch',
+  },
+  reactionFace: { width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, borderColor: colors.primary },
+  reactionText: { flex: 1, fontSize: 13, lineHeight: 18, color: colors.text2, ...w.medium },
   wrongTitle: { fontSize: 16, ...w.bold, color: colors.danger, marginVertical: 8 },
   wrongRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 10 },
   wrongBorder: { borderTopWidth: 1, borderTopColor: colors.border },

@@ -66,7 +66,14 @@ export function Button({
           : variant === 'secondary'
             ? colors.primarySoft
             : colors.card;
-  const fg = variant === 'secondary' ? main : variant === 'ghost' ? colors.text2 : '#fff';
+  const fg =
+    variant === 'secondary'
+      ? main
+      : variant === 'ghost'
+        ? colors.text2
+        : variant === 'primary'
+          ? colors.onPrimary
+          : '#fff';
   return (
     <Pressable
       onPress={onPress}
@@ -110,7 +117,7 @@ export function Chip({
         style,
       ]}
     >
-      <Txt scale={false} style={[styles.chipText, selected && { color: '#fff', ...w.bold }]}>
+      <Txt scale={false} style={[styles.chipText, selected && { color: colors.onPrimary, ...w.bold }]}>
         {label}
       </Txt>
     </Pressable>
