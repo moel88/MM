@@ -78,6 +78,8 @@ public final class XCharaUltimate {
     private XCharaUltimate(){}
 
     public static void initialize(){
+        // (2.160.0) X Chara's keys on the combat engine (the knife's skills with the hack off are XCharaAttack.KNIFE's)
+        dev.sangwoo.celestialfall.engine.Attacks.register(CASTS);
         ServerPlayNetworking.registerGlobalReceiver(INPUT,(server,player,handler,buf,response)->{
             if(buf.readableBytes()<1||buf.readableBytes()>25)return;
             int skill=buf.readUnsignedByte();
@@ -130,11 +132,46 @@ public final class XCharaUltimate {
         ServerLifecycleEvents.SERVER_STOPPED.register(server->{BY_USER.clear();BY_TARGET.clear();READY.clear();PRESSES.clear();});
     }
     /** Whether this press is heard (at most RATE a second). */
-    private static boolean heard(ServerPlayerEntity p){
+    static boolean heard(ServerPlayerEntity p){
         long now=p.getServer().getTicks();var w=PRESSES.computeIfAbsent(p.getUuid(),k->new long[]{now,0});
         if(now-w[0]>=20){w[0]=now;w[1]=0;}
         return ++w[1]<=RATE;
     }
+    /** (2.160.0) Whether key {@code code} (engine.SkillKeys) is one of X Chara's skills besides the knife's line for {@code p} now: Q, Z, and with the hack on E, R, T, Y and G (H is the boss's). */
+    static boolean casts(ServerPlayerEntity p,int code){
+        if(!StandManager.xChara(p)||!dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld()))return false;
+        if(code==dev.sangwoo.celestialfall.engine.SkillKeys.Q||code==dev.sangwoo.celestialfall.engine.SkillKeys.Z)return true;
+        return XCharaHack.on(p)&&(code==dev.sangwoo.celestialfall.engine.SkillKeys.E||code==dev.sangwoo.celestialfall.engine.SkillKeys.R
+            ||code==dev.sangwoo.celestialfall.engine.SkillKeys.T||code==dev.sangwoo.celestialfall.engine.SkillKeys.Y||code==dev.sangwoo.celestialfall.engine.SkillKeys.G);
+    }
+    /** (2.160.0) The one an engine press aims at (its payload: the crosshair's target's id as a VarInt, as the old key sent it; -1 none or unreadable). */
+    static int target(byte[] payload){
+        if(payload==null||payload.length==0)return -1;
+        try{return new net.minecraft.network.PacketByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(payload)).readVarInt();}catch(RuntimeException e){return -1;}
+    }
+    /**
+     * (2.160.0) X Chara's keys besides the knife's line on the combat engine (engine.Attacks.Skill): Q the hack, Z the
+     * blink, and with the hack on E the restore, T the weakening, Y the pull, R the double and G the sword dance (with
+     * the crosshair's target as the old key sent it, judged where its presser saw it). Counted as they come, heard at
+     * the old key's rate, each answered with whether it began (Q: whether the hack turned).
+     */
+    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill CASTS=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
+        @Override public boolean skills(ServerPlayerEntity p,int code){return casts(p,code);}
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){
+            if(!heard(p))return false;
+            int target=target(payload);
+            return switch(code){
+                case dev.sangwoo.celestialfall.engine.SkillKeys.Q->XCharaHack.request(p);
+                case dev.sangwoo.celestialfall.engine.SkillKeys.Z->XCharaBlink.cast(p);
+                case dev.sangwoo.celestialfall.engine.SkillKeys.E->XCharaHeal.request(p);
+                case dev.sangwoo.celestialfall.engine.SkillKeys.T->XCharaWeaken.cast(p,target,pressed);
+                case dev.sangwoo.celestialfall.engine.SkillKeys.Y->XCharaPull.cast(p,target,pressed);
+                case dev.sangwoo.celestialfall.engine.SkillKeys.R->XCharaClone.cast(p,target,pressed);
+                case dev.sangwoo.celestialfall.engine.SkillKeys.G->cast(p,target,pressed);
+                default->false;
+            };
+        }
+    };
 
     // ───────────────────────────── who is in one ─────────────────────────────
 
@@ -183,7 +220,9 @@ public final class XCharaUltimate {
     // ───────────────────────────── the press ─────────────────────────────
 
     /** G pressed by {@code p} with {@code targetId} in their crosshair (-1 none): the "!!!" over the one marked, if it may be. Returns whether it began. */
-    public static boolean cast(ServerPlayerEntity p,int targetId){
+    public static boolean cast(ServerPlayerEntity p,int targetId){return cast(p,targetId,-1);}
+    /** (2.160.0) The same, pressed at {@code pressed} on its presser's clock (negative: none): the one marked judged where they saw it (engine.Rewind). */
+    public static boolean cast(ServerPlayerEntity p,int targetId,long pressed){
         if(!StandManager.xChara(p)||p.isSpectator()||!p.isAlive())return false;
         // (2.119.0, user request: "지금 G스킬은 Q 활성화 상태의 G스킬로 바꿔") the sword dance is the hack's G: with the hack
         // off, G is not this skill (nothing yet)
@@ -193,8 +232,9 @@ public final class XCharaUltimate {
         if(CombatManager.busy(p)||CombatManager.cinematic(p)||CombatManager.actionLocked(p)||StarPlatinumTimeStop.holds(p)||StarPlatinumTimeStop.active(p))return false;
         if(p.hasVehicle()||p.isSleeping())return false;
         LivingEntity target=null;
-        if(targetId>=0&&world.getEntityById(targetId) instanceof LivingEntity e&&fair(p,e))target=e;
-        if(target==null)target=looked(p);
+        long then=dev.sangwoo.celestialfall.engine.Rewind.back(now,dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed));
+        if(targetId>=0&&world.getEntityById(targetId) instanceof LivingEntity e&&fair(p,e,then))target=e;
+        if(target==null)target=looked(p,then);
         if(target==null)return false;
         // a boss marked is a boss struck (it guards, if it can)
         dev.sangwoo.celestialfall.boss.Bosses.provoke(target,p);
@@ -214,13 +254,15 @@ public final class XCharaUltimate {
      * to spare) of their eyes, in their sight, fair game (a player only where they may harm each other), and in no one's
      * cutscene or stopped time.
      */
-    static boolean fair(ServerPlayerEntity p,LivingEntity e){
+    static boolean fair(ServerPlayerEntity p,LivingEntity e){return fair(p,e,p.getWorld().getTime());}
+    /** (2.160.0) The same, {@code e} where it stood at {@code then} (engine.Rewind: as its presser saw it; now, as things stand). */
+    static boolean fair(ServerPlayerEntity p,LivingEntity e,long then){
         if(e==p||!e.isAlive()||e.isRemoved()||e.isSpectator()||!e.canHit()||e.getWorld()!=p.getWorld())return false;
         if(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity||e instanceof dev.sangwoo.celestialfall.stand.GoldFlyEntity||e instanceof dev.sangwoo.celestialfall.stand.GoldTreeEntity)return false;
         if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))return false;
         // (2.157.0) nor one untouchable from their evasive
         if(dev.sangwoo.celestialfall.combat.CombatManager.untouchable(e))return false;
-        Vec3d eye=p.getEyePos(),chest=e.getPos().add(0,e.getHeight()*.55,0);
+        Vec3d eye=p.getEyePos(),chest=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).add(0,e.getHeight()*.55,0);
         if(eye.squaredDistanceTo(chest)>(AIM_RANGE+1.5)*(AIM_RANGE+1.5))return false;
         if(p.getWorld().raycast(new RaycastContext(eye,chest,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p)).getType()!=HitResult.Type.MISS)return false;
         if(involved(e)||marked(e)||XCharaAttack.airborne(e)||StarPlatinumBeatdown.involved(e)||StarPlatinumTimeStop.stopped(e)||StarPlatinumTimeStop.holds(e))return false;
@@ -231,15 +273,18 @@ public final class XCharaUltimate {
         return true;
     }
     /** The one {@code p}'s look meets within AIM_RANGE (their box half a block bigger), if they may be marked. */
-    static LivingEntity looked(ServerPlayerEntity p){
+    static LivingEntity looked(ServerPlayerEntity p){return looked(p,p.getWorld().getTime());}
+    /** (2.160.0) The same, each one where it stood at {@code then} (engine.Rewind: as its presser saw it). */
+    static LivingEntity looked(ServerPlayerEntity p,long then){
         Vec3d eye=p.getEyePos(),look=p.getRotationVec(1),end=eye.add(look.multiply(AIM_RANGE));
+        double moved=.6*Math.max(0,p.getWorld().getTime()-then);
         var block=p.getWorld().raycast(new RaycastContext(eye,end,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
         double reach=block.getType()==HitResult.Type.MISS?AIM_RANGE:block.getPos().distanceTo(eye);
         LivingEntity best=null;double near=reach;
-        for(Entity e:p.getWorld().getOtherEntities(p,p.getBoundingBox().stretch(look.multiply(reach)).expand(1.5),x->x instanceof LivingEntity)){
-            var hit=e.getBoundingBox().expand(.5).raycast(eye,eye.add(look.multiply(reach)));
+        for(Entity e:p.getWorld().getOtherEntities(p,p.getBoundingBox().stretch(look.multiply(reach)).expand(1.5+moved),x->x instanceof LivingEntity)){
+            var hit=dev.sangwoo.celestialfall.engine.Rewind.boxAt((LivingEntity)e,then).expand(.5).raycast(eye,eye.add(look.multiply(reach)));
             if(hit.isEmpty())continue;double d=hit.get().distanceTo(eye);
-            if(d<near&&fair(p,(LivingEntity)e)){near=d;best=(LivingEntity)e;}
+            if(d<near&&fair(p,(LivingEntity)e,then)){near=d;best=(LivingEntity)e;}
         }
         return best;
     }

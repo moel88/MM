@@ -52,8 +52,10 @@ public final class XCharaShot {
         KNIVES=new Kind(KnivesRules.KNIVES,KnivesRules.TIP,KnivesRules.SPEED,KnivesRules.RANGE,KnivesRules.GIRTH,KnivesRules.DAMAGE,false,KnivesRules.STAGGER,KnivesRules.STAGGER_LAST);
     private static final class Flight {
         final UUID owner,id;final ServerWorld world;final Kind kind;final int k;final Vec3d from,dir;final double reach;final long fired;final float yaw;
-        Flight(ServerPlayerEntity p,UUID id,Kind kind,int k,Vec3d from,Vec3d dir,double reach,long fired){
-            owner=p.getUuid();this.id=id;world=p.getServerWorld();this.kind=kind;this.k=k;this.from=from;this.dir=dir;this.reach=reach;this.fired=fired;
+        /** (2.160.0) How far its presser's clock ran behind the server's as the skill began (engine.Rewind.back; negative: untimed, judged as things stand). */
+        final long delta;
+        Flight(ServerPlayerEntity p,UUID id,Kind kind,int k,Vec3d from,Vec3d dir,double reach,long fired,long delta){
+            owner=p.getUuid();this.id=id;world=p.getServerWorld();this.kind=kind;this.k=k;this.from=from;this.dir=dir;this.reach=reach;this.fired=fired;this.delta=delta;
             yaw=(float)Math.toDegrees(Math.atan2(-dir.x,dir.z));
         }
     }
@@ -88,20 +90,24 @@ public final class XCharaShot {
      * Knife {@code k} of {@code p}'s skill {@code id} is let go at {@code want}: from where it hung (for one who stood
      * at {@code stood} facing {@code yaw}), straight at it, as far as its range or the first block.
      */
-    static void fire(ServerPlayerEntity p,UUID id,int k,Vec3d stood,float yaw,Vec3d want){
-        fire(p,id,SHOT,k,ShotRules.spot(arr(stood),yaw,k),stood,want);
+    static void fire(ServerPlayerEntity p,UUID id,int k,Vec3d stood,float yaw,Vec3d want){fire(p,id,k,stood,yaw,want,-1);}
+    /** (2.160.0) The same, judged each tick where its presser saw those in its way ({@code delta}: engine.Rewind.back; negative, as things stand). */
+    static void fire(ServerPlayerEntity p,UUID id,int k,Vec3d stood,float yaw,Vec3d want,long delta){
+        fire(p,id,SHOT,k,ShotRules.spot(arr(stood),yaw,k),stood,want,delta);
     }
     /** (2.131.0) Small knife {@code k} of {@code p}'s throw {@code id} leaves the hand at {@code want}: from where the hand threw it (KnivesRules.spot), straight at it. */
-    static void throwKnife(ServerPlayerEntity p,UUID id,int k,Vec3d stood,float yaw,Vec3d want){
-        fire(p,id,KNIVES,k,KnivesRules.spot(arr(stood),yaw,k),stood,want);
+    static void throwKnife(ServerPlayerEntity p,UUID id,int k,Vec3d stood,float yaw,Vec3d want){throwKnife(p,id,k,stood,yaw,want,-1);}
+    /** (2.160.0) The same, judged where its presser saw (as {@link #fire}). */
+    static void throwKnife(ServerPlayerEntity p,UUID id,int k,Vec3d stood,float yaw,Vec3d want,long delta){
+        fire(p,id,KNIVES,k,KnivesRules.spot(arr(stood),yaw,k),stood,want,delta);
     }
-    private static void fire(ServerPlayerEntity p,UUID id,Kind kind,int k,double[] s,Vec3d stood,Vec3d want){
+    private static void fire(ServerPlayerEntity p,UUID id,Kind kind,int k,double[] s,Vec3d stood,Vec3d want,long delta){
         var world=p.getServerWorld();long now=world.getTime();
         double[] w=ShotRules.way(s,arr(stood.add(0,p.getStandingEyeHeight(),0)),arr(want));
         Vec3d from=new Vec3d(s[0],s[1],s[2]),dir=new Vec3d(w[0],w[1],w[2]);
         var block=world.raycast(new RaycastContext(from,from.add(dir.multiply(kind.range)),RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
         double reach=block.getType()==HitResult.Type.MISS?kind.range:block.getPos().distanceTo(from);
-        var f=new Flight(p,id,kind,k,from,dir,reach,now);
+        var f=new Flight(p,id,kind,k,from,dir,reach,now,delta);
         for(var viewer:viewers(p,null)){
             var b=head(f,FIRED);
             b.writeDouble(from.x);b.writeDouble(from.y);b.writeDouble(from.z);b.writeDouble(dir.x);b.writeDouble(dir.y);b.writeDouble(dir.z);b.writeDouble(reach);
@@ -138,8 +144,11 @@ public final class XCharaShot {
         if(b>a+1e-6||n==0){
             Vec3d pa=f.from.add(f.dir.multiply(a)),pb=f.from.add(f.dir.multiply(b));
             LivingEntity first=null;double at=Double.MAX_VALUE;
-            for(var e:f.world.getEntitiesByClass(LivingEntity.class,new Box(pa,pb).expand(f.kind.girth+1),e->foe(p,e))){
-                var box=e.getBoundingBox().expand(f.kind.girth);double d;
+            // (2.160.0) those in its way where its presser saw them as it went there (engine.Rewind: a knife of a timed
+            // press; the search grown by as far as they may have gone since)
+            long now=f.world.getTime(),then=dev.sangwoo.celestialfall.engine.Rewind.back(now,f.delta);
+            for(var e:f.world.getEntitiesByClass(LivingEntity.class,new Box(pa,pb).expand(f.kind.girth+1+.6*(now-then)),e->foe(p,e))){
+                var box=dev.sangwoo.celestialfall.engine.Rewind.boxAt(e,then).expand(f.kind.girth);double d;
                 if(box.contains(pa))d=a;
                 else{var hit=box.raycast(pa,pb);if(hit.isEmpty())continue;d=a+hit.get().distanceTo(pa);}
                 if(d<at){at=d;first=e;}
