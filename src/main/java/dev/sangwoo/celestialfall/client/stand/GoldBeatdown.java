@@ -196,7 +196,7 @@ public final class GoldBeatdown {
     private static void punch(UUID user,int type,long start,long now,float yaw,long ready,float aim,int met,boolean broke){
         var beat=BEATS.get(user);
         var mc=MinecraftClient.getInstance();
-        boolean own=mc.player!=null&&mc.player.getUuid().equals(user)&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine()&&mc.world!=null;
+        boolean own=mc.player!=null&&mc.player.getUuid().equals(user)&&GoldCasts.engine()&&mc.world!=null;
         switch(type){
             case GoldExperienceBeatdown.GLOW->{
                 // (2.160.0) its presser's glow began there now: the glow predicted here is this one; one never drawn here
@@ -206,7 +206,7 @@ public final class GoldBeatdown {
             case GoldExperienceBeatdown.OPEN->{
                 // (2.160.0) the local player's, thrown here as its glow ended: the punch drawn here now knows the server's start
                 if(own){
-                    if(beat!=null&&beat.here&&beat.serverStart==Long.MIN_VALUE&&!beat.scene){beat.serverStart=start;beat.ready=ready;return;}
+                    if(awaited(beat)){beat.serverStart=start;beat.ready=ready;return;}
                     // (heard before the glow here ended: drawn from the word, none thrown here)
                     glowAt=Long.MIN_VALUE;
                 }
@@ -221,9 +221,9 @@ public final class GoldBeatdown {
             case GoldExperienceBeatdown.STOPPED->{
                 // (2.160.0) the local player's glow cut short there (its punch not thrown there): the glow on its way here is
                 // not thrown, the punch thrown here before the word stops short; told, the cooldown
-                if(own&&(glowAt!=Long.MIN_VALUE||beat!=null&&beat.here&&beat.serverStart==Long.MIN_VALUE&&!beat.scene)){
+                if(own&&(glowAt!=Long.MIN_VALUE||awaited(beat))){
                     glowAt=Long.MIN_VALUE;
-                    if(beat!=null&&beat.here&&beat.serverStart==Long.MIN_VALUE&&!beat.scene){beat.ready=ready;if(Float.isNaN(beat.stopped))beat.stopped=Math.max(0,beat.age(0));return;}
+                    if(awaited(beat)){beat.ready=ready;if(Float.isNaN(beat.stopped))beat.stopped=Math.max(0,beat.age(0));return;}
                 }
                 // (the glow cut short tells only its cooldown: no punch was thrown)
                 if(beat==null||beat.scene||!beat.is(start)){
@@ -235,6 +235,8 @@ public final class GoldBeatdown {
             default->{}
         }
     }
+    /** (2.160.0) Whether {@code b} is an opening punch thrown here as its glow ended whose word (OPEN) has not come yet (and lately: one the server never threw is let be). */
+    private static boolean awaited(Beat b){return b!=null&&b.here&&b.serverStart==Long.MIN_VALUE&&!b.scene&&b.age(0)<BEAT_OPENER_LENGTH/20f;}
     static void clear(){
         var mc=MinecraftClient.getInstance();
         for(var b:BEATS.values())if(b.voice!=null&&!b.voice.isDone())mc.getSoundManager().stop(b.voice);
@@ -640,7 +642,7 @@ public final class GoldBeatdown {
         if(heldG)return true;
         if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!StandManager.goldExperience(mc.player))return false;
         heldG=true;
-        boolean engine=dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+        boolean engine=GoldCasts.engine();
         if(GoldPresence.out(mc.player)&&CombatClient.combatInput()&&(engine||ClientPlayNetworking.canSend(GoldExperienceBeatdown.INPUT))){
             BotandCamera.prepareInteraction();
             mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));

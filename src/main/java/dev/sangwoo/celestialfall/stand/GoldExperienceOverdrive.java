@@ -43,6 +43,12 @@ import static dev.sangwoo.celestialfall.stand.GoldExperienceRules.*;
  */
 public final class GoldExperienceOverdrive {
     public static final Identifier INPUT=CelestialFall.id("gold_overdrive_v1"),EVENT=CelestialFall.id("gold_overdrive_event_v1");
+    /**
+     * (2.160.0) A channel the server takes nothing on, only says it has: Gold Experience's R, Y, G, T and H go through the
+     * engine's input here (Attacks.Skill). Its user's client asks so (client/stand/GoldCasts.engine): a server before
+     * 2.160.0 is asked through the old packets.
+     */
+    public static final Identifier ENGINE=CelestialFall.id("gold_engine_v1");
     /** The event's kinds: the punch begins, lands (on whom, if anyone, and whether their guard took it), is stopped short; a body's soul is out of it (until when), and back in it early. */
     public static final int PUNCH=0,LANDED=1,STOPPED=2,OUT=3,BACK=4;
     private static final int RATE=20;
@@ -60,6 +66,7 @@ public final class GoldExperienceOverdrive {
 
     public static void initialize(){
         ServerPlayNetworking.registerGlobalReceiver(INPUT,(server,player,handler,buf,response)->server.execute(()->pressed(player,-1)));
+        ServerPlayNetworking.registerGlobalReceiver(ENGINE,(server,player,handler,buf,response)->{});
         dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
         ServerTickEvents.END_SERVER_TICK.register(GoldExperienceOverdrive::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->PUNCHES.remove(handler.player.getUuid()));

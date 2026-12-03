@@ -483,7 +483,7 @@ public final class GoldLife {
     static Vec3d drawn(UUID id,int which){var at=DRAWN_AT.get(id);return at==null||at!=frame?null:DRAWN.get(id)[which];}
 
     /** (2.160.0) Whether {@code id} is the local player's, its T predicted here (the server takes the engine's input). */
-    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();}
+    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&GoldCasts.engine();}
     /**
      * (2.160.0) T pressed here, the hand holding something ({@code frog}) or not: the local player's T begins at once if
      * it may as far as this client knows (the stand out, its user free and no other skill of the stand's on, no frog or
@@ -554,7 +554,7 @@ public final class GoldLife {
         if(heldT)return true;
         if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!StandManager.goldExperience(mc.player))return false;
         heldT=true;
-        boolean engine=dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+        boolean engine=GoldCasts.engine();
         if(usable(mc)&&(engine||ClientPlayNetworking.canSend(GoldExperienceLife.INPUT))){
             BotandCamera.prepareInteraction();
             // the way it goes is the way the player faces now: the turn goes to the server before the press

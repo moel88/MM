@@ -226,7 +226,7 @@ public final class GoldPunch {
     // ───────────────────────────── what others ask ─────────────────────────────
 
     /** (2.160.0) Whether {@code id} is the local player's, its overdrive predicted here (the server takes the engine's input). */
-    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();}
+    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&GoldCasts.engine();}
     /**
      * (2.160.0) R pressed here: the local player's overdrive begins at once if it may as far as this client knows (the
      * stand out, its user free and no other skill of the stand's on, it ready again: the cooldown's edge left to the
@@ -286,7 +286,7 @@ public final class GoldPunch {
         if(heldR)return true;
         if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!StandManager.goldExperience(mc.player))return false;
         heldR=true;
-        boolean engine=dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+        boolean engine=GoldCasts.engine();
         if(GoldPresence.out(mc.player)&&CombatClient.combatInput()&&(engine||ClientPlayNetworking.canSend(GoldExperienceOverdrive.INPUT))){
             BotandCamera.prepareInteraction();
             // the way it goes is the way the player faces now: the turn goes to the server before the press

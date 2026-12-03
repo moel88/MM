@@ -195,7 +195,7 @@ public final class GoldTree {
     // ───────────────────────────── what others ask ─────────────────────────────
 
     /** (2.160.0) Whether {@code id} is the local player's, their H predicted here (the server takes the engine's input). */
-    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();}
+    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&GoldCasts.engine();}
     /** (2.160.0) Whether this H's tree still stands (as far as this client knows: from its burst till it has withered back into the ground). */
     static boolean stands(Tree t){
         if(t==null||!t.burst())return false;
@@ -264,7 +264,7 @@ public final class GoldTree {
         if(heldH)return true;
         if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!StandManager.goldExperience(mc.player))return false;
         heldH=true;
-        boolean engine=dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+        boolean engine=GoldCasts.engine();
         if(usable(mc)&&(engine||ClientPlayNetworking.canSend(GoldExperienceTree.INPUT))){
             BotandCamera.prepareInteraction();
             // the way it flings them is the way they face now: the turn goes to the server before the press

@@ -185,7 +185,7 @@ public final class GoldHeal {
     }
     private static boolean usable(MinecraftClient mc){return MapClient.enabled()&&StandManager.goldExperience(mc.player)&&GoldPresence.out(mc.player)&&CombatClient.combatInput();}
     private static void send(int what){
-        boolean engine=dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();
+        boolean engine=GoldCasts.engine();
         if(!engine&&!ClientPlayNetworking.canSend(GoldExperienceHeal.INPUT))return;
         var mc=MinecraftClient.getInstance();
         if(what!=GoldExperienceHeal.RELEASE&&mc.player!=null){
@@ -207,7 +207,7 @@ public final class GoldHeal {
         var b=PacketByteBufs.create();b.writeByte(what);ClientPlayNetworking.send(GoldExperienceHeal.INPUT,b);
     }
     /** (2.160.0) Whether {@code id} is the local player's, its healing predicted here (the server takes the engine's input). */
-    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine();}
+    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&GoldCasts.engine();}
     /**
      * (2.160.0) Y said here (tapped, or held: {@code hold}): the local player's healing begins at once if it may as far as
      * this client knows (the stand out, its user free and no other skill of the stand's on, it ready again: the

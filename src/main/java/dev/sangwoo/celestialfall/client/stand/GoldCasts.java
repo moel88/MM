@@ -53,6 +53,15 @@ public final class GoldCasts {
     /** Whether a press did begin the cast here. */
     static boolean started(int did){return did==Prediction.STARTED;}
     /**
+     * Whether the server takes Gold Experience's R, Y, G, T and H through the engine's input (one of 2.160.0's: it says
+     * so, GoldExperienceOverdrive.ENGINE). A server before it (one of the engine's, 2.157.0 to 2.159.0, takes them only
+     * through their old packets) is asked through those as before, nothing predicted here. (The rush E went through the
+     * engine's input since 2.159.0: StandRush asks EngineClient.canEngine.)
+     */
+    public static boolean engine(){
+        return EngineClient.canEngine()&&net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.ENGINE);
+    }
+    /**
      * The first one in the way {@code yaw} on this client (GoldExperienceRules.overLane: the overdrive's, the mend's
      * and the life punch's lane), the nearest to their near side, in sight; or null: what the server judges where its
      * presser saw them (stand.GoldRewind). {@code mend}: the hand's (anyone alive but a tree), else a blow's.
