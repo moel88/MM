@@ -1,13 +1,20 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { Button, Card, Chip, SectionTitle } from '../../components/ui';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Button, Card, Chip, SectionTitle, Txt, type IconName } from '../../components/ui';
 import { bookHasPlus, getBook, wordsForDays } from '../../lib/books';
 import { useStore } from '../../lib/store';
-import { colors, levelColor, radius } from '../../lib/theme';
+import { colors, levelColor, levelSoft, radius, w } from '../../lib/theme';
 import { MASTER_STREAK, MODES, type Mode } from '../../lib/types';
 
 const LIMITS = [0, 10, 20, 30];
+const MODE_ICON: Record<Mode, IconName> = {
+  'see-choice': 'eye',
+  'see-type': 'create',
+  'hear-choice': 'headset',
+  'hear-type': 'mic',
+};
 
 export default function BookScreen() {
   const { bookId } = useLocalSearchParams<{ bookId: string }>();
@@ -22,18 +29,17 @@ export default function BookScreen() {
 
   const hasPlus = useMemo(() => (book ? bookHasPlus(book) : false), [book]);
 
-  // Day별 완료율 (칩 색상용)
   const dayStatus = useMemo(() => {
     const map = new Map<number, { total: number; done: number; wrong: number }>();
     if (!book) return map;
-    for (const w of book.words) {
-      if (w.plus && !includePlus) continue;
-      const cur = map.get(w.day) ?? { total: 0, done: 0, wrong: 0 };
+    for (const x of book.words) {
+      if (x.plus && !includePlus) continue;
+      const cur = map.get(x.day) ?? { total: 0, done: 0, wrong: 0 };
       cur.total++;
-      const s = progress.words[w.id];
+      const s = progress.words[x.id];
       if (s && (s.streak >= MASTER_STREAK || (s.w === 0 && s.c > 0))) cur.done++;
       if (s && s.w > 0 && s.streak < MASTER_STREAK) cur.wrong++;
-      map.set(w.day, cur);
+      map.set(x.day, cur);
     }
     return map;
   }, [book, progress.words, includePlus]);
@@ -41,7 +47,7 @@ export default function BookScreen() {
   if (!book) {
     return (
       <View style={styles.center}>
-        <Text>단어장을 찾을 수 없습니다.</Text>
+        <Txt>단어장을 찾을 수 없습니다.</Txt>
       </View>
     );
   }
@@ -50,6 +56,7 @@ export default function BookScreen() {
   const selectedWords = wordsForDays(book, days, includePlus);
   const count = limit && limit < selectedWords.length ? limit : selectedWords.length;
   const accent = levelColor[book.level] ?? colors.primary;
+  const soft = levelSoft[book.level] ?? colors.primarySoft;
 
   const toggleDay = (d: number) =>
     setDays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d].sort((a, b) => a - b)));
@@ -66,10 +73,15 @@ export default function BookScreen() {
       <Stack.Screen options={{ title: book.title }} />
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.title}>{book.title}</Text>
-          <Text style={styles.sub}>
-            {book.wordCount.toLocaleString()}단어 · {book.dayCount} Days
-          </Text>
+          <View style={[styles.headerIcon, { backgroundColor: soft }]}>
+            <Ionicons name="library" size={26} color={accent} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Txt style={styles.title}>{book.title}</Txt>
+            <Txt style={styles.sub}>
+              {book.wordCount.toLocaleString()}단어 · {book.dayCount} Days
+            </Txt>
+          </View>
         </View>
 
         <SectionTitle
@@ -88,6 +100,7 @@ export default function BookScreen() {
               const st = dayStatus.get(d);
               const selected = days.includes(d);
               const complete = st && st.total > 0 && st.done === st.total;
+              const partial = st && st.total > 0 && !complete ? st.done / st.total : 0;
               return (
                 <Pressable
                   key={d}
@@ -95,10 +108,11 @@ export default function BookScreen() {
                   style={[
                     styles.dayCell,
                     selected && { backgroundColor: accent, borderColor: accent },
-                    !selected && complete && { backgroundColor: colors.successSoft, borderColor: colors.success },
+                    !selected && complete && { backgroundColor: colors.successSoft, borderColor: '#BBF0CB' },
                   ]}
                 >
-                  <Text
+                  <Txt
+                    scale={false}
                     style={[
                       styles.dayText,
                       selected && { color: '#fff' },
@@ -106,7 +120,17 @@ export default function BookScreen() {
                     ]}
                   >
                     {d}
-                  </Text>
+                  </Txt>
+                  {!selected && !complete && partial > 0 && (
+                    <View style={styles.partialTrack}>
+                      <View
+                        style={[
+                          styles.partialFill,
+                          { width: `${Math.round(partial * 100)}%`, backgroundColor: accent },
+                        ]}
+                      />
+                    </View>
+                  )}
                   {st && st.wrong > 0 && !selected && <View style={styles.dot} />}
                 </Pressable>
               );
@@ -115,18 +139,21 @@ export default function BookScreen() {
           {hasPlus && (
             <View style={styles.plusRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.plusTitle}>+Plus 단어 포함</Text>
-                <Text style={styles.plusSub}>Day별 추가 단어까지 함께 학습</Text>
+                <Txt style={styles.plusTitle}>+Plus 단어 포함</Txt>
+                <Txt style={styles.plusSub}>Day별 추가 단어까지 함께 학습</Txt>
               </View>
               <Switch value={includePlus} onValueChange={setIncludePlus} trackColor={{ true: accent }} />
             </View>
           )}
-          <Text style={styles.hint}>
-            선택 {days.length} Days · {selectedWords.length}단어
-            {'  '}
-            <Text style={{ color: colors.success }}>■ 완료</Text>{' '}
-            <Text style={{ color: colors.danger }}>● 오답 있음</Text>
-          </Text>
+          <View style={styles.legend}>
+            <Txt style={styles.hint}>
+              선택 {days.length} Days · {selectedWords.length}단어
+            </Txt>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <LegendItem color={colors.success} label="완료" />
+              <LegendItem color={colors.danger} label="오답 있음" round />
+            </View>
+          </View>
         </Card>
 
         <SectionTitle>학습 방식</SectionTitle>
@@ -137,11 +164,13 @@ export default function BookScreen() {
               <Pressable
                 key={m.id}
                 onPress={() => setMode(m.id)}
-                style={[styles.modeCard, selected && { borderColor: accent, backgroundColor: colors.primarySoft }]}
+                style={[styles.modeCard, selected && { borderColor: accent, backgroundColor: soft }]}
               >
-                <Text style={styles.modeIcon}>{m.icon}</Text>
-                <Text style={[styles.modeTitle, selected && { color: accent }]}>{m.title}</Text>
-                <Text style={styles.modeDesc}>{m.desc}</Text>
+                <View style={[styles.modeIcon, { backgroundColor: selected ? accent : colors.bg }]}>
+                  <Ionicons name={MODE_ICON[m.id]} size={18} color={selected ? '#fff' : colors.text2} />
+                </View>
+                <Txt style={[styles.modeTitle, selected && { color: accent }]}>{m.title}</Txt>
+                <Txt style={styles.modeDesc}>{m.desc}</Txt>
               </Pressable>
             );
           })}
@@ -162,9 +191,11 @@ export default function BookScreen() {
 
         <Button
           title={selectedWords.length ? `${count}단어 학습 시작` : 'Day를 선택하세요'}
+          icon="play"
           onPress={start}
           disabled={selectedWords.length === 0}
-          style={{ marginTop: 20, backgroundColor: accent }}
+          color={accent}
+          style={{ marginTop: 22 }}
         />
         <View style={{ height: 32 }} />
       </ScrollView>
@@ -172,46 +203,68 @@ export default function BookScreen() {
   );
 }
 
+function LegendItem({ color, label, round }: { color: string; label: string; round?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+      <View style={{ width: 9, height: 9, borderRadius: round ? 5 : 2, backgroundColor: color }} />
+      <Txt style={styles.hint}>{label}</Txt>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { padding: 16 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: { marginBottom: 8 },
-  title: { fontSize: 24, fontWeight: '800', color: colors.text },
-  sub: { color: colors.muted, marginTop: 4 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 10 },
+  headerIcon: { width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 24, ...w.bold, color: colors.text, letterSpacing: -0.4 },
+  sub: { color: colors.muted, marginTop: 3, fontSize: 14 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   dayCell: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+    width: 46,
+    height: 46,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
+    backgroundColor: colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dayText: { fontSize: 15, fontWeight: '700', color: colors.text },
-  dot: { position: 'absolute', top: 5, right: 5, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.danger },
+  dayText: { fontSize: 15, ...w.bold, color: colors.text },
+  partialTrack: {
+    position: 'absolute',
+    bottom: 6,
+    left: 10,
+    right: 10,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: colors.border,
+  },
+  partialFill: { height: 3, borderRadius: 2 },
+  dot: { position: 'absolute', top: 6, right: 6, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.danger },
   plusRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 14,
-    paddingTop: 12,
+    marginTop: 16,
+    paddingTop: 14,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  plusTitle: { fontWeight: '700', color: colors.text },
-  plusSub: { fontSize: 12, color: colors.muted },
-  hint: { marginTop: 12, fontSize: 12, color: colors.muted },
+  plusTitle: { ...w.semibold, color: colors.text, fontSize: 15 },
+  plusSub: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  legend: { marginTop: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  hint: { fontSize: 12, color: colors.muted, ...w.medium },
   modeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   modeCard: {
     width: '48%',
     flexGrow: 1,
     backgroundColor: colors.card,
     borderRadius: radius.lg,
-    padding: 14,
+    padding: 16,
     borderWidth: 2,
-    borderColor: 'transparent',
+    borderColor: colors.card,
   },
-  modeIcon: { fontSize: 22 },
-  modeTitle: { fontSize: 16, fontWeight: '800', color: colors.text, marginTop: 8 },
+  modeIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  modeTitle: { fontSize: 16, ...w.bold, color: colors.text, marginTop: 10 },
   modeDesc: { fontSize: 12, color: colors.muted, marginTop: 4, lineHeight: 17 },
 });

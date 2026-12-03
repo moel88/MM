@@ -60,22 +60,44 @@ export function shuffle<T>(arr: T[]): T[] {
  * 오답은 같은 Day 단어 → 같은 단어장 전체 순으로 뽑고, 뜻이 겹치지 않게 한다.
  */
 export function makeChoices(target: Word, pool: Word[], book: Book): string[] {
-  const used = new Set<string>([normalizeMeaning(target.meaning)]);
+  const answer = displayMeaning(target.meaning);
+  const used = new Set<string>([normalizeMeaning(target.meaning), normalizeMeaning(answer)]);
   const picked: string[] = [];
   const take = (cands: Word[]) => {
     for (const w of shuffle(cands)) {
       if (picked.length >= 3) return;
+      const short = displayMeaning(w.meaning);
       const key = normalizeMeaning(w.meaning);
-      if (w.id === target.id || used.has(key)) continue;
+      const shortKey = normalizeMeaning(short);
+      if (w.id === target.id || used.has(key) || used.has(shortKey)) continue;
       if (w.word.toLowerCase() === target.word.toLowerCase()) continue;
       used.add(key);
-      picked.push(w.meaning);
+      used.add(shortKey);
+      picked.push(short);
     }
   };
   take(pool.filter((w) => w.day === target.day));
   if (picked.length < 3) take(pool);
   if (picked.length < 3) take(book.words);
-  return shuffle([target.meaning, ...picked]);
+  return shuffle([answer, ...picked]);
+}
+
+/**
+ * 보기/문제에 보여줄 짧은 뜻. 세미콜론으로 나뉜 의미 묶음을 앞에서부터 모아
+ * 너무 길어지기 전까지만 보여준다. (전체 뜻은 정답 공개 시 함께 표시)
+ */
+export function displayMeaning(meaning: string, maxLen = 26): string {
+  const groups = meaning
+    .split(';')
+    .map((g) => g.trim())
+    .filter(Boolean);
+  if (groups.length <= 1 || meaning.length <= maxLen) return meaning;
+  let out = groups[0];
+  for (let i = 1; i < groups.length; i++) {
+    if ((out + '; ' + groups[i]).length > maxLen) break;
+    out += '; ' + groups[i];
+  }
+  return out;
 }
 
 function normalizeMeaning(s: string) {

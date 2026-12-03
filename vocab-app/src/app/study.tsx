@@ -1,13 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Button, Card, ProgressBar } from '../components/ui';
-import { findWord, getBook, makeChoices, shuffle } from '../lib/books';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Button, Card, ProgressBar, Txt } from '../components/ui';
+import { displayMeaning, findWord, getBook, makeChoices, shuffle } from '../lib/books';
 import { isCorrectAnswer } from '../lib/grading';
+import { useSettings } from '../lib/settings';
 import { useStore } from '../lib/store';
-import { colors, radius } from '../lib/theme';
+import { colors, fonts, radius, shadowLg, w } from '../lib/theme';
+import { prefetchPronunciation, speakWord, stopSpeaking } from '../lib/tts';
 import { isHearMode, isTypeMode, modeTitle, type Mode, type Word } from '../lib/types';
-import { speakWord, stopSpeaking } from '../lib/tts';
 
 type Params = {
   bookId?: string;
@@ -20,11 +23,13 @@ type Params = {
 };
 
 type Answer = { ok: boolean; input: string };
+const LETTERS = ['A', 'B', 'C', 'D'];
 
 export default function StudyScreen() {
   const params = useLocalSearchParams<Params>();
   const router = useRouter();
   const { record, addSession, wrongIds } = useStore();
+  const { settings } = useSettings();
   const mode = (params.mode ?? 'see-choice') as Mode;
   const hear = isHearMode(mode);
   const typing = isTypeMode(mode);
@@ -40,16 +45,16 @@ export default function StudyScreen() {
     [params.days],
   );
 
-  // 문제 목록 (화면 진입 시 1회 생성; 초기 wrongIds 스냅샷 사용)
+  // 문제 목록 (화면 진입 시 1회 생성)
   const initialWords = useMemo<Word[]>(() => {
     if (params.wrong === '1') {
-      return shuffle(wrongIds.map(findWord).filter((w): w is Word => !!w));
+      return shuffle(wrongIds.map(findWord).filter((x): x is Word => !!x));
     }
     const book = params.bookId ? getBook(params.bookId) : undefined;
     if (!book) return [];
     const set = new Set(days);
     const includePlus = params.plus === '1';
-    const pool = book.words.filter((w) => set.has(w.day) && (includePlus || !w.plus));
+    const pool = book.words.filter((x) => set.has(x.day) && (includePlus || !x.plus));
     const limit = Number(params.limit ?? 0);
     const shuffled = shuffle(pool);
     return limit > 0 ? shuffled.slice(0, limit) : shuffled;
@@ -62,13 +67,13 @@ export default function StudyScreen() {
   const [results, setResults] = useState<{ word: Word; ok: boolean }[]>([]);
   const [input, setInput] = useState('');
   const [round, setRound] = useState(1);
+  const [speaking, setSpeaking] = useState(false);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const current = queue[index];
   const finished = queue.length > 0 && index >= queue.length;
 
-  // 보기 생성 (문제마다 고정)
   const choices = useMemo(() => {
     if (!current || typing) return [];
     const bookId = current.id.replace(/-\d+$/, '');
@@ -79,15 +84,28 @@ export default function StudyScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id, typing]);
 
-  // 듣기 모드: 문제 바뀌면 자동 재생
+  const play = useCallback(
+    (slow = false) => {
+      if (!current) return;
+      setSpeaking(true);
+      speakWord(current.word, { slow });
+      setTimeout(() => setSpeaking(false), 900);
+    },
+    [current],
+  );
+
+  // 듣기 모드: 문제 바뀌면 자동 재생 + 다음 단어 발음 미리 받기
   useEffect(() => {
-    if (current && hear) {
-      const t = setTimeout(() => speakWord(current.word), 250);
+    if (!current) return;
+    const next = queue[index + 1];
+    if (next) prefetchPronunciation(next.word);
+    if (hear && settings.autoSpeak) {
+      const t = setTimeout(() => play(), 200);
       return () => clearTimeout(t);
     }
-  }, [current?.id, hear, current]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.id]);
 
-  // 쓰기 모드: 입력창 포커스
   useEffect(() => {
     if (current && typing && !answer) {
       const t = setTimeout(() => inputRef.current?.focus(), 150);
@@ -95,7 +113,6 @@ export default function StudyScreen() {
     }
   }, [current?.id, typing, answer, current]);
 
-  // 세션 완료 시 기록
   const sessionSaved = useRef(false);
   useEffect(() => {
     if (finished && !sessionSaved.current) {
@@ -132,23 +149,22 @@ export default function StudyScreen() {
       setAnswer({ ok, input: inputText });
       setResults((r) => [...r, { word: current, ok }]);
       record(current.id, ok);
-      if (hear) speakWord(current.word); // 정답 공개 후 한 번 더 들려주기
-      if (ok) advanceTimer.current = setTimeout(goNext, 900);
+      if (hear) speakWord(current.word); // 정답 공개 후 한 번 더
+      if (ok) advanceTimer.current = setTimeout(goNext, 1000);
     },
     [current, answer, record, hear, goNext],
   );
 
-  const onChoose = (choice: string) => submit(choice === current.meaning, choice);
+  const onChoose = (choice: string) => submit(choice === displayMeaning(current.meaning), choice);
   const onTypeSubmit = () => {
     if (!input.trim()) return;
     submit(isCorrectAnswer(input, current.meaning), input);
   };
-  /** 주관식에서 오답 처리됐지만 사실 맞았을 때 */
   const overrideCorrect = () => {
     if (!current || !answer || answer.ok) return;
     setAnswer({ ...answer, ok: true });
     setResults((r) => r.map((x, i) => (i === r.length - 1 ? { ...x, ok: true } : x)));
-    record(current.id, true); // 직전 오답 기록을 상쇄 (streak 1)
+    record(current.id, true);
   };
 
   const restart = (words: Word[]) => {
@@ -167,7 +183,7 @@ export default function StudyScreen() {
     return (
       <View style={styles.center}>
         <Stack.Screen options={{ title }} />
-        <Text style={styles.emptyText}>학습할 단어가 없습니다.</Text>
+        <Txt style={styles.emptyText}>학습할 단어가 없습니다.</Txt>
         <Button title="돌아가기" variant="secondary" onPress={() => router.back()} />
       </View>
     );
@@ -177,34 +193,51 @@ export default function StudyScreen() {
     const correct = results.filter((r) => r.ok).length;
     const wrong = results.filter((r) => !r.ok).map((r) => r.word);
     const pct = Math.round((correct / results.length) * 100);
+    const msg =
+      pct === 100 ? '완벽해요!' : pct >= 80 ? '아주 잘했어요' : pct >= 50 ? '조금만 더!' : '다시 한 번 복습해요';
     return (
       <ScrollView contentContainerStyle={styles.container}>
         <Stack.Screen options={{ title: '결과' }} />
-        <Card style={{ alignItems: 'center', paddingVertical: 28 }}>
-          <Text style={styles.resultEmoji}>{pct === 100 ? '🏆' : pct >= 80 ? '🎉' : pct >= 50 ? '💪' : '📚'}</Text>
-          <Text style={styles.resultPct}>{pct}%</Text>
-          <Text style={styles.resultSub}>
+        <LinearGradient
+          colors={pct >= 80 ? ['#22C55E', '#14B8A6'] : pct >= 50 ? ['#F59E0B', '#F97316'] : ['#6366F1', '#8B5CF6']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.resultCard}
+        >
+          <Txt scale={false} style={styles.resultMsg}>
+            {msg}
+          </Txt>
+          <Txt scale={false} style={styles.resultPct}>
+            {pct}%
+          </Txt>
+          <Txt scale={false} style={styles.resultSub}>
             {results.length}문제 중 {correct}개 정답{round > 1 ? ` · ${round}회차` : ''}
-          </Text>
-        </Card>
+          </Txt>
+        </LinearGradient>
 
         {wrong.length > 0 && (
-          <Card style={{ marginTop: 12 }}>
-            <Text style={styles.wrongTitle}>틀린 단어 {wrong.length}개</Text>
-            {wrong.map((w) => (
-              <Pressable key={w.id} style={styles.wrongRow} onPress={() => speakWord(w.word)}>
+          <Card style={{ marginTop: 14, paddingVertical: 8 }}>
+            <Txt style={styles.wrongTitle}>틀린 단어 {wrong.length}개</Txt>
+            {wrong.map((x, i) => (
+              <Pressable
+                key={x.id}
+                style={[styles.wrongRow, i > 0 && styles.wrongBorder]}
+                onPress={() => speakWord(x.word)}
+              >
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.wrongWord}>{w.word}</Text>
-                  <Text style={styles.wrongMeaning}>{w.full ?? w.meaning}</Text>
+                  <Txt style={styles.wrongWord}>{x.word}</Txt>
+                  <Txt style={styles.wrongMeaning}>{x.full ?? x.meaning}</Txt>
                 </View>
-                <Text style={styles.speakerSmall}>🔊</Text>
+                <Ionicons name="volume-medium" size={20} color={colors.primary} />
               </Pressable>
             ))}
           </Card>
         )}
 
-        <View style={{ gap: 10, marginTop: 16 }}>
-          {wrong.length > 0 && <Button title={`틀린 ${wrong.length}단어 다시 풀기`} onPress={() => restart(wrong)} />}
+        <View style={{ gap: 10, marginTop: 18 }}>
+          {wrong.length > 0 && (
+            <Button title={`틀린 ${wrong.length}단어 다시 풀기`} icon="refresh" onPress={() => restart(wrong)} />
+          )}
           <Button title="처음부터 다시" variant="secondary" onPress={() => restart(initialWords)} />
           <Button title="완료" variant="ghost" onPress={() => router.back()} />
         </View>
@@ -214,6 +247,8 @@ export default function StudyScreen() {
   }
 
   const revealWord = !hear || !!answer;
+  const okCount = results.filter((r) => r.ok).length;
+  const ngCount = results.length - okCount;
 
   return (
     <KeyboardAvoidingView
@@ -224,49 +259,64 @@ export default function StudyScreen() {
       <Stack.Screen options={{ title }} />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.progressRow}>
-          <Text style={styles.progressText}>
-            {index + 1} / {queue.length}
-          </Text>
-          <Text style={[styles.progressText, { color: colors.success }]}>
-            ✓ {results.filter((r) => r.ok).length}
-            {'   '}
-            <Text style={{ color: colors.danger }}>✗ {results.filter((r) => !r.ok).length}</Text>
-          </Text>
+          <Txt style={styles.progressText}>
+            <Txt style={[styles.progressText, { color: colors.text }]}>{index + 1}</Txt> / {queue.length}
+          </Txt>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Pill icon="checkmark-circle" color={colors.success} bg={colors.successSoft} value={okCount} />
+            <Pill icon="close-circle" color={colors.danger} bg={colors.dangerSoft} value={ngCount} />
+          </View>
         </View>
-        <ProgressBar value={index / queue.length} />
+        <ProgressBar value={index / queue.length} height={6} />
 
         <Card style={styles.question}>
-          {current.day > 0 && (
-            <Text style={styles.dayLabel}>
-              Day {current.day}
-              {current.plus ? ' +Plus' : ''}
-            </Text>
-          )}
+          <Txt style={styles.dayLabel}>
+            Day {current.day}
+            {current.plus ? ' · Plus' : ''}
+          </Txt>
           {revealWord ? (
-            <Text style={styles.word} adjustsFontSizeToFit numberOfLines={2}>
+            <Txt style={styles.word} adjustsFontSizeToFit numberOfLines={2}>
               {current.word}
-            </Text>
+            </Txt>
           ) : (
-            <Text style={styles.hiddenWord}>• • • • •</Text>
-          )}
-          {hear && (
-            <Pressable onPress={() => speakWord(current.word, 0.75)} style={styles.speakBtn}>
-              <Text style={styles.speakText}>🔊 다시 듣기</Text>
+            <Pressable onPress={() => play()} style={styles.bigPlay}>
+              <LinearGradient colors={[...colors.gradient]} style={styles.bigPlayInner}>
+                <Ionicons name={speaking ? 'volume-high' : 'play'} size={40} color="#fff" />
+              </LinearGradient>
             </Pressable>
           )}
-          {!hear && (
-            <Pressable onPress={() => speakWord(current.word)} hitSlop={10} style={{ marginTop: 6 }}>
-              <Text style={styles.speakerSmall}>🔊</Text>
+          <View style={styles.speakRow}>
+            <Pressable
+              onPress={() => play()}
+              style={[styles.speakBtn, speaking && { backgroundColor: colors.primary }]}
+            >
+              <Ionicons name="volume-high" size={18} color={speaking ? '#fff' : colors.primary} />
+              <Txt scale={false} style={[styles.speakText, speaking && { color: '#fff' }]}>
+                {hear ? '다시 듣기' : '발음'}
+              </Txt>
             </Pressable>
-          )}
+            <Pressable onPress={() => play(true)} style={styles.speakBtnGhost}>
+              <Ionicons name="hourglass-outline" size={16} color={colors.text2} />
+              <Txt scale={false} style={styles.speakTextGhost}>
+                천천히
+              </Txt>
+            </Pressable>
+          </View>
           {answer && (
             <View style={[styles.feedback, { backgroundColor: answer.ok ? colors.successSoft : colors.dangerSoft }]}>
-              <Text style={[styles.feedbackTitle, { color: answer.ok ? colors.success : colors.danger }]}>
-                {answer.ok ? '정답!' : '오답'}
-              </Text>
-              <Text style={styles.feedbackMeaning}>{current.meaning}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Ionicons
+                  name={answer.ok ? 'checkmark-circle' : 'close-circle'}
+                  size={18}
+                  color={answer.ok ? colors.success : colors.danger}
+                />
+                <Txt style={[styles.feedbackTitle, { color: answer.ok ? colors.success : colors.danger }]}>
+                  {answer.ok ? '정답' : '오답'}
+                </Txt>
+              </View>
+              <Txt style={styles.feedbackMeaning}>{current.meaning}</Txt>
               {current.full && current.full !== current.meaning && (
-                <Text style={styles.feedbackFull}>{current.full}</Text>
+                <Txt style={styles.feedbackFull}>{current.full}</Txt>
               )}
             </View>
           )}
@@ -285,7 +335,7 @@ export default function StudyScreen() {
                 },
               ]}
               placeholder="뜻을 입력하세요"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.muted}
               value={input}
               onChangeText={setInput}
               editable={!answer}
@@ -300,29 +350,42 @@ export default function StudyScreen() {
             ) : (
               <>
                 {!answer.ok && (
-                  <Button title="사실 맞았어요 (정답 처리)" variant="secondary" onPress={overrideCorrect} />
+                  <Button
+                    title="사실 맞았어요 (정답 처리)"
+                    icon="checkmark"
+                    variant="secondary"
+                    onPress={overrideCorrect}
+                  />
                 )}
-                <Button title="다음 →" onPress={goNext} />
+                <Button title="다음" icon="arrow-forward" onPress={goNext} />
               </>
             )}
           </View>
         ) : (
           <View style={{ gap: 10 }}>
             {choices.map((c, i) => {
-              const isAnswer = c === current.meaning;
+              const isAnswer = c === displayMeaning(current.meaning);
               const chosen = answer?.input === c;
               let bg = colors.card;
-              let border = colors.border;
+              let border = colors.card;
               let fg = colors.text;
+              let badgeBg = colors.bg;
+              let badgeFg = colors.text2;
               if (answer) {
                 if (isAnswer) {
                   bg = colors.successSoft;
                   border = colors.success;
                   fg = colors.success;
+                  badgeBg = colors.success;
+                  badgeFg = '#fff';
                 } else if (chosen) {
                   bg = colors.dangerSoft;
                   border = colors.danger;
                   fg = colors.danger;
+                  badgeBg = colors.danger;
+                  badgeFg = '#fff';
+                } else {
+                  fg = colors.muted;
                 }
               }
               return (
@@ -337,14 +400,18 @@ export default function StudyScreen() {
                     pressed && !answer && { backgroundColor: colors.primarySoft, borderColor: colors.primary },
                   ]}
                 >
-                  <View style={styles.choiceNum}>
-                    <Text style={styles.choiceNumText}>{i + 1}</Text>
+                  <View style={[styles.choiceBadge, { backgroundColor: badgeBg }]}>
+                    <Txt scale={false} style={[styles.choiceBadgeText, { color: badgeFg }]}>
+                      {LETTERS[i]}
+                    </Txt>
                   </View>
-                  <Text style={[styles.choiceText, { color: fg }]}>{c}</Text>
+                  <Txt style={[styles.choiceText, { color: fg }]}>{c}</Txt>
                 </Pressable>
               );
             })}
-            {answer && !answer.ok && <Button title="다음 →" onPress={goNext} style={{ marginTop: 4 }} />}
+            {answer && !answer.ok && (
+              <Button title="다음" icon="arrow-forward" onPress={goNext} style={{ marginTop: 4 }} />
+            )}
           </View>
         )}
         <View style={{ height: 40 }} />
@@ -353,78 +420,119 @@ export default function StudyScreen() {
   );
 }
 
+function Pill({
+  icon,
+  color,
+  bg,
+  value,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  color: string;
+  bg: string;
+  value: number;
+}) {
+  return (
+    <View style={[styles.pill, { backgroundColor: bg }]}>
+      <Ionicons name={icon} size={14} color={color} />
+      <Txt scale={false} style={[styles.pillText, { color }]}>
+        {value}
+      </Txt>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { padding: 16 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   emptyText: { color: colors.muted, fontSize: 16 },
-  progressRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  progressText: { fontSize: 13, fontWeight: '700', color: colors.muted },
+  progressRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  progressText: { fontSize: 15, ...w.bold, color: colors.muted },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  pillText: { fontSize: 13, ...w.bold },
   question: {
     alignItems: 'center',
-    marginTop: 16,
-    marginBottom: 16,
-    paddingVertical: 28,
-    minHeight: 180,
+    marginTop: 18,
+    marginBottom: 18,
+    paddingVertical: 30,
+    paddingHorizontal: 20,
+    minHeight: 220,
     justifyContent: 'center',
+    borderRadius: radius.xl,
+    ...shadowLg,
   },
-  dayLabel: { fontSize: 12, color: colors.muted, fontWeight: '700', marginBottom: 8 },
-  word: { fontSize: 36, fontWeight: '800', color: colors.text, textAlign: 'center' },
-  hiddenWord: { fontSize: 30, color: colors.border, letterSpacing: 4 },
+  dayLabel: { fontSize: 12, color: colors.muted, ...w.bold, letterSpacing: 0.6, textTransform: 'uppercase' },
+  word: {
+    fontSize: 42,
+    fontFamily: fonts.bold,
+    color: colors.text,
+    textAlign: 'center',
+    marginTop: 10,
+    letterSpacing: -0.5,
+  },
+  bigPlay: { marginTop: 14, marginBottom: 4 },
+  bigPlayInner: { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center' },
+  speakRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
   speakBtn: {
-    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: colors.primarySoft,
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 999,
   },
-  speakText: { color: colors.primary, fontWeight: '800', fontSize: 15 },
-  speakerSmall: { fontSize: 20 },
-  feedback: { marginTop: 16, padding: 12, borderRadius: radius.md, alignSelf: 'stretch', alignItems: 'center' },
-  feedbackTitle: { fontSize: 14, fontWeight: '800', marginBottom: 4 },
-  feedbackMeaning: { fontSize: 17, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  feedbackFull: { fontSize: 13, color: colors.muted, marginTop: 4, textAlign: 'center' },
+  speakText: { color: colors.primary, ...w.bold, fontSize: 14 },
+  speakBtnGhost: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.bg,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 999,
+  },
+  speakTextGhost: { color: colors.text2, ...w.semibold, fontSize: 13 },
+  feedback: { marginTop: 18, padding: 14, borderRadius: radius.md, alignSelf: 'stretch', alignItems: 'center' },
+  feedbackTitle: { fontSize: 14, ...w.bold },
+  feedbackMeaning: { fontSize: 19, ...w.bold, color: colors.text, textAlign: 'center', marginTop: 6, lineHeight: 27 },
+  feedbackFull: { fontSize: 14, color: colors.text2, marginTop: 4, textAlign: 'center', lineHeight: 20 },
   input: {
     backgroundColor: colors.card,
     borderWidth: 2,
     borderColor: colors.border,
     borderRadius: radius.md,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    fontSize: 19,
+    fontFamily: fonts.medium,
     color: colors.text,
   },
   choice: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.card,
     borderWidth: 2,
-    borderColor: colors.border,
     borderRadius: radius.md,
-    paddingVertical: 14,
+    paddingVertical: 15,
     paddingHorizontal: 14,
     gap: 12,
   },
-  choiceNum: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  choiceNumText: { fontSize: 13, fontWeight: '800', color: colors.muted },
-  choiceText: { flex: 1, fontSize: 16, fontWeight: '600', lineHeight: 22 },
-  resultEmoji: { fontSize: 48 },
-  resultPct: { fontSize: 44, fontWeight: '800', color: colors.primary, marginTop: 8 },
-  resultSub: { color: colors.muted, marginTop: 4 },
-  wrongTitle: { fontSize: 16, fontWeight: '800', color: colors.danger, marginBottom: 8 },
-  wrongRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  wrongWord: { fontSize: 17, fontWeight: '700', color: colors.text },
-  wrongMeaning: { fontSize: 14, color: colors.muted, marginTop: 2 },
+  choiceBadge: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  choiceBadgeText: { fontSize: 13, ...w.bold },
+  choiceText: { flex: 1, fontSize: 17, ...w.semibold, lineHeight: 25 },
+  resultCard: { borderRadius: radius.xl, padding: 28, alignItems: 'center', ...shadowLg },
+  resultMsg: { color: 'rgba(255,255,255,0.9)', fontSize: 16, ...w.semibold },
+  resultPct: { color: '#fff', fontSize: 56, ...w.bold, marginTop: 6, letterSpacing: -1 },
+  resultSub: { color: 'rgba(255,255,255,0.9)', marginTop: 2, fontSize: 14, ...w.medium },
+  wrongTitle: { fontSize: 16, ...w.bold, color: colors.danger, marginVertical: 8 },
+  wrongRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 10 },
+  wrongBorder: { borderTopWidth: 1, borderTopColor: colors.border },
+  wrongWord: { fontSize: 18, ...w.bold, color: colors.text },
+  wrongMeaning: { fontSize: 15, color: colors.text2, marginTop: 3, lineHeight: 21 },
 });
