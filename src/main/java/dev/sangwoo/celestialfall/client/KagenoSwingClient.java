@@ -104,7 +104,7 @@ public final class KagenoSwingClient {
     static void tick(MinecraftClient mc){
         if(mc.world==null)return;long now=mc.world.getTime();
         HERE.keySet().removeIf(id->!StandClient.CASTS.containsKey(id));
-        HEARD.values().removeIf(h->now-h.at()>60||now<h.at());
+        HEARD.values().removeIf(h->dev.sangwoo.celestialfall.engine.CastPrediction.over(now,h.at(),60));
     }
     static void clear(){HEARD.clear();HERE.clear();}
     /** Registers the prediction (as the client starts). */

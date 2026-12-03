@@ -238,8 +238,9 @@ public final class KagenoCastClient {
             }
             if(d.skill==KagenoRules.RUSH&&d.here!=null)judge(mc,d);
         }
-        HEARD.values().removeIf(h->now<h.at()||now-h.at()>KagenoRules.DURATION[h.skill()]+60);
-        DRAWN.removeIf(d->now<d.pressed||now-d.pressed>KagenoRules.DURATION[d.skill]+CutsceneGlow.TICKS+60||d.gone&&now-d.pressed>LATE);
+        // (the world clock stepping back as the server's word of the time sets it back is no sign of another time: CastPrediction.over)
+        HEARD.values().removeIf(h->CastPrediction.over(now,h.at(),KagenoRules.DURATION[h.skill()]+60));
+        DRAWN.removeIf(d->CastPrediction.over(now,d.pressed,KagenoRules.DURATION[d.skill]+CutsceneGlow.TICKS+60)||d.gone&&now-d.pressed>LATE);
     }
     /** Those within {@code radius} of him as this client sees them (KagenoManager.near's own rule): H's struck before the server's word of them. */
     private static List<StandClient.Target> near(MinecraftClient mc,double radius){

@@ -29,6 +29,19 @@ class CastPredictionTest {
         assertEquals(0,pred.undone);assertEquals(0,pred.adopted);
     }
 
+    /**
+     * (2.160.0) What a client keeps by its world clock (which cast drawn here the server's is, a press drawn here) is not
+     * let go as that clock steps back (the server's word of the time over a lagging line, up to a second's worth): only
+     * once it is older than its life, or from before a step back no lag makes. The 300 ms multiplayer check let Kageno's
+     * pose's binding go at a one-tick step back and drew the pose twice.
+     */
+    @Test void aStepBackOfTheWorldClockLetsNothingKeptByItGo(){
+        for(int back=0;back<=20;back++)assertFalse(CastPrediction.over(1000-back,1000,60),"a step back of "+back);
+        assertFalse(CastPrediction.over(1060,1000,60));
+        assertTrue(CastPrediction.over(1061,1000,60));
+        assertTrue(CastPrediction.over(1000-CastPrediction.STEP_BACK-1,1000,60));
+    }
+
     @Test void aPressTheServerRefusedStopsItsCastAsTheAnswerComes(){
         pred.press(100,true);pred.sent(1,Prediction.STARTED,100);
         pred.answer(1,false,106);

@@ -33,6 +33,16 @@ public final class CastPrediction {
      * its press here was not found, and was drawn again from the server's word).
      */
     static final int EARLY=5;
+    /**
+     * How far this client's world clock may step back (the server's word of the time setting it back over a lagging
+     * line, once a second) before what was kept by it is let go as from another time: a step back is no sign of that.
+     * (2.160.0's multiplayer check at 300 ms: Kageno's binding of the server's pose to the one drawn here was let go as
+     * the clock stepped back one tick, and the server's word of it ten ticks on was taken up as a pose never drawn here:
+     * the pose drawn twice.)
+     */
+    public static final int STEP_BACK=100;
+    /** Whether something kept by this client's world clock at {@code at} is over at {@code now}: older than {@code life}, or from before a step back no lag makes. */
+    public static boolean over(long now,long at,long life){return now<at-STEP_BACK||now-at>life;}
     /** What a release did here, as {@link #sent} has it (a held key let go: it begins nothing). */
     public static final int RELEASED=-1;
     /**
