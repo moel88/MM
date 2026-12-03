@@ -2,6 +2,7 @@ package dev.sangwoo.celestialfall.isosang;
 
 import static dev.sangwoo.celestialfall.isosang.IsosangRules.*;
 
+import dev.sangwoo.celestialfall.engine.SkillKeys;
 import dev.sangwoo.celestialfall.engine.Swings;
 
 /**
@@ -24,10 +25,36 @@ public class IsosangSwings extends Swings.Combo {
      * the hit on is one of the empowered combo's ({@code empowered}).
      */
     public boolean charged,restart,empowered;
-    /** The tick R's hold lets go of her (its sword not let go yet): no hit begins before it (a press up to BUFFER before is kept for then). MIN if none. The caller's, before each turn. */
+    /**
+     * The tick R's hold lets go of her (its sword not let go yet): no hit begins before it (a press up to BUFFER before is
+     * kept for then). MIN if none. (2.160.0) Kept by the machine itself as R begins, is let go or taken from the server's
+     * word ({@link #beginSweep}, {@link #releaseSweep}, {@link #take}); a client may set it from what it draws.
+     */
     public long free=Long.MIN_VALUE;
     /** The tick (less a rest) the empowered combo broke, spending E (the server's to take and set E's cooldown by; -1 for none). */
     public long spentAt=-1;
+    /**
+     * (2.160.0) R in her sword's line (2.81.0's rules, the server's IsosangAttack.sweep before 2.160.0, moved here so her
+     * client runs them too): R ready again ({@code rReady}), kept for when the hit holding her lets go ({@code rKept},
+     * held: aimed at the foe in the crosshair, {@code rHeld}), its sweep begun at {@code sweepStart} (MIN: none on) and
+     * its sword let go of ({@code sweepLet}: struck or held after it began, it sweeps on without her).
+     * While R is on, the machine is on {@link IsosangRules#SWEEP} (a swing of its own: 2.159.0 had none, its hold in
+     * {@link #free}); a hit after it is the first again, as ever.
+     */
+    public long rReady;public boolean rKept,rHeld;public long sweepStart=Long.MIN_VALUE;public boolean sweepLet;
+    /** (2.160.0) What R is asked for as next (R held: aimed at the crosshair's foe), set before {@link #requestSkill}. */
+    public boolean rAsk;
+    /** (2.160.0) Whether R may be asked for at all now beyond the machine's rules (her formation's: Z flying her, its basic attack's, T's or Y's hold). The caller's. */
+    public boolean rAble=true;
+    /** (2.160.0) E ready again (the server sets it as an empowered combo is over; a client from the server's word). */
+    public long eReady;
+    /** (2.160.0) Whether E may be used at all now beyond the machine's rules (not on her formation). The caller's. */
+    public boolean eAble=true;
+    /**
+     * (2.160.0) Whether an empowerment spent by R, H or G spends itself here (a client's machine and the tests'); the
+     * server's spends it itself (its cooldown and its word: IsosangAttack.spend).
+     */
+    boolean spendsItself;
 
     /**
      * The machine as her own client runs it, predicting her hits (client/isosang/IsosangClient): E spent the moment the
@@ -37,6 +64,7 @@ public class IsosangSwings extends Swings.Combo {
     public static IsosangSwings predicting(){
         return new IsosangSwings(){
             @Override public long settle(long t){long rest=super.settle(t);if(spentAt>=0){spentAt=-1;spend();}return rest;}
+            {spendsItself=true;}
         };
     }
     /** E: the attack's rest is gone and the next combo is empowered, begun again from its first hit. */
@@ -86,10 +114,10 @@ public class IsosangSwings extends Swings.Combo {
         // the empowered fourth ends the empowered combo (E's cooldown is the server's to set)
         if(combo==THRUST)charged=false;
     }
-    @Override public long due(){return queued?may():Long.MAX_VALUE;}
+    @Override public long due(){return Math.min(queued?may():Long.MAX_VALUE,rKept?rDue():Long.MAX_VALUE);}
     @Override public boolean open(long now){
         int at=position(combo);
-        return valid(combo)&&(flying(now)||queued||at>=1&&at<4&&broken(combo,start,now-Swings.SLACK)<0)||restart||free>now-Swings.SLACK;
+        return valid(combo)&&(flying(now)||queued||at>=1&&at<4&&broken(combo,start,now-Swings.SLACK)<0)||restart||rKept||free>now-Swings.SLACK;
     }
     /** Whether a hit is in its motion at {@code now}. */
     public boolean flying(long now){return valid(combo)&&now-start<LENGTH[combo];}
@@ -107,7 +135,7 @@ public class IsosangSwings extends Swings.Combo {
 
     @Override public int next(int swing){return restart?kind(1,charged):IsosangRules.next(swing,charged&&empowered);}
     @Override public long mayAfter(int swing,long start){return Math.max(free,mayHit(swing,start));}
-    @Override public int length(int swing){return valid(swing)?LENGTH[swing]:0;}
+    @Override public int length(int swing){return valid(swing)?LENGTH[swing]:swing==SWEEP?LENGTH[SWEEP]:0;}
     /** As the server has it: the empowered kinds say what E is at (a plain first or fourth: none). */
     @Override public void take(int swing,long start,boolean queued,long ready){
         boolean was=empowered;
@@ -117,5 +145,112 @@ public class IsosangSwings extends Swings.Combo {
         else if(swing==1||swing==4){charged=false;empowered=false;restart=false;}
         else if(swing>=2&&swing<=3)restart=false;
         else if(swing==0){if(was)charged=false;empowered=false;}
+        // (2.160.0) R, as it begins (beginSweep)
+        else if(swing==SWEEP){if(was)charged=restart=false;empowered=false;rKept=false;sweepStart=start;sweepLet=false;free=start+HOLD[SWEEP];}
+    }
+
+    // ---- (2.160.0) her line's skills on the machine: E, R; H and G cut it ----
+
+    /**
+     * E at {@code t} (2.80.0's rules): not while she holds an empowerment already, while a hit of the empowered combo is
+     * on, before E is ready again (none for a player the cooldowns are off for), nor where {@link #eAble} says not.
+     */
+    public boolean mayEmpower(long t){return eAble&&!charged&&!(empowered&&valid(combo)&&t<start+LENGTH[combo])&&(t>=eReady||noCooldown);}
+    /** The tick the hit holding her lets go (R kept begins then): the hit on's hold's end, its start if none is on. */
+    public long rDue(){return valid(combo)?start+HOLD[combo]:start;}
+    /** Whether R's sweep is under way at {@code t} (its motion not over: its sword may be let go of). */
+    public boolean sweeping(long t){return sweepStart!=Long.MIN_VALUE&&t-sweepStart<LENGTH[SWEEP];}
+    /** Whether R holds her at {@code t} (its sword not let go of). */
+    public boolean sweepHolds(long t){return sweepStart!=Long.MIN_VALUE&&!sweepLet&&t>=sweepStart&&t<sweepStart+HOLD[SWEEP];}
+    /**
+     * A skill key's press at {@code t} whose skill runs in her line: R (held or not as {@link #rAsk} says). As 2.81.0's
+     * server: not while R is under way, before it is ready again, or where {@link #rAble} says not; while a hit holds
+     * her, kept for when it lets go if that is near (BUFFER), else nothing; else it begins now.
+     */
+    @Override public int requestSkill(long t,int code){
+        if(code!=SkillKeys.R)return Swings.NOTHING;
+        settle(t);
+        if(!rAble||sweeping(t)||t<rReady&&!noCooldown)return Swings.NOTHING;
+        if(holding(combo,start,t)){
+            if(start+HOLD[combo]-t<=BUFFER){rKept=true;rHeld=rAsk;return Swings.KEPT;}
+            return Swings.NOTHING;
+        }
+        beginSweep(t,rAsk);
+        return Swings.STARTED;
+    }
+    /**
+     * R begins at {@code t} (2.81.0's unleash): the combo in flight ends with no rest (the next hit is the first again),
+     * a press kept is dropped, an empowered combo under way is spent (here if it spends itself, else the caller's: the
+     * return), and R is ready again R_COOLDOWN after its motion is over.
+     */
+    public boolean beginSweep(long t,boolean held){
+        rKept=false;rHeld=held;queued=false;
+        boolean spent=empowered;
+        combo=SWEEP;start=t;empowered=false;
+        if(spent&&spendsItself)spend();
+        rReady=noCooldown?0:t+LENGTH[SWEEP]+R_COOLDOWN;
+        sweepStart=t;sweepLet=false;free=t+HOLD[SWEEP];
+        return spent;
+    }
+    /**
+     * Her R's sword let go of at {@code t} (2.81.0's release: she was struck or held): before it has begun to turn R
+     * stops short and its sword is gone (its cooldown from now); after, it sweeps on without her. False if none was on.
+     */
+    public boolean releaseSweep(long t){
+        if(sweepStart==Long.MIN_VALUE||sweepLet||t-sweepStart>=LENGTH[SWEEP])return false;
+        boolean turning=(t-sweepStart)/20.0>=SWEEP_START;
+        sweepLet=true;free=Long.MIN_VALUE;
+        if(!turning){sweepStart=Long.MIN_VALUE;if(!noCooldown)rReady=t+R_COOLDOWN;}
+        return true;
+    }
+    /**
+     * H or G begins (2.82.0's unfold, 2.83.0's ultimate): the combo in flight ends with no rest, a press or R kept is
+     * dropped. Whether an empowered combo under way was spent by it (the caller's to spend, if it does not itself).
+     */
+    public boolean cut(){
+        queued=false;rKept=false;
+        boolean spent=empowered;
+        combo=0;empowered=false;
+        if(spent&&spendsItself)spend();
+        return spent;
+    }
+    /** A press kept begins its hit, R kept its sweep (first: it drops the press, 2.81.0's server's order), once they may. */
+    @Override public int startKept(long now){
+        if(rKept){
+            long due=rDue();
+            if(due<=now){
+                if(!able||sweeping(due))rKept=false;
+                else{beginSweep(due,rHeld);return SWEEP;}
+            }
+        }
+        return super.startKept(now);
+    }
+    @Override public boolean queued(){return queued||rKept;}
+    @Override public void queued(boolean q){if(q)queued=true;else queued=rKept=false;}
+    @Override public int keptSwing(){return rKept?SWEEP:queued&&combo>0?next(combo):0;}
+    @Override public long keptAt(){return rKept?rDue():mayAfter(combo,start);}
+    /** For the server: the swing as it has it, a press kept or R kept. */
+    @Override public Swings.Told told(){return new Swings.Told(combo,start,queued(),ready);}
+    /** A hit begun by itself gives way to a line skill pressed before it (R, E, H, G: engine.SwingPrediction.LEFT). */
+    @Override public boolean yieldsTo(int swing,int skill){return valid(swing)&&(skill==Swings.CAST||skill==SWEEP);}
+    /** The cooldowns as the server's word has them (on this machine's clock), once nothing asked of it is on its way. */
+    public void heard(long eReady,long rReady){this.eReady=eReady;this.rReady=rReady;}
+
+    /** (2.160.0) Everything this machine is, to be had back ({@link #load}): a hit begun by itself undone. */
+    public static final class Saved {
+        int combo;long start;boolean queued;long ready;boolean able,noCooldown;long delta;boolean timed;
+        boolean charged,restart,empowered;long free,spentAt,rReady;boolean rKept,rHeld;long sweepStart;boolean sweepLet;long eReady;
+    }
+    public Saved save(){
+        var v=new Saved();
+        v.combo=combo;v.start=start;v.queued=queued;v.ready=ready;v.able=able;v.noCooldown=noCooldown;v.delta=delta;v.timed=timed;
+        v.charged=charged;v.restart=restart;v.empowered=empowered;v.free=free;v.spentAt=spentAt;v.rReady=rReady;v.rKept=rKept;v.rHeld=rHeld;
+        v.sweepStart=sweepStart;v.sweepLet=sweepLet;v.eReady=eReady;
+        return v;
+    }
+    public void load(Saved v){
+        combo=v.combo;start=v.start;queued=v.queued;ready=v.ready;able=v.able;noCooldown=v.noCooldown;delta=v.delta;timed=v.timed;
+        charged=v.charged;restart=v.restart;empowered=v.empowered;free=v.free;spentAt=v.spentAt;rReady=v.rReady;rKept=v.rKept;rHeld=v.rHeld;
+        sweepStart=v.sweepStart;sweepLet=v.sweepLet;eReady=v.eReady;
     }
 }
