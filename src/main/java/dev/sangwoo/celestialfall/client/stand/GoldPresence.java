@@ -206,8 +206,8 @@ public final class GoldPresence {
         boolean out=true,hasFrom,drawn;long since;
         /** The look when the last change came, which the next one starts from. */
         final GoldExperienceLook from=new GoldExperienceLook();
-        /** Where it floats and faces (followed once a tick), and how fast it goes (blocks a second): now and a tick ago. */
-        Vec3d pos,prevPos,vel=Vec3d.ZERO,prevVel=Vec3d.ZERO;float yaw,prevYaw;
+        /** (2.162.0) Where it floats and faces and how fast it goes, followed once a tick and drawn between ticks on the cubic through them (GoldFollow). */
+        final GoldFollow follow=new GoldFollow();
         /** Where it was last drawn and the frame it was drawn in; the bodies of its rush's flying arms; the rush's place for it this frame. */
         StandPresence.Body body;long bodyFrame=-1;final GoldPuppet[] arms=new GoldPuppet[Math.max(GoldRush.PHANTOMS.length,GoldBeatdown.PHANTOMS.length)];
         final GoldRush.Shape shape=new GoldRush.Shape(),shape2=new GoldRush.Shape();
@@ -231,21 +231,16 @@ final float[] scratch=new float[dev.sangwoo.celestialfall.stand.GoldExperienceSt
 
         /** Its look at the client clock {@code clock} (ticks): coming out, at rest, or going back. */
         GoldExperienceLook look(double clock,GoldExperienceLook into){return GoldTimeline.at(out,(float)((clock-since)/20),hasFrom?from:null,into);}
-        /** Once a tick: swing round to its user's facing (their head's, as Star Platinum's does) and close in on its place beside them. */
+        /**
+         * Once a tick: swing round to its user's facing (their head's, as Star Platinum's does) and close in on its place
+         * beside them, each by a critically damped spring (2.162.0, GoldFollow: before, each a share of the way a tick).
+         */
         void follow(PlayerEntity p){
             float target=p.getHeadYaw();
-            if(pos==null){yaw=prevYaw=target;pos=prevPos=slot(p,yaw);return;}
-            prevPos=pos;prevYaw=yaw;prevVel=vel;
-            yaw+=MathHelper.wrapDegrees(target-yaw)*(float)(1-Math.exp(-.05/StandPresence.TURN));
-            var slot=slot(p,yaw);
-            if(pos.squaredDistanceTo(slot)>StandPresence.JUMP*StandPresence.JUMP){pos=prevPos=slot;vel=prevVel=Vec3d.ZERO;return;}
-            pos=pos.add(slot.subtract(pos).multiply(1-Math.exp(-.05/StandPresence.FOLLOW)));
-            double dx=pos.x-p.getX(),dz=pos.z-p.getZ(),d=Math.hypot(dx,dz);
-            if(d<StandPresence.GAP){
-                if(d<1e-4){dx=slot.x-p.getX();dz=slot.z-p.getZ();d=Math.max(1e-4,Math.hypot(dx,dz));}
-                pos=new Vec3d(p.getX()+dx/d*StandPresence.GAP,pos.y,p.getZ()+dz/d*StandPresence.GAP);
-            }
-            vel=vel.add(pos.subtract(prevPos).multiply(20).subtract(vel).multiply(1-Math.exp(-.05/StandPresence.SETTLE)));
+            if(!follow.started){var slot=slot(p,target);follow.start(slot.x,slot.y,slot.z,target);return;}
+            follow.turn(target);
+            var slot=slot(p,(float)follow.yaw);
+            follow.move(slot.x,slot.y,slot.z,p.getX(),p.getZ(),StandPresence.GAP,StandPresence.JUMP);
         }
         static Vec3d slot(PlayerEntity p,float yaw){
             double r=Math.toRadians(yaw),fx=-Math.sin(r),fz=Math.cos(r);
@@ -257,7 +252,7 @@ final float[] scratch=new float[dev.sangwoo.celestialfall.stand.GoldExperienceSt
          * floats. Returns its user's rush if it shows (null if none does).
          */
         StandRush.Rush place(PlayerEntity p,float delta,GoldExperienceLook look){
-            if(pos==null)follow(p);
+            if(!follow.started)follow(p);
             look(ticks-1d+delta,look);
             look.armL=look.armR=1;look.showL=look.showR=1;look.armsOnly=false;
             shape.lean=0;shape2.lean=0;
@@ -283,7 +278,7 @@ final float[] scratch=new float[dev.sangwoo.celestialfall.stand.GoldExperienceSt
             java.util.Arrays.sort(order,(x,y)->Float.compare(Float.isNaN(ages[y])?-1:ages[y],Float.isNaN(ages[x])?-1:ages[x]));
             boolean rushing=false,punching=false,healing=false,beating=false,living=false,treeing=false;combo=false;
             shape.clear();boolean first=true;
-            float yawNow=MathHelper.lerpAngleDegrees(delta,prevYaw,yaw);
+            float yawNow=(float)follow.yaw(delta);
             for(int k:order){
                 if(Float.isNaN(ages[k]))continue;
                 var into=first?shape:shape2;if(!first)shape2.clear();
@@ -304,11 +299,13 @@ final float[] scratch=new float[dev.sangwoo.celestialfall.stand.GoldExperienceSt
             if(!rushing)rush=null;if(!healing)heal=null;if(!beating)beat=null;if(!living)life=null;if(!treeing)tree=null;
             front=!first;
             float calm=front?1-shape.engage:1;
-            var v=prevVel.lerp(vel,delta);float y=MathHelper.lerpAngleDegrees(delta,prevYaw,yaw);
-            double r=Math.toRadians(y),fx=-Math.sin(r),fz=Math.cos(r);
-            double forward=v.x*fx+v.z*fz,side=-v.x*fz+v.z*fx;
+            double vx=follow.vx(delta),vz=follow.vz(delta);
+            double r=Math.toRadians(yawNow),fx=-Math.sin(r),fz=Math.cos(r);
+            double forward=vx*fx+vz*fz,side=-vx*fz+vz*fx;
             look.lean=MathHelper.clamp((float)forward*2.4f,-8,16)*look.out*calm;
             look.roll=MathHelper.clamp((float)side*-2f,-10,10)*look.out*calm;
+            // (2.162.0) and what trails and swings on it as it goes, and its head looking round ahead of it
+            follow.trail(delta,look.out*calm,look);
             if(front)look.lean+=shape.lean*shape.engage;
             // its aura burns a little brighter through the barrage
             if(rush!=null)look.glow=Math.max(look.glow,look.out*(1+.45f*GoldRush.on(rush,rush.age(delta))));
@@ -341,7 +338,7 @@ final float[] scratch=new float[dev.sangwoo.celestialfall.stand.GoldExperienceSt
         }
         /** Where the look and the shape put the body this frame (as {@link #put} does), without moving it there. */
         StandPresence.Body where(PlayerEntity p,float delta,GoldExperienceLook look,GoldRush.Shape shape){
-            var home=p.getLerpedPos(delta);var at=prevPos.lerp(pos,delta);float y=MathHelper.lerpAngleDegrees(delta,prevYaw,yaw);
+            var home=p.getLerpedPos(delta);var at=new Vec3d(follow.x(delta),follow.y(delta),follow.z(delta));float y=(float)follow.yaw(delta);
             // (2.152.0) kneeling where it touched the ground for the tree, while its user is flung up off it
             if(shape!=null&&shape.engage>0&&shape.pin>0)home=home.lerp(new Vec3d(shape.gx,shape.gy,shape.gz),Math.min(1,shape.pin)*Math.min(1,shape.engage*4));
             if(shape!=null&&shape.engage>0){

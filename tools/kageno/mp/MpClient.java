@@ -1104,16 +1104,19 @@ public final class MpClient implements ClientModInitializer {
         "900 P","950 P",
         "990 SAMURAI","1010 DIST5","1015 HEAL","1020 G",
         "1200 KAGENOME","1230 HEAL"},1260);
+    // (2.162.0) the third skin, "classic" (the box-built figure, its own look until 2.161.3), set, shown on the figure
+    // and seen by the watcher too, before the run goes on as it did
     private static final String[] STANDSKIN_SCRIPT={
         "5 GOLD","25 HOME","35 Q",
         "80 SKINALL","95 SKINALLHQ","115 SKINWATCHER",
         "140 SKINHQ","175 SKINALL",
         "200 FIGHQ","225 FIGIDLE","250 FIGCLEAR",
-        "275 LEAVE","290 Q",
-        "330 KILL","460 Q",
-        "500 STAND","520 GOLD","535 Q",
-        "575 WGOLD","595 SKINALLHQ","615 SKINALL","635 WORIG","650 SKINALL",
-        "680 END"};
+        "262 SKINCLASSIC","270 SKINALL","278 FIGCLASSIC","286 FIGCLEAR",
+        "295 LEAVE","310 Q",
+        "350 KILL","480 Q",
+        "520 STAND","540 GOLD","555 Q",
+        "595 WGOLD","615 SKINALLHQ","635 SKINALL","655 WORIG","670 SKINALL",
+        "700 END"};
     private static final String[] GOLDM1_SCRIPT={
         "5 GOLD","8 NOCDOFF","30 HOME","35 HEAL",
         "45 M1",
@@ -1555,6 +1558,8 @@ public final class MpClient implements ClientModInitializer {
         if(step.equals("WORIG")){if(down)command("botand skin Watcher original");return;}
         if(step.equals("WGOLD")){if(down)command("botand progress stand Watcher gold_experience");return;}
         if(step.equals("FIGHQ")){if(down)command("botand gold hero hq");return;}
+        if(step.equals("SKINCLASSIC")){if(down)command("botand skin @s classic");return;}
+        if(step.equals("FIGCLASSIC")){if(down)command("botand gold hero classic");return;}
         if(step.equals("FIGIDLE")){if(down)command("botand gold idle original");return;}
         if(step.equals("FIGCLEAR")){if(down)command("botand gold clear");return;}
         // (2.143.0) the test samurai
@@ -1818,7 +1823,7 @@ public final class MpClient implements ClientModInitializer {
         goldHealth=h;
     }
     private final java.util.Map<java.util.UUID,String> combosSeen=new java.util.HashMap<>();
-    private final java.util.Map<java.util.UUID,String> skinsSeen=new java.util.HashMap<>();private String figuresSeen="";private final long[] drawnSeen=new long[2];
+    private final java.util.Map<java.util.UUID,String> skinsSeen=new java.util.HashMap<>();private String figuresSeen="";private final long[] drawnSeen=new long[3];
     /**
      * Stand skins as this client has them (2.156.0, MP_ONLY=standskin): every player's stand, its tracked skin, the skin
      * this client would draw it in and the one it was last drawn in (when it is out), as they change; the Gold Experience
@@ -1835,8 +1840,9 @@ public final class MpClient implements ClientModInitializer {
         for(var e:mc.world.getEntities())if(e instanceof dev.sangwoo.celestialfall.stand.GoldExperienceEntity g)figures.append(String.format(Locale.ROOT," figure %d in skin %d (%s), stance %s;",g.getId(),g.skin(),dev.sangwoo.celestialfall.client.stand.GoldSkin.of(g.skin()),dev.sangwoo.celestialfall.stand.GoldExperienceStance.NAMES.get(g.stance())));
         if(!figures.toString().equals(figuresSeen)){figuresSeen=figures.toString();note("figures:"+(figuresSeen.isEmpty()?" none":figuresSeen));}
         if(age%20==0){var d=dev.sangwoo.celestialfall.client.stand.GoldExperienceRenderer.DRAWN;
-            if(d[0]!=drawnSeen[0]||d[1]!=drawnSeen[1])note(String.format(Locale.ROOT,"bodies drawn in the last second: its own look %d, hq %d",d[0]-drawnSeen[0],d[1]-drawnSeen[1]));
-            drawnSeen[0]=d[0];drawnSeen[1]=d[1];}
+            // (2.162.0) the three bodies: the original, hq and classic
+            if(d[0]!=drawnSeen[0]||d[1]!=drawnSeen[1]||d[2]!=drawnSeen[2])note(String.format(Locale.ROOT,"bodies drawn in the last second: its own look %d, hq %d, classic %d",d[0]-drawnSeen[0],d[1]-drawnSeen[1],d[2]-drawnSeen[2]));
+            drawnSeen[0]=d[0];drawnSeen[1]=d[1];drawnSeen[2]=d[2];}
     }
     /**
      * Gold Experience's punches as this client hears them (2.154.0, MP_ONLY=goldm1): each player's newest punch as it

@@ -71,9 +71,12 @@ class ProgressionTest {
         var lone=new ProgressState();lone.awaken(b,true);assertTrue(ProgressState.read(lone.writeNbt(new NbtCompound())).awakened(b));
     }
     @Test void aStandSkinIsItsStandsKeptThroughASaveAndGoneWithTheStand() {
-        // (2.156.0) Gold Experience's own look is the box-built figure, its skin "고퀄리티" (hq) the model the user sent;
-        // the numbers every client learns: 0 its own look, 1 on its skins (three bits of the stand's tracked byte)
-        assertEquals(java.util.List.of("original","hq"),dev.sangwoo.celestialfall.stand.StandSkins.of("gold_experience"));
+        // (2.156.0) Gold Experience's skin "고퀄리티" (hq) is the model the user sent; (2.162.0) its own look is the body built
+        // from the skin the user sent, the box-built figure its skin "클래식" (classic), numbered after hq so a saved hq
+        // stays hq. The numbers every client learns: 0 its own look, 1 on its skins (three bits of the stand's tracked byte)
+        assertEquals(java.util.List.of("original","hq","classic"),dev.sangwoo.celestialfall.stand.StandSkins.of("gold_experience"));
+        assertEquals(2,dev.sangwoo.celestialfall.stand.StandSkins.number("gold_experience","classic"));
+        assertEquals("skin.botand.gold_experience.classic",dev.sangwoo.celestialfall.stand.StandSkins.translation("gold_experience","classic"));
         assertEquals(java.util.List.of("original"),dev.sangwoo.celestialfall.stand.StandSkins.of("star_platinum"),"no skins of its own yet");
         assertEquals(0,dev.sangwoo.celestialfall.stand.StandSkins.number("gold_experience","original"));
         assertEquals(1,dev.sangwoo.celestialfall.stand.StandSkins.number("gold_experience","hq"));

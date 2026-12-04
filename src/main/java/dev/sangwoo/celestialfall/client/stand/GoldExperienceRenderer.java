@@ -18,24 +18,25 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
- * Draws Gold Experience's figure (2.145.0) in its skin (2.156.0, {@link GoldSkin}): its own look, the box-built figure,
- * as GeckoLib draws its cubes; the skin "고퀄리티", the model the user sent (2.155.0, {@link GoldExperienceMesh}), skinned
- * by the bones' places as GeckoLib goes down its skeleton. Each body is drawn with its skin's model, size and shadow (a
- * stand by its user's skin, the figure by its own).
+ * Draws Gold Experience's figure (2.145.0) in its skin (2.156.0, {@link GoldSkin}): a body made of triangles ({@link
+ * GoldExperienceMesh}: its own look since 2.162.0, the body from the skin the user sent, and the skin "고퀄리티", the
+ * model the user sent) skinned by the bones' places as GeckoLib goes down its skeleton; the skin "클래식", the box-built
+ * figure, as GeckoLib draws its cubes. Each body is drawn with its skin's model, size and shadow (a stand by its user's
+ * skin, the figure by its own).
  */
 public final class GoldExperienceRenderer extends GeoEntityRenderer<GoldExperienceEntity> {
     private final java.util.EnumMap<GoldSkin,GoldExperienceModel> models=new java.util.EnumMap<>(GoldSkin.class);
     /** The model of the body being drawn (GeckoLib asks for it as it draws). */
     private GoldExperienceModel current;
-    private GoldExperienceMesh mesh;
-    private Matrix4f[] poses;
-    private Matrix3f[] normals;
-    private boolean[] seen;
+    /** Per skin made of triangles: its body, and each bone's place this frame (null until it is first drawn). */
+    private final java.util.EnumMap<GoldSkin,Skinning> skinnings=new java.util.EnumMap<>(GoldSkin.class);
+    private record Skinning(GoldExperienceMesh mesh,Matrix4f[] poses,Matrix3f[] normals,boolean[] seen){}
     /** For the capture tools: how many bodies have been drawn in each skin (2.156.0, by its ordinal). */
     public static final long[] DRAWN=new long[GoldSkin.values().length];
     public GoldExperienceRenderer(EntityRendererFactory.Context context){
         super(context,new GoldExperienceModel(GoldSkin.ORIGINAL));
-        models.put(GoldSkin.ORIGINAL,(GoldExperienceModel)super.getGeoModel());models.put(GoldSkin.HQ,new GoldExperienceModel(GoldSkin.HQ));
+        models.put(GoldSkin.ORIGINAL,(GoldExperienceModel)super.getGeoModel());
+        for(var skin:GoldSkin.values())if(skin!=GoldSkin.ORIGINAL)models.put(skin,new GoldExperienceModel(skin));
         current=models.get(GoldSkin.ORIGINAL);withScale(GoldSkin.ORIGINAL.scale);shadowRadius=GoldSkin.ORIGINAL.shadow;
     }
     public static void initialize(){EntityRendererRegistry.register(GoldExperience.TYPE,GoldExperienceRenderer::new);}
@@ -74,35 +75,34 @@ public final class GoldExperienceRenderer extends GeoEntityRenderer<GoldExperien
         super.renderRecursively(matrices,e,bone,layer,buffers,buffer,reRender,delta,light,overlay,red,green,blue,alpha);
     }
     /**
-     * The box-built figure's cubes are drawn as GeckoLib draws them. (2.155.0) The body the user sent: where GeckoLib would
-     * draw a bone's cubes it is placed as the body needs it, the matrix that takes the model's rest pose to the screen for
-     * that bone kept for {@link #actuallyRender}.
+     * The box-built figure's cubes are drawn as GeckoLib draws them. (2.155.0) A body made of triangles: where GeckoLib
+     * would draw a bone's cubes it is placed as the body needs it, the matrix that takes the model's rest pose to the screen
+     * for that bone kept for {@link #actuallyRender}.
      */
     @Override public void renderCubesOfBone(MatrixStack matrices,GeoBone bone,VertexConsumer buffer,int light,int overlay,float red,float green,float blue,float alpha){
         if(current.skin.mesh==null){super.renderCubesOfBone(matrices,bone,buffer,light,overlay,red,green,blue,alpha);return;}
-        var m=mesh();int i=m.bone(bone.getName());
+        var k=skinning(current.skin);int i=k.mesh.bone(bone.getName());
         if(i<0)return;
-        poses[i].set(matrices.peek().getPositionMatrix());normals[i].set(matrices.peek().getNormalMatrix());seen[i]=true;
+        k.poses[i].set(matrices.peek().getPositionMatrix());k.normals[i].set(matrices.peek().getNormalMatrix());k.seen[i]=true;
     }
     /**
-     * The body the user sent: goes down the skeleton (placing every bone), then draws the body skinned by those places. An
-     * afterimage of the rush's arms (2.147.0) draws each arm, from its shoulder down, as strongly as its look shows it.
+     * A body made of triangles: goes down the skeleton (placing every bone), then draws the body skinned by those places.
+     * An afterimage of the rush's arms (2.147.0) draws each arm, from its shoulder down, as strongly as its look shows it.
      */
     @Override public void actuallyRender(MatrixStack matrices,GoldExperienceEntity e,BakedGeoModel model,RenderLayer layer,VertexConsumerProvider buffers,VertexConsumer buffer,boolean reRender,float delta,int light,int overlay,float red,float green,float blue,float alpha){
         if(current.skin.mesh==null){super.actuallyRender(matrices,e,model,layer,buffers,buffer,reRender,delta,light,overlay,red,green,blue,alpha);return;}
-        var m=mesh();java.util.Arrays.fill(seen,false);
+        var k=skinning(current.skin);java.util.Arrays.fill(k.seen,false);
         super.actuallyRender(matrices,e,model,layer,buffers,buffer,reRender,delta,light,overlay,red,green,blue,alpha);
         var look=e.look(delta);boolean armsOnly=look!=null&&look.armsOnly;
-        m.skin(poses,normals,seen);
-        m.draw(buffer,light,overlay,red,green,blue,alpha,armsOnly,armsOnly?look.showL:1,armsOnly?look.showR:1);
+        k.mesh.skin(k.poses,k.normals,k.seen);
+        k.mesh.draw(buffer,light,overlay,red,green,blue,alpha,armsOnly,armsOnly?look.showL:1,armsOnly?look.showR:1);
     }
-    private GoldExperienceMesh mesh(){
-        if(mesh==null){
-            mesh=GoldExperienceMesh.get();int n=mesh.bones.length;
-            poses=new Matrix4f[n];normals=new Matrix3f[n];seen=new boolean[n];
-            for(int i=0;i<n;i++){poses[i]=new Matrix4f();normals[i]=new Matrix3f();}
-        }
-        return mesh;
+    private Skinning skinning(GoldSkin skin){
+        var k=skinnings.get(skin);if(k!=null)return k;
+        var mesh=GoldExperienceMesh.get(skin);int n=mesh.bones.length;
+        var poses=new Matrix4f[n];var normals=new Matrix3f[n];
+        for(int i=0;i<n;i++){poses[i]=new Matrix4f();normals[i]=new Matrix3f();}
+        k=new Skinning(mesh,poses,normals,new boolean[n]);skinnings.put(skin,k);return k;
     }
     @Override public RenderLayer getRenderType(GoldExperienceEntity e,Identifier texture,VertexConsumerProvider buffers,float delta){
         var look=e.look(delta);

@@ -241,9 +241,10 @@ public final class GoldBeatdownCamera {
             // where they are before it swings up over them, as it does at the shot's very end)
             float k=u(t,C_WRY,C_OVER),down=u(t,vid(16.9f),vid(18.6f)),s=Math.min(Math.max(t,WRY+.55f),OVER_FROM);
             Vec3d top=chest(b,victim(b,s,false)),low=standPoint(b,s,.42,FACE);
-            // (2.161.3) the eye laid out by where the original skin's face is, in either skin: the high-quality skin's face is
-            // drawn higher, and with the eye by it the first take had the eye in their legs (a frame all their grey insides)
-            Vec3d eye=off(b,standPoint(b,s,.42,GoldSkin.ORIGINAL.face),1.35+.15*down,-.75+.15*down,-.45+.6*down);
+            // (2.161.3) the eye laid out by where the box-built figure's face is, in every skin (2.162.0: the skin "클래식",
+            // the original until 2.161.3): the high-quality skin's face is drawn higher, and with the eye by it the first take
+            // had the eye in their legs (a frame all their grey insides)
+            Vec3d eye=off(b,standPoint(b,s,.42,GoldSkin.CLASSIC.face),1.35+.15*down,-.75+.15*down,-.45+.6*down);
             return framed(eye,top,-.3+.42*down,.55+.1*down,low,.05-.5*down,-.9+.4*down,false,1.3f);
         }
         if(t<C_WIND){

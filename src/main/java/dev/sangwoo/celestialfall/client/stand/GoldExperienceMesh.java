@@ -11,13 +11,16 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * Gold Experience's body in its skin "고퀄리티" (2.156.0, GoldSkin.HQ; its own body from 2.155.0 to 2.155.1): the model
- * the user sent (their .glb's Gold Experience, tools/stand/import_gold_experience_hq.py), as triangles, each vertex carried by up to four of the GeckoLib model's bones. GeckoLib
- * draws only boxes; its model here is the skeleton, which the stances turn as they always have, and every frame each
- * vertex goes where its bones take it, as much with each as its weight (linear blend skinning, as the model's own skin
- * moves it). The file holds every vertex where it is in the rest pose, in the model's frame as GeckoLib bakes it
- * (blocks, the right side at +x, the front at -z), so a bone's matrix as GeckoLib draws its cubes takes it straight to
- * the screen.
+ * A Gold Experience body made of triangles, each vertex carried by up to four of the GeckoLib model's bones: its own look
+ * since 2.162.0 (GoldSkin.ORIGINAL, built from the skin the user sent: tools/stand/import_gold_experience.py) and its skin
+ * "고퀄리티" (2.156.0, GoldSkin.HQ; its own body from 2.155.0 to 2.155.1: the model the user sent,
+ * tools/stand/import_gold_experience_hq.py). GeckoLib draws only boxes; its model here is the skeleton, which the stances
+ * turn as they always have, and every frame each vertex goes where its bones take it, as much with each as its weight.
+ * The model the user sent is blended linearly (linear blend skinning, as its own skin moves it); the body from the skin
+ * with dual quaternions (2.162.0, the user's choice: "틈 없이 매끈하게 휨"): each bone's turn and place blended as one
+ * screw, a joint bends round its pivot keeping its thickness, where blending the bones' matrices would fold its inside
+ * in. The file holds every vertex where it is in the rest pose, in the model's frame as GeckoLib bakes it (blocks, the
+ * right side at +x, the front at -z), so a bone's matrix as GeckoLib draws its cubes takes it straight to the screen.
  */
 final class GoldExperienceMesh {
     /** What a triangle belongs to: the body, or an arm (all a rush's afterimage of an arm shows, GoldRush). */
@@ -33,15 +36,19 @@ final class GoldExperienceMesh {
     final byte[] part;
     private final Map<String,Integer> index=new HashMap<>();
     private float[] px,py,pz,nx,ny,nz;
-    private static GoldExperienceMesh loaded;
+    /** Skinned with dual quaternions (2.162.0) rather than blended linearly. */
+    boolean dual;
+    /** Each bone's turn (x, y, z, w), the dual part (x, y, z, w) and its size, for dual quaternion skinning. */
+    private float[] bq,bd,bs;
+    private final org.joml.Quaternionf turn=new org.joml.Quaternionf();private final org.joml.Vector3f size=new org.joml.Vector3f();
+    private static final java.util.EnumMap<GoldSkin,GoldExperienceMesh> LOADED=new java.util.EnumMap<>(GoldSkin.class);
 
-    static GoldExperienceMesh get(){
-        if(loaded==null){
-            try(var in=GoldExperienceMesh.class.getResourceAsStream("/assets/celestialfall/"+GoldSkin.HQ.mesh)){
-                loaded=read(Objects.requireNonNull(in,"Gold Experience's body"));
-            }catch(Exception ex){throw new IllegalStateException("Gold Experience's body could not be read",ex);}
-        }
-        return loaded;
+    /** A skin's body (made of triangles: GoldSkin.mesh). */
+    static GoldExperienceMesh get(GoldSkin skin){
+        var known=LOADED.get(skin);if(known!=null)return known;
+        try(var in=GoldExperienceMesh.class.getResourceAsStream("/assets/celestialfall/"+Objects.requireNonNull(skin.mesh,"a box-built body"))){
+            var m=read(Objects.requireNonNull(in,"Gold Experience's body"));m.dual=skin.dual;LOADED.put(skin,m);return m;
+        }catch(Exception ex){throw new IllegalStateException("Gold Experience's body ("+skin+") could not be read",ex);}
     }
 
     static GoldExperienceMesh read(InputStream raw)throws java.io.IOException{
@@ -77,14 +84,15 @@ final class GoldExperienceMesh {
             part[t]=(byte)(share[LEFT_ARM]>share[BODY]&&share[LEFT_ARM]>=share[RIGHT_ARM]?LEFT_ARM:share[RIGHT_ARM]>share[BODY]?RIGHT_ARM:BODY);
         }
         int count=pos.length/3;px=new float[count];py=new float[count];pz=new float[count];nx=new float[count];ny=new float[count];nz=new float[count];
+        bq=new float[bones.length*4];bd=new float[bones.length*4];bs=new float[bones.length];
     }
 
-    /** The arm a bone is part of, from the shoulder down to the fingertips, or the body. */
+    /** The arm a bone is part of, from the shoulder (its pad, 2.162.0: the wing) down to the fingertips, or the body. */
     static int arm(String bone){
         boolean left=bone.startsWith("left_"),right=bone.startsWith("right_");
         if(!left&&!right)return BODY;
         String rest=bone.substring(left?5:6);
-        boolean arm=rest.equals("arm")||rest.equals("forearm")||rest.equals("hand")||rest.equals("fingers")
+        boolean arm=rest.equals("arm")||rest.equals("forearm")||rest.equals("hand")||rest.equals("fingers")||rest.equals("wing")
             ||rest.startsWith("index_")||rest.startsWith("middle_")||rest.startsWith("ring_")||rest.startsWith("pinky_");
         return !arm?BODY:left?LEFT_ARM:RIGHT_ARM;
     }
@@ -99,6 +107,7 @@ final class GoldExperienceMesh {
      * bones take it.
      */
     void skin(Matrix4f[] poses,Matrix3f[] normals,boolean[] seen){
+        if(dual){skinDual(poses,seen);return;}
         int n=vertices();
         for(int v=0;v<n;v++){
             float x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2],a=normal[v*3],b=normal[v*3+1],c=normal[v*3+2];
@@ -118,6 +127,51 @@ final class GoldExperienceMesh {
             if(sum>0&&sum<.9999f){float s=1/sum;ox*=s;oy*=s;oz*=s;}
             float len=(float)Math.sqrt(oa*oa+ob*ob+oc*oc);if(len>1e-6f){oa/=len;ob/=len;oc/=len;}
             px[v]=ox;py[v]=oy;pz[v]=oz;nx[v]=oa;ny[v]=ob;nz[v]=oc;
+        }
+    }
+    /**
+     * (2.162.0) Dual quaternion skinning: each bone's matrix (its turn, its place and its size, the same size every way)
+     * as a unit dual quaternion; a vertex's bones' blended by their weights (each turned to the same side of the first),
+     * normalised, and the vertex sized, turned and moved by the blend. Its normal is turned the same way. A bone not drawn
+     * this frame leaves the vertex where its other bones take it.
+     */
+    void skinDual(Matrix4f[] poses,boolean[] seen){
+        int nb=bones.length;
+        for(int i=0;i<nb;i++){
+            if(!seen[i])continue;
+            Matrix4f m=poses[i];m.getNormalizedRotation(turn);m.getScale(size);
+            float qx=turn.x,qy=turn.y,qz=turn.z,qw=turn.w,tx=m.m30(),ty=m.m31(),tz=m.m32();
+            bq[i*4]=qx;bq[i*4+1]=qy;bq[i*4+2]=qz;bq[i*4+3]=qw;
+            // the dual part: half the move (as a quaternion with no turn) times the turn
+            bd[i*4]=.5f*(tx*qw+ty*qz-tz*qy);bd[i*4+1]=.5f*(-tx*qz+ty*qw+tz*qx);bd[i*4+2]=.5f*(tx*qy-ty*qx+tz*qw);bd[i*4+3]=-.5f*(tx*qx+ty*qy+tz*qz);
+            bs[i]=(size.x+size.y+size.z)/3;
+        }
+        int n=vertices();
+        for(int v=0;v<n;v++){
+            float rx=0,ry=0,rz=0,rw=0,dx=0,dy=0,dz=0,dw=0,s=0,sum=0;int first=-1;
+            for(int k=0;k<4;k++){
+                int bi=bone[v*4+k];float w=weight[v*4+k];
+                if(bi<0||w<=0||!seen[bi])continue;
+                if(first<0)first=bi;
+                // the same turn has two quaternions: blend each on the side of the first bone's
+                float dot=bq[bi*4]*bq[first*4]+bq[bi*4+1]*bq[first*4+1]+bq[bi*4+2]*bq[first*4+2]+bq[bi*4+3]*bq[first*4+3];
+                float ws=dot<0?-w:w;
+                rx+=ws*bq[bi*4];ry+=ws*bq[bi*4+1];rz+=ws*bq[bi*4+2];rw+=ws*bq[bi*4+3];
+                dx+=ws*bd[bi*4];dy+=ws*bd[bi*4+1];dz+=ws*bd[bi*4+2];dw+=ws*bd[bi*4+3];
+                s+=w*bs[bi];sum+=w;
+            }
+            if(first<0){px[v]=pos[v*3];py[v]=pos[v*3+1];pz[v]=pos[v*3+2];nx[v]=normal[v*3];ny[v]=normal[v*3+1];nz[v]=normal[v*3+2];continue;}
+            float len=(float)Math.sqrt(rx*rx+ry*ry+rz*rz+rw*rw);
+            rx/=len;ry/=len;rz/=len;rw/=len;dx/=len;dy/=len;dz/=len;dw/=len;s/=sum;
+            // the move: twice the dual part times the turn's conjugate
+            float tx=2*(-dw*rx+dx*rw-dy*rz+dz*ry),ty=2*(-dw*ry+dx*rz+dy*rw-dz*rx),tz=2*(-dw*rz-dx*ry+dy*rx+dz*rw);
+            float x=pos[v*3]*s,y=pos[v*3+1]*s,z=pos[v*3+2]*s;
+            // v + 2 q x (q x v + w v)
+            float cx=ry*z-rz*y+rw*x,cy=rz*x-rx*z+rw*y,cz=rx*y-ry*x+rw*z;
+            px[v]=x+2*(ry*cz-rz*cy)+tx;py[v]=y+2*(rz*cx-rx*cz)+ty;pz[v]=z+2*(rx*cy-ry*cx)+tz;
+            float a=normal[v*3],b=normal[v*3+1],c=normal[v*3+2];
+            float ex=ry*c-rz*b+rw*a,ey=rz*a-rx*c+rw*b,ez=rx*b-ry*a+rw*c;
+            nx[v]=a+2*(ry*ez-rz*ey);ny[v]=b+2*(rz*ex-rx*ez);nz[v]=c+2*(rx*ey-ry*ex);
         }
     }
     float x(int v){return px[v];}

@@ -32,7 +32,7 @@ class GoldExperienceHqModelTest {
     private java.awt.image.BufferedImage texture()throws Exception{
         try(var in=getClass().getResourceAsStream("/assets/celestialfall/textures/entity/gold_experience_hq.png")){assertNotNull(in);return ImageIO.read(in);}
     }
-    private static GoldExperienceMesh mesh(){return GoldExperienceMesh.get();}
+    private static GoldExperienceMesh mesh(){return GoldExperienceMesh.get(GoldSkin.HQ);}
 
     /** Every corner of every triangle is a vertex of the body, and every vertex is on the texture (the file's upper half). */
     @Test void everyVertexIsOnTheTextureAndEveryTriangleOnItsVertices()throws Exception{
@@ -110,7 +110,7 @@ class GoldExperienceHqModelTest {
         var m=mesh();float low=1e9f,high=-1e9f;
         for(int v=0;v<m.vertices();v++){low=Math.min(low,m.pos[v*3+1]);high=Math.max(high,m.pos[v*3+1]);}
         assertEquals(0,low*16,1e-3);
-        assertEquals(GoldSkin.HEIGHT,high*16,.01,"the height the renderer takes it to be");
+        assertEquals(GoldSkin.HQ.height,high*16,.01,"the height the renderer takes it to be");
         // (2.146.1) drawn as tall as Star Platinum to the top of its head (44.35 units at its own size); (2.155.1) and
         // then 1.12 times as big, the user's choice: 2.24 blocks
         double blocks=high*GoldSkin.HQ.scale,platinum=44.35/16*StarPlatinumRenderer.SCALE;

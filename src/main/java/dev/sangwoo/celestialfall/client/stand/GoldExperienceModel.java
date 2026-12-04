@@ -49,6 +49,9 @@ public final class GoldExperienceModel extends GeoModel<GoldExperienceEntity> {
             if(skin.mesh==null){bone.setHidden(look!=null&&look.armsOnly&&!ARMS.contains(name));bone.setChildrenHidden(false);}
             // (2.146.0) a stand beside its user goes by its look; the figure by its stance
             if(look!=null)poses.blend(bone.getName(),look.weights,t,pose);else poses.pose(bone.getName(),e.previousStance(),e.stance(),k,t,pose);
+            // (2.162.0) what trails and swings on it as it follows its user (its own look's skeleton: the pads, rings and
+            // hide are bones of their own)
+            if(look!=null)GoldFollow.add(name,look,pose);
             // the poses are written the way Blockbench writes a turn; GeckoLib keeps x and y turned the other way
             bone.setRotX(rest.getRotX()-(float)Math.toRadians(pose[0]));
             bone.setRotY(rest.getRotY()-(float)Math.toRadians(pose[1]));

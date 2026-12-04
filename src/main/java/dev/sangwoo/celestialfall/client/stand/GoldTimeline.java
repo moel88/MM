@@ -34,6 +34,7 @@ public final class GoldTimeline {
         float flare=StandTimeline.smooth((t-BURST)/.15f)*(1-StandTimeline.smooth((t-.42f)/.4f));
         into.glow=into.alpha*(1+.9f*flare);
         into.red=into.green=into.blue=1;into.shadow=1;into.lean=into.roll=0;
+        into.trailF=into.trailS=into.lagF=into.lagS=into.swingF=into.swingS=into.lead=0;
         return into;
     }
     /** The look {@code t} seconds after it was sent back, from {@code from}, the look it had then. */
@@ -43,7 +44,7 @@ public final class GoldTimeline {
         into.set(from);
         for(int i=0;i<into.weights.length;i++)into.weights[i]=into.weights[i]*(1-curl)+(i==GoldExperienceStance.SUMMON?curl:0);
         into.out=out*(1-u*u*u);into.alpha=alpha*fade;into.glow=glow*fade;into.scale=scale*(1-.14f*u*u);
-        into.lean=into.roll=0;
+        into.lean=into.roll=0;into.trailF=into.trailS=into.lagF=into.lagS=into.swingF=into.swingS=into.lead=0;
         return into;
     }
     /**

@@ -14,35 +14,53 @@ import net.minecraft.entity.Entity;
 import net.minecraft.util.Identifier;
 
 /**
- * How Gold Experience is drawn in each of its skins (2.156.0, StandSkins): its own look, the original, the box-built
- * figure (tools/stand/make_gold_experience.py: 2.145.0 to 2.154.1, and again since), and "고퀄리티" (hq), the model the
- * user sent (tools/stand/import_gold_experience_hq.py and make_gold_experience_hq.py: its body from 2.155.0 to 2.155.1).
- * Each has its model, texture and stances, where its fists and shoulders are in the stances that strike (its generator
- * writes them), its size, where it leans as it follows, its shadow, the heights of its face, crown and chest that the
- * beatdown's camera looks at, and how far in front of its user its punches stand at most. The stand and its skills go
- * by the skin of whoever's stand it is: its rules, reach and timing are the stand's.
+ * How Gold Experience is drawn in each of its skins (2.156.0, StandSkins). Its own look, the original, is since 2.162.0
+ * the body built from the skin the user sent (user request: "골익 모델을 바꿔야할듯 이걸로 하되 퀄리티를 엄청
+ * 올리자"; tools/stand/import_gold_experience.py and make_gold_experience.py): a Minecraft player's proportions, its faces
+ * repainted at eight texels a pixel, its ornaments standing out, its joints bending without a gap. "고퀄리티" (hq) is the
+ * model the user sent (tools/stand/import_gold_experience_hq.py and make_gold_experience_hq.py: its body from 2.155.0 to
+ * 2.155.1); "클래식" (classic) is the box-built figure (tools/stand/make_gold_experience_classic.py: its own look from
+ * 2.145.0 to 2.154.1 and from 2.156.0 to 2.161.3). Each has its model, texture and stances, where its fists and shoulders
+ * are in the stances that strike (its generator writes them), its height and size, where it leans as it follows, its
+ * shadow, the heights of its face, crown and chest that the beatdown's camera looks at, and how far in front of its user
+ * its punches stand at most. The two bodies made of triangles are skinned by their bones (GoldExperienceMesh): the
+ * original with dual quaternions, so its joints bend round without folding in; the model the user sent as its own skin
+ * moves it. The stand and its skills go by the skin of whoever's stand it is: its rules, reach and timing are the
+ * stand's.
  */
 public enum GoldSkin {
     /**
-     * The box-built figure: 40.49 units tall drawn at .789, 2.0 blocks (as tall as Star Platinum to the top of its head,
-     * 2.146.1 to 2.146.2), its waist at 23 units; the beatdown's camera on its face at 1.72, the top of its head at 1.95,
-     * its chest at 1.35; its overdrive and life-giving punches stand at most 2.1 blocks in front.
+     * (2.162.0) The body from the skin the user sent: 32.5 units to the top of its helmet drawn at .9846, 2.0 blocks (as
+     * tall as Star Platinum to the top of its head, as its own look has been since 2.146.1), its waist at its hips, 13
+     * units; the beatdown's camera on its face at 1.66, the top of its head at 2.0, its chest at 1.23; its overdrive and
+     * life-giving punches stand at most 2.1 blocks in front. Skinned with dual quaternions.
      */
-    ORIGINAL("gold_experience",null,.789f,23f,.45f,1.72,1.95,1.35,.14,2.1f),
+    ORIGINAL(StandSkins.ORIGINAL,"gold_experience","stands/gold_experience_mesh.bin",true,32.5f,.98462f,13f,.45f,1.66,2.0,1.23,.14,2.1f),
     /**
      * The model the user sent: 40.49 units tall drawn at .884, 2.24 blocks (2.155.1, the user's choice, "B 통째로 1.12배":
      * as big as the box-built figure looks), its waist at its hips, 26 units; the beatdown's camera on its face at 2.02,
      * the top of its head at 2.21, its chest at 1.66, the eye its last blow comes into a little further back (its arms are
      * shorter for its size, so it stands nearer); its punches stand at most 2.2 blocks in front for the same reason.
      */
-    HQ("gold_experience_hq","stands/gold_experience_hq_mesh.bin",.884f,26f,.5f,2.02,2.21,1.66,.26,2.2f);
+    HQ(StandSkins.GOLD_HQ,"gold_experience_hq","stands/gold_experience_hq_mesh.bin",false,40.49f,.884f,26f,.5f,2.02,2.21,1.66,.26,2.2f),
+    /**
+     * (2.162.0: its own look until 2.161.3) The box-built figure: 40.49 units tall drawn at .789, 2.0 blocks (as tall as
+     * Star Platinum to the top of its head, 2.146.1 to 2.146.2), its waist at 23 units; the beatdown's camera on its face
+     * at 1.72, the top of its head at 1.95, its chest at 1.35; its overdrive and life-giving punches stand at most 2.1
+     * blocks in front.
+     */
+    CLASSIC(StandSkins.GOLD_CLASSIC,"gold_experience_classic",null,false,40.49f,.789f,23f,.45f,1.72,1.95,1.35,.14,2.1f);
 
-    /** The model's height to the top of its helmet (units): both are built to it. */
-    public static final float HEIGHT=40.49f;
-    /** Its model, texture and stances, and (the model the user sent) its body, which GoldExperienceMesh skins. */
+    /** Its name among Gold Experience's skins (StandSkins: "original" for its own look). */
+    public final String id;
+    /** Its model, texture and stances, and (a body made of triangles) its body, which GoldExperienceMesh skins. */
     public final Identifier model,texture;final String poses,fists,mesh;
-    /** Its size (the model's units to blocks, sixteen units to a block at 1), and the height it leans about as it follows (blocks above its feet). */
-    public final float scale,waist;
+    /** Whether its body is skinned with dual quaternions (its joints bend round) rather than blended linearly. */
+    final boolean dual;
+    /** The model's height to the top of its head (units), and its size (the model's units to blocks, sixteen units to a block at 1). */
+    public final float height,scale;
+    /** The height it leans about as it follows (blocks above its feet). */
+    public final float waist;
     /** Its shadow's radius (blocks). */
     final float shadow;
     /** The beatdown's camera: its face, the top of its head and its chest (blocks up from its feet), and how far behind the eyes of the one struck the lens its last blow comes into sits. */
@@ -51,25 +69,29 @@ public enum GoldSkin {
     final float far;
     private float[][][] fistsAt,shouldersAt;
 
-    GoldSkin(String name,String mesh,float scale,float waist,float shadow,double face,double crown,double chest,double lens,float far){
+    GoldSkin(String id,String name,String mesh,boolean dual,float height,float scale,float waist,float shadow,double face,double crown,double chest,double lens,float far){
         // (the mod's id as a constant: the mod's own class, with all it registers, is not loaded to name a file)
-        model=new Identifier(CelestialFall.ID,"geo/entity/"+name+".geo.json");texture=new Identifier(CelestialFall.ID,"textures/entity/"+name+".png");
-        poses="/assets/celestialfall/stands/"+name+"_poses.json";fists="/assets/celestialfall/stands/"+name+"_fists.json";this.mesh=mesh;
-        this.scale=scale;this.waist=waist/16*scale;this.shadow=shadow;this.face=face;this.crown=crown;this.chest=chest;this.lens=lens;this.far=far;
+        this.id=id;model=new Identifier(CelestialFall.ID,"geo/entity/"+name+".geo.json");texture=new Identifier(CelestialFall.ID,"textures/entity/"+name+".png");
+        poses="/assets/celestialfall/stands/"+name+"_poses.json";fists="/assets/celestialfall/stands/"+name+"_fists.json";this.mesh=mesh;this.dual=dual;
+        this.height=height;this.scale=scale;this.waist=waist/16*scale;this.shadow=shadow;this.face=face;this.crown=crown;this.chest=chest;this.lens=lens;this.far=far;
     }
     /** Where its fists' knuckles are in each stance (blocks ahead, to its right and up from its feet, at its size 1; [stance][side]). */
     public float[][][] fists(){if(fistsAt==null)fistsAt=points("");return fistsAt;}
     /** Where its shoulders' joints are in each stance (the same way). */
     public float[][][] shoulders(){if(shouldersAt==null)shouldersAt=points("_shoulder");return shouldersAt;}
     /** Its number among Gold Experience's skins (StandSkins): what the server tells every client in sight. */
-    public int number(){return this==ORIGINAL?0:Math.max(0,StandSkins.number("gold_experience",StandSkins.GOLD_HQ));}
+    public int number(){return Math.max(0,StandSkins.number("gold_experience",id));}
     /** Its height drawn (blocks). */
-    public float height(){return HEIGHT/16*scale;}
+    public float drawnHeight(){return height/16*scale;}
     /** The path of its geo.json (for reading its bones' own turns). */
     String geo(){return "/assets/"+model.getNamespace()+"/"+model.getPath();}
 
     /** The skin numbered {@code number} among Gold Experience's (StandSkins): its own look for 0 or any number it has not. */
-    public static GoldSkin of(int number){return StandSkins.GOLD_HQ.equals(StandSkins.skin("gold_experience",number))?HQ:ORIGINAL;}
+    public static GoldSkin of(int number){
+        String id=StandSkins.skin("gold_experience",number);
+        for(var skin:values())if(skin.id.equals(id))return skin;
+        return ORIGINAL;
+    }
     /** The skin a player's Gold Experience is drawn in, as the server says (their stand's tracked skin); its own look for anyone else. */
     public static GoldSkin of(Entity user){return user instanceof StandHolder holder?of(holder.botand$standSkin()):ORIGINAL;}
     /** The same, for a player known by id (its own look if they are not in this client's world). */

@@ -99,6 +99,7 @@
   "message.botand.transcended": "Transcended! Rebirths 0 · Transcendence %s",
   "skin.botand.original": "Original",
   "skin.botand.gold_experience.hq": "High quality",
+  "skin.botand.gold_experience.classic": "Classic",
   "message.botand.skin_set": "Changed the stand skin of %s player(s) to '%s'.",
   "message.botand.skin_missing": "%s's stand (%s) has no skin '%s'.",
   "message.botand.skin_status": "%s: %s, skin '%s' (skins: %s)",
