@@ -1,5 +1,6 @@
 package dev.sangwoo.celestialfall.client.stand;
 
+import dev.sangwoo.celestialfall.stand.GoldExperienceStance;
 import dev.sangwoo.celestialfall.client.EffectMesh;
 import dev.sangwoo.celestialfall.client.KagenoFire;
 import dev.sangwoo.celestialfall.client.kageno.Ease;
@@ -77,7 +78,7 @@ public final class GoldBeatdownFx {
         var body=s.stand;if(body==null)return null;
         float[] w=new float[NAMES.size()];stances(s.b,t,w);
         float size=armSize(s.b,t);double a=0,rt=0,up=0,sum=0;
-        for(int st:new int[]{GUARD,OVER_WIND,OVER_PUNCH,FINISH_WIND,FINISH,PULL_BACK,PULL_LOAD}){
+        for(int st:new int[]{GUARD,OVER_WIND,OVER_PUNCH,FINISH_WIND,FINISH,PULL_BACK,PULL_LOAD,THROW_1,THROW_2,THROW_3,GoldExperienceStance.BLOW}){
             if(w[st]<=0)continue;
             float[] f=GoldRush.grown(s.b.skin,st,1,size);a+=f[0]*w[st];rt+=f[1]*w[st];up+=f[2]*w[st];sum+=w[st];
         }
@@ -634,7 +635,7 @@ public final class GoldBeatdownFx {
         var body=s.stand;if(body==null)return null;
         float[] w=new float[NAMES.size()];stances(s.b,t,w);
         double a=0,rt=0,up=0,sum=0;
-        for(int st:new int[]{GUARD,OVER_WIND,OVER_PUNCH,FINISH_WIND,FINISH,PULL_BACK,PULL_LOAD}){
+        for(int st:new int[]{GUARD,OVER_WIND,OVER_PUNCH,FINISH_WIND,FINISH,PULL_BACK,PULL_LOAD,THROW_1,THROW_2,THROW_3,GoldExperienceStance.BLOW}){
             if(w[st]<=0)continue;
             float[] f=s.b.skin.shoulders()[st][1];a+=f[0]*w[st];rt+=f[1]*w[st];up+=f[2]*w[st];sum+=w[st];
         }

@@ -9,7 +9,8 @@ public final class GoldExperienceStance {
      * and its right hand hanging at its thigh); and standing straight as the model is built, for looking at it.
      */
     public static final List<String> NAMES=List.of("idle","hero","stand","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","over_wind","over_punch","mend","ground",
-        "jab_wind","jab","cross_wind","cross","hook_wind","hook","finish_wind","finish","beat_wind","beat_load");
+        "jab_wind","jab","cross_wind","cross","hook_wind","hook","finish_wind","finish","beat_wind","beat_load",
+        "beat_blow","beat_throw_1","beat_throw_2","beat_throw_3");
     /** SUMMON (2.146.0): curled up behind its crossed forearms, as it comes out of its user and goes back into them. */
     public static final int IDLE=0,HERO=1,STAND=2,SUMMON=3;
     /**
@@ -33,10 +34,20 @@ public final class GoldExperienceStance {
     public static final int JAB_WIND=15,JAB=16,CROSS_WIND=17,CROSS=18,HOOK_WIND=19,HOOK=20,FINISH_WIND=21,FINISH=22;
     /**
      * (2.161.3) G, the seven pages' last blow ("팔을 뒤로 뺏다가 힘을 모아서 강펀치를 꽂아서 날려버려야"): its right arm drawn
-     * far back, its fist behind its head on its right; then wound further, loading (client/stand/GoldBeatdown goes the
-     * guard, these two, the fourth punch's straight right FINISH).
+     * back, the elbow behind its shoulder and the fist cocked by the back of its head on its right, clear of its face;
+     * then wound further, loading (client/stand/GoldBeatdown goes the guard, these two, the strike, BLOW).
      */
     public static final int PULL_BACK=23,PULL_LOAD=24;
+    /**
+     * (2.161.3) Its last blow landed, BLOW: the fourth punch's straight right with the left fist pulled back in to its
+     * ribs (FINISH's, held up at its chin with its chest wheeled round, stood out at its side: from the eyes of the one
+     * struck both arms flung out, a T). THROWS: the strike on its way there from PULL_LOAD, a quarter, half and three
+     * quarters of the way, the fist on the straight line from where it is cocked to where it lands, never out wide round
+     * its side (tools/stand/make_gold_experience.py's beat_throws: blended straight from the one to the other the arm
+     * turned as a whole and the fist swung round, a haymaker, not a straight).
+     */
+    public static final int BLOW=25,THROW_1=26,THROW_2=27,THROW_3=28;
+    public static final int[] THROWS={THROW_1,THROW_2,THROW_3};
     /** How long the figure takes to go over from one stance to another (ticks). */
     public static final float CROSSFADE=12;
     private GoldExperienceStance(){}

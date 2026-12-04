@@ -44,7 +44,7 @@ import static dev.sangwoo.celestialfall.client.stand.GoldBeatdown.*;
  * the top of the frame, its fists rained down on them at the bottom; the eye coming down to them.</li>
  * <li>The last blow (28.28 s on, as the anime's): from their eyes, looking up at it slanting, the stand risen off them
  * whole and nearly still as it winds; in at them in a moment at 28.86 s, its face filling the frame; on slowly; cut at
- * 29.48 s a little wider, its fist straight into the lens.</li>
+ * 29.48 s its fist on the left of its face, straight into the lens.</li>
  * <li>Sent flying (the end as it was): from behind the stand after them, then beside their fall to where they lie.</li>
  * </ol>
  */
@@ -84,8 +84,12 @@ public final class GoldBeatdownCamera {
 
     /** (2.161.1) The last blow's lens as it begins, whole, and as it is in on its face (degrees). */
     static final double WIDE=56,CLOSE=27;
-    /** (2.161.1) Its fist into the lens: how far back the eye is (blocks) and the lens (degrees). */
-    static final double FIST_BACK=.3,FIST_LENS=48;
+    /**
+     * (2.161.1) Its fist into the lens: how far back the eye is (blocks: 2.161.3, behind their face on the fist's way), the
+     * lens (degrees: long, its face and fist big in the frame as the anime's are) and how far from its fist to its face
+     * the eye looks (the fist on the left of the middle all the way in, its face on the right).
+     */
+    static final double FIST_BACK=.45,FIST_LENS=15,FIST_AIM=.62;
     /** The lens a framed shot may come to (degrees: its vertical field of view). */
     static final double LENS_MIN=16,LENS_MAX=96;
     /**
@@ -275,12 +279,15 @@ public final class GoldBeatdownCamera {
                 Shot s=blend(wide,close,in);
                 return new Shot(s.eye(),s.look(),s.fov()*(1-.04*drift)*(1-.1*on),s.roll(),true,2.4f);
             }
-            // its fist into the lens (the anime's cut at 29.48 s: a little back, its face on the right, its fist coming in
-            // big from the left)
+            // its fist into the lens (the anime's cut at 29.48 s: its face on the right, its fist coming in big on the
+            // left): (2.161.3) the eye on the fist's own way, a little behind their face that it lands on, so the fist
+            // comes on straight where it is in the frame, growing, on the left of its face (with the eye on the line from
+            // its face through theirs, as 2.161.0 to 2.161.2 had it, the fist went in at their face there, across its own
+            // face as it came: rubbing its face); upright, a long lens on its fist and its face either side of the middle
             float cutAt=C_FIST;
-            Vec3d at=standPoint(b,cutAt,.42,FACE);
-            Vec3d back=eye.subtract(at.subtract(eye).normalize().multiply(FIST_BACK));
-            return framed(back,at,.5,.1,standPoint(b,cutAt,.25,CHEST),.72,-.76,true,2.4f);
+            Vec3d from=fistOf(b,cutAt),to=fistOf(b,FINAL-1e-3f);
+            Vec3d back=to.add(to.subtract(from).normalize().multiply(FIST_BACK));
+            return new Shot(back,from.lerp(standPoint(b,cutAt,.42,FACE),FIST_AIM),FIST_LENS,0,true,2.4f);
         }
         if(t<C_FALL){
             // sent flying: from behind the stand on its left, after them (2.161.1: from over it where it is over them,

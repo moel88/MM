@@ -167,7 +167,9 @@ def reaching(spec):
     where its grip goes and where its elbow points, written as if the body stood in the guard): it reaches there in the
     guard's chest, carried round with this stance's chest. So the arm holds to the chest as it does in the guard however
     the body turns, and a stance whose arms are carried blends with the guard and the others without the arm going round
-    the far way (an arm reaching for a point in the model has to turn as far as the body does, and then some)."""
+    the far way (an arm reaching for a point in the model has to turn as far as the body does, and then some). Or its fist
+    can be cocked by the head (2.161.3: "cock": how far right of, above and behind the head's joint the grip goes, and
+    where the elbow points)."""
     carry = chest_at(spec) @ np.linalg.inv(chest_at(POSES['guard']))
 
     def placed(e):
@@ -175,8 +177,21 @@ def reaching(spec):
             at = carry @ np.array([*e['carry'][0], 1.0])
             pole = carry[:3, :3] @ np.array(e['carry'][1], dtype=np.float64)
             return {**{k: v for k, v in e.items() if k != 'carry'}, 'reach': (tuple(at[:3]), tuple(pole))}
+        if 'cock' in e:
+            (right, up, back), pole = e['cock']
+            at = head_at(spec) + np.array([-right, up, back])
+            return {**{k: v for k, v in e.items() if k != 'cock'}, 'reach': (tuple(float(v) for v in at), pole)}
         return e
     return {n: placed(e) for n, e in spec.items()}
+
+
+def head_at(spec):
+    """(2.161.3) Where a stance puts the head's joint (model units, soles at 0): a fist cocked by the head ("cock") is
+    placed from it."""
+    m = chest_at(spec)
+    for name in ('neck', 'head'):
+        m = m @ rig.bone_matrix(rig.BONES[name], spec.get(name, {}))
+    return (m @ np.array([*rig.BONES['head'].pivot, 1.0]))[:3]
 
 
 # ---------------------------------------------------------------- the muda rush (2.147.0)
@@ -400,17 +415,20 @@ POSES['finish'] = {
 }
 M1 = ('jab_wind', 'jab', 'cross_wind', 'cross', 'hook_wind', 'hook', 'finish_wind', 'finish')
 
-# G, the seven pages' last blow (2.161.3: make_gold_experience.py's): drawn back, its fist behind its head on its right
-# well clear of its face, then loaded further, then the fourth punch's straight right.
+# G, the seven pages' last blow (2.161.3: make_gold_experience.py's): drawn back, the elbow far back and the fist
+# cocked by the back of the head on its right, clear of the face, then loaded further, then driven straight into the face.
 # (2.161.3) Its drawn-back fist turned on its wrist so the back of the hand (its ladybug) and the folded knuckles face
 # the one it is aimed at: this body's thumb does not fold, and the wrist as the arm leaves it held it straight up beside
 # its head (a thumbs-up in the close shot of its face).
 FIST_TURN = 140
+# (2.161.3) and, cocked by the head with the forearm up, bent forward at the wrist: held straight on the upright
+# forearm the fist was a thumbs-up again from the eyes of the one struck (this body's thumb does not fold)
+FIST_TILT = -70
 POSES['beat_wind'] = {
     'root': {'pos': (0, 1.2, 3.0)},
     'hips': {'rot': (-4, 30, 0)}, 'torso': {'rot': (-6, 14, 0)}, 'chest': {'rot': (-8, 12, 0)},
     'neck': {'rot': (6, -22, 0)}, 'head': {'rot': (6, -30, 0)},
-    'right_arm': {'reach': ((-7.5, SY + 3.5, 12.0), (-1, -.4, .3))}, 'right_hand': {'rot': (0, FIST_TURN, 0)},
+    'right_arm': {'cock': ((7.0, 2.0, 3.0), (-.7, -.5, 1))}, 'right_hand': {'rot': (FIST_TILT, FIST_TURN, 0)},
     'left_arm': {'reach': ((4.6, SY - 1.2 - DROP_HELD, -17.0), (.6, -1, .1))},
     'left_leg': {'rot': (-42, 0, -6)}, 'left_shin': {'rot': (64, 0, 0)}, 'left_foot': {'rot': (16, 0, 0)},
     'right_leg': {'rot': (14, 0, 10)}, 'right_shin': {'rot': (70, 0, 0)}, 'right_foot': {'rot': (32, 0, 0)},
@@ -420,12 +438,80 @@ POSES['beat_load'] = {
     'root': {'pos': (0, 1.6, 4.6)},
     'hips': {'rot': (-8, 40, 0)}, 'torso': {'rot': (-9, 18, 0)}, 'chest': {'rot': (-10, 16, 0)},
     'neck': {'rot': (8, -28, 0)}, 'head': {'rot': (8, -40, 0)},
-    'right_arm': {'reach': ((-6.5, SY + 5.0, 15.5), (-1, -.3, .45))}, 'right_hand': {'rot': (0, FIST_TURN, 0)},
+    'right_arm': {'cock': ((7.5, 2.5, 4.5), (-.7, -.4, 1))}, 'right_hand': {'rot': (FIST_TILT, FIST_TURN, 0)},
     'left_arm': {'reach': ((5.0, SY - .6 - DROP_HELD, -18.0), (.6, -1, .1))},
     'left_leg': {'rot': (-50, 0, -8)}, 'left_shin': {'rot': (72, 0, 0)}, 'left_foot': {'rot': (16, 0, 0)},
     'right_leg': {'rot': (18, 0, 10)}, 'right_shin': {'rot': (78, 0, 0)}, 'right_foot': {'rot': (34, 0, 0)},
     **fist('right', 100), **fist('left', 8),
 }
+# (2.161.3) The strike (make_gold_experience.py's): it ends in beat_blow, finish with the left fist pulled back in to
+# the ribs, and goes there from beat_load by way of three stances made along the way (beat_throws), the right fist on
+# the straight line from where it is cocked to where it lands (blended straight the arm turned as a whole and the fist
+# swung round, and finish's left fist stood out at the side: from the eyes of the one struck, a T). The turned fist
+# (FIST_TURN) turns back as it goes, a corkscrew.
+POSES['beat_blow'] = {**POSES['finish'], 'left_arm': {'carry': ((4.4, SY - 8.5, -1.0), (.3, -.6, 1))}}
+THROWS = (.25, .5, .75)                  # how far along the strike each stance between is (client/stand/GoldBeatdown.THROWN)
+THROW_LEAD = {'root': 1.2, 'hips': .8, 'torso': .9}   # the hips lead, the chest and the arms follow, the lunge gathers
+THROW_OPEN = 1.6                         # the elbow opens slowly and then faster: k ** THROW_OPEN of it at share k
+THROW_DROP = .6                          # how far the left fist's way drops by the hip at the middle as it is pulled back
+
+
+def beat_throws():
+    """(2.161.3) The last blow's stances between beat_load and beat_blow (make_gold_experience.py's beat_throws): every
+    bone but the arms' turned THROWS of the way (the hips ahead of the chest); the right fist on the straight line from
+    where it is cocked to where it lands, as far along it as opens the elbow so much (THROW_OPEN); the left
+    reaching for its fist's way that far along, from its shoulder, turning from where it is in beat_load to where it is
+    in beat_blow, dropped by the hip at the middle, as long as the share says."""
+    a, b = reaching(POSES['beat_load']), reaching(POSES['beat_blow'])
+    ta, tb = rig.pose_table(a, GRIPS), rig.pose_table(b, GRIPS)
+
+    def grip(spec, side):
+        return (placed(spec)[side + '_hand'] @ np.array([*GRIPS[side], 1.0]))[:3]
+
+    def shoulder(spec, side):
+        arm = rig.BONES[side + '_arm']
+        return (placed(spec)[arm.parent] @ np.array([*arm.pivot, 1.0]))[:3]
+
+    def bend(spec):
+        return -rig.pose_table(spec, GRIPS).get('right_forearm', {}).get('rot', (0, 0, 0))[0]
+
+    def lerp(x, y, k):
+        return [float(p + (q - p) * k) for p, q in zip(x, y)]
+    arms = ('right_arm', 'right_forearm', 'right_hand', 'left_arm', 'left_forearm', 'left_hand')
+    f0, f1 = grip(a, 'right'), grip(b, 'right')
+    out = {}
+    for i, k in enumerate(THROWS):
+        spec = {}
+        for name in rig.BONES:
+            if name in arms:
+                continue
+            ea, eb = ta.get(name, {}), tb.get(name, {})
+            kk = k ** THROW_LEAD.get(name, 1.0)
+            e = {'rot': lerp(ea.get('rot', (0, 0, 0)), eb.get('rot', (0, 0, 0)), kk)}
+            if 'pos' in ea or 'pos' in eb:
+                e['pos'] = lerp(ea.get('pos', (0, 0, 0)), eb.get('pos', (0, 0, 0)), kk)
+            spec[name] = e
+        d0, d1 = grip(a, 'left') - shoulder(a, 'left'), grip(b, 'left') - shoulder(b, 'left')
+        r0, r1 = np.linalg.norm(d0), np.linalg.norm(d1)
+        way = (1 - k) * d0 / r0 + k * d1 / r1 - np.array([0.0, THROW_DROP, 0.0]) * math.sin(math.pi * k)
+        spec['left_arm'] = {'reach': (tuple(shoulder(spec, 'left') + way / np.linalg.norm(way) * (r0 + (r1 - r0) * k)),
+                                      tuple(lerp(a['left_arm']['reach'][1], b['left_arm']['reach'][1], k)))}
+        pole = tuple(lerp(a['right_arm']['reach'][1], b['right_arm']['reach'][1], k))
+        want, lo, hi = bend(a) + (bend(b) - bend(a)) * k ** THROW_OPEN, 0.0, 1.0
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            spec['right_arm'] = {'reach': (tuple(f0 + (f1 - f0) * mid), pole)}
+            if bend(spec) > want:
+                lo = mid
+            else:
+                hi = mid
+        spec['right_arm'] = {'reach': (tuple(f0 + (f1 - f0) * (lo + hi) / 2), pole)}
+        for side in ('right', 'left'):
+            ha, hb = ta.get(side + '_hand', {}), tb.get(side + '_hand', {})
+            if ha or hb:
+                spec[side + '_hand'] = {'rot': lerp(ha.get('rot', (0, 0, 0)), hb.get('rot', (0, 0, 0)), k)}
+        out[f'beat_throw_{i + 1}'] = spec
+    return out
 
 
 # ---------------------------------------------------------------- where things are in a stance
@@ -526,10 +612,13 @@ POSES['ground'] = kneeling(POSES['ground'])
 
 
 def main():
-    poses = json.dumps({k: rig.pose_table(reaching(v), GRIPS) for k, v in POSES.items()}, indent=1)
+    throws = beat_throws()
+    poses = json.dumps({**{k: rig.pose_table(reaching(v), GRIPS) for k, v in POSES.items()},
+                        **{k: rig.pose_table(v, GRIPS) for k, v in throws.items()}}, indent=1)
     # where the fists are in the stances that strike, for their light (client/stand/GoldRush)
-    fists = json.dumps({k: {**stance_points(reaching(v)), **(touches(reaching(v)) if k == 'ground' else {})}
-                        for k, v in POSES.items() if k == 'guard' or k == 'mend' or k == 'ground' or k.startswith('rush_') or k.startswith('over_') or k.startswith('beat_') or k in M1}, indent=1)
+    fists = json.dumps({**{k: {**stance_points(reaching(v)), **(touches(reaching(v)) if k == 'ground' else {})}
+                           for k, v in POSES.items() if k == 'guard' or k == 'mend' or k == 'ground' or k.startswith('rush_') or k.startswith('over_') or k.startswith('beat_') or k in M1},
+                        **{k: stance_points(v) for k, v in throws.items()}}, indent=1)
     (ROOT / 'stands').mkdir(parents=True, exist_ok=True)
     (ROOT / 'stands/gold_experience_hq_poses.json').write_text(poses)
     (ROOT / 'stands/gold_experience_hq_fists.json').write_text(fists)

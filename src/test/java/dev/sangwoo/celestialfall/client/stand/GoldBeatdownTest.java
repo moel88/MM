@@ -132,7 +132,7 @@ class GoldBeatdownTest {
         float o=over(b,FINAL);
         w=new float[NAMES.size()];stances(b,PULLED,w);assertEquals(o,w[PULL_BACK],1e-4,"drawn far back");assertEquals(1-o,w[OVER_WIND],1e-4);
         w=new float[NAMES.size()];stances(b,STRIKE,w);assertEquals(o,w[PULL_LOAD],1e-4,"wound up and loaded for the last");assertEquals(1-o,w[OVER_WIND],1e-4);
-        w=new float[NAMES.size()];stances(b,FINAL,w);assertEquals(1-o,w[OVER_PUNCH],1e-4,"thrown on the last muda");assertEquals(o,w[FINISH],1e-4);
+        w=new float[NAMES.size()];stances(b,FINAL,w);assertEquals(1-o,w[OVER_PUNCH],1e-4,"thrown on the last muda");assertEquals(o,w[BLOW],1e-4);
         assertTrue(o>.99,"over them in this scene");
         var noRoom=scene();noRoom.above=1.5;
         w=new float[NAMES.size()];stances(noRoom,FINAL,w);assertEquals(1,w[OVER_PUNCH],1e-4,"no room over them: the overdrive punch");
@@ -179,29 +179,64 @@ class GoldBeatdownTest {
         var roofed=scene();roofed.above=1;
         assertEquals(LEAN,lean(roofed,vid(23)),1e-3);assertEquals(0,over(roofed,vid(23)),1e-6);
     }
-    @Test void itsLastBlowIsDrawnFarBackBehindItsHeadLoadsAndIsThrownInStraightFastestAsItLands(){
+    @Test void itsLastBlowIsDrawnBackCockedByItsHeadLoadsAndIsDrivenInStraightFasterAndFaster(){
         // (2.161.3, "팔을 뒤로 뺏다가 힘을 모아서 강펀치를 꽂아서 날려버려야하는건데 너가 만든건 얼굴을 문지르다가 강펀치를
         // 꽂아": its fist had been cocked by its cheek, in front of its face, and went in across it)
         for(var skin:GoldSkin.values()){
             float[] wind=skin.fists()[PULL_BACK][1],load=skin.fists()[PULL_LOAD][1],sh=skin.shoulders()[PULL_LOAD][1],guard=skin.fists()[GUARD][1];
-            // its right fist drawn back behind its shoulder, out to its right and up by its head (blocks ahead, right, up)
-            assertTrue(load[0]<sh[0]-.2,skin+": drawn back behind its shoulder: "+(load[0]-sh[0]));
-            assertTrue(load[1]>.2,skin+": out to its right: "+load[1]);
-            assertTrue(load[2]>sh[2]+.1,skin+": up by its head: "+(load[2]-sh[2]));
+            // its right fist drawn back, cocked by the back of its head: as far back as its shoulder (wound round behind its
+            // head), out to its right of it and up by its head (blocks ahead, right, up)
+            assertTrue(load[0]<sh[0]+.1,skin+": drawn back as far as its shoulder: "+(load[0]-sh[0]));
+            assertTrue(load[1]>sh[1]+.2,skin+": out to the right of its shoulder: "+(load[1]-sh[1]));
+            assertTrue(load[2]>sh[2]+.15,skin+": up by its head: "+(load[2]-sh[2]));
             assertTrue(wind[0]<guard[0]-.5&&load[0]<=wind[0]+.02,skin+": further back from its guard, further still as it loads: "+guard[0]+" "+wind[0]+" "+load[0]);
             // and thrown at full stretch ahead of it
-            assertTrue(skin.fists()[FINISH][1][0]>load[0]+1.2,skin+": thrown out ahead");
+            float[] blow=skin.fists()[BLOW][1];
+            assertTrue(blow[0]>load[0]+1.2,skin+": thrown out ahead");
+            // (2.161.3) driven in straight: on its way its fist keeps to the straight line from where it is cocked to where
+            // it lands (from the eyes of the one struck it stays by the side of the head and comes straight on: blended
+            // straight from the one to the other the arm turned as a whole and the fist swung round, and bent up over the top
+            // it read as a hand raised), on forward and in, never out wide; and its left fist comes back in to its ribs,
+            // never out past its shoulder (the fourth punch's, held up at its chin with its chest wheeled round, stood out at
+            // its side: both arms out, a T)
+            float[] before=load;
+            for(int st:new int[]{THROW_1,THROW_2,THROW_3,BLOW}){
+                float[] f=skin.fists()[st][1];
+                assertTrue(f[0]>before[0]+.3,skin+": on forward in "+NAMES.get(st)+": "+before[0]+" to "+f[0]);
+                assertTrue(f[1]<=before[1]+.02,skin+": on in, never out wide in "+NAMES.get(st)+": "+before[1]+" to "+f[1]);
+                // (its knuckles: the grip is on the line, and the knuckles turn about it as the fist turns back on its wrist)
+                assertTrue(offLine(load,blow,f)<.08,skin+": on the straight line in "+NAMES.get(st)+": "+offLine(load,blow,f));
+                before=f;
+            }
+            for(int st:new int[]{PULL_LOAD,THROW_1,THROW_2,THROW_3,BLOW}){
+                float[] l=skin.fists()[st][0],ls=skin.shoulders()[st][0];
+                assertTrue(l[1]>ls[1]-.12,skin+": its left fist no further out than its shoulder in "+NAMES.get(st)+": "+(l[1]-ls[1]));
+            }
+            assertTrue(skin.fists()[BLOW][0][0]<skin.fists()[PULL_LOAD][0][0]-.35,skin+": its left fist drawn back in as the right goes out");
         }
         var b=scene();
         // drawn back in a third of a second as the rush ends, loaded until STRIKE, thrown in STRIKE_TIME: faster and faster
         assertEquals(.42f,PULLED-WIND,1e-4);assertEquals(.12f,STRIKE_TIME,1e-6);assertEquals(FINAL,STRIKE+STRIKE_TIME,1e-5);
         float[] w=new float[NAMES.size()];
+        // (2.161.3) by way of the THROWS: how far along the strike it is, from the stances' weights, never back
         float last=0,step=0;
         for(int i=1;i<=12;i++){
             float t=STRIKE+STRIKE_TIME*i/12;w=new float[NAMES.size()];stances(b,t,w);
-            float d=w[FINISH]-last;assertTrue(d>=step-1e-4,"faster and faster at "+t);step=d;last=w[FINISH];
+            float along=w[BLOW];for(int k=0;k<THROWS.length;k++)along+=w[THROWS[k]]*THROWN[k];
+            float sum=w[PULL_LOAD]+w[BLOW];for(int th:THROWS)sum+=w[th];
+            assertEquals(1,sum,1e-4,"all of it the strike's at "+t);
+            int on=0;for(int st:new int[]{PULL_LOAD,THROW_1,THROW_2,THROW_3,BLOW})if(w[st]>1e-6)on++;
+            assertTrue(on<=2,"between two neighbours at "+t);
+            float d=along-last;assertTrue(d>=step-1e-4,"faster and faster at "+t);step=d;last=along;
         }
-        assertEquals(1,last,1e-4);
+        assertEquals(1,last,1e-4);assertEquals(1,w[BLOW],1e-4);
+    }
+    /** How far a point is off the straight line through two (blocks). */
+    static float offLine(float[] a,float[] b,float[] p){
+        double[] d={b[0]-a[0],b[1]-a[1],b[2]-a[2]},q={p[0]-a[0],p[1]-a[1],p[2]-a[2]};
+        double len=Math.sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]),along=(q[0]*d[0]+q[1]*d[1]+q[2]*d[2])/(len*len),off=0;
+        for(int i=0;i<3;i++){double o=q[i]-d[i]*along;off+=o*o;}
+        return (float)Math.sqrt(off);
     }
     @Test void theWryyysEyeKeepsOffTheBodyOfTheOneStruckHangingOverItInEitherSkin(){
         // (2.161.3: the high-quality skin's face is drawn higher, and with the eye laid out by it the first take had the eye
@@ -525,8 +560,17 @@ class GoldBeatdownTest {
             s=GoldBeatdownCamera.at(b,close);
             double[] f=GoldBeatdownCamera.project(s,standPoint(b,close,.42,FACE));
             assertTrue(f[0]<-.2&&f[0]>-.8&&Math.abs(f[1])<.5,who+": its face on the left in at them: "+f[0]+","+f[1]);
+            // (2.161.3) its fist into the lens from its own way: its face on the right of the frame and its fist on the left,
+            // the fist coming on straight where it is in the frame, growing, never across its face (2.161.2's eye on the line
+            // from its face through theirs had it go in at the middle of the frame, across its face: rubbing it)
             t=GoldBeatdownCamera.C_FIST+.01f;s=GoldBeatdownCamera.at(b,t);
-            framedAt(s,standPoint(b,GoldBeatdownCamera.C_FIST,.42,FACE),.5,.1,who+": its face on the right as its fist comes in");
+            double[] face=GoldBeatdownCamera.project(s,standPoint(b,GoldBeatdownCamera.C_FIST,.42,FACE)),fist=GoldBeatdownCamera.project(s,fistOf(b,t));
+            assertTrue(face[0]>.2&&face[0]<.8&&fist[0]<-.15&&fist[0]>-.6,who+": its face on the right and its fist on the left as it comes in: "+face[0]+" "+fist[0]);
+            assertEquals(0,s.roll(),1e-3,who+": upright");
+            for(float u=GoldBeatdownCamera.C_FIST;u<FINAL;u+=1/60f){
+                double[] q=GoldBeatdownCamera.project(GoldBeatdownCamera.at(b,u),fistOf(b,u));
+                assertTrue(q!=null&&Math.abs(q[0]-fist[0])<.3&&q[0]<0,who+": its fist on straight where it is in the frame at "+u+": "+(q==null?"behind":q[0]));
+            }
         }
     }
     @Test void theHeavyFistsComeEveryFewWithTheFirstIntoEveryShotHardest(){

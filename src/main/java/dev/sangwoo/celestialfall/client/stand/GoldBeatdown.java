@@ -597,14 +597,36 @@ public final class GoldBeatdown {
     static final float STRIKE_TIME=.12f,PULLED=WIND+.42f,STRIKE=FINAL-STRIKE_TIME;
     /**
      * The keys of the stand's stances through a cutscene but for the rush: {time, stance, ease (0 smooth, 1 hold, 2
-     * strike)}: the punch, held as it lands; past the rush the guard, (2.161.3) its arm drawn far back (PULL_BACK by
-     * PULLED), wound further as it loads (PULL_LOAD by STRIKE), the last blow thrown (the fourth punch's straight right,
-     * FINISH, in the last STRIKE_TIME), held out, the guard. Where there is no room over them its stances are the
-     * overdrive punch's instead ({@link #stances}).
+     * strike)}: the punch, held as it lands; past the rush the guard, (2.161.3) its arm drawn back, the fist cocked by
+     * its head (PULL_BACK by PULLED), wound further as it loads (PULL_LOAD by STRIKE), the last blow driven in (BLOW, the
+     * fourth punch's straight right with the left fist pulled in, in the last STRIKE_TIME, by way of the THROWS:
+     * {@link #thrown}), held out, the guard. Where there is no room over them its stances are the overdrive punch's instead ({@link #stances}).
      */
     static final float[][] KEYS={{0,GUARD,0},{WOUND,OVER_WIND,0},{LOAD,OVER_WIND,1},{CUT,OVER_PUNCH,2},{CUT+.06f,OVER_PUNCH,1},
         // (2.161.0) back in its guard through the eyes, the rush coming
-        {CUT+.4f,GUARD,0},{WIND+.1f,GUARD,0},{PULLED,PULL_BACK,0},{STRIKE,PULL_LOAD,0},{FINAL,FINISH,2},{FINAL+.75f,FINISH,1},{LEAVE,GUARD,0}};
+        {CUT+.4f,GUARD,0},{WIND+.1f,GUARD,0},{PULLED,PULL_BACK,0},{STRIKE,PULL_LOAD,0},{FINAL,BLOW,2},{FINAL+.75f,BLOW,1},{LEAVE,GUARD,0}};
+    /**
+     * (2.161.3) How far along the last blow's strike each of the THROWS is (tools/stand/make_gold_experience.py's
+     * THROWS): the body that far on its way from PULL_LOAD to BLOW and its fist on the straight line between them, as far
+     * along as opens its elbow so much (the generator's THROW_OPEN), so going from one to the next in step with the
+     * strike's own ease the fist is driven in straight, faster and faster, the elbow never opening ninety degrees in a
+     * frame at the end.
+     */
+    static final float[] THROWN={.25f,.5f,.75f};
+    /**
+     * (2.161.3) The strike's weights, from PULL_LOAD to BLOW as {@link #keyed} gives them, laid over the stances on the
+     * way: each pair of neighbours (PULL_LOAD, the THROWS, BLOW) blended as far as the strike has gone between them.
+     * Straight from PULL_LOAD to BLOW the arm turned as a whole (each bone the short way: the fist swung round, it was
+     * not driven) and the left arm stood out: both arms flung out, a T.
+     */
+    static void thrown(float[] w){
+        float sum=w[PULL_LOAD]+w[BLOW];if(sum<=0||w[BLOW]<=0||w[PULL_LOAD]<=0)return;
+        float s=w[BLOW]/sum;w[PULL_LOAD]=0;w[BLOW]=0;
+        int[] way={PULL_LOAD,THROW_1,THROW_2,THROW_3,BLOW};
+        int j=0;while(j<THROWN.length&&s>THROWN[j])j++;
+        float from=j==0?0:THROWN[j-1],to=j==THROWN.length?1:THROWN[j],k=(s-from)/(to-from);
+        w[way[j]]+=sum*(1-k);w[way[j+1]]+=sum*k;
+    }
     /** Nothing coming of the punch: held out, then back in its guard. */
     static final float[][] MISSED={{0,GUARD,0},{WOUND,OVER_WIND,0},{LOAD,OVER_WIND,1},{CUT,OVER_PUNCH,2},{HELD,OVER_PUNCH,1},{GUARDED,GUARD,0}};
     static float ease(int ease,float x){x=x<0?0:x>1?1:x;return ease==2?(float)Math.pow(x,1.6):smooth(x);}
@@ -626,13 +648,21 @@ public final class GoldBeatdown {
         if(b.scene&&b.cut&&!Float.isNaN(b.ended)){at=Math.min(t,b.ended);back=smooth((t-b.ended)/.25f);}
         float bar=bar(b,at);
         keyed(b.scene?KEYS:MISSED,at,w,(1-bar)*(1-back));
-        // (2.161.3) from over them its last blow is its arm drawn far back and loaded (PULL_BACK, PULL_LOAD) and the fourth
-        // punch's straight right (FINISH) from there, past the side of its head into their face; where there is no room
-        // over them (it stays under them) the overdrive punch's stances as they were
-        if(b.scene&&at>WIND){
-            float k=1-over(b,at);
-            w[OVER_WIND]+=(w[PULL_BACK]+w[PULL_LOAD])*k;w[PULL_BACK]*=1-k;w[PULL_LOAD]*=1-k;
-            w[OVER_PUNCH]+=w[FINISH]*k;w[FINISH]*=1-k;
+        // (2.161.3) from over them its last blow is its arm drawn back, the fist cocked by its head, and loaded (PULL_BACK,
+        // PULL_LOAD) and the fourth punch's straight right from there (BLOW, by way of the THROWS), straight into their
+        // face; where
+        // there is no room over them (it stays under them) the overdrive punch's stances as they were (the THROWS shared out
+        // between its two as far along as they are: just as straight from the one to the other)
+        if(b.scene){
+            thrown(w);
+            if(at>WIND){
+                float k=1-over(b,at);
+                w[OVER_WIND]+=(w[PULL_BACK]+w[PULL_LOAD])*k;w[PULL_BACK]*=1-k;w[PULL_LOAD]*=1-k;
+                for(int i=0;i<THROWS.length;i++){
+                    float m=w[THROWS[i]]*k;w[OVER_WIND]+=m*(1-THROWN[i]);w[OVER_PUNCH]+=m*THROWN[i];w[THROWS[i]]*=1-k;
+                }
+                w[OVER_PUNCH]+=w[BLOW]*k;w[BLOW]*=1-k;
+            }
         }
         if(bar>0)GoldRush.barrage(at-BARRAGE_FROM,b.seed,w,bar*(1-back));
         w[GUARD]+=back;
@@ -691,7 +721,7 @@ public final class GoldBeatdown {
         // in at them, from where the rush's fist lands on their chest to where its thrown right fist lands on their face
         float last=over(b,t)*smooth((t-IN_FROM)/(IN_TO-IN_FROM));
         if(last>0){
-            double[] blow=reach(b.skin,lean,armSize(b,t),FINISH,1);
+            double[] blow=reach(b.skin,lean,armSize(b,t),BLOW,1);
             reach=new double[]{reach[0]+(blow[0]-reach[0])*last,reach[1]+(blow[1]-reach[1])*last};
             to=to.lerp(point(b,victim(b,Math.min(t,FINAL-1e-4f),false),-.3+BITE,FACE_AT),last);
         }
@@ -714,6 +744,23 @@ public final class GoldBeatdown {
     /** (2.161.1) How high up the one struck's body its last blow lands from over them: at their face. */
     static final double FACE_AT=1.75;
     static float lunge(float t){return .45f*kick(t,FINAL,.4f);}
+    /**
+     * (2.161.3) Where the stand's right fist's knuckles are at {@code t} through a cutscene, as its stances have them
+     * (GoldBeatdownFx's fist, from where the cutscene puts the stand rather than where it is drawn): the last blow's eye
+     * is laid out on its way.
+     */
+    static Vec3d fistOf(Beat b,float t){
+        float[] w=new float[NAMES.size()];stances(b,t,w);
+        float size=armSize(b,t);double a=0,rt=0,up=0,sum=0;
+        for(int st=0;st<w.length;st++){
+            if(w[st]<=0)continue;
+            float[] f=GoldRush.grown(b.skin,st,1,size);a+=f[0]*w[st];rt+=f[1]*w[st];up+=f[2]*w[st];sum+=w[st];
+        }
+        if(sum<=0)return standPoint(b,t,.5,b.skin.chest);
+        a/=sum;rt/=sum;up/=sum;
+        double waist=b.skin.waist,l=Math.toRadians(-lean(b,t)),q=up-waist;
+        return standFeet(b,t).add(b.f.multiply(a*Math.cos(l)+q*Math.sin(l))).add(b.r.multiply(rt)).add(0,waist+q*Math.cos(l)-a*Math.sin(l),0);
+    }
     /** A point of the stand's body at {@code t}: {@code ahead} of its feet and {@code up} over them as it stands, tipped as it leans about its waist. */
     static Vec3d standPoint(Beat b,float t,double ahead,double up){
         double waist=b.skin.waist,l=Math.toRadians(-lean(b,t)),q=up-waist;
@@ -769,13 +816,16 @@ public final class GoldBeatdown {
     /**
      * (2.161.3) How much of afterimage body {@code pb} shows from the camera at {@code cam} (0 to 1), the stand drawn at
      * {@code stand}: none where the arms it throws come at the lens (within .45 blocks of it; all from 1.1: there an
-     * afterimage is a slab of gold over the frame), and, the camera close, none half a block on the camera's side of the
-     * stand (a veil of gold between the lens and the two), all beside the stand and behind it.
+     * afterimage is a slab of gold over the frame; from the eyes of the one struck, where every fist comes at the lens,
+     * within .8 and all from 1.8: the first film had the shot buried in gold, the stand hardly to be seen behind it), and,
+     * the camera close, none half a block on the camera's side of the stand (a veil of gold between the lens and the two),
+     * all beside the stand and behind it.
      */
     static float clearOfTheLens(Beat b,float t,StandPresence.Body stand,StandPresence.Body pb,Vec3d cam){
         double sc=pb.scale();
         Vec3d chest=pb.at().add(0,1.3*sc,0),reach=chest.add(way(b,t).multiply(1.45*sc));
-        float lens=smooth((float)((toSegment(cam,chest,reach)-.45)/.65));
+        boolean eyes=cinematic()==b&&t>=GoldBeatdownCamera.C_EYES&&t<GoldBeatdownCamera.C_WRY;
+        float lens=eyes?smooth((float)((toSegment(cam,chest,reach)-.8)/1.0)):smooth((float)((toSegment(cam,chest,reach)-.45)/.65));
         Vec3d mid=stand.at().add(0,1.3*sc,0),v=cam.subtract(mid);double len=v.length();if(len<1e-4)return lens;
         float toward=smooth((float)((pb.at().subtract(stand.at()).dotProduct(v)/len-.12)/.4)),close=1-smooth((float)((len-3)/2));
         return lens*(1-toward*close);
@@ -828,7 +878,7 @@ public final class GoldBeatdown {
     static float ownPhantoms(float t){
         float in=smooth((t-GoldBeatdownCamera.C_PINK)/.15f);
         float close=smooth((t-(GoldBeatdownCamera.C_CLOSE-.05f))/.05f)*(1-smooth((t-GoldBeatdownCamera.C_EYES)/.05f));
-        float level=t<GoldBeatdownCamera.C_BEHIND?.62f:t<GoldBeatdownCamera.C_EYES?.6f:t<GoldBeatdownCamera.C_WRY?.72f:.62f;
+        float level=t<GoldBeatdownCamera.C_BEHIND?.62f:t<GoldBeatdownCamera.C_EYES?.6f:t<GoldBeatdownCamera.C_WRY?.6f:.62f;
         return in*(1-close)*level;
     }
     /**
