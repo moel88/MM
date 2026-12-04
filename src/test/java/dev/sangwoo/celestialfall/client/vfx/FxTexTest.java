@@ -73,8 +73,9 @@ class FxTexTest {
         for(var p:FxTex.Palette.values()){
             int y=p.ordinal()*4+2;
             int low=ramp.getRGB(0,y),high=ramp.getRGB(255,y);
-            assertTrue(luma(low)<70,p+" is dark at its low end");
-            if(p!=FxTex.Palette.INK&&p!=FxTex.Palette.DUST)assertTrue(luma(high)>235,p+" is white at its top");
+            assertTrue(luma(low)<80,p+" is dark at its low end");
+            if(p!=FxTex.Palette.INK&&p!=FxTex.Palette.DUST&&p!=FxTex.Palette.MIST)assertTrue(luma(high)>235,p+" is white at its top");
+            if(p==FxTex.Palette.MIST)assertTrue(luma(high)>235&&luma(ramp.getRGB(150,y))>150,"mist is pale (dust is light, not stone)");
             // every row of a palette's four is the same (sampled between two of them, both are its own)
             for(int k=0;k<4;k++)for(int x=0;x<256;x+=17)assertEquals(ramp.getRGB(x,y),ramp.getRGB(x,p.ordinal()*4+k),p+" row "+k);
         }

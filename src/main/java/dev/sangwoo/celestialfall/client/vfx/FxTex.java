@@ -86,7 +86,9 @@ public final class FxTex {
     }
     /** The palettes (rows of the ramp, in the order the generator writes them). */
     public enum Palette {
-        STAR("star"),STAR_SMOOTH("star_smooth"),GOLD("gold"),KAGENO("kageno"),ISOSANG("isosang"),XCHARA("xchara"),GUARD("guard"),INK("ink"),DUST("dust"),WHITE("white");
+        STAR("star"),STAR_SMOOTH("star_smooth"),GOLD("gold"),KAGENO("kageno"),ISOSANG("isosang"),XCHARA("xchara"),GUARD("guard"),INK("ink"),DUST("dust"),WHITE("white"),
+        /** Pale lilac greys: dust and smoke drawn matte (light, not stone). */
+        MIST("mist");
         final String key;
         Palette(String key){this.key=key;}
         public String key(){return key;}

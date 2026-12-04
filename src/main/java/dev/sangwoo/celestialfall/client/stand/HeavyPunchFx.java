@@ -25,13 +25,14 @@ import net.minecraft.util.math.Vec3d;
  * planes and six racing on along the punch; a short blast of streaks ahead with a ring of pressure running on; a lance of
  * light through its target; sparks flying and falling, drawn out along their way; the ground rippling out; whom it
  * struck bursting with light and a spray of it out of their backs, and trailing a smear of light as they fly. The dust is
- * cel-shaded puffs on crossed planes fixed in the world (as fire and smoke must be), wearing into holes as it settles.
+ * pale cel-shaded puffs (lilac greys, a little sheer) on crossed planes fixed in the world (as fire and smoke must be),
+ * wearing into holes as it settles.
  * The guard it breaks still shatters as before (StandPunchFx.shatter); its lights, scuff and chunks are as before.
  */
 final class HeavyPunchFx {
     private HeavyPunchFx(){}
     static final Vec3d UP=new Vec3d(0,1,0);
-    static final FxTex.Palette STAR=FxTex.Palette.STAR,GOLD=FxTex.Palette.GOLD,DUST=FxTex.Palette.DUST;
+    static final FxTex.Palette STAR=FxTex.Palette.STAR,GOLD=FxTex.Palette.GOLD,MIST=FxTex.Palette.MIST;
     /** The heavy punch's size (StandPunchFx.SIZE[5]) and how much larger its finishing light is (StandPunchFx.HEAVY_SCALE). */
     static final double SIZE=2.6,G=1.3;
     /** Where each ring shape's front lies (of its half). */
@@ -215,9 +216,9 @@ final class HeavyPunchFx {
         // the dome: rings in three planes opening out round the blow and breaking into arcs
         if(t<hit+.42f){
             Vec3d c=p.add(go.multiply(.6));double r=(.5+3.4*G*Ease.out(t,hit,hit+.36f))/RING_B_FRONT;float wd=Ease.smooth(t,hit+.1f,hit+.42f);
-            m.plane(c,side.multiply(r),up.multiply(r),Shape.RING_B,light(.7f*in,1.15f).worn(wd,.2f).seed(seed+21));
-            m.plane(c,go.multiply(r*.92),side.multiply(r*.92),Shape.RING_B,light(.55f*in,1f).worn(wd,.2f).seed(seed+22));
-            m.plane(c,go.multiply(r*.88),up.multiply(r*.88),Shape.RING_B,light(.45f*in,1f).worn(wd,.2f).seed(seed+23));
+            m.plane(c,side.multiply(r),up.multiply(r),Shape.RING_B,light(.65f*in,.95f).worn(wd,.2f).seed(seed+21));
+            m.plane(c,go.multiply(r*.92),side.multiply(r*.92),Shape.RING_B,light(.45f*in,.85f).worn(wd,.2f).seed(seed+22));
+            m.plane(c,go.multiply(r*.88),up.multiply(r*.88),Shape.RING_B,light(.35f*in,.85f).worn(wd,.2f).seed(seed+23));
         }
         // six rings racing on along the punch, one after another
         for(int k=0;k<6;k++){
@@ -226,7 +227,7 @@ final class HeavyPunchFx {
             double R=(.45+(1.4+.6*k)*G*Ease.out(t,at,at+.28f))/RING_FRONT;
             float al=.85f*Ease.smooth(t,at,at+.015f),wr=Ease.smooth(t,at+.08f,at+.36f);
             if(k<2)m.plane(o,side.multiply(R),up.multiply(R),Shape.RING,ink(.45f*al).worn(wr,.2f).seed(seed+31+k));
-            m.plane(o,side.multiply(R),up.multiply(R),k%2==0?Shape.RING:Shape.RING_B,light(al,1.2f).worn(wr,.2f).seed(seed+31+k));
+            m.plane(o,side.multiply(R),up.multiply(R),k%2==0?Shape.RING:Shape.RING_B,light(.8f*al,1f).worn(wr,.2f).seed(seed+31+k));
         }
         // the lance through the target and on past it, a moment long
         float lance=StandPunchFx.lance(t,hit);
@@ -255,8 +256,8 @@ final class HeavyPunchFx {
         if(fly>0&&flyWear<1)for(var f:StandPunchFx.flying(s)){
             Vec3d q=f[1],back=f[0].subtract(q);double l=back.length();if(l<.3)continue;
             Vec3d end=q.add(back.multiply(Math.min(1,7/l)));
-            m.stretch(end,q,.75,Shape.SMEAR_B,ink(.5f*fly).worn(flyWear,.25f).seed(seed+51));
-            m.stretch(end,q,.75,Shape.SMEAR_B,light(.85f*fly,1.2f).worn(flyWear,.25f).seed(seed+51));
+            m.stretch(end,q,.55,Shape.SMEAR_B,ink(.45f*fly).worn(flyWear,.25f).seed(seed+51));
+            m.stretch(end,q,.55,Shape.SMEAR_B,light(.85f*fly,1.35f).worn(flyWear,.25f).seed(seed+51));
             m.sprite(q,1.1,0,Shape.GLOW,light(.35f*fly*(1-flyWear),1.1f));
         }
     }
@@ -277,7 +278,7 @@ final class HeavyPunchFx {
         int tint=grey(day);
         for(int i=0;i<at.size();i++){
             float[] c=cells.get(i);
-            puff(m,at.get(i),c[0]*1.35,Math.min(1,c[1]*1.1f),c[3],(int)c[4],tint);
+            puff(m,at.get(i),c[0]*1.35,Math.min(.9f,c[1]),c[3],(int)c[4],tint);
         }
     }
     static int grey(float v){int g=Math.max(0,Math.min(255,Math.round(v*255)));return g<<16|g<<8|g;}
@@ -287,7 +288,7 @@ final class HeavyPunchFx {
         if(alpha<=.002f||half<=0)return;
         Shape shape=PUFFS[Math.floorMod(seed,3)];
         double yaw=Ease.hash(seed)*Math.PI;
-        Paint paint=Paint.matte(DUST,alpha).worn(.95f*Ease.smooth(u,.2f,1),.16f).tint(tint).seed(seed);
+        Paint paint=Paint.matte(MIST,alpha).worn(.95f*Ease.smooth(u,.2f,1),.16f).tint(tint).seed(seed);
         Vec3d v=new Vec3d(0,half,0);
         for(int i=0;i<3;i++){
             double a=yaw+i*Math.PI/3;

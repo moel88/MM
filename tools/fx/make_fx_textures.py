@@ -484,6 +484,8 @@ PALETTES = [
     ('dust', [(0, 0x2c2622), (.3, 0x4a413b), (.5, 0x6f655c), (.7, 0x9c9186), (.86, 0xc8bfb3)]),
     # 9 white heat (any colour by tint)
     ('white', [(0, 0x202020), (.3, 0x606060), (.6, 0xb0b0b0), (.85, 0xffffff)]),
+    # 10 mist: pale lilac greys (dust and smoke drawn matte: light, not stone)
+    ('mist', [(0, 0x4b4466), (.3, 0x938cb4), (.5, 0xbcb5d9), (.7, 0xe0daf4), (.86, 0xf6f3ff)]),
 ]
 
 

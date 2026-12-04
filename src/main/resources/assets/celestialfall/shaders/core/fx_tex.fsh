@@ -42,9 +42,10 @@ void main(){
     if(mode==1){
         a=s.b*keep;c=ink;
     }else if(mode==2){
+        // matte: its tones inside, a softer edge than ink's (a darker tone of its own palette), its body a little sheer
         float body=smoothstep(.02,.07,s.r);
-        c=mix(ink,ramp(palette,s.r*(.94+.12*m.r)),body);
-        a=s.b*keep;
+        c=mix(ramp(palette,.12)*.8,ramp(palette,s.r*(.94+.12*m.r)),body);
+        a=s.b*keep*mix(1.0,.88,body);
     }else{
         float d=clamp(s.r*(.9+.2*m.b)+rim*.45*smoothstep(0.0,.15,s.r),0.0,1.0);
         c=ramp(palette,d)*heat*(1.0+1.6*smoothstep(.82,1.0,d));
