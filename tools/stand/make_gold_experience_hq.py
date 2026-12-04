@@ -417,13 +417,15 @@ M1 = ('jab_wind', 'jab', 'cross_wind', 'cross', 'hook_wind', 'hook', 'finish_win
 
 # G, the seven pages' last blow (2.161.3: make_gold_experience.py's): drawn back, the elbow far back and the fist
 # cocked by the back of the head on its right, clear of the face, then loaded further, then driven straight into the face.
-# (2.161.3) Its drawn-back fist turned on its wrist so the back of the hand (its ladybug) and the folded knuckles face
-# the one it is aimed at: this body's thumb does not fold, and the wrist as the arm leaves it held it straight up beside
-# its head (a thumbs-up in the close shot of its face).
-FIST_TURN = 140
-# (2.161.3) and, cocked by the head with the forearm up, bent forward at the wrist: held straight on the upright
-# forearm the fist was a thumbs-up again from the eyes of the one struck (this body's thumb does not fold)
-FIST_TILT = -70
+# (2.161.3) Its drawn-back fist turned on its wrist so its folded knuckles face the one it is aimed at: this body's thumb
+# does not fold, and the wrist as the arm leaves it held it straight up beside its head (a thumbs-up in the close shot of
+# its face). Turned back the short way (-45: the knuckles out, the thumb in towards its chest), so that as the blow
+# turns it back to the fourth punch's hand the thumb stays in at the side of the fist: turned the long way round (140),
+# it went past straight up on the way (a thumbs-up coming into the lens).
+FIST_TURN = -45
+# (2.161.3) and, cocked by the head with the forearm up, bent forward a little at the wrist (held straight on the
+# upright forearm the knuckles faced up, not at them)
+FIST_TILT = -35
 POSES['beat_wind'] = {
     'root': {'pos': (0, 1.2, 3.0)},
     'hips': {'rot': (-4, 30, 0)}, 'torso': {'rot': (-6, 14, 0)}, 'chest': {'rot': (-8, 12, 0)},
@@ -448,7 +450,7 @@ POSES['beat_load'] = {
 # the ribs, and goes there from beat_load by way of three stances made along the way (beat_throws), the right fist on
 # the straight line from where it is cocked to where it lands (blended straight the arm turned as a whole and the fist
 # swung round, and finish's left fist stood out at the side: from the eyes of the one struck, a T). The turned fist
-# (FIST_TURN) turns back as it goes, a corkscrew.
+# (FIST_TURN, FIST_TILT) turns back as it goes, a short corkscrew.
 POSES['beat_blow'] = {**POSES['finish'], 'left_arm': {'carry': ((4.4, SY - 8.5, -1.0), (.3, -.6, 1))}}
 THROWS = (.25, .5, .75)                  # how far along the strike each stance between is (client/stand/GoldBeatdown.THROWN)
 THROW_LEAD = {'root': 1.2, 'hips': .8, 'torso': .9}   # the hips lead, the chest and the arms follow, the lunge gathers
