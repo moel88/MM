@@ -109,12 +109,14 @@ def classify(rgb):
     return 'skin'
 
 
-def thickness(part, face, col, row, rgb, hole):
+def thickness(part, face, col, row, rgb, hole, groove=False):
     """How far a pixel of the skin's outer layer stands out of its part (units, a multiple of STEP): the shoulder pads
     thickest, domed over the top; the chest's muscles, the wristbands and the tops of the boots, the hair's strands and
     the tiara's ends on the head; half a unit elsewhere (and under an ornament: a stone, the scarf, the belt), a step lower
-    at a plate's edge (a strip a pixel wide stands its full thickness)."""
+    at a plate's edge (a strip a pixel wide stands its full thickness). (2.165.0) The legs stand apart (_inner)."""
     kind = classify(rgb)
+    if part.endswith('_leg') and face in CONTACT[part]:
+        return 0
     if kind in ('stone', 'scarf') or face in CONTACT.get(part, ()):
         return .5
     t = .5
@@ -126,7 +128,18 @@ def thickness(part, face, col, row, rgb, hole):
         t = 1.25 if face == 'top' or row == 0 else 1.0 if row == 1 else .75 if row == 8 else .5
     elif part.endswith('_leg'):
         t = .75 if row in (7, 8) and kind == 'dark' else .5
-    return max(.5, t - (STEP if hole else 0))
+    t = max(.5, t - (STEP if hole else 0))
+    if part.endswith('_leg') and face in ('front', 'back') and col == _inner(part, face):
+        t = STEP
+    return t
+
+
+def _inner(part, face):
+    """(2.165.0) The column of a leg's front or back next to the other leg: carved down to a quarter of a unit, and nothing
+    raised on the leg's inner side, so that the two legs read as two (as Gold Experience's)."""
+    right = part == 'right_leg'
+    w = PARTS[part]['hi'][0] - PARTS[part]['lo'][0]
+    return (w - 1 if right else 0) if face == 'front' else (0 if right else w - 1)
 
 
 BODY = Body(PARTS, WEIGHTS, BENDS, thickness)
@@ -134,6 +147,7 @@ BODY = Body(PARTS, WEIGHTS, BENDS, thickness)
 # ---------------------------------------------------------------- the skin's own colours
 DARK, DARK2, DARK3 = hexrgb('222129'), hexrgb('282530'), hexrgb('2d2736')     # the hair, the bands, the boots
 HAIR_MID, HAIR_SHEEN = hexrgb('3d304a'), hexrgb('4e3b54')                     # its violet sheen
+HAIR_HI = hexrgb('65506e')                                                     # (2.165.0) where the light catches it
 DEEP = tone(DARK, .72)
 LILAC, LILAC_LOW, LILAC_HI = hexrgb('a28dc9'), hexrgb('766ca3'), hexrgb('c1abd6')
 GOLD, GOLD_MID, GOLD_LOW = hexrgb('e6b45e'), hexrgb('ba734c'), hexrgb('9e5e4a')
@@ -395,11 +409,12 @@ def polyline(points, samples=240):
     return np.array(P), np.array(A), np.array(K), np.array(W), total
 
 
-def chain_cells(points, width, thick, normal, colour, grid, keep=None):
+def chain_cells(points, width, thick, normal, colour, grid, keep=None, rooted=False):
     """The blocks of a chain laid along points: a flattened tube (width(s) across, thick(s) through: arrays of the share s
     of its length; its flat side facing normal), each block given to the piece whose part of the length it is nearest (its
     group: the piece's number). colour(s, piece, across, through, place) colours a block's faces; keep(places) says which
-    blocks may be there at all. Returns {piece: cells}."""
+    blocks may be there at all; rooted (2.165.0: a lock of hair) none behind its root (else its cross-section runs on
+    behind it, under the scalp and out before the brow once the lock is thick). Returns {piece: cells}."""
     P, A, K, W, total = polyline(points)
     xs, ys, zs = (np.asarray(g) for g in grid)
     reach = float(max(np.max(width(np.linspace(0, 1, 50))), np.max(thick(np.linspace(0, 1, 50))))) / 2 + .5
@@ -429,6 +444,8 @@ def chain_cells(points, width, thick, normal, colour, grid, keep=None):
         w, t = width(s) / 2, thick(s) / 2
         a, b = (rel * across_axis).sum(1), (rel * through).sum(1)
         ok = (w > 1e-3) & (t > 1e-3) & ~((n == len(P) - 1) & (ahead > .3))
+        if rooted:
+            ok &= ~((n == 0) & (ahead < -.3))
         ok &= (a / np.maximum(w, 1e-6)) ** 2 + (b / np.maximum(t, 1e-6)) ** 2 <= 1
         for m in np.nonzero(ok)[0]:
             piece = int(K[n[m]])
@@ -442,14 +459,16 @@ def chain_weights(prefix, pieces):
     return lambda piece: (lambda p, b=names[piece]: {b: 1.0})
 
 
-SCARF_END = [(-2.2, 22.7, 4.4), (-3.0, 21.7, 6.8), (-3.7, 20.3, 9.0), (-4.1, 18.7, 10.9), (-4.3, 17.3, 12.4)]
+# (2.165.0) a wave in it (down, up a little, down), as cloth flies
+SCARF_END = [(-2.2, 22.7, 4.4), (-3.0, 21.3, 6.9), (-3.7, 20.9, 9.3), (-4.2, 19.1, 11.4), (-4.5, 18.6, 13.4)]
 
 
 def scarf_end(mesh, atlas, occupied):
     """The scarf's end flying back from the knot (a chain of four pieces, scarf_tail_0 to scarf_tail_3, as the original's):
     a ribbon standing up, its flat sides to either side, narrowing to a frayed end."""
     def width(s):
-        return 2.5 - 1.2 * s - np.where(s < .92, 0, 1.6 * (s - .92) / .08)
+        # (2.165.0) a broad cloth (it read as a stick), widening a little before it narrows
+        return 3.4 + .5 * np.sin(np.pi * np.minimum(s / .45, 1)) - 1.4 * s
 
     def thick(s):
         return np.full_like(s, .6, dtype=np.float64)
@@ -457,9 +476,26 @@ def scarf_end(mesh, atlas, occupied):
     def colour(s, piece, across, through, c):
         stripe = (s * 9 + across * 1.2) % 2
         base = RED if stripe < 1.3 else RED_MID
-        return {'*': base, '+y': RED_HI, '-y': RED_LOW, '+x': base, '-x': tone(base, .86)}
-    grid = (steps(-6.5, *[STEP] * 22), steps(15.5, *[STEP] * 34), steps(3.5, *[STEP] * 42))
-    groups = chain_cells(SCARF_END, width, thick, (1, 0, 0), colour, grid)
+        # its edges rolled darker, its middle lit
+        edge = abs(across)
+        face = RED_HI if edge < .3 else base if edge < .78 else RED_LOW
+        return {'*': base, '+y': RED_HI, '-y': RED_LOW, '+x': face, '-x': tone(face, .86)}
+
+    def forked(C):
+        """(2.165.0) Its end forked, as a scarf's end is cut: a notch up its middle over the last of its length."""
+        P, A, K, W, total = polyline(SCARF_END)
+        out = np.ones(len(C), bool)
+        for start in range(0, len(C), 2048):
+            c = C[start:start + 2048]
+            n = np.argmin(((c[:, None, :] - P[None, :, :]) ** 2).sum(-1), axis=1)
+            s = A[n] / total
+            across = np.cross(W[n], (1.0, 0, 0))
+            across /= np.linalg.norm(across, axis=1)[:, None]
+            a = ((c - P[n]) * across).sum(1)
+            out[start:start + 2048] = ~((s > .8) & (np.abs(a) < (s - .8) / .2 * .95))
+        return out
+    grid = (steps(-6.5, *[STEP] * 22), steps(14.5, *[STEP] * 40), steps(3.5, *[STEP] * 46))
+    groups = chain_cells(SCARF_END, width, thick, (1, 0, 0), colour, grid, keep=forked)
     groups = {piece: clear(cells, GEO, grid, occupied) for piece, cells in groups.items()}
     sculpture_groups(mesh, atlas, groups, grid, GEO, chain_weights('scarf_tail', 4), shade=False)
 
@@ -551,7 +587,8 @@ LOCKS = [
 MANE = CORES + LOCKS
 SPLIT = (.3, .27, .24, .19)
 WIDTHS = (1, .9, .72, .45)
-THICKS = (1, .88, .7, .5)
+# (2.165.0) rounder: from the side a lock is nearly as wide as from before it (it read as a flat comb)
+THICKS = (1.3, 1.16, .92, .62)
 
 
 def _norm(v):
@@ -599,10 +636,19 @@ def _taper(table, s):
 
 
 def hair_colour(s, piece, across, through, c, lock):
-    """A block of a lock: black with the skin's violet sheen; its top lit along the middle of the lock (the light from
-    above), its tip and its root darker, its underside darkest."""
-    top = HAIR_SHEEN if .22 < s < .72 else HAIR_MID if s < .9 else DARK3
-    return {'*': DARK3, '+y': top, '-y': DARK if s > .2 else DEEP, '-z': HAIR_MID if .22 < s < .72 else DARK3, '+z': DARK2}
+    """A block of a lock: black with the skin's violet sheen. (2.165.0) Shaded as a strand, round: lit along its middle
+    and dark at its edges (across its width), the face it turns out (its flat side) lit most, a band of sheen down its
+    length where the light from above catches it, its root and its tip darker, its underside darkest."""
+    nrm = lock[6]
+    out_face = '-z' if nrm[2] < 0 else '+z' if nrm[2] > 0 else '+y'
+    edge = min(1.0, abs(across))
+    band = .2 < s < .78
+    lit = HAIR_HI if edge < .34 and band else HAIR_SHEEN if edge < .62 and s < .9 else HAIR_MID if edge < .85 else DARK3
+    side = HAIR_MID if abs(through) < .45 and band else DARK3
+    top = HAIR_HI if edge < .5 and band else HAIR_SHEEN if s < .9 else DARK3
+    colours = {'*': DARK3, '+y': top, '-y': DARK if s > .2 else DEEP, '-z': DARK2, '+z': DARK2, '+x': side, '-x': side}
+    colours[out_face] = lit
+    return colours
 
 
 HAIR_STEP = .5    # the mane's blocks (units): half a unit, the ornaments' quarter units would draw it with twice the faces
@@ -644,7 +690,7 @@ def mane(mesh, atlas, occupied):
         pts = lock_points(lock)
         groups = chain_cells(pts, lambda s, w=width: w * _taper(WIDTHS, s), lambda s, t=thick: t * _taper(THICKS, s), nrm,
                              lambda s, piece, a, b, c, lk=lock: hair_colour(s, piece, a, b, c, lk), grid,
-                             keep=lambda C: ~np.all((C > np.array(head_lo)) & (C < np.array(head_hi)), axis=1))
+                             keep=lambda C: ~np.all((C > np.array(head_lo)) & (C < np.array(head_hi)), axis=1), rooted=True)
         for piece, cells in groups.items():
             keep = {}
             for cell, v in cells.items():
@@ -677,7 +723,7 @@ def fingers(mesh, atlas):
                 cells[(i, j, k)] = {'*': LILAC_LOW, '-z': LILAC, '+x': LILAC, '-x': LILAC_LOW, '-y': tipcol, '+y': LILAC}
     grid = (steps(FINGER_ROOT[0] - FINGER_W / 2, *[STEP] * nx), steps(FINGER_ROOT[1] - FINGER_LEN, *[STEP] * ny),
             steps(-1.6, *[STEP] * nz))
-    sculpture(mesh, atlas, cells, grid, GEO, lambda p: {'right_finger': 1.0}, shade=False)
+    sculpture(mesh, atlas, cells, grid, GEO, lambda p: {'right_finger': 1.0}, shade=False, ao=False)
 
 
 # ---------------------------------------------------------------- the skeleton
@@ -754,7 +800,7 @@ def face(skin):
 
 
 def build(skin):
-    atlas = Atlas(skin)
+    atlas = Atlas(skin, BODY.used())
     atlas.reserve(*FACE_AT, face(skin))
     mesh = Mesh()
     raised = 0
@@ -782,8 +828,8 @@ def main():
     if skin.shape[:2] != (64, 64):
         raise SystemExit('the skin must be 64x64')
     mesh, atlas, raised, hair = build(skin)
-    pos, tri = write_body(mesh, atlas, SKELETON, ROOT, NAME, bounds=(6, 5, (0, 2.0, 0)))
-    print(summary(pos, tri, len(BONES), raised, atlas) + f'; {hair} blocks of hair')
+    pos, quads = write_body(mesh, atlas, SKELETON, ROOT, NAME, bounds=(6, 5, (0, 2.0, 0)))
+    print(summary(pos, quads, len(BONES), raised, atlas) + f'; {hair} blocks of hair')
 
 
 if __name__ == '__main__':

@@ -114,12 +114,17 @@ CONTACT = {'body': ('right', 'left'), 'right_arm': ('left',), 'left_arm': ('righ
            'left_leg': ('right',)}
 
 
-def thickness(part, face, col, row, rgb, hole):
+def thickness(part, face, col, row, rgb, hole, groove=False):
     """(2.163.0) How far a pixel of the skin's outer layer stands out of its part (units, a multiple of STEP), as armour:
     the helmet a dome, highest at its crown; the shoulder pads thickest; the vest and its chest plate, the guards and the
     trousers' plates; a step lower at a plate's edge (a hole beside it on one side; a strip a pixel wide, a band or a
-    rib, stands its full thickness). Under an ornament (the
-    purple and the silver it is laid on, the ear's patch, the belt and below it) and against another part, half a unit."""
+    rib, stands its full thickness). Under an ornament (the purple and the silver it is laid on, the ear's patch, the belt
+    and below it) and against another part, half a unit. (2.165.0) A line the skin draws dark in the armour (the
+    helmet's grooves, the vest's seams: skin_body._grooves) is carved into it, half a unit lower than the plate round it
+    (a quarter at least); the legs stand apart: nothing raised on their inner sides, and their plates' inner columns
+    carved down as a groove is, so that the two read as two legs and not one block."""
+    if part.endswith('_leg') and face in CONTACT[part]:
+        return 0
     if classify(rgb) != 'armour' or face in CONTACT.get(part, ()):
         return .5
     w, h, d = BODY.size(part)
@@ -138,7 +143,19 @@ def thickness(part, face, col, row, rgb, hole):
         t = 1.0 if face == 'top' or row <= 3 else .75 if 7 <= row <= 9 else .5
     else:
         t = .75 if row <= 9 else .5
-    return max(.5, t - (STEP if hole else 0))
+    t = max(.5, t - (STEP if hole else 0))
+    if groove or (part.endswith('_leg') and face in ('front', 'back') and col == _inner(part, face)):
+        t = max(STEP, t - CARVE)
+    return t
+
+
+CARVE = .5      # how deep a groove is carved (units)
+
+
+def _inner(part, face):
+    """The column of a leg's front or back next to the other leg."""
+    right = part == 'right_leg'
+    return (3 if right else 0) if face == 'front' else (0 if right else 3)
 
 
 BODY = Body(PARTS, WEIGHTS, BENDS, thickness)
@@ -615,7 +632,7 @@ BONES = [n for n, _, _ in SKELETON]
 
 
 def build(skin):
-    atlas = Atlas(skin)
+    atlas = Atlas(skin, BODY.used())
     mesh = Mesh()
     raised = 0
     for part in PARTS:
@@ -636,8 +653,8 @@ def build(skin):
 
 # ---------------------------------------------------------------- the files
 def write(mesh, atlas, raised, root):
-    pos, tri = write_body(mesh, atlas, SKELETON, root, 'gold_experience')
-    print(summary(pos, tri, len(BONES), raised, atlas))
+    pos, quads = write_body(mesh, atlas, SKELETON, root, 'gold_experience')
+    print(summary(pos, quads, len(BONES), raised, atlas))
 
 
 def main():

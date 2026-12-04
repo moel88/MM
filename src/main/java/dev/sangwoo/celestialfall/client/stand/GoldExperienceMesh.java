@@ -11,7 +11,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * A Gold Experience body made of triangles, each vertex carried by up to four of the GeckoLib model's bones: its own look
+ * A Gold Experience body made of triangles (or, 2.165.0, of quads, each vertex's light baked in), each vertex carried by up to four of the GeckoLib model's bones: its own look
  * since 2.162.0 (GoldSkin.ORIGINAL, built from the skin the user sent: tools/stand/import_gold_experience.py) and its skin
  * "고퀄리티" (2.156.0, GoldSkin.HQ; its own body from 2.155.0 to 2.155.1: the model the user sent,
  * tools/stand/import_gold_experience_hq.py). GeckoLib draws only boxes; its model here is the skeleton, which the stances
@@ -34,10 +34,24 @@ final class GoldExperienceMesh {
     /** Per vertex, four each: the bones it goes with (-1 for none) and how much. */
     final int[] bone;
     final float[] weight;
-    /** Three vertices a triangle, and what each belongs to. */
+    /**
+     * Three vertices a triangle, and what each belongs to (a body of quads, GEM2: each quad as its two triangles, the
+     * parts as their quads').
+     */
     final int[] tri;
     final byte[] part;
-    /** Per part, the vertices its triangles use. */
+    /**
+     * (2.165.0) What is drawn: four vertices a quad, and what each belongs to (a body of triangles, GEM1: each triangle as
+     * a quad, its last corner twice).
+     */
+    final int[] quad;
+    final byte[] quadPart;
+    /**
+     * (2.165.0) Per vertex: the light baked into it (tools/stand/skin_ao.py: ambient occlusion, 1 where the sky is all
+     * open), which its colour is multiplied by as it is drawn; 1 for a body that has none (GEM1).
+     */
+    final float[] shade;
+    /** Per part, the vertices its quads use. */
     private final int[][] uses=new int[4][];
     private final Map<String,Integer> index=new HashMap<>();
     private float[] px,py,pz,nx,ny,nz;
@@ -69,42 +83,58 @@ final class GoldExperienceMesh {
     static GoldExperienceMesh read(InputStream raw)throws java.io.IOException{
         var in=new DataInputStream(new BufferedInputStream(raw));
         byte[] magic=new byte[4];in.readFully(magic);
-        if(magic[0]!='G'||magic[1]!='E'||magic[2]!='M'||magic[3]!='1')throw new java.io.IOException("not a Gold Experience body");
+        if(magic[0]!='G'||magic[1]!='E'||magic[2]!='M'||(magic[3]!='1'&&magic[3]!='2'))throw new java.io.IOException("not a Gold Experience body");
+        // GEM1: triangles (the model the user sent, 2.155.0); GEM2 (2.165.0): each vertex's light, and quads
+        boolean quads=magic[3]=='2';
         String[] bones=new String[in.readInt()];
         for(int i=0;i<bones.length;i++)bones[i]=in.readUTF();
         int n=in.readInt();
-        float[] pos=new float[n*3],normal=new float[n*3],uv=new float[n*2],weight=new float[n*4];int[] bone=new int[n*4];
+        float[] pos=new float[n*3],normal=new float[n*3],uv=new float[n*2],weight=new float[n*4],shade=new float[n];int[] bone=new int[n*4];
         for(int i=0;i<n;i++){
             for(int k=0;k<3;k++)pos[i*3+k]=in.readFloat();
             for(int k=0;k<3;k++)normal[i*3+k]=in.readFloat();
             uv[i*2]=in.readFloat();uv[i*2+1]=in.readFloat();
             for(int k=0;k<4;k++){int b=in.readUnsignedByte();bone[i*4+k]=b==255?-1:b;}
             for(int k=0;k<4;k++)weight[i*4+k]=in.readFloat();
+            shade[i]=quads?in.readUnsignedByte()/255f:1f;
         }
-        int[] tri=new int[in.readInt()*3];
-        for(int i=0;i<tri.length;i++)tri[i]=in.readInt();
-        return new GoldExperienceMesh(bones,pos,normal,uv,bone,weight,tri);
+        int count=in.readInt();
+        int[] quad=new int[count*4];
+        for(int q=0;q<count;q++){
+            if(quads)for(int c=0;c<4;c++)quad[q*4+c]=in.readInt();
+            else{int a=in.readInt(),b=in.readInt(),c=in.readInt();quad[q*4]=a;quad[q*4+1]=b;quad[q*4+2]=c;quad[q*4+3]=c;}
+        }
+        return new GoldExperienceMesh(bones,pos,normal,uv,bone,weight,quad,shade,quads);
     }
 
-    GoldExperienceMesh(String[] bones,float[] pos,float[] normal,float[] uv,int[] bone,float[] weight,int[] tri){
-        this.bones=bones;this.pos=pos;this.normal=normal;this.uv=uv;this.bone=bone;this.weight=weight;this.tri=tri;
+    GoldExperienceMesh(String[] bones,float[] pos,float[] normal,float[] uv,int[] bone,float[] weight,int[] quad,float[] shade,boolean quads){
+        this.bones=bones;this.pos=pos;this.normal=normal;this.uv=uv;this.bone=bone;this.weight=weight;this.quad=quad;this.shade=shade;
         for(int i=0;i<bones.length;i++)index.put(bones[i],i);
         int[] side=new int[bones.length];
         for(int i=0;i<bones.length;i++)side[i]=arm(bones[i]);
-        part=new byte[tri.length/3];
-        for(int t=0;t<part.length;t++){
-            // the side that carries most of its three corners; a finger's if any of them goes with a finger
+        int count=quad.length/4;
+        quadPart=new byte[count];
+        for(int q=0;q<count;q++){
+            // the side that carries most of its corners; a finger's if any of them goes with a finger
             float[] share=new float[4];
-            for(int c=0;c<3;c++){int v=tri[t*3+c];for(int k=0;k<4;k++){int b=bone[v*4+k];if(b>=0)share[side[b]]+=weight[v*4+k];}}
-            part[t]=(byte)(share[FINGER]>0?FINGER:share[LEFT_ARM]>share[BODY]&&share[LEFT_ARM]>=share[RIGHT_ARM]?LEFT_ARM:share[RIGHT_ARM]>share[BODY]?RIGHT_ARM:BODY);
+            for(int c=0;c<(quads?4:3);c++){int v=quad[q*4+c];for(int k=0;k<4;k++){int b=bone[v*4+k];if(b>=0)share[side[b]]+=weight[v*4+k];}}
+            quadPart[q]=(byte)(share[FINGER]>0?FINGER:share[LEFT_ARM]>share[BODY]&&share[LEFT_ARM]>=share[RIGHT_ARM]?LEFT_ARM:share[RIGHT_ARM]>share[BODY]?RIGHT_ARM:BODY);
         }
-        // the vertices each part's triangles use (an afterimage of an arm skins only its arm's)
+        // the triangles (each quad's two), and their parts
+        int per=quads?2:1;
+        tri=new int[count*per*3];part=new byte[count*per];
+        for(int q=0;q<count;q++){
+            int a=quad[q*4],b=quad[q*4+1],c=quad[q*4+2],d=quad[q*4+3];
+            tri[q*per*3]=a;tri[q*per*3+1]=b;tri[q*per*3+2]=c;part[q*per]=quadPart[q];
+            if(quads){tri[q*per*3+3]=a;tri[q*per*3+4]=c;tri[q*per*3+5]=d;part[q*per+1]=quadPart[q];}
+        }
+        // the vertices each part's quads use (an afterimage of an arm skins only its arm's)
         for(int k=0;k<4;k++){
             var used=new java.util.BitSet();
-            for(int t=0;t<part.length;t++)if(part[t]==k)for(int c=0;c<3;c++)used.set(tri[t*3+c]);
+            for(int q=0;q<count;q++)if(quadPart[q]==k)for(int c=0;c<4;c++)used.set(quad[q*4+c]);
             uses[k]=used.stream().toArray();
         }
-        int count=pos.length/3;px=new float[count];py=new float[count];pz=new float[count];nx=new float[count];ny=new float[count];nz=new float[count];
+        int verts=pos.length/3;px=new float[verts];py=new float[verts];pz=new float[verts];nx=new float[verts];ny=new float[verts];nz=new float[verts];
         bq=new float[bones.length*4];bd=new float[bones.length*4];bs=new float[bones.length];
     }
 
@@ -230,21 +260,25 @@ final class GoldExperienceMesh {
     float z(int v){return pz[v];}
 
     /**
-     * Draws the body as it was last skinned, each triangle as a quad (its last corner twice), in the colour given; only
-     * the arms if {@code armsOnly}, each as solid as {@code showL} and {@code showR}.
+     * Draws the body as it was last skinned, quad by quad (a triangle as a quad, its last corner twice), in the colour
+     * given, each vertex's by its baked light; only the arms if {@code armsOnly}, each as solid as {@code showL} and
+     * {@code showR}.
      */
     void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,float showL,float showR){draw(out,light,overlay,red,green,blue,alpha,armsOnly,showL,showR,true);}
-    /** The same, a finger's triangles only if {@code finger} (2.164.0: while its bone shows; never with an arm's afterimage). */
+    /** The same, a finger's quads only if {@code finger} (2.164.0: while its bone shows; never with an arm's afterimage). */
     void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,float showL,float showR,boolean finger){
-        for(int t=0;t<part.length;t++){
-            int p=part[t];
+        int count=quadPart.length;
+        for(int q=0;q<count;q++){
+            int p=quadPart[q];
             if(p==FINGER?!finger||armsOnly:armsOnly&&p==BODY)continue;
             float a=alpha*(!armsOnly?1:p==LEFT_ARM?showL:showR);
             if(a<=.004f)continue;
             for(int c=0;c<4;c++){
-                int v=tri[t*3+Math.min(c,2)];
-                out.vertex(px[v],py[v],pz[v],red,green,blue,a,uv[v*2],uv[v*2+1],overlay,light,nx[v],ny[v],nz[v]);
+                int v=quad[q*4+c];float k=shade[v];
+                out.vertex(px[v],py[v],pz[v],red*k,green*k,blue*k,a,uv[v*2],uv[v*2+1],overlay,light,nx[v],ny[v],nz[v]);
             }
         }
     }
+    /** How many quads it draws (a triangle counts as one). */
+    int quads(){return quadPart.length;}
 }

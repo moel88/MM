@@ -84,7 +84,7 @@ class StarPlatinumPixelModelTest {
      * Its face (user request: "눈이 너무 커"; asked with three drafts in the game and answered: "A: 가로 2 × 세로 1"): the
      * head's front painted four texels a pixel at the texture's (0, 64), the skin's face as it is but its eyes, two of the
      * skin's pixels wide and one high (the white outside, the green inside) where its two-pixel-square eyes were, their
-     * middles kept; the head's front drawn from it whole.
+     * middles kept; the head's front drawn from it (2.165.0: but where the tiara's and the hair's raised blocks hide it).
      */
     @Test void itsEyesAreTwoPixelsWideAndOneHighOnAFacePaintedFourTexelsAPixel()throws Exception{
         java.awt.image.BufferedImage tex;
@@ -117,7 +117,26 @@ class StarPlatinumPixelModelTest {
             }
         }
         assertTrue(on>0,"the head's front drawn from the face");
-        assertEquals(8*k*8*k,area,1,"the whole face, once");
+        // (2.165.0) drawn once at most, its top (under the tiara's and the hair's raised blocks, which hide it) left out;
+        // the eyes and all below them drawn
+        assertTrue(area<=8*k*8*k+1,"the face drawn once: "+area);
+        for(String e:whites.stream().map(x->x).collect(java.util.stream.Collectors.toList())){
+            int x=Integer.parseInt(e.split(",")[0]),y=Integer.parseInt(e.split(",")[1]);
+            assertTrue(onFace(m,tex,fx+x+.5f,fy+y+.5f),"an eye's white drawn at ("+x+", "+y+")");
+        }
+        for(int y=5*k;y<8*k;y++)for(int x=0;x<8*k;x++)assertTrue(onFace(m,tex,fx+x+.5f,fy+y+.5f),"the face below its eyes' top drawn at ("+x+", "+y+")");
+    }
+    /** Whether a texel's middle of the texture (u, v in texels) is under one of the body's triangles. */
+    private static boolean onFace(GoldExperienceMesh m,java.awt.image.BufferedImage tex,float pu,float pv){
+        for(int t=0;t<m.tri.length/3;t++){
+            float[] u=new float[3],v=new float[3];
+            for(int c=0;c<3;c++){u[c]=m.uv[m.tri[t*3+c]*2]*tex.getWidth();v[c]=m.uv[m.tri[t*3+c]*2+1]*tex.getHeight();}
+            float d=(u[1]-u[0])*(v[2]-v[0])-(u[2]-u[0])*(v[1]-v[0]);
+            if(Math.abs(d)<1e-6f)continue;
+            float l1=((u[1]-pu)*(v[2]-pv)-(u[2]-pu)*(v[1]-pv))/d,l2=((u[2]-pu)*(v[0]-pv)-(u[0]-pu)*(v[2]-pv))/d,l3=1-l1-l2;
+            if(l1>=-1e-4f&&l2>=-1e-4f&&l3>=-1e-4f)return true;
+        }
+        return false;
     }
     /** Its head's top (the skin's, under the mane) is as tall as the original's under its hair: 2.0 blocks at its size. */
     @Test void itsHeadIsAsTallAsTheOriginalsAndItsManeRisesOverIt(){
@@ -158,6 +177,32 @@ class StarPlatinumPixelModelTest {
         assertEquals(.75/16,maxX-minX,.003,"their thickness, unchanged");
         assertEquals(1.75/16,maxZ-minZ,.003,"the two fingers across, unchanged");
         assertEquals(30/16.,maxY-minY,.01,"their length, ten times three units");
+    }
+    /**
+     * (2.165.0) The light baked into it (the fingers, hidden in the fist until they are stretched out, none) and the skin's
+     * places no part uses bare; its legs apart (a groove down the middle before the thighs).
+     */
+    @Test void itsCrevicesAreShadedItsUnusedSkinBareAndItsLegsApart()throws Exception{
+        var m=mesh();int finger=m.bone("right_finger");
+        for(int v=0;v<m.vertices();v++){
+            float k=m.shade[v];assertTrue(k>=.25f&&k<=1f,"a shade "+k);
+            if(m.bone[v*4]==finger&&m.weight[v*4]>.99f)assertEquals(1f,k,"a finger's vertex");
+        }
+        double[] share=GoldExperienceModelTest.shares(m);
+        assertTrue(share[0]>.1&&share[1]>.03&&share[1]<.7,"open "+share[0]+", in crevices "+share[1]+" (by area)");
+        assertEquals(m.tri.length/3,m.quads()*2,"quads, each two triangles");
+        assertTrue(m.vertices()<56000&&m.quads()<22000,"still light to draw: "+m.vertices()+" vertices, "+m.quads()+" quads");
+        var tex=javax.imageio.ImageIO.read(StarPlatinumPixelModelTest.class.getResourceAsStream("/assets/celestialfall/textures/entity/star_platinum_pixel.png"));
+        var used=GoldExperienceModelTest.used(new int[][]{{0,0,8,8,8},{32,0,8,8,8},{16,16,8,12,4},{16,32,8,12,4},{40,16,3,12,4},{40,32,3,12,4},
+            {32,48,3,12,4},{48,48,3,12,4},{0,16,4,12,4},{0,32,4,12,4},{16,48,4,12,4},{0,48,4,12,4}});
+        for(int y=0;y<64;y++)for(int x=0;x<64;x++)if(!used[y][x])assertEquals(0,tex.getRGB(x,y)>>>24,"a texel no part uses: "+x+", "+y);
+        float groove=0,plates=1;
+        for(int v=0;v<m.vertices();v++){
+            float x=-m.pos[v*3]*16,y=m.pos[v*3+1]*16,z=m.pos[v*3+2]*16;
+            if(y<1||y>4||m.normal[v*3+2]>-.9f)continue;
+            if(Math.abs(x)<.6f)groove=Math.max(groove,z);else if(Math.abs(x)>1.4f&&Math.abs(x)<2.6f)plates=Math.min(plates,z);
+        }
+        assertTrue(groove-plates>=.2f,"the groove sunk under the plates: "+groove+" against "+plates);
     }
     /** The fingers are drawn only while their bone shows; an afterimage of the arms skins and draws only the arms. */
     @Test void theFingersShowOnlyWhenTheyAreOutAndTheArmsAloneForAnAfterimage(){

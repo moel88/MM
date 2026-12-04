@@ -52,6 +52,7 @@ class GoldExperienceModelTest {
         assertEquals(tex.getWidth(),d.get("texture_width").getAsInt());assertEquals(tex.getHeight(),d.get("texture_height").getAsInt());
         assertEquals(128,tex.getWidth());assertEquals(128,tex.getHeight());
         assertTrue(m.vertices()>12000,"vertices "+m.vertices());assertTrue(m.tri.length/3>8000,"triangles "+m.tri.length/3);
+        assertTrue(m.vertices()<48000&&m.quads()<20000,"(2.165.0) still light to draw: "+m.vertices()+" vertices, "+m.quads()+" quads");
         for(int i:m.tri)assertTrue(i>=0&&i<m.vertices());
         for(float uv:m.uv)assertTrue(uv>=-1e-4f&&uv<=1+1e-4f,"a vertex off the texture: "+uv);
         for(int v=0;v<m.vertices();v++){float l=m.normal[v*3]*m.normal[v*3]+m.normal[v*3+1]*m.normal[v*3+1]+m.normal[v*3+2]*m.normal[v*3+2];assertEquals(1,l,1e-3,"normal "+v);}
@@ -107,11 +108,16 @@ class GoldExperienceModelTest {
         assertEquals(8,pairs,"arms, forearms, hands, pads, legs, shins, feet and rings");
         // every vertex of its body and its ornaments has its mirror; its outer layer is the skin's as it is, whose helmet
         // has one pixel on its right side (its row 1, column 6) its left lacks (2.163.0: its blocks, a unit thick there and
-        // rounded at their edges, sixteen vertices)
+        // rounded at their edges, sixteen vertices; 2.165.0: and the shade they cast, which splits the head's sides a little
+        // differently: all on the head's sides, nowhere else)
         var m=mesh();var at=new HashSet<String>();
         for(int v=0;v<m.vertices();v++)at.add(key(m.pos[v*3],m.pos[v*3+1],m.pos[v*3+2]));
-        int missing=0;for(int v=0;v<m.vertices();v++)if(!at.contains(key(-m.pos[v*3],m.pos[v*3+1],m.pos[v*3+2])))missing++;
-        assertTrue(missing<=16,"vertices with no mirror: "+missing);
+        int missing=0;
+        for(int v=0;v<m.vertices();v++)if(!at.contains(key(-m.pos[v*3],m.pos[v*3+1],m.pos[v*3+2]))){
+            missing++;
+            assertTrue(m.pos[v*3+1]*16>=23.9f&&Math.abs(m.pos[v*3]*16)>=3.9f,"a vertex with no mirror off the head's sides: "+m.pos[v*3]*16+", "+m.pos[v*3+1]*16+", "+m.pos[v*3+2]*16);
+        }
+        assertTrue(missing<=200,"vertices with no mirror: "+missing);
     }
     private static String key(float x,float y,float z){return Math.round(x*2000)+","+Math.round(y*2000)+","+Math.round(z*2000);}
     @Test void itStandsOnItsSolesAsTallAsStarPlatinum()throws Exception{
@@ -193,10 +199,67 @@ class GoldExperienceModelTest {
         var all=new Count();m.draw(all,0,0,1,1,1,1,false,1,1);
         var arms=new Count();m.draw(arms,0,0,1,1,1,1,true,1,1);
         var left=new Count();m.draw(left,0,0,1,1,1,1,true,1,0);
-        assertEquals(m.tri.length/3*4,all.vertices,"every triangle, as a quad");
+        assertEquals(m.quads()*4,all.vertices,"every quad");
+        assertEquals(m.tri.length/3,m.quads()*2,"quads (2.165.0), each two triangles");
         assertTrue(arms.vertices>all.vertices/10&&arms.vertices<all.vertices/2,"the arms: "+arms.vertices+" of "+all.vertices);
         assertTrue(left.vertices>arms.vertices/3&&left.vertices<arms.vertices*2/3,"the left arm: "+left.vertices+" of "+arms.vertices);
         for(float x:left.x)assertTrue(x<.02f,"the left arm is on the left (-x as GeckoLib bakes it): "+x);
+    }
+    /**
+     * (2.165.0, user request: "골익 저거 다른 제작자 표시 없애고 만들어") The skin at the texture's top left is only what
+     * its parts use: the places of the 64 x 64 layout no box uses (where the skin carried its maker's mark and palette)
+     * are bare.
+     */
+    @Test void theSkinsUnusedPlacesAreBare()throws Exception{
+        var tex=texture();var used=used(new int[][]{{0,0,8,8,8},{32,0,8,8,8},{16,16,8,12,4},{16,32,8,12,4},{40,16,4,12,4},{40,32,4,12,4},
+            {32,48,4,12,4},{48,48,4,12,4},{0,16,4,12,4},{0,32,4,12,4},{16,48,4,12,4},{0,48,4,12,4}});
+        int bare=0;
+        for(int y=0;y<64;y++)for(int x=0;x<64;x++)if(!used[y][x]){assertEquals(0,tex.getRGB(x,y)>>>24,"a texel no part uses: "+x+", "+y);bare++;}
+        assertTrue(bare>500,"the unused places: "+bare);
+    }
+    /** (2.165.0) The share of a body's surface (its quads' area) its shade leaves open (over .95) and in crevices (under .7). */
+    static double[] shares(GoldExperienceMesh m){
+        double all=0,open=0,dark=0;
+        for(int t=0;t<m.tri.length/3;t++){
+            int a=m.tri[t*3],b=m.tri[t*3+1],c=m.tri[t*3+2];
+            float ux=m.pos[b*3]-m.pos[a*3],uy=m.pos[b*3+1]-m.pos[a*3+1],uz=m.pos[b*3+2]-m.pos[a*3+2];
+            float vx=m.pos[c*3]-m.pos[a*3],vy=m.pos[c*3+1]-m.pos[a*3+1],vz=m.pos[c*3+2]-m.pos[a*3+2];
+            double area=Math.sqrt(sq(uy*vz-uz*vy)+sq(uz*vx-ux*vz)+sq(ux*vy-uy*vx))/2,k=(m.shade[a]+m.shade[b]+m.shade[c])/3.0;
+            all+=area;if(k>.95)open+=area;if(k<.7)dark+=area;
+        }
+        return new double[]{open/all,dark/all};
+    }
+    /** The skin's places (64 x 64) boxes use, each (u, v, width, height, depth) laid as the game lays a box. */
+    static boolean[][] used(int[][] boxes){
+        var out=new boolean[64][64];
+        for(int[] b:boxes){
+            int u=b[0],v=b[1],w=b[2],h=b[3],d=b[4];
+            int[][] faces={{u+d,v,w,d},{u+d+w,v,w,d},{u,v+d,d,h},{u+d,v+d,w,h},{u+d+w,v+d,d,h},{u+2*d+w,v+d,w,h}};
+            for(int[] f:faces)for(int y=f[1];y<f[1]+f[3];y++)for(int x=f[0];x<f[0]+f[2];x++)out[y][x]=true;
+        }
+        return out;
+    }
+    /**
+     * (2.165.0) The light baked into it: every vertex's shade is between the floor and one, most of the body open to the
+     * sky, the crevices darker (under the helmet's rim, between the legs, under the ornaments); its two legs apart: down
+     * the middle of the thighs before them a groove, darker than the plates to either side.
+     */
+    @Test void itsCrevicesAreShadedAndItsLegsStandApart(){
+        var m=mesh();
+        for(float k:m.shade)assertTrue(k>=.25f&&k<=1f,"a shade "+k);
+        double[] share=shares(m);
+        assertTrue(share[0]>.15,"open to the sky (by area): "+share[0]);
+        assertTrue(share[1]>.03&&share[1]<.6,"in crevices (by area): "+share[1]);
+        // before the thighs (geo z under -2, y 7 to 10): the groove at the middle sunk under the plates' fronts and shaded
+        float groove=0,plates=1,grooveShade=1,plateShade=0;
+        for(int v=0;v<m.vertices();v++){
+            float x=-m.pos[v*3]*16,y=m.pos[v*3+1]*16,z=m.pos[v*3+2]*16;
+            if(y<7||y>10||m.normal[v*3+2]>-.9f)continue;
+            if(Math.abs(x)<.6f){groove=Math.max(groove,z);grooveShade=Math.min(grooveShade,m.shade[v]);}
+            else if(Math.abs(x)>1.4f&&Math.abs(x)<2.6f){plates=Math.min(plates,z);plateShade=Math.max(plateShade,m.shade[v]);}
+        }
+        assertTrue(groove-plates>=.4f,"the groove sunk under the plates: "+groove+" against "+plates);
+        assertTrue(grooveShade<plateShade-.1f,"the groove darker: "+grooveShade+" against "+plateShade);
     }
     private static final class Count implements VertexConsumer {
         int vertices;final List<Float> x=new ArrayList<>();

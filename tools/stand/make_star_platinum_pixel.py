@@ -102,6 +102,7 @@ ARM = {s: float(np.linalg.norm(PIVOT[s + '_forearm'] - PIVOT[s + '_arm']) + np.l
 FINGER_ROOT = tuple(PIVOT['right_finger'])
 # where its mouth would be in the head's own space: under the eyes, just out from the chin
 MOUTH = (0.0, 24.8, -4.4)
+FOOT = .4
 CARRIED = ('root', 'hips', 'torso', 'chest', 'neck', 'head', 'left_leg', 'left_shin', 'left_foot', 'right_leg',
            'right_shin', 'right_foot', 'left_hand', 'right_hand', 'cloth_front', 'cloth_front_1', 'cloth_front_2',
            'cloth_back', 'cloth_back_1', 'cloth_back_2')
@@ -119,6 +120,9 @@ def spec_of(stance):
         out = {}
         if 'rot' in e:
             out['rot'] = tuple(e['rot'])
+            if name.endswith('_foot'):
+                # (2.165.0) the box feet turned less than the original's shaped ones (all of it broke the ankle)
+                out['rot'] = tuple(v * FOOT for v in e['rot'])
         if 'pos' in e:
             out['pos'] = tuple(v * UNIT for v in e['pos'])
         spec[name] = out
@@ -162,6 +166,8 @@ def load_mesh(path):
     """The body (client/stand/GoldExperienceMesh reads the same file): its bones, every vertex where it is at rest in the
     geo.json's units, its bones and their weights."""
     data = path.read_bytes()
+    # (2.165.0) GEM2: each vertex's shade after its weights
+    stride = 52 if data[:4] == b'GEM1' else 53
     off = 4
     (count,) = struct.unpack_from('>i', data, off)
     off += 4
@@ -172,7 +178,7 @@ def load_mesh(path):
         off += 2 + n
     (verts,) = struct.unpack_from('>i', data, off)
     off += 4
-    raw = np.frombuffer(data, dtype=np.uint8, count=verts * 52, offset=off).reshape(verts, 52)
+    raw = np.frombuffer(data, dtype=np.uint8, count=verts * stride, offset=off).reshape(verts, stride)
     f = raw[:, :32].copy().view('>f4').astype(np.float64).reshape(verts, 8)
     pos = f[:, :3] * np.array([-16, 16, 16.0])
     bones = raw[:, 32:36].astype(np.int64)

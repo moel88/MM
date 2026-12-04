@@ -49,8 +49,10 @@ def load_mesh(path):
     """The body (client/stand/GoldExperienceMesh reads the same file): its bones, every vertex where it is at rest in the
     geo.json's units (x mirrored back the way Bedrock writes it), its bones and their weights."""
     data = path.read_bytes()
-    if data[:4] != b'GEM1':
+    if data[:4] not in (b'GEM1', b'GEM2'):
         raise ValueError('not a Gold Experience body: ' + str(path))
+    # (2.165.0) GEM2: each vertex's shade after its weights
+    stride = 52 if data[:4] == b'GEM1' else 53
     off = 4
     (count,) = struct.unpack_from('>i', data, off)
     off += 4
@@ -64,7 +66,7 @@ def load_mesh(path):
     pos, bones, weights = np.zeros((verts, 3)), np.zeros((verts, 4), np.int64), np.zeros((verts, 4))
     for i in range(verts):
         v = struct.unpack_from('>8f4B4f', data, off)
-        off += 52
+        off += stride
         pos[i] = (-v[0] * 16, v[1] * 16, v[2] * 16)
         bones[i] = v[8:12]
         weights[i] = v[12:16]

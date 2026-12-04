@@ -36,11 +36,13 @@ def box_regions(u, v, w, h, d):
 
 # ---------------------------------------------------------------- the texture
 class Atlas:
-    """The skin as it is at the top left; every colour a block takes, a 2 x 2 block of its own round it."""
+    """The skin at the top left, its places no part uses left out (used: a mask of the skin's 64 x 64, Body.used; 2.165.0,
+    user request: "골익 저거 다른 제작자 표시 없애고 만들어": a skin often carries its maker's mark or palette there, which no
+    face shows); every colour a block takes, a 2 x 2 block of its own round it."""
 
-    def __init__(self, skin):
+    def __init__(self, skin, used=None):
         self.img = np.zeros((ATLAS, ATLAS, 4), np.uint8)
-        self.img[:64, :64] = skin
+        self.img[:64, :64] = skin if used is None else np.where(used[..., None], skin, 0)
         self.colours = {}
         self.free = [(x, y) for y in range(0, ATLAS, 2) for x in range(0, ATLAS, 2) if x >= 64 or y >= 64]
 
@@ -77,50 +79,62 @@ class Atlas:
 
 # ---------------------------------------------------------------- the body as triangles
 class Mesh:
-    def __init__(self):
-        self.pos, self.nor, self.uv, self.w, self.tri = [], [], [], [], []
+    """The body as it is built: its faces (rects: each a four-cornered face, shaded and split when it is written,
+    tools/stand/skin_ao.py), the solids its blocks fill (solids: what shades them), and once baked its vertices and
+    quads, each vertex's shade."""
 
-    def vert(self, p, n, uv, weights):
+    def __init__(self):
+        self.pos, self.nor, self.uv, self.w, self.shade, self.quads = [], [], [], [], [], []
+        self.rects, self.solids = [], []
+
+    def vert(self, p, n, uv, weights, shade=1.0):
         self.pos.append(np.asarray(p, dtype=np.float64))
         n = np.asarray(n, dtype=np.float64)
         self.nor.append(n / np.linalg.norm(n))
         self.uv.append(tuple(uv))
         self.w.append(weights)
+        self.shade.append(shade)
         return len(self.pos) - 1
 
-    def face(self, a, b, c):
-        """A triangle, turned to face the way its corners' normals do."""
+    def quad4(self, a, b, c, d):
+        """A quad, its corners turned to go round the way its normal faces."""
         pa, pb, pc = self.pos[a], self.pos[b], self.pos[c]
         if np.cross(pb - pa, pc - pa) @ (self.nor[a] + self.nor[b] + self.nor[c]) < 0:
-            b, c = c, b
-        self.tri.append((a, b, c))
+            a, b, c, d = a, d, c, b
+        self.quads.append((a, b, c, d))
 
-    def quad(self, a, b, c, d):
-        self.face(a, b, c)
-        self.face(a, c, d)
+    def solid_box(self, lo, hi, weights):
+        self.solids.append({'kind': 'box', 'lo': lo, 'hi': hi, 'weights': weights, 'bounds': (np.asarray(lo), np.asarray(hi))})
+
+    def solid_cells(self, frame, grid, cells, weights):
+        origin, axes = (np.asarray(x, dtype=np.float64) for x in frame)
+        keys = list(cells)
+        if not keys:
+            return
+        c = np.array(keys)
+        corners = []
+        for a in range(3):
+            g = np.asarray(grid[a], dtype=np.float64)
+            corners.append((g[c[:, a]].min(), g[c[:, a] + 1].max()))
+        box = np.array([[corners[0][i], corners[1][j], corners[2][k]] for i in (0, 1) for j in (0, 1) for k in (0, 1)])
+        world = origin + box @ axes.T
+        self.solids.append({'kind': 'cells', 'origin': origin, 'axes': axes, 'grid': grid, 'cells': keys, 'weights': weights,
+                            'bounds': (world.min(0), world.max(0))})
+
+    def baked(self, skeleton):
+        if not self.quads:
+            from skin_ao import bake
+            bake(self, skeleton)
+        return self
 
 
-def rect(mesh, corners, normal, uvs, weights, cuts=()):
+def rect(mesh, corners, normal, uvs, weights, cuts=(), ao=True):
     """A flat four-cornered face: corners a, b (its upper edge) and c, d (its lower edge, under b and a), its normal, the
-    texture's place of each corner and the weights at a point. Where its sides run up and down it is cut across at the
-    heights in cuts (geo y) between its edges, each cut's points and places the edges' blended."""
-    a, b, c, d = (np.asarray(p, dtype=np.float64) for p in corners)
-    ua, ub, uc, ud = (np.asarray(t, dtype=np.float64) for t in uvs)
-    top, bot = a[1], d[1]
-    ts = [0.0]
-    if abs(top - bot) > 1e-9:
-        for y in sorted(cuts, reverse=True):
-            t = (top - y) / (top - bot)
-            if 1e-4 < t < 1 - 1e-4:
-                ts.append(t)
-    ts.append(1.0)
-    rows = []
-    for t in ts:
-        p, q = a + (d - a) * t, b + (c - b) * t
-        tp, tq = ua + (ud - ua) * t, ub + (uc - ub) * t
-        rows.append((mesh.vert(p, normal, tp, weights(p)), mesh.vert(q, normal, tq, weights(q))))
-    for (i, j), (k, l) in zip(rows[:-1], rows[1:]):
-        mesh.quad(i, j, l, k)
+    texture's place of each corner and the weights at a point. Where its sides run up and down it keeps rows at the
+    heights in cuts (geo y) between its edges, each cut's points and places the edges' blended. Kept on the mesh until it
+    is written (skin_ao.bake shades it and splits it where its shade needs; ao=False: unshaded, its rows alone)."""
+    mesh.rects.append({'corners': [np.asarray(p, dtype=np.float64) for p in corners], 'normal': np.asarray(normal, dtype=np.float64),
+                       'uvs': [tuple(float(x) for x in t) for t in uvs], 'weights': weights, 'cuts': tuple(cuts), 'ao': ao})
 
 
 def smooth(e0, e1, x):
@@ -149,7 +163,8 @@ class Body:
     skin, and the outer layer's faces seen nowhere: inside another part or under the soles), how each part is carried by
     the bones (weights: a function of a point), where each kind of part bends (bends: the spans of geo y its weights blend
     over: 'body', 'arm', 'leg') and how far a pixel of the outer layer stands out (thickness(part, face, column, row,
-    colour, hole): units, a multiple of STEP; hole: a plate's edge beside it)."""
+    colour, hole, groove): units, a multiple of STEP; hole: a plate's edge beside it; groove: a line the skin draws
+    dark there, _grooves)."""
 
     def __init__(self, parts, weights, bends, thickness):
         self.parts, self.weights, self.bends, self.thickness = parts, weights, bends, thickness
@@ -158,6 +173,16 @@ class Body:
     def size(self, part):
         lo, hi = self.parts[part]['lo'], self.parts[part]['hi']
         return hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]
+
+    def used(self):
+        """(2.165.0) The skin's places (64 x 64) the parts' boxes use, base and outer layer: the rest is no face's."""
+        mask = np.zeros((64, 64), bool)
+        for part, p in self.parts.items():
+            w, h, d = self.size(part)
+            for layer in ('base', 'over'):
+                for u, v, cw, ch in box_regions(*p[layer], w, h, d).values():
+                    mask[v:v + ch, u:u + cw] = True
+        return mask
 
     @staticmethod
     def kind(part):
@@ -201,6 +226,7 @@ class Body:
             if paint and f in paint:
                 u, v, k = paint[f]
             rect(mesh, corners, n, [sk(u, v), sk(u + cw * k, v), sk(u + cw * k, v + ch * k), sk(u, v + ch * k)], weights, cuts)
+        mesh.solid_box((x0, y0, z0), (x1, y1, z1), weights)
 
     def outer_layer(self, mesh, atlas, skin, part):
         """The skin's outer layer of a part: every pixel of it a column of blocks a quarter of a unit across standing out of
@@ -221,6 +247,7 @@ class Body:
             p = skin[v + r, u + c]
             return tuple(int(x) for x in p[:3]) if p[3] > 0 else None
         pix = {f: [[pixel(f, c, r) for c in range(cw)] for r in range(ch)] for f, (cw, ch) in sizes.items()}
+        grooves = {f: _grooves(rows) for f, rows in pix.items()}
         thick = {}
         for f, rows in pix.items():
             cw, ch = sizes[f]
@@ -235,7 +262,7 @@ class Body:
                     # a plate's edge (a hole on one side of it, the plate on the other) is bevelled; a strip a pixel wide
                     # (holes on both sides: a band, a rib) stands its full thickness
                     hole = gone(1, 0) != gone(-1, 0) or gone(0, 1) != gone(0, -1)
-                    thick[f][r][c] = self.thickness(part, f, c, r, rows[r][c], hole)
+                    thick[f][r][c] = self.thickness(part, f, c, r, rows[r][c], hole, grooves[f][r][c])
         tmax = max([t for f in thick for row in thick[f] for t in row] + [STEP])
 
         def lines(a0, a1):
@@ -296,6 +323,47 @@ class Body:
         return out
 
 
+def _grooves(rows):
+    """(2.165.0) Which pixels of a face are drawn lines (a groove the skin paints dark: the helmet's, the vest's): dark
+    against the face (under DARK of its middle brightness) and in a run of such pixels no more than three long along a
+    row or a column, lighter pixels at both its ends. The rest (a dark plate, a shade along a plate's edge) is not."""
+    ch, cw = len(rows), len(rows[0]) if rows else 0
+    lum = [[None if p is None else .299 * p[0] + .587 * p[1] + .114 * p[2] for p in row] for row in rows]
+    every = sorted(v for row in lum for v in row if v is not None)
+    out = [[False] * cw for _ in range(ch)]
+    if not every:
+        return out
+    middle = every[len(every) // 2]
+    dark = [[v is not None and v <= DARK * middle for v in row] for row in lum]
+
+    def runs(line):
+        """The runs of dark pixels along a line of (dark, there) bounded at both ends by lighter pixels."""
+        found, k = [], 0
+        while k < len(line):
+            if not line[k][0]:
+                k += 1
+                continue
+            j = k
+            while j + 1 < len(line) and line[j + 1][0]:
+                j += 1
+            if j - k + 1 <= 3 and k > 0 and j < len(line) - 1 and line[k - 1][1] and line[j + 1][1]:
+                found.append((k, j))
+            k = j + 1
+        return found
+    for r in range(ch):
+        for a, b in runs([(dark[r][c], lum[r][c] is not None) for c in range(cw)]):
+            for c in range(a, b + 1):
+                out[r][c] = True
+    for c in range(cw):
+        for a, b in runs([(dark[r][c], lum[r][c] is not None) for r in range(ch)]):
+            for r in range(a, b + 1):
+                out[r][c] = True
+    return out
+
+
+DARK = .62             # a groove's pixel is under this share of its face's middle brightness
+
+
 # ---------------------------------------------------------------- colours
 def hexrgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
@@ -306,17 +374,18 @@ def tone(rgb, k):
 
 
 # ---------------------------------------------------------------- blocks on a grid of their own
-def sculpture(mesh, atlas, cells, grid, frame, weights, solid=(), skip=(), cuts=(), shade=True):
+def sculpture(mesh, atlas, cells, grid, frame, weights, solid=(), skip=(), cuts=(), shade=True, ao=True):
     """Blocks on a grid of their own: cells {(i, j, k): colour or {direction: colour, '*': colour}}, the cell (i, j, k)
     from (grid[0][i], grid[1][j], grid[2][k]) to (grid[0][i+1], ...), its frame (origin, three axes as columns) taking a
     point of the grid's to the geo frame; every face of a block drawn that no block (nor a solid cell) is next to, but
     those facing a way in skip. A face facing up the grid is lit a little, facing down shaded (if shade). The faces of one
     colour lying flat together are drawn as one, each grown into the largest rectangle it can (along the grid's first
-    free axis, then its second), cut across at the heights in cuts where it stands upright."""
-    sculpture_groups(mesh, atlas, {None: cells}, grid, frame, lambda g: weights, solid, skip, cuts, shade)
+    free axis, then its second), cut across at the heights in cuts where it stands upright. ao=False: neither shaded nor
+    shading (Star Platinum's finger, hidden in the fist until it is stretched out)."""
+    sculpture_groups(mesh, atlas, {None: cells}, grid, frame, lambda g: weights, solid, skip, cuts, shade, ao=ao)
 
 
-def sculpture_groups(mesh, atlas, groups, grid, frame, weights_of, solid=(), skip=(), cuts=(), shade=True, joins=None):
+def sculpture_groups(mesh, atlas, groups, grid, frame, weights_of, solid=(), skip=(), cuts=(), shade=True, joins=None, ao=True):
     """(2.164.0) Blocks in groups on one grid ({group: cells}, as sculpture's), each group carried by weights_of(group):
     a face of a block is drawn wherever the next cell is not of its group (nor solid), so that groups moving apart (two
     locks swaying) show their own faces and never a hole; but not where the next cell's group joins it (joins(group,
@@ -349,6 +418,8 @@ def sculpture_groups(mesh, atlas, groups, grid, frame, weights_of, solid=(), ski
                 u, v = (a for a in range(3) if a != axis)
                 planes.setdefault((direction, c[axis] + (1 if sign > 0 else 0), tuple(rgb)), set()).add((c[u], c[v]))
         weights = weights_of(key)
+        if ao:
+            mesh.solid_cells((origin, axes), grid, cells, weights)
         for (direction, plane, rgb), faces in planes.items():
             axis, sign = AXES[direction]
             u, v = (a for a in range(3) if a != axis)
@@ -362,7 +433,7 @@ def sculpture_groups(mesh, atlas, groups, grid, frame, weights_of, solid=(), ski
                 lo[u], hi[u] = grid[u][u0], grid[u][u1 + 1]
                 lo[v], hi[v] = grid[v][v0], grid[v][v1 + 1]
                 corners = [origin + axes @ np.asarray(p, dtype=np.float64) for p in _face_corners(lo, hi, direction)]
-                rect(mesh, corners, normal, [uv] * 4, weights, cuts)
+                rect(mesh, corners, normal, [uv] * 4, weights, cuts, ao)
 
 
 def _halves(faces, grid):
@@ -435,7 +506,8 @@ def steps(start, *sizes):
 
 # ---------------------------------------------------------------- the files
 def mesh_arrays(mesh, bones):
-    """The body as arrays: positions and normals (geo frame), texture places, four bones and weights each, triangles."""
+    """The body as arrays: positions and normals (geo frame), texture places, four bones and weights each, each vertex's
+    shade, quads."""
     pos, nor, uv = np.array(mesh.pos), np.array(mesh.nor), np.array(mesh.uv)
     index = np.full((len(pos), 4), -1, np.int64)
     weights = np.zeros((len(pos), 4))
@@ -445,15 +517,17 @@ def mesh_arrays(mesh, bones):
         for k, (v, b) in enumerate(top):
             index[i, k] = bones.index(b)
             weights[i, k] = v / total
-    return pos, nor, uv, index, weights, np.array(mesh.tri, np.int64)
+    return pos, nor, uv, index, weights, np.array(mesh.shade), np.array(mesh.quads, np.int64)
 
 
 def write_body(mesh, atlas, skeleton, root, name, bounds=(5, 4, (0, 1.5, 0))):
     """Writes the skeleton (geo/entity/NAME.geo.json: (name, parent, pivot) each, no cubes), the body
-    (stands/NAME_mesh.bin, client/stand/GoldExperienceMesh reads it) and the texture (textures/entity/NAME.png) under
-    root. Returns the body's positions (geo frame) and triangles."""
+    (stands/NAME_mesh.bin, client/stand/GoldExperienceMesh reads it: GEM2, each vertex's shade and quads, 2.165.0) and the
+    texture (textures/entity/NAME.png) under root, the faces first shaded and split (skin_ao.bake). Returns the body's
+    positions (geo frame) and quads."""
     bones = [n for n, _, _ in skeleton]
-    pos, nor, uv, index, weights, tri = mesh_arrays(mesh, bones)
+    mesh.baked(skeleton)
+    pos, nor, uv, index, weights, shade, quads = mesh_arrays(mesh, bones)
     geo_bones = []
     for bone, parent, pivot in skeleton:
         entry = {'name': bone, 'pivot': [round(float(v), 4) for v in pivot]}
@@ -469,7 +543,7 @@ def write_body(mesh, atlas, skeleton, root, name, bounds=(5, 4, (0, 1.5, 0))):
         (root / d).mkdir(parents=True, exist_ok=True)
     (root / f'geo/entity/{name}.geo.json').write_text(json.dumps(geo, indent=1))
     Image.fromarray(atlas.img, 'RGBA').save(root / f'textures/entity/{name}.png', optimize=True)
-    out = bytearray(b'GEM1')
+    out = bytearray(b'GEM2')
     out += struct.pack('>i', len(bones))
     for n in bones:
         b = n.encode('ascii')
@@ -482,16 +556,17 @@ def write_body(mesh, atlas, skeleton, root, name, bounds=(5, 4, (0, 1.5, 0))):
         out += struct.pack('>8f', -x / 16, y / 16, z / 16, -nx, ny, nz, uv[i, 0], uv[i, 1])
         out += struct.pack('>4B', *[int(b) if b >= 0 else 255 for b in index[i]])
         out += struct.pack('>4f', *weights[i])
-    out += struct.pack('>i', len(tri))
-    for a, b, c in tri:
-        # mirrored, each triangle's corners go round the other way to face outwards still
-        out += struct.pack('>3i', int(a), int(c), int(b))
+        out += struct.pack('>B', int(round(float(np.clip(shade[i], 0, 1)) * 255)))
+    out += struct.pack('>i', len(quads))
+    for a, b, c, d in quads:
+        # mirrored, each quad's corners go round the other way to face outwards still
+        out += struct.pack('>4i', int(a), int(d), int(c), int(b))
     (root / f'stands/{name}_mesh.bin').write_bytes(bytes(out))
-    return pos, tri
+    return pos, quads
 
 
-def summary(pos, tri, bones, raised, atlas):
+def summary(pos, quads, bones, raised, atlas):
     lo, hi = pos.min(0), pos.max(0)
-    return (f'{len(pos)} vertices, {len(tri)} triangles, {bones} bones, {raised} raised blocks, {len(atlas.colours)} colours '
+    return (f'{len(pos)} vertices, {len(quads)} quads, {bones} bones, {raised} raised blocks, {len(atlas.colours)} colours '
             f'(texture {ATLAS}x{ATLAS}, used to row {atlas.rows_used()}); {hi[1]:.2f} units tall, {hi[0] - lo[0]:.2f} across, '
             f'{hi[2] - lo[2]:.2f} deep, from {lo[1]:.2f}')

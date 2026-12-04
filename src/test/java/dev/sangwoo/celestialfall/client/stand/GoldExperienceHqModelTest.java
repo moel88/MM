@@ -153,6 +153,8 @@ class GoldExperienceHqModelTest {
         var arms=new Count();m.draw(arms,0,0,1,1,1,1,true,1,1);
         var left=new Count();m.draw(left,0,0,1,1,1,1,true,1,0);
         assertEquals(m.tri.length/3*4,all.vertices,"every triangle, as a quad");
+        assertEquals(m.tri.length/3,m.quads(),"(2.165.0) a body of triangles (GEM1), each drawn as a quad");
+        for(float k:m.shade)assertEquals(1f,k,"no light baked into it");
         assertTrue(arms.vertices>all.vertices/10&&arms.vertices<all.vertices/2,"the arms: "+arms.vertices+" of "+all.vertices);
         assertTrue(left.vertices>arms.vertices/3&&left.vertices<arms.vertices*2/3,"the left arm: "+left.vertices+" of "+arms.vertices);
         for(float x:left.x)assertTrue(x<.02f,"the left arm is on the left (-x as GeckoLib bakes it): "+x);
