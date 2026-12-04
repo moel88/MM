@@ -79,7 +79,7 @@ public final class StandClient {
     public static ItemStack xCharaKnife(){return X_CHARA_KNIFE;}
     public static void initialize(){
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.sangwoo.celestialfall.client.kageno.KagenoClips::trackGuards);
-        KagenoSword.initialize();KagenoFire.initialize();dev.sangwoo.celestialfall.client.atomic.AtomicShader.initialize();dev.sangwoo.celestialfall.client.vfx.Vfx.initialize();dev.sangwoo.celestialfall.client.vfx.FxLayer.initialize();
+        KagenoSword.initialize();KagenoFire.initialize();dev.sangwoo.celestialfall.client.atomic.AtomicShader.initialize();dev.sangwoo.celestialfall.client.vfx.Vfx.initialize();dev.sangwoo.celestialfall.client.vfx.FxLayer.initialize();dev.sangwoo.celestialfall.client.vfx.FxTex.initialize();
         KagenoManager.setClientFrozen(StandClient::frozen);
         KagenoSwingClient.initialize();KagenoCastClient.initialize();
         ClientPlayNetworking.registerGlobalReceiver(KagenoManager.CAST,(mc,h,b,r)->{

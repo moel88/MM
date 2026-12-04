@@ -194,6 +194,8 @@ public final class FxLayer {
         s.unbind();
         RenderSystem.defaultBlendFunc();
     }
+    /** Draws a pass of textured effects (FxTex, 2.167.0) on the layer: soft against the world by {@code soft} blocks, its light by {@code gain}. */
+    public static void drawTex(BufferBuilder.BuiltBuffer built,boolean additive,float gain,float soft){FxTex.draw(built,additive,gain,soft,depthTex,width,height);}
     /**
      * Bloom, afterglow and shafts from the light the effects added, then the composite back onto the screen.
      * {@code gameSeconds} drives the afterglow's fade, so it looks the same at any frame rate or game speed.

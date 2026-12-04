@@ -185,6 +185,9 @@ public final class KagenoRenderer {
         for(var x:casts)KagenoSkills.of(x.cast.skill()).alpha(x,m);
         if(status){KagenoStatusFx.alpha(mc,m,delta,camera);dev.sangwoo.celestialfall.client.kageno.HitFeedback.blood(mc,m,delta);dev.sangwoo.celestialfall.client.stand.StandPunchFx.alpha(m);dev.sangwoo.celestialfall.client.stand.StandRushFx.alpha(m);dev.sangwoo.celestialfall.client.stand.StandInhaleFx.alpha(m);dev.sangwoo.celestialfall.client.stand.StandBeatdownFx.alpha(m);dev.sangwoo.celestialfall.client.stand.StandTimeStopFx.alpha(m);dev.sangwoo.celestialfall.client.stand.StandArrowFx.alpha(m);dev.sangwoo.celestialfall.client.xchara.HackFx.alpha(m);dev.sangwoo.celestialfall.client.xchara.HealClient.alpha(m);dev.sangwoo.celestialfall.client.xchara.CorruptionJab.alpha(m);dev.sangwoo.celestialfall.client.xchara.WeakenClient.alpha(m);dev.sangwoo.celestialfall.client.xchara.PullClient.alpha(m);dev.sangwoo.celestialfall.client.xchara.BlinkClient.alpha(m);dev.sangwoo.celestialfall.client.engine.DefenseFx.alpha(m);dev.sangwoo.celestialfall.client.xchara.XSlash.alpha(m);dev.sangwoo.celestialfall.client.xchara.BossAura.alpha(m);}
         if(layered)dev.sangwoo.celestialfall.client.vfx.FxLayer.draw(buffer.end(),false,1,LAYER_SOFT);else BufferRenderer.drawWithGlobalProgram(buffer.end());
+        // (2.167.0) textured effects (FxTex): their ink and matte (dust), blended under the light
+        if(status){var tex=dev.sangwoo.celestialfall.client.vfx.FxTex.begin(matrix,camera,false,mc.world.getTime()+delta);
+            if(tex!=null){dev.sangwoo.celestialfall.client.stand.StandPunchFx.tex(tex);dev.sangwoo.celestialfall.client.vfx.FxTex.end(tex,layered,1,LAYER_SOFT);}}
         dev.sangwoo.celestialfall.client.kageno.BodyGhost.render(casts,view,camera,delta);
         // Additive emission.
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
@@ -193,6 +196,9 @@ public final class KagenoRenderer {
         for(var x:casts)KagenoSkills.of(x.cast.skill()).additive(x,m);
         if(status){KagenoStatusFx.additive(mc,m,delta,camera,layered);dev.sangwoo.celestialfall.client.stand.StandPunchFx.additive(m);dev.sangwoo.celestialfall.client.stand.StandRushFx.additive(m);dev.sangwoo.celestialfall.client.stand.StandInhaleFx.additive(m);dev.sangwoo.celestialfall.client.stand.StandBeatdownFx.additive(m);dev.sangwoo.celestialfall.client.stand.StandTimeStopFx.additive(m);dev.sangwoo.celestialfall.client.stand.StandArrowFx.additive(m);dev.sangwoo.celestialfall.client.isosang.IsosangSheath.additive(m);dev.sangwoo.celestialfall.client.xchara.HackFx.additive(m);dev.sangwoo.celestialfall.client.xchara.HealClient.additive(m);dev.sangwoo.celestialfall.client.xchara.CorruptionJab.additive(m);dev.sangwoo.celestialfall.client.xchara.WeakenClient.additive(m);dev.sangwoo.celestialfall.client.xchara.PullClient.additive(m);dev.sangwoo.celestialfall.client.xchara.BlinkClient.additive(m);dev.sangwoo.celestialfall.client.engine.DefenseFx.additive(m);dev.sangwoo.celestialfall.client.xchara.XSlash.additive(m);dev.sangwoo.celestialfall.client.xchara.BossAura.additive(m);}
         if(layered)dev.sangwoo.celestialfall.client.vfx.FxLayer.draw(buffer.end(),true,LAYER_GAIN,LAYER_SOFT);else BufferRenderer.drawWithGlobalProgram(buffer.end());
+        // (2.167.0) textured effects' light, added
+        if(status){var tex=dev.sangwoo.celestialfall.client.vfx.FxTex.begin(matrix,camera,true,mc.world.getTime()+delta);
+            if(tex!=null){dev.sangwoo.celestialfall.client.stand.StandPunchFx.tex(tex);dev.sangwoo.celestialfall.client.vfx.FxTex.end(tex,layered,LAYER_GAIN,LAYER_SOFT);}}
         RenderSystem.defaultBlendFunc();
         // Shader passes (fire, smoke, brush strokes) manage their own buffers.
         for(var x:casts)KagenoSkills.of(x.cast.skill()).shaders(x);

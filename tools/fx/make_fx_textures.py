@@ -1,0 +1,565 @@
+#!/usr/bin/env python3
+"""python3 -I tools/fx/make_fx_textures.py [FOLDER] [--preview PNG]
+
+The effect textures (2.167.0): what the textured effect pass (client/vfx/FxTex, shader fx_tex) draws with in place of
+flat coloured polygons. All made here from noise and shapes (no images from anywhere), the same bytes every run.
+
+  textures/effect/fx_atlas.png   2048x2048: every shape. R its light (how hot: the colour comes from a ramp), G the order
+                                 in which it wears away (a pixel goes when the wearing passes its value: tips and edges
+                                 first, in broken bits), B its ink (the dark edge drawn under the light), A unused (255).
+  textures/effect/fx_noise.png   256x256, tiling: R fine noise, G cells, B warped noise, A streaks (detail and flow).
+  textures/effect/fx_ramp.png    256x64: one colour ramp per 4 rows (palettes: FxTex.Palette), banded like cel shading.
+  effects/fx_atlas.json          where each shape lies in the atlas (pixels) and its proportions.
+
+Everything is drawn twice as large and halved, so its edges are smooth. With FOLDER, writes there and not into the game.
+--preview writes a sheet of every shape lit with Star Platinum's palette over a dark and a light ground (for a look).
+"""
+import json, math, pathlib, sys
+import numpy as np
+from PIL import Image
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+OUT = pathlib.Path(args[0]) if args else ROOT / 'src/main/resources/assets/celestialfall'
+PREVIEW = sys.argv[sys.argv.index('--preview') + 1] if '--preview' in sys.argv else None
+SS = 2  # drawn this many times larger, then reduced
+
+
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def below(x, edge, aa):
+    """1 where x is under edge, 0 over it, smooth across aa."""
+    return 1 - smooth(edge - aa, edge + aa, x)
+
+
+def grid(w, h=None):
+    """Pixel centres as x in [-1, 1] across, y in [-1, 1] up (h rows; y spans h/w of x when not square)."""
+    h = h or w
+    y, x = np.mgrid[0:h, 0:w].astype(np.float64) + .5
+    return x / w * 2 - 1, (1 - y / h * 2) * h / w
+
+
+# ───────────────────────────── noise ─────────────────────────────
+
+def spectral(n, beta, seed, stretch=(1.0, 1.0)):
+    """Tiling noise in 0..1 from random phases, amplitude 1/f^beta; stretch (sx, sy) > 1 makes it long that way."""
+    rng = np.random.default_rng(seed)
+    fx = np.fft.fftfreq(n)[None, :] * n * stretch[0]
+    fy = np.fft.fftfreq(n)[:, None] * n * stretch[1]
+    f = np.sqrt(fx ** 2 + fy ** 2)
+    f[0, 0] = 1
+    amp = 1 / f ** beta
+    amp[0, 0] = 0
+    v = np.real(np.fft.ifft2(amp * np.exp(1j * rng.uniform(0, 2 * np.pi, (n, n)))))
+    return (v - v.min()) / (v.max() - v.min())
+
+
+def cells(n, count, seed):
+    """Tiling Voronoi: (distance to the nearest point / spacing, a random value 0..1 for each cell)."""
+    rng = np.random.default_rng(seed)
+    pts = rng.random((count, 2)) * n
+    vals = rng.random(count)
+    shifts = [(dx, dy) for dx in (-n, 0, n) for dy in (-n, 0, n)]
+    P = np.concatenate([pts + np.array(s) for s in shifts]).astype(np.float32)
+    V = np.tile(vals, len(shifts))
+    f1 = np.empty((n, n), np.float32)
+    idv = np.empty((n, n), np.float32)
+    xs = np.arange(n, dtype=np.float32) + .5
+    for row in range(n):
+        d = (xs[:, None] - P[None, :, 0]) ** 2 + (row + .5 - P[None, :, 1]) ** 2
+        k = np.argmin(d, axis=1)
+        f1[row] = np.sqrt(d[np.arange(n), k])
+        idv[row] = V[k]
+    return f1 / (n / math.sqrt(count)), idv
+
+
+def sample(img, x, y, wrap=True):
+    """Bilinear sample of a 2D array at pixel coordinates (x right, y down)."""
+    h, w = img.shape
+    x0 = np.floor(x - .5)
+    y0 = np.floor(y - .5)
+    fx, fy = x - .5 - x0, y - .5 - y0
+    x0 = x0.astype(np.int64)
+    y0 = y0.astype(np.int64)
+    if wrap:
+        xa, xb, ya, yb = x0 % w, (x0 + 1) % w, y0 % h, (y0 + 1) % h
+    else:
+        xa, xb = np.clip(x0, 0, w - 1), np.clip(x0 + 1, 0, w - 1)
+        ya, yb = np.clip(y0, 0, h - 1), np.clip(y0 + 1, 0, h - 1)
+    top = img[ya, xa] * (1 - fx) + img[ya, xb] * fx
+    bot = img[yb, xa] * (1 - fx) + img[yb, xb] * fx
+    return top * (1 - fy) + bot * fy
+
+
+N = 256
+FINE = spectral(N, 1.7, 11)
+SOFT = spectral(N, 2.4, 12)
+STREAK = spectral(N, 1.6, 13, (7.0, .35))  # long one way: streaks
+CELL_D, CELL_V = cells(N, 96, 14)
+WARP = sample(FINE, np.mgrid[0:N, 0:N][1] + 24 * (SOFT - .5) + .5, np.mgrid[0:N, 0:N][0] + 24 * (spectral(N, 2.4, 15) - .5) + .5)
+
+
+def polar(img, th, r, around, out, turn=0.0):
+    """A tiling noise read round a centre: around times across the full turn, out times per unit of radius."""
+    return sample(img, (th / (2 * np.pi) + turn) % 1 * N * around % N, r * N * out % N)
+
+
+def at(img, x, y, scale, ox=0.0, oy=0.0):
+    """A tiling noise read at grid coordinates (scale: tiles per unit)."""
+    return sample(img, (x * scale + ox) * N % N, (y * scale + oy) * N % N)
+
+
+# ───────────────────────────── shapes ─────────────────────────────
+# Each returns (R light, G order, B ink) as float arrays at SS times the size asked.
+
+def glow(n):
+    x, y = grid(n * SS)
+    d = np.hypot(x, y)
+    v = np.exp(-(d / .09) ** 2) + .42 * np.exp(-(d / .26) ** 2) + .2 * np.exp(-d / .2)
+    v *= below(d, .86, .14)
+    R = v / v.max()
+    G = np.clip(1 - .95 * d + .18 * (at(FINE, x, y, 1.3) - .5), 0, 1) * (d < 1)
+    return R, G, np.zeros_like(R)
+
+
+def flare(n, seed):
+    """A star glint: four long thin rays, four short ones between, a small hot heart."""
+    rng = np.random.default_rng(seed)
+    x, y = grid(n * SS)
+    d = np.hypot(x, y)
+    th = np.arctan2(y, x)
+    R = np.exp(-(d / .05) ** 2) + .35 * np.exp(-(d / .16) ** 2)
+    for k in range(8):
+        a = k * np.pi / 4
+        long_ = k % 2 == 0
+        length = (.98 if long_ else .5) * rng.uniform(.9, 1)
+        dth = np.angle(np.exp(1j * (th - a)))
+        across = np.abs(np.sin(dth)) * d
+        along = np.cos(dth) * d
+        width = (.011 if long_ else .008) * (1 - np.clip(along / length, 0, 1)) ** .6 + .002
+        ray = np.exp(-(across / width) ** 2) * (along > 0) * np.clip(1 - along / length, 0, 1) ** 1.6
+        R = np.maximum(R, (1 if long_ else .6) * ray)
+    R = np.clip(R / R.max(), 0, 1)
+    G = np.clip(1 - d * 1.05, 0, 1)
+    return R, G, np.zeros_like(R)
+
+
+def burst(n, seed, spikes, second, r0=.3, stub=.9):
+    """
+    An impact burst drawn as an anime hit: a ring of spikes of uneven length round a disc, their sides drawn in
+    (concave, sharp at the tips), a hotter star inside it and a hot heart, light lines down the big spikes and fine
+    streaks out through all of it. It wears away from the tips inward in broken bits. Its ink is the same shape a
+    little larger (the dark edge round it).
+    """
+    rng = np.random.default_rng(seed)
+    x, y = grid(n * SS)
+    r = np.hypot(x, y)
+    th = np.arctan2(y, x)
+    aa = 2.2 / (n * SS)
+    b = r0 * (1 + .07 * np.sin(3 * th + rng.uniform(0, 6.3)) + .05 * np.sin(5 * th + rng.uniform(0, 6.3)))
+    base = rng.uniform(0, 2 * np.pi)
+    axes = []
+    for i in range(spikes):
+        a = base + 2 * np.pi * i / spikes + rng.uniform(-.32, .32) * 2 * np.pi / spikes
+        L = rng.uniform(.7, .97)
+        w = rng.uniform(.3, .48) * 2 * np.pi / spikes
+        s = np.clip(1 - np.abs(np.angle(np.exp(1j * (th - a)))) / w, 0, 1)
+        b = np.maximum(b, r0 * stub + (L - r0 * stub) * s ** 1.9)
+        axes.append((a, L))
+    for i in range(second):
+        a = base + 2 * np.pi * (i + .5) / second + rng.uniform(-.3, .3) * 2 * np.pi / second
+        L = rng.uniform(.42, .62)
+        w = rng.uniform(.13, .22) * 2 * np.pi / spikes
+        s = np.clip(1 - np.abs(np.angle(np.exp(1j * (th - a)))) / w, 0, 1)
+        b = np.maximum(b, r0 * stub + (L - r0 * stub) * s ** 2.3)
+    shape = below(r, b, aa)
+    bi = r0 * .52 + (b - r0 * stub) * .44
+    inner = below(r, bi, aa)
+    core = np.exp(-(r / (r0 * .5)) ** 2)
+    lines = np.zeros_like(r)
+    for a, L in axes:
+        dth = np.angle(np.exp(1j * (th - a)))
+        dist = np.abs(np.sin(dth)) * r
+        on = (np.cos(dth) > 0) * smooth(.04, .2, r) * (1 - smooth(L * .5, L * .9, r))
+        lines = np.maximum(lines, np.exp(-(dist / .009) ** 2) * on)
+    streak = polar(STREAK.T, th, r, 3, .35, rng.uniform())
+    R = shape * (.5 + .12 * (streak - .5)) + inner * .27 + core * .24 + lines * .2 * shape
+    ink = .045
+    outer = below(r, b + ink, aa)
+    q = np.clip(r / np.maximum(b + ink, 1e-3), 0, 1)
+    broke = at(CELL_V.astype(np.float64), x, y, 1.7, rng.uniform(), rng.uniform())
+    G = np.clip(1.08 - .74 * q - .3 * broke + .1 * (at(FINE, x, y, 2.2) - .5), 0, 1) * outer
+    return np.clip(R, 0, 1), G, outer
+
+
+def ring(n, seed, r0=.8):
+    """
+    A shock ring: a sharp bright front and light trailing in behind it, its thickness and light uneven round it.
+    It wears into arcs. Its ink is a thin dark line round the outside of the front.
+    """
+    rng = np.random.default_rng(seed)
+    x, y = grid(n * SS)
+    r = np.hypot(x, y)
+    th = np.arctan2(y, x)
+    aa = 2.2 / (n * SS)
+    t = .045 + .07 * polar(SOFT, th, r * 0, 3, 0, rng.uniform())
+    front = below(r, r0, aa)
+    trail = np.exp(-np.maximum(r0 - r, 0) / t)
+    edge = np.exp(-((r - r0 + .012) / .011) ** 2)
+    R = front * trail * (.62 + .38 * polar(FINE, th, r, 6, .2, rng.uniform())) + .42 * edge * front
+    G = np.clip(.62 * polar(CELL_V.astype(np.float64).T, th, r * 0, 2, 0, rng.uniform()) + .45 * smooth(r0 - .3, r0, r), 0, 1)
+    G *= front * (r > r0 - .5)
+    B = below(r, r0 + .03, aa) * smooth(r0 - .07, r0 - .02, r)
+    return np.clip(R, 0, 1), G, B
+
+
+def ring_soft(n, seed, r0=.66):
+    """A soft wide ring of pressure (light only), uneven round it."""
+    rng = np.random.default_rng(seed)
+    x, y = grid(n * SS)
+    r = np.hypot(x, y)
+    th = np.arctan2(y, x)
+    R = np.exp(-((r - r0) / .13) ** 2) * (.7 + .3 * polar(SOFT, th, r, 3, .3, rng.uniform())) * below(r, .97, .03)
+    G = np.clip(.55 * polar(SOFT, th, r, 4, .5, rng.uniform()) + .5 * (1 - np.abs(r - r0) / .3), 0, 1) * (r < .99)
+    return np.clip(R, 0, 1), G, np.zeros_like(R)
+
+
+def ring_lines(n, seed, count=84):
+    """A ring of radial dashes (speed lines round an impact), each tapered at both ends; each wears away on its own."""
+    rng = np.random.default_rng(seed)
+    x, y = grid(n * SS)
+    r = np.hypot(x, y)
+    th = np.arctan2(y, x)
+    R = np.zeros_like(r)
+    G = np.zeros_like(r)
+    for i in range(count):
+        a = rng.uniform(0, 2 * np.pi)
+        r1 = rng.uniform(.42, .7)
+        r2 = min(.97, r1 + rng.uniform(.12, .32))
+        w = rng.uniform(.0035, .009)
+        dth = np.angle(np.exp(1j * (th - a)))
+        dist = np.abs(np.sin(dth)) * r
+        u = np.clip((r - r1) / (r2 - r1), 0, 1)
+        taper = np.sin(np.pi * u) ** .7 * (np.cos(dth) > 0) * (r > r1) * (r < r2)
+        dash = np.exp(-(dist / (w * (.3 + .7 * taper) + 1e-4)) ** 2) * taper * rng.uniform(.55, 1)
+        G = np.where(dash > R, rng.uniform(.15, 1), G)
+        R = np.maximum(R, dash)
+    return np.clip(R, 0, 1), G * (R > .01), np.zeros_like(R)
+
+
+def smear(w, h, seed):
+    """
+    The trail behind a strike (u along, tail to head): narrow at its tail, full and rounded at its head, a hot line
+    down its middle, streaks along it. It wears away from its tail. Its ink is its edge, a little outside it.
+    """
+    rng = np.random.default_rng(seed)
+    x, y = grid(w * SS, h * SS)
+    u = (x + 1) / 2
+    v = y / (h / w)
+    aa = 2.2 / (h * SS) * 2
+    width = .12 + .8 * smooth(0, .92, u) ** .8
+    cap = np.sqrt(np.clip(1 - ((u - .86) / .12) ** 2, 0, 1))
+    width = np.where(u > .86, width * cap, width) * (u > .02)
+    av = np.abs(v)
+    body = below(av, width * .82, aa)
+    streak = sample(STREAK, (u * 1.4 + rng.uniform()) * N % N, (v * .9 + rng.uniform()) * N % N)
+    core = np.exp(-(v / (.2 * width + 1e-3)) ** 2) * smooth(.15, .85, u)
+    R = body * (.4 + .34 * (streak - .5) * 2 * smooth(0, .5, u) * .5 + .3 * core + .16 * smooth(.4, .95, u))
+    ink = below(av, width * .82 + .09, aa) * (u > .015)
+    G = np.clip(.2 + .82 * u - .25 * (1 - streak) + .08 * (at(FINE, x, y, 2) - .5), 0, 1) * ink
+    return np.clip(R, 0, 1), G, ink
+
+
+def streak(w, h, seed):
+    """A thin streak of air or light (u along): tapered to points at both ends, a hot core; wears from its tail."""
+    rng = np.random.default_rng(seed)
+    x, y = grid(w * SS, h * SS)
+    u = (x + 1) / 2
+    v = y / (h / w)
+    width = .62 * np.sin(np.pi * np.clip((u - .03) / .94, 0, 1)) ** .65 * (.75 + .25 * u)
+    av = np.abs(v)
+    body = np.exp(-(av / (width + 1e-3)) ** 2 * 2.6) * (width > .002)
+    core = np.exp(-(av / (.28 * width + 1e-3)) ** 2)
+    R = .55 * body + .45 * core * body
+    G = np.clip(.15 + .85 * u + .1 * (sample(STREAK, (u * 2 + rng.uniform()) * N % N, (v + rng.uniform()) * N % N) - .5), 0, 1) * (body > .01)
+    return np.clip(R / max(R.max(), 1e-6), 0, 1), G, np.zeros_like(R)
+
+
+def spark(w, h):
+    """A spark (u along, its head at the right): a round hot head and a tail drawn out behind it; wears from its tail."""
+    x, y = grid(w * SS, h * SS)
+    u = (x + 1) / 2
+    v = y / (h / w)
+    head = .84
+    width = np.where(u < head, .5 * (np.clip(u, 0, 1) / head) ** 1.5, .5 * np.sqrt(np.clip(1 - ((u - head) / .13) ** 2, 0, 1)))
+    av = np.abs(v)
+    aa = 2.2 / (h * SS) * 2
+    body = below(av, width, aa) * (u > .01)
+    core = np.exp(-(av / (.32 * width + 1e-3)) ** 2) * smooth(.3, head, u)
+    R = body * (.45 + .55 * core)
+    G = np.clip(u * 1.05, 0, 1) * body
+    return np.clip(R, 0, 1), G, np.zeros_like(R)
+
+
+def bolt(w, h, seed):
+    """A bolt of lightning (u along): a jagged line with a few branches, a hot core in a glow; wears in pieces along it."""
+    rng = np.random.default_rng(seed)
+    x, y = grid(w * SS, h * SS)
+    u = (x + 1) / 2
+    v = y / (h / w)
+
+    def path(p0, p1, rough, depth):
+        pts = [np.array(p0), np.array(p1)]
+        for _ in range(depth):
+            out = [pts[0]]
+            for a, b in zip(pts, pts[1:]):
+                m = (a + b) / 2
+                d = b - a
+                nrm = np.array([-d[1], d[0]])
+                m = m + nrm * rng.normal(0, rough)
+                out += [m, b]
+            pts = out
+            rough *= .58
+        return pts
+
+    main = path((.03, 0), (.97, 0), .28, 6)
+    segs = list(zip(main, main[1:]))
+    for k in range(3):
+        start = main[rng.integers(len(main) // 5, len(main) * 3 // 4)]
+        end = start + np.array([rng.uniform(.12, .28), rng.normal(0, .35)])
+        end[1] = np.clip(end[1], -.8, .8)
+        bp = path(tuple(start), tuple(end), .2, 4)
+        segs += list(zip(bp, bp[1:]))
+    d = np.full(u.shape, 9.0)
+    tag = np.zeros(u.shape)
+    for i, (a, b) in enumerate(segs):
+        ab = b - a
+        L2 = max(ab @ ab, 1e-9)
+        t = np.clip(((u - a[0]) * ab[0] + (v - a[1]) * ab[1]) / L2, 0, 1)
+        dd = np.hypot(u - a[0] - t * ab[0], v - a[1] - t * ab[1])
+        closer = dd < d
+        tag = np.where(closer, (a[0] + t * ab[0]), tag)
+        d = np.minimum(d, dd)
+    R = np.exp(-(d / .016) ** 2) + .42 * np.exp(-(d / .07) ** 2)
+    R *= smooth(0, .04, u) * (1 - smooth(.96, 1, u))
+    piece = sample(SOFT, (tag * 3 + rng.uniform()) * N % N, np.full(u.shape, rng.uniform() * N))
+    G = np.clip(.35 + .65 * piece, 0, 1) * (R > .01)
+    return np.clip(R / R.max(), 0, 1), G, np.zeros_like(R)
+
+
+def puff(n, seed):
+    """
+    A puff of smoke or dust in cel shading: round lobes, lit from above on one side (three tones), a dark ink edge.
+    It wears away from its edges inward and in holes.
+    """
+    rng = np.random.default_rng(seed)
+    x, y = grid(n * SS)
+    wx = x + .07 * (at(SOFT, x, y, .9) - .5)
+    wy = y + .07 * (at(SOFT, x, y, .9, .37, .61) - .5)
+    lobes = [(0, -.05, .42)]
+    for k in range(rng.integers(5, 8)):
+        a = rng.uniform(0, 2 * np.pi)
+        dd = rng.uniform(.18, .38)
+        lobes.append((dd * math.cos(a), dd * math.sin(a) * .85 - .05, rng.uniform(.2, .33)))
+    F = np.full(x.shape, -9.0)
+    shade = np.zeros(x.shape)
+    light = np.array([-.5, .7, .5])
+    light /= np.linalg.norm(light)
+    for cx, cy, cr in lobes:
+        px, py = (wx - cx) / cr, (wy - cy) / cr
+        f = 1 - np.hypot(px, py)
+        z = np.sqrt(np.clip(1 - px * px - py * py, 0, 1))
+        lit = px * light[0] + py * light[1] + z * light[2]
+        mine = f > F
+        shade = np.where(mine, lit, shade)
+        F = np.maximum(F, f)
+    aa = 2.2 / (n * SS) * 4
+    shape = smooth(-aa, aa, F)
+    tone = np.where(shade < .18, .34, np.where(shade < .62, .58, .82))
+    soft = smooth(.14, .22, shade) * .24 + smooth(.58, .66, shade) * .24 + .34
+    tone = np.where(np.abs(shade - .18) < .04, soft, np.where(np.abs(shade - .62) < .04, soft, tone))
+    R = shape * tone
+    ink = smooth(-aa, aa, F + .06)
+    holes = at(CELL_V.astype(np.float64), x, y, 2.4, rng.uniform(), rng.uniform())
+    G = np.clip(.3 + .75 * np.clip(F / .45, 0, 1) - .3 * holes + .1 * (at(FINE, x, y, 2) - .5), 0, 1) * ink
+    return np.clip(R, 0, 1), G, ink
+
+
+def shrink(a):
+    h, w = a.shape
+    return a.reshape(h // SS, SS, w // SS, SS).mean(axis=(1, 3))
+
+
+# ───────────────────────────── the atlas ─────────────────────────────
+# (name, width, height, maker): laid out in shelves, tallest first.
+
+SHAPES = [
+    ('burst_a', 512, 512, lambda: burst(512, 101, 11, 9)),
+    ('burst_b', 512, 512, lambda: burst(512, 102, 8, 8, .34)),
+    ('burst_c', 512, 512, lambda: burst(512, 103, 14, 12, .26, .85)),
+    ('burst_d', 512, 512, lambda: burst(512, 104, 6, 10, .36, .92)),
+    ('ring', 512, 512, lambda: ring(512, 201)),
+    ('ring_b', 512, 512, lambda: ring(512, 202, .76)),
+    ('ring_soft', 512, 512, lambda: ring_soft(512, 203)),
+    ('ring_lines', 512, 512, lambda: ring_lines(512, 204)),
+    ('puff_a', 512, 512, lambda: puff(512, 301)),
+    ('puff_b', 512, 512, lambda: puff(512, 302)),
+    ('puff_c', 512, 512, lambda: puff(512, 303)),
+    ('glow', 256, 256, lambda: glow(256)),
+    ('flare', 256, 256, lambda: flare(256, 401)),
+    ('flare_b', 256, 256, lambda: flare(256, 402)),
+    ('smear', 512, 128, lambda: smear(512, 128, 501)),
+    ('smear_b', 512, 128, lambda: smear(512, 128, 502)),
+    ('bolt_a', 512, 128, lambda: bolt(512, 128, 601)),
+    ('bolt_b', 512, 128, lambda: bolt(512, 128, 602)),
+    ('bolt_c', 512, 128, lambda: bolt(512, 128, 603)),
+    ('streak', 512, 64, lambda: streak(512, 64, 701)),
+    ('streak_b', 512, 64, lambda: streak(512, 64, 702)),
+    ('spark', 256, 64, lambda: spark(256, 64)),
+]
+SIZE = 2048
+PAD = 4
+
+
+def layout():
+    """Shelf packing (by height, then as listed): name -> (x, y, w, h) in pixels."""
+    order = sorted(SHAPES, key=lambda s: -s[2])
+    x = y = shelf = 0
+    out = {}
+    for name, w, h, _ in order:
+        if x + w > SIZE:
+            x, y, shelf = 0, y + shelf, 0
+        out[name] = (x, y, w, h)
+        x += w
+        shelf = max(shelf, h)
+    if y + shelf > SIZE:
+        raise SystemExit('the atlas is full')
+    return out
+
+
+def atlas():
+    rects = layout()
+    img = np.zeros((SIZE, SIZE, 4), np.float64)
+    img[..., 3] = 1
+    for name, w, h, make in SHAPES:
+        R, G, B = (shrink(c) for c in make())
+        x, y, _, _ = rects[name]
+        # (a band round each shape left empty: nothing bleeds into its neighbour as it is drawn smaller)
+        m = np.ones((h, w))
+        m[:PAD], m[-PAD:], m[:, :PAD], m[:, -PAD:] = 0, 0, 0, 0
+        img[y:y + h, x:x + w, 0] = R * m
+        img[y:y + h, x:x + w, 1] = G * m
+        img[y:y + h, x:x + w, 2] = B * m
+    return img, rects
+
+
+def noise():
+    img = np.stack([FINE, CELL_V, WARP, STREAK], -1)
+    return img
+
+
+# Palettes: stops (where, colour) with cel bands: a stop's colour holds until the next, crossing in BAND.
+BAND = .035
+PALETTES = [
+    # 0 Star Platinum: night indigo, violet, lilac, pale, white
+    ('star', [(0, 0x1c0a44), (.2, 0x3a1c9e), (.42, 0x6e45f0), (.64, 0xa889ff), (.8, 0xdcd0ff), (.92, 0xffffff)]),
+    # 1 Star Platinum smooth (no bands)
+    ('star_smooth', None),
+    # 2 Gold Experience: amber, gold, pale gold, white
+    ('gold', [(0, 0x3d1a02), (.2, 0x9a4b06), (.42, 0xe39414), (.64, 0xffcf45), (.8, 0xfff1b0), (.92, 0xffffff)]),
+    # 3 Kageno: night purple, violet, magenta-violet, pale, white
+    ('kageno', [(0, 0x1e0630), (.2, 0x5a1490), (.42, 0x9a2ee0), (.64, 0xd078ff), (.8, 0xf2c8ff), (.92, 0xffffff)]),
+    # 4 Lee So-sang: ink blue, blue, sky, pale, white
+    ('isosang', [(0, 0x08143a), (.2, 0x1a3f9e), (.42, 0x2f7ae6), (.64, 0x74c0ff), (.8, 0xcdeeff), (.92, 0xffffff)]),
+    # 5 X Chara: night, violet, magenta, pale pink, white
+    ('xchara', [(0, 0x1e0236), (.2, 0x5a0aa8), (.42, 0x9b1cf0), (.64, 0xff4be0), (.8, 0xffd0f5), (.92, 0xffffff)]),
+    # 6 guard: blue
+    ('guard', [(0, 0x061a4a), (.2, 0x123d9a), (.42, 0x2a72e8), (.64, 0x7fc4ff), (.8, 0xd6f0ff), (.92, 0xffffff)]),
+    # 7 ink (the dark edges: the darkest of each palette is used instead; this one for anything else)
+    ('ink', [(0, 0x0c0618), (1, 0x0c0618)]),
+    # 8 dust: warm greys, cel tones
+    ('dust', [(0, 0x2c2622), (.3, 0x4a413b), (.5, 0x6f655c), (.7, 0x9c9186), (.86, 0xc8bfb3)]),
+    # 9 white heat (any colour by tint)
+    ('white', [(0, 0x202020), (.3, 0x606060), (.6, 0xb0b0b0), (.85, 0xffffff)]),
+]
+
+
+def rgb(c):
+    return np.array([(c >> 16) & 255, (c >> 8) & 255, c & 255], np.float64) / 255
+
+
+def ramp_row(stops, banded=True):
+    xs = (np.arange(256) + .5) / 256
+    out = np.zeros((256, 3))
+    for i, x in enumerate(xs):
+        col = rgb(stops[0][1])
+        for k in range(1, len(stops)):
+            at_, c = stops[k]
+            if banded:
+                t = smooth(at_ - BAND, at_ + BAND, x)
+            else:
+                prev = stops[k - 1][0]
+                t = np.clip((x - prev) / max(at_ - prev, 1e-6), 0, 1) if x >= prev else 0
+            col = col * (1 - t) + rgb(c) * t
+        out[i] = col
+    return out
+
+
+def ramps():
+    img = np.zeros((64, 256, 4))
+    img[..., 3] = 1
+    for i, (name, stops) in enumerate(PALETTES):
+        row = ramp_row(PALETTES[0][1], False) if stops is None else ramp_row(stops)
+        img[i * 4:i * 4 + 4, :, :3] = row[None]
+    return img
+
+
+def save(a, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(np.clip(np.round(a * 255), 0, 255).astype(np.uint8), 'RGBA').save(path, optimize=True)
+
+
+def preview(img, rects, ramp, path):
+    """Each shape lit with Star Platinum's palette (row 0) over a dark ground and a light one (its ink under it)."""
+    tiles = []
+    for name, w, h, _ in SHAPES:
+        x, y, _, _ = rects[name]
+        R, G, B = img[y:y + h, x:x + w, 0], img[y:y + h, x:x + w, 1], img[y:y + h, x:x + w, 2]
+        col = ramp[1, np.clip((R * 255).astype(int), 0, 255), :3]
+        for ground in (np.array([.06, .06, .09]), np.array([.62, .74, .92])):
+            g = np.broadcast_to(ground, (h, w, 3)).copy()
+            g = g * (1 - .78 * B[..., None]) + rgb(0x0c0618) * .78 * B[..., None]
+            g = g + col * R[..., None] * 1.15
+            tiles.append((name, np.clip(g, 0, 1)))
+    cols = 4
+    th = 260
+    sheet = Image.new('RGB', (cols * th, ((len(tiles) + cols - 1) // cols) * th), (20, 20, 24))
+    for i, (name, t) in enumerate(tiles):
+        im = Image.fromarray((t * 255).astype(np.uint8))
+        im.thumbnail((th - 8, th - 8))
+        sheet.paste(im, ((i % cols) * th + 4, (i // cols) * th + 4))
+    sheet.save(path)
+
+
+def main():
+    img, rects = atlas()
+    save(img, OUT / 'textures/effect/fx_atlas.png')
+    save(noise(), OUT / 'textures/effect/fx_noise.png')
+    ramp = ramps()
+    save(ramp, OUT / 'textures/effect/fx_ramp.png')
+    for name, meta in (('fx_atlas', {'blur': True, 'clamp': True}), ('fx_noise', {'blur': True}), ('fx_ramp', {'blur': True, 'clamp': True})):
+        (OUT / f'textures/effect/{name}.png.mcmeta').write_text(json.dumps({'texture': meta}) + '\n')
+    table = {'size': SIZE, 'palettes': [p[0] for p in PALETTES],
+             'shapes': {name: {'x': r[0], 'y': r[1], 'w': r[2], 'h': r[3]} for name, r in sorted(rects.items())}}
+    (OUT / 'effects').mkdir(parents=True, exist_ok=True)
+    (OUT / 'effects/fx_atlas.json').write_text(json.dumps(table, indent=1) + '\n')
+    if PREVIEW:
+        preview(img, rects, ramp[::4], PREVIEW)
+    print('atlas', len(rects), 'shapes,', len(PALETTES), 'palettes')
+
+
+if __name__ == '__main__':
+    main()

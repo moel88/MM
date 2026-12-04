@@ -7,6 +7,7 @@ import dev.sangwoo.celestialfall.client.kageno.FxLib;
 import dev.sangwoo.celestialfall.client.vfx.FxFrame;
 import dev.sangwoo.celestialfall.client.vfx.FxLayer;
 import dev.sangwoo.celestialfall.client.vfx.FxSolids;
+import dev.sangwoo.celestialfall.client.vfx.FxTex;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -123,6 +124,15 @@ public final class StandPunchFx {
         return !FRAME.isEmpty()||!DAZED.isEmpty();
     }
     public static boolean showing(){return !FRAME.isEmpty()||!DAZED.isEmpty();}
+    /**
+     * (2.167.0) Whether a punch is drawn with the textured effects (FxTex) and not its flat ones: the heavy punch, the
+     * first drawn so (a draft: HeavyPunchFx), whenever they can be drawn.
+     */
+    static boolean textured(Shown s){return s.heavy()&&FxTex.ready();}
+    /** The textured effects' passes (2.167.0): the heavy punch's (HeavyPunchFx), its ink and dust in the blended pass, its light in the added one. */
+    public static void tex(FxTex.Mesh m){for(var s:FRAME)if(textured(s))HeavyPunchFx.draw(m,s);}
+    /** This frame's part of a tick (for what is drawn where it is now). */
+    static float delta(){return delta;}
 
     // ───────────────────────────── where things are ─────────────────────────────
 
@@ -222,6 +232,8 @@ public final class StandPunchFx {
             float t=s.t,hit=s.hit();
             // the guard the heavy punch breaks: each shard inked a little larger, for its dark edge (seen whole a moment before it lands)
             for(var c:broken(s))shatter(m,s,c,t,hit,true);
+            // (2.167.0) the heavy punch is drawn with the textured effects (HeavyPunchFx): none of its flat ink
+            if(textured(s))continue;
             if(t<hit-.01f||s.blow==null)continue;
             float a=burstAlpha(s),r=burstSize(s);
             // (the Star Finger's on whom it pierced is its own burst, at the fingertips: none again at their chest)
@@ -242,8 +254,9 @@ public final class StandPunchFx {
         for(var s:FRAME){
             float t=s.t,hit=s.hit(),size=SIZE[s.combo()];
             if(s.finger())finger(m,s,t,hit);
-            else{charge(m,s,t,hit,size);smear(m,s,t,hit,size);}
+            else if(!textured(s)){charge(m,s,t,hit,size);smear(m,s,t,hit,size);}
             for(var c:broken(s))shatter(m,s,c,t,hit,false);
+            if(textured(s))continue;
             if(t<hit-.01f||s.blow==null)continue;
             Vec3d p=s.blow.fist,go=s.blow.way,side=s.blow.right,up=up(go,side);
             float a=Ease.smooth(t,hit-.01f,hit+.01f),u=Ease.unit(t,hit,hit+.22f);
@@ -794,30 +807,37 @@ public final class StandPunchFx {
             m.vertex(p,core,coreAlpha);m.vertex(tp,rim,alpha);m.vertex(q1,rim,alpha);m.vertex(p,core,coreAlpha);
         }
     }
-    /** Dust kicked up under the finisher's (and the heavy punch's) lunge, where it struck and where its targets come down (the effect layer's anime dust). */
+    /** Dust kicked up under the finisher's (and the heavy punch's) lunge, where it struck and where its targets come down (the effect layer's anime dust; the heavy punch's is its textured puffs since 2.167.0, HeavyPunchFx.dust). */
     public static void dust(Matrix4f matrix,Vec3d camera){
         if(!FxLayer.available()||!KagenoFire.ready())return;
         List<Vec3d> dust=new ArrayList<>();List<float[]> puffs=new ArrayList<>();
         var world=MinecraftClient.getInstance().world;if(world==null)return;
-        for(var s:FRAME){
-            if(s.blow==null||!s.big())continue;
-            float t=s.t,hit=s.hit();double g=s.grand();
-            Vec3d under=ground(s.blow.fist,s.blow.feet.y);
-            FxLib.dustRing(under,t,hit,.4,3.1*g,s.heavy()?18:14,1.0*g,dust,puffs,61);
-            FxLib.dustRing(under.add(s.blow.way.multiply(1.6*g)),t,hit+.05f,.3,2.2*g,s.heavy()?13:10,.85*g,dust,puffs,67);
-            int k=0;
-            for(var id:s.seen.struck){
-                var e=world.getEntityById(id);if(!(e instanceof LivingEntity l))continue;
-                long key=s.key()*137+id;float[] land=LANDINGS.get(key);
-                if(land==null&&t>hit+.25f&&t<hit+(s.heavy()?1.8f:1.2f)&&l.isOnGround()){
-                    var q=l.getLerpedPos(delta);land=new float[]{t,(float)q.x,(float)q.y,(float)q.z};LANDINGS.put(key,land);
-                    while(LANDINGS.size()>64)LANDINGS.remove(LANDINGS.keySet().iterator().next());
-                }
-                if(land!=null)FxLib.dustRing(new Vec3d(land[1],land[2],land[3]),t,land[0],.35,2.2,11,.9,dust,puffs,71+k*13);
-                k++;
-            }
-        }
+        for(var s:FRAME)if(!textured(s))dustCells(s,dust,puffs);
         if(!dust.isEmpty())KagenoFire.dust(matrix,camera,dust,puffs,(float)(world.getTime()+delta));
+    }
+    /**
+     * A finisher's (or heavy punch's) dust now: where each puff is and its cell for KagenoFire.dust {size, alpha, light,
+     * how far through its life, seed}. Puffs are thrown out over the floor under the blow and on along it, and where
+     * each target comes down (held from the first frame it is seen back on the ground).
+     */
+    static void dustCells(Shown s,List<Vec3d> dust,List<float[]> puffs){
+        var world=MinecraftClient.getInstance().world;
+        if(world==null||s.blow==null||!s.big())return;
+        float t=s.t,hit=s.hit();double g=s.grand();
+        Vec3d under=ground(s.blow.fist,s.blow.feet.y);
+        FxLib.dustRing(under,t,hit,.4,3.1*g,s.heavy()?18:14,1.0*g,dust,puffs,61);
+        FxLib.dustRing(under.add(s.blow.way.multiply(1.6*g)),t,hit+.05f,.3,2.2*g,s.heavy()?13:10,.85*g,dust,puffs,67);
+        int k=0;
+        for(var id:s.seen.struck){
+            var e=world.getEntityById(id);if(!(e instanceof LivingEntity l))continue;
+            long key=s.key()*137+id;float[] land=LANDINGS.get(key);
+            if(land==null&&t>hit+.25f&&t<hit+(s.heavy()?1.8f:1.2f)&&l.isOnGround()){
+                var q=l.getLerpedPos(delta);land=new float[]{t,(float)q.x,(float)q.y,(float)q.z};LANDINGS.put(key,land);
+                while(LANDINGS.size()>64)LANDINGS.remove(LANDINGS.keySet().iterator().next());
+            }
+            if(land!=null)FxLib.dustRing(new Vec3d(land[1],land[2],land[3]),t,land[0],.35,2.2,11,.9,dust,puffs,71+k*13);
+            k++;
+        }
     }
     static Vec3d ground(Vec3d p,double feet){return new Vec3d(p.x,feet,p.z);}
     /**
