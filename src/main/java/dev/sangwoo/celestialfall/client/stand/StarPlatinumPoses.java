@@ -37,6 +37,9 @@ final class StarPlatinumPoses {
     private final Map<String,StarPlatinumMotion> motions=new HashMap<>();
     private final double[] q=new double[4],qb=new double[4],qc=new double[4],e=new double[3],d=new double[4];
     private final float[] below=new float[6],below2=new float[6];
+    /** (2.166.0) The stance at rest turned by an act (StarIdle) for the bone being posed: its angles and offsets, and its whole turn. */
+    private final float[] acted=new float[6],restActed=new float[6];
+    private final double[] qa=new double[4],restTurned=new double[4];private boolean swapped;
     private double[][] taken=new double[8][];private double[] share=new double[8];
 
     /** Its own look's stances. */
@@ -53,7 +56,14 @@ final class StarPlatinumPoses {
      * (2.57.0, {@code under2} and {@code over2}): that turn is taken first.
      */
     void pose(String bone,StarPlatinumLook look,double seconds,float[] out){
+        // (2.166.0) an act at rest (StarIdle) turns the stance at rest itself its share of the way to its own stances, so
+        // a skill coming on turns from the pose the act left straight to its own (taken on top of the pose, the way went
+        // back through the pose at rest and the arms swung round twice as far)
+        boolean acting=look.act>1e-4f&&look.weights[StarPlatinumStance.IDLE]>0;
+        if(acting)actOnRest(bone,look);
+        swapped=acting;
         int count=stances(bone,look.weights,out,q);
+        swapped=false;
         if(look.over<1){
             stances(bone,look.under,below,qb);
             if(look.over2<1){
@@ -66,7 +76,7 @@ final class StarPlatinumPoses {
             for(int i=0;i<6;i++)out[i]=below[i]+(out[i]-below[i])*k;
             slerp(qb,q,k);
             write(bone,qb,out);
-        }else if(count>1)write(bone,q,out);
+        }else if(count>1||acting)write(bone,q,out);
         // its own movement on top, the same in blocks in every skin (2.164.0: it is written in the original's units)
         float x=out[3],y=out[4],z=out[5];
         motions.computeIfAbsent(bone,StarPlatinumMotion::of).add(out,seconds,look);
@@ -83,7 +93,7 @@ final class StarPlatinumPoses {
         int top=-1,count=0;float best=0;
         for(int s=0;s<weights.length&&s<all.size();s++){
             float w=weights[s];if(w==0)continue;
-            float[] v=all.get(s).getOrDefault(bone,REST);for(int i=0;i<6;i++)out[i]+=w*v[i];
+            float[] v=swapped&&s==StarPlatinumStance.IDLE?restActed:all.get(s).getOrDefault(bone,REST);for(int i=0;i<6;i++)out[i]+=w*v[i];
             if(Math.abs(w)>1e-6){count++;if(w>best){best=w;top=s;}}
         }
         var rest=source.rests.getOrDefault(bone,REST);var quats=source.turns;
@@ -91,11 +101,11 @@ final class StarPlatinumPoses {
         double[] own=null;double total=0;int n=0;
         for(int s=0;s<weights.length&&s<quats.size();s++){
             float w=weights[s];if(w<=0)continue;
-            double[] t=quats.get(s).get(bone);if(t==null)t=own!=null?own:(own=quat(rest[0],rest[1],rest[2],new double[4]));
+            double[] t=swapped&&s==StarPlatinumStance.IDLE?restTurned:quats.get(s).get(bone);if(t==null)t=own!=null?own:(own=quat(rest[0],rest[1],rest[2],new double[4]));
             if(n==taken.length){taken=Arrays.copyOf(taken,n*2);share=Arrays.copyOf(share,n*2);}
             taken[n]=t;share[n]=w;n++;total+=w;
         }
-        double[] first=quats.get(top).get(bone);if(first==null)first=own!=null?own:quat(rest[0],rest[1],rest[2],new double[4]);
+        double[] first=swapped&&top==StarPlatinumStance.IDLE?restTurned:quats.get(top).get(bone);if(first==null)first=own!=null?own:quat(rest[0],rest[1],rest[2],new double[4]);
         System.arraycopy(first,0,q,0,4);
         if(count>1)mean(q,taken,share,n,total);
         return count;
@@ -152,6 +162,20 @@ final class StarPlatinumPoses {
         else{double th=Math.acos(dot),sn=Math.sin(th);a=Math.sin((1-k)*th)/sn;b=Math.sin(k*th)/sn;}
         double n=0;for(int i=0;i<4;i++){q[i]=a*q[i]+b*sign*to[i];n+=q[i]*q[i];}
         n=Math.sqrt(n);for(int i=0;i<4;i++)q[i]/=n;
+    }
+    /**
+     * (2.166.0) The stance at rest as an act at rest (StarIdle) turns it for this bone: its angles and offsets the act's
+     * share of the way to the act's own stances', and its turn that share of the short way to theirs.
+     */
+    private void actOnRest(String bone,StarPlatinumLook look){
+        stances(bone,look.actWeights,acted,qa);
+        float k=Math.min(1,look.act);
+        float[] v=source.stances.get(StarPlatinumStance.IDLE).getOrDefault(bone,REST);
+        for(int i=0;i<6;i++)restActed[i]=v[i]+(acted[i]-v[i])*k;
+        var t=source.turns.get(StarPlatinumStance.IDLE).get(bone);
+        if(t==null){var rest=source.rests.getOrDefault(bone,REST);t=quat(rest[0],rest[1],rest[2],restTurned);}
+        else System.arraycopy(t,0,restTurned,0,4);
+        slerp(restTurned,qa,k);
     }
     static double wrap(double d){d%=360;if(d>180)d-=360;if(d<-180)d+=360;return d;}
     static double distance(double[] a,double[] b){double s=0;for(int i=0;i<3;i++){double d=wrap(a[i]-b[i]);s+=d*d;}return s;}

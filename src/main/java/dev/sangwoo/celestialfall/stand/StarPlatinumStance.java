@@ -24,10 +24,18 @@ public final class StarPlatinumStance {
      */
     public static final List<String> NAMES=List.of("idle","hero","summon","guard","wind_l","punch_l","wind_r","punch_r","wind_hook","hook","wind_big","punch_big",
         "rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","wind_heavy","punch_heavy","wind_finger","star_finger",
-        "inhale","suction","strain","beat_grab","beat_upper","beat_wind","beat_strike","world_gather","world");
+        "inhale","suction","strain","beat_grab","beat_upper","beat_wind","beat_strike","world_gather","world","idle_cross","idle_point");
     public static final int IDLE=0,HERO=1,SUMMON=2,GUARD=3,WIND_L=4,PUNCH_L=5,WIND_R=6,PUNCH_R=7,WIND_HOOK=8,HOOK=9,WIND_BIG=10,PUNCH_BIG=11,
         RUSH_L=12,RUSH_L_HI=13,RUSH_L_LO=14,RUSH_R=15,RUSH_R_HI=16,RUSH_R_LO=17,WIND_HEAVY=18,PUNCH_HEAVY=19,WIND_FINGER=20,STAR_FINGER=21,
         INHALE=22,SUCTION=23,STRAIN=24,COLLAR=25,UPPERCUT=26,BEAT_WIND=27,BEAT_STRIKE=28,WORLD_GATHER=29,WORLD=30;
+    /**
+     * (2.166.0) What it does now and then floating at rest beside a still user (client/stand/StarIdle, user request:
+     * "가만히 있을띠 다양한 애니미이션 넣자 너가 어울리게 넣고 스타플래티나는 표정이나 그런거"): its arms crossed before its chest, its
+     * head bowed a little; and its right arm thrown out straight before it, pointing with its first two fingers. Its
+     * own look's alone (user request: "스킨들은 애니메이션 넣지마"): a skin's poses file has none of them ({@link #ORIGINAL_ONLY}).
+     */
+    public static final int IDLE_CROSS=31,IDLE_POINT=32;
+    public static final List<String> ORIGINAL_ONLY=List.of("idle_cross","idle_point");
     /** How long the figure takes to go over from one stance to another (ticks). */
     public static final float CROSSFADE=12;
     private StarPlatinumStance(){}

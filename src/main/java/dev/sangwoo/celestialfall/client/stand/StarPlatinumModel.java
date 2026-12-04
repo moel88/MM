@@ -16,7 +16,8 @@ import software.bernie.geckolib.model.GeoModel;
  * afterimage of the rush's flying arms (2.57.0) every bone but the arms' is hidden (their children still follow them).
  * Each upper arm is drawn at its arm's size in the look (2.58.0: bigger through the rush), the forearm and the fist
  * growing with it from the shoulder. The right hand's first two fingers (2.60.0, the Star Finger) show only while the
- * look holds them out.
+ * look holds them out. Its upper eyelids (2.166.0, its own look's body alone: StarIdle) show only while they are down,
+ * each drawn as far down over its eye as the look's {@code lid} says (from its top edge, where its bone's pivot is).
  */
 public final class StarPlatinumModel extends GeoModel<StarPlatinumEntity> {
     static final Identifier ANIMATION=CelestialFall.id("animations/entity/star_platinum.animation.json");
@@ -63,6 +64,12 @@ public final class StarPlatinumModel extends GeoModel<StarPlatinumEntity> {
             // (set every frame too: another body drawn after this one may have its arms at another size)
             if(bone.getName().equals("left_arm"))size(bone,look.armL);
             else if(bone.getName().equals("right_arm"))size(bone,look.armR);
+            else if(name.endsWith("_lid")){
+                // (2.166.0) its eyelids: down as far as it blinks, glares or shuts its eyes
+                float lid=Math.min(1,look.lid);
+                bone.setHidden(lid<.01f||look.armsOnly||skin.mesh!=null);
+                bone.setScaleX(1);bone.setScaleY(Math.max(.02f,lid));bone.setScaleZ(1);
+            }
         }
     }
 }

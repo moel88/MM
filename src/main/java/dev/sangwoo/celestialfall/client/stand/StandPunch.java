@@ -115,7 +115,8 @@ public final class StandPunch {
             look.flatten();
             for(int i=0;i<look.weights.length;i++)look.weights[i]=look.weights[i]*(1-e)+share(i)*e;
             look.armL+=(armL-look.armL)*e;look.armR+=(armR-look.armR)*e;
-            look.fingerOpen=fingerOpen;look.fingerExt=fingerExt;
+            // (2.166.0) fingers it held out at rest (pointing, StarIdle) go in as the punches come on, not at once
+            look.fingerOpen=Math.max(fingerOpen,look.fingerOpen*(1-e));look.fingerExt=fingerExt;
         }
     }
     /** When each punch lands (seconds after it starts) and how long it then stands still (the hit-stop: longer for the heavy ones). */

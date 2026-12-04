@@ -1,10 +1,11 @@
 """A quick look at Gold Experience's body (2.155.0) in a stance, for working on its import or its stances (not the game:
 the game's own render is what checks a model, through the shots tools).
 
-usage: python3 tools/stand/preview_mesh.py OUT.png [STANCE] [YAW,...] [ROOT]
+usage: python3 tools/stand/preview_mesh.py OUT.png [STANCE] [YAW,...] [ROOT] [NAME]
 
-It reads the skeleton (geo/entity/gold_experience_hq.geo.json), the body (stands/gold_experience_hq_mesh.bin), its texture
-and the stances (stands/gold_experience_hq_poses.json) under ROOT (the game's resources by default), turns the bones as
+It reads the skeleton (geo/entity/NAME.geo.json), the body (stands/NAME_mesh.bin), its texture and the stances
+(stands/NAME_poses.json) under ROOT (the game's resources by default; NAME gold_experience_hq by default: since 2.166.0
+any body made of triangles or quads, gold_experience or star_platinum_pixel too), turns the bones as
 the generator's rig does (tools/stand/rig.py: as GeckoLib does) and skins the body by them, then draws it from the
 front (yaw 0, its left side on the right of the picture), from its left (90), from behind (180) and so on: an
 orthographic view, every texel as the texture has it, lit from one side. Grey lines every 8 units up from the soles.
@@ -23,6 +24,8 @@ import rig  # noqa: E402
 
 def load(path):
     data = Path(path).read_bytes()
+    # GEM1: triangles; GEM2 (2.165.0): each vertex's shade after its weights, and quads
+    quads = data[:4] == b'GEM2'
     off = 4
     (n,) = struct.unpack_from('>i', data, off)
     off += 4
@@ -37,24 +40,27 @@ def load(path):
     bones, weights = np.zeros((verts, 4), np.int64), np.zeros((verts, 4))
     for i in range(verts):
         v = struct.unpack_from('>8f4B4f', data, off)
-        off += 52
+        off += 53 if quads else 52
         pos[i], nor[i], uv[i], bones[i], weights[i] = v[0:3], v[3:6], v[6:8], v[8:12], v[12:16]
     (tris,) = struct.unpack_from('>i', data, off)
     off += 4
+    if quads:
+        q = np.array(struct.unpack_from('>%di' % (4 * tris), data, off)).reshape(-1, 4)
+        return names, pos, nor, uv, bones, weights, np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
     tri = np.array(struct.unpack_from('>%di' % (3 * tris), data, off)).reshape(-1, 3)
     return names, pos, nor, uv, bones, weights, tri
 
 
-def posed(root, stance):
+def posed(root, stance, body='gold_experience_hq'):
     """The body skinned by a stance, in a frame facing +z with its left side at +x (model units)."""
-    geo = json.loads((root / 'geo/entity/gold_experience_hq.geo.json').read_text())['minecraft:geometry'][0]
+    geo = json.loads((root / f'geo/entity/{body}.geo.json').read_text())['minecraft:geometry'][0]
     rig.BONES.clear()
     for b in geo['bones']:
         rig.bone(b['name'], b.get('parent'), b['pivot'], b.get('rotation', (0, 0, 0)))
     world = {}
     for name, b in rig.BONES.items():
         world[name] = (world[b.parent] if b.parent else np.eye(4)) @ rig.bone_matrix(b, stance.get(name, {}))
-    names, pos, nor, uv, bones, weights, tri = load(root / 'stands/gold_experience_hq_mesh.bin')
+    names, pos, nor, uv, bones, weights, tri = load(root / f'stands/{body}_mesh.bin')
     g, gn = pos * np.array([-16, 16, 16.0]), nor * np.array([-1, 1, 1.0])
     out, on = np.zeros_like(g), np.zeros_like(g)
     for c in range(4):
@@ -112,12 +118,13 @@ def main():
         sys.exit(__doc__)
     out = sys.argv[1]
     root = Path(sys.argv[4]) if len(sys.argv) > 4 else Path(__file__).resolve().parents[2] / 'src/main/resources/assets/celestialfall'
+    name = sys.argv[5] if len(sys.argv) > 5 else 'gold_experience_hq'
     stance = {}
     if len(sys.argv) > 2 and sys.argv[2] not in ('', 'rest'):
-        stance = json.loads((root / 'stands/gold_experience_hq_poses.json').read_text())[sys.argv[2]]
+        stance = json.loads((root / f'stands/{name}_poses.json').read_text())[sys.argv[2]]
     yaws = [float(a) for a in (sys.argv[3] if len(sys.argv) > 3 else '0,90,180,270').split(',')]
-    pos, nor, uv, tri = posed(root, stance)
-    tex = np.asarray(Image.open(root / 'textures/entity/gold_experience_hq.png').convert('RGB'))
+    pos, nor, uv, tri = posed(root, stance, name)
+    tex = np.asarray(Image.open(root / f'textures/entity/{name}.png').convert('RGB'))
     size, centre = (360, 560), np.array([0, 21, 0])
     scale = .92 * size[1] / 46.0
     img = Image.fromarray(np.concatenate([draw(pos, nor, uv, tri, tex, y, size, centre, scale) for y in yaws], 1))

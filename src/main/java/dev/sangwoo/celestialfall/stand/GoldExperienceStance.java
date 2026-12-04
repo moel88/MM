@@ -10,7 +10,7 @@ public final class GoldExperienceStance {
      */
     public static final List<String> NAMES=List.of("idle","hero","stand","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","over_wind","over_punch","mend","ground",
         "jab_wind","jab","cross_wind","cross","hook_wind","hook","finish_wind","finish","beat_wind","beat_load",
-        "beat_blow","beat_throw_1","beat_throw_2","beat_throw_3");
+        "beat_blow","beat_throw_1","beat_throw_2","beat_throw_3","idle_hips","idle_palm");
     /** SUMMON (2.146.0): curled up behind its crossed forearms, as it comes out of its user and goes back into them. */
     public static final int IDLE=0,HERO=1,STAND=2,SUMMON=3;
     /**
@@ -48,6 +48,15 @@ public final class GoldExperienceStance {
      */
     public static final int BLOW=25,THROW_1=26,THROW_2=27,THROW_3=28;
     public static final int[] THROWS={THROW_1,THROW_2,THROW_3};
+    /**
+     * (2.166.0) What it does now and then floating at rest beside a still user (client/stand/GoldIdle, user request:
+     * "가만히 있을띠 다양한 애니미이션 넣자 ... 골익도 너가 알아서"): its fists on its hips, elbows out wide, its chest out and its
+     * head up, proud; and its right hand held out open before it, looking down into the palm where a little golden flower
+     * grows (GoldIdleFx). Its own look's alone (user request: "스킨들은 애니메이션 넣지마"): a skin's poses file has none of
+     * them ({@link #ORIGINAL_ONLY}).
+     */
+    public static final int IDLE_HIPS=29,IDLE_PALM=30;
+    public static final List<String> ORIGINAL_ONLY=List.of("idle_hips","idle_palm");
     /** How long the figure takes to go over from one stance to another (ticks). */
     public static final float CROSSFADE=12;
     private GoldExperienceStance(){}

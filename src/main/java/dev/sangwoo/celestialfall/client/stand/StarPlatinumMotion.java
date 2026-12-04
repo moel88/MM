@@ -62,9 +62,10 @@ record StarPlatinumMotion(int kind,float index,int segment) {
             }
             case HIPS->{p[0]+=look.lean+.5f*calm*wave(t,BREATH,-.4);p[2]-=look.roll;}
             case TORSO->p[0]+=.6f*wave(t,BREATH,.2);
-            case CHEST->p[0]-=1.4f*wave(t,BREATH,.5);
-            case NECK->p[0]+=.5f*wave(t,BREATH,1);
-            case HEAD->{p[0]+=1f*wave(t,BREATH,1.4)-.5f*look.lean;p[1]+=calm*4f*wave(t,11.3,0);p[2]+=calm*1.2f*wave(t,8.1,.7);}
+            // (2.166.0) and what it does at rest: its chest, neck and head turned on top (StarIdle)
+            case CHEST->{p[0]+=-1.4f*wave(t,BREATH,.5)+look.chestPitch;p[1]+=look.chestYaw;}
+            case NECK->{p[0]+=.5f*wave(t,BREATH,1);p[1]+=look.neckYaw;}
+            case HEAD->{p[0]+=1f*wave(t,BREATH,1.4)-.5f*look.lean+look.headPitch;p[1]+=calm*4f*wave(t,11.3,0)+look.headYaw;p[2]+=calm*1.2f*wave(t,8.1,.7)+look.headRoll;}
             case ARM->{p[2]+=index*calm*1.8f*wave(t,BREATH,.3);p[0]+=calm*2.2f*wave(t,4.9,index)+9*move;}
             case FOREARM->p[0]-=calm*1.5f*(1+wave(t,BREATH,.9))+6*move;
             case HAND->p[0]+=calm*3f*wave(t,BREATH,1.3);

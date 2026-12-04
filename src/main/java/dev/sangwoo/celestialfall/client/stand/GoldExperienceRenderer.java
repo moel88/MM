@@ -31,6 +31,11 @@ public final class GoldExperienceRenderer extends GeoEntityRenderer<GoldExperien
     /** Per skin made of triangles: its body, and each bone's place this frame (null until it is first drawn). */
     private final java.util.EnumMap<GoldSkin,Skinning> skinnings=new java.util.EnumMap<>(GoldSkin.class);
     private record Skinning(GoldExperienceMesh mesh,Matrix4f[] poses,Matrix3f[] normals,boolean[] seen){}
+    /**
+     * (2.166.0) The user whose stand's body itself is being drawn, its right hand's place told as it is (GoldPresence,
+     * for the flower in its palm: GoldIdleFx); null for any other body (an afterimage, the figure).
+     */
+    static java.util.UUID recording;
     /** For the capture tools: how many bodies have been drawn in each skin (2.156.0, by its ordinal). */
     public static final long[] DRAWN=new long[GoldSkin.values().length];
     public GoldExperienceRenderer(EntityRendererFactory.Context context){
@@ -96,6 +101,20 @@ public final class GoldExperienceRenderer extends GeoEntityRenderer<GoldExperien
         var look=e.look(delta);boolean armsOnly=look!=null&&look.armsOnly;
         k.mesh.skin(k.poses,k.normals,k.seen);
         k.mesh.draw(buffer,light,overlay,red,green,blue,alpha,armsOnly,armsOnly?look.showL:1,armsOnly?look.showR:1);
+        if(recording!=null&&!armsOnly)tellHand(k,recording);
+    }
+    /**
+     * (2.166.0) Where the right hand is drawn (the middle of what it alone carries, its bone's place as GeckoLib went down
+     * the skeleton: the view's frame), told in the world (the view's turn undone, from the camera): the flower in its
+     * palm (GoldIdleFx) is in the hand it holds out to its right.
+     */
+    private static void tellHand(Skinning k,java.util.UUID owner){
+        int h=k.mesh.bone("right_hand");if(h<0||!k.seen[h])return;
+        float[] c=k.mesh.centre(h);if(c==null)return;
+        var v=k.poses[h].transformPosition(new org.joml.Vector3f(c[0],c[1],c[2]));
+        var r=new org.joml.Matrix3f(com.mojang.blaze3d.systems.RenderSystem.getInverseViewRotationMatrix()).transform(v);
+        var cam=net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
+        GoldPresence.handDrawn(owner,new net.minecraft.util.math.Vec3d(cam.x+r.x,cam.y+r.y,cam.z+r.z));
     }
     private Skinning skinning(GoldSkin skin){
         var k=skinnings.get(skin);if(k!=null)return k;

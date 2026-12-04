@@ -147,6 +147,31 @@ POSES = {
         'left_leg': {'rot': (-50, 0, -5)}, 'left_shin': {'rot': (92, 0, 0)}, 'left_foot': {'rot': (28, 0, 0)},
         **fist('right', 60), **fist('left', 60),
     },
+    # (2.166.0) at rest, now and then (user request: "가만히 있을띠 다양한 애니미이션 넣자 ... 골익도 너가 알아서"):
+    # client/stand/GoldIdle takes it from idle into one of these and back, floating as idle does (the same height, the
+    # legs dangling as idle's). Its fists on its hips, the elbows out wide, its chest out and its head up a little: proud
+    'idle_hips': {
+        'root': {'pos': (0, 2.5, 0)},
+        'torso': {'rot': (-2, 0, 0)}, 'chest': {'rot': (-4, 0, 0)},
+        'neck': {'rot': (-2, 0, 0)}, 'head': {'rot': (-5, 0, 0)},
+        'right_arm': {'reach': ((-5.2, 17.8, -.8), (-1, .1, .3))},
+        'left_arm': {'reach': ((5.2, 17.8, -.8), (1, .1, .3))},
+        'right_leg': {'rot': (-4, 0, 3)}, 'right_shin': {'rot': (10, 0, 0)}, 'right_foot': {'rot': (22, 0, 0)},
+        'left_leg': {'rot': (-12, 0, -3)}, 'left_shin': {'rot': (24, 0, 0)}, 'left_foot': {'rot': (26, 0, 0)},
+    },
+    # life in its palm: its right hand held out open to its right and before it at its shoulders' height, the elbow
+    # down (away from its user, on its left: seen past its shoulder from behind them, above its wing's middle), its body
+    # and head turned to it, looking into it (a little golden flower grows there and goes: client/stand/GoldIdleFx), its
+    # left fist on its hip
+    'idle_palm': {
+        'root': {'pos': (0, 2.5, 0)},
+        'torso': {'rot': (2, 8, 0)}, 'chest': {'rot': (2, 10, 0)},
+        'neck': {'rot': (4, 14, 0)}, 'head': {'rot': (8, 22, -4)},
+        'right_arm': {'reach': ((-11.0, 23.0, -6.0), (-1, -.8, .2))},
+        'left_arm': {'reach': ((5.2, 17.8, -.8), (1, .1, .3))},
+        'right_leg': {'rot': (-4, 0, 2)}, 'right_shin': {'rot': (12, 0, 0)}, 'right_foot': {'rot': (22, 0, 0)},
+        'left_leg': {'rot': (-14, 0, -2)}, 'left_shin': {'rot': (26, 0, 0)}, 'left_foot': {'rot': (26, 0, 0)},
+    },
 }
 
 
@@ -743,7 +768,7 @@ def main():
                         **{k: nearest_turns(rig.pose_table(v, GRIPS)) for k, v in throws.items()}}, indent=1)
     # where the fists are in the stances that strike, for their light (client/stand/GoldRush)
     points = {**{k: {**stance_points(reaching(v)), **(touches(reaching(v)) if k == 'ground' else {})}
-                 for k, v in POSES.items() if k == 'guard' or k == 'mend' or k == 'ground' or k.startswith('rush_') or k.startswith('over_') or k.startswith('beat_') or k in M1},
+                 for k, v in POSES.items() if k == 'guard' or k == 'mend' or k == 'ground' or k == 'idle_palm' or k.startswith('rush_') or k.startswith('over_') or k.startswith('beat_') or k in M1},
               **{k: stance_points(v) for k, v in throws.items()}}
     # (2.162.0) kneeling, the right hand's point is where its palm lies on the ground (where the tree's light comes from:
     # client/stand/GoldTree): this body's hand is a block as thick as its arm, the middle of its end half that off the ground

@@ -726,6 +726,53 @@ def eye_paint(ax, y, base):
     return None
 
 
+# (2.166.0) The eyelids (user request: "스타플래티나는 표정이나 그런거"): each a thin plate lying just in front of its eye,
+# turned along the slant of the lid's edge, its top on a line LID_ABOVE over that edge (the bone's pivot), painted as the
+# eye shut: the heavy lid's dark down to where the eye opens, the skin of the lid over the eye in the brow's shadow, the
+# lashes along the eye's lower edge, and nothing past the eye (lid_paint). The game shows it scaled down from its top as
+# far as the eye closes (client/stand/StarPlatinumModel: a blink, a glare) and hidden while the eye is open.
+LID_ABOVE, LID_DEPTH, LID_Z, LID_DENS = .12, .8, -3.05, 32
+
+
+def right_lid():
+    (x0, y0), (x1, y1) = EYE_IN, EYE_OUT
+    mx, my = -(x0 + x1) / 2, (y0 + y1) / 2 + LID_ABOVE
+    half = math.hypot(x1 - x0, y1 - y0) / 2 + .05
+    lid = bone('right_lid', HEAD, (mx, my, LID_Z), (0, 0, math.degrees(math.atan2(y1 - y0, x1 - x0))))
+    box(lid, (mx - half, my - LID_DEPTH, LID_Z - .02), (2 * half, LID_DEPTH, .02), 'lid', part='lid', dens=LID_DENS,
+        faces=('north',))
+
+
+mirrored(right_lid)
+
+
+def lid_paint(c, face, u, v, p, n):
+    """An eyelid's plate, painted where it lies on the face with the eye shut (p in the plate's own frame: turned about
+    its pivot as its bone is, it is where it lies)."""
+    (x0, y0), (x1, y1) = EYE_IN, EYE_OUT
+    b = BONES[c.bone]
+    t = math.radians(-b.rot[2])
+    dx, dy = p[0] - b.pivot[0], p[1] - b.pivot[1]
+    wx, wy = b.pivot[0] + dx * math.cos(t) - dy * math.sin(t), b.pivot[1] + dx * math.sin(t) + dy * math.cos(t)
+    ax = abs(wx)
+    a = (ax - x0) / (x1 - x0)
+    if a < 0 or a > 1:
+        return None
+    s = math.sin(math.pi * a)
+    chord = y0 + (y1 - y0) * a
+    top = chord + .1 * s
+    bottom = chord - .64 * s ** .8 * (1 - .25 * a)
+    if wy < bottom - .03:
+        return None
+    base = ramp(SKIN[2:], .6 - .25 * (ax / 2.75) ** 2)
+    if wy >= top:
+        return LINE                                  # the heavy lid it slides down from under
+    if wy < bottom + .07:
+        return mix(LINE, base, .25)                  # the lashes along the lower edge
+    k = (wy - bottom) / max(1e-6, top - bottom)
+    return mix(base, SKIN[1], .4 * k)                # the lid, in the brow's shadow towards its top
+
+
 def face_paint(c, face, u, v, p, n, col):
     """The face: no mouth (the scarf is over it), the nose standing out as before 2.53.0, and under the tiara's band the
     eyes glaring out from under heavy lids (eye_paint)."""
@@ -941,7 +988,7 @@ def buckle(c, face, u, v, p, n):
 
 
 PAINT = {'skin': skin, 'hair': hair, 'gold': gold, 'gem': gem, 'cream': cream, 'scarf': scarf, 'gaunt': gaunt,
-         'cloth': cloth, 'shorts': shorts, 'buckle': buckle}
+         'cloth': cloth, 'shorts': shorts, 'buckle': buckle, 'lid': lid_paint}
 
 
 # ---------------------------------------------------------------- the atlas
@@ -983,7 +1030,7 @@ def paint(place, height):
                 p_local = face_point(c, f, u, v)
                 p_rest, n_rest = to_rest(c, p_local, n0)
                 # hair, cloth and the scarf are painted along themselves, everything else where it sits on the body
-                col = painter(c, f, u, v, p_local if c.mat in ('hair', 'cloth', 'scarf') else p_rest, n_rest)
+                col = painter(c, f, u, v, p_local if c.mat in ('hair', 'cloth', 'scarf', 'lid') else p_rest, n_rest)
                 if col is None:
                     img[y0 + j, x0 + i] = (0, 0, 0, 0)
                 else:
@@ -1426,6 +1473,33 @@ POSES = {
         'left_leg': {'rot': (-12, 0, -20)}, 'left_shin': {'rot': (26, 0, 0)}, 'left_foot': {'rot': (22, 0, 0)},
         'right_leg': {'rot': (6, 0, 20)}, 'right_shin': {'rot': (30, 0, 0)}, 'right_foot': {'rot': (24, 0, 0)},
         'cloth_front': {'rot': (-22, 0, 0)}, 'cloth_back': {'rot': (24, 0, 0)},
+    },
+    # ---- (2.166.0) at rest, now and then (user request: "가만히 있을띠 다양한 애니미이션 넣자 너가 어울리게 넣고
+    # 스타플래티나는 표정이나 그런거"): client/stand/StarIdle takes it from idle into one of these and back, floating as idle
+    # does (the same height, the legs dangling as idle's)
+    # its arms crossed high over its chest, the right forearm over the left, each fist by the other's elbow, the chest out
+    # and the head down a little to glare over them
+    'idle_cross': {
+        'root': {'pos': (0, 2.5, 0)},
+        'torso': {'rot': (-1, 0, 0)}, 'chest': {'rot': (-3, 0, 0)},
+        'neck': {'rot': (3, 0, 0)}, 'head': {'rot': (8, 0, 0)},
+        'right_arm': {'reach': ((3.8, 33.6, -6.8), (-1, -.35, .25))},
+        'left_arm': {'reach': ((-3.4, 31.6, -8.4), (1, -.35, .25))},
+        'right_pad': {'rot': (0, 0, -4)}, 'left_pad': {'rot': (0, 0, 4)},
+        'right_leg': {'rot': (-6, 0, 3)}, 'right_shin': {'rot': (14, 0, 0)}, 'right_foot': {'rot': (28, 0, 0)},
+        'left_leg': {'rot': (8, 0, -3)}, 'left_shin': {'rot': (20, 0, 0)}, 'left_foot': {'rot': (32, 0, 0)},
+    },
+    # pointing ahead with the Star Finger's two fingers (the game shows them held out, short), the arm out straight at the
+    # height of its eyes, the right shoulder turned in behind it, the left fist low at its side, glaring down the arm
+    'idle_point': {
+        'root': {'pos': (0, 2.5, 0)},
+        'hips': {'rot': (0, 10, 0)}, 'torso': {'rot': (-2, 6, 0)}, 'chest': {'rot': (-3, 9, 0)},
+        'neck': {'rot': (2, -8, 0)}, 'head': {'rot': (6, -12, 0)},
+        'right_arm': {'reach': ((-4.2, 38.4, -17.0), (-.5, -1, .3))},
+        'right_pad': {'rot': (-8, 0, 10)},
+        'left_arm': {'reach': ((8.6, 24.6, -.8), (.6, -.4, 1))},
+        'right_leg': {'rot': (-8, 0, 3)}, 'right_shin': {'rot': (16, 0, 0)}, 'right_foot': {'rot': (28, 0, 0)},
+        'left_leg': {'rot': (10, 0, -4)}, 'left_shin': {'rot': (22, 0, 0)}, 'left_foot': {'rot': (32, 0, 0)},
     },
 }
 

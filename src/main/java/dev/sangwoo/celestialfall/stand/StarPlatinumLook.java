@@ -21,6 +21,15 @@ import java.util.Arrays;
  * first two fingers (2.60.0, the Star Finger) show held out straight as far as {@code fingerOpen} says (0 none: a
  * fist), and stretch {@code fingerExt} of the way (0 to 1) from their own length out to {@code fingerTip}, a point in
  * the world (as far as {@code hasTip}).
+ * (2.166.0) What it does floating at rest beside a still user (client/stand/StarIdle): how far its head, its neck and
+ * its chest turn on top of its stances (degrees: the head's yaw to its right, its pitch down and its roll; the neck's
+ * yaw; the chest's yaw and pitch forward), and how far its upper eyelids are down over its eyes ({@code lid}, 0 open, 1
+ * shut: it blinks, narrows its eyes in a glare, shuts them). The act's own stances ({@code actWeights}, adding up to 1)
+ * turn its stance at rest {@code act} of the way (0 to 1) to theirs (client/stand/StarPlatinumPoses): not a stance of
+ * their own weighed in (three poses far apart weighed at once, an arm's mean could be found two ways), nor a layer on
+ * top (a skill coming on, the stand turned from its act's pose back toward the one at rest on its way to the skill's:
+ * its arms swung round twice as far), but the stance at rest itself, which a skill coming on takes the place of. All 0
+ * but at rest, and on its own look's body alone.
  */
 public final class StarPlatinumLook {
     public final float[] weights=new float[StarPlatinumStance.NAMES.size()],under=new float[StarPlatinumStance.NAMES.size()],under2=new float[StarPlatinumStance.NAMES.size()];
@@ -30,16 +39,23 @@ public final class StarPlatinumLook {
     public float armL=1,armR=1,showL=1,showR=1;
     public float fingerOpen,fingerExt;
     public double fingerX,fingerY,fingerZ;public boolean hasTip;
+    public float headYaw,headPitch,headRoll,neckYaw,chestYaw,chestPitch,lid;
+    public final float[] actWeights=new float[StarPlatinumStance.NAMES.size()];public float act;
     public StarPlatinumLook(){weights[StarPlatinumStance.IDLE]=1;}
     /** Wholly in one stance, standing still, nothing else on. */
     public StarPlatinumLook only(int stance){
-        Arrays.fill(weights,0);weights[stance]=1;Arrays.fill(under,0);Arrays.fill(under2,0);over=over2=1;wind=stance==StarPlatinumStance.HERO?1:0;gust=lean=roll=speed=glow=0;out=alpha=scale=1;red=green=blue=shadow=1;armsOnly=false;armL=armR=showL=showR=1;fingerOpen=fingerExt=0;hasTip=false;return this;
+        Arrays.fill(weights,0);weights[stance]=1;Arrays.fill(under,0);Arrays.fill(under2,0);over=over2=1;wind=stance==StarPlatinumStance.HERO?1:0;gust=lean=roll=speed=glow=0;out=alpha=scale=1;red=green=blue=shadow=1;armsOnly=false;armL=armR=showL=showR=1;fingerOpen=fingerExt=0;hasTip=false;
+        headYaw=headPitch=headRoll=neckYaw=chestYaw=chestPitch=lid=act=0;Arrays.fill(actWeights,0);return this;
     }
     public StarPlatinumLook set(StarPlatinumLook o){
         System.arraycopy(o.weights,0,weights,0,weights.length);System.arraycopy(o.under,0,under,0,under.length);System.arraycopy(o.under2,0,under2,0,under2.length);over=o.over;over2=o.over2;
         wind=o.wind;gust=o.gust;out=o.out;alpha=o.alpha;scale=o.scale;lean=o.lean;roll=o.roll;speed=o.speed;red=o.red;green=o.green;blue=o.blue;shadow=o.shadow;glow=o.glow;armsOnly=o.armsOnly;armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;
-        fingerOpen=o.fingerOpen;fingerExt=o.fingerExt;fingerX=o.fingerX;fingerY=o.fingerY;fingerZ=o.fingerZ;hasTip=o.hasTip;return this;
+        fingerOpen=o.fingerOpen;fingerExt=o.fingerExt;fingerX=o.fingerX;fingerY=o.fingerY;fingerZ=o.fingerZ;hasTip=o.hasTip;
+        headYaw=o.headYaw;headPitch=o.headPitch;headRoll=o.headRoll;neckYaw=o.neckYaw;chestYaw=o.chestYaw;chestPitch=o.chestPitch;lid=o.lid;
+        System.arraycopy(o.actWeights,0,actWeights,0,actWeights.length);act=o.act;return this;
     }
+    /** (2.166.0) What it does at rest on top of its stances (its head's, neck's and chest's turns and its eyelids) taken {@code k} of the way (0 to 1) down to none. */
+    public StarPlatinumLook calm(float k){headYaw*=k;headPitch*=k;headRoll*=k;neckYaw*=k;chestYaw*=k;chestPitch*=k;lid*=k;return this;}
     /** How much of stance {@code i} the look has, its poses under and its own taken together. */
     public float share(int i){return over>=1?weights[i]:weights[i]*over+below(i)*(1-over);}
     /** How much of stance {@code i} the pose under has, with the one under it. */
@@ -62,6 +78,15 @@ public final class StarPlatinumLook {
         StarPlatinumLook f=a.fingerOpen>=b.fingerOpen?a:b;
         fingerOpen=a.fingerOpen+(b.fingerOpen-a.fingerOpen)*k;fingerExt=a.fingerExt+(b.fingerExt-a.fingerExt)*k;
         fingerX=f.fingerX;fingerY=f.fingerY;fingerZ=f.fingerZ;hasTip=f.hasTip;
+        headYaw=a.headYaw+(b.headYaw-a.headYaw)*k;headPitch=a.headPitch+(b.headPitch-a.headPitch)*k;headRoll=a.headRoll+(b.headRoll-a.headRoll)*k;
+        neckYaw=a.neckYaw+(b.neckYaw-a.neckYaw)*k;chestYaw=a.chestYaw+(b.chestYaw-a.chestYaw)*k;chestPitch=a.chestPitch+(b.chestPitch-a.chestPitch)*k;lid=a.lid+(b.lid-a.lid)*k;
+        // the act (it turns the stance at rest): as strong as it is in each, each as much as its stance at rest is in
+        // the stance at rest between them (one going into the other at rest fades it; one at rest going into the other's
+        // other stances keeps it, the stance at rest itself going)
+        float restA=a.share(StarPlatinumStance.IDLE)*(1-k),restB=b.share(StarPlatinumStance.IDLE)*k,restAll=restA+restB;
+        float actA=a.act*restA,actB=b.act*restB,actAll=actA+actB;
+        for(int i=0;i<actWeights.length;i++)actWeights[i]=actAll>1e-6f?(a.actWeights[i]*actA+b.actWeights[i]*actB)/actAll:0;
+        act=restAll>1e-6f?actAll/restAll:0;
         return this;
     }
 }

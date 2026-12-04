@@ -70,7 +70,9 @@ class GoldExperienceHqModelTest {
         for(var b:bones.values())if(b.has("parent"))assertTrue(bones.containsKey(b.get("parent").getAsString()),b.get("name")+"'s parent");
         for(var b:bones.values()){assertFalse(b.has("cubes"),"no boxes: the body is drawn as it is");assertFalse(b.has("rotation"),"no bone turned at rest");}
         var poses=json("/assets/celestialfall/stands/gold_experience_hq_poses.json");
-        assertEquals(new java.util.TreeSet<>(GoldExperienceStance.NAMES),new java.util.TreeSet<>(poses.keySet()));
+        // (2.166.0) every stance but the original's acts at rest: a skin does none of them ("스킨들은 애니메이션 넣지마")
+        var expected=new java.util.TreeSet<>(GoldExperienceStance.NAMES);expected.removeAll(GoldExperienceStance.ORIGINAL_ONLY);
+        assertEquals(expected,new java.util.TreeSet<>(poses.keySet()));
         for(var stance:poses.entrySet())for(var bone:stance.getValue().getAsJsonObject().keySet())assertTrue(bones.containsKey(bone),stance.getKey()+" turns "+bone);
         assertEquals(java.util.Set.of("right_arm","left_arm"),poses.getAsJsonObject("stand").keySet(),"standing, it is as it is built, its arms held a little off its hips");
     }

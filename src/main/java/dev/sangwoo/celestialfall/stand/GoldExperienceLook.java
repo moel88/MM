@@ -28,12 +28,26 @@ public final class GoldExperienceLook {
      * (degrees). All 0 on a body that stands to be looked at or strikes.
      */
     public float trailF,trailS,lagF,lagS,swingF,swingS,lead;
-    public GoldExperienceLook only(int stance){java.util.Arrays.fill(weights,0);weights[stance]=1;return this;}
+    /**
+     * (2.166.0) What it does floating at rest beside a still user (client/stand/GoldIdle): how far its head, its neck and
+     * its chest turn on top of its stances (degrees: the head's yaw to its right, its pitch down and its roll; the neck's
+     * yaw; the chest's yaw and pitch forward), and the act's own stances ({@code actWeights}, adding up to 1), which turn
+     * its stance at rest {@code act} of the way (0 to 1) to theirs (client/stand/GoldExperiencePoses: the stance at rest
+     * itself, which a skill coming on takes the place of, as Star Platinum's). All 0 but at rest, and on its own look's
+     * body alone. It never shuts its eyes (user request: "골익은 눈 감지말고").
+     */
+    public float headYaw,headPitch,headRoll,neckYaw,chestYaw,chestPitch;
+    public final float[] actWeights=new float[GoldExperienceStance.NAMES.size()];public float act;
+    /** (2.166.0) What it does at rest on top of its stances (its head's, neck's and chest's turns) taken {@code k} of the way (0 to 1) down to none. */
+    public GoldExperienceLook calm(float k){headYaw*=k;headPitch*=k;headRoll*=k;neckYaw*=k;chestYaw*=k;chestPitch*=k;return this;}
+    public GoldExperienceLook only(int stance){java.util.Arrays.fill(weights,0);weights[stance]=1;headYaw=headPitch=headRoll=neckYaw=chestYaw=chestPitch=act=0;java.util.Arrays.fill(actWeights,0);return this;}
     public GoldExperienceLook set(GoldExperienceLook o){
         System.arraycopy(o.weights,0,weights,0,weights.length);
         out=o.out;alpha=o.alpha;scale=o.scale;glow=o.glow;red=o.red;green=o.green;blue=o.blue;shadow=o.shadow;lean=o.lean;roll=o.roll;
         armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;ghost=o.ghost;
         trailF=o.trailF;trailS=o.trailS;lagF=o.lagF;lagS=o.lagS;swingF=o.swingF;swingS=o.swingS;lead=o.lead;
+        headYaw=o.headYaw;headPitch=o.headPitch;headRoll=o.headRoll;neckYaw=o.neckYaw;chestYaw=o.chestYaw;chestPitch=o.chestPitch;
+        System.arraycopy(o.actWeights,0,actWeights,0,actWeights.length);act=o.act;
         return this;
     }
     /** This look made {@code k} of the way from {@code a} to {@code b} (either may be this one). */
@@ -45,6 +59,14 @@ public final class GoldExperienceLook {
         armL=a.armL+(b.armL-a.armL)*k;armR=a.armR+(b.armR-a.armR)*k;showL=1;showR=1;armsOnly=false;ghost=false;
         trailF=a.trailF+(b.trailF-a.trailF)*k;trailS=a.trailS+(b.trailS-a.trailS)*k;lagF=a.lagF+(b.lagF-a.lagF)*k;lagS=a.lagS+(b.lagS-a.lagS)*k;
         swingF=a.swingF+(b.swingF-a.swingF)*k;swingS=a.swingS+(b.swingS-a.swingS)*k;lead=a.lead+(b.lead-a.lead)*k;
+        headYaw=a.headYaw+(b.headYaw-a.headYaw)*k;headPitch=a.headPitch+(b.headPitch-a.headPitch)*k;headRoll=a.headRoll+(b.headRoll-a.headRoll)*k;
+        neckYaw=a.neckYaw+(b.neckYaw-a.neckYaw)*k;chestYaw=a.chestYaw+(b.chestYaw-a.chestYaw)*k;chestPitch=a.chestPitch+(b.chestPitch-a.chestPitch)*k;
+        // the act (it turns the stance at rest): as strong as it is in each, each as much as its stance at rest is in
+        // the stance at rest between them (as Star Platinum's)
+        float restA=a.weights[GoldExperienceStance.IDLE]*(1-k),restB=b.weights[GoldExperienceStance.IDLE]*k,restAll=restA+restB;
+        float actA=a.act*restA,actB=b.act*restB,actAll=actA+actB;
+        for(int i=0;i<actWeights.length;i++)actWeights[i]=actAll>1e-6f?(a.actWeights[i]*actA+b.actWeights[i]*actB)/actAll:0;
+        act=restAll>1e-6f?actAll/restAll:0;
         return this;
     }
 }

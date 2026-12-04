@@ -51,6 +51,8 @@ public final class StandTimeline {
         float u=clamp(t/GONE),curl=smooth(t/.22f);
         // (a punch it was taking over from is weighed into its stances: it curls up from the whole of its look)
         into.set(from).flatten();
+        // (2.166.0) what it did at rest (its head turned, its eyes narrowed) goes as it curls up
+        into.calm(1-curl);
         for(int i=0;i<into.weights.length;i++)into.weights[i]=into.weights[i]*(1-curl)+(i==StarPlatinumStance.SUMMON?curl:0);
         into.out=from.out*(1-u*u*u);
         into.alpha=from.alpha*(1-smooth((t-.05f)/.25f));

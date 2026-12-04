@@ -42,27 +42,67 @@ final class GoldExperiencePoses {
         motions.computeIfAbsent(bone,GoldExperienceMotion::of).add(out,seconds,Math.max(0,calm));
     }
     /**
+     * (2.166.0) The bone's pose for a stand's look with its act at rest (GoldIdle): its stances weighed as {@link
+     * #blend(String,float[],double,float[])} does, the stance at rest among them turned the act's share of the way to the
+     * act's own stances (so a skill coming on turns from the pose the act left straight to its own), and the bone's own
+     * movement on top.
+     */
+    void blend(String bone,dev.sangwoo.celestialfall.stand.GoldExperienceLook look,double seconds,float[] out){
+        if(look.act<=1e-4f||look.weights[GoldExperienceStance.IDLE]<=1e-4f){blend(bone,look.weights,seconds,out);return;}
+        weigh(bone,look.actWeights,acted,qm);
+        float k=Math.min(1,look.act);
+        var rest=rests(skin).getOrDefault(bone,REST);var idle=stances(skin).get(GoldExperienceStance.IDLE).getOrDefault(bone,REST);
+        for(int i=0;i<6;i++)restActed[i]=idle[i]+(acted[i]-idle[i])*k;
+        StarPlatinumPoses.quat(rest[0]+idle[0],rest[1]+idle[1],rest[2]+idle[2],restTurned);
+        StarPlatinumPoses.slerp(restTurned,qm,k);
+        swapped=true;
+        try{weigh(bone,look.weights,out,qa);}finally{swapped=false;}
+        moved(bone,look.weights,seconds,out);
+    }
+    /** (2.166.0) The stance at rest as an act turns it for the bone being posed: its angles and offsets, and its whole turn. */
+    private final float[] acted=new float[6],restActed=new float[6];private final double[] qm=new double[4],restTurned=new double[4];private boolean swapped;
+    /**
      * (2.146.0) The bone's pose for a stand's look: its stances weighed together (each turn taken the short way to the
      * next, in the order of the stances), and the bone's own movement on top, stilled as it stands curled up or straight.
      */
     void blend(String bone,float[] weights,double seconds,float[] out){
+        weigh(bone,weights,out,qa);
+        moved(bone,weights,seconds,out);
+    }
+    /**
+     * The stances weighed together into {@code out} (angles on the branch nearest the angles weighed directly, and offsets)
+     * and their whole turn into {@code q} (the bone's own turn and the stances'), without the bone's own movement.
+     */
+    private void weigh(String bone,float[] weights,float[] out,double[] q){
         var all=stances(skin);var rest=rests(skin).getOrDefault(bone,REST);
         float acc=0;int held=0;
         for(int i=0;i<weights.length&&i<all.size();i++){
             float w=weights[i];if(w<=1e-4f)continue;
-            float[] a=all.get(i).getOrDefault(bone,REST);held++;
-            if(acc==0){System.arraycopy(a,0,out,0,6);StarPlatinumPoses.quat(rest[0]+a[0],rest[1]+a[1],rest[2]+a[2],qa);acc=w;continue;}
+            boolean byAct=swapped&&i==GoldExperienceStance.IDLE;
+            float[] a=byAct?restActed:all.get(i).getOrDefault(bone,REST);held++;
+            if(acc==0){System.arraycopy(a,0,out,0,6);turn(bone,a,byAct,q);acc=w;continue;}
             float k=w/(acc+w);
             for(int j=0;j<6;j++)out[j]+=(a[j]-out[j])*k;
-            StarPlatinumPoses.quat(rest[0]+a[0],rest[1]+a[1],rest[2]+a[2],qb);StarPlatinumPoses.slerp(qa,qb,k);acc+=w;
+            turn(bone,a,byAct,qb);StarPlatinumPoses.slerp(q,qb,k);acc+=w;
         }
-        if(held==0)System.arraycopy(all.get(GoldExperienceStance.IDLE).getOrDefault(bone,REST),0,out,0,6);
-        else if(held>1){
-            StarPlatinumPoses.euler(qa,e);
-            double[] near={out[0]+rest[0],out[1]+rest[1],out[2]+rest[2]},other={e[0]+180,180-e[1],e[2]+180};
-            double[] pick=StarPlatinumPoses.distance(e,near)<=StarPlatinumPoses.distance(other,near)?e:other;
-            for(int i=0;i<3;i++)out[i]=(float)(near[i]+StarPlatinumPoses.wrap(pick[i]-near[i])-rest[i]);
-        }
+        if(held==0){float[] idle=all.get(GoldExperienceStance.IDLE).getOrDefault(bone,REST);System.arraycopy(idle,0,out,0,6);StarPlatinumPoses.quat(rest[0]+idle[0],rest[1]+idle[1],rest[2]+idle[2],q);}
+        else if(held>1||swapped)write(bone,q,out);
+    }
+    /** A stance's whole turn for the bone into {@code q}: the bone's own and the stance's, or (2.166.0) the stance at rest as an act turns it. */
+    private void turn(String bone,float[] a,boolean acted,double[] q){
+        if(acted){System.arraycopy(restTurned,0,q,0,4);return;}
+        var rest=rests(skin).getOrDefault(bone,REST);StarPlatinumPoses.quat(rest[0]+a[0],rest[1]+a[1],rest[2]+a[2],q);
+    }
+    /** The turn {@code q} written into {@code out} as angles on the branch nearest the angles weighed directly, less the bone's own turn. */
+    private void write(String bone,double[] q,float[] out){
+        var rest=rests(skin).getOrDefault(bone,REST);
+        StarPlatinumPoses.euler(q,e);
+        double[] near={out[0]+rest[0],out[1]+rest[1],out[2]+rest[2]},other={e[0]+180,180-e[1],e[2]+180};
+        double[] pick=StarPlatinumPoses.distance(e,near)<=StarPlatinumPoses.distance(other,near)?e:other;
+        for(int i=0;i<3;i++)out[i]=(float)(near[i]+StarPlatinumPoses.wrap(pick[i]-near[i])-rest[i]);
+    }
+    /** The bone's own movement on top of its pose, stilled as it stands curled up, straight or kneeling. */
+    private void moved(String bone,float[] weights,double seconds,float[] out){
         // (2.152.0) down on its knee with its palm on the ground, it does not float either
         float calm=1-weights[GoldExperienceStance.STAND]-.75f*weights[GoldExperienceStance.SUMMON]-(weights.length>GoldExperienceStance.GROUND?weights[GoldExperienceStance.GROUND]:0);
         motions.computeIfAbsent(bone,GoldExperienceMotion::of).add(out,seconds,Math.max(0,Math.min(1,calm)));

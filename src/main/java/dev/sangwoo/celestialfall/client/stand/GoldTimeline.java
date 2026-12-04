@@ -35,6 +35,7 @@ public final class GoldTimeline {
         into.glow=into.alpha*(1+.9f*flare);
         into.red=into.green=into.blue=1;into.shadow=1;into.lean=into.roll=0;
         into.trailF=into.trailS=into.lagF=into.lagS=into.swingF=into.swingS=into.lead=0;
+        into.headYaw=into.headPitch=into.headRoll=into.neckYaw=into.chestYaw=into.chestPitch=into.act=0;java.util.Arrays.fill(into.actWeights,0);
         return into;
     }
     /** The look {@code t} seconds after it was sent back, from {@code from}, the look it had then. */
@@ -45,6 +46,8 @@ public final class GoldTimeline {
         for(int i=0;i<into.weights.length;i++)into.weights[i]=into.weights[i]*(1-curl)+(i==GoldExperienceStance.SUMMON?curl:0);
         into.out=out*(1-u*u*u);into.alpha=alpha*fade;into.glow=glow*fade;into.scale=scale*(1-.14f*u*u);
         into.lean=into.roll=0;into.trailF=into.trailS=into.lagF=into.lagS=into.swingF=into.swingS=into.lead=0;
+        // (2.166.0) what it did at rest (its head turned) goes as it curls up
+        into.calm(1-curl);
         return into;
     }
     /**

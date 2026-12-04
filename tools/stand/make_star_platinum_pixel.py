@@ -48,6 +48,9 @@ UNIT = SP_SCALE / SCALE          # one of the original's units in this body's
 # floats this much higher (units) so its fists land as high as the original's
 LIFT = (33.25 * SP_SCALE / SCALE) - 22.0
 CALM = ('idle', 'hero', 'summon')
+# (2.166.0) the original's acts at rest (client/stand/StarIdle) are the original's alone: the skins do none of them (user
+# request: "스킨들은 애니메이션 넣지마"), so they are not translated here
+ORIGINAL_ONLY = ('idle_cross', 'idle_point')
 
 
 # ---------------------------------------------------------------- the original
@@ -242,7 +245,7 @@ def profile(table):
 
 
 def main():
-    tables = {k: nearest_turns(rig.pose_table(spec_of(k), KNUCKLES)) for k in SP_POSES}
+    tables = {k: nearest_turns(rig.pose_table(spec_of(k), KNUCKLES)) for k in SP_POSES if k not in ORIGINAL_ONLY}
     points = {k: stance_points(t) for k, t in tables.items()}
     for k in PROFILE_STANCES:
         points[k]['profile'] = profile(tables[k])

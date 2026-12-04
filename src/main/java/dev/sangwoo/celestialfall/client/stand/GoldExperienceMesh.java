@@ -150,6 +150,21 @@ final class GoldExperienceMesh {
     }
 
     /** A bone's place in the file's list, or -1. */
+    /** (2.166.0) The middle of what bone {@code b} alone carries, where it is at rest (the model's frame, blocks); null if it carries nothing alone. */
+    float[] centre(int b){
+        if(centres==null)centres=new float[bones.length][];
+        if(b<0||b>=bones.length)return null;
+        if(centres[b]!=null)return centres[b].length==0?null:centres[b];
+        double x=0,y=0,z=0;int n=0;
+        for(int v=0;v<pos.length/3;v++){
+            float w=0;for(int k=0;k<4;k++)if(bone[v*4+k]==b)w+=weight[v*4+k];
+            if(w<.99f)continue;
+            x+=pos[v*3];y+=pos[v*3+1];z+=pos[v*3+2];n++;
+        }
+        centres[b]=n==0?new float[0]:new float[]{(float)(x/n),(float)(y/n),(float)(z/n)};
+        return n==0?null:centres[b];
+    }
+    private float[][] centres;
     int bone(String name){Integer i=index.get(name);return i==null?-1:i;}
     int vertices(){return pos.length/3;}
 

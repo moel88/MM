@@ -35,7 +35,8 @@ import org.lwjgl.glfw.GLFW;
  * Coming out and going back, faint blue afterimages trail it. While it is out it and its user are wrapped in its aura
  * (StandAuraLayer, 2.53.0), which comes and goes with its glow. Rushing (2.57.0, StandRush), afterimages of its flying
  * arms alone, see-through and violet, throw their own fists beside it. Called out or back (Q, 2.72.0), it is heard as
- * it starts to (StandCall).
+ * it starts to (StandCall). Floating at rest beside a still user (2.166.0) it does something now and then and blinks
+ * (StarIdle; when, StandIdle: on its own look's body alone).
  */
 public final class StandPresence {
     /** Its place by its user (blocks): to their right, behind them, above their feet. */
@@ -50,6 +51,8 @@ public final class StandPresence {
     /** The bodies (entity ids) in sight last tick: a stand that comes out on one of them comes out with its pose. */
     private static Set<Integer> seen=new HashSet<>(),seenNow=new HashSet<>();
     private static long ticks,frames;private static Object world;private static boolean held;
+    /** (2.166.0) The time its acts at rest go by (StandIdle: the world's, eased). */
+    static final StandIdle.Clock CLOCK=new StandIdle.Clock();
     /**
      * Where a stand stands this frame and which way it faces, at its size (for the light of its punches), and (2.164.0)
      * the skin it is drawn in, where its fists and mouth are (StarPlatinumSkin; its own look for Gold Experience's, whose
@@ -105,11 +108,18 @@ public final class StandPresence {
     static float auraOf(StarPlatinumLook look){return MathHelper.clamp(look.glow,0,1);}
     /** Seconds since this player's stand last came out or went back, and whether it is out (null when there is none). */
     public static float[] state(UUID owner){var s=ALL.get(owner);return s==null?null:new float[]{(ticks-1-s.since)/20f,s.out?1:0};}
+    /** (2.166.0) For the capture tools' logs: what this player's stand does at rest now (null when none is drawn). */
+    public static String idle(UUID owner){
+        var s=ALL.get(owner);if(s==null||!s.drawn||!CLOCK.started())return null;
+        double t=CLOCK.seconds(ticks-1+(double)MinecraftClient.getInstance().getTickDelta(),ticks);var plan=s.plan(t);var look=s.puppet.look;
+        return String.format(java.util.Locale.ROOT,"%s %.2fs, let %.2f, act drawn %.2f, lid %.2f, head yaw %.1f pitch %.1f roll %.1f",
+            plan.on(t)?StarIdle.NAMES[plan.act()]:"none (next in "+String.format(java.util.Locale.ROOT,"%.1f",plan.start()-t)+"s)",plan.on(t)?t-plan.start():0,s.rest.go,look.act,look.lid,look.headYaw,look.headPitch,look.headRoll);
+    }
 
     private static void tick(MinecraftClient mc){
-        if(mc.world!=world){ALL.clear();seen.clear();world=mc.world;StandCall.clear(mc);}
+        if(mc.world!=world){ALL.clear();seen.clear();world=mc.world;StandCall.clear(mc);CLOCK.now=Double.NaN;}
         if(mc.world==null||mc.isPaused())return;
-        ticks++;
+        ticks++;CLOCK.tick(mc.world.getTime());
         seenNow.clear();
         for(var p:mc.world.getPlayers()){
             seenNow.add(p.getId());
@@ -134,6 +144,8 @@ public final class StandPresence {
             // its user stopped in a time stop (2.67.0): it stands as it stood, neither following nor stirring
             if(StandTimeStop.stopped(p))continue;
             s.follow(p);s.puppet.age++;
+            // (2.166.0) whether it is at rest, for what it does now and then
+            s.rest(p);
         }
         ALL.values().removeIf(s->!seenNow.contains(s.entity)||!s.out&&StandTimeline.gone((ticks-1-s.since)/20f));
         var swap=seen;seen=seenNow;seenNow=swap;
@@ -271,7 +283,33 @@ public final class StandPresence {
         final StandPunch.Shape beatShape=new StandPunch.Shape();
         /** Its look, place and facing on the last frame drawn and that frame's moment: how it stands while its user is stopped in a time stop (2.67.0). */
         final StarPlatinumLook held=new StarPlatinumLook();Vec3d heldAt;float heldYaw,heldDelta=1;
-        Presence(PlayerEntity p,MinecraftClient mc){entity=p.getId();owner=p.getUuid();puppet=new StandPuppet(mc.world);}
+        /** (2.166.0) Whether it is at rest, and its own seed for what it does then (StandIdle). */
+        final StandIdle.Rest rest=new StandIdle.Rest();final StandIdle.Hold hold=new StandIdle.Hold(dev.sangwoo.celestialfall.stand.StarPlatinumStance.NAMES.size());final long seed;
+        Presence(PlayerEntity p,MinecraftClient mc){entity=p.getId();owner=p.getUuid();puppet=new StandPuppet(mc.world);seed=StandIdle.seed(owner,0);}
+        /** Whether it is drawn in its own look (its acts at rest are its own look's alone: "스킨들은 애니메이션 넣지마"). */
+        boolean original(){return puppet.skin==StarPlatinumSkin.ORIGINAL.number();}
+        /** (2.166.0) The act going on at {@code t} (seconds on its clock), or the next: its slots', or while filmed the capture tools'. */
+        StandIdle.Plan plan(double t){
+            int[] demo=StandIdle.demoStar;
+            // (filmed: from a moment after it was first seen settled, StandIdle.demoStarFrom; none till then)
+            if(demo!=null)return Double.isNaN(StandIdle.demoStarFrom)?StandIdle.Plan.NONE:StandIdle.demo(demo,StandIdle.demoStarFrom,t,StarIdle.LENGTHS);
+            return StandIdle.around(seed,t,StarIdle.SLOT,StarIdle.LENGTHS);
+        }
+        /** A tick: whether it is at rest beside its user (out and settled, its user still, it not swinging round them) and how far it lets its act be. */
+        void rest(PlayerEntity p){
+            if(!CLOCK.started())return;
+            double now=CLOCK.now/20;
+            boolean settled=out&&original()&&(ticks-1-since)/20f>=StandIdle.SETTLED&&StandBeatdown.of(owner)==null;
+            // (filmed) the acts from a moment after it settled, once it came out (again: a filmed entry brings it out anew)
+            if(settled&&StandIdle.demoStar!=null){double came=now-(ticks-1-since)/20.0;if(Double.isNaN(StandIdle.demoStarFrom)||StandIdle.demoStarFrom<came)StandIdle.demoStarFrom=now+StandIdle.DEMO_LEAD;}
+            rest.tick(p,Math.hypot(vel.x,vel.z),settled,now,plan(now));
+        }
+        /** Its acts at rest and its blinks on the look at the client clock {@code clock} (ticks). */
+        void idle(double clock,StarPlatinumLook into){
+            if(!CLOCK.started())return;
+            double t=CLOCK.seconds(clock,ticks);
+            StarIdle.at(into,seed,t,plan(t),rest.go(clock-(ticks-1)));
+        }
         StandPuppet phantom(int i,MinecraftClient mc){if(phantoms[i]==null)phantoms[i]=new StandPuppet(mc.world);return phantoms[i];}
 
         /**
@@ -285,7 +323,10 @@ public final class StandPresence {
                 float t=beatAge(b,clock);float[] o=StandBeatdown.standOut(b,t);
                 if(o!=null)return o[0]>0?StandTimeline.at(true,t-o[1],null,into):StandTimeline.dismiss(t-o[1],beatFor==b?beatFrom:BLOW,into);
             }
-            return StandTimeline.at(out,(float)((clock-since)/20),hasFrom?from:null,into);
+            StandTimeline.at(out,(float)((clock-since)/20),hasFrom?from:null,into);
+            // (2.166.0) at rest, now and then, it does something, and it blinks (its own look alone)
+            if(out&&original())idle(clock,into);
+            return into;
         }
         /** Whether it is out at the client clock {@code clock} (its user's beatdown takes it in and brings it out, 2.64.0). */
         boolean shownOut(double clock){
@@ -356,13 +397,20 @@ public final class StandPresence {
             beatFrom(p,delta);
             look(ticks-1d+delta,look);
             var shape=punch(p,delta,0,look,punchShape);
+            // (2.166.0) a skill on it: not at rest, and what it did at rest on top of its stances (its head turned, its eyes
+            // narrowed, its blinks) goes as the skill comes on; its act, which turns its stance at rest, held as it was
+            // while the skill takes that stance's place (StandIdle.Hold)
+            float calm=shape==null?1:1-shape.engage;
+            double now=CLOCK.started()?CLOCK.seconds(ticks-1d+delta,ticks):0;
+            if(calm<.999f)rest.busy(now);
+            look.calm(calm);
+            look.act=hold.keep(look.actWeights,look.act,1-look.share(dev.sangwoo.celestialfall.stand.StarPlatinumStance.IDLE),now);
             // its aura flares as it flings itself open and time stops (2.67.0)
             float flare=StandTimeStop.flare(owner,delta);
             if(flare>0&&look.out>0)look.glow=Math.max(look.glow,look.out*(1+.85f*flare));
             var v=prevVel.lerp(vel,delta);float y=MathHelper.lerpAngleDegrees(delta,prevYaw,yaw);
             double r=Math.toRadians(y),fx=-Math.sin(r),fz=Math.cos(r);
             double forward=v.x*fx+v.z*fz,side=-v.x*fz+v.z*fx;
-            float calm=shape==null?1:1-shape.engage;
             look.lean=MathHelper.clamp((float)forward*2.4f,-8,16)*calm;
             look.roll=MathHelper.clamp((float)side*-2f,-10,10)*calm;
             look.speed=(float)Math.hypot(v.x,v.z);

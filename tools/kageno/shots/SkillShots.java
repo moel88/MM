@@ -370,6 +370,13 @@ public final class SkillShots implements ClientModInitializer {
     private final Set<UUID> castsLogged=new HashSet<>();private long dashLogged=-1000;private List<String> listLogged=List.of();private int hitsLogged;private String glowLogged="";
     /** One row of motion.csv for this client tick, and for M1 the hits whose sound has just started (sound.csv). */
     private void logTick()throws Exception{
+        // (2.166.0) with "staridle"/"goldidle": every half second, what the player's stand does at rest (its act, how far in,
+        // how far it is let be, its eyelids and head)
+        if((opts.containsKey("staridle")||opts.containsKey("goldidle"))&&mc.player!=null&&age%10==0){
+            String star=dev.sangwoo.celestialfall.client.stand.StandPresence.idle(mc.player.getUuid()),gold=dev.sangwoo.celestialfall.client.stand.GoldPresence.idle(mc.player.getUuid());
+            if(star!=null)log.append("  idle at ").append(age).append(": star platinum ").append(star).append('\n');
+            if(gold!=null)log.append("  idle at ").append(age).append(": gold experience ").append(gold).append('\n');
+        }
         // (2.142.1) "sightlog=1": tick by tick, where the crosshair is (the camera's centre line on the blocks), where the
         // server's sight for this player lands (from their eye the way the server has them looking), and Lee So-sang's
         // thrown swords' ends: the skills the server aims by the player's sight go where the shift lock's crosshair is
@@ -1420,6 +1427,15 @@ public final class SkillShots implements ClientModInitializer {
                     // (2.164.0) "sptex=NAME": Star Platinum's skin "픽셀" drawn with textures/entity/NAME.png in this entry (StarPlatinumModel.tried), to try a face before it goes in
                     {net.minecraft.util.Identifier tex=opts.containsKey("sptex")?dev.sangwoo.celestialfall.CelestialFall.id("textures/entity/"+opts.get("sptex")+".png"):null;if(tex!=null)log.append("  Star Platinum's pixel skin painted ").append(tex).append('\n');
                      var tried=Class.forName("dev.sangwoo.celestialfall.client.stand.StarPlatinumModel").getDeclaredField("tried");tried.setAccessible(true);tried.set(null,tex);}
+                    // (2.166.0) "staridle=A/B/…", "goldidle=A/B/…": the stands' acts at rest (by number: Star Platinum's cross 0,
+                    // point 1, shadow 2, scan 3, stretch 4; Gold Experience's hero 0, hips 1, palm 2, look 3, tilt 4) one after
+                    // another, from a moment after the stand settles beside its user, in place of its slots (StandIdle.demoStar,
+                    // demoGold), to film them
+                    {var idle=Class.forName("dev.sangwoo.celestialfall.client.stand.StandIdle");
+                     for(String[] k:new String[][]{{"staridle","demoStar","demoStarFrom"},{"goldidle","demoGold","demoGoldFrom"}}){
+                        int[] acts=null;if(opts.containsKey(k[0])){String[] v=opts.get(k[0]).split("/");acts=new int[v.length];for(int i=0;i<v.length;i++)acts[i]=Integer.parseInt(v[i].trim());log.append("  ").append(k[0]).append(' ').append(opts.get(k[0])).append('\n');}
+                        var f=idle.getDeclaredField(k[1]);f.setAccessible(true);f.set(null,acts);
+                        var from=idle.getDeclaredField(k[2]);from.setAccessible(true);from.setDouble(null,Double.NaN);}}
                     // "clearchat=1" (2.70.0): the chat emptied (none of the last entries' lines in this one's picture)
                     if(opts.containsKey("clearchat")&&!"0".equals(opts.get("clearchat")))mc.inGameHud.getChatHud().clear(false);
                     server(this::reset);

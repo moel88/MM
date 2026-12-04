@@ -65,7 +65,10 @@ class StarPlatinumPixelModelTest {
         }
         var stances=StarPlatinumPoses.class;assertNotNull(stances);
         var poses=json("/assets/celestialfall/stands/star_platinum_pixel_poses.json");
+        // (2.166.0) every stance but the original's acts at rest: a skin does none of them ("스킨들은 애니메이션 넣지마")
+        for(String stance:StarPlatinumStance.ORIGINAL_ONLY)assertFalse(poses.has(stance),"a skin does no act at rest: "+stance);
         for(String stance:StarPlatinumStance.NAMES){
+            if(StarPlatinumStance.ORIGINAL_ONLY.contains(stance))continue;
             assertTrue(poses.has(stance),stance);
             for(var b:poses.getAsJsonObject(stance).keySet())assertTrue(bones.containsKey(b),stance+": "+b);
         }
