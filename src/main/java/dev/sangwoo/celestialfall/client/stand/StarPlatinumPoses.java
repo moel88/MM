@@ -77,7 +77,7 @@ final class StarPlatinumPoses {
             slerp(qb,q,k);
             write(bone,qb,out);
         }else if(count>1||acting)write(bone,q,out);
-        // its own movement on top, the same in blocks in every skin (2.164.0: it is written in the original's units)
+        // its own movement on top, the same in blocks in every skin (2.164.0: it is written in the box-built figure's units, its skin "클래식" since 2.166.0)
         float x=out[3],y=out[4],z=out[5];
         motions.computeIfAbsent(bone,StarPlatinumMotion::of).add(out,seconds,look);
         if(skin.unit!=1){out[3]=x+(out[3]-x)*skin.unit;out[4]=y+(out[4]-y)*skin.unit;out[5]=z+(out[5]-z)*skin.unit;}

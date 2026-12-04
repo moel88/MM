@@ -25,7 +25,8 @@ import org.joml.Matrix4f;
 final class GoldExperienceMesh {
     /**
      * What a triangle belongs to: the body, or an arm (all a rush's afterimage of an arm shows, GoldRush), or (2.164.0)
-     * a finger that shows only while its bone does (Star Platinum's Star Finger, drawn with its arm's afterimage never).
+     * a finger that shows only while its bone does (Star Platinum's Star Finger, drawn with its arm's afterimage never;
+     * 2.166.0, its eyelids the same way, each by its own bone).
      */
     static final int BODY=0,LEFT_ARM=1,RIGHT_ARM=2,FINGER=3;
     final String[] bones;
@@ -46,6 +47,8 @@ final class GoldExperienceMesh {
      */
     final int[] quad;
     final byte[] quadPart;
+    /** (2.166.0) Per quad of a part that shows only while its bone does (FINGER): that bone (-1 for the others). */
+    final int[] quadBone;
     /**
      * (2.165.0) Per vertex: the light baked into it (tools/stand/skin_ao.py: ambient occlusion, 1 where the sky is all
      * open), which its colour is multiplied by as it is drawn; 1 for a body that has none (GEM1).
@@ -113,12 +116,14 @@ final class GoldExperienceMesh {
         int[] side=new int[bones.length];
         for(int i=0;i<bones.length;i++)side[i]=arm(bones[i]);
         int count=quad.length/4;
-        quadPart=new byte[count];
+        quadPart=new byte[count];quadBone=new int[count];
         for(int q=0;q<count;q++){
-            // the side that carries most of its corners; a finger's if any of them goes with a finger
-            float[] share=new float[4];
-            for(int c=0;c<(quads?4:3);c++){int v=quad[q*4+c];for(int k=0;k<4;k++){int b=bone[v*4+k];if(b>=0)share[side[b]]+=weight[v*4+k];}}
+            // the side that carries most of its corners; a finger's (or an eyelid's) if any of them goes with one, shown
+            // by the bone that carries most of it
+            float[] share=new float[4];float most=0;int shownBy=-1;
+            for(int c=0;c<(quads?4:3);c++){int v=quad[q*4+c];for(int k=0;k<4;k++){int b=bone[v*4+k];if(b>=0){share[side[b]]+=weight[v*4+k];if(side[b]==FINGER&&weight[v*4+k]>most){most=weight[v*4+k];shownBy=b;}}}}
             quadPart[q]=(byte)(share[FINGER]>0?FINGER:share[LEFT_ARM]>share[BODY]&&share[LEFT_ARM]>=share[RIGHT_ARM]?LEFT_ARM:share[RIGHT_ARM]>share[BODY]?RIGHT_ARM:BODY);
+            quadBone[q]=quadPart[q]==FINGER?shownBy:-1;
         }
         // the triangles (each quad's two), and their parts
         int per=quads?2:1;
@@ -142,7 +147,7 @@ final class GoldExperienceMesh {
     static int arm(String bone){
         boolean left=bone.startsWith("left_"),right=bone.startsWith("right_");
         if(!left&&!right)return BODY;
-        if(bone.endsWith("_finger"))return FINGER;
+        if(bone.endsWith("_finger")||bone.endsWith("_lid"))return FINGER;
         String rest=bone.substring(left?5:6);
         boolean arm=rest.equals("arm")||rest.equals("forearm")||rest.equals("hand")||rest.equals("fingers")||rest.equals("wing")
             ||rest.startsWith("index_")||rest.startsWith("middle_")||rest.startsWith("ring_")||rest.startsWith("pinky_");
@@ -279,13 +284,16 @@ final class GoldExperienceMesh {
      * given, each vertex's by its baked light; only the arms if {@code armsOnly}, each as solid as {@code showL} and
      * {@code showR}.
      */
-    void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,float showL,float showR){draw(out,light,overlay,red,green,blue,alpha,armsOnly,showL,showR,true);}
-    /** The same, a finger's quads only if {@code finger} (2.164.0: while its bone shows; never with an arm's afterimage). */
-    void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,float showL,float showR,boolean finger){
+    void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,float showL,float showR){draw(out,light,overlay,red,green,blue,alpha,armsOnly,showL,showR,null);}
+    /**
+     * The same, a finger's (or an eyelid's) quads only while its bone shows ({@code shows}, per bone: null all of them;
+     * 2.164.0; never with an arm's afterimage).
+     */
+    void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,float showL,float showR,boolean[] shows){
         int count=quadPart.length;
         for(int q=0;q<count;q++){
             int p=quadPart[q];
-            if(p==FINGER?!finger||armsOnly:armsOnly&&p==BODY)continue;
+            if(p==FINGER?armsOnly||shows!=null&&(quadBone[q]<0||!shows[quadBone[q]]):armsOnly&&p==BODY)continue;
             float a=alpha*(!armsOnly?1:p==LEFT_ARM?showL:showR);
             if(a<=.004f)continue;
             for(int c=0;c<4;c++){

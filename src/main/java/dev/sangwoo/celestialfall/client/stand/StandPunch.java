@@ -176,8 +176,6 @@ public final class StandPunch {
     static final float[] BLEND={0,.1f,.12f,.2f,.2f,.2f,.2f,.2f};
     /** It stays in front this long once a punch is over (seconds; less once one is stopped short), then goes back over RETURN. */
     static final float LINGER=.45f,LINGER_STOPPED=.15f,RETURN=.4f;
-    /** The stand's size in its own look, for the fists' places (StarPlatinumRenderer.SCALE: model units of 1/16 block). */
-    static final float SCALE=StarPlatinumRenderer.SCALE/16f;
     /**
      * Each skin's fists' knuckles and shoulders' joints in each stance (2.164.0, StarPlatinumSkin: blocks from the
      * stand's feet ahead, to its right and up, at its size 1, by stance and fist, 0 left and 1 right), read once.

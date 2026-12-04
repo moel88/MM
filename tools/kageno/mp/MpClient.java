@@ -887,11 +887,12 @@ public final class MpClient implements ClientModInitializer {
      * (the server keeps their profile: MpServer): the skin kept, the stand out again in it. Slain and back: kept. Another
      * stand and Gold Experience again: its own look. The watcher given Gold Experience: "/botand skin @a hq" gives both,
      * "/botand skin Watcher original" takes the watcher's back. (2.164.0) Then Star Platinum: the caster takes it (its
-     * own look, the box-built figure) and brings it out; "/botand skin @s pixel": both draw it in "픽셀"; "/botand skin @a
-     * pixel" is refused (the watcher's Gold Experience has no such skin) and nothing changes; the figure in it, then
-     * cleared; Gold Experience and Star Platinum again: its own look (the stand out all along, going back and coming
-     * out in the skin it had); "pixel" once more; slain (its stand going back in "pixel") and back. The script ends with
-     * the caster's Star Platinum in "pixel" (MP_RESTART=1: the server started again finds it saved). Both clients log
+     * own look: since 2.166.0 the body built from the skin the user sent) and brings it out; "/botand skin @s classic"
+     * (2.166.0; "pixel" until 2.165.0): both draw it in "클래식", the box-built figure; "/botand skin @a hq" is refused
+     * (the caster's Star Platinum has no such skin) and nothing changes; the figure in it, then cleared; Gold Experience
+     * and Star Platinum again: its own look (the stand out all along, going back and coming out in the skin it had);
+     * "classic" once more; slain (its stand going back in "classic") and back. The script ends with the caster's Star
+     * Platinum in "classic" (MP_RESTART=1: the server started again finds it saved). Both clients log
      * every player's stand, tracked skin, the skin this client would draw it in and the one it was drawn in (Gold
      * Experience's and Star Platinum's), the figures' skins, and how many bodies were drawn in each skin.
      */
@@ -1121,10 +1122,10 @@ public final class MpClient implements ClientModInitializer {
         "350 KILL","480 Q",
         "520 STAND","540 GOLD","555 Q",
         "595 WGOLD","615 SKINALLHQ","635 SKINALL","655 WORIG","670 SKINALL",
-        // (2.164.0) Star Platinum's skin "pixel" (its stand stays out as the stand is given again)
-        "700 STAND","715 Q","740 SKINPIXEL","760 SKINALL","780 SKINALLPIXEL","800 SKINALL",
-        "820 FIGPIXEL","845 FIGPCLEAR",
-        "860 GOLD","880 STAND","895 SKINALL","930 SKINPIXEL","950 SKINALL",
+        // (2.164.0) Star Platinum's skin, "classic" since 2.166.0 (its stand stays out as the stand is given again)
+        "700 STAND","715 Q","740 SKINCLASSIC","760 SKINALL","780 SKINALLHQ","800 SKINALL",
+        "820 FIGSPCLASSIC","845 FIGPCLEAR",
+        "860 GOLD","880 STAND","895 SKINALL","930 SKINCLASSIC","950 SKINALL",
         "970 KILL","1100 Q","1120 SKINALL",
         "1150 END"};
     private static final String[] GOLDM1_SCRIPT={
@@ -1572,11 +1573,9 @@ public final class MpClient implements ClientModInitializer {
         if(step.equals("FIGCLASSIC")){if(down)command("botand gold hero classic");return;}
         if(step.equals("FIGIDLE")){if(down)command("botand gold idle original");return;}
         if(step.equals("FIGCLEAR")){if(down)command("botand gold clear");return;}
-        // (2.164.0) Star Platinum's skin "pixel": the caster's ("SKINPIXEL"), everyone's (refused while the watcher's
-        // stand has no such skin), the figure in it and cleared
-        if(step.equals("SKINPIXEL")){if(down)command("botand skin @s pixel");return;}
-        if(step.equals("SKINALLPIXEL")){if(down)command("botand skin @a pixel");return;}
-        if(step.equals("FIGPIXEL")){if(down)command("botand platinum hero pixel");return;}
+        // (2.164.0) Star Platinum's skin ("classic" since 2.166.0, "SKINCLASSIC" as Gold Experience's; "hq" for everyone
+        // refused while the caster's Star Platinum has no such skin), the figure in it and cleared
+        if(step.equals("FIGSPCLASSIC")){if(down)command("botand platinum hero classic");return;}
         if(step.equals("FIGPCLEAR")){if(down)command("botand platinum clear");return;}
         // (2.143.0) the test samurai
         if(step.equals("SAMURAI")){if(down)command("botand progress stand @s samurai");return;}
@@ -1865,9 +1864,9 @@ public final class MpClient implements ClientModInitializer {
             // (2.162.0) the three bodies: the original, hq and classic
             if(d[0]!=drawnSeen[0]||d[1]!=drawnSeen[1]||d[2]!=drawnSeen[2])note(String.format(Locale.ROOT,"bodies drawn in the last second: its own look %d, hq %d, classic %d",d[0]-drawnSeen[0],d[1]-drawnSeen[1],d[2]-drawnSeen[2]));
             drawnSeen[0]=d[0];drawnSeen[1]=d[1];drawnSeen[2]=d[2];
-            // (2.164.0) Star Platinum's two: its own look and "pixel"
+            // (2.164.0) Star Platinum's two: its own look and (2.166.0) "classic"
             var e=dev.sangwoo.celestialfall.client.stand.StarPlatinumRenderer.DRAWN;
-            if(e[0]!=spDrawnSeen[0]||e[1]!=spDrawnSeen[1])note(String.format(Locale.ROOT,"star platinum bodies drawn in the last second: its own look %d, pixel %d",e[0]-spDrawnSeen[0],e[1]-spDrawnSeen[1]));
+            if(e[0]!=spDrawnSeen[0]||e[1]!=spDrawnSeen[1])note(String.format(Locale.ROOT,"star platinum bodies drawn in the last second: its own look %d, classic %d",e[0]-spDrawnSeen[0],e[1]-spDrawnSeen[1]));
             spDrawnSeen[0]=e[0];spDrawnSeen[1]=e[1];}
     }
     /**

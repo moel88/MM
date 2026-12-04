@@ -166,20 +166,18 @@ class StarIdleTest {
         assertTrue(shut/span<.06,"its eyes are open nearly all the time: "+shut/span);
         assertEquals(1,StarIdle.once(StarIdle.CLOSE+StarIdle.HOLD/2),0);assertEquals(0,StarIdle.once(StarIdle.CLOSE+StarIdle.HOLD+StarIdle.OPEN),0);
     }
-    /** Its own look's model has its eyelids on its head, each over an eye; no skin has them. */
+    /**
+     * Its own look's skeleton has its eyelids on its head (2.166.0: the body built from the skin the user sent, its plates
+     * the body's, each over an eye hanging from its top: StarPlatinumModelTest); no skin has them.
+     */
     @Test void itsEyelidsAreOnItsHead()throws Exception{
         for(String side:new String[]{"right_lid","left_lid"}){
             var b=bone("/assets/celestialfall/geo/entity/star_platinum.geo.json",side);
             assertNotNull(b,side);
             assertEquals("head",b.get("parent").getAsString());
-            assertEquals(1,b.getAsJsonArray("cubes").size());
-            var cube=b.getAsJsonArray("cubes").get(0).getAsJsonObject();
-            assertTrue(cube.getAsJsonObject("uv").has("north"),"faces the front");
-            // the pivot (where it closes from) is its top edge
-            float top=cube.getAsJsonArray("origin").get(1).getAsFloat()+cube.getAsJsonArray("size").get(1).getAsFloat();
-            assertEquals(b.getAsJsonArray("pivot").get(1).getAsFloat(),top,1e-3,side+" closes down from its top");
+            assertFalse(b.has("cubes"),"drawn as its body's, not as cubes");
         }
-        assertNull(bone("/assets/celestialfall/geo/entity/star_platinum_pixel.geo.json","right_lid"),"the skin does none of it");
+        assertNull(bone("/assets/celestialfall/geo/entity/star_platinum_classic.geo.json","right_lid"),"the skin does none of it");
         for(String g:new String[]{"gold_experience","gold_experience_hq","gold_experience_classic"})
             assertNull(bone("/assets/celestialfall/geo/entity/"+g+".geo.json","right_lid"),g+" never shuts its eyes");
         for(String s:StarPlatinumStance.ORIGINAL_ONLY)assertTrue(StarPlatinumStance.NAMES.contains(s));

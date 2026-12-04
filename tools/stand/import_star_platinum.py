@@ -1,19 +1,21 @@
-"""Star Platinum's skin "픽셀" (2.164.0, user request: "이번에는 스타플래티넘" with a Minecraft skin, after Gold Experience's
-own look was built from one; asked and answered: a skin only (its own look stays), built as Gold Experience's is ("골익
-원본과 같게"), its great mane, the end of its scarf and its loincloth added as the original draws them and streaming in
-the wind ("셋 다 원작처럼 더하고 흩날리게"), a draft first).
+"""Star Platinum's own look (2.166.0; its skin "픽셀" from 2.164.0 to 2.165.0, user request: "이번에는 스타플래티넘" with
+a Minecraft skin, after Gold Experience's own look was built from one; asked and answered then: a skin only, built as
+Gold Experience's is ("골익 원본과 같게"), its great mane, the end of its scarf and its loincloth added as the original
+draws them and streaming in the wind ("셋 다 원작처럼 더하고 흩날리게"), a draft first. 2.166.0, user request: "스타플래티나
+너 잘못 만들었어 지금 만들고 있는게 스킨이야"; asked and answered: "픽셀을 원본으로 교체": this body is its own look now,
+the box-built figure its skin "클래식", tools/stand/make_star_platinum_classic.py).
 
 usage: python3 -I tools/stand/import_star_platinum.py SKIN.png [OUT]
 
 SKIN is the 64x64 Minecraft skin the user sent (slim arms, three pixels wide). This writes, under
 src/main/resources/assets/celestialfall or OUT:
 
-  geo/entity/star_platinum_pixel.geo.json   its skeleton for GeckoLib: the bones the stances turn (Star Platinum's, at
-                                            this body's joints), its hair's, its scarf's and its loincloth's chains, the
-                                            Star Finger's; no cubes (tools/stand/make_star_platinum_pixel.py writes the
-                                            stances)
-  stands/star_platinum_pixel_mesh.bin       its body (client/stand/GoldExperienceMesh reads it)
-  textures/entity/star_platinum_pixel.png   its texture: the skin as it is, and beside it the colours of its blocks
+  geo/entity/star_platinum.geo.json   its skeleton for GeckoLib: the bones the stances turn (Star Platinum's, at this
+                                      body's joints), its hair's, its scarf's and its loincloth's chains, the Star
+                                      Finger's, its eyelids'; no cubes (tools/stand/make_star_platinum.py writes the
+                                      stances)
+  stands/star_platinum_mesh.bin       its body (client/stand/GoldExperienceMesh reads it)
+  textures/entity/star_platinum.png   its texture: the skin as it is, and beside it the colours of its blocks
 
 The body is the skin as Gold Experience's own look is (tools/stand/skin_body.py): a Minecraft player's proportions, slim
 arms, a pixel a unit, each part a box painted with the skin's pixels; its outer layer standing out of it in blocks a
@@ -24,9 +26,11 @@ its belt with its round buckle; the scarf wound round the top of its chest, knot
 back; the loincloth hanging before and behind its hips; and its great mane, locks of black hair rising off the crown in
 three rows, front, middle and back, the outer ones leaning further out the higher they go, their pointed tips curling
 outwards, a lock puffing out over each temple and two hanging behind, two thick cores filling it. The mane's locks, the
-scarf's end and the loincloth are chains of bones, each piece of them carried by its own (named as the original's are,
+scarf's end and the loincloth are chains of bones, each piece of them carried by its own (named as the box-built figure's are,
 so that its motion sways them the same way: client/stand/StarPlatinumMotion). The right fist's first two fingers, held
-straight out of it, show only for the Star Finger (the game stretches them out to whoever they strike).
+straight out of it, show only for the Star Finger (the game stretches them out to whoever they strike). (2.166.0) Its
+upper eyelids, a thin plate over each of its two-pixel eyes in the face's own dark, a dim line along the edge it closes
+with, show only while the game lowers them over the eyes (a blink, a glare, its eyes shut: client/stand/StarIdle).
 """
 import math
 import os
@@ -43,7 +47,7 @@ from skin_body import (COVER, STEP, Atlas, Body, Mesh, both_sides, box_regions, 
 
 SKIN = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 ROOT = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE.parents[1] / 'src/main/resources/assets/celestialfall'
-NAME = 'star_platinum_pixel'
+NAME = 'star_platinum'
 
 # ---------------------------------------------------------------- the skin
 # each part: its box (geo frame), its base and outer layer's places on the skin, the faces whose outer layer stands nowhere
@@ -199,7 +203,7 @@ def inside_box(p, lo, hi, pad=0.0):
 def stone(nc, nr, crescent=False):
     """A pale stone of blocks a quarter of a unit, nc x nr (cells (column, row from the bottom, layer), its face out +z): a
     gold setting round it, the stone stepping up to its crown, its facets lit from the upper left, a glint at its crown;
-    (crescent) a dark crescent mirrored in it near its top, as the original's tiara stone has."""
+    (crescent) a dark crescent mirrored in it near its top, as the box-built figure's tiara stone has."""
     cells = {}
     cx, cy, rx, ry = (nc - 1) / 2, (nr - 1) / 2, nc / 2, nr / 2
     crown = []
@@ -464,7 +468,7 @@ SCARF_END = [(-2.2, 22.7, 4.4), (-3.0, 21.3, 6.9), (-3.7, 20.9, 9.3), (-4.2, 19.
 
 
 def scarf_end(mesh, atlas, occupied):
-    """The scarf's end flying back from the knot (a chain of four pieces, scarf_tail_0 to scarf_tail_3, as the original's):
+    """The scarf's end flying back from the knot (a chain of four pieces, scarf_tail_0 to scarf_tail_3, as the box-built figure's):
     a ribbon standing up, its flat sides to either side, narrowing to a frayed end."""
     def width(s):
         # (2.165.0) a broad cloth (it read as a stick), widening a little before it narrows
@@ -549,7 +553,7 @@ def loincloth(mesh, atlas, side):
 
 
 # The mane: (root, first way, last way, length, width, thickness, the way its flat side faces, wave (degrees), phase).
-# As the original's (tools/stand/make_star_platinum.py MANE), for this head: rising straight up off the crown behind the
+# As the box-built figure's (tools/stand/make_star_platinum_classic.py MANE), for this head: rising straight up off the crown behind the
 # tiara and fanning out, thick wavy locks in three rows, front, middle and back, the outer ones leaning further out the
 # higher they go, their tips curling outwards; a lock puffing out over each temple and up; two hanging behind; two thick
 # cores filling it so that it reads as one mass of hair.
@@ -611,7 +615,7 @@ def _rotate(v, axis, deg):
 
 
 def lock_points(lock):
-    """A lock's joints, root first (as the original's: each piece turned a little further from its first way to its last,
+    """A lock's joints, root first (as the box-built figure's: each piece turned a little further from its first way to its last,
     rippling up and down along its length)."""
     root, d0, d1, length, width, thick, nrm, wave, phase = lock
     pts = [np.array(root, dtype=np.float64)]
@@ -710,7 +714,7 @@ FINGER_ROOT, FINGER_LEN, FINGER_W = (-5.5, 12.0, -.725), 3.0, .75
 
 
 def fingers(mesh, atlas):
-    """(As the original's, 2.60.0) The right fist's first two fingers held straight out of it from its end, side by side,
+    """(As the box-built figure's, 2.60.0) The right fist's first two fingers held straight out of it from its end, side by side,
     shown only while the game stretches them out (client/stand/StarPlatinumRenderer): the skin's violet, lit on top."""
     cells = {}
     nx, nz, ny = 3, 7, 12
@@ -724,6 +728,26 @@ def fingers(mesh, atlas):
     grid = (steps(FINGER_ROOT[0] - FINGER_W / 2, *[STEP] * nx), steps(FINGER_ROOT[1] - FINGER_LEN, *[STEP] * ny),
             steps(-1.6, *[STEP] * nz))
     sculpture(mesh, atlas, cells, grid, GEO, lambda p: {'right_finger': 1.0}, shade=False, ao=False)
+
+
+# ---------------------------------------------------------------- the eyelids
+# (2.166.0, user request: "스타플래티나는 표정이나 그런거"; since its own look is this body, user request: "스타플래티나 너
+# 잘못 만들었어 지금 만들고 있는게 스킨이야") each upper eyelid a thin plate lying just before the face over its eye (the
+# eyes two pixels wide and one high, from 26.5 down to 25.5 units: EYE_SHAPE), a little wider and taller than it, its top
+# edge its bone's pivot: the game shows it scaled down from there as far as the eye closes and hides it while the eye is
+# open (client/stand/StarPlatinumModel, StarPlatinumRenderer). In the face's own dark round the eyes, the edge it closes
+# with a dim line (a shut eye reads as a line, not as no eye); neither shaded nor shading (hidden but for a moment).
+LID_TOP, LID_HIGH, LID_EDGE, LID_PAD, LID_Z, LID_DEPTH = 26.55, 1.1, .25, .05, -4.06, .05
+LID_DARK, LID_LINE = hexrgb('222129'), hexrgb('433d5e')
+LIDS = {'right_lid': (-3.0, -1.0), 'left_lid': (1.0, 3.0)}
+
+
+def lids(mesh, atlas):
+    for bone, (x0, x1) in LIDS.items():
+        cells = {(0, 0, 0): LID_LINE, (0, 1, 0): LID_DARK}
+        grid = (steps(x0 - LID_PAD, x1 - x0 + 2 * LID_PAD), steps(LID_TOP - LID_HIGH, LID_EDGE, LID_HIGH - LID_EDGE),
+                steps(LID_Z, LID_DEPTH))
+        sculpture(mesh, atlas, cells, grid, GEO, lambda p, b=bone: {b: 1.0}, shade=False, ao=False)
 
 
 # ---------------------------------------------------------------- the skeleton
@@ -761,6 +785,8 @@ for _i, _lock in enumerate(MANE):
     _pts = lock_points(_lock)
     for _k in range(4):
         SKELETON.append((f'hair_{_i:02d}_{_k}', 'head' if _k == 0 else f'hair_{_i:02d}_{_k - 1}', tuple(_pts[_k])))
+for _bone, (_x0, _x1) in LIDS.items():
+    SKELETON.append((_bone, 'head', ((_x0 + _x1) / 2, LID_TOP, LID_Z + LID_DEPTH / 2)))
 BONES = [n for n, _, _ in SKELETON]
 
 
@@ -818,6 +844,7 @@ def build(skin):
     loincloth(mesh, atlas, 'back')
     hair = mane(mesh, atlas, taken(('head',)))
     fingers(mesh, atlas)
+    lids(mesh, atlas)
     return mesh, atlas, raised, hair
 
 

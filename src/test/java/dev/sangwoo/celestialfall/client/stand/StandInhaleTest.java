@@ -190,14 +190,17 @@ class StandInhaleTest {
     }
     /** How far a stance reaches in front of where it stands and behind it (blocks, at the size it is drawn), in bands of height up from its feet, as the generator writes it (2.63.0). */
     record Reach(double step,double[] front,double[] back){}
-    static Reach reach(String stance)throws Exception{
-        try(var in=StandInhaleTest.class.getResourceAsStream("/assets/celestialfall/stands/star_platinum_fists.json")){
+    static Reach reach(String stance)throws Exception{return reach(StarPlatinumSkin.ORIGINAL,stance);}
+    /** The same in a skin (2.166.0: its own look the body built from the skin the user sent, the box-built figure its skin "클래식"). */
+    static Reach reach(StarPlatinumSkin skin,String stance)throws Exception{
+        try(var in=StandInhaleTest.class.getResourceAsStream(skin.fists)){
             var p=com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject(stance).getAsJsonObject("profile");
             var f=p.getAsJsonArray("front");var b=p.getAsJsonArray("back");double[] front=new double[f.size()],back=new double[b.size()];
             // model units (its front -z) to blocks ahead
-            for(int k=0;k<f.size();k++)front[k]=f.get(k).isJsonNull()?Double.NaN:-f.get(k).getAsDouble()*StandPunch.SCALE;
-            for(int k=0;k<b.size();k++)back[k]=b.get(k).isJsonNull()?Double.NaN:-b.get(k).getAsDouble()*StandPunch.SCALE;
-            return new Reach(p.get("step").getAsDouble()*StandPunch.SCALE,front,back);
+            double unit=skin.scale/16.0;
+            for(int k=0;k<f.size();k++)front[k]=f.get(k).isJsonNull()?Double.NaN:-f.get(k).getAsDouble()*unit;
+            for(int k=0;k<b.size();k++)back[k]=b.get(k).isJsonNull()?Double.NaN:-b.get(k).getAsDouble()*unit;
+            return new Reach(p.get("step").getAsDouble()*unit,front,back);
         }
     }
     @Test void itsHeadFlungBackClearsItsUsersAndWhomItHoldsAreClearOfItInFront()throws Exception{
@@ -208,8 +211,8 @@ class StandInhaleTest {
         // quarter, from 1.4 up) are clear of it, just in front of it. Heights from its user's feet: it floats UP and RAISE
         // over them, and a gulp lifts it JERK more.
         double lift=StandPresence.UP+StandInhale.RAISE;
-        for(int s:new int[]{INHALE,SUCTION,STRAIN}){
-            var r=reach(NAMES.get(s));
+        for(var skin:StarPlatinumSkin.values())for(int s:new int[]{INHALE,SUCTION,STRAIN}){
+            var r=reach(skin,NAMES.get(s));String what=skin+" "+NAMES.get(s);
             for(double up:new double[]{lift,lift+StandInhale.JERK}){
                 double behind=Double.MAX_VALUE,body=-Double.MAX_VALUE,head=-Double.MAX_VALUE;
                 for(int k=0;k<r.back().length;k++){
@@ -218,11 +221,11 @@ class StandInhaleTest {
                     if(lo<1.9&&!Double.isNaN(r.front()[k])){if(lo<1.4)body=Math.max(body,r.front()[k]);if(hi>1.4)head=Math.max(head,r.front()[k]);}
                 }
                 double clear=StandInhale.AHEAD-StandInhale.QUIVER*.5+behind-.25;
-                assertTrue(clear>.04,NAMES.get(s)+": its head flung back clears its user's head by "+clear);
+                assertTrue(clear>.04,what+": its head flung back clears its user's head by "+clear);
                 double gap=INHALE_AHEAD-.125-(StandInhale.AHEAD+StandInhale.QUIVER*.5+body),gapHead=INHALE_AHEAD-.25-(StandInhale.AHEAD+StandInhale.QUIVER*.5+head);
-                assertTrue(gap>.02,NAMES.get(s)+": whom it holds clear of it by "+gap);assertTrue(gapHead>.02,NAMES.get(s)+": their head clear of it by "+gapHead);
-                assertTrue(gap<.4,NAMES.get(s)+": but just in front of it: "+gap);
-                if(up==lift)System.out.printf(java.util.Locale.ROOT,"%s: its head %.3f clear of its user's, whom it holds %.3f clear of it (their head %.3f)%n",NAMES.get(s),clear,gap,gapHead);
+                assertTrue(gap>.02,what+": whom it holds clear of it by "+gap);assertTrue(gapHead>.02,what+": their head clear of it by "+gapHead);
+                assertTrue(gap<.4,what+": but just in front of it: "+gap);
+                if(up==lift)System.out.printf(java.util.Locale.ROOT,"%s: its head %.3f clear of its user's, whom it holds %.3f clear of it (their head %.3f)%n",what,clear,gap,gapHead);
             }
         }
         // turned back to its guard once it ends, it is drawing back near its user, its fists clear of whom it held

@@ -28,7 +28,8 @@ public final class StarPlatinum {
     /**
      * "/botand platinum" summons the figure three blocks ahead, facing you, floating at rest; "/botand platinum hero"
      * in the pose of the art; "/botand platinum clear" removes the figures within 32 blocks. (2.164.0) A skin after the
-     * stance draws the figure in it: "/botand platinum hero pixel" (StandSkins; "original" its own look).
+     * stance draws the figure in it: "/botand platinum hero classic" (StandSkins; "original" its own look: since 2.166.0 the
+     * body built from the skin the user sent, "classic" the box-built figure).
      */
     public static LiteralArgumentBuilder<ServerCommandSource> commands(){
         var root=literal("platinum").requires(source->source.hasPermissionLevel(2)).executes(c->summon(c.getSource(),0,0));

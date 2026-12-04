@@ -8,16 +8,19 @@ import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 
 /**
- * Star Platinum's GeckoLib model (2.50.0) in one of its skins (2.164.0, StarPlatinumSkin: the box-built figure, or the
- * skeleton under the body built from the skin the user sent, which the renderer skins). Each frame every bone takes the
+ * Star Platinum's GeckoLib model (2.50.0) in one of its skins (2.164.0, StarPlatinumSkin: since 2.166.0 its own look the
+ * skeleton under the body built from the skin the user sent, which the renderer skins; the skin "클래식" the box-built
+ * figure). Each frame every bone takes the
  * pose its body's look asks for (the figure's
  * stance, crossfaded when it changes; a stand's coming out, floating and going back, StandTimeline) from the poses file
- * that tools/stand/make_star_platinum.py writes with the model, and its own movement on top (StarPlatinumMotion). For an
+ * that its generator writes with the model (tools/stand/make_star_platinum.py, make_star_platinum_classic.py), and its
+ * own movement on top (StarPlatinumMotion). For an
  * afterimage of the rush's flying arms (2.57.0) every bone but the arms' is hidden (their children still follow them).
  * Each upper arm is drawn at its arm's size in the look (2.58.0: bigger through the rush), the forearm and the fist
  * growing with it from the shoulder. The right hand's first two fingers (2.60.0, the Star Finger) show only while the
- * look holds them out. Its upper eyelids (2.166.0, its own look's body alone: StarIdle) show only while they are down,
- * each drawn as far down over its eye as the look's {@code lid} says (from its top edge, where its bone's pivot is).
+ * look holds them out. Its upper eyelids (2.166.0, its own look's body alone: StarIdle; the skin has none) show only
+ * while they are down, each drawn as far down over its eye as the look's {@code lid} says (from its top edge, where its
+ * bone's pivot is; the body made of triangles draws their plates only while their bones show, StarPlatinumRenderer).
  */
 public final class StarPlatinumModel extends GeoModel<StarPlatinumEntity> {
     static final Identifier ANIMATION=CelestialFall.id("animations/entity/star_platinum.animation.json");
@@ -67,7 +70,7 @@ public final class StarPlatinumModel extends GeoModel<StarPlatinumEntity> {
             else if(name.endsWith("_lid")){
                 // (2.166.0) its eyelids: down as far as it blinks, glares or shuts its eyes
                 float lid=Math.min(1,look.lid);
-                bone.setHidden(lid<.01f||look.armsOnly||skin.mesh!=null);
+                bone.setHidden(lid<.01f||look.armsOnly);
                 bone.setScaleX(1);bone.setScaleY(Math.max(.02f,lid));bone.setScaleZ(1);
             }
         }

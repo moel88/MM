@@ -32,7 +32,9 @@ public final class StarPlatinumStance {
      * (2.166.0) What it does now and then floating at rest beside a still user (client/stand/StarIdle, user request:
      * "가만히 있을띠 다양한 애니미이션 넣자 너가 어울리게 넣고 스타플래티나는 표정이나 그런거"): its arms crossed before its chest, its
      * head bowed a little; and its right arm thrown out straight before it, pointing with its first two fingers. Its
-     * own look's alone (user request: "스킨들은 애니메이션 넣지마"): a skin's poses file has none of them ({@link #ORIGINAL_ONLY}).
+     * own look's alone (user request: "스킨들은 애니메이션 넣지마"; {@link #ORIGINAL_ONLY}): only its own look does them
+     * (StandPresence). Its skin "클래식" (the box-built figure) has them in its poses file all the same, as every stance of
+     * Star Platinum's is written on its rig and carried over from it to its own look (tools/stand/make_star_platinum.py).
      */
     public static final int IDLE_CROSS=31,IDLE_POINT=32;
     public static final List<String> ORIGINAL_ONLY=List.of("idle_cross","idle_point");

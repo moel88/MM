@@ -13,9 +13,9 @@ import software.bernie.geckolib.core.object.Color;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
- * Draws Star Platinum with its GeckoLib model (2.50.0) in its skin (2.164.0, StarPlatinumSkin: the box-built figure as
- * GeckoLib draws its cubes; the skin "픽셀", a body made of triangles skinned by the bones' places as GeckoLib goes down
- * its skeleton, GoldExperienceMesh): the figure, and a stand beside its user (2.51.0) at the size,
+ * Draws Star Platinum with its GeckoLib model (2.50.0) in its skin (2.164.0, StarPlatinumSkin: since 2.166.0 its own
+ * look a body made of triangles skinned by the bones' places as GeckoLib goes down its skeleton, GoldExperienceMesh;
+ * the skin "클래식" the box-built figure as GeckoLib draws its cubes): the figure, and a stand beside its user (2.51.0) at the size,
  * solidity and colour of its look; while it fades in or out, and for its afterimages, see-through. A stand's aura is
  * drawn round it on the screen (StandAuraLayer, 2.53.0). Where that cannot be drawn (a shader pack, or post-processing
  * off) the stand glows as in 2.52.0 (user request: "스타플래티나를 조금 빛나게하고"): the same body drawn twice more over it,
@@ -24,8 +24,9 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  */
 public final class StarPlatinumRenderer extends GeoEntityRenderer<StarPlatinumEntity> {
     /**
-     * The model stands 41 units (2.6 blocks) to the top of its head; at this size it stands about half a head over a
-     * player (2.52.0, user request: "사이즈도 조금만 줄이고": 0.8 until 2.51.0).
+     * The box-built figure (its skin "클래식" since 2.166.0, its own look until then) stands 41 units (2.6 blocks) to the
+     * top of its head; at this size it stands about half a head over a player (2.52.0, user request: "사이즈도 조금만
+     * 줄이고": 0.8 until 2.51.0). Each skin is drawn at its own size (StarPlatinumSkin.scale).
      */
     public static final float SCALE=.72f;
     /** The glow's colour: a pale violet blue, like the body's own. */
@@ -56,14 +57,14 @@ public final class StarPlatinumRenderer extends GeoEntityRenderer<StarPlatinumEn
     private StarPlatinumModel current;
     /** Per skin made of triangles: its body, and each bone's place this frame (null until it is first drawn). */
     private final java.util.EnumMap<StarPlatinumSkin,Skinning> skinnings=new java.util.EnumMap<>(StarPlatinumSkin.class);
-    private record Skinning(GoldExperienceMesh mesh,org.joml.Matrix4f[] poses,org.joml.Matrix3f[] normals,boolean[] seen,boolean[] shown){}
+    private record Skinning(GoldExperienceMesh mesh,org.joml.Matrix4f[] poses,org.joml.Matrix3f[] normals,boolean[] seen,boolean[] shown,boolean[] shows){}
     /** For the capture tools: how many bodies have been drawn in each skin (2.164.0, by its ordinal). */
     public static final long[] DRAWN=new long[StarPlatinumSkin.values().length];
     public StarPlatinumRenderer(EntityRendererFactory.Context context){
         super(context,new StarPlatinumModel(StarPlatinumSkin.ORIGINAL));
         models.put(StarPlatinumSkin.ORIGINAL,(StarPlatinumModel)super.getGeoModel());
         for(var skin:StarPlatinumSkin.values())if(skin!=StarPlatinumSkin.ORIGINAL)models.put(skin,new StarPlatinumModel(skin));
-        current=models.get(StarPlatinumSkin.ORIGINAL);withScale(SCALE);shadowRadius=StarPlatinumSkin.ORIGINAL.shadow;
+        current=models.get(StarPlatinumSkin.ORIGINAL);withScale(StarPlatinumSkin.ORIGINAL.scale);shadowRadius=StarPlatinumSkin.ORIGINAL.shadow;
     }
     public static void initialize(){EntityRendererRegistry.register(StarPlatinum.TYPE,StarPlatinumRenderer::new);}
     @Override public software.bernie.geckolib.model.GeoModel<StarPlatinumEntity> getGeoModel(){return current!=null?current:super.getGeoModel();}
@@ -101,10 +102,10 @@ public final class StarPlatinumRenderer extends GeoEntityRenderer<StarPlatinumEn
         super.renderRecursively(matrices,e,bone,layer,buffers,buffer,reRender,delta,light,overlay,red,green,blue,alpha);
     }
     /**
-     * The box-built figure's cubes are drawn as GeckoLib draws them. (2.164.0) A body made of triangles (the skin
-     * "픽셀"): where GeckoLib would draw a bone's cubes it is placed as the body needs it, the matrix that takes the
-     * model's rest pose to the screen for that bone kept for {@link #actuallyRender}, and whether it shows (its fingers'
-     * triangles only while their bone does).
+     * The box-built figure's cubes are drawn as GeckoLib draws them. (2.164.0) A body made of triangles (its own look
+     * since 2.166.0): where GeckoLib would draw a bone's cubes it is placed as the body needs it, the matrix that takes
+     * the model's rest pose to the screen for that bone kept for {@link #actuallyRender}, and whether it shows (its
+     * fingers' and its eyelids' triangles only while their bones do).
      */
     @Override public void renderCubesOfBone(MatrixStack matrices,GeoBone bone,net.minecraft.client.render.VertexConsumer buffer,int light,int overlay,float red,float green,float blue,float alpha){
         if(current.skin.mesh==null){super.renderCubesOfBone(matrices,bone,buffer,light,overlay,red,green,blue,alpha);return;}
@@ -121,16 +122,17 @@ public final class StarPlatinumRenderer extends GeoEntityRenderer<StarPlatinumEn
         var k=skinning(current.skin);java.util.Arrays.fill(k.seen,false);
         super.actuallyRender(matrices,e,model,layer,buffers,buffer,reRender,delta,light,overlay,red,green,blue,alpha);
         var look=e.look(delta);boolean armsOnly=look.armsOnly;
-        int finger=k.mesh.bone("right_finger");
         k.mesh.skin(k.poses,k.normals,k.seen,armsOnly);
-        k.mesh.draw(buffer,light,overlay,red,green,blue,alpha,armsOnly,armsOnly?look.showL:1,armsOnly?look.showR:1,finger>=0&&k.seen[finger]&&k.shown[finger]);
+        // its fingers' and (2.166.0) its eyelids' quads only while their bones show
+        for(int i=0;i<k.shows.length;i++)k.shows[i]=k.seen[i]&&k.shown[i];
+        k.mesh.draw(buffer,light,overlay,red,green,blue,alpha,armsOnly,armsOnly?look.showL:1,armsOnly?look.showR:1,k.shows);
     }
     private Skinning skinning(StarPlatinumSkin skin){
         var k=skinnings.get(skin);if(k!=null)return k;
         var mesh=GoldExperienceMesh.get(skin);int n=mesh.bones.length;
         var poses=new org.joml.Matrix4f[n];var normals=new org.joml.Matrix3f[n];
         for(int i=0;i<n;i++){poses[i]=new org.joml.Matrix4f();normals[i]=new org.joml.Matrix3f();}
-        k=new Skinning(mesh,poses,normals,new boolean[n],new boolean[n]);skinnings.put(skin,k);return k;
+        k=new Skinning(mesh,poses,normals,new boolean[n],new boolean[n],new boolean[n]);skinnings.put(skin,k);return k;
     }
     /**
      * The Star Finger's fingers (2.60.0), turned and stretched from where they leave the fist to where they go: the hand

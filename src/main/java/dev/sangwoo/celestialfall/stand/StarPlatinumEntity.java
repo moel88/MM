@@ -21,7 +21,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * Star Platinum's body (2.50.0, user request: "일단 스타플래티나 모델링만 뽑자 신경써서", after the official art they sent).
  * As an entity it is a figure that stands where it is summoned ("/botand platinum [idle|hero|summon|clear]", OP) and
  * holds a stance; its model, texture and stances come from tools/stand/make_star_platinum.py and its motion from
- * StarPlatinumModel. (2.164.0) It stands in a skin of its own ("/botand platinum hero pixel"), as Gold Experience's does. The stand that comes out of its user (2.51.0) is the same body drawn by each client beside the user
+ * StarPlatinumModel. (2.164.0) It stands in a skin of its own ("/botand platinum hero classic": the box-built figure since 2.166.0), as Gold Experience's does. The stand that comes out of its user (2.51.0) is the same body drawn by each client beside the user
  * (client/stand/StandPuppet), never spawned in the world.
  */
 public class StarPlatinumEntity extends MobEntity implements GeoEntity {

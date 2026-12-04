@@ -23,7 +23,7 @@ import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.way;
  * (2.166.0) The little golden flower in Gold Experience's palm as it holds its hand out at rest (GoldIdle's PALM: it
  * gives life), drawn with its rush's on the effect layer (StandRushFx calls it pass by pass), on the palm where its right
  * hand is drawn (GoldExperienceRenderer tells: the hand it holds out to its right), so it goes with the hand as the
- * body breathes and floats. Small and soft, about as wide as the hand when it is open:
+ * body breathes and floats. Small and soft, a little wider than the hand when it is open:
  * <ul>
  * <li>A mote of gold comes down turning into the palm (0.9 to 1.4 s) and a ring of light opens on it as it lands.</li>
  * <li>A green shoot grows up out of the palm (1.4 to 2.2 s), two leaves unfolding from it as it passes them.</li>
@@ -37,10 +37,10 @@ final class GoldIdleFx {
     static final float MOTE=.9f,LANDS=1.4f,GROWN=2.2f,BUD=2.05f,OPEN_FROM=2.25f,OPEN=3.1f,FADE=3.85f,GONE=4.55f;
     /** Above the hand's middle the palm is (blocks, at its size): half the hand's thickness and a little. */
     static final double PALM=.16;
-    /** The shoot's height, a leaf's and a petal's length (blocks, at the stand's size). */
+    /** The shoot's height, a leaf's and a petal's length (blocks, at the stand's size, before SIZE). */
     static final double STEM=.28,LEAF_LEN=.105,PETAL=.12;
-    /** How much larger than these the rest of it is drawn (its lines, the mote, the glows), for the flower's size. */
-    static final double SIZE=1.4;
+    /** How much larger than these all of it is drawn (the shoot, its leaves and petals, its lines, the mote, the glows): seen from behind its user in the game's camera, a little flower must still read as one. */
+    static final double SIZE=1.6;
     static final int PETALS=6,MOTES=8;
     /** The petals' dark edge. */
     static final int PETAL_INK=0x6a3a06;
@@ -72,12 +72,12 @@ final class GoldIdleFx {
     /** The way up the shoot (a unit vector), swayed. */
     static Vec3d up(Shown s,float u){double a=sway(s.palm.u());return new Vec3d(0,Math.cos(a),0).add(s.right.multiply(Math.sin(a)));}
     /** The shoot's top (where the flower is). */
-    static Vec3d top(Shown s){float u=s.palm.u();return s.base.add(up(s,u).multiply(STEM*grown(u)*s.scale));}
+    static Vec3d top(Shown s){float u=s.palm.u();return s.base.add(up(s,u).multiply(STEM*grown(u)*s.size));}
     /** A point {@code k} of the way up the shoot (bent a little toward the top). */
     static Vec3d along(Shown s,double k){
         float u=s.palm.u();double a=sway(u)*k;
         Vec3d d=new Vec3d(0,Math.cos(a),0).add(s.right.multiply(Math.sin(a)));
-        return s.base.add(d.multiply(STEM*grown(u)*s.scale*k));
+        return s.base.add(d.multiply(STEM*grown(u)*s.size*k));
     }
     /** How much of something at {@code p} shows this near the camera: nothing within a third of a block, all of it from one block. */
     static float clear(EffectMesh m,Vec3d p){return Ease.smooth((float)m.camera().distanceTo(p),.35f,1f);}
@@ -111,7 +111,7 @@ final class GoldIdleFx {
             Vec3d upway=up(s,u);
             double rise=Math.toRadians(80-50*unfold);
             Vec3d dir=upway.multiply(Math.cos(rise)).add(out.multiply(Math.sin(rise))).normalize();
-            double len=LEAF_LEN*s.scale*(.3+.7*unfold);
+            double len=LEAF_LEN*s.size*(.3+.7*unfold);
             Vec3d tip=root.add(dir.multiply(len));
             Vec3d across=dir.crossProduct(out).normalize();if(!Double.isFinite(across.x))across=s.forward;
             if(ink)m.needle(root.subtract(dir.multiply(len*.08)),tip.add(dir.multiply(len*.1)),across,len*.62,.42,LEAF_INK,.85f*a);
@@ -123,7 +123,7 @@ final class GoldIdleFx {
         float b=bud(u);if(b<=0)return;
         float o=open(u),going=Ease.smooth(u,FADE,GONE-.15f);
         Vec3d top=top(s),upway=up(s,u);
-        double tilt=Math.toRadians(14+60*o),len=PETAL*s.scale*(.45+.55*Math.max(b,o))*(1-.6*going);
+        double tilt=Math.toRadians(14+60*o),len=PETAL*s.size*(.45+.55*Math.max(b,o))*(1-.6*going);
         double spin=Math.toRadians(20)*u;
         for(int k=0;k<PETALS;k++){
             double ang=spin+k*Math.PI*2/PETALS;
@@ -168,7 +168,7 @@ final class GoldIdleFx {
                     float tw=(float)Math.max(0,Math.sin((u-OPEN)*Math.PI*1.5+k*2.1));
                     double ang=Math.toRadians(20)*u+(k*3)*Math.PI*2/PETALS,tilt=Math.toRadians(74);
                     Vec3d radial=s.right.multiply(Math.cos(ang)).add(s.forward.multiply(Math.sin(ang)));
-                    Vec3d tip=top.add(up(s,u).multiply(Math.cos(tilt)*PETAL*s.scale)).add(radial.multiply(Math.sin(tilt)*PETAL*s.scale));
+                    Vec3d tip=top.add(up(s,u).multiply(Math.cos(tilt)*PETAL*s.size)).add(radial.multiply(Math.sin(tilt)*PETAL*s.size));
                     m.star(tip,.035*s.size,PALE,.8f*tw*tw*b*go*near);
                 }
             }

@@ -177,8 +177,8 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * "clearchat=1" empties the chat as the entry starts (the last entries' lines, such as a warm-up's awakening, gone).
  * "skin=hq" (2.156.0) puts the entry's stand (and a Gold Experience figure) in that skin (StandSkins), its own look without;
  * "SKIN@t" runs the operator's "/botand skin @s <skinto>" as the player, its answer in their chat ("skinto=status" asks;
- * "SKIN_hq@t", "SKIN_original@t" and "SKIN_status@t" name it in the step). (2.164.0) "skin=pixel" puts Star Platinum's
- * figure (and a Star Platinum stand) in its skin "픽셀"; "figure=platinums" stands its figure in each of its skins side by
+ * "SKIN_hq@t", "SKIN_original@t" and "SKIN_status@t" name it in the step). (2.164.0) "skin=classic" puts Star Platinum's
+ * figure (and a Star Platinum stand) in its skin "클래식" (2.166.0; "pixel" until then); "figure=platinums" stands its figure in each of its skins side by
  * side ("gap" blocks apart), its own look on the camera's left.
  * Star Platinum's call (2.72.0): "AWAKEN@n" runs "/botand progress awaken @s" as the player (its answer in their chat;
  * Star Platinum's time stop is the awakened's) and "UNAWAKEN@n" takes it back; stand.csv gets whether the player is
@@ -2081,7 +2081,7 @@ public final class SkillShots implements ClientModInitializer {
                 var figure=dev.sangwoo.celestialfall.stand.StarPlatinum.TYPE.create(w);var here=at;
                 figure.refreshPositionAndAngles(here.x,here.y,here.z,yaw,0);figure.setHeadYaw(yaw);figure.setBodyYaw(yaw);
                 figure.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.StarPlatinumStance.NAMES.indexOf(opts.getOrDefault("stance","idle"))));
-                // 2.164.0: "skin=pixel" stands it in that skin (StandSkins), its own look without
+                // 2.164.0: "skin=classic" (2.166.0) stands it in that skin (StandSkins), its own look without
                 figure.setSkin(Math.max(0,dev.sangwoo.celestialfall.stand.StandSkins.number("star_platinum",opts.getOrDefault("skin","original"))));
                 log.append("  figure ").append(w.spawnEntity(figure)?"stands":"refused").append(" in its skin ").append(figure.skin()).append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",here.x,here.y,here.z,yaw));});
             case "GDUMMY"->server(p->{int n=p.getServer().getCommandManager().executeWithPrefix(p.getCommandSource(),"botand dummy atomic "+(int)opt("adist",60));if(n<=0)log.append("  rejected GDUMMY\n");});
