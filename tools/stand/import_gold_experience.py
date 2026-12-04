@@ -26,19 +26,17 @@ The skin's outer layer stands out of the body as armour, of blocks a quarter of 
 column as deep as its part's armour is there (the helmet a dome highest at its crown, the shoulder pads thickest, the
 vest and its chest plate, the guards, the trousers' plates; a step lower at a plate's edge, a band a pixel wide standing
 its full height; half a unit under an ornament and against another part), the edges and the corners where its faces
-meet rounded. Over it, its ornaments,
-of blocks a quarter of a unit across, each in a colour of the skin's: the ear discs on the helmet (a rim, a groove, a
-ring, a boss), a wing of four feathers at either shoulder, the ladybirds on its chest and on the backs of its hands,
-the belt round its hips with its lips and the silver rings hanging from it, the purple stones on its knees and its
-elbows, the toes of its shoes, and the hide hanging behind its hips, folded and torn at its hem. Faces lying flat in
-one colour are drawn as one.
+meet rounded. Over it, its ornaments, of blocks a quarter of a unit across, each in a colour of the skin's: the ear
+discs on the helmet (a rim, a groove, a ring, a boss), a wing at either shoulder (a volute at its foot, three feathers
+rising up and back from it), the ladybirds on its chest and on the backs of its hands, the belt round its hips with its
+lips and the silver rings hanging from it, the purple stones on its knees and its elbows, the toes of its shoes, and
+the hide hanging behind its hips, folded and torn at its hem. Faces lying flat in one colour are drawn as one.
 
 Coordinates: the geo.json is written as Bedrock writes a model (the right side at -x, the front towards -z, units of a
 sixteenth of a block, soles at 0), the mesh as GeckoLib bakes it (x mirrored: the right side at +x, blocks).
 """
 import json
 import math
-import os
 import struct
 import sys
 from pathlib import Path
@@ -52,7 +50,6 @@ ROOT = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE.parents[1] / 'src/main/r
 ATLAS = 128            # the texture's side (texels): the skin at its top left, the colours of the blocks round it
 COVER = .56            # how far an ornament laid over the raised pixels reaches before its own blocks start (units)
 STEP = .25             # (2.163.0) the grid of the raised armour and of the ornaments: a quarter of a skin's pixel
-BOLD = os.environ.get('GE_ARMOUR') == 'bold'   # (draft) the armour half a unit thicker everywhere
 
 # ---------------------------------------------------------------- the skin
 
@@ -293,8 +290,6 @@ def thickness(part, face, col, row, rgb, hole):
         t = 1.0 if face == 'top' or row <= 3 else .75 if 7 <= row <= 9 else .5
     else:
         t = .75 if row <= 9 else .5
-    if BOLD:
-        t += 2 * STEP
     return max(.5, t - (STEP if hole else 0))
 
 
@@ -545,53 +540,109 @@ def ear_discs(mesh, atlas):
     both_sides(build)
 
 
-# the wing's feathers, front (its leading edge) first: how steeply each rises from its root towards the back (degrees
-# from the back up), how long and how wide (half its width) in quarter units
-FEATHERS = ((76, 16.5, 2.5), (57, 14.5, 2.5), (39, 12.0, 2.4), (21, 9.0, 2.2))
-FEATHER_ROOT = (2.0, 1.5)
-WING_ROOT = (-9.0, 23.3, -.6)
+# (2.163.0) the wing as the anime's sheets, Araki's colour art and the figures draw it: one silver plate at the outer top
+# of either shoulder pad, a spiral (volute) at its front foot, and three feathers rising side by side from the volute's
+# top and sweeping back, each shorter than the one before it and lying over the next, so that the wing's back edge
+# steps three times to its sharp tip. All in quarter units, about the volute's middle (a back, u up).
+VOLUTE = 5.3            # the volute's radius
+VOLUTE_LINE = (45, 4.85, 2.4, 500, .55)   # its line: where it starts (degrees, 0 back, 90 up), how far out, how far in
+                                          # each turn, how far round it goes, half its width
+# each feather, front (the wing's leading edge) first: its spine (a quadratic curve from its root on the volute to its
+# point), its half width and where along its spine it starts to narrow to its point
+FEATHERS = ((((-3.2, 2.0), (-3.4, 15.5), (13.5, 22.5)), 2.6, .55),
+            (((-.4, 3.0), (.2, 13.5), (12.2, 16.8)), 2.2, .5),
+            (((2.6, 2.0), (3.8, 10.0), (11.0, 11.0)), 2.1, .45))
+FEATHER_TOP = (5, 4, 3)                                 # the layer each feather's face stands at
+FEATHER_FACES = ((SILVER_HI, SILVER_LIGHT), (SILVER_LIGHT, SILVER), (SILVER, SILVER_LOW))  # white before, grey behind
+WING_ROOT = (-9.45, 22.45, -.45)                        # the volute's middle (geo, the right side's)
+WING_LINE = hexrgb('8c969c')                            # the volute's groove, drawn dark
+WING_GRID = (-7, 25, -7, 32)                            # the grid's first a and how many, its first u and how many
+
+
+def _spine(points, steps_=400):
+    (x0, y0), (x1, y1), (x2, y2) = points
+    out = []
+    for i in range(steps_ + 1):
+        t = i / steps_
+        a = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * x1 + t * t * x2
+        u = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * y1 + t * t * y2
+        da = 2 * (1 - t) * (x1 - x0) + 2 * t * (x2 - x1)
+        du = 2 * (1 - t) * (y1 - y0) + 2 * t * (y2 - y1)
+        n = math.hypot(da, du)
+        out.append((t, a, u, da / n, du / n))
+    return out
+
+
+_SPINES = [_spine(points) for points, _, _ in FEATHERS]
+
+
+def _in_feather(index, a, u):
+    """How far behind its spine (towards the back, < 0 in front) a point of a feather is and its half width there, or
+    None outside it: round at its root, its width narrowing to its point (a little full, as a feather's)."""
+    spine = _SPINES[index]
+    _, half, narrow = FEATHERS[index]
+    best = min(spine, key=lambda q: (q[1] - a) ** 2 + (q[2] - u) ** 2)
+    t, sa, su, da, du = best
+    along = (a - sa) * da + (u - su) * du
+    if t >= 1 and along > 0:
+        return None
+    behind = (a - sa) * du - (u - su) * da
+    if t <= 0 and along < 0:
+        return (behind, half) if math.hypot(a - sa, u - su) <= half else None
+    width = half if t <= narrow else half * (1 - (t - narrow) / (1 - narrow)) ** .8
+    return (behind, width) if abs(behind) <= width else None
 
 
 def wing_cells():
-    """(2.163.0) A wing of blocks a quarter of a unit across (cells (across from its front, up, layer out of it)): four
-    feathers fanning up and back from its root, each over the one behind it (thicker, standing a layer further out),
-    pointed, a lit shaft down it, its edge towards the next feather in shadow, the front one's leading edge white."""
+    """(2.163.0) The wing (cells (a from the grid's back, u up, layer out of it), WING_GRID): the volute, a white disc,
+    its rim rounded off, a dark line coiling into it from the top of its back (over the top, down the front, under, up
+    the back) to a domed boss at its middle; and the three feathers, the front one over the middle one over the back one, each a
+    layer lower, the front one white and each behind it greyer (as the anime shades them), grey along the back of each,
+    a dark line where it lies over the next."""
+    a0, na, u0, nu = WING_GRID
     cells = {}
-    na, nu = 15, 19
-    root = np.array(FEATHER_ROOT)
     for c in range(na):
-        for u in range(nu):
-            p = np.array([c + .5, u + .5])
-            for index, (angle, length, half) in enumerate(FEATHERS):
-                way = np.array([math.cos(math.radians(angle)), math.sin(math.radians(angle))])
-                rel = p - root
-                along = rel @ way
-                t = along / length
-                if t < -.08 or t > 1:
-                    continue
-                side = way[0] * rel[1] - way[1] * rel[0]        # > 0: towards the front (the feather before it)
-                width = half * (.55 + .45 * min(1.0, max(0.0, t) * 4)) * min(1.0, (1 - t) * 2.4)
-                if abs(side) > width:
-                    continue
-                if abs(side) < .5:
-                    rgb = SILVER_HI if index == 0 else SILVER_LIGHT
-                elif side > width - .9:
-                    rgb = SILVER_HI if index == 0 else SILVER_PALE
-                elif side < -(width - .9):
-                    rgb = SILVER_LOW
+        for j in range(nu):
+            a, u = a0 + c + .5, u0 + j + .5
+            r = math.hypot(a, u)
+            top = None
+            if r <= VOLUTE:
+                start, out, pitch, turn, half = VOLUTE_LINE
+                delta = (math.degrees(math.atan2(u, a)) - start) % 360    # round from the line's start, over the top first
+                line = any(abs(r - (out - pitch * (delta + 360 * n) / 360)) <= half
+                           for n in range(2) if delta + 360 * n <= turn)
+                lit = u - .6 * a > -1.0
+                if r <= 1.1:
+                    top, face = 6, SILVER_HI if u + .4 * a > -.3 else SILVER_LIGHT
+                elif line:
+                    top, face = 3, WING_LINE
+                elif r > VOLUTE - .8:
+                    top, face = 4, SILVER_LIGHT if lit else SILVER
                 else:
-                    rgb = SILVER_LIGHT if side > 0 else SILVER
-                rgb = tone(rgb, 1 - .04 * index)
-                for k in range(6 - index):
-                    cells[(c, u, k)] = {'*': tone(rgb, .9), '+z': rgb, '-z': tone(rgb, .82)}
-                break
+                    top, face = 5, SILVER_HI if lit else SILVER_LIGHT
+            else:
+                for index in range(3):
+                    hit = _in_feather(index, a, u)
+                    if hit is None:
+                        continue
+                    behind, width = hit
+                    top = FEATHER_TOP[index]
+                    front, back = FEATHER_FACES[index]
+                    if behind > width - .9 and index < 2 and _in_feather(index + 1, a, u) is not None:
+                        face = SILVER_DEEP                         # the line where it lies over the next feather
+                    else:
+                        face = front if behind < .25 * width else back
+                    break
+            if top is None:
+                continue
+            for k in range(top + 1):
+                cells[(c, j, k)] = {'*': tone(face, .72), '+z': face, '-z': tone(face, .8)}
     return cells
 
 
 def wings(mesh, atlas):
-    """(2.163.0) The wing at either shoulder (where the skin draws white on the sleeve's outer side's top back): of
-    blocks a quarter of a unit across (wing_cells), rising up and back from the shoulder pad's top back, flaring out as
-    it goes."""
+    """(2.163.0) The wing at either shoulder (where the skin draws white on the sleeve's outer side's top): its volute
+    on the shoulder pad's outer side towards the front, the wing rising up and back from it, flaring out as it goes."""
     flare, lean = math.radians(28), math.radians(12)
     across = np.array([-math.sin(flare), 0, math.cos(flare)])          # front to back, out as it goes
     up = np.array([0, math.cos(lean), math.sin(lean)])                  # up, leaning back
@@ -601,9 +652,10 @@ def wings(mesh, atlas):
     if out[0] > 0:
         out = -out
     cells = wing_cells()
+    a0, na, u0, nu = WING_GRID
 
     def build(side, m):
-        grid = (steps(0, *[STEP] * 15), steps(0, *[STEP] * 19), steps(-.42, *[.14] * 6))
+        grid = (steps(a0 * STEP, *[STEP] * na), steps(u0 * STEP, *[STEP] * nu), steps(-.42, *[.14] * 7))
         frame = (np.array(WING_ROOT), np.column_stack([across, up, out]))
         sculpture(mesh, atlas, cells, grid, mirrored(frame, m), fixed(side + '_wing'))
     both_sides(build)

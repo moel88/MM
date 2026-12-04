@@ -30,12 +30,13 @@ import net.minecraft.util.Identifier;
  */
 public enum GoldSkin {
     /**
-     * (2.162.0) The body from the skin the user sent: 32.5 units to the top of its helmet drawn at .9846, 2.0 blocks (as
-     * tall as Star Platinum to the top of its head, as its own look has been since 2.146.1), its waist at its hips, 13
-     * units; the beatdown's camera on its face at 1.66, the top of its head at 2.0, its chest at 1.23; its overdrive and
-     * life-giving punches stand at most 2.1 blocks in front. Skinned with dual quaternions.
+     * (2.162.0) The body from the skin the user sent: drawn at .9846, its head as tall as Star Platinum to the top of its
+     * head (2.0 blocks, as its own look has been since 2.146.1); (2.163.0) its helmet a dome three quarters of a unit
+     * higher, 33.25 units, 2.05 blocks (the user's choice, "몸 크기 그대로": the armour thicker, the body no smaller). Its
+     * waist at its hips, 13 units; the beatdown's camera on its face at 1.66, the top of its head at 2.0, its chest at
+     * 1.23; its overdrive and life-giving punches stand at most 2.1 blocks in front. Skinned with dual quaternions.
      */
-    ORIGINAL(StandSkins.ORIGINAL,"gold_experience","stands/gold_experience_mesh.bin",true,32.5f,.98462f,13f,.45f,1.66,2.0,1.23,.14,2.1f),
+    ORIGINAL(StandSkins.ORIGINAL,"gold_experience","stands/gold_experience_mesh.bin",true,33.25f,.98462f,13f,.45f,1.66,2.0,1.23,.14,2.1f),
     /**
      * The model the user sent: 40.49 units tall drawn at .884, 2.24 blocks (2.155.1, the user's choice, "B 통째로 1.12배":
      * as big as the box-built figure looks), its waist at its hips, 26 units; the beatdown's camera on its face at 2.02,

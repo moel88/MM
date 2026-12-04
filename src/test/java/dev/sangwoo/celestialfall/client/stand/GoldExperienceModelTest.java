@@ -118,10 +118,11 @@ class GoldExperienceModelTest {
         for(int v=0;v<m.vertices();v++){low=Math.min(low,m.pos[v*3+1]);high=Math.max(high,m.pos[v*3+1]);}
         assertEquals(0,low*16,1e-3);
         assertEquals(GoldSkin.ORIGINAL.height,high*16,.01,"the height the renderer takes it to be");
-        // (2.146.1) its own look drawn as tall as Star Platinum to the top of its head (44.35 units at its own size): 2.0 blocks
-        double blocks=high*GoldSkin.ORIGINAL.scale,platinum=44.35/16*StarPlatinumRenderer.SCALE;
-        assertEquals(platinum,blocks,.02,"it stands "+blocks+" blocks, Star Platinum "+platinum);
-        assertEquals(2.0,GoldSkin.ORIGINAL.drawnHeight(),.01);
+        // (2.146.1) its own look drawn as tall as Star Platinum to the top of its head (44.35 units at its own size): 2.0
+        // blocks; (2.163.0, "몸 크기 그대로") its helmet a dome three quarters of a unit above that, the body no smaller
+        double blocks=(high-.75/16)*GoldSkin.ORIGINAL.scale,platinum=44.35/16*StarPlatinumRenderer.SCALE;
+        assertEquals(platinum,blocks,.02,"its head stands "+blocks+" blocks, Star Platinum "+platinum);
+        assertEquals(2.05,GoldSkin.ORIGINAL.drawnHeight(),.01);
     }
     /**
      * Its colours are the skin's, over all of it as much as each covers: cream gold, orange armour, purple ladybirds,
