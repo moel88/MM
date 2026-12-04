@@ -1,9 +1,13 @@
 package dev.sangwoo.celestialfall.client.stand;
 
 import dev.sangwoo.celestialfall.client.kageno.Ease;
+import dev.sangwoo.celestialfall.client.vfx.FxFrame;
+import dev.sangwoo.celestialfall.client.vfx.FxMeshes;
 import dev.sangwoo.celestialfall.client.vfx.FxTex;
+import dev.sangwoo.celestialfall.client.vfx.FxTex.Book;
 import dev.sangwoo.celestialfall.client.vfx.FxTex.Paint;
 import dev.sangwoo.celestialfall.client.vfx.FxTex.Shape;
+import dev.sangwoo.celestialfall.client.vfx.FxToss;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.MinecraftClient;
@@ -11,23 +15,23 @@ import net.minecraft.util.math.Vec3d;
 
 /**
  * Star Platinum's heavy punch (R) drawn with the textured effects (2.167.0, user request: "지금 모든 캐릭터들 이펙트
- * 규모가 너무 작고 퀄리티도 별로 안 좋은데 …", "내가 원하는건 너무 큰 이펙트가 아니고 퀄리티가 좋게 나오는거야": the
- * first skill drawn this way, a draft). Its times and its size are those of its flat effects (StandPunchFx: the same
- * moments, the same reach); what it is drawn with is not. Every piece is a painted shape (FxTex): light graded from
- * night indigo through violet and lilac to a white heart, in cel bands, with a dark ink edge where it must read against
- * the sky, and every piece goes by wearing away (tips and trails first, in broken bits) instead of fading as one.
+ * 규모가 너무 작고 퀄리티도 별로 안 좋은데 …", "내가 원하는건 너무 큰 이펙트가 아니고 퀄리티가 좋게 나오는거야", then
+ * "여기서 더 퀄리티를 올리는 방법 있어? 아예 진짜 고퀄로 가고 싶거든 나는": the first skill drawn this way, a draft, the
+ * second). Its times and its size are those of its flat effects (StandPunchFx: the same moments, the same reach); what it
+ * is drawn with is not. Every piece is painted light, ink or matte (FxTex), and moves within itself: shapes that are
+ * played as flipbooks, light that runs along shapes in the round, things thrown that fly as thrown things do.
  * <p>
- * While it coils, the light in its cocked fist (a glow and a glint) swells and pulses, motes of light streak in to it,
- * rings of air close on it and short bolts crackle round it. As it strikes, a smear of light (inked round its edge)
- * follows the fist out with streaks of air past the arm, and wears away from its tail as the blow lands. As it lands: an
- * impact burst, inked, its spikes wearing away from their tips, a hotter star inside it and a glint at its heart; speed
- * lines round the blow; shock rings opening round the punch's line and breaking into arcs; a dome of rings in three
- * planes and six racing on along the punch; a short blast of streaks ahead with a ring of pressure running on; a lance of
- * light through its target; sparks flying and falling, drawn out along their way; the ground rippling out; whom it
- * struck bursting with light and a spray of it out of their backs, and trailing a smear of light as they fly. The dust is
- * pale cel-shaded puffs (lilac greys, a little sheer) on crossed planes fixed in the world (as fire and smoke must be),
- * wearing into holes as it settles.
- * The guard it breaks still shatters as before (StandPunchFx.shatter); its lights, scuff and chunks are as before.
+ * While it coils: light drawn in to the cocked fist, turning in round it (a flipbook), a glint at its heart, motes
+ * streaking in, rings of air closing, short bolts crackling; the world round it lit by it as it gathers. As it strikes:
+ * wind wound round the fist's way in three ribbons, turning fast and narrowing to the fist as a drill does, its light
+ * running on to it; a smear of light following the fist out. As it lands: an impact burst played as it happens (its
+ * spikes shooting out, breaking from their roots and flying on as shards, its heart going out), inked; a shock wave of
+ * flowing light opening round the punch's line, its streaks swirling round it; a cone of air blasting on ahead, its light
+ * running out along it, seen at its rims; a dome of air, its light running out from its front; sparks flying, slowed by
+ * the air, falling, bouncing on the floor and skidding to rest; embers rising and flickering out; whom it struck
+ * bursting with light; the dust of thrown lumps of it rolling out and wearing away (flipbooks on crossed planes fixed in
+ * the world), lit by the blow's flash as it lands. The guard it breaks still shatters as before (StandPunchFx.shatter);
+ * its scuff and chunks are as before.
  */
 final class HeavyPunchFx {
     private HeavyPunchFx(){}
@@ -37,15 +41,18 @@ final class HeavyPunchFx {
     static final double SIZE=2.6,G=1.3;
     /** Where each ring shape's front lies (of its half). */
     static final double RING_FRONT=.8,RING_B_FRONT=.76,RING_SOFT_FRONT=.66;
+    /** The burst flipbook's half (its spikes reach .81 of it: as far as the flat burst's did). */
+    static final double BURST_HALF=SIZE*1.25*.95*1.15;
 
     static Paint light(float alpha,float heat){return Paint.light(STAR,alpha,heat);}
     static Paint ink(float alpha){return Paint.ink(STAR,alpha);}
+    static Paint flow(float heat){return Paint.flow(STAR,1,heat);}
 
     /** Everything of one heavy punch this frame, in either pass (the mesh draws only what is its own). */
     static void draw(FxTex.Mesh m,StandPunchFx.Shown s){
         float t=s.t(),hit=s.hit();
         charge(m,s,t,hit);
-        smear(m,s,t,hit);
+        strike(m,s,t,hit);
         if(t<hit-.01f||s.blow()==null)return;
         impact(m,s,t,hit);
         finisher(m,s,t,hit);
@@ -54,15 +61,25 @@ final class HeavyPunchFx {
 
     // ───────────────────────────── the coil ─────────────────────────────
 
+    /** The cocked fist now (between its wound place and its blow, as it strikes). */
+    static Vec3d cocked(StandPunchFx.Shown s,float t){
+        int combo=s.combo();
+        return StandPunchFx.windFist(combo,s.body()).lerp(StandPunchFx.fist(combo,s.body()),StandPunch.striking(s.seen().punch,t));
+    }
+    /** How strongly it gathers (0 before 0.1 s, gone as the blow lands) and how far it has (0..1). */
+    static float gathering(float t,float hit){return Ease.smooth(t,.1f,.2f)*(1-Ease.smooth(t,hit-.03f,hit+.01f));}
+
     /** While it coils (from 0.1 s to the blow): the light gathering into the cocked fist. */
     static void charge(FxTex.Mesh m,StandPunchFx.Shown s,float t,float hit){
         if(s.body()==null||t>=hit+.01f)return;
-        int combo=s.combo(),seed=s.seed();
-        Vec3d p=StandPunchFx.windFist(combo,s.body()).lerp(StandPunchFx.fist(combo,s.body()),StandPunch.striking(s.seen().punch,t));
-        float a=Ease.smooth(t,.1f,.2f)*(1-Ease.smooth(t,hit-.03f,hit+.01f));if(a<=0)return;
+        int seed=s.seed();
+        Vec3d p=cocked(s,t);
+        float a=gathering(t,hit);if(a<=0)return;
         float build=Ease.smooth(t,.1f,hit-.06f),pulse=.5f+.5f*(float)Math.sin(t*46);
+        // light drawn in to it, turning in round the fist (a flipbook, looping), itself turned slowly on
+        m.sprite(p,(.62+.48*build+.06*pulse)*G,-t*1.3,Book.SWIRL,(t-.1f)*2.2f,light(.8f*a,1.15f+.35f*build).seed(seed+61));
         // the light in the fist: a glow and a glint, swelling as the coil tightens
-        m.sprite(p,(.55+.35*build+.1*pulse)*G,0,Shape.GLOW,light(.5f*a,1.05f));
+        m.sprite(p,(.45+.3*build+.08*pulse)*G,0,Shape.GLOW,light(.4f*a,1.05f));
         m.sprite(p,(.35+.4*build+.07*pulse)*G,t*1.4,Shape.FLARE,light(.85f*a,1.45f).seed(seed));
         // motes of light drawn in to it, each a streak that runs faster as it nears
         for(int k=0;k<22;k++){
@@ -95,71 +112,84 @@ final class HeavyPunchFx {
 
     // ───────────────────────────── the strike ─────────────────────────────
 
-    /** As it strikes: a smear of light following the fist out (inked round its edge), streaks of air past the arm; both wear away from their tails as the blow lands. */
-    static void smear(FxTex.Mesh m,StandPunchFx.Shown s,float t,float hit){
+    /**
+     * As it strikes: wind wound round the fist's way (three ribbons turning fast, narrowing to the fist as a drill does,
+     * their light running on to it), a smear of light following the fist out (inked round its edge) and streaks of air
+     * past the arm; all wearing away from their tails as the blow lands.
+     */
+    static void strike(FxTex.Mesh m,StandPunchFx.Shown s,float t,float hit){
         if(s.body()==null)return;
         int combo=s.combo();float from=StandPunch.strikeFrom(combo);
         float a=Ease.smooth(t,from,from+.03f);if(a<=0)return;
         float wear=Ease.smooth(t,hit-.005f,hit+.17f);if(wear>=1)return;
-        Vec3d start=StandPunchFx.windFist(combo,s.body()),end=s.blow()!=null?s.blow().fist():start.lerp(StandPunchFx.fist(combo,s.body()),StandPunch.striking(s.seen().punch,t));
+        Vec3d start=StandPunchFx.windFist(combo,s.body()),end=s.blow()!=null?s.blow().fist():cocked(s,t);
         Vec3d along=end.subtract(start);if(along.lengthSquared()<1e-4)return;
         Vec3d dir=along.normalize(),tail=start.add(along.multiply(.04)),head=end.add(dir.multiply(.3));
+        // the wind: three ribbons round the fist's way, turning on fast, their light running on to the fist
+        float spin=(t-from)*16f,run=(t-from)*9f,windWear=Ease.smooth(t,hit-.005f,hit+.2f);
+        Vec3d wa=start.add(along.multiply(.02)),wb=end.add(dir.multiply(.45));
+        for(int k=0;k<3;k++)
+            FxMeshes.helix(m,wa,wb,.46*G,.14*G,1.7,spin+k*Math.PI*2/3,.16*G,run+k*.37f,(k==0?.9f:.7f)*a,flow(1.25f).worn(windWear,.22f).seed(s.seed()+71+k*5),40);
         double half=.3*SIZE;
-        m.stretch(tail,head,half,Shape.SMEAR,ink(.7f*a).worn(wear,.25f).seed(s.seed()+3));
-        m.stretch(tail,head,half,Shape.SMEAR,light(.9f*a,1.2f).worn(wear,.25f).seed(s.seed()+3));
+        m.stretch(tail,head,half,Shape.SMEAR,ink(.6f*a).worn(wear,.25f).seed(s.seed()+3));
+        m.stretch(tail,head,half,Shape.SMEAR,light(.8f*a,1.2f).worn(wear,.25f).seed(s.seed()+3));
         Vec3d r=StandPunchFx.right(StandPunchFx.way(s.body().yaw())),upv=StandPunchFx.up(dir,r);
-        for(int k=0;k<7;k++){
+        for(int k=0;k<5;k++){
             double off=(Ease.hash(k*7+combo)-.5)*.56*SIZE,lift=(Ease.hash(k*11+combo)-.5)*.44*SIZE,len=(.8+.9*Ease.hash(k*13+combo))*.6*SIZE;
             Vec3d q=end.add(r.multiply(off)).add(upv.multiply(lift)).subtract(dir.multiply(.12));
-            m.stretch(q.subtract(dir.multiply(len)),q,.05*SIZE,Shape.STREAK,light(.6f*a,1.1f).worn(wear,.2f).seed(s.seed()+k*13+5));
+            m.stretch(q.subtract(dir.multiply(len)),q,.05*SIZE,Shape.STREAK,light(.55f*a,1.1f).worn(wear,.2f).seed(s.seed()+k*13+5));
         }
     }
 
     // ───────────────────────────── the blow ─────────────────────────────
 
-    /** As it lands: the burst, the flash, speed lines, shock rings, the blast ahead, sparks, and whom it struck. */
+    /** As it lands: the burst, the flash, speed lines, the shock waves, the blast ahead, sparks and embers, and whom it struck. */
     static void impact(FxTex.Mesh m,StandPunchFx.Shown s,float t,float hit){
         Vec3d p=s.blow().fist(),go=s.blow().way(),side=s.blow().right(),up=StandPunchFx.up(go,side);
         int seed=s.seed();
         float on=Ease.smooth(t,hit-.01f,hit+.01f);
-        double turn=Ease.hash(seed)*Math.PI*2,br=StandPunchFx.burstSize(s)*.95;
-        // the burst: inked, its spikes wearing away from their tips in broken bits; a hotter star inside it
-        float gone=1-Ease.smooth(t,hit+.38f,hit+.44f),wear=Ease.smooth(t,hit+.05f,hit+.4f);
-        if(on*gone>0){
-            m.sprite(p,br,turn,Shape.BURST_A,ink(.85f*on*gone).worn(wear,.14f).seed(seed));
-            m.sprite(p,br,turn,Shape.BURST_A,light(.95f*on*gone,1.15f).worn(wear,.14f).seed(seed));
-            m.sprite(p,br*.55,turn+.5,Shape.BURST_C,light(.9f*on*gone,1.5f).worn(Ease.smooth(t,hit+.02f,hit+.22f),.12f).seed(seed+1));
+        double turn=Ease.hash(seed)*Math.PI*2;
+        // the burst, played as it happens (spikes shooting out, breaking off and flying on as shards, the heart going out), inked
+        float life=(t-hit)/.42f,gone=1-Ease.smooth(t,hit+.38f,hit+.44f);
+        if(on*gone>0&&life<1){
+            m.sprite(p,BURST_HALF,turn,Book.BURST,life,ink(.85f*on*gone).seed(seed));
+            m.sprite(p,BURST_HALF,turn,Book.BURST,life,light(.95f*on*gone,1.2f).seed(seed));
         }
         // the flash: a glow and a glint, a moment long
         float k=StandPunchFx.kick(t,hit,.07f);
-        m.sprite(p,1.5*G,0,Shape.GLOW,light(.6f*k,1.35f));
+        m.sprite(p,1.5*G,0,Shape.GLOW,light(.55f*k,1.35f));
         m.sprite(p,1.15*G,turn*.3,Shape.FLARE,light(k,1.8f).seed(seed+2));
         // speed lines round the blow
         float lines=StandPunchFx.kick(t,hit,.1f);
-        m.sprite(p,2.2*G,turn*.7,Shape.RING_LINES,light(.75f*lines,1.3f).worn(Ease.smooth(t,hit+.03f,hit+.17f),.2f).seed(seed+3));
-        // shock rings opening round the punch's line, one quick and bright, one wider after it, breaking into arcs
+        m.sprite(p,2.2*G,turn*.7,Shape.RING_LINES,light(.7f*lines,1.3f).worn(Ease.smooth(t,hit+.03f,hit+.17f),.2f).seed(seed+3));
+        // shock rings opening round the punch's line, one quick and sharp (inked) breaking into arcs, and a shock wave of
+        // flowing light inside it, its streaks swirling round it as it opens
         float u1=Ease.unit(t,hit,hit+.22f);
         if(u1<1){
             double r=(.2+1.35*SIZE*Ease.out(t,hit,hit+.16f))/RING_FRONT;Vec3d c=p.add(go.multiply(.15));
             float w1=Ease.smooth(t,hit+.05f,hit+.22f);
-            m.plane(c,side.multiply(r),up.multiply(r),Shape.RING,ink(.5f*on).worn(w1,.18f).seed(seed+5));
-            m.plane(c,side.multiply(r),up.multiply(r),Shape.RING,light(.95f*on,1.2f).worn(w1,.18f).seed(seed+5));
+            m.plane(c,side.multiply(r),up.multiply(r),Shape.RING,ink(.45f*on).worn(w1,.18f).seed(seed+5));
+            m.plane(c,side.multiply(r),up.multiply(r),Shape.RING,light(.9f*on,1.2f).worn(w1,.18f).seed(seed+5));
         }
-        if(t>=hit+.03f&&t<hit+.36f){
-            double r=(.3+2.3*SIZE*Ease.out(t,hit+.03f,hit+.3f))/RING_B_FRONT;
-            m.plane(p.add(go.multiply(.35)),side.multiply(r),up.multiply(r),Shape.RING_B,light(.6f*Ease.smooth(t,hit+.03f,hit+.05f),1.05f).worn(Ease.smooth(t,hit+.12f,hit+.36f),.2f).seed(seed+6));
+        float uw=Ease.unit(t,hit,hit+.28f);
+        if(uw<1){
+            double r1=.3+1.25*SIZE*Ease.out(t,hit,hit+.2f),r0=r1*.58;
+            FxMeshes.ring(m,p.add(go.multiply(.25)),side,up,r0,r1,(t-hit)*7f,3,.9f*on*(1-Ease.smooth(t,hit+.12f,hit+.28f)),flow(1.15f).worn(Ease.smooth(t,hit+.06f,hit+.26f),.2f).seed(seed+81),56);
         }
         blast(m,s,p,t,hit,on);
         sparks(m,s,p,go,side,up,t,hit,on);
-        // whom it struck: a burst on them, a glow, a ring round them and a spray of light out of their backs
+        embers(m,s,p,go,side,up,t,hit,on);
+        // whom it struck: a burst on them (played as the blow's is, a little after it), a glow, a ring round them and a spray of light out of their backs
         for(var c:StandPunchFx.struck(s)){
             float uc=Ease.unit(t,hit,hit+.3f);if(uc>=1)break;
-            float wc=Ease.smooth(t,hit+.05f,hit+.3f);double turn2=turn+1.3;
-            m.sprite(c,br*.72,turn2,Shape.BURST_B,ink(.7f*on).worn(wc,.14f).seed(seed+17));
-            m.sprite(c,br*.72,turn2,Shape.BURST_B,light(.85f*on,1.1f).worn(wc,.14f).seed(seed+17));
-            m.sprite(c,.9*G,0,Shape.GLOW,light(.45f*on*(1-uc),1.15f));
+            double turn2=turn+1.3;float lc=(t-hit)/.34f;
+            if(lc<1){
+                m.sprite(c,BURST_HALF*.7,turn2,Book.BURST,lc,ink(.65f*on).seed(seed+17));
+                m.sprite(c,BURST_HALF*.7,turn2,Book.BURST,lc,light(.8f*on,1.1f).seed(seed+17));
+            }
+            m.sprite(c,.9*G,0,Shape.GLOW,light(.4f*on*(1-uc),1.15f));
             double R=(.35+1.6*SIZE*Ease.out(t,hit,hit+.22f))/RING_B_FRONT;
-            m.plane(c,side.multiply(R),up.multiply(R),Shape.RING_B,light(.6f*on,1.1f).worn(Ease.smooth(t,hit+.08f,hit+.3f),.2f).seed(seed+19));
+            m.plane(c,side.multiply(R),up.multiply(R),Shape.RING_B,light(.55f*on,1.1f).worn(Ease.smooth(t,hit+.08f,hit+.3f),.2f).seed(seed+19));
             float sp=on*(1-Ease.smooth(t,hit+.06f,hit+.3f));
             if(sp>0)for(int j=0;j<15;j++){
                 double ang=Ease.hash(j*5+seed+3)*Math.PI*2,spread=.15+.4*Ease.hash(j*7+seed);
@@ -170,64 +200,83 @@ final class HeavyPunchFx {
             }
         }
     }
-    /** The air blasted on ahead of the fist: streaks shot out along the punch (shorter than the flat ones were), and a ring of pressure running on along it. */
+    /**
+     * The air blasted on ahead of the fist: a cone of it, its light running out along it and seen at its rims, a few
+     * streaks shot out along the punch, and a ring of pressure running on along it.
+     */
     static void blast(FxTex.Mesh m,StandPunchFx.Shown s,Vec3d p,float t,float hit,float on){
         float a=on*(1-Ease.smooth(t,hit+.08f,hit+.3f));if(a<=0)return;
         int seed=s.seed();
         Vec3d go=s.blow().ahead(),side=StandPunchFx.right(go),up=StandPunchFx.up(go,side);
         double length=(1.5+.45*5)*SIZE*.82*.7;float grow=Ease.out(t,hit,hit+.12f),wear=Ease.smooth(t,hit+.1f,hit+.3f);
-        for(int k=0;k<14;k++){
+        double l=Math.max(.05,length*grow);
+        FxMeshes.cone(m,p.add(go.multiply(.1)),go,l,.12,.12+l*.24,(t-hit)*9f,.95f*a,flow(1.2f).worn(wear,.2f).seed(seed+91),18,32);
+        for(int k=0;k<8;k++){
             double ang=Ease.hash(k*5+seed+31)*Math.PI*2,spread=.06+.3*Ease.hash(k*7+seed+37);
             Vec3d d=go.add(side.multiply(Math.cos(ang)*spread)).add(up.multiply(Math.sin(ang)*spread)).normalize();
             double reach=length*(.45+.55*Ease.hash(k*11+seed+41))*grow;
-            m.stretch(p.add(d.multiply(.1+reach*.4)),p.add(d.multiply(.1+reach)),.065*SIZE,k%4==0?Shape.STREAK_B:Shape.STREAK,light(.75f*a,1.25f).worn(wear,.2f).seed(seed+k*3+1));
+            m.stretch(p.add(d.multiply(.1+reach*.4)),p.add(d.multiply(.1+reach)),.06*SIZE,k%4==0?Shape.STREAK_B:Shape.STREAK,light(.7f*a,1.25f).worn(wear,.2f).seed(seed+k*3+1));
         }
         float ur=Ease.unit(t,hit,hit+.2f);
         if(ur<1){Vec3d o=p.add(go.multiply(.2+length*.85*Ease.out(t,hit,hit+.2f)));double R=(.3+.7*ur)*SIZE/RING_SOFT_FRONT;
-            m.plane(o,side.multiply(R),up.multiply(R),Shape.RING_SOFT,light(.8f*on*(1-ur),1.1f).seed(seed+9));}
+            m.plane(o,side.multiply(R),up.multiply(R),Shape.RING_SOFT,light(.7f*on*(1-ur),1.1f).seed(seed+9));}
     }
-    /** Sparks thrown out ahead of the blow, slowing and falling, each drawn out along its way; some gold. */
+    /** Sparks thrown out ahead of the blow: slowed by the air, falling, bouncing on the floor and skidding to rest; some gold. */
     static void sparks(FxTex.Mesh m,StandPunchFx.Shown s,Vec3d p,Vec3d go,Vec3d side,Vec3d up,float t,float hit,float on){
-        float age=t-hit;if(age<0||age>=.5f)return;
-        int seed=s.seed();
+        float age=t-hit;if(age<0||age>=.9f)return;
+        int seed=s.seed();double floor=s.blow().feet().y+.03;
         for(int k=0;k<34;k++){
-            float life=.2f+.25f*(float)Ease.hash(k*3+seed+51),u=age/life;if(u>=1)continue;
-            double az=(Ease.hash(k*5+seed+53)-.5)*2.6,el=(Ease.hash(k*7+seed+57)-.35)*1.6,speed=(3+5*Ease.hash(k*11+seed+59))*SIZE*.8;
+            float life=.5f+.38f*(float)Ease.hash(k*3+seed+51);if(age>=life)continue;
+            double az=(Ease.hash(k*5+seed+53)-.5)*2.6,el=(Ease.hash(k*7+seed+57)-.35)*1.6,speed=(3+5*Ease.hash(k*11+seed+59))*SIZE*.8*.62;
             Vec3d d=go.multiply(Math.cos(el)*Math.cos(az)).add(side.multiply(Math.cos(el)*Math.sin(az))).add(up.multiply(Math.sin(el))).normalize();
-            spark(m,p,d,speed,life,age,k%4==0?GOLD:STAR,on,seed+k);
+            spark(m,FxToss.over(p,d.multiply(speed),3.0,17,floor,.36,.6),age,life,k%4==0?GOLD:STAR,on,seed+k,.045);
         }
     }
-    /** A spark thrown out from {@code p} along {@code d} at {@code speed}, slowing over its {@code life} and falling: drawn out along its way now, wearing from its tail. */
-    static void spark(FxTex.Mesh m,Vec3d p,Vec3d d,double speed,float life,float age,FxTex.Palette palette,float on,int seed){
+    /** A spark where its throw has it now: drawn out along its way by how far it goes in a thirtieth of a second (a point of light as it lies), cooling and wearing from its tail. */
+    static void spark(FxTex.Mesh m,FxToss toss,float age,float life,FxTex.Palette palette,float on,int seed,double width){
         float u=age/life;if(u<0||u>=1)return;
-        Vec3d q=p.add(d.multiply(speed*life*(1-(1-u)*(1-u))*.5)).add(0,-2.2*age*age,0);
-        Vec3d vel=d.multiply(speed*(1-u)).add(0,-4.4*age,0);double vl=vel.length();
-        Vec3d dir=vl<1e-4?d:vel.multiply(1/vl);double len=Math.max(.07,Math.min(.65,vl*.05));
-        m.stretch(q.subtract(dir.multiply(len)),q,.04+.03*(1-u),Shape.SPARK,Paint.light(palette,(1-u*u)*on,1.5f).worn(Ease.smooth(u,.55f,1),.2f).seed(seed));
+        double[] q=toss.at(age);
+        Vec3d at=new Vec3d(q[0],q[1],q[2]),vel=new Vec3d(q[3],q[4],q[5]);double vl=vel.length();
+        Vec3d dir=vl>1e-3?vel.multiply(1/vl):new Vec3d(toss.vx(),0,toss.vz()).lengthSquared()>1e-8?new Vec3d(toss.vx(),0,toss.vz()).normalize():new Vec3d(1,0,0);
+        double len=Math.max(.05,Math.min(.7,vl*.035));
+        m.stretch(at.subtract(dir.multiply(len)),at,width*(.55+.45*(1-u)),Shape.SPARK,Paint.light(palette,(1-u*u)*on,1.65f-.55f*u).worn(Ease.smooth(u,.6f,1),.2f).seed(seed));
+    }
+    /** Embers rising from the blow, slowed by the air, flickering out. */
+    static void embers(FxTex.Mesh m,StandPunchFx.Shown s,Vec3d p,Vec3d go,Vec3d side,Vec3d up,float t,float hit,float on){
+        float age=t-hit;if(age<0||age>=1.3f)return;
+        int seed=s.seed();
+        for(int k=0;k<16;k++){
+            float life=.75f+.5f*(float)Ease.hash(k*13+seed+601);if(age>=life)continue;float u=age/life;
+            double az=Ease.hash(k*5+seed+603)*Math.PI*2,speed=1.2+2.6*Ease.hash(k*11+seed+609);
+            Vec3d d=go.multiply(.7).add(side.multiply(Math.cos(az))).add(up.multiply(Math.sin(az)*.6+.45)).normalize();
+            double[] q=FxToss.free(p.add(d.multiply(.25)),d.multiply(speed),2.4,-1.3).at(age);
+            float flick=.62f+.38f*(float)Math.sin(age*(24+3*(k%5))+k*2.1);
+            float al=on*(float)Math.pow(1-u,1.4)*flick*Ease.smooth(age,0,.05f);
+            m.sprite(new Vec3d(q[0],q[1],q[2]),(.07+.05*Ease.hash(k+seed))*(1-.4*u),age*3+k,Shape.FLARE_B,Paint.light(k%3==0?GOLD:STAR,al,1.5f-.5f*u).seed(seed+k*7));
+        }
     }
 
     // ───────────────────────────── the finisher ─────────────────────────────
 
-    /** The dome of rings, six racing on, the lance, the ground's ripple, more sparks, and whom it threw trailing light. */
+    /** The dome, six rings racing on, the lance, the ground's ripple, more sparks, and whom it threw trailing light. */
     static void finisher(FxTex.Mesh m,StandPunchFx.Shown s,float t,float hit){
         Vec3d p=s.blow().fist(),go=s.blow().way(),side=s.blow().right(),up=StandPunchFx.up(go,side);
         int seed=s.seed();
         float in=Ease.smooth(t,hit-.01f,hit+.012f);
-        // the dome: rings in three planes opening out round the blow and breaking into arcs
+        // the dome: a cap of air opening round the blow, its light running out from its front, seen at its rims; a ring at its edge breaking into arcs
         if(t<hit+.42f){
-            Vec3d c=p.add(go.multiply(.6));double r=(.5+3.4*G*Ease.out(t,hit,hit+.36f))/RING_B_FRONT;float wd=Ease.smooth(t,hit+.1f,hit+.42f);
-            m.plane(c,side.multiply(r),up.multiply(r),Shape.RING_B,light(.65f*in,.95f).worn(wd,.2f).seed(seed+21));
-            m.plane(c,go.multiply(r*.92),side.multiply(r*.92),Shape.RING_B,light(.45f*in,.85f).worn(wd,.2f).seed(seed+22));
-            m.plane(c,go.multiply(r*.88),up.multiply(r*.88),Shape.RING_B,light(.35f*in,.85f).worn(wd,.2f).seed(seed+23));
+            Vec3d c=p.add(go.multiply(.6));double r=.5+3.4*G*Ease.out(t,hit,hit+.36f);float wd=Ease.smooth(t,hit+.1f,hit+.42f);
+            FxMeshes.cap(m,c,go,r,1.75,(t-hit)*5f,.85f*in,flow(1f).worn(wd,.2f).seed(seed+21),14,40);
+            m.plane(c,side.multiply(r/RING_B_FRONT),up.multiply(r/RING_B_FRONT),Shape.RING_B,light(.5f*in,.95f).worn(wd,.2f).seed(seed+22));
         }
         // six rings racing on along the punch, one after another
         for(int k=0;k<6;k++){
             float at=hit+.035f*k;if(t<at||t>=at+.36f)continue;
             Vec3d o=p.add(go.multiply((.4+1.3*k+2.0*Ease.out(t,at,at+.34f))*G));
             double R=(.45+(1.4+.6*k)*G*Ease.out(t,at,at+.28f))/RING_FRONT;
-            float al=.85f*Ease.smooth(t,at,at+.015f),wr=Ease.smooth(t,at+.08f,at+.36f);
-            if(k<2)m.plane(o,side.multiply(R),up.multiply(R),Shape.RING,ink(.45f*al).worn(wr,.2f).seed(seed+31+k));
-            m.plane(o,side.multiply(R),up.multiply(R),k%2==0?Shape.RING:Shape.RING_B,light(.8f*al,1f).worn(wr,.2f).seed(seed+31+k));
+            float al=.8f*Ease.smooth(t,at,at+.015f),wr=Ease.smooth(t,at+.08f,at+.36f);
+            if(k<2)m.plane(o,side.multiply(R),up.multiply(R),Shape.RING,ink(.4f*al).worn(wr,.2f).seed(seed+31+k));
+            m.plane(o,side.multiply(R),up.multiply(R),k%2==0?Shape.RING:Shape.RING_B,light(.75f*al,1f).worn(wr,.2f).seed(seed+31+k));
         }
         // the lance through the target and on past it, a moment long
         float lance=StandPunchFx.lance(t,hit);
@@ -239,16 +288,16 @@ final class HeavyPunchFx {
         // the ground ripples out from under the blow: a soft ring of pressure and a sharp one after it
         Vec3d floor=new Vec3d(p.x,s.blow().feet().y+.06,p.z),ex=new Vec3d(1,0,0),ez=new Vec3d(0,0,1);
         float ug=Ease.unit(t,hit,hit+.55f);
-        if(ug<1){double R=(.5+6*G*Ease.out(t,hit,hit+.5f))/RING_SOFT_FRONT;m.plane(floor,ex.multiply(R),ez.multiply(R),Shape.RING_SOFT,light(.55f*in*(1-ug),1f).seed(seed+43));}
+        if(ug<1){double R=(.5+6*G*Ease.out(t,hit,hit+.5f))/RING_SOFT_FRONT;m.plane(floor,ex.multiply(R),ez.multiply(R),Shape.RING_SOFT,light(.5f*in*(1-ug),1f).seed(seed+43));}
         if(t>=hit+.07f&&t<hit+.6f){double R=(.4+4.2*G*Ease.out(t,hit+.07f,hit+.55f))/RING_FRONT;
-            m.plane(floor.add(0,.01,0),ex.multiply(R),ez.multiply(R),Shape.RING,light(.55f,1f).worn(Ease.smooth(t,hit+.2f,hit+.6f),.2f).seed(seed+44));}
-        // sparks flying high and far
-        float age=t-hit;
-        if(age>=0&&age<.6f)for(int k=0;k<40;k++){
-            float life=.32f+.26f*(float)Ease.hash(k*3+711);
-            double az=(Ease.hash(k*3+711)-.5)*1.8,el=(Ease.hash(k*5+712)-.4)*1.3,speed=(1.4+4.2*Ease.hash(k*7+713))*G*3.1;
+            m.plane(floor.add(0,.01,0),ex.multiply(R),ez.multiply(R),Shape.RING,light(.5f,1f).worn(Ease.smooth(t,hit+.2f,hit+.6f),.2f).seed(seed+44));}
+        // sparks flying high and far, coming down, bouncing and skidding
+        float age=t-hit;double ground=s.blow().feet().y+.03;
+        if(age>=0&&age<1.1f)for(int k=0;k<40;k++){
+            float life=.6f+.45f*(float)Ease.hash(k*3+711);if(age>=life)continue;
+            double az=(Ease.hash(k*3+711)-.5)*1.8,el=(Ease.hash(k*5+712)-.4)*1.3,speed=(1.4+4.2*Ease.hash(k*7+713))*G*3.1*.72;
             Vec3d d=go.multiply(Math.cos(el)*Math.cos(az)).add(side.multiply(Math.cos(el)*Math.sin(az))).add(up.multiply(Math.sin(el))).normalize();
-            spark(m,p.add(d.multiply(.3)),d,speed,life,age,k%5==0?GOLD:STAR,in,seed+300+k);
+            spark(m,FxToss.over(p.add(d.multiply(.3)),d.multiply(speed),2.6,17,ground,.34,.58),age,life,k%5==0?GOLD:STAR,in,seed+300+k,.05);
         }
         // whom it threw, trailing a smear of light as they fly
         float fly=t<hit?0:Ease.smooth(t,hit,hit+.04f);
@@ -256,18 +305,19 @@ final class HeavyPunchFx {
         if(fly>0&&flyWear<1)for(var f:StandPunchFx.flying(s)){
             Vec3d q=f[1],back=f[0].subtract(q);double l=back.length();if(l<.3)continue;
             Vec3d end=q.add(back.multiply(Math.min(1,7/l)));
-            m.stretch(end,q,.55,Shape.SMEAR_B,ink(.45f*fly).worn(flyWear,.25f).seed(seed+51));
-            m.stretch(end,q,.55,Shape.SMEAR_B,light(.85f*fly,1.35f).worn(flyWear,.25f).seed(seed+51));
-            m.sprite(q,1.1,0,Shape.GLOW,light(.35f*fly*(1-flyWear),1.1f));
+            m.stretch(end,q,.5,Shape.SMEAR_B,ink(.4f*fly).worn(flyWear,.25f).seed(seed+51));
+            m.stretch(end,q,.5,Shape.SMEAR_B,light(.8f*fly,1.35f).worn(flyWear,.25f).seed(seed+51));
+            m.sprite(q,1.1,0,Shape.GLOW,light(.3f*fly*(1-flyWear),1.1f));
         }
     }
 
     // ───────────────────────────── the dust ─────────────────────────────
 
     /**
-     * The dust: cel-shaded puffs thrown out over the floor under the blow and where its targets come down (the cells of
-     * StandPunchFx's dust), each on three upright planes crossed at sixty degrees and fixed in the world (smoke and dust
-     * never turn to the camera), wearing into holes and away from its edges as it settles; lit by the day.
+     * The dust: puffs thrown out over the floor under the blow and where its targets come down (the cells of
+     * StandPunchFx's dust), each played as a flipbook (lumps thrown out, swelling, rising, wearing away in bits) on three
+     * upright planes crossed at sixty degrees and fixed in the world (smoke and dust never turn to the camera), two of
+     * them different puffs and one turned over; lit by the day, and by the blow's flash as it lands.
      */
     static void dust(FxTex.Mesh m,StandPunchFx.Shown s,float t,float hit){
         if(m.light())return;
@@ -276,23 +326,37 @@ final class HeavyPunchFx {
         var world=MinecraftClient.getInstance().world;
         float day=world==null?1:(float)(.3+.7*Math.max(0,Math.min(1,(world.getSkyBrightness(StandPunchFx.delta())-.2)/.8)));
         int tint=grey(day);
+        float flash=StandPunchFx.kick(t,hit,.16f);
         for(int i=0;i<at.size();i++){
-            float[] c=cells.get(i);
-            puff(m,at.get(i),c[0]*1.35,Math.min(.9f,c[1]),c[3],(int)c[4],tint);
+            float[] c=cells.get(i);float u=c[3];
+            // the cell's size without its own growth (the flipbook grows): its share of the ring's size
+            double size=c[0]/(.3+.35*Ease.out(u,0,.5f)),half=size*.95;
+            float alpha=.95f*Ease.smooth(u,0,.05f)*(1-Ease.smooth(u,.9f,1));
+            puff(m,at.get(i).add(0,half*.28-.2,0),half,alpha,u,(int)c[4],tint,1+.45f*flash);
         }
     }
     static int grey(float v){int g=Math.max(0,Math.min(255,Math.round(v*255)));return g<<16|g<<8|g;}
-    static final Shape[] PUFFS={Shape.PUFF_A,Shape.PUFF_B,Shape.PUFF_C};
     /** A puff of dust {@code half} blocks across each way, {@code u} through its life, on three upright planes turned by its seed. */
-    static void puff(FxTex.Mesh m,Vec3d c,double half,float alpha,float u,int seed,int tint){
+    static void puff(FxTex.Mesh m,Vec3d c,double half,float alpha,float u,int seed,int tint,float lit){
         if(alpha<=.002f||half<=0)return;
-        Shape shape=PUFFS[Math.floorMod(seed,3)];
         double yaw=Ease.hash(seed)*Math.PI;
-        Paint paint=Paint.matte(MIST,alpha).worn(.95f*Ease.smooth(u,.2f,1),.16f).tint(tint).seed(seed);
         Vec3d v=new Vec3d(0,half,0);
         for(int i=0;i<3;i++){
             double a=yaw+i*Math.PI/3;
-            m.plane(c,new Vec3d(Math.cos(a)*half,0,Math.sin(a)*half),v,shape,paint);
+            Book book=Math.floorMod(seed+i,2)==0?Book.SMOKE_A:Book.SMOKE_B;
+            Vec3d h=new Vec3d(Math.cos(a)*half,0,Math.sin(a)*half);
+            m.plane(c,i==1?h.negate():h,v,book,u,Paint.matte(MIST,alpha).tint(tint).heat(lit).seed(seed+i));
         }
+    }
+
+    // ───────────────────────────── the light it casts ─────────────────────────────
+
+    /** The world round the cocked fist lit as it gathers (violet, swelling): the effect layer's lights. */
+    static void frame(FxFrame f,StandPunchFx.Shown s){
+        float t=s.t(),hit=s.hit();
+        if(s.body()==null||t>=hit+.01f)return;
+        float a=gathering(t,hit);if(a<=0)return;
+        float build=Ease.smooth(t,.1f,hit-.06f),pulse=.5f+.5f*(float)Math.sin(t*46);
+        f.light(cocked(s,t),0xb8a4ff,3.5+4.5*build,(1.0f+2.2f*build+.4f*pulse)*a);
     }
 }

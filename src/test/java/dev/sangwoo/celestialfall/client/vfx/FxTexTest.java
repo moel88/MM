@@ -114,6 +114,98 @@ class FxTexTest {
         }
         int[] rect(String key){var o=shapes.getAsJsonObject(key);return new int[]{o.get("x").getAsInt(),o.get("y").getAsInt(),o.get("w").getAsInt(),o.get("h").getAsInt()};}
     }
+    // ───────────────────────────── the flipbooks ─────────────────────────────
+
+    @Test void theFlipbooksTableListsEveryBookAsTheShaderReadsIt(){
+        assertTrue(FxTex.flipTable(),"every flipbook lies as the shader reads it");
+        for(var b:FxTex.Book.values())assertTrue(b.known(),b+" in the table");
+        assertTrue(FxTex.Book.SWIRL.loop(),"the swirl loops");
+        assertFalse(FxTex.Book.BURST.loop());
+    }
+    @Test void everyFrameStaysInsideItsFrameAndTheFlipbooksDoNotOverlap()throws Exception{
+        var img=image("fx_flip");
+        assertEquals(4096,img.getWidth());assertEquals(4096,img.getHeight());
+        var root=flipRoot();
+        int[] rowsUsed=new int[4096/256];
+        for(var b:FxTex.Book.values()){
+            var o=root.getAsJsonObject(b.key());
+            int y=o.get("y").getAsInt(),w=o.get("w").getAsInt(),cols=o.get("cols").getAsInt(),frames=o.get("frames").getAsInt();
+            int rows=(frames+cols-1)/cols;
+            for(int r=y/256;r<(y+rows*w)/256;r++){assertEquals(0,rowsUsed[r],b+" shares a row");rowsUsed[r]=1;}
+            for(int i=0;i<frames;i++){
+                int fx=(i%cols)*w,fy=y+(i/cols)*w;
+                // nothing within three pixels of the frame's edge (its shards, its puffs never cut by it)
+                for(int k=0;k<w;k++)for(int e=0;e<3;e++){
+                    assertEquals(0,img.getRGB(fx+k,fy+e)&0xffffff,b+" frame "+i+" top");
+                    assertEquals(0,img.getRGB(fx+k,fy+w-1-e)&0xffffff,b+" frame "+i+" bottom");
+                    assertEquals(0,img.getRGB(fx+e,fy+k)&0xffffff,b+" frame "+i+" left");
+                    assertEquals(0,img.getRGB(fx+w-1-e,fy+k)&0xffffff,b+" frame "+i+" right");
+                }
+            }
+        }
+    }
+    @Test void thePuffsGrowAndWearAwayAndTheBurstFlashesOutAndGoes()throws Exception{
+        var img=image("fx_flip");var root=flipRoot();
+        for(var b:new FxTex.Book[]{FxTex.Book.SMOKE_A,FxTex.Book.SMOKE_B}){
+            long first=cover(img,root,b,0,2),most=0,last=cover(img,root,b,b.frames()-1,2);
+            for(int i=0;i<b.frames();i++)most=Math.max(most,cover(img,root,b,i,2));
+            assertTrue(most>first*4,b+" grows: "+first+" to "+most);
+            assertTrue(last<most*.35,b+" wears away: "+last+" of "+most);
+            // its tones: its body is lit in three tones inside its dark line
+            assertTrue(tones(img,root,b,b.frames()/2)>=3,b+" has three tones");
+        }
+        var u=FxTex.Book.BURST;
+        long hot=0;for(int i=0;i<4;i++)hot=Math.max(hot,cover(img,root,u,i,0));
+        assertTrue(hot>0,"the burst has light at its start");
+        assertTrue(cover(img,root,u,u.frames()-1,0)<hot*.2,"the burst is all but gone at its end");
+    }
+    @Test void aFlipbooksFramesFollowItsLifeSmoothly(){
+        assertTrue(FxTex.flipTable());
+        for(var b:FxTex.Book.values()){
+            float last=-1;
+            for(int k=0;k<=600;k++){
+                float life=b.loop()?k/600f*.999f:k/600f;
+                float[] f=b.at(life);
+                assertTrue(f[0]>=0&&f[0]<b.frames()&&f[1]>=0&&f[1]<b.frames(),b+" frames in range at "+life);
+                assertTrue(f[2]>=0&&f[2]<=1,b+" blend in range");
+                if(!b.loop()){
+                    float pos=f[0]+f[2];
+                    assertTrue(pos>=last-1e-4f,b+" never goes back: "+pos+" after "+last);
+                    assertTrue(pos-last<1.2f||last<0,b+" never skips a frame between two close lives");
+                    last=pos;
+                }
+            }
+            if(!b.loop()){
+                assertEquals(0,b.at(0)[0]+b.at(0)[2],1e-6,b+" starts at its first frame");
+                float[] end=b.at(1);assertEquals(b.frames()-1,end[0]+end[2],1e-4,b+" ends at its last frame");
+            }else{
+                // round: its last frame blends into its first
+                float[] f=b.at((b.frames()-.5f)/b.frames());
+                assertEquals(b.frames()-1,(int)f[0]);assertEquals(0,(int)f[1]);
+            }
+        }
+    }
+    static com.google.gson.JsonObject flipRoot()throws Exception{
+        try(var in=FxTexTest.class.getResourceAsStream(FxTex.FLIP_TABLE)){
+            return JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(in),StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("flipbooks");
+        }
+    }
+    /** Pixels of frame {@code i} with that channel above a little (0 R, 2 B). */
+    static long cover(BufferedImage img,com.google.gson.JsonObject root,FxTex.Book b,int i,int channel){
+        var o=root.getAsJsonObject(b.key());int y=o.get("y").getAsInt(),w=o.get("w").getAsInt(),cols=o.get("cols").getAsInt();
+        int fx=(i%cols)*w,fy=y+(i/cols)*w;long n=0;int shift=16-channel*8;
+        for(int x=fx;x<fx+w;x++)for(int yy=fy;yy<fy+w;yy++)if((img.getRGB(x,yy)>>shift&255)>40)n++;
+        return n;
+    }
+    /** How many tones a puff's frame is lit in (its tone's values with many pixels each, apart from its line). */
+    static int tones(BufferedImage img,com.google.gson.JsonObject root,FxTex.Book b,int i){
+        var o=root.getAsJsonObject(b.key());int y=o.get("y").getAsInt(),w=o.get("w").getAsInt(),cols=o.get("cols").getAsInt();
+        int fx=(i%cols)*w,fy=y+(i/cols)*w;int[] bins=new int[8];long body=0;
+        for(int x=fx;x<fx+w;x++)for(int yy=fy;yy<fy+w;yy++){int c=img.getRGB(x,yy),r=c>>16&255,bl=c&255;if(bl>250&&r>40){bins[Math.min(7,r*8/256)]++;body++;}}
+        int n=0;for(int k:bins)if(k>body*.06)n++;
+        return n;
+    }
+
     @Test void theShaderIsInTheMod(){
         for(String f:new String[]{"fx_tex.json","fx_tex.vsh","fx_tex.fsh"})assertTrue(Files.exists(ROOT.resolve("shaders/core/"+f)),f);
     }

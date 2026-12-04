@@ -45,9 +45,14 @@ public final class FxTex {
     public static final Identifier ATLAS=new Identifier("celestialfall","textures/effect/fx_atlas.png");
     public static final Identifier NOISE=new Identifier("celestialfall","textures/effect/fx_noise.png");
     public static final Identifier RAMP=new Identifier("celestialfall","textures/effect/fx_ramp.png");
+    public static final Identifier FLIP=new Identifier("celestialfall","textures/effect/fx_flip.png");
     private static final org.slf4j.Logger LOG=com.mojang.logging.LogUtils.getLogger();
     /** Where each shape lies in the atlas (written with it). */
     static final String TABLE="/assets/celestialfall/effects/fx_atlas.json";
+    /** Where each flipbook lies in its atlas (written with it, tools/fx/make_fx_flipbooks.py). */
+    static final String FLIP_TABLE="/assets/celestialfall/effects/fx_flip.json";
+    /** The flipbooks' atlas's size, and the step its flipbooks' rows begin on (the shader counts in both). */
+    static final int FLIP_SIZE=4096,FLIP_ROW=256;
     /** The atlas's mip levels below its full size (each shape keeps four empty pixels round it: at an eighth, half of one). */
     static final int LEVELS=3;
     private static ShaderProgram shader;
@@ -56,6 +61,8 @@ public final class FxTex {
 
     public static void initialize(){
         CoreShaderRegistrationCallback.EVENT.register(c->c.register(new Identifier("celestialfall","fx_tex"),VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL,s->shader=s));
+        // both atlases loaded as one joins a world (not at the first effect, which would wait for them)
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler,sender,mc)->mc.execute(FxTex::preload));
     }
 
     /** The shapes in the atlas (each named as in its table). */
@@ -84,6 +91,36 @@ public final class FxTex {
         public float aspect(){return aspect;}
         public boolean known(){return known;}
     }
+    /**
+     * The flipbooks (animated shapes, played over a life: two frames at a time, blended): an anime impact burst
+     * (spikes shooting out, breaking off and flying on as shards, the heart going out), two puffs of dust (lumps thrown
+     * out, swelling, rising and wearing away in bits) and light drawn in to a point (three spiral arms, looping).
+     */
+    public enum Book {
+        BURST("burst"),SMOKE_A("smoke_a"),SMOKE_B("smoke_b"),SWIRL("swirl");
+        final String key;
+        int row,frames=2;float warp=1;boolean big,loop,known;
+        Book(String key){this.key=key;}
+        public String key(){return key;}
+        public int frames(){return frames;}
+        public boolean loop(){return loop;}
+        public boolean known(){return known;}
+        /**
+         * The two frames shown at {@code life} and how far between them: life 0..1 from the first frame to the last
+         * (frame k at life (k/(frames-1))^warp, more frames where it moves fastest); a looping book's life counts its
+         * turns (frames round and round).
+         */
+        public float[] at(float life){
+            if(loop){
+                float f=life*frames;f-=(float)Math.floor(f/frames)*frames;
+                int a=Math.min(frames-1,(int)Math.floor(f));
+                return new float[]{a,(a+1)%frames,f-a};
+            }
+            float x=Math.max(0,Math.min(1,life)),pos=(frames-1)*(float)Math.pow(x,1/warp);
+            int a=Math.max(0,Math.min(frames-2,(int)Math.floor(pos)));
+            return new float[]{a,a+1,Math.max(0,Math.min(1,pos-a))};
+        }
+    }
     /** The palettes (rows of the ramp, in the order the generator writes them). */
     public enum Palette {
         STAR("star"),STAR_SMOOTH("star_smooth"),GOLD("gold"),KAGENO("kageno"),ISOSANG("isosang"),XCHARA("xchara"),GUARD("guard"),INK("ink"),DUST("dust"),WHITE("white"),
@@ -93,8 +130,11 @@ public final class FxTex {
         Palette(String key){this.key=key;}
         public String key(){return key;}
     }
-    /** How a shape is drawn: its light added; its ink (dark, under the light); matte (its tones inside its ink), blended. */
-    public enum Mode {LIGHT,INK,MATTE}
+    /**
+     * How a shape is drawn: its light added; its ink (dark, under the light); matte (its tones inside its ink),
+     * blended; flowing light along a mesh (streaks running along it), added.
+     */
+    public enum Mode {LIGHT,INK,MATTE,FLOW}
 
     /**
      * How to paint a shape: its palette and mode, how strongly it shows (0..1), how far it has worn away (0 whole, 1
@@ -105,6 +145,7 @@ public final class FxTex {
         public static Paint light(Palette palette,float alpha,float heat){return new Paint(palette,Mode.LIGHT,alpha,0,.08f,heat,0xffffff,0);}
         public static Paint ink(Palette palette,float alpha){return new Paint(palette,Mode.INK,alpha,0,.08f,1,0xffffff,0);}
         public static Paint matte(Palette palette,float alpha){return new Paint(palette,Mode.MATTE,alpha,0,.08f,1,0xffffff,0);}
+        public static Paint flow(Palette palette,float alpha,float heat){return new Paint(palette,Mode.FLOW,alpha,0,.08f,heat,0xffffff,0);}
         public Paint alpha(float a){return new Paint(palette,mode,a,wear,edge,heat,tint,seed);}
         public Paint worn(float w,float e){return new Paint(palette,mode,alpha,w,e,heat,tint,seed);}
         public Paint worn(float w){return worn(w,edge);}
@@ -146,6 +187,33 @@ public final class FxTex {
         return good;
     }
 
+    private static boolean flipLoaded,flipMatches;
+    /** Reads where the flipbooks lie (once); whether it lists every flipbook as this code and the shader count them. */
+    public static synchronized boolean flipTable(){
+        if(flipLoaded)return flipMatches;flipLoaded=true;
+        try(var in=FxTex.class.getResourceAsStream(FLIP_TABLE)){
+            flipMatches=readFlip(JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(in,"the flipbooks' table"),StandardCharsets.UTF_8)).getAsJsonObject());
+        }catch(Exception e){
+            LOG.error("The effect flipbooks' table could not be read",e);flipMatches=false;
+        }
+        return flipMatches;
+    }
+    /** Takes each flipbook's row, frames and how they follow its life; whether every one lies as the shader reads it (from the left, on a row of 256 pixels, frames 256 or 512 square, a full row each). */
+    static boolean readFlip(JsonObject root){
+        boolean good=root.get("size").getAsInt()==FLIP_SIZE;
+        var books=root.getAsJsonObject("flipbooks");
+        for(Book b:Book.values()){
+            var o=books.getAsJsonObject(b.key);
+            if(o==null){b.known=false;good=false;continue;}
+            int x=o.get("x").getAsInt(),y=o.get("y").getAsInt(),w=o.get("w").getAsInt(),h=o.get("h").getAsInt(),cols=o.get("cols").getAsInt(),frames=o.get("frames").getAsInt();
+            boolean fits=x==0&&y%FLIP_ROW==0&&y/FLIP_ROW<16&&w==h&&(w==256||w==512)&&cols==FLIP_SIZE/w&&frames>=2&&frames<=127;
+            b.row=y/FLIP_ROW;b.big=w==512;b.frames=frames;b.warp=o.has("warp")?o.get("warp").getAsFloat():1;b.loop=o.has("loop")&&o.get("loop").getAsBoolean();
+            b.known=fits;good&=fits;
+        }
+        if(!good)LOG.error("The effect flipbooks' table does not lie as FxTex reads it (run tools/fx/make_fx_flipbooks.py)");
+        return good;
+    }
+
     // ───────────────────────────── drawing ─────────────────────────────
 
     /**
@@ -163,7 +231,7 @@ public final class FxTex {
         /** Whether this is the added pass. */
         public boolean light(){return light;}
         /** Whether this pass draws paint in that mode. */
-        public boolean takes(Mode mode){return (mode==Mode.LIGHT)==light;}
+        public boolean takes(Mode mode){return (mode==Mode.LIGHT||mode==Mode.FLOW)==light;}
         public int quads(){return quads;}
 
         /** A shape on four corners: {@code a} its lower left, {@code b} lower right, {@code c} upper right, {@code d} upper left (as it lies in the atlas: tail left, head right). */
@@ -171,7 +239,7 @@ public final class FxTex {
             if(!takes(p.mode())||!shape.known||p.alpha()<=.002f||p.wear()>=1)return;
             int r=(p.tint()>>16)&255,g=(p.tint()>>8)&255,bl=p.tint()&255,al=Math.max(0,Math.min(255,Math.round(p.alpha()*255)));
             int wear=Math.max(0,Math.min(1000,Math.round(p.wear()*1000))),edge=Math.max(1,Math.min(1000,Math.round(p.edge()*1000)));
-            int params=p.palette().ordinal()|p.mode().ordinal()<<8,heat=Math.max(0,Math.min(32000,Math.round(p.heat()*100)));
+            int params=p.palette().ordinal()|p.mode().ordinal()<<5,heat=heat(p,0);
             float seed=Math.max(-1,Math.min(1,p.seed()));
             put(a,r,g,bl,al,shape.u0,shape.v1,wear,edge,params,heat,-1,-1,seed);
             put(b,r,g,bl,al,shape.u1,shape.v1,wear,edge,params,heat,1,-1,seed);
@@ -180,7 +248,64 @@ public final class FxTex {
             quads++;
         }
         private void put(Vec3d v,int r,int g,int b,int a,float u,float w,int wear,int edge,int params,int heat,float lx,float ly,float seed){
-            buffer.vertex(matrix,(float)v.x,(float)v.y,(float)v.z).color(r,g,b,a).texture(u,w).overlay(wear,edge).light(params,heat).normal(lx,ly,seed).next();
+            buffer.vertex(matrix,(float)v.x,(float)v.y,(float)v.z).color(r,g,b,a).texture(u,w).overlay(wear,edge).light((short)params,(short)heat).normal(lx,ly,seed).next();
+        }
+        /**
+         * A flipbook on four corners (as {@link #quad(Vec3d,Vec3d,Vec3d,Vec3d,Shape,Paint)}): its frame at {@code life}
+         * (see {@link Book#at}), blended with the next.
+         */
+        public void quad(Vec3d a,Vec3d b,Vec3d c,Vec3d d,Book book,float life,Paint p){
+            if(!takes(p.mode())||!book.known||p.mode()==Mode.FLOW||p.alpha()<=.002f||p.wear()>=1)return;
+            float[] f=book.at(life);
+            int r=(p.tint()>>16)&255,g=(p.tint()>>8)&255,bl=p.tint()&255,al=Math.max(0,Math.min(255,Math.round(p.alpha()*255)));
+            int wear=Math.max(0,Math.min(1000,Math.round(p.wear()*1000))),edge=Math.max(1,Math.min(1000,Math.round(p.edge()*1000)));
+            int params=p.palette().ordinal()|p.mode().ordinal()<<5|1<<8|(book.big?1:0)<<9|book.row<<10,heat=heat(p,f[2]);
+            float seed=Math.max(-1,Math.min(1,p.seed()));
+            // a little in from the frame's edges, so the frame's number reads the same at every corner
+            float fa=2*f[0],fb=2*f[1],lo=.002f,hi=.998f;
+            put(a,r,g,bl,al,fa+lo,fb+hi,wear,edge,params,heat,-1,-1,seed);
+            put(b,r,g,bl,al,fa+hi,fb+hi,wear,edge,params,heat,1,-1,seed);
+            put(c,r,g,bl,al,fa+hi,fb+lo,wear,edge,params,heat,1,1,seed);
+            put(d,r,g,bl,al,fa+lo,fb+lo,wear,edge,params,heat,-1,1,seed);
+            quads++;
+        }
+        /** A flipbook on a plane (centre, half axes along its width and its height). */
+        public void plane(Vec3d center,Vec3d u,Vec3d v,Book book,float life,Paint p){
+            quad(center.subtract(u).subtract(v),center.add(u).subtract(v),center.add(u).add(v),center.subtract(u).add(v),book,life,p);
+        }
+        /** A flipbook facing the camera (a flash of light), {@code half} wide each way, turned {@code turn} radians on the screen. */
+        public void sprite(Vec3d p,double half,double turn,Book book,float life,Paint paint){
+            Vec3d[] f=facing(p);if(f==null)return;
+            double c=Math.cos(turn),s=Math.sin(turn);
+            Vec3d right=f[0].multiply(c).add(f[1].multiply(s)),up=f[1].multiply(c).subtract(f[0].multiply(s));
+            plane(p,right.multiply(half),up.multiply(half),book,life,paint);
+        }
+        /**
+         * Flowing light on a mesh (a grid of {@code points[i][j]}: i along the flow, j across it): {@code u[i]} its
+         * place along (already moved on by the caller's clock), {@code v[j]} across (0..1 on a strip whose edges fade
+         * by {@code profile}, 0..2 round a closed one with {@code profile} 0), {@code alpha[i][j]} how much each point
+         * shows (its ends fading, its edges turned from the camera); the paint's mode is FLOW.
+         */
+        public void grid(Vec3d[][] points,float[] u,float[] v,float[][] alpha,float profile,Paint p){
+            if(!light||p.mode()!=Mode.FLOW||p.alpha()<=.002f||p.wear()>=1)return;
+            int r=(p.tint()>>16)&255,g=(p.tint()>>8)&255,bl=p.tint()&255;
+            int wear=Math.max(0,Math.min(1000,Math.round(p.wear()*1000))),edge=Math.max(1,Math.min(1000,Math.round(p.edge()*1000)));
+            int params=p.palette().ordinal()|p.mode().ordinal()<<5,heat=heat(p,0);
+            float seed=Math.max(-1,Math.min(1,p.seed())),pr=Math.max(0,Math.min(1,profile));
+            for(int i=0;i+1<points.length;i++)for(int j=0;j+1<points[i].length;j++){
+                float a00=alpha[i][j],a10=alpha[i+1][j],a11=alpha[i+1][j+1],a01=alpha[i][j+1];
+                if(a00+a10+a11+a01<=.004f)continue;
+                put(points[i][j],r,g,bl,al(p,a00),u[i],v[j],wear,edge,params,heat,pr,0,seed);
+                put(points[i+1][j],r,g,bl,al(p,a10),u[i+1],v[j],wear,edge,params,heat,pr,0,seed);
+                put(points[i+1][j+1],r,g,bl,al(p,a11),u[i+1],v[j+1],wear,edge,params,heat,pr,0,seed);
+                put(points[i][j+1],r,g,bl,al(p,a01),u[i],v[j+1],wear,edge,params,heat,pr,0,seed);
+                quads++;
+            }
+        }
+        private static int al(Paint p,float a){return Math.max(0,Math.min(255,Math.round(p.alpha()*Math.max(0,Math.min(1,a))*255)));}
+        /** The heat (hundredths, up to 5.11) and the blend to the next frame (in 127ths) as the shader reads them. */
+        private static int heat(Paint p,float blend){
+            return Math.max(0,Math.min(511,Math.round(p.heat()*100)))|Math.max(0,Math.min(127,Math.round(blend*127)))<<9;
         }
         /** A shape on a plane: its centre and the half axes along its width ({@code u}) and its height ({@code v}). */
         public void plane(Vec3d center,Vec3d u,Vec3d v,Shape shape,Paint p){
@@ -215,11 +340,11 @@ public final class FxTex {
         }
     }
 
-    /** Whether textured effects can be drawn (their shader loaded, their table read): if not, skills draw their flat effects instead. */
-    public static boolean ready(){return shader!=null&&table();}
+    /** Whether textured effects can be drawn (their shader loaded, their tables read): if not, skills draw their flat effects instead. */
+    public static boolean ready(){return shader!=null&&table()&&flipTable();}
     /** Opens a pass (null if the shader or the table is not there). {@code ticks}: the world's clock (the light's shimmer drifts with it). */
     public static Mesh begin(Matrix4f matrix,Vec3d camera,boolean light,double ticks){
-        if(shader==null||!table())return null;
+        if(shader==null||!table()||!flipTable())return null;
         time=(float)((ticks%72000)/20);
         var buffer=Tessellator.getInstance().getBuffer();
         buffer.begin(VertexFormat.DrawMode.QUADS,VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
@@ -238,7 +363,7 @@ public final class FxTex {
         var s=shader;if(s==null){built.release();return;}
         int atlas=atlas();
         s.addSampler("Sampler0",atlas);s.addSampler("Sampler1",depth>0?depth:atlas);
-        s.addSampler("Sampler2",texture(RAMP));s.addSampler("Sampler3",texture(NOISE));
+        s.addSampler("Sampler2",texture(RAMP));s.addSampler("Sampler3",texture(NOISE));s.addSampler("Sampler4",flip());
         if(s.modelViewMat!=null)s.modelViewMat.set(RenderSystem.getModelViewMatrix());
         if(s.projectionMat!=null)s.projectionMat.set(RenderSystem.getProjectionMatrix());
         if(s.colorModulator!=null)s.colorModulator.set(gain,gain,gain,1f);
@@ -255,13 +380,21 @@ public final class FxTex {
 
     // ───────────────────────────── textures ─────────────────────────────
 
-    private static boolean registered;
+    private static boolean registered,flipRegistered;
     /** The atlas, with its mip levels: registered once as {@link Mipped} (it makes them again whenever the resources reload). */
     private static int atlas(){
         var textures=MinecraftClient.getInstance().getTextureManager();
         if(!registered){registered=true;textures.registerTexture(ATLAS,new Mipped(ATLAS));}
         return textures.getTexture(ATLAS).getGlId();
     }
+    /** The flipbooks' atlas, the same way. */
+    private static int flip(){
+        var textures=MinecraftClient.getInstance().getTextureManager();
+        if(!flipRegistered){flipRegistered=true;textures.registerTexture(FLIP,new Mipped(FLIP));}
+        return textures.getTexture(FLIP).getGlId();
+    }
+    /** Loads both atlases now (at the first frame of a world: so the first effect does not wait for 16 MB of frames). */
+    public static void preload(){if(shader!=null){atlas();flip();}}
     private static int texture(Identifier id){return MinecraftClient.getInstance().getTextureManager().getTexture(id).getGlId();}
     /** A texture loaded as any other, then given mip levels (so small shapes stay smooth, not shimmering). */
     static final class Mipped extends ResourceTexture {

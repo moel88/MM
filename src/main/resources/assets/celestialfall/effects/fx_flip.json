@@ -1,0 +1,45 @@
+{
+ "size": 4096,
+ "flipbooks": {
+  "burst": {
+   "x": 0,
+   "y": 0,
+   "w": 512,
+   "h": 512,
+   "cols": 8,
+   "frames": 20,
+   "warp": 1.3,
+   "loop": false
+  },
+  "smoke_a": {
+   "x": 0,
+   "y": 1536,
+   "w": 256,
+   "h": 256,
+   "cols": 16,
+   "frames": 40,
+   "warp": 1.5,
+   "loop": false
+  },
+  "smoke_b": {
+   "x": 0,
+   "y": 2304,
+   "w": 256,
+   "h": 256,
+   "cols": 16,
+   "frames": 40,
+   "warp": 1.5,
+   "loop": false
+  },
+  "swirl": {
+   "x": 0,
+   "y": 3072,
+   "w": 256,
+   "h": 256,
+   "cols": 16,
+   "frames": 24,
+   "warp": 1.0,
+   "loop": true
+  }
+ }
+}

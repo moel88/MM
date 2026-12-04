@@ -849,6 +849,8 @@ public final class StandPunchFx {
     public static void frame(FxFrame f,Vec3d camera){
         for(var s:FRAME){
             float t=s.t,hit=s.hit();
+            // (2.167.0) the heavy punch drawn textured lights the world round its fist as it gathers
+            if(textured(s))HeavyPunchFx.frame(f,s);
             if(t<hit-.01f||s.blow==null)continue;
             boolean big=s.big(),heavy=s.heavy();
             float k=kick(t,hit,big?.18f:.1f);
