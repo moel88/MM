@@ -51,7 +51,7 @@ public final class StandInhaleFx {
             if(t<0||t>end+1f)continue;
             var body=StandPresence.body(e.getKey());if(body==null)continue;
             Vec3d feet=user.getLerpedPos(tickDelta),way=way(i.yaw(tickDelta));
-            Vec3d mouth=on(StandInhale.mouth(i,t),body);
+            Vec3d mouth=on(StandInhale.mouth(body.skin(),i,t),body);
             Vec3d far=feet.add(way.multiply(FAR)).add(0,FAR_UP,0),in=mouth.subtract(far);
             double length=Math.max(.5,in.length());Vec3d axis=in.multiply(1/length);
             Vec3d across=right(way),up=across.crossProduct(axis).normalize();

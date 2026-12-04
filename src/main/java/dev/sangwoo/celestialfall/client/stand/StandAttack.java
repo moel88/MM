@@ -675,7 +675,7 @@ public final class StandAttack {
         // (in the order they began: 2.158.0, a predicted punch's server start is not known at first)
         if(t<0){if(before==null)return null;now=before;before=null;t=now.age(delta)-back;for(var s:u.punches){if(s==now)break;before=s;}}
         if(t>StandPunch.length(now.punch))return null;
-        return StandPunch.at(now.punch,t,before==null?null:before.punch,before==null?0:before.age(delta)-back,into);
+        return StandPunch.at(StarPlatinumSkin.of(id),now.punch,t,before==null?null:before.punch,before==null?0:before.age(delta)-back,into);
     }
     /** For the capture tools: the player's last punch, its age (seconds), whether it landed and on how many, and its whole ticks in. */
     public static String describe(PlayerEntity p,float delta){

@@ -89,13 +89,13 @@ public final class StandRushFx {
      * Fist {@code k}'s knuckles (from 0: left and right in turn) at full stretch, its arm {@code arms} times its size and
      * stretched out further still (StandRush.STRETCH), and drawn back as the one before it lands.
      */
-    static float[] stretched(int k,int seed,float arms){return StandPunch.grown(StandRush.fist(k,seed),k&1,arms*(1+StandRush.STRETCH));}
-    static float[] drawn(int k,int seed,float arms){return StandPunch.grown(k==0?GUARD:StandRush.fist(k-1,seed),k&1,arms);}
+    static float[] stretched(StarPlatinumSkin skin,int k,int seed,float arms){return StandPunch.grown(skin,StandRush.fist(k,seed),k&1,arms*(1+StandRush.STRETCH));}
+    static float[] drawn(StarPlatinumSkin skin,int k,int seed,float arms){return StandPunch.grown(skin,k==0?GUARD:StandRush.fist(k-1,seed),k&1,arms);}
     /** The fist striking {@code u} seconds into a barrage (the body's, or an afterimage's on its own clock) on body {@code b}, its arms {@code arms} times their size, null if none is. */
     static Fist fist(StandPresence.Body b,float u,float end,int seed,float arms){
         if(u<=0||u>end)return null;
         int k=(int)Math.floor(u/StandRush.HALF);float s=StandRush.smooth(u/StandRush.HALF-k);
-        Vec3d from=on(drawn(k,seed,arms),b),stop=on(stretched(k,seed,arms),b);
+        Vec3d from=on(drawn(b.skin(),k,seed,arms),b),stop=on(stretched(b.skin(),k,seed,arms),b);
         return new Fist(from,from.lerp(stop,s),stop,s,(k+1)*StandRush.HALF,k);
     }
 
@@ -110,7 +110,7 @@ public final class StandRushFx {
                 float lands=landed(s.t,j);if(lands<0||lands>s.rush.ends())continue;
                 float u=(s.t-lands)/FIST;if(u<0||u>=1)continue;
                 int k=Math.round(lands/StandRush.HALF)-1;
-                var p=on(stretched(k,s.seed(),s.arms()),s.body);float a=(float)Math.pow(1-u,.7)*s.on();
+                var p=on(stretched(s.body.skin(),k,s.seed(),s.arms()),s.body);float a=(float)Math.pow(1-u,.7)*s.on();
                 burst(m,p,SIZE*s.arms()*.62*s.body.scale()*(.75+.25*Ease.out(u,0,.4f))*1.14,.36,8,s.seed()+k*7,INK,INK,.62f*a,.62f*a);
             }
             for(var hit:hits(s)){
@@ -158,7 +158,7 @@ public final class StandRushFx {
             float lands=landed(u,j);if(lands<0||lands>end)continue;
             float v=(u-lands)/FIST;if(v<0||v>=1)continue;
             int k=Math.round(lands/StandRush.HALF)-1;
-            var p=on(stretched(k,seed,arms),b);float a=alpha*(float)Math.pow(1-v,.7)*Ease.smooth(u-lands,0,.012f);
+            var p=on(stretched(b.skin(),k,seed,arms),b);float a=alpha*(float)Math.pow(1-v,.7)*Ease.smooth(u-lands,0,.012f);
             double rad=sz*.62*(.75+.25*Ease.out(v,0,.4f));
             burst(m,p,rad,.36,8,seed+k*7,LILAC,VIOLET,.82f*a,.72f*a);
             m.softDisc(p,rad*.9,BLUE,.32f*a);m.softDisc(p,rad*.32+.02,WHITE,.6f*a*(1-v));

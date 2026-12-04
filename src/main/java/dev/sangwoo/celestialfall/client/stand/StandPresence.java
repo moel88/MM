@@ -50,8 +50,14 @@ public final class StandPresence {
     /** The bodies (entity ids) in sight last tick: a stand that comes out on one of them comes out with its pose. */
     private static Set<Integer> seen=new HashSet<>(),seenNow=new HashSet<>();
     private static long ticks,frames;private static Object world;private static boolean held;
-    /** Where a stand stands this frame and which way it faces, at its size (for the light of its punches). */
-    public record Body(Vec3d at,float yaw,float scale){}
+    /**
+     * Where a stand stands this frame and which way it faces, at its size (for the light of its punches), and (2.164.0)
+     * the skin it is drawn in, where its fists and mouth are (StarPlatinumSkin; its own look for Gold Experience's, whose
+     * skins go their own way, GoldSkin).
+     */
+    public record Body(Vec3d at,float yaw,float scale,StarPlatinumSkin skin){
+        public Body(Vec3d at,float yaw,float scale){this(at,yaw,scale,StarPlatinumSkin.ORIGINAL);}
+    }
     private static final StarPlatinumLook ghost=new StarPlatinumLook(),trail=new StarPlatinumLook();
     /** The look its beatdown's blow leaves it in, should the moment it went back in be past seeing (2.64.0): the blow held. */
     private static final StarPlatinumLook BLOW=new StarPlatinumLook().only(dev.sangwoo.celestialfall.stand.StarPlatinumStance.BEAT_STRIKE);
@@ -156,7 +162,7 @@ public final class StandPresence {
             // it stirring (its look, its place, and that frame's moment)
             if(StandTimeStop.stopped(p)&&s.heldAt!=null){
                 var look=s.puppet.look;look.set(s.held);s.puppet.place(s.heldAt,s.heldYaw);
-                s.body=new Body(s.heldAt,s.heldYaw,look.scale);s.bodyFrame=frames;
+                s.body=new Body(s.heldAt,s.heldYaw,look.scale,StarPlatinumSkin.of(skin));s.bodyFrame=frames;
                 if(look.alpha<.003f||c.frustum()!=null&&!c.frustum().isVisible(s.puppet.getBoundingBox().expand(1.2)))continue;
                 s.drawn=true;
                 dispatcher.render(s.puppet,s.heldAt.x-cam.x,s.heldAt.y-cam.y,s.heldAt.z-cam.z,s.heldYaw,s.heldDelta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,s.heldDelta));
@@ -165,7 +171,7 @@ public final class StandPresence {
             }
             var look=s.puppet.look;var shape=s.place(p,delta,look);
             s.held.set(look);s.heldAt=s.puppet.getPos();s.heldYaw=s.puppet.getYaw();s.heldDelta=delta;
-            s.body=new Body(s.puppet.getPos(),s.puppet.getYaw(),look.scale);s.bodyFrame=frames;
+            s.body=new Body(s.puppet.getPos(),s.puppet.getYaw(),look.scale,StarPlatinumSkin.of(skin));s.bodyFrame=frames;
             if(look.alpha<.003f)continue;
             if(c.frustum()!=null&&!c.frustum().isVisible(s.puppet.getBoundingBox().expand(1.2)))continue;
             s.drawn=true;

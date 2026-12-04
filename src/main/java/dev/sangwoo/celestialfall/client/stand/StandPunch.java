@@ -175,10 +175,22 @@ public final class StandPunch {
     static final float[] BLEND={0,.1f,.12f,.2f,.2f,.2f,.2f,.2f};
     /** It stays in front this long once a punch is over (seconds; less once one is stopped short), then goes back over RETURN. */
     static final float LINGER=.45f,LINGER_STOPPED=.15f,RETURN=.4f;
-    /** The stand's size, for the fists' places (StarPlatinumRenderer.SCALE: model units of 1/16 block). */
+    /** The stand's size in its own look, for the fists' places (StarPlatinumRenderer.SCALE: model units of 1/16 block). */
     static final float SCALE=StarPlatinumRenderer.SCALE/16f;
-    /** The striking fist's knuckles in each stance (blocks from the stand's feet: ahead, to its right, up), by stance and fist (0 left, 1 right). */
-    static final float[][][] FISTS=fists(""),SHOULDERS=fists("_shoulder");
+    /**
+     * Each skin's fists' knuckles and shoulders' joints in each stance (2.164.0, StarPlatinumSkin: blocks from the
+     * stand's feet ahead, to its right and up, at its size 1, by stance and fist, 0 left and 1 right), read once.
+     */
+    private static final java.util.EnumMap<StarPlatinumSkin,float[][][][]> PLACES=new java.util.EnumMap<>(StarPlatinumSkin.class);
+    /** The striking fist's knuckles in each stance in its own look, and its shoulders' joints. */
+    static final float[][][] FISTS=fists(StarPlatinumSkin.ORIGINAL),SHOULDERS=shoulders(StarPlatinumSkin.ORIGINAL);
+    /** A skin's fists' knuckles in each stance (2.164.0), and its shoulders' joints. */
+    static float[][][] fists(StarPlatinumSkin skin){return places(skin)[0];}
+    static float[][][] shoulders(StarPlatinumSkin skin){return places(skin)[1];}
+    private static synchronized float[][][][] places(StarPlatinumSkin skin){
+        var known=PLACES.get(skin);if(known!=null)return known;
+        var both=new float[][][][]{read(skin,""),read(skin,"_shoulder")};PLACES.put(skin,both);return both;
+    }
     private StandPunch(){}
 
     static float clamp(float v){return v<0?0:v>1?1:v;}
@@ -253,25 +265,31 @@ public final class StandPunch {
      * How far the stand dashes on into this punch as it lands (blocks): for its fist (in its striking stance, from
      * AHEAD) to sink BITE into its target's near side, within LUNGE_MIN and LUNGE_MAX; the least with nobody there.
      */
-    public static float lunge(Punch p){
+    public static float lunge(Punch p){return lunge(StarPlatinumSkin.ORIGINAL,p);}
+    /** The same in a skin (2.164.0: its fists are where its body puts them). */
+    public static float lunge(StarPlatinumSkin skin,Punch p){
         float min=LUNGE_MIN[p.combo],max=LUNGE_MAX[p.combo];
         if(Float.isNaN(p.aim))return min;
-        float need=p.aim+BITE-(AHEAD+FISTS[STRIKES[p.combo]][RIGHT[p.combo]?1:0][0]);
+        float need=p.aim+BITE-(AHEAD+fists(skin)[STRIKES[p.combo]][RIGHT[p.combo]?1:0][0]);
         return Math.max(min,Math.min(max,need));
     }
     /** When the punch's strike starts on its clock (seconds): the key before its striking one. */
     static float strikeFrom(int combo){var keys=KEYS[combo];for(int i=1;i<keys.length;i++)if(keys[i].ease==STRIKE)return keys[i-1].at;return HIT[combo];}
     /** The striking fist's knuckles at the contact of punch {@code combo}: blocks from the stand's feet ahead, to its right and up (at its size 1). */
-    public static float[] fist(int combo){return FISTS[STRIKES[combo]][RIGHT[combo]?1:0].clone();}
+    public static float[] fist(int combo){return fist(StarPlatinumSkin.ORIGINAL,combo);}
+    public static float[] fist(StarPlatinumSkin skin,int combo){return fists(skin)[STRIKES[combo]][RIGHT[combo]?1:0].clone();}
     /** The same fist loaded (drawn back in the punch's loading stance), where its strike sets out from. */
-    public static float[] windFist(int combo){return FISTS[WINDS[combo]][RIGHT[combo]?1:0].clone();}
+    public static float[] windFist(int combo){return windFist(StarPlatinumSkin.ORIGINAL,combo);}
+    public static float[] windFist(StarPlatinumSkin skin,int combo){return fists(skin)[WINDS[combo]][RIGHT[combo]?1:0].clone();}
 
     /**
      * The frame's shape from the newest punch ({@code now}, {@code t} seconds on its clock) and the one before it (null
      * if none; {@code tb} on its clock). The punches' stances add up to 1; how much of them the stand takes, and how far
      * it has come round to the front, is the engagement.
      */
-    public static Shape at(Punch now,float t,Punch before,float tb,Shape into){
+    public static Shape at(Punch now,float t,Punch before,float tb,Shape into){return at(StarPlatinumSkin.ORIGINAL,now,t,before,tb,into);}
+    /** The same for a stand in a skin (2.164.0: it dashes on as far as its fists need). */
+    public static Shape at(StarPlatinumSkin skin,Punch now,float t,Punch before,float tb,Shape into){
         into.clear();
         float take=before==null?1:smooth(t/BLEND[now.combo]);
         if(!Float.isNaN(now.stopped)&&t>now.stopped){
@@ -298,7 +316,7 @@ public final class StandPunch {
         float turn=before==null?1:smooth(t/TURN);
         into.yaw=before==null?now.yaw:before.yaw+wrap(now.yaw-before.yaw)*turn;
         into.ahead=AHEAD;into.side=SIDE;
-        into.lunge=lunge(now)*striking(now,t)*take+(before==null?0:lunge(before)*striking(before,tb)*(1-take))+drive(now,t)+(before==null?0:drive(before,tb));
+        into.lunge=lunge(skin,now)*striking(now,t)*take+(before==null?0:lunge(skin,before)*striking(before,tb)*(1-take))+drive(now,t)+(before==null?0:drive(before,tb));
         into.gust=GUST[now.combo]*kick(t,HIT[now.combo],.25f)+(before==null?0:GUST[before.combo]*kick(tb,HIT[before.combo],.25f));
         into.ghost=ghost(now,t);
         // the Star Finger's fingers (2.60.0), the last one's going as this one takes over
@@ -324,25 +342,26 @@ public final class StandPunch {
      * Where fist {@code side} (0 left, 1 right) is in stance {@code stance} with its arm drawn {@code size} times its size
      * (2.58.0: the rush's bigger arms), out from its shoulder that much further (blocks from the stand's feet, as FISTS).
      */
-    static float[] grown(int stance,int side,float size){
-        float[] f=FISTS[stance][side],s=SHOULDERS[stance][side];
+    static float[] grown(int stance,int side,float size){return grown(StarPlatinumSkin.ORIGINAL,stance,side,size);}
+    static float[] grown(StarPlatinumSkin skin,int stance,int side,float size){
+        float[] f=fists(skin)[stance][side],s=shoulders(skin)[stance][side];
         return new float[]{s[0]+(f[0]-s[0])*size,s[1]+(f[1]-s[1])*size,s[2]+(f[2]-s[2])*size};
     }
-    /** The fists' knuckles in every stance, or (with {@code "_shoulder"}) their shoulders' joints, from the file the generator writes with the poses. */
-    private static float[][][] fists(String what){
-        float[][][] out=new float[NAMES.size()][2][3];
-        try(var in=StandPunch.class.getResourceAsStream("/assets/celestialfall/stands/star_platinum_fists.json")){
+    /** A skin's fists' knuckles in every stance, or (with {@code "_shoulder"}) their shoulders' joints, from the file its generator writes with its poses. */
+    private static float[][][] read(StarPlatinumSkin skin,String what){
+        float[][][] out=new float[NAMES.size()][2][3];float unit=skin.scale/16f;
+        try(var in=StandPunch.class.getResourceAsStream(skin.fists)){
             var root=JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(in,"fists"),StandardCharsets.UTF_8)).getAsJsonObject();
             for(int s=0;s<NAMES.size();s++){
                 var stance=root.getAsJsonObject(NAMES.get(s));if(stance==null)continue;
                 for(int side=0;side<2;side++){
                     var p=stance.getAsJsonArray((side==0?"left":"right")+what);
                     // model units (front -z, its right -x, up +y) to blocks ahead, to its right and up
-                    out[s][side][0]=-p.get(2).getAsFloat()*SCALE;out[s][side][1]=-p.get(0).getAsFloat()*SCALE;out[s][side][2]=p.get(1).getAsFloat()*SCALE;
+                    out[s][side][0]=-p.get(2).getAsFloat()*unit;out[s][side][1]=-p.get(0).getAsFloat()*unit;out[s][side][2]=p.get(1).getAsFloat()*unit;
                 }
             }
         }catch(Exception e){
-            dev.sangwoo.celestialfall.CelestialFall.LOGGER.error("Star Platinum's fists could not be read",e);
+            dev.sangwoo.celestialfall.CelestialFall.LOGGER.error("Star Platinum's fists ("+skin+") could not be read",e);
         }
         return out;
     }

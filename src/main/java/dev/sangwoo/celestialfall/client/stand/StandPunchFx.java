@@ -135,8 +135,8 @@ public final class StandPunchFx {
         return body.at().add(w.multiply(f[0]*body.scale())).add(r.multiply(f[1]*body.scale())).add(0,f[2]*body.scale(),0);
     }
     /** The striking fist's knuckles where the stand stands now, in its punching stance, and loaded (drawn back). */
-    static Vec3d fist(int combo,StandPresence.Body body){return on(StandPunch.fist(combo),body);}
-    static Vec3d windFist(int combo,StandPresence.Body body){return on(StandPunch.windFist(combo),body);}
+    static Vec3d fist(int combo,StandPresence.Body body){return on(StandPunch.fist(body.skin(),combo),body);}
+    static Vec3d windFist(int combo,StandPresence.Body body){return on(StandPunch.windFist(body.skin(),combo),body);}
     static Blow blow(StandAttack.Seen seen,StandPresence.Body body,Vec3d feet){
         Vec3d w=way(body.yaw());
         // the hook comes in across the front from its left, the rest straight on

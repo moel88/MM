@@ -30,8 +30,11 @@ public enum StarPlatinumSkin {
 
     /** Its name among Star Platinum's skins (StandSkins: "original" for its own look). */
     public final String id;
-    /** Its model and texture, its stances, and (a body made of triangles) its body, which GoldExperienceMesh skins. */
-    public final Identifier model,texture;final String poses,geo,mesh;
+    /**
+     * Its model and texture, its stances, where its fists, shoulders and mouth are in them (its generator writes them),
+     * and (a body made of triangles) its body, which GoldExperienceMesh skins.
+     */
+    public final Identifier model,texture;final String poses,fists,geo,mesh;
     /** Whether its body is skinned with dual quaternions (its joints bend round) rather than blended linearly. */
     final boolean dual;
     /** Its size (the model's units to blocks, sixteen units to a block at 1). */
@@ -46,7 +49,7 @@ public enum StarPlatinumSkin {
     StarPlatinumSkin(String id,String name,String mesh,boolean dual,float scale,float waist,float shadow){
         // (the mod's id as a constant: the mod's own class, with all it registers, is not loaded to name a file)
         this.id=id;model=new Identifier(CelestialFall.ID,"geo/entity/"+name+".geo.json");texture=new Identifier(CelestialFall.ID,"textures/entity/"+name+".png");
-        poses="/assets/celestialfall/stands/"+name+"_poses.json";geo="/assets/"+model.getNamespace()+"/"+model.getPath();this.mesh=mesh;this.dual=dual;
+        poses="/assets/celestialfall/stands/"+name+"_poses.json";fists="/assets/celestialfall/stands/"+name+"_fists.json";geo="/assets/"+model.getNamespace()+"/"+model.getPath();this.mesh=mesh;this.dual=dual;
         this.scale=scale;this.waist=waist/16*scale;this.shadow=shadow;unit=.72f/scale;
     }
     /** Its number among Star Platinum's skins (StandSkins): what the server tells every client in sight. */

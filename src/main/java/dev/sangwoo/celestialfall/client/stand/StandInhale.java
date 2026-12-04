@@ -521,29 +521,38 @@ public final class StandInhale {
     // ───────────────────────────── where its mouth is ─────────────────────────────
 
     /** Where its mouth would be in every stance (blocks ahead, to its right and up from its feet, at its size 1): under its scarf, from the file the generator writes with the poses. */
-    static final float[][] MOUTH=mouths();
-    /** Where its mouth is {@code t} seconds into inhale {@code i} (as its stances put it). */
-    public static float[] mouth(Inhale i,float t){
+    static final float[][] MOUTH=mouths(StarPlatinumSkin.ORIGINAL);
+    /** (2.164.0) Each skin's, read once (StarPlatinumSkin). */
+    private static final java.util.EnumMap<StarPlatinumSkin,float[][]> MOUTHS=new java.util.EnumMap<>(StarPlatinumSkin.class);
+    private static synchronized float[][] mouthsOf(StarPlatinumSkin skin){
+        var known=MOUTHS.get(skin);if(known!=null)return known;
+        var m=mouths(skin);MOUTHS.put(skin,m);return m;
+    }
+    /** Where its mouth is {@code t} seconds into inhale {@code i} (as its stances put it) in its own look. */
+    public static float[] mouth(Inhale i,float t){return mouth(StarPlatinumSkin.ORIGINAL,i,t);}
+    /** The same in a skin (2.164.0). */
+    public static float[] mouth(StarPlatinumSkin skin,Inhale i,float t){
+        float[][] mouths=skin==StarPlatinumSkin.ORIGINAL?MOUTH:mouthsOf(skin);
         float end=i.ends(),at=Math.min(Math.max(0,t),end),g=gulps(i,at);
         float[] w=new float[NAMES.size()];
         if(t<=end)stances(at,g,w,1);
         else{float k=smooth((t-end)/SETTLE);stances(end,g,w,1-k);w[GUARD]+=k;}
         float[] out=new float[3];
-        for(int s=0;s<w.length;s++)if(w[s]!=0)for(int j=0;j<3;j++)out[j]+=w[s]*MOUTH[s][j];
+        for(int s=0;s<w.length;s++)if(w[s]!=0)for(int j=0;j<3;j++)out[j]+=w[s]*mouths[s][j];
         return out;
     }
-    private static float[][] mouths(){
-        float[][] out=new float[NAMES.size()][3];
-        try(var in=StandInhale.class.getResourceAsStream("/assets/celestialfall/stands/star_platinum_fists.json")){
+    private static float[][] mouths(StarPlatinumSkin skin){
+        float[][] out=new float[NAMES.size()][3];float unit=skin.scale/16f;
+        try(var in=StandInhale.class.getResourceAsStream(skin.fists)){
             var root=com.google.gson.JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(in,"fists"),StandardCharsets.UTF_8)).getAsJsonObject();
             for(int s=0;s<NAMES.size();s++){
                 var stance=root.getAsJsonObject(NAMES.get(s));if(stance==null||!stance.has("mouth"))continue;
                 var p=stance.getAsJsonArray("mouth");
                 // model units (front -z, its right -x, up +y) to blocks ahead, to its right and up
-                out[s][0]=-p.get(2).getAsFloat()*StandPunch.SCALE;out[s][1]=-p.get(0).getAsFloat()*StandPunch.SCALE;out[s][2]=p.get(1).getAsFloat()*StandPunch.SCALE;
+                out[s][0]=-p.get(2).getAsFloat()*unit;out[s][1]=-p.get(0).getAsFloat()*unit;out[s][2]=p.get(1).getAsFloat()*unit;
             }
         }catch(Exception e){
-            CelestialFall.LOGGER.error("Star Platinum's mouth could not be read",e);
+            CelestialFall.LOGGER.error("Star Platinum's mouth ("+skin+") could not be read",e);
         }
         return out;
     }

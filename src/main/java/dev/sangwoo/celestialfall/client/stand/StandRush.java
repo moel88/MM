@@ -328,7 +328,7 @@ public final class StandRush {
             if(user!=null){float want=user.getHeadYaw();if(!r.aimed){r.aim=r.prevAim=want;r.aimed=true;}else r.aim+=MathHelper.wrapDegrees(want-r.aim)*(float)(1-Math.exp(-.05/AIM));}
             // where it stands: its fists on whoever is nearest in its way
             float face=user==null?Float.NaN:nearSide(mc,user);
-            float want=Float.isNaN(face)?AHEAD+LUNGE:MathHelper.clamp(face+BITE-(r.gold()?GoldRush.fistReach(r.skin):fistReach()),NEAR,FAR);
+            float want=Float.isNaN(face)?AHEAD+LUNGE:MathHelper.clamp(face+BITE-(r.gold()?GoldRush.fistReach(r.skin):fistReach(StarPlatinumSkin.of(user))),NEAR,FAR);
             r.place+=(want-r.place)*(float)(1-Math.exp(-.05/PLACE));
             // the blows sound while it strikes someone (or, before the first blow is heard, while someone stands in its way)
             boolean striking=r.on()&&(ticks-r.struckAt<=STRUCK||r.blows==0&&!Float.isNaN(face));
@@ -499,7 +499,9 @@ public final class StandRush {
         return best;
     }
     /** How far ahead of the stand's feet its fists reach at full stretch through the rush (blocks, at its size 1): its arms at their biggest. */
-    static float fistReach(){return StandPunch.grown(RUSH_L,0,ARMS*(1+STRETCH))[0];}
+    static float fistReach(){return fistReach(StarPlatinumSkin.ORIGINAL);}
+    /** The same in a skin (2.164.0). */
+    static float fistReach(StarPlatinumSkin skin){return StandPunch.grown(skin,RUSH_L,0,ARMS*(1+STRETCH))[0];}
 
     // ───────────────────────────── how it moves ─────────────────────────────
 
@@ -626,7 +628,7 @@ public final class StandRush {
     public static StandPresence.Body phantomBody(StandPresence.Body body,int i){
         double r=Math.toRadians(body.yaw()),fx=-Math.sin(r),fz=Math.cos(r),right=PHANTOMS[i][1];
         // Minecraft's yaw: 0 faces south (+z); the right hand is then west (-x)
-        return new StandPresence.Body(body.at().add(-fz*right,PHANTOMS[i][2],fx*right),body.yaw()+PHANTOMS[i][3],body.scale());
+        return new StandPresence.Body(body.at().add(-fz*right,PHANTOMS[i][2],fx*right),body.yaw()+PHANTOMS[i][3],body.scale(),body.skin());
     }
     /** Afterimage {@code i}'s fists: a little behind the body's, thrown in an order of their own (its lag, seconds, and its seed). */
     public static float phantomLag(int i){return PHANTOMS[i][0];}

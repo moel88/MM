@@ -180,7 +180,7 @@ public final class StandBeatdownFx {
         Vec3d c=launch(b).feet().add(0,1.15+FACE_UP,0).subtract(b.f.multiply(.3)),f=b.f,r=b.r;Vec3d up=UP;
         // light gathering in its cocked fist as it coils
         if(t<FINAL&&s.stand!=null){
-            Vec3d fist=StandPunchFx.on(StandPunch.windFist(5),s.stand);
+            Vec3d fist=StandPunchFx.on(StandPunch.windFist(s.stand.skin(),5),s.stand);
             float a=Ease.smooth(t,FINAL-.4f,FINAL-.3f)*(1-Ease.smooth(t,FINAL-.03f,FINAL+.01f));
             if(a>0){FxLib.converge(m,fist,2.6,34,t,FINAL-.4f,FINAL-.03f,LILAC,b.seed+5);m.softDisc(fist,.6*a+.1,VIOLET,.55f*a);m.softDisc(fist,.25*a,WHITE,.8f*a);}
         }

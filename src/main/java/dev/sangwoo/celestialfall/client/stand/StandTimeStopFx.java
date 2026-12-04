@@ -220,7 +220,8 @@ public final class StandTimeStopFx {
     /** The gathered fists' middle, where the stand gathers the power (in front of its belly), or its user's chest without a stand. */
     static Vec3d core(Shown s){
         if(s.stand==null)return s.chest().add(Vec3d.fromPolar(0,s.yaw).multiply(.9));
-        Vec3d l=on(StandPunch.FISTS[WORLD_GATHER][0],s.stand),r=on(StandPunch.FISTS[WORLD_GATHER][1],s.stand);
+        var fists=StandPunch.fists(s.stand.skin());
+        Vec3d l=on(fists[WORLD_GATHER][0],s.stand),r=on(fists[WORLD_GATHER][1],s.stand);
         return l.add(r).multiply(.5).add(Vec3d.fromPolar(0,s.stand.yaw()).multiply(.08));
     }
     /**
