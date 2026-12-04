@@ -1417,6 +1417,9 @@ public final class SkillShots implements ClientModInitializer {
                     // (2.146.2) "goldfit=BULK/HEAD[/SIZE]": Gold Experience drawn with its body BULK times as wide and its head HEAD times its size in this entry (GoldExperienceModel.tuned), to try a build before it goes in; (2.155.1) SIZE grows all of it from its soles
                     {float[] fit=null;if(opts.containsKey("goldfit")){String[] v=opts.get("goldfit").split("/");fit=new float[]{Float.parseFloat(v[0].trim()),v.length>1?Float.parseFloat(v[1].trim()):1,v.length>2?Float.parseFloat(v[2].trim()):1};log.append("  gold experience fitted ").append(opts.get("goldfit")).append('\n');}
                      var tunedGold=Class.forName("dev.sangwoo.celestialfall.client.stand.GoldExperienceModel").getDeclaredField("tuned");tunedGold.setAccessible(true);tunedGold.set(null,fit);}
+                    // (2.164.0) "sptex=NAME": Star Platinum's skin "픽셀" drawn with textures/entity/NAME.png in this entry (StarPlatinumModel.tried), to try a face before it goes in
+                    {net.minecraft.util.Identifier tex=opts.containsKey("sptex")?dev.sangwoo.celestialfall.CelestialFall.id("textures/entity/"+opts.get("sptex")+".png"):null;if(tex!=null)log.append("  Star Platinum's pixel skin painted ").append(tex).append('\n');
+                     var tried=Class.forName("dev.sangwoo.celestialfall.client.stand.StarPlatinumModel").getDeclaredField("tried");tried.setAccessible(true);tried.set(null,tex);}
                     // "clearchat=1" (2.70.0): the chat emptied (none of the last entries' lines in this one's picture)
                     if(opts.containsKey("clearchat")&&!"0".equals(opts.get("clearchat")))mc.inGameHud.getChatHud().clear(false);
                     server(this::reset);

@@ -29,6 +29,7 @@ so that its motion sways them the same way: client/stand/StarPlatinumMotion). Th
 straight out of it, show only for the Star Finger (the game stretches them out to whoever they strike).
 """
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -717,12 +718,47 @@ for _i, _lock in enumerate(MANE):
 BONES = [n for n, _, _ in SKELETON]
 
 
+# ---------------------------------------------------------------- the face
+# (2.164.0, user request: "눈이 너무 커") the head's front painted four texels a pixel at the texture's (0, 64): the skin's
+# face as it is but its eyes, two pixels square each on the skin (rows 5 and 6; columns 1 and 2, its right eye, and 5 and
+# 6, its left: the white on the outside, the green on the inside), drawn smaller where they were, their middles kept
+FACE_AT, FACE_K = (0, 64), 4
+# the eyes: the skin's ('skin'), or (while one is chosen) smaller: two pixels wide and one high ('a'), one and a half
+# wide ('b'), one wide ('c'); each from its outer edge, (white texels, green texels, its top, its height) in texels
+EYES = os.environ.get('SP_EYES', 'skin')
+EYE_SHAPES = {'a': (4, 4, 22, 4), 'b': (2, 4, 22, 4), 'c': (1, 3, 22, 4)}
+
+
+def face(skin):
+    """The head's front as the texture holds it (FACE_K texels a pixel): the skin's, its eyes as EYES says."""
+    base = skin[8:16, 8:16]
+    k = FACE_K
+    img = np.repeat(np.repeat(base, k, axis=0), k, axis=1).copy()
+    if EYES == 'skin':
+        return img
+    whites, greens, top, high = EYE_SHAPES[EYES]
+    dark = base[4, 3]
+    for c0, outer, way in ((1, 1 * k, 1), (5, 7 * k - 1, -1)):
+        img[5 * k:7 * k, c0 * k:(c0 + 2) * k] = dark
+        # the middle kept: the eye's width centred where the two pixels were
+        width = whites + greens
+        start = outer + way * ((2 * k - width) // 2)
+        for i in range(width):
+            x = start + way * i
+            white = i < whites
+            # the top row a little darker (the skin's own upper row), the rest the skin's lower row
+            img[top:top + high, x] = base[6, 1 if way > 0 else 6] if white else base[6, 2 if way > 0 else 5]
+            img[top, x] = base[5, 1 if way > 0 else 6] if white else base[5, 2 if way > 0 else 5]
+    return img
+
+
 def build(skin):
     atlas = Atlas(skin)
+    atlas.reserve(*FACE_AT, face(skin))
     mesh = Mesh()
     raised = 0
     for part in PARTS:
-        BODY.skin_box(mesh, part)
+        BODY.skin_box(mesh, part, paint={'front': (*FACE_AT, FACE_K)} if part == 'head' else None)
         raised += BODY.outer_layer(mesh, atlas, skin, part)
     tiara_stone(mesh, atlas)
     elbow_stones(mesh, atlas)

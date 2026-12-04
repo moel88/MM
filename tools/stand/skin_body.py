@@ -59,6 +59,15 @@ class Atlas:
     def skin(u, v):
         return u / ATLAS, v / ATLAS
 
+    def reserve(self, x, y, image):
+        """Lays an image (RGBA, its side a multiple of two) on the texture at (x, y), out of the blocks' way: a face painted
+        finer than the skin (Body.skin_box's paint). Before any block's colour is placed."""
+        if self.colours:
+            raise ValueError('reserve before any colour is placed')
+        h, w = image.shape[:2]
+        self.img[y:y + h, x:x + w] = image
+        self.free = [(fx, fy) for fx, fy in self.free if not (x <= fx < x + w and y <= fy < y + h)]
+
     def rows_used(self):
         if not self.colours:
             return 64
@@ -168,8 +177,10 @@ class Body:
                 y += STEP
         return sorted(cuts)
 
-    def skin_box(self, mesh, part):
-        """The skin's base of a part: a box, each face painted with its pixels as the game lays a box."""
+    def skin_box(self, mesh, part, paint=None):
+        """The skin's base of a part: a box, each face painted with its pixels as the game lays a box; a face in paint
+        ({face: (u, v, texels a pixel)}) painted from that place on the texture instead (Atlas.reserve: finer than the
+        skin)."""
         (x0, y0, z0), (x1, y1, z1) = self.parts[part]['lo'], self.parts[part]['hi']
         w, h, d = self.size(part)
         reg = box_regions(*self.parts[part]['base'], w, h, d)
@@ -186,7 +197,10 @@ class Body:
         }
         for f, (corners, n) in faces.items():
             u, v, cw, ch = reg[f]
-            rect(mesh, corners, n, [sk(u, v), sk(u + cw, v), sk(u + cw, v + ch), sk(u, v + ch)], weights, cuts)
+            k = 1
+            if paint and f in paint:
+                u, v, k = paint[f]
+            rect(mesh, corners, n, [sk(u, v), sk(u + cw * k, v), sk(u + cw * k, v + ch * k), sk(u, v + ch * k)], weights, cuts)
 
     def outer_layer(self, mesh, atlas, skin, part):
         """The skin's outer layer of a part: every pixel of it a column of blocks a quarter of a unit across standing out of

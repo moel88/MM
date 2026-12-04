@@ -32,7 +32,12 @@ public final class StarPlatinumModel extends GeoModel<StarPlatinumEntity> {
     public StarPlatinumModel(StarPlatinumSkin skin){this.skin=skin;poses=new StarPlatinumPoses(skin);}
     private static void size(CoreGeoBone bone,float size){bone.setScaleX(size);bone.setScaleY(size);bone.setScaleZ(size);}
     @Override public Identifier getModelResource(StarPlatinumEntity e){return skin.model;}
-    @Override public Identifier getTextureResource(StarPlatinumEntity e){return skin.texture;}
+    /**
+     * For trying a texture before it goes into the generator (the filming tool's "sptex=NAME", 2.164.0): a body made of
+     * triangles drawn with that texture instead (it lies on the texture as the skin's does). Null but while a trial is filmed.
+     */
+    static Identifier tried;
+    @Override public Identifier getTextureResource(StarPlatinumEntity e){return skin.mesh!=null&&tried!=null?tried:skin.texture;}
     @Override public Identifier getAnimationResource(StarPlatinumEntity e){return ANIMATION;}
 
     @Override public void setCustomAnimations(StarPlatinumEntity e,long id,AnimationState<StarPlatinumEntity> state){
