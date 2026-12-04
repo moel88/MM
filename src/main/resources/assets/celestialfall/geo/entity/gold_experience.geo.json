@@ -125,18 +125,18 @@
     {
      "name": "right_wing",
      "pivot": [
-      -8.4,
-      22.6,
-      -0.3
+      -9.0,
+      23.3,
+      -0.6
      ],
      "parent": "right_arm"
     },
     {
      "name": "left_wing",
      "pivot": [
-      8.4,
-      22.6,
-      -0.3
+      9.0,
+      23.3,
+      -0.6
      ],
      "parent": "left_arm"
     },
