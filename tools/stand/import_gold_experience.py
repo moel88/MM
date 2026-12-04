@@ -35,9 +35,7 @@ the hide hanging behind its hips, folded and torn at its hem. Faces lying flat i
 Coordinates: the geo.json is written as Bedrock writes a model (the right side at -x, the front towards -z, units of a
 sixteenth of a block, soles at 0), the mesh as GeckoLib bakes it (x mirrored: the right side at +x, blocks).
 """
-import json
 import math
-import struct
 import sys
 from pathlib import Path
 
@@ -45,21 +43,14 @@ import numpy as np
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from skin_body import (COVER, STEP, Atlas, Body, Mesh, both_sides, box_regions, fixed, hexrgb,  # noqa: E402
+                       mirrored, rigid, sculpture, smooth, steps, summary, tone, write_body)
+
 SKIN = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 ROOT = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE.parents[1] / 'src/main/resources/assets/celestialfall'
-ATLAS = 128            # the texture's side (texels): the skin at its top left, the colours of the blocks round it
-COVER = .56            # how far an ornament laid over the raised pixels reaches before its own blocks start (units)
-STEP = .25             # (2.163.0) the grid of the raised armour and of the ornaments: a quarter of a skin's pixel
 
 # ---------------------------------------------------------------- the skin
-
-
-def box_regions(u, v, w, h, d):
-    """Where each face of a box lies on a skin (Minecraft's box layout): (u, v, columns, rows)."""
-    return {'top': (u + d, v, w, d), 'bottom': (u + d + w, v, w, d), 'right': (u, v + d, d, h), 'front': (u + d, v + d, w, h),
-            'left': (u + d + w, v + d, d, h), 'back': (u + 2 * d + w, v + d, w, h)}
-
-
 # each part: its box (geo frame), its base and outer layer's places on the skin, and the faces whose outer layer stands
 # nowhere seen (inside another part, or under the soles)
 PARTS = {
@@ -70,96 +61,6 @@ PARTS = {
     'right_leg': dict(lo=(-4, 0, -2), hi=(0, 12, 2), base=(0, 16), over=(0, 32), hidden=('top', 'bottom')),
     'left_leg': dict(lo=(0, 0, -2), hi=(4, 12, 2), base=(16, 48), over=(0, 48), hidden=('top', 'bottom')),
 }
-
-
-def part_size(p):
-    lo, hi = PARTS[p]['lo'], PARTS[p]['hi']
-    return hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]
-
-
-# ---------------------------------------------------------------- the texture
-class Atlas:
-    """The skin as it is at the top left; every colour a block takes, a 2 x 2 block of its own round it."""
-
-    def __init__(self, skin):
-        self.img = np.zeros((ATLAS, ATLAS, 4), np.uint8)
-        self.img[:64, :64] = skin
-        self.colours = {}
-        self.free = [(x, y) for y in range(0, ATLAS, 2) for x in range(0, ATLAS, 2) if x >= 64 or y >= 64]
-
-    def colour(self, rgb):
-        """The texture's place (u, v) of a colour: the middle of its block."""
-        key = tuple(int(round(max(0, min(255, c)))) for c in rgb[:3])
-        if key not in self.colours:
-            if len(self.colours) >= len(self.free):
-                raise ValueError('the texture is full')
-            x, y = self.free[len(self.colours)]
-            self.img[y:y + 2, x:x + 2] = (*key, 255)
-            self.colours[key] = ((x + 1) / ATLAS, (y + 1) / ATLAS)
-        return self.colours[key]
-
-    @staticmethod
-    def skin(u, v):
-        return u / ATLAS, v / ATLAS
-
-    def rows_used(self):
-        if not self.colours:
-            return 64
-        x, y = self.free[len(self.colours) - 1]
-        return max(64, y + 2)
-
-
-# ---------------------------------------------------------------- the body as triangles
-class Mesh:
-    def __init__(self):
-        self.pos, self.nor, self.uv, self.w, self.tri = [], [], [], [], []
-
-    def vert(self, p, n, uv, weights):
-        self.pos.append(np.asarray(p, dtype=np.float64))
-        n = np.asarray(n, dtype=np.float64)
-        self.nor.append(n / np.linalg.norm(n))
-        self.uv.append(tuple(uv))
-        self.w.append(weights)
-        return len(self.pos) - 1
-
-    def face(self, a, b, c):
-        """A triangle, turned to face the way its corners' normals do."""
-        pa, pb, pc = self.pos[a], self.pos[b], self.pos[c]
-        if np.cross(pb - pa, pc - pa) @ (self.nor[a] + self.nor[b] + self.nor[c]) < 0:
-            b, c = c, b
-        self.tri.append((a, b, c))
-
-    def quad(self, a, b, c, d):
-        self.face(a, b, c)
-        self.face(a, c, d)
-
-
-def rect(mesh, corners, normal, uvs, weights, cuts=()):
-    """A flat four-cornered face: corners a, b (its upper edge) and c, d (its lower edge, under b and a), its normal, the
-    texture's place of each corner and the weights at a point. Where its sides run up and down it is cut across at the
-    heights in cuts (geo y) between its edges, each cut's points and places the edges' blended."""
-    a, b, c, d = (np.asarray(p, dtype=np.float64) for p in corners)
-    ua, ub, uc, ud = (np.asarray(t, dtype=np.float64) for t in uvs)
-    top, bot = a[1], d[1]
-    ts = [0.0]
-    if abs(top - bot) > 1e-9:
-        for y in sorted(cuts, reverse=True):
-            t = (top - y) / (top - bot)
-            if 1e-4 < t < 1 - 1e-4:
-                ts.append(t)
-    ts.append(1.0)
-    rows = []
-    for t in ts:
-        p, q = a + (d - a) * t, b + (c - b) * t
-        tp, tq = ua + (ud - ua) * t, ub + (uc - ub) * t
-        rows.append((mesh.vert(p, normal, tp, weights(p)), mesh.vert(q, normal, tq, weights(q))))
-    for (i, j), (k, l) in zip(rows[:-1], rows[1:]):
-        mesh.quad(i, j, l, k)
-
-
-def smooth(e0, e1, x):
-    t = np.clip((x - e0) / (e1 - e0), 0, 1)
-    return t * t * (3 - 2 * t)
 
 
 # where each part bends: the share of each bone at a height (geo frame, rest pose)
@@ -189,16 +90,6 @@ def head_weights(p):
     return {'head': 1.0}
 
 
-def rigid(weights, at):
-    """The weights at a point, the same for every vertex (a block that keeps its shape, carried as that point is)."""
-    w = weights(np.asarray(at, dtype=np.float64))
-    return lambda p: w
-
-
-def fixed(bone):
-    return lambda p: {bone: 1.0}
-
-
 WEIGHTS = {'head': head_weights, 'body': body_weights, 'right_arm': arm_weights('right'), 'left_arm': arm_weights('left'),
            'right_leg': leg_weights('right'), 'left_leg': leg_weights('left')}
 
@@ -206,49 +97,6 @@ WEIGHTS = {'head': head_weights, 'body': body_weights, 'right_arm': arm_weights(
 # where each part bends (geo y): the spans its weights blend over (body_weights, arm_weights, leg_weights)
 BENDS = {'body': ((13.0, 16.2), (17.0, 20.6)), 'arm': ((16.4, 19.6), (13.7, 15.3)),
          'leg': ((10.4, 12.0), (4.4, 7.6), (1.2, 2.8))}
-
-
-def joint_cuts(part):
-    """The heights each part's upright faces are cut across at: every unit, and where it bends every line of the raised
-    layer's grid (STEP) from a step below the span to a step above it, so that faces meeting along an upright edge there
-    share all its points (2.163.0: a raised face may run across many of the grid's rows)."""
-    lo, hi = PARTS[part]['lo'], PARTS[part]['hi']
-    cuts = set(float(y) for y in range(lo[1], hi[1] + 1))
-    kind = 'body' if part == 'body' else 'arm' if part.endswith('_arm') else 'leg' if part.endswith('_leg') else None
-    for e0, e1 in BENDS.get(kind, ()):
-        cuts |= {e0, e1}
-        y = math.floor(e0 / STEP) * STEP - STEP
-        while y <= e1 + STEP + 1e-9:
-            cuts.add(round(y, 4))
-            y += STEP
-    return sorted(cuts)
-
-
-# ---------------------------------------------------------------- the skin's base: a box a part
-def skin_box(mesh, part):
-    (x0, y0, z0), (x1, y1, z1) = PARTS[part]['lo'], PARTS[part]['hi']
-    w, h, d = part_size(part)
-    reg = box_regions(*PARTS[part]['base'], w, h, d)
-    weights, cuts = WEIGHTS[part], joint_cuts(part)
-    sk = Atlas.skin
-    faces = {
-        'front': ([(x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0)], (0, 0, -1)),
-        'left': ([(x1, y1, z0), (x1, y1, z1), (x1, y0, z1), (x1, y0, z0)], (1, 0, 0)),
-        'back': ([(x1, y1, z1), (x0, y1, z1), (x0, y0, z1), (x1, y0, z1)], (0, 0, 1)),
-        'right': ([(x0, y1, z1), (x0, y1, z0), (x0, y0, z0), (x0, y0, z1)], (-1, 0, 0)),
-        # (the top's and the bottom's first column at the right side, their first row at the back: as the game lays a box)
-        'top': ([(x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0)], (0, 1, 0)),
-        'bottom': ([(x0, y0, z1), (x1, y0, z1), (x1, y0, z0), (x0, y0, z0)], (0, -1, 0)),
-    }
-    for f, (corners, n) in faces.items():
-        u, v, cw, ch = reg[f]
-        rect(mesh, corners, n, [sk(u, v), sk(u + cw, v), sk(u + cw, v + ch), sk(u, v + ch)], weights, cuts)
-
-
-# ---------------------------------------------------------------- the skin's outer layer, a block a pixel
-AXES = {'-x': (0, -1), '+x': (0, 1), '-y': (1, -1), '+y': (1, 1), '-z': (2, -1), '+z': (2, 1)}
-FACE_OF = {'-x': 'right', '+x': 'left', '-y': 'bottom', '+y': 'top', '-z': 'front', '+z': 'back'}
-SIDE_OF = {v: k for k, v in FACE_OF.items()}
 
 
 def classify(rgb):
@@ -274,7 +122,7 @@ def thickness(part, face, col, row, rgb, hole):
     purple and the silver it is laid on, the ear's patch, the belt and below it) and against another part, half a unit."""
     if classify(rgb) != 'armour' or face in CONTACT.get(part, ()):
         return .5
-    w, h, d = part_size(part)
+    w, h, d = BODY.size(part)
     if part == 'head':
         if face == 'top':
             t = .75 + STEP * min(col, row, w - 1 - col, d - 1 - row, 2)
@@ -293,95 +141,10 @@ def thickness(part, face, col, row, rgb, hole):
     return max(.5, t - (STEP if hole else 0))
 
 
-def outer_layer(mesh, atlas, skin, part):
-    """(2.163.0) The skin's outer layer of a part as armour: every pixel of it a column of blocks a quarter of a unit
-    across standing out of its face as far as its thickness, the edges and the corners where faces meet rounded (a block
-    beyond some of the part's faces is there when each of their pixels it lies over is, and the sum of the squares of its
-    distance out over each such pixel's thickness is at most one). Its faces merged where they lie flat in one colour."""
-    (x0, y0, z0), (x1, y1, z1) = PARTS[part]['lo'], PARTS[part]['hi']
-    w, h, d = part_size(part)
-    reg = box_regions(*PARTS[part]['over'], w, h, d)
-    hidden = PARTS[part]['hidden']
-    sizes = {'front': (w, h), 'back': (w, h), 'left': (d, h), 'right': (d, h), 'top': (w, d), 'bottom': (w, d)}
-
-    def pixel(face, c, r):
-        if face in hidden:
-            return None
-        u, v, cw, ch = reg[face]
-        p = skin[v + r, u + c]
-        return tuple(int(x) for x in p[:3]) if p[3] > 0 else None
-    pix = {f: [[pixel(f, c, r) for c in range(cw)] for r in range(ch)] for f, (cw, ch) in sizes.items()}
-    thick = {}
-    for f, rows in pix.items():
-        cw, ch = sizes[f]
-        thick[f] = [[0.0] * cw for _ in range(ch)]
-        for r in range(ch):
-            for c in range(cw):
-                if rows[r][c] is None:
-                    continue
-                def gone(dc, dr):
-                    return 0 <= c + dc < cw and 0 <= r + dr < ch and rows[r + dr][c + dc] is None
-                # a plate's edge (a hole on one side of it, the plate on the other) is bevelled; a strip a pixel wide
-                # (holes on both sides: a band, a rib) stands its full thickness
-                hole = gone(1, 0) != gone(-1, 0) or gone(0, 1) != gone(0, -1)
-                thick[f][r][c] = thickness(part, f, c, r, rows[r][c], hole)
-    tmax = max(t for f in thick for row in thick[f] for t in row)
-
-    def lines(a0, a1):
-        return [a0 - tmax + STEP * i for i in range(int(round((a1 - a0 + 2 * tmax) / STEP)) + 1)]
-    grid = (lines(x0, x1), lines(y0, y1), lines(z0, z1))
-    lo3, hi3 = (x0, y0, z0), (x1, y1, z1)
-
-    def where(face, p):
-        """The pixel of a face a point lies over (Minecraft's box layout, as the skin's base: see skin_box)."""
-        cx = min(w - 1, max(0, int(math.floor(p[0] - x0))))
-        cy = min(h - 1, max(0, int(math.floor(p[1] - y0))))
-        cz = min(d - 1, max(0, int(math.floor(p[2] - z0))))
-        return {'front': (cx, h - 1 - cy), 'back': (w - 1 - cx, h - 1 - cy), 'left': (cz, h - 1 - cy),
-                'right': (d - 1 - cz, h - 1 - cy), 'top': (cx, d - 1 - cz), 'bottom': (cx, d - 1 - cz)}[face]
-
-    cells, solid = {}, set()
-    centres = [[(a + b) / 2 for a, b in zip(g[:-1], g[1:])] for g in grid]
-    for i, cx in enumerate(centres[0]):
-        for j, cy in enumerate(centres[1]):
-            for k, cz in enumerate(centres[2]):
-                p = (cx, cy, cz)
-                total, colours, ok, out = 0.0, {}, True, False
-                for a in range(3):
-                    if p[a] < lo3[a]:
-                        side, dist = '-' + 'xyz'[a], lo3[a] - p[a]
-                    elif p[a] > hi3[a]:
-                        side, dist = '+' + 'xyz'[a], p[a] - hi3[a]
-                    else:
-                        continue
-                    out = True
-                    face = FACE_OF[side]
-                    c, r = where(face, p)
-                    rgb = pix[face][r][c]
-                    if rgb is None:
-                        ok = False
-                        break
-                    total += (dist / thick[face][r][c]) ** 2
-                    colours[side] = rgb
-                if not out:
-                    solid.add((i, j, k))
-                elif ok and total <= 1 + 1e-9:
-                    colours['*'] = next(colours[s] for s in ('-z', '+z', '-x', '+x', '+y', '-y') if s in colours)
-                    cells[(i, j, k)] = colours
-    sculpture(mesh, atlas, cells, grid, (np.zeros(3), np.eye(3)), WEIGHTS[part], solid=solid, cuts=joint_cuts(part),
-              shade=False)
-    return len(cells)
+BODY = Body(PARTS, WEIGHTS, BENDS, thickness)
 
 
 # ---------------------------------------------------------------- the ornaments: blocks a quarter of a unit across
-def hexrgb(h):
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
-
-
-def tone(rgb, k):
-    return tuple(max(0, min(255, round(c * k))) for c in rgb)
-
-
 # the skin's own colours
 GOLD_HI, GOLD_LIGHT, GOLD, GOLD_MID, GOLD_LOW = (hexrgb(h) for h in ('e3dfa1', 'cec68c', 'bcad76', 'ad945b', '9b7c46'))
 CREAM = hexrgb('f8f8be')
@@ -393,116 +156,6 @@ SILVER_HI, SILVER_LIGHT, SILVER_PALE, SILVER, SILVER_GREY, SILVER_LOW, SILVER_DE
     hexrgb(h) for h in ('ffffff', 'e3e9ed', 'd6dfe6', 'c6cacc', 'c2cfd2', 'a9b1b7', 'a2adb2'))
 DARK, DARKER = hexrgb('595243'), hexrgb('423f3b')
 RED_LOW = hexrgb('5e3c36')
-
-
-def sculpture(mesh, atlas, cells, grid, frame, weights, solid=(), skip=(), cuts=(), shade=True):
-    """Blocks on a grid of their own: cells {(i, j, k): colour or {direction: colour, '*': colour}}, the cell (i, j, k)
-    from (grid[0][i], grid[1][j], grid[2][k]) to (grid[0][i+1], ...), its frame (origin, three axes as columns) taking a
-    point of the grid's to the geo frame; every face of a block drawn that no block (nor a solid cell) is next to, but
-    those facing a way in skip. A face facing up the grid is lit a little, facing down shaded (if shade). (2.163.0) The
-    faces of one colour lying flat together are drawn as one, each grown into the largest rectangle it can (along the
-    grid's first free axis, then its second), cut across at the heights in cuts where it stands upright."""
-    origin, axes = frame
-    origin = np.asarray(origin, dtype=np.float64)
-    axes = np.asarray(axes, dtype=np.float64)
-    geo = np.allclose(origin, 0) and np.allclose(axes, np.eye(3))
-    groups = {}
-    for c, colour in cells.items():
-        for direction, (axis, sign) in AXES.items():
-            if direction in skip:
-                continue
-            q = list(c)
-            q[axis] += sign
-            q = tuple(q)
-            if q in cells or q in solid:
-                continue
-            rgb = colour.get(direction, colour.get('*')) if isinstance(colour, dict) else colour
-            if shade:
-                rgb = tone(rgb, 1.06 if direction == '+y' else .84 if direction == '-y' else 1.0)
-            u, v = (a for a in range(3) if a != axis)
-            groups.setdefault((direction, c[axis] + (1 if sign > 0 else 0), tuple(rgb)), set()).add((c[u], c[v]))
-    for (direction, plane, rgb), faces in groups.items():
-        axis, sign = AXES[direction]
-        u, v = (a for a in range(3) if a != axis)
-        n = np.zeros(3)
-        n[axis] = sign
-        normal = axes @ n
-        uv = atlas.colour(rgb)
-        for u0, v0, u1, v1 in _halves(faces, grid if u == 0 and geo else None):
-            lo, hi = [0.0] * 3, [0.0] * 3
-            lo[axis] = hi[axis] = grid[axis][plane]
-            lo[u], hi[u] = grid[u][u0], grid[u][u1 + 1]
-            lo[v], hi[v] = grid[v][v0], grid[v][v1 + 1]
-            corners = [origin + axes @ np.asarray(p, dtype=np.float64) for p in _face_corners(lo, hi, direction)]
-            rect(mesh, corners, normal, [uv] * 4, weights, cuts)
-
-
-def _halves(faces, grid):
-    """The faces merged (_merged), on a grid in the geo frame (grid given) each side of the middle (x = 0) apart and grown
-    outwards from it, so that the left side is merged as the mirror of the right is."""
-    if grid is None:
-        return _merged(faces)
-    xs = grid[0]
-    right = {(u, v) for u, v in faces if xs[u] + xs[u + 1] < 0}
-    left = set(faces) - right
-    out = list(_merged(left))
-    out += [(-u1, v0, -u0, v1) for u0, v0, u1, v1 in _merged({(-u, v) for u, v in right})]
-    return out
-
-
-def _merged(faces):
-    """The faces at cells (u, v) of a plane grown into rectangles (u0, v0, u1, v1): along u, then along v."""
-    left = set(faces)
-    out = []
-    for u, v in sorted(faces, key=lambda f: (f[1], f[0])):
-        if (u, v) not in left:
-            continue
-        u1 = u
-        while (u1 + 1, v) in left:
-            u1 += 1
-        v1 = v
-        while all((x, v1 + 1) in left for x in range(u, u1 + 1)):
-            v1 += 1
-        for x in range(u, u1 + 1):
-            for y in range(v, v1 + 1):
-                left.discard((x, y))
-        out.append((u, v, u1, v1))
-    return out
-
-
-def _face_corners(lo, hi, direction):
-    (x0, y0, z0), (x1, y1, z1) = lo, hi
-    axis, sign = AXES[direction]
-    if axis == 0:
-        x = x1 if sign > 0 else x0
-        return [(x, y1, z0), (x, y1, z1), (x, y0, z1), (x, y0, z0)]
-    if axis == 2:
-        z = z1 if sign > 0 else z0
-        return [(x0, y1, z), (x1, y1, z), (x1, y0, z), (x0, y0, z)]
-    y = y1 if sign > 0 else y0
-    return [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)]
-
-
-MIRROR = np.diag([-1.0, 1.0, 1.0])
-
-
-def both_sides(build):
-    """An ornament on the right side (build(side, mirror) -> its blocks laid on the mesh), and its mirror on the left."""
-    build('right', np.eye(3))
-    build('left', MIRROR)
-
-
-def mirrored(frame, m):
-    origin, axes = frame
-    return m @ np.asarray(origin, dtype=np.float64), m @ np.asarray(axes, dtype=np.float64)
-
-
-def steps(start, *sizes):
-    """A grid line from start through cells of the given sizes."""
-    out = [float(start)]
-    for s in sizes:
-        out.append(out[-1] + s)
-    return out
 
 
 def ear_discs(mesh, atlas):
@@ -966,8 +619,8 @@ def build(skin):
     mesh = Mesh()
     raised = 0
     for part in PARTS:
-        skin_box(mesh, part)
-        raised += outer_layer(mesh, atlas, skin, part)
+        BODY.skin_box(mesh, part)
+        raised += BODY.outer_layer(mesh, atlas, skin, part)
     ear_discs(mesh, atlas)
     wings(mesh, atlas)
     chest_ladybirds(mesh, atlas)
@@ -982,58 +635,9 @@ def build(skin):
 
 
 # ---------------------------------------------------------------- the files
-def mesh_arrays(mesh):
-    """The body as arrays: positions and normals (geo frame), texture places, four bones and weights each, triangles."""
-    pos, nor, uv = np.array(mesh.pos), np.array(mesh.nor), np.array(mesh.uv)
-    bones = np.full((len(pos), 4), -1, np.int64)
-    weights = np.zeros((len(pos), 4))
-    for i, w in enumerate(mesh.w):
-        top = sorted(((v, b) for b, v in w.items() if v > 1e-4), reverse=True)[:4]
-        total = sum(v for v, _ in top)
-        for k, (v, b) in enumerate(top):
-            bones[i, k] = BONES.index(b)
-            weights[i, k] = v / total
-    return pos, nor, uv, bones, weights, np.array(mesh.tri, np.int64)
-
-
 def write(mesh, atlas, raised, root):
-    pos, nor, uv, bones, weights, tri = mesh_arrays(mesh)
-    geo_bones = []
-    for name, parent, pivot in SKELETON:
-        entry = {'name': name, 'pivot': [round(float(v), 4) for v in pivot]}
-        if parent:
-            entry['parent'] = parent
-        geo_bones.append(entry)
-    geo = {'format_version': '1.12.0', 'minecraft:geometry': [{
-        'description': {'identifier': 'geometry.botand.gold_experience', 'texture_width': ATLAS, 'texture_height': ATLAS,
-                        'visible_bounds_width': 5, 'visible_bounds_height': 4, 'visible_bounds_offset': [0, 1.5, 0]},
-        'bones': geo_bones}]}
-    for d in ('geo/entity', 'textures/entity', 'stands'):
-        (root / d).mkdir(parents=True, exist_ok=True)
-    (root / 'geo/entity/gold_experience.geo.json').write_text(json.dumps(geo, indent=1))
-    Image.fromarray(atlas.img, 'RGBA').save(root / 'textures/entity/gold_experience.png', optimize=True)
-    out = bytearray(b'GEM1')
-    out += struct.pack('>i', len(BONES))
-    for n in BONES:
-        b = n.encode('ascii')
-        out += struct.pack('>H', len(b)) + b
-    out += struct.pack('>i', len(pos))
-    for i in range(len(pos)):
-        x, y, z = pos[i]
-        nx, ny, nz = nor[i]
-        # GeckoLib's baked model: x the right way round (the right side at +x), blocks
-        out += struct.pack('>8f', -x / 16, y / 16, z / 16, -nx, ny, nz, uv[i, 0], uv[i, 1])
-        out += struct.pack('>4B', *[int(b) if b >= 0 else 255 for b in bones[i]])
-        out += struct.pack('>4f', *weights[i])
-    out += struct.pack('>i', len(tri))
-    for a, b, c in tri:
-        # mirrored, each triangle's corners go round the other way to face outwards still
-        out += struct.pack('>3i', int(a), int(c), int(b))
-    (root / 'stands/gold_experience_mesh.bin').write_bytes(bytes(out))
-    lo, hi = pos.min(0), pos.max(0)
-    print(f'{len(pos)} vertices, {len(tri)} triangles, {len(BONES)} bones, {raised} raised blocks, {len(atlas.colours)} colours '
-          f'(texture {ATLAS}x{ATLAS}, used to row {atlas.rows_used()}); {hi[1]:.2f} units tall, {hi[0] - lo[0]:.2f} across, '
-          f'{hi[2] - lo[2]:.2f} deep, from {lo[1]:.2f}')
+    pos, tri = write_body(mesh, atlas, SKELETON, root, 'gold_experience')
+    print(summary(pos, tri, len(BONES), raised, atlas))
 
 
 def main():
