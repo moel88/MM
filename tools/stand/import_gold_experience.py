@@ -596,9 +596,9 @@ def _in_feather(index, a, u):
 def wing_cells():
     """(2.163.0) The wing (cells (a from the grid's back, u up, layer out of it), WING_GRID): the volute, a white disc,
     its rim rounded off, a dark line coiling into it from the top of its back (over the top, down the front, under, up
-    the back) to a domed boss at its middle; and the three feathers, the front one over the middle one over the back one, each a
-    layer lower, the front one white and each behind it greyer (as the anime shades them), grey along the back of each,
-    a dark line where it lies over the next."""
+    the back) to a domed boss at its middle; and the three feathers, the front one over the middle one over the back
+    one, each a layer lower, the front one white and each behind it greyer (as the anime shades them), grey along the
+    back of each, a dark line where it lies over the next."""
     a0, na, u0, nu = WING_GRID
     cells = {}
     for c in range(na):

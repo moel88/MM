@@ -106,11 +106,12 @@ class GoldExperienceModelTest {
         }
         assertEquals(8,pairs,"arms, forearms, hands, pads, legs, shins, feet and rings");
         // every vertex of its body and its ornaments has its mirror; its outer layer is the skin's as it is, whose helmet
-        // has one pixel on its right side (its row 1, column 6) its left lacks
+        // has one pixel on its right side (its row 1, column 6) its left lacks (2.163.0: its blocks, a unit thick there and
+        // rounded at their edges, sixteen vertices)
         var m=mesh();var at=new HashSet<String>();
         for(int v=0;v<m.vertices();v++)at.add(key(m.pos[v*3],m.pos[v*3+1],m.pos[v*3+2]));
         int missing=0;for(int v=0;v<m.vertices();v++)if(!at.contains(key(-m.pos[v*3],m.pos[v*3+1],m.pos[v*3+2])))missing++;
-        assertTrue(missing<=8,"vertices with no mirror: "+missing);
+        assertTrue(missing<=16,"vertices with no mirror: "+missing);
     }
     private static String key(float x,float y,float z){return Math.round(x*2000)+","+Math.round(y*2000)+","+Math.round(z*2000);}
     @Test void itStandsOnItsSolesAsTallAsStarPlatinum()throws Exception{
