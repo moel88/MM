@@ -150,6 +150,8 @@ public final class StandPresence {
         for(var s:ALL.values()){
             s.drawn=false;
             if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible())continue;
+            // (2.164.0) drawn in its user's skin, as the server tells it (StarPlatinumSkin), its rushing arms too
+            int skin=StarPlatinumSkin.of(p).number();s.puppet.skin=skin;
             // its user stopped in a time stop (2.67.0): it stands as it stood on the last frame drawn before, nothing of
             // it stirring (its look, its place, and that frame's moment)
             if(StandTimeStop.stopped(p)&&s.heldAt!=null){
@@ -170,7 +172,7 @@ public final class StandPresence {
             // rushing: the afterimages of its flying arms first (each a body of its own: GeckoLib poses a body once a
             // frame, so the afterimages of the main body below keep its pose)
             for(int i=0;i<StandRush.phantoms();i++){
-                var ph=s.phantom(i,mc);var pl=ph.look;pl.set(look);
+                var ph=s.phantom(i,mc);var pl=ph.look;pl.set(look);ph.skin=skin;
                 float a=StandRush.phantom(p.getUuid(),i,delta,pl)*look.alpha;
                 if(a<.02f)continue;
                 // (its stances, its arms' sizes and how strongly each arm shows: StandRush.phantom)

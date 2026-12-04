@@ -177,7 +177,9 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * "clearchat=1" empties the chat as the entry starts (the last entries' lines, such as a warm-up's awakening, gone).
  * "skin=hq" (2.156.0) puts the entry's stand (and a Gold Experience figure) in that skin (StandSkins), its own look without;
  * "SKIN@t" runs the operator's "/botand skin @s <skinto>" as the player, its answer in their chat ("skinto=status" asks;
- * "SKIN_hq@t", "SKIN_original@t" and "SKIN_status@t" name it in the step).
+ * "SKIN_hq@t", "SKIN_original@t" and "SKIN_status@t" name it in the step). (2.164.0) "skin=pixel" puts Star Platinum's
+ * figure (and a Star Platinum stand) in its skin "픽셀"; "figure=platinums" stands its figure in each of its skins side by
+ * side ("gap" blocks apart), its own look on the camera's left.
  * Star Platinum's call (2.72.0): "AWAKEN@n" runs "/botand progress awaken @s" as the player (its answer in their chat;
  * Star Platinum's time stop is the awakened's) and "UNAWAKEN@n" takes it back; stand.csv gets whether the player is
  * awakened (their client's word, the server's), the call sound playing ("star_platinum_summon" as the stand comes out at
@@ -2046,10 +2048,23 @@ public final class SkillShots implements ClientModInitializer {
                     gold.setSkin(Math.max(0,dev.sangwoo.celestialfall.stand.StandSkins.number("gold_experience",opts.getOrDefault("skin","original"))));
                     log.append("  gold figure ").append(w.spawnEntity(gold)?"stands":"refused").append(" in its skin ").append(gold.skin()).append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",at.x,at.y,at.z,yaw));return;
                 }
+                // 2.164.0: "figure=platinums" stands Star Platinum's figure in each of its skins side by side ("gap" blocks
+                // apart), its own look on the camera's left
+                if("platinums".equals(opts.get("figure"))){var side=net.minecraft.util.math.Vec3d.fromPolar(0,p.getYaw()+90).multiply(opt("gap",2.4f)/2);
+                    var skins=dev.sangwoo.celestialfall.stand.StandSkins.of("star_platinum");
+                    for(int i=0;i<skins.size();i++){var g=at.add(side.multiply(skins.size()==1?0:2.0*i/(skins.size()-1)-1));
+                        var figure=dev.sangwoo.celestialfall.stand.StarPlatinum.TYPE.create(w);
+                        figure.refreshPositionAndAngles(g.x,g.y,g.z,yaw,0);figure.setHeadYaw(yaw);figure.setBodyYaw(yaw);
+                        figure.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.StarPlatinumStance.NAMES.indexOf(opts.getOrDefault("stance","idle"))));
+                        figure.setSkin(i);
+                        log.append("  figure ").append(w.spawnEntity(figure)?"stands":"refused").append(" in its skin ").append(skins.get(i)).append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",g.x,g.y,g.z,yaw));}
+                    return;}
                 var figure=dev.sangwoo.celestialfall.stand.StarPlatinum.TYPE.create(w);var here=at;
                 figure.refreshPositionAndAngles(here.x,here.y,here.z,yaw,0);figure.setHeadYaw(yaw);figure.setBodyYaw(yaw);
                 figure.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.StarPlatinumStance.NAMES.indexOf(opts.getOrDefault("stance","idle"))));
-                log.append("  figure ").append(w.spawnEntity(figure)?"stands":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",here.x,here.y,here.z,yaw));});
+                // 2.164.0: "skin=pixel" stands it in that skin (StandSkins), its own look without
+                figure.setSkin(Math.max(0,dev.sangwoo.celestialfall.stand.StandSkins.number("star_platinum",opts.getOrDefault("skin","original"))));
+                log.append("  figure ").append(w.spawnEntity(figure)?"stands":"refused").append(" in its skin ").append(figure.skin()).append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",here.x,here.y,here.z,yaw));});
             case "GDUMMY"->server(p->{int n=p.getServer().getCommandManager().executeWithPrefix(p.getCommandSource(),"botand dummy atomic "+(int)opt("adist",60));if(n<=0)log.append("  rejected GDUMMY\n");});
             default->server(p->{long now=p.getWorld().getTime();var at=p.getPos();
                 if(!KagenoManager.input(p,skill(name)))log.append("  rejected ").append(name).append('\n');else{spot=at;serverStart=now;}});

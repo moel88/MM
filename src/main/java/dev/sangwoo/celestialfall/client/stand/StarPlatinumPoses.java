@@ -14,7 +14,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Star Platinum's stances as the poses file gives them (tools/stand/make_star_platinum.py writes it with the model), and
+ * Star Platinum's stances as the poses file gives them (tools/stand/make_star_platinum.py writes it with the model; each
+ * skin its own since 2.164.0, StarPlatinumSkin), and
  * a bone's pose in a frame: the stances weighed as the look says, its own movement (StarPlatinumMotion) on top. The
  * stances' turns are weighed as turns (2.54.0): each bone's whole turn in each stance (its own turn in the model and the
  * stance's on top) as a quaternion, and their weighted mean along the shortest ways between them, so a blend goes the
@@ -24,16 +25,24 @@ import java.util.Objects;
  */
 final class StarPlatinumPoses {
     private static final float[] REST=new float[6];
-    /** Per stance: each bone's turn (degrees, as Blockbench writes it) and offset (units). */
-    private static List<Map<String,float[]>> stances;
-    /** Each bone's own turn in the model (degrees, Blockbench's way): a stance's turn is added to it. */
-    private static Map<String,float[]> rests;
-    /** Per stance: each bone's whole turn (its own and the stance's) as a quaternion {w, x, y, z}. */
-    private static List<Map<String,double[]>> turns;
+    /**
+     * A skin's stances as its poses file gives them (2.164.0: each skin has its own, StarPlatinumSkin). Per stance:
+     * each bone's turn (degrees, as Blockbench writes it) and offset (units); each bone's own turn in the model (degrees,
+     * Blockbench's way: a stance's turn is added to it); per stance, each bone's whole turn (its own and the stance's) as
+     * a quaternion {w, x, y, z}.
+     */
+    private record Source(List<Map<String,float[]>> stances,Map<String,float[]> rests,List<Map<String,double[]>> turns){}
+    private static final java.util.EnumMap<StarPlatinumSkin,Source> SOURCES=new java.util.EnumMap<>(StarPlatinumSkin.class);
+    private final StarPlatinumSkin skin;private final Source source;
     private final Map<String,StarPlatinumMotion> motions=new HashMap<>();
     private final double[] q=new double[4],qb=new double[4],qc=new double[4],e=new double[3],d=new double[4];
     private final float[] below=new float[6],below2=new float[6];
     private double[][] taken=new double[8][];private double[] share=new double[8];
+
+    /** Its own look's stances. */
+    StarPlatinumPoses(){this(StarPlatinumSkin.ORIGINAL);}
+    /** A skin's stances (2.164.0). */
+    StarPlatinumPoses(StarPlatinumSkin skin){this.skin=skin;source=source(skin);}
 
     /**
      * The bone's turn x, y, z (degrees, Blockbench's way) and offset x, y, z (units) at {@code seconds} on the clock. A
@@ -58,7 +67,10 @@ final class StarPlatinumPoses {
             slerp(qb,q,k);
             write(bone,qb,out);
         }else if(count>1)write(bone,q,out);
+        // its own movement on top, the same in blocks in every skin (2.164.0: it is written in the original's units)
+        float x=out[3],y=out[4],z=out[5];
         motions.computeIfAbsent(bone,StarPlatinumMotion::of).add(out,seconds,look);
+        if(skin.unit!=1){out[3]=x+(out[3]-x)*skin.unit;out[4]=y+(out[4]-y)*skin.unit;out[5]=z+(out[5]-z)*skin.unit;}
     }
     /**
      * The stances' angles and offsets weighed directly into {@code out}, and their turns' mean into {@code q} (a unit
@@ -67,14 +79,14 @@ final class StarPlatinumPoses {
      */
     private int stances(String bone,float[] weights,float[] out,double[] q){
         Arrays.fill(out,0);
-        var all=stances();
+        var all=source.stances;
         int top=-1,count=0;float best=0;
         for(int s=0;s<weights.length&&s<all.size();s++){
             float w=weights[s];if(w==0)continue;
             float[] v=all.get(s).getOrDefault(bone,REST);for(int i=0;i<6;i++)out[i]+=w*v[i];
             if(Math.abs(w)>1e-6){count++;if(w>best){best=w;top=s;}}
         }
-        var rest=rests().getOrDefault(bone,REST);var quats=turns();
+        var rest=source.rests.getOrDefault(bone,REST);var quats=source.turns;
         if(top<0){quat(rest[0],rest[1],rest[2],q);return 0;}
         double[] own=null;double total=0;int n=0;
         for(int s=0;s<weights.length&&s<quats.size();s++){
@@ -93,7 +105,7 @@ final class StarPlatinumPoses {
      * {@code out} holds: a blend that is mostly one stance reads as that stance's angles), less the bone's own turn.
      */
     private void write(String bone,double[] q,float[] out){
-        var rest=rests().getOrDefault(bone,REST);
+        var rest=source.rests.getOrDefault(bone,REST);
         euler(q,e);
         double[] near={out[0]+rest[0],out[1]+rest[1],out[2]+rest[2]};
         double[] other={e[0]+180,180-e[1],e[2]+180};
@@ -166,10 +178,16 @@ final class StarPlatinumPoses {
         return e;
     }
 
-    static List<Map<String,float[]>> stances(){
-        if(stances!=null)return stances;
-        var list=new ArrayList<Map<String,float[]>>();
-        try(var in=StarPlatinumPoses.class.getResourceAsStream("/assets/celestialfall/stands/star_platinum_poses.json")){
+    /** Its own look's stances, its bones' own turns and the stances' whole turns (for the tests). */
+    static List<Map<String,float[]>> stances(){return source(StarPlatinumSkin.ORIGINAL).stances;}
+    static Map<String,float[]> rests(){return source(StarPlatinumSkin.ORIGINAL).rests;}
+    static List<Map<String,double[]>> turns(){return source(StarPlatinumSkin.ORIGINAL).turns;}
+
+    /** A skin's stances, read once from its poses file and its model. */
+    private static synchronized Source source(StarPlatinumSkin skin){
+        var known=SOURCES.get(skin);if(known!=null)return known;
+        var stances=new ArrayList<Map<String,float[]>>();
+        try(var in=StarPlatinumPoses.class.getResourceAsStream(skin.poses)){
             var root=JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(in,"poses"),StandardCharsets.UTF_8)).getAsJsonObject();
             for(String stance:StarPlatinumStance.NAMES){
                 var map=new HashMap<String,float[]>();var bones=root.getAsJsonObject(stance);
@@ -179,41 +197,33 @@ final class StarPlatinumPoses {
                     if(o.has("pos"))for(int i=0;i<3;i++)v[3+i]=o.getAsJsonArray("pos").get(i).getAsFloat();
                     map.put(entry.getKey(),v);
                 }
-                list.add(map);
+                stances.add(map);
             }
         }catch(Exception ex){
-            CelestialFall.LOGGER.error("Star Platinum's poses could not be read",ex);
-            list.clear();for(int i=0;i<StarPlatinumStance.NAMES.size();i++)list.add(Map.of());
+            CelestialFall.LOGGER.error("Star Platinum's poses ("+skin+") could not be read",ex);
+            stances.clear();for(int i=0;i<StarPlatinumStance.NAMES.size();i++)stances.add(Map.of());
         }
-        return stances=list;
-    }
-    static Map<String,float[]> rests(){
-        if(rests!=null)return rests;
-        var map=new HashMap<String,float[]>();
-        try(var in=StarPlatinumPoses.class.getResourceAsStream("/assets/celestialfall/geo/entity/star_platinum.geo.json")){
+        var rests=new HashMap<String,float[]>();
+        try(var in=StarPlatinumPoses.class.getResourceAsStream(skin.geo)){
             var bones=JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(in,"model"),StandardCharsets.UTF_8)).getAsJsonObject()
                 .getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones");
             for(var b:bones){
                 var o=b.getAsJsonObject();if(!o.has("rotation"))continue;
                 float[] v=new float[6];for(int i=0;i<3;i++)v[i]=o.getAsJsonArray("rotation").get(i).getAsFloat();
-                map.put(o.get("name").getAsString(),v);
+                rests.put(o.get("name").getAsString(),v);
             }
         }catch(Exception ex){
-            CelestialFall.LOGGER.error("Star Platinum's model could not be read",ex);
+            CelestialFall.LOGGER.error("Star Platinum's model ("+skin+") could not be read",ex);
         }
-        return rests=map;
-    }
-    static List<Map<String,double[]>> turns(){
-        if(turns!=null)return turns;
-        var list=new ArrayList<Map<String,double[]>>();
-        for(var stance:stances()){
+        var turns=new ArrayList<Map<String,double[]>>();
+        for(var stance:stances){
             var map=new HashMap<String,double[]>();
             for(var entry:stance.entrySet()){
-                var rest=rests().getOrDefault(entry.getKey(),REST);var v=entry.getValue();
+                var rest=rests.getOrDefault(entry.getKey(),REST);var v=entry.getValue();
                 map.put(entry.getKey(),quat(rest[0]+v[0],rest[1]+v[1],rest[2]+v[2],new double[4]));
             }
-            list.add(map);
+            turns.add(map);
         }
-        return turns=list;
+        var source=new Source(stances,rests,turns);SOURCES.put(skin,source);return source;
     }
 }

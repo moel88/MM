@@ -13,7 +13,8 @@ import java.util.Set;
  * the original, unless its user has one of its skins: so far only Gold Experience has any, the model the user sent (its
  * body from 2.155.0 to 2.155.1) and, since 2.162.0 (user request: "골익 모델을 바꿔야할듯 이걸로 하되 퀄리티를 엄청
  * 올리자"; asked and answered: "교체하고 지금 원본은 스킨으로"), the box-built figure that was its own look until then,
- * "클래식" (classic): its own look is now the body built from the skin the user sent. The server keeps each player's skin
+ * "클래식" (classic): its own look is now the body built from the skin the user sent. Since 2.164.0 Star Platinum has one,
+ * "픽셀" (pixel): the body built from the skin the user sent for it. The server keeps each player's skin
  * by its name (ProgressState: it goes when their stand changes)
  * and every client in sight learns its number with their stand (the stand's tracked byte, StandHolder). A skin is only how
  * the stand is drawn: its rules, reach and timing are the stand's.
@@ -23,11 +24,16 @@ public final class StandSkins {
     /** Every stand's own look. */
     public static final String ORIGINAL="original";
     /** Each stand's skins after its own look, in the order of their numbers (1 on): the number its users' clients learn. */
-    private static final Map<String,List<String>> SKINS=Map.of("gold_experience",List.of("hq","classic"));
+    private static final Map<String,List<String>> SKINS=Map.of("gold_experience",List.of("hq","classic"),"star_platinum",List.of("pixel"));
     /** Gold Experience's skin "고퀄리티": the model the user sent. */
     public static final String GOLD_HQ="hq";
     /** (2.162.0) Gold Experience's skin "클래식": the box-built figure, its own look until 2.161.3. */
     public static final String GOLD_CLASSIC="classic";
+    /**
+     * (2.164.0) Star Platinum's skin "픽셀": the body built from the skin the user sent (user request: "이번에는
+     * 스타플래티넘" with a Minecraft skin; asked and answered: "스킨으로만 추가", its own look stays the box-built figure).
+     */
+    public static final String STAR_PIXEL="pixel";
     /** The most skins a stand can have after its own look (the tracked byte holds the number in three bits). */
     public static final int MOST=7;
 

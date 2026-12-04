@@ -21,11 +21,13 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * Star Platinum's body (2.50.0, user request: "일단 스타플래티나 모델링만 뽑자 신경써서", after the official art they sent).
  * As an entity it is a figure that stands where it is summoned ("/botand platinum [idle|hero|summon|clear]", OP) and
  * holds a stance; its model, texture and stances come from tools/stand/make_star_platinum.py and its motion from
- * StarPlatinumModel. The stand that comes out of its user (2.51.0) is the same body drawn by each client beside the user
+ * StarPlatinumModel. (2.164.0) It stands in a skin of its own ("/botand platinum hero pixel"), as Gold Experience's does. The stand that comes out of its user (2.51.0) is the same body drawn by each client beside the user
  * (client/stand/StandPuppet), never spawned in the world.
  */
 public class StarPlatinumEntity extends MobEntity implements GeoEntity {
     private static final TrackedData<Integer> STANCE=DataTracker.registerData(StarPlatinumEntity.class,TrackedDataHandlerRegistry.INTEGER);
+    /** (2.164.0) The skin the figure is drawn in (its number among Star Platinum's skins, StandSkins: 0 its own look). */
+    private static final TrackedData<Byte> SKIN=DataTracker.registerData(StarPlatinumEntity.class,TrackedDataHandlerRegistry.BYTE);
     private final AnimatableInstanceCache cache=GeckoLibUtil.createInstanceCache(this);
     /** The client's crossfade: the stance last drawn, the one before it and when (its age in ticks) the change came. */
     private int shownStance=-1,previousStance;private float changedAt=-1000;
@@ -34,7 +36,13 @@ public class StarPlatinumEntity extends MobEntity implements GeoEntity {
         super(type,world);setNoGravity(true);setInvulnerable(true);setSilent(true);setAiDisabled(true);setPersistent();
     }
     public static DefaultAttributeContainer.Builder attributes(){return MobEntity.createMobAttributes().add(EntityAttributes.GENERIC_MAX_HEALTH,20);}
-    @Override protected void initDataTracker(){super.initDataTracker();dataTracker.startTracking(STANCE,0);}
+    @Override protected void initDataTracker(){super.initDataTracker();dataTracker.startTracking(STANCE,0);dataTracker.startTracking(SKIN,(byte)0);}
+    /**
+     * The skin it is drawn in (2.164.0): its number among Star Platinum's skins (StandSkins), 0 its own look. A stand
+     * beside its user (the client's StandPuppet) is drawn in its user's.
+     */
+    public int skin(){return dataTracker.get(SKIN);}
+    public void setSkin(int number){dataTracker.set(SKIN,(byte)Math.max(0,Math.min(StandSkins.MOST,number)));}
     public int stance(){return dataTracker.get(STANCE);}
     public void setStance(int stance){dataTracker.set(STANCE,Math.floorMod(stance,StarPlatinumStance.NAMES.size()));}
     /**
@@ -56,8 +64,11 @@ public class StarPlatinumEntity extends MobEntity implements GeoEntity {
         look.wind=look.weights[StarPlatinumStance.HERO];
         return look;
     }
-    @Override public void writeCustomDataToNbt(NbtCompound nbt){super.writeCustomDataToNbt(nbt);nbt.putString("Stance",StarPlatinumStance.NAMES.get(stance()));}
-    @Override public void readCustomDataFromNbt(NbtCompound nbt){super.readCustomDataFromNbt(nbt);setStance(Math.max(0,StarPlatinumStance.NAMES.indexOf(nbt.getString("Stance"))));}
+    @Override public void writeCustomDataToNbt(NbtCompound nbt){super.writeCustomDataToNbt(nbt);nbt.putString("Stance",StarPlatinumStance.NAMES.get(stance()));nbt.putString("Skin",StandSkins.skin("star_platinum",skin()));}
+    @Override public void readCustomDataFromNbt(NbtCompound nbt){
+        super.readCustomDataFromNbt(nbt);setStance(Math.max(0,StarPlatinumStance.NAMES.indexOf(nbt.getString("Stance"))));
+        setSkin(Math.max(0,StandSkins.number("star_platinum",nbt.getString("Skin"))));
+    }
     /** Only what gets past invulnerability (/kill, the void) removes it; "/botand platinum clear" is the usual way. */
     @Override public boolean isInvulnerableTo(DamageSource source){return !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY);}
     @Override public boolean isPushable(){return false;}

@@ -23,8 +23,11 @@ import org.joml.Matrix4f;
  * right side at +x, the front at -z), so a bone's matrix as GeckoLib draws its cubes takes it straight to the screen.
  */
 final class GoldExperienceMesh {
-    /** What a triangle belongs to: the body, or an arm (all a rush's afterimage of an arm shows, GoldRush). */
-    static final int BODY=0,LEFT_ARM=1,RIGHT_ARM=2;
+    /**
+     * What a triangle belongs to: the body, or an arm (all a rush's afterimage of an arm shows, GoldRush), or (2.164.0)
+     * a finger that shows only while its bone does (Star Platinum's Star Finger, drawn with its arm's afterimage never).
+     */
+    static final int BODY=0,LEFT_ARM=1,RIGHT_ARM=2,FINGER=3;
     final String[] bones;
     /** Per vertex: where it is at rest (x, y, z), its normal, its place on the texture (u, v). */
     final float[] pos,normal,uv;
@@ -34,6 +37,8 @@ final class GoldExperienceMesh {
     /** Three vertices a triangle, and what each belongs to. */
     final int[] tri;
     final byte[] part;
+    /** Per part, the vertices its triangles use. */
+    private final int[][] uses=new int[4][];
     private final Map<String,Integer> index=new HashMap<>();
     private float[] px,py,pz,nx,ny,nz;
     /** Skinned with dual quaternions (2.162.0) rather than blended linearly. */
@@ -46,9 +51,19 @@ final class GoldExperienceMesh {
     /** A skin's body (made of triangles: GoldSkin.mesh). */
     static GoldExperienceMesh get(GoldSkin skin){
         var known=LOADED.get(skin);if(known!=null)return known;
-        try(var in=GoldExperienceMesh.class.getResourceAsStream("/assets/celestialfall/"+Objects.requireNonNull(skin.mesh,"a box-built body"))){
-            var m=read(Objects.requireNonNull(in,"Gold Experience's body"));m.dual=skin.dual;LOADED.put(skin,m);return m;
-        }catch(Exception ex){throw new IllegalStateException("Gold Experience's body ("+skin+") could not be read",ex);}
+        var m=load(Objects.requireNonNull(skin.mesh,"a box-built body"),skin.dual);LOADED.put(skin,m);return m;
+    }
+    /** (2.164.0) Star Platinum's skin's body (made of triangles: StarPlatinumSkin.mesh), skinned the same way. */
+    static GoldExperienceMesh get(StarPlatinumSkin skin){
+        var known=STAR.get(skin);if(known!=null)return known;
+        var m=load(Objects.requireNonNull(skin.mesh,"a box-built body"),skin.dual);STAR.put(skin,m);return m;
+    }
+    private static final java.util.EnumMap<StarPlatinumSkin,GoldExperienceMesh> STAR=new java.util.EnumMap<>(StarPlatinumSkin.class);
+    /** A body from its file under the mod's assets ({@code path}: "stands/….bin"). */
+    static GoldExperienceMesh load(String path,boolean dual){
+        try(var in=GoldExperienceMesh.class.getResourceAsStream("/assets/celestialfall/"+path)){
+            var m=read(Objects.requireNonNull(in,"the body "+path));m.dual=dual;return m;
+        }catch(Exception ex){throw new IllegalStateException("A stand's body ("+path+") could not be read",ex);}
     }
 
     static GoldExperienceMesh read(InputStream raw)throws java.io.IOException{
@@ -78,10 +93,16 @@ final class GoldExperienceMesh {
         for(int i=0;i<bones.length;i++)side[i]=arm(bones[i]);
         part=new byte[tri.length/3];
         for(int t=0;t<part.length;t++){
-            // the side that carries most of its three corners
-            float[] share=new float[3];
+            // the side that carries most of its three corners; a finger's if any of them goes with a finger
+            float[] share=new float[4];
             for(int c=0;c<3;c++){int v=tri[t*3+c];for(int k=0;k<4;k++){int b=bone[v*4+k];if(b>=0)share[side[b]]+=weight[v*4+k];}}
-            part[t]=(byte)(share[LEFT_ARM]>share[BODY]&&share[LEFT_ARM]>=share[RIGHT_ARM]?LEFT_ARM:share[RIGHT_ARM]>share[BODY]?RIGHT_ARM:BODY);
+            part[t]=(byte)(share[FINGER]>0?FINGER:share[LEFT_ARM]>share[BODY]&&share[LEFT_ARM]>=share[RIGHT_ARM]?LEFT_ARM:share[RIGHT_ARM]>share[BODY]?RIGHT_ARM:BODY);
+        }
+        // the vertices each part's triangles use (an afterimage of an arm skins only its arm's)
+        for(int k=0;k<4;k++){
+            var used=new java.util.BitSet();
+            for(int t=0;t<part.length;t++)if(part[t]==k)for(int c=0;c<3;c++)used.set(tri[t*3+c]);
+            uses[k]=used.stream().toArray();
         }
         int count=pos.length/3;px=new float[count];py=new float[count];pz=new float[count];nx=new float[count];ny=new float[count];nz=new float[count];
         bq=new float[bones.length*4];bd=new float[bones.length*4];bs=new float[bones.length];
@@ -91,6 +112,7 @@ final class GoldExperienceMesh {
     static int arm(String bone){
         boolean left=bone.startsWith("left_"),right=bone.startsWith("right_");
         if(!left&&!right)return BODY;
+        if(bone.endsWith("_finger"))return FINGER;
         String rest=bone.substring(left?5:6);
         boolean arm=rest.equals("arm")||rest.equals("forearm")||rest.equals("hand")||rest.equals("fingers")||rest.equals("wing")
             ||rest.startsWith("index_")||rest.startsWith("middle_")||rest.startsWith("ring_")||rest.startsWith("pinky_");
@@ -106,10 +128,21 @@ final class GoldExperienceMesh {
      * screen) and its normal by their normal matrices; a bone not drawn this frame leaves the vertex where its other
      * bones take it.
      */
-    void skin(Matrix4f[] poses,Matrix3f[] normals,boolean[] seen){
-        if(dual){skinDual(poses,seen);return;}
-        int n=vertices();
-        for(int v=0;v<n;v++){
+    void skin(Matrix4f[] poses,Matrix3f[] normals,boolean[] seen){skin(poses,normals,seen,false);}
+    /**
+     * The same, only the vertices the arms' triangles use if {@code armsOnly} (2.164.0: an afterimage of an arm draws
+     * nothing else, and skinning the whole body for each of ten afterimages a frame costs ten bodies).
+     */
+    void skin(Matrix4f[] poses,Matrix3f[] normals,boolean[] seen,boolean armsOnly){
+        if(armsOnly){skin(poses,normals,seen,uses[LEFT_ARM]);skin(poses,normals,seen,uses[RIGHT_ARM]);}
+        else skin(poses,normals,seen,null);
+    }
+    /** Skins the vertices listed (all if null). */
+    private void skin(Matrix4f[] poses,Matrix3f[] normals,boolean[] seen,int[] list){
+        if(dual){skinDual(poses,normals,seen,list);return;}
+        int n=list==null?vertices():list.length;
+        for(int i=0;i<n;i++){
+            int v=list==null?i:list[i];
             float x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2],a=normal[v*3],b=normal[v*3+1],c=normal[v*3+2];
             float ox=0,oy=0,oz=0,oa=0,ob=0,oc=0,sum=0;
             for(int k=0;k<4;k++){
@@ -135,7 +168,14 @@ final class GoldExperienceMesh {
      * normalised, and the vertex sized, turned and moved by the blend. Its normal is turned the same way. A bone not drawn
      * this frame leaves the vertex where its other bones take it.
      */
-    void skinDual(Matrix4f[] poses,boolean[] seen){
+    void skinDual(Matrix4f[] poses,boolean[] seen){skinDual(poses,null,seen,null);}
+    /**
+     * The same for the vertices listed (all if null). (2.164.0) A vertex that goes with one bone alone is moved by that
+     * bone's matrix itself (and its normal by its normal matrix, when they are given): it is the same where the bone's
+     * size is the same every way, and right where it is not (Star Platinum's fingers, stretched along their length to
+     * where they strike, which a dual quaternion's one size cannot follow).
+     */
+    void skinDual(Matrix4f[] poses,Matrix3f[] normals,boolean[] seen,int[] list){
         int nb=bones.length;
         for(int i=0;i<nb;i++){
             if(!seen[i])continue;
@@ -146,13 +186,15 @@ final class GoldExperienceMesh {
             bd[i*4]=.5f*(tx*qw+ty*qz-tz*qy);bd[i*4+1]=.5f*(-tx*qz+ty*qw+tz*qx);bd[i*4+2]=.5f*(tx*qy-ty*qx+tz*qw);bd[i*4+3]=-.5f*(tx*qx+ty*qy+tz*qz);
             bs[i]=(size.x+size.y+size.z)/3;
         }
-        int n=vertices();
-        for(int v=0;v<n;v++){
-            float rx=0,ry=0,rz=0,rw=0,dx=0,dy=0,dz=0,dw=0,s=0,sum=0;int first=-1;
+        int n=list==null?vertices():list.length;
+        for(int i=0;i<n;i++){
+            int v=list==null?i:list[i];
+            float rx=0,ry=0,rz=0,rw=0,dx=0,dy=0,dz=0,dw=0,s=0,sum=0;int first=-1,count=0;
             for(int k=0;k<4;k++){
                 int bi=bone[v*4+k];float w=weight[v*4+k];
                 if(bi<0||w<=0||!seen[bi])continue;
                 if(first<0)first=bi;
+                count++;
                 // the same turn has two quaternions: blend each on the side of the first bone's
                 float dot=bq[bi*4]*bq[first*4]+bq[bi*4+1]*bq[first*4+1]+bq[bi*4+2]*bq[first*4+2]+bq[bi*4+3]*bq[first*4+3];
                 float ws=dot<0?-w:w;
@@ -161,6 +203,15 @@ final class GoldExperienceMesh {
                 s+=w*bs[bi];sum+=w;
             }
             if(first<0){px[v]=pos[v*3];py[v]=pos[v*3+1];pz[v]=pos[v*3+2];nx[v]=normal[v*3];ny[v]=normal[v*3+1];nz[v]=normal[v*3+2];continue;}
+            if(count==1&&normals!=null){
+                // one bone: its matrix itself
+                Matrix4f m=poses[first];Matrix3f q=normals[first];
+                float x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2],a=normal[v*3],b=normal[v*3+1],c=normal[v*3+2];
+                px[v]=m.m00()*x+m.m10()*y+m.m20()*z+m.m30();py[v]=m.m01()*x+m.m11()*y+m.m21()*z+m.m31();pz[v]=m.m02()*x+m.m12()*y+m.m22()*z+m.m32();
+                float oa=q.m00()*a+q.m10()*b+q.m20()*c,ob=q.m01()*a+q.m11()*b+q.m21()*c,oc=q.m02()*a+q.m12()*b+q.m22()*c;
+                float len=(float)Math.sqrt(oa*oa+ob*ob+oc*oc);if(len>1e-6f){oa/=len;ob/=len;oc/=len;}
+                nx[v]=oa;ny[v]=ob;nz[v]=oc;continue;
+            }
             float len=(float)Math.sqrt(rx*rx+ry*ry+rz*rz+rw*rw);
             rx/=len;ry/=len;rz/=len;rw/=len;dx/=len;dy/=len;dz/=len;dw/=len;s/=sum;
             // the move: twice the dual part times the turn's conjugate
@@ -182,10 +233,12 @@ final class GoldExperienceMesh {
      * Draws the body as it was last skinned, each triangle as a quad (its last corner twice), in the colour given; only
      * the arms if {@code armsOnly}, each as solid as {@code showL} and {@code showR}.
      */
-    void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,float showL,float showR){
+    void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,float showL,float showR){draw(out,light,overlay,red,green,blue,alpha,armsOnly,showL,showR,true);}
+    /** The same, a finger's triangles only if {@code finger} (2.164.0: while its bone shows; never with an arm's afterimage). */
+    void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,float showL,float showR,boolean finger){
         for(int t=0;t<part.length;t++){
             int p=part[t];
-            if(armsOnly&&p==BODY)continue;
+            if(p==FINGER?!finger||armsOnly:armsOnly&&p==BODY)continue;
             float a=alpha*(!armsOnly?1:p==LEFT_ARM?showL:showR);
             if(a<=.004f)continue;
             for(int c=0;c<4;c++){

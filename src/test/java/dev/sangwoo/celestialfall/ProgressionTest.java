@@ -77,13 +77,19 @@ class ProgressionTest {
         assertEquals(java.util.List.of("original","hq","classic"),dev.sangwoo.celestialfall.stand.StandSkins.of("gold_experience"));
         assertEquals(2,dev.sangwoo.celestialfall.stand.StandSkins.number("gold_experience","classic"));
         assertEquals("skin.botand.gold_experience.classic",dev.sangwoo.celestialfall.stand.StandSkins.translation("gold_experience","classic"));
-        assertEquals(java.util.List.of("original"),dev.sangwoo.celestialfall.stand.StandSkins.of("star_platinum"),"no skins of its own yet");
+        // (2.164.0) Star Platinum's skin "픽셀" (pixel): the body built from the skin the user sent for it
+        assertEquals(java.util.List.of("original","pixel"),dev.sangwoo.celestialfall.stand.StandSkins.of("star_platinum"));
+        assertEquals(1,dev.sangwoo.celestialfall.stand.StandSkins.number("star_platinum","pixel"));
+        assertEquals(-1,dev.sangwoo.celestialfall.stand.StandSkins.number("gold_experience","pixel"),"a skin is its stand's");
+        assertEquals("skin.botand.star_platinum.pixel",dev.sangwoo.celestialfall.stand.StandSkins.translation("star_platinum","pixel"));
+        assertEquals(java.util.List.of("original"),dev.sangwoo.celestialfall.stand.StandSkins.of("kageno"),"no skins of its own yet");
         assertEquals(0,dev.sangwoo.celestialfall.stand.StandSkins.number("gold_experience","original"));
         assertEquals(1,dev.sangwoo.celestialfall.stand.StandSkins.number("gold_experience","hq"));
         assertEquals(-1,dev.sangwoo.celestialfall.stand.StandSkins.number("star_platinum","hq"),"a skin is its stand's");
         assertEquals("hq",dev.sangwoo.celestialfall.stand.StandSkins.skin("gold_experience",1));
         assertEquals("original",dev.sangwoo.celestialfall.stand.StandSkins.skin("gold_experience",5),"a number it has no skin for: its own look");
-        assertEquals("original",dev.sangwoo.celestialfall.stand.StandSkins.skin("star_platinum",1));
+        assertEquals("pixel",dev.sangwoo.celestialfall.stand.StandSkins.skin("star_platinum",1));
+        assertEquals("original",dev.sangwoo.celestialfall.stand.StandSkins.skin("star_platinum",2),"a number it has no skin for: its own look");
         for(String id:StandStats.ids())assertTrue(dev.sangwoo.celestialfall.stand.StandSkins.of(id).size()-1<=dev.sangwoo.celestialfall.stand.StandSkins.MOST,id);
         assertTrue(dev.sangwoo.celestialfall.stand.StandSkins.MOST<=7,"three bits");
         assertEquals("skin.botand.gold_experience.hq",dev.sangwoo.celestialfall.stand.StandSkins.translation("gold_experience","hq"));

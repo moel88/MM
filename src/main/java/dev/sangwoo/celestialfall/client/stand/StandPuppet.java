@@ -13,8 +13,11 @@ final class StandPuppet extends StarPlatinumEntity {
     /** Ids no server entity has (GeckoLib keeps each body's animation by its id). */
     private static int next=-4_000_000;
     final StarPlatinumLook look=new StarPlatinumLook();
+    /** (2.164.0) The skin it is drawn in: its user's (StandPresence sets it as it draws, StarPlatinumSkin). */
+    int skin;
     StandPuppet(World world){super(StarPlatinum.TYPE,world);setId(next--);}
     @Override public StarPlatinumLook look(float delta){return look;}
+    @Override public int skin(){return skin;}
     @Override public boolean canHit(){return false;}
     /** Puts it where it is drawn this frame, facing {@code yaw} (no motion between ticks: it is placed every frame). */
     void place(net.minecraft.util.math.Vec3d where,float yaw){

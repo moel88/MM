@@ -100,6 +100,7 @@
   "skin.botand.original": "원본",
   "skin.botand.gold_experience.hq": "고퀄리티",
   "skin.botand.gold_experience.classic": "클래식",
+  "skin.botand.star_platinum.pixel": "픽셀",
   "message.botand.skin_set": "%s명의 스탠드 스킨을 '%s'(으)로 바꿨습니다.",
   "message.botand.skin_missing": "%s님의 스탠드(%s)에는 '%s' 스킨이 없습니다.",
   "message.botand.skin_status": "%s: %s, 스킨 '%s' (쓸 수 있는 스킨: %s)",
