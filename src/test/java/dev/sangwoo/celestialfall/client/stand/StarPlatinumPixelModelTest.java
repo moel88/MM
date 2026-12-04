@@ -80,6 +80,45 @@ class StarPlatinumPixelModelTest {
         // (the fingers move only as the renderer stretches them, as the original's)
         for(String b:m.bones)if(!b.endsWith("_finger"))assertNotEquals(StarPlatinumMotion.STILL,StarPlatinumMotion.of(b).kind(),"a bone with no motion: "+b);
     }
+    /**
+     * Its face (user request: "눈이 너무 커"; asked with three drafts in the game and answered: "A: 가로 2 × 세로 1"): the
+     * head's front painted four texels a pixel at the texture's (0, 64), the skin's face as it is but its eyes, two of the
+     * skin's pixels wide and one high (the white outside, the green inside) where its two-pixel-square eyes were, their
+     * middles kept; the head's front drawn from it whole.
+     */
+    @Test void itsEyesAreTwoPixelsWideAndOneHighOnAFacePaintedFourTexelsAPixel()throws Exception{
+        java.awt.image.BufferedImage tex;
+        try(var in=getClass().getResourceAsStream("/assets/celestialfall/textures/entity/star_platinum_pixel.png")){assertNotNull(in);tex=ImageIO.read(in);}
+        int fx=0,fy=64,k=4;
+        for(int y=0;y<8*k;y++)for(int x=0;x<8*k;x++)assertEquals(255,tex.getRGB(fx+x,fy+y)>>>24,"the face painted at ("+x+", "+y+")");
+        // the skin's eye rows, its fifth and sixth (texels 20 to 27 of the face): what is light there and what is green
+        Set<String> light=new HashSet<>(),green=new HashSet<>();
+        for(int y=5*k;y<7*k;y++)for(int x=0;x<8*k;x++){
+            int c=tex.getRGB(fx+x,fy+y),r=c>>16&255,g=c>>8&255,b=c&255;
+            if(r>150&&g>150&&b>150)light.add(x+","+y);else if(g>r+30&&g>=b)green.add(x+","+y);
+        }
+        // each eye a pixel high (rows 22 to 25, the middle of the two) and two wide: its white the outer pixel, its green the inner
+        Set<String> whites=new HashSet<>(),greens=new HashSet<>();
+        for(int y=22;y<26;y++)for(int i=0;i<4;i++){whites.add((4+i)+","+y);whites.add((24+i)+","+y);greens.add((8+i)+","+y);greens.add((20+i)+","+y);}
+        assertEquals(whites,light,"the eyes' whites");
+        assertEquals(greens,green,"the eyes' green");
+        // the head's front drawn from the face, all of it (its triangles' area on the texture, in texels)
+        var m=mesh();int head=m.bone("head");double area=0;int on=0;
+        for(int t=0;t<m.tri.length/3;t++){
+            float[] u=new float[3],v=new float[3];
+            for(int c=0;c<3;c++){u[c]=m.uv[m.tri[t*3+c]*2]*tex.getWidth();v[c]=m.uv[m.tri[t*3+c]*2+1]*tex.getHeight();}
+            float cu=(u[0]+u[1]+u[2])/3,cv=(v[0]+v[1]+v[2])/3;
+            if(cu<fx||cu>fx+8*k||cv<fy||cv>fy+8*k)continue;
+            on++;area+=Math.abs((u[1]-u[0])*(v[2]-v[0])-(u[2]-u[0])*(v[1]-v[0]))/2;
+            for(int c=0;c<3;c++){
+                int w=m.tri[t*3+c];boolean withHead=false;
+                for(int j=0;j<4;j++)if(m.bone[w*4+j]==head&&m.weight[w*4+j]>.99f)withHead=true;
+                assertTrue(withHead,"the face goes with the head");
+            }
+        }
+        assertTrue(on>0,"the head's front drawn from the face");
+        assertEquals(8*k*8*k,area,1,"the whole face, once");
+    }
     /** Its head's top (the skin's, under the mane) is as tall as the original's under its hair: 2.0 blocks at its size. */
     @Test void itsHeadIsAsTallAsTheOriginalsAndItsManeRisesOverIt(){
         var m=mesh();int head=m.bone("head");

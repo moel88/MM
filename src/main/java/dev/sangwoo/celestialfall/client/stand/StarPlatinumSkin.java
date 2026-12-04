@@ -65,9 +65,12 @@ public enum StarPlatinumSkin {
      * The skin a player's Star Platinum is drawn in, as the server says (their stand's tracked skin, which is their
      * stand's: someone else's number means another stand's skin); its own look for anyone else.
      */
-    public static StarPlatinumSkin of(Entity user){
-        return user instanceof net.minecraft.entity.player.PlayerEntity p&&user instanceof StandHolder holder&&dev.sangwoo.celestialfall.stand.StandManager.starPlatinum(p)?of(holder.botand$standSkin()):ORIGINAL;
-    }
+    public static StarPlatinumSkin of(Entity user){return theirs(user)?of(((StandHolder)user).botand$standSkin()):ORIGINAL;}
+    /**
+     * Whether a player's stand is Star Platinum as the server tracks it (their profile's, kept as they die): what makes
+     * their tracked skin number one of its skins.
+     */
+    public static boolean theirs(Entity user){return user instanceof StandHolder holder&&"star_platinum".equals(holder.botand$getStand());}
     /** The same, for a player known by id (its own look if they are not in this client's world). */
     public static StarPlatinumSkin of(UUID user){
         var mc=MinecraftClient.getInstance();

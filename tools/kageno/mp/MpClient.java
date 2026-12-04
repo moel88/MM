@@ -886,9 +886,14 @@ public final class MpClient implements ClientModInitializer {
      * @s hq": both draw it in "고퀄리티". The figure command in each skin, then cleared. The caster leaves and joins again
      * (the server keeps their profile: MpServer): the skin kept, the stand out again in it. Slain and back: kept. Another
      * stand and Gold Experience again: its own look. The watcher given Gold Experience: "/botand skin @a hq" gives both,
-     * "/botand skin Watcher original" takes the watcher's back. The script ends with the caster's in hq (MP_RESTART=1: the
-     * server started again finds it saved). Both clients log every player's stand, tracked skin, the skin this client
-     * would draw it in and the one it was drawn in, the figures' skins, and how many bodies were drawn in each skin.
+     * "/botand skin Watcher original" takes the watcher's back. (2.164.0) Then Star Platinum: the caster takes it (its
+     * own look, the box-built figure) and brings it out; "/botand skin @s pixel": both draw it in "픽셀"; "/botand skin @a
+     * pixel" is refused (the watcher's Gold Experience has no such skin) and nothing changes; the figure in it, then
+     * cleared; Gold Experience and Star Platinum again: its own look (the stand out all along, going back and coming
+     * out in the skin it had); "pixel" once more; slain (its stand going back in "pixel") and back. The script ends with
+     * the caster's Star Platinum in "pixel" (MP_RESTART=1: the server started again finds it saved). Both clients log
+     * every player's stand, tracked skin, the skin this client would draw it in and the one it was drawn in (Gold
+     * Experience's and Star Platinum's), the figures' skins, and how many bodies were drawn in each skin.
      */
     /**
      * The combat engine (2.157.0, MP_ONLY=engine): both bare-handed, the caster's cooldowns on. The caster turns its
@@ -1116,7 +1121,12 @@ public final class MpClient implements ClientModInitializer {
         "350 KILL","480 Q",
         "520 STAND","540 GOLD","555 Q",
         "595 WGOLD","615 SKINALLHQ","635 SKINALL","655 WORIG","670 SKINALL",
-        "700 END"};
+        // (2.164.0) Star Platinum's skin "pixel" (its stand stays out as the stand is given again)
+        "700 STAND","715 Q","740 SKINPIXEL","760 SKINALL","780 SKINALLPIXEL","800 SKINALL",
+        "820 FIGPIXEL","845 FIGPCLEAR",
+        "860 GOLD","880 STAND","895 SKINALL","930 SKINPIXEL","950 SKINALL",
+        "970 KILL","1100 Q","1120 SKINALL",
+        "1150 END"};
     private static final String[] GOLDM1_SCRIPT={
         "5 GOLD","8 NOCDOFF","30 HOME","35 HEAL",
         "45 M1",
@@ -1435,7 +1445,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("glow"))glowWatch();
                     if(ONLY.equals("vanilla"))vanillaWatch();
                     if(ONLY.equals("isosanggauge")||ONLY.equals("isosang")||ONLY.equals("isosange")||ONLY.equals("isosangr")||ONLY.equals("isosangh")||ONLY.equals("isosangg")||ONLY.equals("isosangz")||ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh"))watcherStill();
-                    if(age>(SKILLS2160?3700:ONLY.equals("engine")?1500:ONLY.equals("standskin")?1200:ONLY.equals("goldm1")?900:ONLY.equals("goldtree")?1300:ONLY.equals("goldlife")?1400:ONLY.equals("goldbeat")?1400:ONLY.equals("goldheal")?720:ONLY.equals("goldover")?700:ONLY.equals("goldrush")?900:ONLY.equals("xcharax")?900:ONLY.equals("xcharaerase")?1700:ONLY.equals("xcharacut")?760:ONLY.equals("xcharaslam")?1000:ONLY.equals("xcharay")?700:ONLY.equals("xcharaz")?900:ONLY.equals("xcharat")?1500:ONLY.equals("xcharae")?2400:ONLY.equals("xcharaplain")?1000:ONLY.equals("xcharaq")?900:ONLY.equals("xcharam1")?1200:ONLY.equals("isosanggauge")?1000:ONLY.equals("xchara")?760:ONLY.equals("vanilla")?800:ONLY.equals("glow")?1500:ONLY.equals("isosangg")?700:ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh")?600:ONLY.equals("isosangh")||ONLY.equals("isosangz")?1300:ONLY.equals("isosangr")?1800:ONLY.equals("isosang")||ONLY.equals("isosange")?900:ONLY.equals("beatdown")?1600:ONLY.equals("timestop")||ONLY.equals("resist")?1000:ONLY.equals("stagger")?1400:ONLY.equals("boss")?2600:ONLY.equals("arrow")?1100:ONLY.equals("call")?900:ONLY.equals("cooldowns")?3400:ONLY.equals("swap")?1300:ONLY.equals("fresh")?1700:ONLY.equals("death")?1200:4400)){note("ERROR watcher timeout");phase=3;age=0;}
+                    if(age>(SKILLS2160?3700:ONLY.equals("engine")?1500:ONLY.equals("standskin")?1700:ONLY.equals("goldm1")?900:ONLY.equals("goldtree")?1300:ONLY.equals("goldlife")?1400:ONLY.equals("goldbeat")?1400:ONLY.equals("goldheal")?720:ONLY.equals("goldover")?700:ONLY.equals("goldrush")?900:ONLY.equals("xcharax")?900:ONLY.equals("xcharaerase")?1700:ONLY.equals("xcharacut")?760:ONLY.equals("xcharaslam")?1000:ONLY.equals("xcharay")?700:ONLY.equals("xcharaz")?900:ONLY.equals("xcharat")?1500:ONLY.equals("xcharae")?2400:ONLY.equals("xcharaplain")?1000:ONLY.equals("xcharaq")?900:ONLY.equals("xcharam1")?1200:ONLY.equals("isosanggauge")?1000:ONLY.equals("xchara")?760:ONLY.equals("vanilla")?800:ONLY.equals("glow")?1500:ONLY.equals("isosangg")?700:ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh")?600:ONLY.equals("isosangh")||ONLY.equals("isosangz")?1300:ONLY.equals("isosangr")?1800:ONLY.equals("isosang")||ONLY.equals("isosange")?900:ONLY.equals("beatdown")?1600:ONLY.equals("timestop")||ONLY.equals("resist")?1000:ONLY.equals("stagger")?1400:ONLY.equals("boss")?2600:ONLY.equals("arrow")?1100:ONLY.equals("call")?900:ONLY.equals("cooldowns")?3400:ONLY.equals("swap")?1300:ONLY.equals("fresh")?1700:ONLY.equals("death")?1200:4400)){note("ERROR watcher timeout");phase=3;age=0;}
                 }
                 if(phase==2&&(mc.world==null||mc.player==null)){note("ERROR lost connection");phase=3;age=0;}
             }
@@ -1562,6 +1572,12 @@ public final class MpClient implements ClientModInitializer {
         if(step.equals("FIGCLASSIC")){if(down)command("botand gold hero classic");return;}
         if(step.equals("FIGIDLE")){if(down)command("botand gold idle original");return;}
         if(step.equals("FIGCLEAR")){if(down)command("botand gold clear");return;}
+        // (2.164.0) Star Platinum's skin "pixel": the caster's ("SKINPIXEL"), everyone's (refused while the watcher's
+        // stand has no such skin), the figure in it and cleared
+        if(step.equals("SKINPIXEL")){if(down)command("botand skin @s pixel");return;}
+        if(step.equals("SKINALLPIXEL")){if(down)command("botand skin @a pixel");return;}
+        if(step.equals("FIGPIXEL")){if(down)command("botand platinum hero pixel");return;}
+        if(step.equals("FIGPCLEAR")){if(down)command("botand platinum clear");return;}
         // (2.143.0) the test samurai
         if(step.equals("SAMURAI")){if(down)command("botand progress stand @s samurai");return;}
         // (2.160.0, MP_ONLY=kgskills) the caster back to Kageno after the samurai (the block runs again with lag)
@@ -1823,7 +1839,7 @@ public final class MpClient implements ClientModInitializer {
         goldHealth=h;
     }
     private final java.util.Map<java.util.UUID,String> combosSeen=new java.util.HashMap<>();
-    private final java.util.Map<java.util.UUID,String> skinsSeen=new java.util.HashMap<>();private String figuresSeen="";private final long[] drawnSeen=new long[3];
+    private final java.util.Map<java.util.UUID,String> skinsSeen=new java.util.HashMap<>();private String figuresSeen="";private final long[] drawnSeen=new long[3],spDrawnSeen=new long[2];
     /**
      * Stand skins as this client has them (2.156.0, MP_ONLY=standskin): every player's stand, its tracked skin, the skin
      * this client would draw it in and the one it was last drawn in (when it is out), as they change; the Gold Experience
@@ -1832,17 +1848,27 @@ public final class MpClient implements ClientModInitializer {
     private void standSkinWatch(){
         for(var p:mc.world.getPlayers()){
             var h=(dev.sangwoo.celestialfall.stand.StandHolder)p;var drawn=dev.sangwoo.celestialfall.client.stand.GoldPresence.drawnIn(p.getUuid());
-            String now=String.format(Locale.ROOT,"stand %s, tracked skin %d, drawn as %s, out %s, last drawn in %s",h.botand$getStand(),h.botand$standSkin(),
-                dev.sangwoo.celestialfall.client.stand.GoldSkin.of(p),h.botand$isStandOut(),drawn==null?"none":drawn);
+            // (2.164.0) Star Platinum's too: the skin this client would draw it in and the one it was last drawn in
+            var spDrawn=dev.sangwoo.celestialfall.client.stand.StandPresence.drawnIn(p.getUuid());
+            String now=String.format(Locale.ROOT,"stand %s, tracked skin %d, drawn as %s, out %s, last drawn in %s; star platinum drawn as %s, last drawn in %s",h.botand$getStand(),h.botand$standSkin(),
+                dev.sangwoo.celestialfall.client.stand.GoldSkin.of(p),h.botand$isStandOut(),drawn==null?"none":drawn,
+                dev.sangwoo.celestialfall.client.stand.StarPlatinumSkin.of(p),spDrawn==null?"none":spDrawn);
             if(!now.equals(skinsSeen.put(p.getUuid(),now)))note((p==mc.player?"my":name(p.getUuid())+"'s")+" "+now);
         }
         var figures=new StringBuilder();
-        for(var e:mc.world.getEntities())if(e instanceof dev.sangwoo.celestialfall.stand.GoldExperienceEntity g)figures.append(String.format(Locale.ROOT," figure %d in skin %d (%s), stance %s;",g.getId(),g.skin(),dev.sangwoo.celestialfall.client.stand.GoldSkin.of(g.skin()),dev.sangwoo.celestialfall.stand.GoldExperienceStance.NAMES.get(g.stance())));
+        for(var e:mc.world.getEntities()){
+            if(e instanceof dev.sangwoo.celestialfall.stand.GoldExperienceEntity g)figures.append(String.format(Locale.ROOT," figure %d in skin %d (%s), stance %s;",g.getId(),g.skin(),dev.sangwoo.celestialfall.client.stand.GoldSkin.of(g.skin()),dev.sangwoo.celestialfall.stand.GoldExperienceStance.NAMES.get(g.stance())));
+            if(e instanceof dev.sangwoo.celestialfall.stand.StarPlatinumEntity sp)figures.append(String.format(Locale.ROOT," star platinum figure %d in skin %d (%s), stance %s;",sp.getId(),sp.skin(),dev.sangwoo.celestialfall.client.stand.StarPlatinumSkin.of(sp.skin()),dev.sangwoo.celestialfall.stand.StarPlatinumStance.NAMES.get(sp.stance())));
+        }
         if(!figures.toString().equals(figuresSeen)){figuresSeen=figures.toString();note("figures:"+(figuresSeen.isEmpty()?" none":figuresSeen));}
         if(age%20==0){var d=dev.sangwoo.celestialfall.client.stand.GoldExperienceRenderer.DRAWN;
             // (2.162.0) the three bodies: the original, hq and classic
             if(d[0]!=drawnSeen[0]||d[1]!=drawnSeen[1]||d[2]!=drawnSeen[2])note(String.format(Locale.ROOT,"bodies drawn in the last second: its own look %d, hq %d, classic %d",d[0]-drawnSeen[0],d[1]-drawnSeen[1],d[2]-drawnSeen[2]));
-            drawnSeen[0]=d[0];drawnSeen[1]=d[1];drawnSeen[2]=d[2];}
+            drawnSeen[0]=d[0];drawnSeen[1]=d[1];drawnSeen[2]=d[2];
+            // (2.164.0) Star Platinum's two: its own look and "pixel"
+            var e=dev.sangwoo.celestialfall.client.stand.StarPlatinumRenderer.DRAWN;
+            if(e[0]!=spDrawnSeen[0]||e[1]!=spDrawnSeen[1])note(String.format(Locale.ROOT,"star platinum bodies drawn in the last second: its own look %d, pixel %d",e[0]-spDrawnSeen[0],e[1]-spDrawnSeen[1]));
+            spDrawnSeen[0]=e[0];spDrawnSeen[1]=e[1];}
     }
     /**
      * Gold Experience's punches as this client hears them (2.154.0, MP_ONLY=goldm1): each player's newest punch as it

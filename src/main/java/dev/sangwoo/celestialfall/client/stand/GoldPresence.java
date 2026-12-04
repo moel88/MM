@@ -268,7 +268,9 @@ final float[] scratch=new float[dev.sangwoo.celestialfall.stand.GoldExperienceSt
             var punch=out?GoldPunch.of(owner):null;
             heal=out?GoldHeal.of(owner):null;beat=out?GoldBeatdown.of(owner):null;life=out?GoldLife.of(owner):null;tree=out?GoldTree.of(owner):null;
             // (2.156.0) the skin its user's stand is drawn in, as the server says: its body and its skills' fists go by it
-            var skin=GoldSkin.of(p);puppet.skin=skin;
+            // (2.164.0: going back once its user's stand is another's, in the skin it was in)
+            if(GoldSkin.theirs(p))puppet.skin=GoldSkin.of(p);
+            var skin=puppet.skin;
             if(rush!=null)rush.skin=skin;if(punch!=null)punch.skin=skin;if(heal!=null)heal.skin=skin;if(beat!=null)beat.skin=skin;if(life!=null)life.skin=skin;if(tree!=null)tree.skin=skin;
             GoldCombo.skin(owner,skin);
             float[] ages={rush==null?Float.NaN:rush.age(delta),punch==null?Float.NaN:punch.age(delta),heal==null?Float.NaN:heal.age(delta),

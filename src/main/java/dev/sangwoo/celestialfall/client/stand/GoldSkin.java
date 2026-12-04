@@ -93,8 +93,13 @@ public enum GoldSkin {
         for(var skin:values())if(skin.id.equals(id))return skin;
         return ORIGINAL;
     }
-    /** The skin a player's Gold Experience is drawn in, as the server says (their stand's tracked skin); its own look for anyone else. */
-    public static GoldSkin of(Entity user){return user instanceof StandHolder holder?of(holder.botand$standSkin()):ORIGINAL;}
+    /**
+     * The skin a player's Gold Experience is drawn in, as the server says (their stand's tracked skin, which is their
+     * stand's: since 2.164.0 another stand has skins of its own, Star Platinum's numbered alike); its own look for anyone else.
+     */
+    public static GoldSkin of(Entity user){return theirs(user)?of(((StandHolder)user).botand$standSkin()):ORIGINAL;}
+    /** Whether a player's stand is Gold Experience as the server tracks it (their profile's, kept as they die). */
+    public static boolean theirs(Entity user){return user instanceof StandHolder holder&&"gold_experience".equals(holder.botand$getStand());}
     /** The same, for a player known by id (its own look if they are not in this client's world). */
     public static GoldSkin of(UUID user){
         var mc=MinecraftClient.getInstance();

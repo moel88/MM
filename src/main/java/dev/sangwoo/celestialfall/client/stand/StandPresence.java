@@ -91,6 +91,8 @@ public final class StandPresence {
     public static Body body(UUID owner){var s=ALL.get(owner);return s==null||s.bodyFrame!=frames?null:s.body;}
     /** The look this player's stand was last drawn with (null when none is drawn): for the capture tools' logs. */
     public static StarPlatinumLook shown(UUID owner){var s=ALL.get(owner);return s==null||!s.drawn?null:s.puppet.look;}
+    /** The skin this player's stand was last drawn in (null when none is drawn): for the capture tools' logs (2.164.0). */
+    public static StarPlatinumSkin drawnIn(UUID owner){var s=ALL.get(owner);return s==null||!s.drawn?null:StarPlatinumSkin.of(s.puppet.skin);}
     /** For the capture tools' logs: its user's facing, the stand's own facing (degrees) and its velocity (blocks a second). */
     public static String describe(UUID owner){
         var s=ALL.get(owner);var w=MinecraftClient.getInstance().world;if(s==null||s.pos==null||w==null)return null;
@@ -156,8 +158,10 @@ public final class StandPresence {
         for(var s:ALL.values()){
             s.drawn=false;
             if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible())continue;
-            // (2.164.0) drawn in its user's skin, as the server tells it (StarPlatinumSkin), its rushing arms too
-            int skin=StarPlatinumSkin.of(p).number();s.puppet.skin=skin;
+            // (2.164.0) drawn in its user's skin, as the server tells it (StarPlatinumSkin), its rushing arms too; going
+            // back once its user's stand is another's (given another, or a stand gone), in the skin it was in
+            if(StarPlatinumSkin.theirs(p))s.puppet.skin=StarPlatinumSkin.of(p).number();
+            int skin=s.puppet.skin;
             // its user stopped in a time stop (2.67.0): it stands as it stood on the last frame drawn before, nothing of
             // it stirring (its look, its place, and that frame's moment)
             if(StandTimeStop.stopped(p)&&s.heldAt!=null){
