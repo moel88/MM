@@ -75,6 +75,11 @@ final class DiamondPunchFx {
     /** (2.171.1) The restoring light: its palette, the rims' yellow round what it restores and how faint their near side is (of their far side: what they wrap glows through it). */
     static final FxTex.Palette RESTORE=FxTex.Palette.RESTORE;
     static final int RIM=0xffe04a;static final float RIM_TINT=.22f;
+    /**
+     * (2.172.0) The waiting piece's pink rim (the palette's bright pink): how strong as it waits, how much more at the top
+     * of each beat over the last of its window, and as it pops out (falling away over 0.4 s).
+     */
+    static final int PINK_RIM=0xff88d4;static final float WAIT_RIM=.3f,BEAT_RIM=.7f,POP_RIM=.95f;
     /** How long its blow's burst plays, the light out of whom it struck, the sparks at most (seconds). */
     static final float BURST=.42f,SPRAY=.36f,SPARKS=.8f;
     /** The burst's half where its fist stops (blocks at the stand's size 1). */
@@ -425,6 +430,15 @@ final class DiamondPunchFx {
         double phase=BEAT0*s+(BEAT1-BEAT0)*s*s/(2*DUE);
         return Ease.smooth(s,0,.3f)*(float)(.5-.5*Math.cos(2*Math.PI*phase));
     }
+    /**
+     * (2.172.0) How strong the waiting piece's pink rim is {@code t} seconds after its blow: faint as it waits (coming in
+     * with it), swelling with its beat over the last of its window; none once it is called back, and giving way to the
+     * restoring light's yellow rim ({@code yellow}, as strong as that is drawn).
+     */
+    static float waitRim(float t,boolean called,float yellow){
+        if(called)return 0;
+        return Math.min(1,(WAIT_RIM+BEAT_RIM*beat(t))*Ease.smooth(t,.05f,.2f)*(1-Math.min(1,yellow/.85f)));
+    }
     /** (2.172.0) As the piece falls out of them, nothing having called it back: a glint of pink where it was in them. */
     static void pop(FxTex.Mesh m,Thrown h){
         var f=h.f;if(f.pulls()||Float.isNaN(f.droppedAt)||f.fellFrom==null||ownEyes(h.e))return;
@@ -636,6 +650,10 @@ final class DiamondPunchFx {
                 float yaw=turn+wob+jit,pitch=28+wob*.5f+jit*.6f,roll=18-jit*.4f;
                 s.chunk(block,p,PIECE,yaw,pitch,roll);
                 float rim=Math.min(1,.85f*DiamondRestore.light(r)*on+.4f*DiamondRestore.snapFlash(r)*on);
+                // (2.172.0) a faint pink rim as it waits in them, swelling with its beat over the last of its window,
+                // gone as the restoring light comes over it
+                float wait=waitRim(t,f.called(),rim);
+                if(wait>.004f)s.rim(p,PIECE,yaw,pitch,roll,PINK_RIM,wait,RIM_TINT);
                 if(rim>.004f)s.rim(p,PIECE,yaw,pitch,roll,RIM,rim,RIM_TINT);
             }else if(h.back()&&Float.isNaN(f.droppedAt)&&r>=HOME&&r<HOME+.12f){
                 // home: it goes back down into its place, set straight as it goes, its rim with it
@@ -653,6 +671,9 @@ final class DiamondPunchFx {
                 Vec3d p=FxSolids.flight(f.fellFrom,v,ground,age);
                 double size=PIECE*(1-Ease.smooth(age,.9f,1.3f));
                 s.chunk(block,p,size,turn+age*220,28+age*160,18+age*90);
+                // (2.172.0) its pink rim lit as it pops out, fading as it falls
+                float out=POP_RIM*(1-Ease.smooth(age,0,.4f));
+                if(out>.004f)s.rim(p,size,turn+age*220,28+age*160,18+age*90,PINK_RIM,out,RIM_TINT);
             }
         }
     }

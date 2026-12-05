@@ -48,4 +48,22 @@ class DiamondModeTest {
         }
         assertTrue(peaks>=5,"it beats a few times over the last "+DiamondPunchFx.DUE+" s: "+peaks);
     }
+    @Test void theWaitingPieceWearsAPinkRimThatSwellsWithItsBeat(){
+        // faint as it waits, before its beat; at the top of its beats, the faint and all the beat's; never over 1
+        float window=CrazyDiamondRules.WINDOW/20f,from=window-DiamondPunchFx.DUE;
+        assertEquals(DiamondPunchFx.WAIT_RIM,DiamondPunchFx.waitRim(1,false,0),1e-4f,"faint as it waits");
+        assertEquals(0,DiamondPunchFx.waitRim(0,false,0),1e-6,"nothing the moment it lands");
+        float top=0,last=DiamondPunchFx.waitRim(from-.1f,false,0);
+        for(float t=from-.1f;t<=window;t+=FRAME){
+            float w=DiamondPunchFx.waitRim(t,false,0);
+            assertTrue(w>=DiamondPunchFx.WAIT_RIM-1e-4f&&w<=1,"between the faint and full at "+t+": "+w);
+            assertTrue(Math.abs(w-last)<.35f,"no jump at 60 fps at "+t+": "+last+" to "+w);
+            top=Math.max(top,w);last=w;
+        }
+        assertTrue(top>.9f,"it swells to near full at its beats' tops: "+top);
+        // none once called back; giving way to the yellow rim as the restoring light comes over it
+        assertEquals(0,DiamondPunchFx.waitRim(window-.2f,true,0),1e-6,"none once called");
+        assertEquals(0,DiamondPunchFx.waitRim(1,false,.85f),1e-6,"none under the yellow at its full");
+        assertTrue(DiamondPunchFx.waitRim(1,false,.4f)<DiamondPunchFx.WAIT_RIM,"less as the yellow comes");
+    }
 }
