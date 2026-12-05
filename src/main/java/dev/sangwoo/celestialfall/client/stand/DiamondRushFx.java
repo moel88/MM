@@ -135,7 +135,8 @@ final class DiamondRushFx {
             }
             for(var h:hits(s,BLOW))struck(m,h);
             sparks(m,s);
-            if(!m.light())dust(m,s);
+            // (2.172.0) no dust thrown up by a rush whose blows heal: there is no blow to throw it
+            if(!m.light()&&!HEALING)dust(m,s);
         }
     }
     /**
