@@ -243,5 +243,8 @@
   "message.botand.platinum_cleared": "스타 플래티나 %s개를 치움",
   "entity.celestialfall.gold_experience": "골드 익스피리언스",
   "message.botand.gold_spawned": "%s 소환 완료",
-  "message.botand.gold_cleared": "골드 익스피리언스 %s개를 치움"
+  "message.botand.gold_cleared": "골드 익스피리언스 %s개를 치움",
+  "entity.celestialfall.crazy_diamond": "크레이지 다이아몬드",
+  "message.botand.diamond_spawned": "%s 소환 완료",
+  "message.botand.diamond_cleared": "크레이지 다이아몬드 %s개를 치움"
 }

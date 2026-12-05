@@ -74,6 +74,8 @@ public final class CelestialFall implements ModInitializer {
         dev.sangwoo.celestialfall.stand.StarPlatinum.initialize();
         // (2.145.0) Gold Experience: so far its looks, a figure to see its model
         dev.sangwoo.celestialfall.stand.GoldExperience.initialize();
+        // (2.168.0) Crazy Diamond: so far its looks, a figure to see its model
+        dev.sangwoo.celestialfall.stand.CrazyDiamond.initialize();
         dev.sangwoo.celestialfall.loot.LootRegistry.initialize();
         dev.sangwoo.celestialfall.terrain.TerrainRestoration.initialize();
         dev.sangwoo.celestialfall.town.TownBlocks.initialize();
@@ -158,6 +160,7 @@ public final class CelestialFall implements ModInitializer {
             botand.then(dev.sangwoo.celestialfall.meteor.MeteorManager.commands());
             botand.then(dev.sangwoo.celestialfall.stand.StarPlatinum.commands());
             botand.then(dev.sangwoo.celestialfall.stand.GoldExperience.commands());
+            botand.then(dev.sangwoo.celestialfall.stand.CrazyDiamond.commands());
             botand.then(dev.sangwoo.celestialfall.boss.Bosses.commands());
             // (2.113.0) Lee So-sang's H gauge set (OP)
             botand.then(dev.sangwoo.celestialfall.isosang.IsosangAttack.commands());

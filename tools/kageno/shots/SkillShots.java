@@ -100,6 +100,8 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * the figure stands "sfw" blocks (3) ahead of where the player faces, facing back ("syaw" turns it that many degrees
  * more), in "stance=idle" or "stance=hero". Its clock is the shot's own (client ticks from its start); film it with
  * "orbit=" centred on it (FW = sfw) and "fov=" for that camera. "STANCE_HERO@n" and "STANCE_IDLE@n" change its stance.
+ * (2.168.0) "figure=diamond" stands Crazy Diamond's figure instead; "figure=three" stands Gold Experience, Crazy
+ * Diamond and Star Platinum side by side ("gap" blocks apart) to see their sizes together.
  *
  * <p>"slamfollow=1" (2.128.1): the "orbit=" camera goes with the slam's body as it is drawn, up its rise and down its dive
  * (to see the body's motion from near all the way).
@@ -1123,6 +1125,7 @@ public final class SkillShots implements ClientModInitializer {
         // the figure shots: no player in the picture (and no stand of theirs), last entry's figures gone
         for(var f:p.getServerWorld().getEntitiesByClass(dev.sangwoo.celestialfall.stand.StarPlatinumEntity.class,p.getBoundingBox().expand(64),e->true))f.discard();
         for(var f:p.getServerWorld().getEntitiesByClass(dev.sangwoo.celestialfall.stand.GoldExperienceEntity.class,p.getBoundingBox().expand(64),e->true))f.discard();
+        for(var f:p.getServerWorld().getEntitiesByClass(dev.sangwoo.celestialfall.stand.CrazyDiamondEntity.class,p.getBoundingBox().expand(64),e->true))f.discard();
         boolean figure="STAND".equals(current);p.setInvisible(figure);
         // the stand of the entry: none for the figure, Star Platinum (in) for SUMMON, Kageno for the rest
         String stand=figure?"none":"SUMMON".equals(current)?"star_platinum":"kageno";
@@ -1772,6 +1775,8 @@ public final class SkillShots implements ClientModInitializer {
                             for(var f:p.getServerWorld().getEntitiesByClass(dev.sangwoo.celestialfall.stand.StarPlatinumEntity.class,p.getBoundingBox().expand(64),e->true))f.setStance(stance);
                             int gold=dev.sangwoo.celestialfall.stand.GoldExperienceStance.NAMES.indexOf(what.substring(7).toLowerCase(Locale.ROOT));
                             if(gold>=0)for(var f:p.getServerWorld().getEntitiesByClass(dev.sangwoo.celestialfall.stand.GoldExperienceEntity.class,p.getBoundingBox().expand(64),e->true))f.setStance(gold);
+                            int diamond=dev.sangwoo.celestialfall.stand.CrazyDiamondStance.NAMES.indexOf(what.substring(7).toLowerCase(Locale.ROOT));
+                            if(diamond>=0)for(var f:p.getServerWorld().getEntitiesByClass(dev.sangwoo.celestialfall.stand.CrazyDiamondEntity.class,p.getBoundingBox().expand(64),e->true))f.setStance(diamond);
                             log.append("  stance ").append(what.substring(7)).append(" at ").append(age).append('\n');});continue;}
                     // "WHEEL_DOWN@n"/"WHEEL_UP@n" (2.73.0): a notch of the mouse wheel where the pointer is, through
                     // Minecraft's own mouse handler (over the player list it scrolls the list)
@@ -2041,6 +2046,26 @@ public final class SkillShots implements ClientModInitializer {
                 // 2.145.0: "figure=gold" stands Gold Experience's figure there instead (stance=idle|hero|stand)
                 // 2.146.1: "figure=both" stands the two side by side ("gap" blocks apart, 2.4), Gold Experience on the camera's left
                 boolean both="both".equals(opts.get("figure"));
+                // 2.168.0: "figure=diamond" stands Crazy Diamond's figure there (stance=idle|hero|stand|summon); "figure=three"
+                // stands Gold Experience, Crazy Diamond and Star Platinum side by side ("gap" blocks apart), in that order from
+                // the camera's left
+                if("diamond".equals(opts.get("figure"))||"three".equals(opts.get("figure"))){
+                    boolean three="three".equals(opts.get("figure"));var side=net.minecraft.util.math.Vec3d.fromPolar(0,p.getYaw()+90).multiply(opt("gap",2.4f));
+                    var diamond=dev.sangwoo.celestialfall.stand.CrazyDiamond.TYPE.create(w);
+                    diamond.refreshPositionAndAngles(at.x,at.y,at.z,yaw,0);diamond.setHeadYaw(yaw);diamond.setBodyYaw(yaw);
+                    diamond.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.CrazyDiamondStance.NAMES.indexOf(opts.getOrDefault("stance","idle"))));
+                    log.append("  crazy diamond figure ").append(w.spawnEntity(diamond)?"stands":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",at.x,at.y,at.z,yaw));
+                    if(three){
+                        var gold=dev.sangwoo.celestialfall.stand.GoldExperience.TYPE.create(w);var g=at.subtract(side);
+                        gold.refreshPositionAndAngles(g.x,g.y,g.z,yaw,0);gold.setHeadYaw(yaw);gold.setBodyYaw(yaw);
+                        gold.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.GoldExperienceStance.NAMES.indexOf(opts.getOrDefault("stance","idle"))));
+                        log.append("  gold figure ").append(w.spawnEntity(gold)?"stands":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",g.x,g.y,g.z,yaw));
+                        var star=dev.sangwoo.celestialfall.stand.StarPlatinum.TYPE.create(w);var s=at.add(side);
+                        star.refreshPositionAndAngles(s.x,s.y,s.z,yaw,0);star.setHeadYaw(yaw);star.setBodyYaw(yaw);
+                        star.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.StarPlatinumStance.NAMES.indexOf(opts.getOrDefault("stance","idle"))));
+                        log.append("  figure ").append(w.spawnEntity(star)?"stands":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",s.x,s.y,s.z,yaw));
+                    }
+                    return;}
                 // 2.156.0: "figure=golds" stands Gold Experience's figure in each of its skins side by side ("gap" blocks
                 // apart), its own look on the camera's left
                 if("golds".equals(opts.get("figure"))){var side=net.minecraft.util.math.Vec3d.fromPolar(0,p.getYaw()+90).multiply(opt("gap",2.4f)/2);

@@ -243,5 +243,8 @@
   "message.botand.platinum_cleared": "Removed %s Star Platinum figure(s)",
   "entity.celestialfall.gold_experience": "Gold Experience",
   "message.botand.gold_spawned": "Summoned %s",
-  "message.botand.gold_cleared": "Removed %s Gold Experience figure(s)"
+  "message.botand.gold_cleared": "Removed %s Gold Experience figure(s)",
+  "entity.celestialfall.crazy_diamond": "Crazy Diamond",
+  "message.botand.diamond_spawned": "Summoned %s",
+  "message.botand.diamond_cleared": "Removed %s Crazy Diamond figure(s)"
 }
