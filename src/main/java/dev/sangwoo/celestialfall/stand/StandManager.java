@@ -37,7 +37,7 @@ public final class StandManager {
         ((StandHolder)p).botand$setStandSkin(Math.max(0,StandSkins.number(stand,ProgressManager.skin(p))));
     }
     public static void initialize(){
-        KagenoManager.initialize();StandSummon.initialize();StarPlatinumAttack.initialize();StarPlatinumRush.initialize();GoldExperienceOverdrive.initialize();GoldExperienceHeal.initialize();GoldExperienceBeatdown.initialize();GoldExperienceLife.initialize();GoldExperienceTree.initialize();GoldExperienceAttack.initialize();CrazyDiamondPunch.initialize();StarPlatinumInhale.initialize();StarPlatinumBeatdown.initialize();StarPlatinumTimeStop.initialize();StandArrow.initialize();
+        KagenoManager.initialize();StandSummon.initialize();StarPlatinumAttack.initialize();StarPlatinumRush.initialize();GoldExperienceOverdrive.initialize();GoldExperienceHeal.initialize();GoldExperienceBeatdown.initialize();GoldExperienceLife.initialize();GoldExperienceTree.initialize();GoldExperienceAttack.initialize();CrazyDiamondPunch.initialize();CrazyDiamondMode.initialize();StarPlatinumInhale.initialize();StarPlatinumBeatdown.initialize();StarPlatinumTimeStop.initialize();StandArrow.initialize();
         // (after the stands' own ticks, which may set a cooldown as a move they cut off ends)
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(StandManager::forgetOthers);
         ServerPlayNetworking.registerGlobalReceiver(SKILL,(server,player,handler,buf,response)->{

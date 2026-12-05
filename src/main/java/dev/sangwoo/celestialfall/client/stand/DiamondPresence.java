@@ -44,6 +44,8 @@ public final class DiamondPresence {
     private static long frames;
     /** Its afterimages' colour coming out and going back: the pink of its body, paler. */
     static final float GHOST_RED=1f,GHOST_GREEN=.62f,GHOST_BLUE=.88f;
+    /** (2.172.0) Their colour, and its rush's flying arms', in its restoration mode: the restoring light's yellow, paler. */
+    static final float YELLOW_GREEN=.9f,YELLOW_BLUE=.5f;
     private DiamondPresence(){}
     public static void initialize(){ClientTickEvents.END_CLIENT_TICK.register(DiamondPresence::tick);}
 
@@ -132,7 +134,9 @@ public final class DiamondPresence {
                     var arm=s.arms[i];
                     float a=DiamondRush.phantom(rush,i,delta,arm.look)*look.alpha;if(a<.02f)continue;
                     arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
-                    arm.look.red=DiamondRush.RED;arm.look.green=DiamondRush.GREEN;arm.look.blue=DiamondRush.BLUE;
+                    // (2.172.0) yellow for a rush that heals
+                    boolean heals=rush.heals();
+                    arm.look.red=DiamondRush.RED;arm.look.green=heals?YELLOW_GREEN:DiamondRush.GREEN;arm.look.blue=heals?YELLOW_BLUE:DiamondRush.BLUE;
                     arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
                     arm.age=s.puppet.age;
                     var b=DiamondRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
@@ -148,7 +152,9 @@ public final class DiamondPresence {
                 s.look(ticks-1-i*.7+delta,trail);
                 float a=ghost.alpha*Math.min(1,Math.abs(main-trail.out)*6)*(.42f-.11f*i);
                 if(a<.02f)continue;
-                look.set(ghost);look.out=trail.out;look.alpha=a;look.red=GHOST_RED;look.green=GHOST_GREEN;look.blue=GHOST_BLUE;look.shadow=0;look.glow=0;
+                // (2.172.0) yellow in its restoration mode
+                float y=DiamondMode.amount(p,delta);
+                look.set(ghost);look.out=trail.out;look.alpha=a;look.red=GHOST_RED;look.green=GHOST_GREEN+(YELLOW_GREEN-GHOST_GREEN)*y;look.blue=GHOST_BLUE+(YELLOW_BLUE-GHOST_BLUE)*y;look.shadow=0;look.glow=0;
                 s.put(p,delta,look,s.front?s.shape:null);
                 var g=s.puppet.getPos();
                 dispatcher.render(s.puppet,g.x-cam.x,g.y-cam.y,g.z-cam.z,yaw,delta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,delta));
@@ -166,8 +172,10 @@ public final class DiamondPresence {
             if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible()||StandTimeStop.stopped(p))continue;
             var look=s.puppet.look;float k=MathHelper.clamp(look.glow,0,1);
             if(k<.01f)continue;
-            if(s.drawn)into.add(new StandAuraLayer.Bearer(s.puppet,StandAuraLayer.STAND,k,false,false,true));
-            if(StandPresence.shows(c,p))into.add(new StandAuraLayer.Bearer(p,StandAuraLayer.USER,k,false,false,true));
+            // (2.172.0) yellow as far as its restoration mode has turned it
+            float yellow=DiamondMode.amount(p,c.tickDelta());
+            if(s.drawn)into.add(new StandAuraLayer.Bearer(s.puppet,StandAuraLayer.STAND,k,false,false,true,yellow));
+            if(StandPresence.shows(c,p))into.add(new StandAuraLayer.Bearer(p,StandAuraLayer.USER,k,false,false,true,yellow));
             flare=Math.max(flare,look.glow-1);
         }
         return flare;
@@ -215,20 +223,23 @@ public final class DiamondPresence {
             look.armL=look.armR=1;look.showL=look.showR=1;look.armsOnly=false;
             shape.clear();shape.lean=0;shape2.clear();front=false;
             // (2.171.0) its R and its rush, laid in the order they began, the newer taking over from the older (its rush can
-            // begin once its punch is over while the stand still holds whom it struck or goes back)
+            // begin once its punch is over while the stand still holds whom it struck or goes back); (2.172.0) and its call
             var rush=out?StandRush.of(owner):null;if(rush!=null&&!rush.diamond())rush=null;
             var punch=out?DiamondPunch.of(owner):null;
-            float rushAge=rush==null?Float.NaN:rush.age(delta),punchAge=punch==null?Float.NaN:punch.age(delta);
-            boolean punchFirst=Float.isNaN(rushAge)||!Float.isNaN(punchAge)&&punchAge>=rushAge;
-            boolean punching=false,rushing=false;
-            for(int k=0;k<2;k++){
-                boolean isPunch=(k==0)==punchFirst;
+            var call=out?DiamondPunch.callOf(owner):null;
+            float[] ages={punch==null?Float.NaN:punch.age(delta),rush==null?Float.NaN:rush.age(delta),call==null?Float.NaN:call.age(delta)+DiamondPunch.REACH};
+            boolean punching=false,rushing=false,calling=false;
+            boolean[] done=new boolean[3];
+            for(int n=0;n<3;n++){
+                // the oldest left first (the one begun longest ago: its age the greatest)
+                int k=-1;for(int i=0;i<3;i++)if(!done[i]&&!Float.isNaN(ages[i])&&(k<0||ages[i]>ages[k]))k=i;
+                if(k<0)break;done[k]=true;
                 var into=front?shape2:shape;if(front)shape2.clear();
-                boolean shown=isPunch?punch!=null&&DiamondPunch.pose(punch,delta,look,into,scratch):rush!=null&&DiamondRush.pose(rush,delta,look,into,scratch);
+                boolean shown=k==0?DiamondPunch.pose(punch,delta,look,into,scratch):k==1?DiamondRush.pose(rush,delta,look,into,scratch):DiamondPunch.pose(call,delta,look,into,scratch);
                 if(!shown)continue;
                 if(front)shape.over(shape2);
                 front=true;
-                if(isPunch)punching=true;else rushing=true;
+                if(k==0)punching=true;else if(k==1)rushing=true;else calling=true;
             }
             if(!rushing)rush=null;
             float calm=front?1-shape.engage:1;
@@ -244,6 +255,9 @@ public final class DiamondPresence {
             if(rush!=null)look.glow=Math.max(look.glow,look.out*(1+.45f*DiamondRush.on(rush,rush.age(delta))));
             // (2.171.0) and brighter still as the light gathers in its fist for its R
             if(punching)look.glow=Math.max(look.glow,look.out*(1+.7f*DiamondPunch.charge(punch,punch.age(delta))));
+            // (2.172.0) and as it calls a piece of the floor back, and as its mode turns
+            if(calling)look.glow=Math.max(look.glow,look.out*(1+.6f*DiamondPunch.callLight(call,call.age(delta))));
+            look.glow=Math.max(look.glow,look.out*(1+.8f*DiamondMode.flare(p,delta)));
             put(p,delta,look,front?shape:null);
             return rush;
         }

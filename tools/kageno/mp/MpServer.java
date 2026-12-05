@@ -163,7 +163,8 @@ public final class MpServer implements ModInitializer {
         busy|=atomic;
         punched(server);
         if(GOLDRUSH_ONLY||DIAMONDRUSH_ONLY)goldRush(server);
-        if(DIAMONDPUNCH_ONLY)diamondPunch(server);
+        if(DIAMONDPUNCH_ONLY||DIAMONDMODE_ONLY)diamondPunch(server);
+        if(DIAMONDMODE_ONLY){goldRush(server);diamondMode(server);}
         if(GOLDOVER_ONLY)goldOver(server);
         if(GOLDHEAL_ONLY)goldHeal(server);
         if(GOLDBEAT_ONLY)goldBeat(server);
@@ -198,7 +199,7 @@ public final class MpServer implements ModInitializer {
             var last=logged.get(p.getUuid());
             if(last==null||last.squaredDistanceTo(p.getPos())>1){logged.put(p.getUuid(),p.getPos());note(server,String.format(java.util.Locale.ROOT,"pos %s %.2f %.2f %.2f",p.getGameProfile().getName(),p.getX(),p.getY(),p.getZ()));}
             // (the beatdown's own check, 2.64.0: its damage is the point, so nobody is healed but by the script's HEAL)
-            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
+            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
         }
         idle=!busy;
     }
@@ -662,6 +663,30 @@ public final class MpServer implements ModInitializer {
         dpHeld=held;
         if(dpAt!=null&&now-dpBlow<=40&&(now-dpBlow)%2==0)note(server,String.format(java.util.Locale.ROOT,"the watcher %d ticks after the blow: %.2f flat, %.2f up from where it stood%s",now-dpBlow,
             Math.hypot(watcher.getX()-dpAt.x,watcher.getZ()-dpAt.z),watcher.getY()-dpAt.y,held?" (dragged)":""));
+    }
+    /** Only Crazy Diamond's restoration mode (2.172.0, MP_ONLY=diamondmode). */
+    static final boolean DIAMONDMODE_ONLY="diamondmode".equals(System.getProperty("botand.mp.only"));
+    private boolean dmOn,dmCalling;private float dmHealth=-1;
+    /**
+     * The caster's restoration mode as the server runs it (2.172.0, MP_ONLY=diamondmode): the mode as it changes (with
+     * whether the stand is out and its user alive), a call as it begins and ends, and the watcher's health as it rises.
+     */
+    private void diamondMode(MinecraftServer server){
+        ServerPlayerEntity caster=null,watcher=null;
+        for(var p:server.getPlayerManager().getPlayerList())if(caster(p))caster=p;else watcher=p;
+        if(caster==null)return;
+        long now=server.getOverworld().getTime();
+        boolean on=dev.sangwoo.celestialfall.stand.CrazyDiamondMode.on(caster);
+        if(on!=dmOn)note(server,String.format(java.util.Locale.ROOT,"restoration mode %s at tick %d: the stand %s, the caster %s",on?"on":"off",now,
+            ((dev.sangwoo.celestialfall.stand.StandHolder)caster).botand$isStandOut()?"out":"in",caster.isAlive()?"alive":"dead"));
+        dmOn=on;
+        boolean calling=dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.restoring(caster);
+        if(calling!=dmCalling)note(server,String.format(java.util.Locale.ROOT,"the caster's call %s at tick %d",calling?"on":"over",now));
+        dmCalling=calling;
+        if(watcher==null)return;
+        float h=watcher.getHealth();
+        if(dmHealth>=0&&h>dmHealth+1e-3f)note(server,String.format(java.util.Locale.ROOT,"the watcher healed %.1f at tick %d (health %.1f of %.1f)",h-dmHealth,now,h,watcher.getMaxHealth()));
+        dmHealth=h;
     }
     /** Only Gold Experience's muda rush's script (2.147.0, MP_ONLY=goldrush). */
     static final boolean GOLDRUSH_ONLY="goldrush".equals(System.getProperty("botand.mp.only"));

@@ -132,4 +132,38 @@ class CrazyDiamondRulesTest {
         assertTrue(most<10,"its last tick from "+PULL_RANGE+" blocks off: "+most);
         assertEquals(1,pulled(2),1e-9);assertEquals(0,pulled(-1),1e-9);
     }
+    // ---- (2.172.0) Y, the restoration mode (user request: "Y스킬을 만들자 모드 전환이고 … 평타 러쉬가 전부 힐로 바뀌고 지금
+    // R스킬은 그냥 강펀치만 나가게 바꾸고 5초안에 Y로 모드전환해서 수복 모드로 다시 R 누르면 돌아오게", "그냥 Y 수복모드 상태에서
+    // R을 쓰면 강펀치 힐이 나가게"; asked and answered: what it heals "피해의 2배", the heal punch's cooldown "강펀치와 함께 20초",
+    // Y's "아니다 Y쿨 X")
+
+    @Test void yTurnsTheModeOnAndOffWithNoCooldown(){
+        assertTrue(modeAfter(false,true),"on");assertFalse(modeAfter(true,true),"off again");
+        assertFalse(modeAfter(false,false),"never on for one who may not have it");assertFalse(modeAfter(true,false));
+        assertTrue(MODE_RATE<=2,"no cooldown: only a double press's guard ("+MODE_RATE+" ticks)");
+    }
+    @Test void inItItsRushAndItsRHealTwiceWhatTheyDeal(){
+        assertEquals(2*RUSH_DAMAGE,RUSH_HEAL,1e-6,"each of the rush's blows");assertEquals(2*RUSH_TOTAL,RUSH_HEAL_TOTAL,1e-6);assertEquals(76,RUSH_HEAL_TOTAL,1e-6);
+        assertEquals(2*PUNCH_DAMAGE,PUNCH_HEAL,1e-6,"the heal punch: twice the strong punch's");assertEquals(24,PUNCH_HEAL,1e-6);
+    }
+    @Test void thePieceWaitsFiveSecondsAndACallBringsThemHomeAs2171sDidAtTheSoonest(){
+        assertEquals(5,WINDOW/20.0,1e-9,"five seconds");
+        long struck=1000;
+        assertFalse(waits(struck-1,struck));assertTrue(waits(struck,struck));assertTrue(waits(struck+WINDOW-1,struck));
+        assertFalse(waits(struck+WINDOW,struck),"fallen out of them then");
+        // R pressed at once: the light at the soonest, the pull and home at 2.171's fixed times
+        assertEquals(10,CALL_SOONEST);assertEquals(struck+CALL_SOONEST,callAt(struck,struck));
+        assertEquals(struck+PULL_AFTER,pullBegins(callAt(struck,struck)),"pulled no sooner than 2.171's");
+        assertEquals(struck+PULL_AFTER+PULL_TICKS,homeBy(callAt(struck,struck)));
+        // pressed later: the light at once
+        for(long press=struck+CALL_SOONEST;press<struck+WINDOW;press+=7){
+            assertEquals(press,callAt(press,struck));
+            assertEquals(press+RESTORE_LEAD,pullBegins(press));assertEquals(press+RESTORE_LEAD+PULL_TICKS,homeBy(press));
+        }
+        // the light half a second before the pull (2.171.1's: from 0.5 s to 0.8 s, its two tugs between)
+        assertEquals(.3,RESTORE_LEAD/20.0,1e-9);
+        // its cooldown runs from no later than the window's last call brings them home, never sooner than its punch's end
+        assertEquals(homeBy(struck+WINDOW-1),latestHome(struck));
+        assertTrue(latestHome(struck)>struck-PUNCH_CONTACT+PUNCH_LENGTH);
+    }
 }

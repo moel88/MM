@@ -160,6 +160,9 @@ public final class StandRush {
         public boolean gold(){return kind==StarPlatinumRush.GOLD;}
         /** (2.170.0) Whether it is Crazy Diamond's, or Star Platinum's (drawn by StandPresence, its stances below). */
         public boolean diamond(){return kind==StarPlatinumRush.DIAMOND;}
+        /** (2.172.0) Whether its blows heal whom they strike (Crazy Diamond's, begun in its restoration mode: drawn yellow, no blow felt). */
+        public boolean heal;
+        public boolean heals(){return heal;}
         public boolean star(){return kind==StarPlatinumRush.STAR;}
         /** The blows heard, oldest first. */
         public List<Blow> blowsHeard(){return List.copyOf(recent);}
@@ -248,11 +251,14 @@ public final class StandRush {
             for(int i=0;i<n;i++){ids[i]=b.readInt();at[i]=new Vec3d(b.readDouble(),b.readDouble(),b.readDouble());guarded[i]=b.readBoolean();}
             // (2.147.0) whose rush it is; a server from before says nothing: Star Platinum's
             int kind=b.readableBytes()>=1?b.readUnsignedByte():StarPlatinumRush.STAR;
+            // (2.172.0) whether its blows heal (Crazy Diamond's restoration mode), and what each healed
+            boolean heal=b.readableBytes()>=1&&b.readBoolean();float[] healed=new float[n];
+            for(int i=0;i<n&&b.readableBytes()>=4;i++)healed[i]=b.readFloat();
             if(!Float.isFinite(yaw))return;
             mc.execute(()->{
                 if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dimension))return;
                 if(world!=mc.world){clear();world=mc.world;}
-                event(mc,user,type,start,serverNow,yaw,ready,ids,at,guarded,kind==StarPlatinumRush.GOLD||kind==StarPlatinumRush.DIAMOND?kind:StarPlatinumRush.STAR);
+                event(mc,user,type,start,serverNow,yaw,ready,ids,at,guarded,kind==StarPlatinumRush.GOLD||kind==StarPlatinumRush.DIAMOND?kind:StarPlatinumRush.STAR,heal,healed);
             });
         });
         ClientTickEvents.START_CLIENT_TICK.register(StandRush::tick);
@@ -267,7 +273,7 @@ public final class StandRush {
         if(r.voice!=null&&!r.voice.isDone())mc.getSoundManager().stop(r.voice);
         if(r.hits!=null&&!r.hits.isDone())mc.getSoundManager().stop(r.hits);
     }
-    private static void event(MinecraftClient mc,UUID id,int type,long start,long serverNow,float yaw,long ready,int[] ids,Vec3d[] at,boolean[] guarded,int kind){
+    private static void event(MinecraftClient mc,UUID id,int type,long start,long serverNow,float yaw,long ready,int[] ids,Vec3d[] at,boolean[] guarded,int kind,boolean heal,float[] healed){
         var r=RUSHES.get(id);
         switch(type){
             case StarPlatinumRush.START->{
@@ -281,12 +287,12 @@ public final class StandRush {
                     // (known by its press's tick: begun a few ticks on, after a punch in flight turned back, it is the same.
                     // 2.159.0's third multiplayer check: the attack key held, the rush pressed, its start three ticks on, the
                     // one drawn here was not found and the server's was drawn again from its word, its sound begun again)
-                    if(here!=dev.sangwoo.celestialfall.engine.CastPrediction.NONE&&r!=null&&r.predicted&&r.pressedAt==here){r.serverStart=start;r.ready=Math.max(r.ready,ready);return;}
+                    if(here!=dev.sangwoo.celestialfall.engine.CastPrediction.NONE&&r!=null&&r.predicted&&r.pressedAt==here){r.serverStart=start;r.ready=Math.max(r.ready,ready);r.heal=heal;return;}
                 }
                 if(r!=null)stopSounds(mc,r);
                 // its start may be a few ticks on (a punch it stopped short turns back to the guard first)
                 r=new Rush(start,serverNow-start,ticks,(int)(start*31+id.getLeastSignificantBits()));
-                r.aim=r.prevAim=yaw;r.kind=kind;
+                r.aim=r.prevAim=yaw;r.kind=kind;r.heal=heal;
                 r.skin=GoldSkin.of(id);RUSHES.put(id,r);
                 if(own){prediction.took(start,mc.world.getTime());r.predicted=true;r.serverStart=start;}
                 // (2.170.1) Crazy Diamond's fists land on whoever stands in its way, until its blows are heard
@@ -302,6 +308,12 @@ public final class StandRush {
                 for(int i=0;i<ids.length;i++)if(!guarded[i])r.struck.add(ids[i]);
                 // (2.170.1) Crazy Diamond's fists land on whom its blows strike, from now
                 if(r.diamond())DiamondRushHits.heard(r,ids,guarded);
+                // (2.172.0) a rush that heals: what each healed over them, green (the running total), and no blood
+                if(r.heal){
+                    for(int i=0;i<ids.length;i++)if(healed[i]>.05f&&mc.world.getEntityById(ids[i]) instanceof net.minecraft.entity.LivingEntity e)
+                        dev.sangwoo.celestialfall.client.kageno.HealNumbers.show(e,healed[i],mc.world.getTime());
+                    break;
+                }
                 // its user's own feedback: the running total on whom it struck, and a streak of blood every eighth blow
                 if(mc.player!=null&&id.equals(mc.player.getUuid()))
                     for(int i=0;i<ids.length;i++)if(!guarded[i])dev.sangwoo.celestialfall.client.kageno.HitFeedback.hit(mc,ids[i],r.gold()?dev.sangwoo.celestialfall.stand.GoldExperienceRules.RUSH_DAMAGE:r.diamond()?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.RUSH_DAMAGE:StarPlatinumRules.RUSH_DAMAGE,yaw,r.blows%8==1);
@@ -452,7 +464,7 @@ public final class StandRush {
     private static int predictDiamond(MinecraftClient mc){
         var p=mc.player;long now=mc.world.getTime();var r=RUSHES.get(p.getUuid());
         boolean free=StandManager.crazyDiamond(p)&&DiamondPresence.out(p)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&!dev.sangwoo.celestialfall.client.engine.EngineClient.attacking()
-            &&(r==null||!r.on()&&(!r.predicted||r.endHeard))&&!DiamondPunch.localPunching();
+            &&(r==null||!r.on()&&(!r.predicted||r.endHeard))&&!DiamondPunch.localPunching()&&!DiamondPunch.localRestoring();
         // (the other stands' rushes' cooldowns are not this one's, as on the server)
         long ready=r==null||r.kind!=StarPlatinumRush.DIAMOND||r.ready<=0?Long.MIN_VALUE:r.ready;
         int did=DIAMOND_PREDICTION.press(now,free,ready);
@@ -460,6 +472,8 @@ public final class StandRush {
             if(r!=null)stopSounds(mc,r);
             var rush=new Rush(now,0,ticks,(int)(now*31+p.getUuid().getLeastSignificantBits()));
             rush.aim=rush.prevAim=net.minecraft.util.math.MathHelper.wrapDegrees(p.getHeadYaw());rush.kind=StarPlatinumRush.DIAMOND;rush.predicted=true;rush.pressedAt=now;
+            // (2.172.0) begun in the restoration mode as drawn here: its blows heal
+            rush.heal=DiamondMode.on(p);
             RUSHES.put(p.getUuid(),rush);
             // (2.170.1) its fists land on whoever stands in its way, until its blows are heard
             DiamondRushHits.inWay(mc,p,rush);

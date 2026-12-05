@@ -383,6 +383,9 @@ public final class SkillShots implements ClientModInitializer {
         // how solid, its aura, how much of its fighting stances, its arms' sizes, its lean) and how long since Q
         if(mc.player!=null&&age%10==0&&dev.sangwoo.celestialfall.stand.StandManager.crazyDiamond(mc.player)){
             var u=mc.player.getUuid();var l=dev.sangwoo.celestialfall.client.stand.DiamondPresence.shown(u);float[] st=dev.sangwoo.celestialfall.client.stand.DiamondPresence.state(u);
+            // (2.172.0) and its restoration mode: as drawn here (with any press on its way), its aura's yellow, its flare
+            log.append(String.format(Locale.ROOT,"  diamond mode at %d: %s, yellow %.2f, flare %.2f%n",age,dev.sangwoo.celestialfall.client.stand.DiamondMode.describe(),
+                dev.sangwoo.celestialfall.client.stand.DiamondMode.amount(mc.player,0),dev.sangwoo.celestialfall.client.stand.DiamondMode.flare(mc.player,0)));
             log.append(String.format(Locale.ROOT,"  diamond at %d: %s; %s%n",age,dev.sangwoo.celestialfall.client.stand.DiamondPresence.describe(mc.player,0),
                 l==null?"not drawn":String.format(Locale.ROOT,"out %.2f, alpha %.2f, glow %.2f, fighting %.2f, arms %.2f/%.2f, lean %.1f, %s",l.out,l.alpha,l.glow,l.fighting(),l.armL,l.armR,l.lean,
                     st==null?"no state":String.format(Locale.ROOT,"%.2f s since it %s",st[0],st[1]>0?"came out":"went back"))));
@@ -413,7 +416,11 @@ public final class SkillShots implements ClientModInitializer {
                 thrown.append(String.format(Locale.ROOT," [%s: %s%s]",e.getName().getString(),fd,where));
             }
             var pp=dev.sangwoo.celestialfall.client.stand.DiamondPunch.of(mc.player.getUuid());
-            if(thrown.length()>0||pp!=null&&pp.age(0)<4)log.append(String.format(Locale.ROOT,"  diamond R at %d: punch %s, shake %.2f, drag %s%s%n",age,pd,
+            // (2.172.0) the heal punch and what it healed, and the call (seconds since its light came, stopped)
+            var kc=dev.sangwoo.celestialfall.client.stand.DiamondPunch.callOf(mc.player.getUuid());
+            String heal=pp==null||!pp.heal()?"":String.format(Locale.ROOT,", heal punch (healed %.1f)",dev.sangwoo.celestialfall.client.stand.DiamondPunch.healedOf(mc.player.getUuid()));
+            String call=kc==null?"":String.format(Locale.ROOT,", call %.2f%s",kc.age(0),dev.sangwoo.celestialfall.client.stand.DiamondPunch.callStopped(kc)?" stopped":"");
+            if(thrown.length()>0||pp!=null&&pp.age(0)<4||kc!=null&&kc.age(0)<3)log.append(String.format(Locale.ROOT,"  diamond R at %d: punch %s%s%s, shake %.2f, drag %s%s%n",age,pd,heal,call,
                 dev.sangwoo.celestialfall.client.stand.DiamondPunch.shake(0),dev.sangwoo.celestialfall.client.stand.DiamondPunch.dragDescribe(),thrown));
         }
         // (2.142.1) "sightlog=1": tick by tick, where the crosshair is (the camera's centre line on the blocks), where the
@@ -1176,6 +1183,9 @@ public final class SkillShots implements ClientModInitializer {
         ((StandHolder)p).botand$setStandOut(false);
         // (2.115.0) and X Chara's hack off: every entry starts without it
         ((StandHolder)p).botand$setHacking(false);
+        // (2.172.0) and Crazy Diamond's restoration mode off: it outlasts the stand going in, so an entry that ended in
+        // it would start the next in it (its client hears the switch then: end each entry with it off, for the sound)
+        ((StandHolder)p).botand$setRestoring(false);
         // "time=T" (2.52.0): the time of day for this entry on the flat world too (the stand's aura at night)
         if(opts.containsKey("time"))p.getServerWorld().setTimeOfDay((long)opt("time",6000));
         int y;float yaw;double baseX=.5,baseZ=.5;

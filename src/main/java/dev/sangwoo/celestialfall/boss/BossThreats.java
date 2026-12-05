@@ -129,7 +129,8 @@ public final class BossThreats {
                 c<=3,false,false,dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_DAMAGE[c],false,false));
         }
         long rush=StarPlatinumRush.startedAt(p);
-        if(rush!=Long.MIN_VALUE){
+        // (2.172.0) Crazy Diamond's rush begun in its restoration mode heals: no threat
+        if(rush!=Long.MIN_VALUE&&!StarPlatinumRush.heals(p)){
             // (2.147.0) Gold Experience's muda rush is read as Star Platinum's rush is: its own length and what it deals
             int kind=StarPlatinumRush.kind(p);
             long next=Math.max(now,rush+StarPlatinumRules.RUSH_FIRST);

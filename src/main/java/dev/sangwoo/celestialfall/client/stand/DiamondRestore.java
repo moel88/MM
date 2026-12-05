@@ -10,9 +10,10 @@ import static dev.sangwoo.celestialfall.combat.MotionPose.*;
 /**
  * Crazy Diamond's R as the floor is restored and the piece of it drags whom it struck home (2.171.1, user request:
  * "너무 슴슴한데 원작은 복원할때 노란색 이펙트가 둘러지거든 바위에 노란색 이펙트 둘러줘 원작처럼 그리고 뭔가 끌려오는게 슴슴해 너무"),
- * on the clock of the one struck: seconds since their blow as heard here. The server's rules are as they were (the
- * floor mended {@link #PULL_AFTER} after the blow, the pull {@link #PULL} long along CrazyDiamondRules.pullAt); this is
- * how it is drawn, every part a function of that clock (smooth at any frame rate):
+ * on the clock of the one struck: seconds since their blow as heard here, (2.172.0) shifted to its call (R in the
+ * restoration mode: DiamondPunch.Flung.rt, so the light comes at {@link #CALL} on it, the floor mended {@link #PULL_AFTER}
+ * on it, as 2.171.1's at the soonest), the pull {@link #PULL} long along CrazyDiamondRules.pullAt. This is how it is
+ * drawn, every part a function of that clock (smooth at any frame rate):
  * <ul>
  * <li>From {@link #CALL}: the restoring light comes, yellow, wrapped round the piece in them (and the broken floor and
  * its chips): all there as the pull begins ({@link #light}); the piece trembles in them ({@link #tremble}).</li>
@@ -172,22 +173,25 @@ public final class DiamondRestore {
     /**
      * Chip {@code k} of the floor's (seed {@code seed}) {@code t} seconds after the blow (null: none now): thrown up out of
      * the floor at {@code home} (its top at {@code floorY}) round it, spinning, bouncing and settling, as FxLib.chunks
-     * threw them (2.171.0). Called back ({@code dropped} NaN: the piece in whom it struck pulls them home, or will): from
-     * {@link #CALL} the restoring light wraps it, it rises off the floor trembling and turns upright; with the pull it
-     * flies back into the gash ({@link #chipTarget}), faster and faster, down into the floor, one after another, all of
-     * them before the piece brings whom it struck home. Not called back (the piece fell out of them at {@code dropped}
-     * before it pulled): they shrink away as before (stopped where they were, sinking back, if they were called by then).
+     * threw them (2.171.0), and (2.172.0) resting there while the piece waits in whom it struck. Called back
+     * ({@code calledAt}: when the restoring light came for it, seconds after the blow; NaN: not called), on the call's own
+     * clock (2.171.1's, the light coming at {@link #CALL}): the restoring light wraps it, it rises off the floor trembling
+     * and turns upright; with the pull it flies back into the gash ({@link #chipTarget}), faster and faster, down into the
+     * floor, one after another, all of them before the piece brings whom it struck home. Fallen out ({@code dropped}: when
+     * the piece fell out of whom it struck before it pulled, seconds after the blow; NaN: it did not): they shrink away
+     * (stopped where they were, sinking back, if they were called by then).
      */
-    public static Chip chip(Vec3d home,double floorY,Vec3d go,int k,int seed,float t,float dropped){
+    public static Chip chip(Vec3d home,double floorY,Vec3d go,int k,int seed,float t,float calledAt,float dropped){
         double late=.012*Ease.hash(k*3+seed);
         float age=(float)(t-late);if(age<0)return null;
-        boolean called=Float.isNaN(dropped);
-        // the call's own clock: stopped where it was as the piece fell out
-        float c=called?t:Math.min(t,dropped),w=called?1:1-Ease.smooth(t,dropped,dropped+.12f);
+        boolean kept=Float.isNaN(dropped),called=!Float.isNaN(calledAt);
+        // the call's own clock (2.171.1's: the light coming at CALL), stopped where it was as the piece fell out; far
+        // before anything of it while it is not called
+        float c=called?(kept?t:Math.min(t,dropped))-calledAt+CALL:-1e6f,w=kept?1:1-Ease.smooth(t,dropped,dropped+.12f);
         float back=chipBack(k,seed),take=chipTake(k,seed),u=Ease.unit(c,back,back+take);
-        if(called&&u>=1)return null;
+        if(kept&&u>=1)return null;
         double size=CHIP*(.75+.6*Ease.hash(k*19+seed));
-        if(!called){float from=Math.max(CHIP_SHRINK,dropped);size*=1-Ease.smooth(t,from,from+CHIP_FADE);if(size<=.004)return null;}
+        if(!kept){float from=Math.max(CHIP_SHRINK,dropped);size*=1-Ease.smooth(t,from,from+CHIP_FADE);if(size<=.004)return null;}
         // thrown out of the floor
         double az=Ease.hash(k*7+seed)*Math.PI*2,r=.25+.5*Ease.hash(k*5+seed),speed=CHIP_OUT*(.5+.5*Ease.hash(k*11+seed));
         Vec3d v=new Vec3d(Math.cos(az)*speed,CHIP_UP*(.7+.5*Ease.hash(k*13+seed)),Math.sin(az)*speed);
@@ -198,8 +202,10 @@ public final class DiamondRestore {
         if(u<=0){
             at=dev.sangwoo.celestialfall.client.vfx.FxSolids.flight(start,v,floorY+size*.5,age).add(0,lift,0);
         }else{
-            // back: from where it was as it began, faster and faster, arcing, down into the gash
-            Vec3d from=dev.sangwoo.celestialfall.client.vfx.FxSolids.flight(start,v,floorY+CHIP*(.75+.6*Ease.hash(k*19+seed))*.5,(float)(back-late)).add(0,lift,0);
+            // back: from where it was as it began (on the blow's clock: when the call's clock reached its back), faster
+            // and faster, arcing, down into the gash
+            float began=back-CALL+calledAt;
+            Vec3d from=dev.sangwoo.celestialfall.client.vfx.FxSolids.flight(start,v,floorY+CHIP*(.75+.6*Ease.hash(k*19+seed))*.5,(float)(began-late)).add(0,lift,0);
             Vec3d to=chipTarget(home,floorY,go,k,seed);
             double e=Math.pow(u,2.2),arc=Math.min(CHIP_ARC_MOST,CHIP_ARC*from.distanceTo(to));
             at=from.lerp(to,e).add(0,arc*Math.sin(Math.PI*e),0);

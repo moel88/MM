@@ -20,6 +20,8 @@ of the same entry (the frog's return, the fly's, the tree's withering) is laid b
          same ticks in two runs (nor which of them meets the fly), so a stretch from the swat on is laid by it
   dora   (2.171.0) Crazy Diamond's R, the blow that comes back: its shout (the user's recording), 4 ticks in
          (client/stand/DiamondPunch.SOUND_AT), from the shots' 'diamond R at' lines
+  mode   (2.172.0) Crazy Diamond's Y, the restoration mode: the switch's sound (the user's recording) on the tick Y is
+         pressed (the shots' 'key Y at' line: the first Y of the entry)
 """
 import math
 import os
@@ -44,6 +46,9 @@ KINDS = {
     'swat': ('gold_life_swat', 0, r'the dummy knocked down at (\d+)'),
     # (2.171.0) Crazy Diamond's R: its shout, 4 ticks in (DiamondPunch.SOUND_AT, 0.2 s), the punch's age on its log line
     'dora': ('crazy_diamond_punch', 4, r'diamond R at (\d+): punch ([0-9.]+),'),
+    # (2.172.0) Crazy Diamond's Y: the switch's sound (the user's recording) as Y is pressed (DiamondMode plays it as Y
+    # turns the mode here), the shots' own line for the key
+    'mode': ('crazy_diamond_mode', 0, r'key Y at (\d+)'),
 }
 
 

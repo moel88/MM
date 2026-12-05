@@ -75,6 +75,8 @@ public final class StarPlatinumRush {
         boolean on;long start=-1000,ended=-1000,ready;
         /** Whose rush it is, or last was (STAR, GOLD or DIAMOND). */
         int kind;
+        /** (2.172.0) Whether its blows heal whom they strike (Crazy Diamond's, begun in its restoration mode: CrazyDiamondMode). */
+        boolean heal;
         /** E is down while the heavy punch is in flight (2.59.0): the rush starts once it is over, if E is still down. */
         boolean waiting;
         /** Whom it has struck so far (their first blow cries out, the rest are quiet). */
@@ -127,6 +129,8 @@ public final class StarPlatinumRush {
     static int hold(int kind){return RushKinds.hold(kind);}
     static long readyAfter(int kind,long end){return RushKinds.readyAfter(kind,end);}
     public static String stand(int kind){return RushKinds.stand(kind);}
+    /** (2.172.0) Whether this player's rush (on now) heals whom it strikes: no threat (BossThreats). */
+    public static boolean heals(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s!=null&&s.on&&s.heal;}
     /** Whether this player's stand is rushing now. */
     public static boolean rushing(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s!=null&&s.on;}
     /** The tick this player's rush (on now) began its blows' clock, for a boss to read (2.69.0, BossThreats; MIN_VALUE if it is not on). */
@@ -169,8 +173,8 @@ public final class StarPlatinumRush {
         if(s.on||now<s.ready&&s.kind==kind&&!dev.sangwoo.celestialfall.NoCooldownState.enabled(p))return false;
         // (2.148.0) Gold Experience's overdrive punch is not cut off by its rush: no rush while it is thrown
         if(kind==GOLD&&(GoldExperienceOverdrive.punching(p)||GoldExperienceHeal.active(p)||GoldExperienceBeatdown.opening(p)||GoldExperienceLife.punching(p)))return false;
-        // (2.171.0) nor Crazy Diamond's while its punch is thrown
-        if(kind==DIAMOND&&CrazyDiamondPunch.punching(p))return false;
+        // (2.171.0) nor Crazy Diamond's while its punch is thrown (2.172.0: nor while it calls a piece of the floor back)
+        if(kind==DIAMOND&&(CrazyDiamondPunch.punching(p)||CrazyDiamondPunch.restoring(p)))return false;
         s.waiting=false;s.delta=pressed>=0?Math.max(0,now-pressed):-1;
         if(kind==STAR){
             // the heavy punch (R, 2.59.0) and the Star Finger (T, 2.60.0) are not cut off: the rush waits for them to be over
@@ -181,6 +185,8 @@ public final class StarPlatinumRush {
         // (2.154.0) Gold Experience's punch in flight as well
         else if(kind==GOLD)GoldExperienceAttack.yieldTo(p);
         s.kind=kind;s.ready=0;
+        // (2.172.0) its blows heal, begun in the restoration mode (kept so to its end: Y is not heard while it is on)
+        s.heal=kind==DIAMOND&&CrazyDiamondMode.on(p);
         // ((2.170.0) Crazy Diamond has no punches of its own to turn back from: at once)
         s.on=true;s.start=Math.max(now,kind==STAR?StarPlatinumAttack.guardAt(p):kind==GOLD?GoldExperienceAttack.guardAt(p):now);s.struck.clear();
         // (2.159.0) as far behind on its presser's clock as the press came (the wait for the guard the same there)
@@ -219,6 +225,7 @@ public final class StarPlatinumRush {
      * blow; a guard takes it. Their first blow cries out, the rest are quiet.
      */
     private static void blow(ServerPlayerEntity p,State s,long now){
+        if(s.heal){heal(p,s,now);return;}
         var world=p.getServerWorld();float yaw=MathHelper.wrapDegrees(p.getYaw());
         Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,yaw),right=new Vec3d(-f.z,0,f.x);
         var source=world.getDamageSources().playerAttack(p);
@@ -244,14 +251,38 @@ public final class StarPlatinumRush {
         if(!struck.isEmpty())p.onAttacking(struck.get(0));
         send(p,s,BLOW,struck,guarded);
     }
+    /**
+     * (2.172.0) A blow of a rush begun in the restoration mode: everyone in its way in front of its user now, in sight,
+     * heals CrazyDiamondRules.RUSH_HEAL (whoever they are, as Gold Experience's heal: no guard takes it, nothing holds
+     * them), but its user and one in their vanilla mode. What each healed goes with the word.
+     */
+    private static void heal(ServerPlayerEntity p,State s,long now){
+        var world=p.getServerWorld();float yaw=MathHelper.wrapDegrees(p.getYaw());
+        Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,yaw),right=new Vec3d(-f.z,0,f.x);
+        List<LivingEntity> struck=new ArrayList<>();List<Boolean> guarded=new ArrayList<>();List<Float> healed=new ArrayList<>();
+        long then=dev.sangwoo.celestialfall.engine.Swings.seen(now,s.startPressed,(int)(now-s.start),s.timed);
+        for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(RUSH_REACH+2+.6*(now-then)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+            &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
+            Vec3d d=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).subtract(at);
+            if(!rushLane(d.dotProduct(f),d.dotProduct(right),d.y,e.getWidth()*.5)||!p.canSee(e))continue;
+            if(e instanceof PlayerEntity other&&dev.sangwoo.celestialfall.map.VanillaMode.on(other))continue;
+            float before=e.getHealth();e.heal(CrazyDiamondRules.RUSH_HEAL);
+            struck.add(e);guarded.add(false);healed.add(Math.max(0,e.getHealth()-before));
+        }
+        send(p,s,BLOW,struck,guarded,healed);
+    }
     /** Its user's slow walk while it lasts. */
     private static void slow(ServerPlayerEntity p,boolean on){
         var attr=p.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED);if(attr==null)return;
         if(!on){attr.removeModifier(SLOW);return;}
         if(attr.getModifier(SLOW)==null)attr.addTemporaryModifier(new EntityAttributeModifier(SLOW,"Star Platinum rush slow walk",-RUSH_SLOW,EntityAttributeModifier.Operation.MULTIPLY_TOTAL));
     }
-    /** Tells every player near the user (and the user, and whoever was struck) of the event. */
-    private static void send(ServerPlayerEntity p,State s,int type,List<LivingEntity> struck,List<Boolean> guarded){
+    private static void send(ServerPlayerEntity p,State s,int type,List<LivingEntity> struck,List<Boolean> guarded){send(p,s,type,struck,guarded,null);}
+    /**
+     * Tells every player near the user (and the user, and whoever was struck) of the event; (2.172.0, at the word's end,
+     * where a client from before stops reading) whether its blows heal and what each healed.
+     */
+    private static void send(ServerPlayerEntity p,State s,int type,List<LivingEntity> struck,List<Boolean> guarded,List<Float> healed){
         var world=p.getServerWorld();long now=world.getTime();float yaw=MathHelper.wrapDegrees(p.getYaw());
         for(var viewer:world.getPlayers()){
             if(viewer!=p&&viewer.squaredDistanceTo(p)>128*128&&(struck==null||!struck.contains(viewer)))continue;
@@ -262,6 +293,8 @@ public final class StarPlatinumRush {
             int n=struck==null?0:struck.size();b.writeVarInt(n);
             for(int i=0;i<n;i++){var e=struck.get(i);b.writeInt(e.getId());b.writeDouble(e.getX());b.writeDouble(e.getY());b.writeDouble(e.getZ());b.writeBoolean(guarded.get(i));}
             b.writeByte(s.kind);
+            b.writeBoolean(s.heal);
+            for(int i=0;i<n;i++)b.writeFloat(healed==null?0:healed.get(i));
             ServerPlayNetworking.send(viewer,EVENT,b);
         }
     }

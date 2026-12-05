@@ -20,6 +20,8 @@ public abstract class KeyboardMixin {
         if(dev.sangwoo.celestialfall.client.stand.GoldPunch.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.171.0) Crazy Diamond's R: the blow that comes back
         if(dev.sangwoo.celestialfall.client.stand.DiamondPunch.key(window,key,action,modifiers)){ci.cancel();return;}
+        // (2.172.0) Crazy Diamond's Y: its restoration mode
+        if(dev.sangwoo.celestialfall.client.stand.DiamondMode.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.149.0) Gold Experience's Y, its healing (tapped: another's; held: its user's own)
         if(dev.sangwoo.celestialfall.client.stand.GoldHeal.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.151.0) Gold Experience's T, giving life (chat on Enter for its user)

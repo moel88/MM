@@ -12,6 +12,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * coming at the call, all there as the piece pulls; the body tugged, yanked round to face home, dragged belly first and
  * set down with a whiplash, every joint smooth at 60 fps; the floor's chips called up off it and back down into the gash
  * one after another, all before the last of it (the piece) brings them home; none of it jumping, however it goes.
+ * (2.172.0) On the call's clock: the chips rest on the floor through the piece's window, are called up whenever R calls
+ * it back, and shrink away if the piece falls out of them at its end.
  */
 class DiamondRestoreTest {
     static final float FRAME=1/60f;
@@ -69,20 +71,24 @@ class DiamondRestoreTest {
         // nothing of it on one a piece no longer holds
         assertEquals(0,most(limbs(base,HOME-.1f,0,1.3f),base),1e-6);
     }
+    /** (2.172.0) When a call at {@code calledAt} (seconds after the blow) puts {@code r} on the restore's clock (2.171.1's). */
+    static float at(float calledAt,float r){return r-CALL+calledAt;}
     @Test void theFloorsChipsAreCalledUpAndGoBackDownIntoTheGashBeforeThePieceBringsThemHome(){
-        for(int seed:SEEDS)for(int k=0;k<CHIPS;k++){
+        // (2.172.0) called at the soonest (2.171's fixed time), or later in the piece's window
+        for(float called:new float[]{CALL,1.7f,4.9f})for(int seed:SEEDS)for(int k=0;k<CHIPS;k++){
             Vec3d target=chipTarget(HOME_AT,FLOOR,GO,k,seed);
             assertTrue(Math.abs(target.x-HOME_AT.x)<.7&&Math.abs(target.z-HOME_AT.z)<.32&&target.y<FLOOR,"into the gash, under the floor's top");
             float in=chipHome(k,seed);
             assertTrue(in>PULL_AFTER&&in<HOME-.04f,"down before the piece brings them home: "+in);
-            Chip last=null;float lastAt=-1;
-            for(float t=0;t<=HOME+.3f;t+=FRAME){
-                var c=chip(HOME_AT,FLOOR,GO,k,seed,t,Float.NaN);
+            float home=at(called,in);
+            Chip last=null;float lastAt=-1;Chip rest=null;
+            for(float t=0;t<=at(called,HOME)+.3f;t+=FRAME){
+                var c=chip(HOME_AT,FLOOR,GO,k,seed,t,called,Float.NaN);
                 if(c==null){
-                    if(t>.05f&&t<in-.02f)fail("chip "+k+" gone at "+t);
+                    if(t>.05f&&t<home-.02f)fail("chip "+k+" gone at "+t);
                     continue;
                 }
-                assertTrue(t<in+.001f,"chip "+k+" still out at "+t+" (home at "+in+")");
+                assertTrue(t<home+.001f,"chip "+k+" still out at "+t+" (home at "+home+")");
                 if(last!=null){
                     assertTrue(c.at().distanceTo(last.at())<.5,"chip "+k+" jumps "+c.at().distanceTo(last.at())+" at "+t);
                     assertTrue(Math.abs(c.size()-last.size())<.03,"chip "+k+" grows or shrinks at once at "+t);
@@ -90,37 +96,55 @@ class DiamondRestoreTest {
                     assertTrue(Math.abs(c.glow()-last.glow())<.2f,"its light jumps at "+t);
                 }
                 assertTrue(c.at().y>=FLOOR-.3,"never down through the floor but into the gash at the last: "+c.at().y);
-                if(t<CALL-.01f)assertEquals(0,c.glow(),1e-6,"no restoring light before the call");
-                if(t>PULL_AFTER-.05f&&t<in-.1f)assertTrue(c.glow()>.95f,"wrapped in it as it is called back");
+                if(t<called-.01f)assertEquals(0,c.glow(),1e-6,"no restoring light before the call");
+                if(t>at(called,PULL_AFTER)-.05f&&t<home-.1f)assertTrue(c.glow()>.95f,"wrapped in it as it is called back");
+                // at rest on the floor while it waits: still
+                if(t>1.6f&&t<called-.02f){
+                    if(rest!=null)assertEquals(0,c.at().distanceTo(rest.at()),1e-6,"still on the floor while the piece waits, at "+t);
+                    rest=c;
+                }
                 last=c;lastAt=t;
             }
             // its last place, going in: at the gash, upright again
-            assertTrue(lastAt>in-.04f,"chip "+k+" out until it goes in");
-            var going=chip(HOME_AT,FLOOR,GO,k,seed,in-.002f,Float.NaN);
+            assertTrue(lastAt>home-.04f,"chip "+k+" out until it goes in");
+            var going=chip(HOME_AT,FLOOR,GO,k,seed,home-.002f,called,Float.NaN);
             assertTrue(going.at().distanceTo(target)<.08,"chip "+k+" goes in at the gash: "+going.at().distanceTo(target)+" off");
             assertEquals(0,going.pitch()-Math.round(going.pitch()/360f)*360,3,"upright as it goes in");
             assertEquals(0,going.roll()-Math.round(going.roll()/360f)*360,3,"upright as it goes in");
             // risen off the floor as it is called
-            var risen=chip(HOME_AT,FLOOR,GO,k,seed,PULL_AFTER,Float.NaN);
+            var risen=chip(HOME_AT,FLOOR,GO,k,seed,at(called,PULL_AFTER),called,Float.NaN);
             double over=risen.at().y-(FLOOR+risen.size()*.5);
             assertTrue(over>.2,"risen off the floor as it is called: "+over);
         }
     }
     @Test void chipsNoPieceCallsBackShrinkAwayAndOnesCalledStopWhereTheyAreWithoutAJump(){
+        float window=dev.sangwoo.celestialfall.stand.CrazyDiamondRules.WINDOW/20f;
         for(int seed:SEEDS)for(int k=0;k<CHIPS;k++){
             // fallen out of them early: they shrink away as before, never lit, never back
             for(float t=0;t<=1.5f;t+=FRAME){
-                var c=chip(HOME_AT,FLOOR,GO,k,seed,t,.3f);
+                var c=chip(HOME_AT,FLOOR,GO,k,seed,t,Float.NaN,.3f);
                 if(t>CHIP_SHRINK+CHIP_FADE+.02f)assertNull(c,"gone at "+t);
                 if(c!=null)assertEquals(0,c.glow(),1e-6);
             }
+            // (2.172.0) never called: at rest through the window, unlit, then shrunk away as the piece falls out at its end
+            Chip last=null;
+            for(float t=0;t<=window+1;t+=FRAME){
+                var c=chip(HOME_AT,FLOOR,GO,k,seed,t,Float.NaN,t<window?Float.NaN:window);
+                if(t>.05f&&t<window)assertNotNull(c,"chip "+k+" on the floor through the window, at "+t);
+                if(t>window+CHIP_FADE+.02f)assertNull(c,"gone after the window, at "+t);
+                if(c!=null){
+                    assertEquals(0,c.glow(),1e-6,"never lit");
+                    if(last!=null){assertTrue(c.at().distanceTo(last.at())<.5,"chip "+k+" jumps at "+t);assertTrue(Math.abs(c.size()-last.size())<.03,"chip "+k+" shrinks at once at "+t);}
+                    last=c;
+                }
+            }
             // fallen out of them as they were called, or on their way back down: no jump, gone soon after
-            for(float dropped:new float[]{.7f,.84f,.9f}){
-                Chip last=null;
-                for(float t=0;t<=1.6f;t+=FRAME){
-                    var c=chip(HOME_AT,FLOOR,GO,k,seed,t,t<dropped?Float.NaN:dropped);
-                    if(t>dropped+CHIP_FADE+.02f){assertNull(c,"gone at "+t+" (fell out at "+dropped+")");continue;}
-                    if(c!=null&&last!=null)assertTrue(c.at().distanceTo(last.at())<.5,"chip "+k+" jumps at "+t+" (fell out at "+dropped+")");
+            for(float called:new float[]{CALL,2.2f})for(float dropped:new float[]{.7f,.84f,.9f}){
+                float fell=at(called,dropped);last=null;
+                for(float t=0;t<=fell+.8f;t+=FRAME){
+                    var c=chip(HOME_AT,FLOOR,GO,k,seed,t,called,t<fell?Float.NaN:fell);
+                    if(t>fell+CHIP_FADE+.02f){assertNull(c,"gone at "+t+" (fell out at "+fell+")");continue;}
+                    if(c!=null&&last!=null)assertTrue(c.at().distanceTo(last.at())<.5,"chip "+k+" jumps at "+t+" (fell out at "+fell+")");
                     if(c!=null)last=c;
                 }
             }

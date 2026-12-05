@@ -708,6 +708,15 @@
       }
     ]
   },
+  "crazy_diamond_mode": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_mode",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
   "crazy_diamond_punch": {
     "sounds": [
       {

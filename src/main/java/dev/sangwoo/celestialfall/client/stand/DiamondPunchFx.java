@@ -19,9 +19,11 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.Vec3d;
 import static dev.sangwoo.celestialfall.client.stand.DiamondPunch.CONTACT;
+import static dev.sangwoo.celestialfall.client.stand.DiamondPunch.LEAD;
 import static dev.sangwoo.celestialfall.client.stand.DiamondPunch.LOAD;
 import static dev.sangwoo.celestialfall.client.stand.DiamondPunch.PULL;
 import static dev.sangwoo.celestialfall.client.stand.DiamondPunch.PULL_AFTER;
+import static dev.sangwoo.celestialfall.client.stand.DiamondPunch.WINDOW;
 import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.on;
 import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.right;
 import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.up;
@@ -56,6 +58,15 @@ import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.way;
  * lines of speed past them. Home, the last of the floor: a big flash, rings and a ring of speed lines along the floor,
  * a column of light up out of it, the gash zipped shut by a line of light, glints rising, dust thrown out round them.</li>
  * </ul>
+ * (2.172.0) The restoration mode splits it (DiamondMode; CrazyDiamondRules has the user's words). The strong punch
+ * (the mode off) is drawn as above but nothing pulls whom it struck back by itself: the piece sits in them glowing pink
+ * through its window, beating faster and faster over its last {@link #DUE} as it is about to fall out, the gash open and
+ * the chips at rest on the floor; then it pops out of them with a glint, the chips shrink away and the gash closes. R in
+ * the restoration mode calls it back while it waits: everything of the restore above on the call's clock (Flung.rt), the
+ * light in the stand's fist as it reaches for them ({@link Called}). With no piece waiting, R in the restoration mode is
+ * the heal punch: the same punch in the restoring light's yellow, and on whom it heals the light wrapping them, a ring
+ * running up them and glints rising ({@link #bloom}).
+ * <p>
  * Should the textured effects not be drawable, a plain version of its blow's burst and its return is drawn flat.
  */
 final class DiamondPunchFx {
@@ -82,8 +93,17 @@ final class DiamondPunchFx {
     static final float TAIL=.45f,FLOW=5;
     /** (2.171.1) How long the rings left where it tore them away play (seconds). */
     static final float LAUNCH=.32f;
-    /** Flat colours for the plain version. */
-    static final int INK=0x2c0624,DEEP=0xd2338f,PINKC=0xff79c8,PALE=0xffd4ee,WHITE=0xffffff,GUARD_FLAT=0x6d84ff,GUARD_PALE=0xd8e0ff,GOLD=0xffd84a,LEMON=0xfff6b0;
+    /** Flat colours for the plain version (2.172.0: the heal punch's in the restoring light's, OLIVE its ink). */
+    static final int INK=0x2c0624,DEEP=0xd2338f,PINKC=0xff79c8,PALE=0xffd4ee,WHITE=0xffffff,GUARD_FLAT=0x6d84ff,GUARD_PALE=0xd8e0ff,GOLD=0xffd84a,LEMON=0xfff6b0,AMBER=0xf0c010,OLIVE=0x2a1f00;
+    /**
+     * (2.172.0) The last of the piece's window over which its pink beats faster and faster as it is about to fall out of
+     * them (seconds), and its beats' rate from and to (a second).
+     */
+    static final float DUE=1.5f,BEAT0=2,BEAT1=6;
+    /** (2.172.0) How long the piece's glint as it pops out of them plays, and the heal punch's bloom on whom it heals (seconds). */
+    static final float POP=.35f,BLOOM=1.1f;
+    /** When the restore has them home, on its clock (seconds). */
+    static final float HOME=DiamondRestore.HOME;
 
     /** A punch this frame: its user, it, how far in (seconds), and the stand's body where it was drawn (null if it was not). */
     record Shown(UUID user,DiamondPunch.Punch p,float t,StandPresence.Body body){
@@ -91,26 +111,49 @@ final class DiamondPunchFx {
         /** Its right fist's knuckles {@code at} seconds into it, where the stand stands now. */
         Vec3d fistAt(float at){return body==null?null:on(DiamondPunch.fist(p,at),body);}
         Vec3d go(){return way(p.yaw());}
-        FxTex.Palette palette(){return p.guarded()?GUARD_BLUE:PINK;}
+        /** Its own colour: the pink of its body, (2.172.0) the restoring light's yellow for the heal punch. */
+        FxTex.Palette pal(){return p.heal()?RESTORE:PINK;}
+        FxTex.Palette palette(){return p.guarded()?GUARD_BLUE:pal();}
+    }
+    /** (2.172.0) A call this frame (R in the restoration mode calling a piece back): its user, it, how far in (seconds since its light came), the stand's body (null if it was not drawn). */
+    record Called(UUID user,DiamondPunch.Call k,float c,StandPresence.Body body){
+        int seed(){return (int)(k.call*31+user.getLeastSignificantBits());}
+        /** Its right fist's knuckles {@code at} seconds into the call, where the stand stands now. */
+        Vec3d fistAt(float at){return body==null?null:on(DiamondPunch.fist(k,at),body);}
+        /** How strongly the restoring light is in its fist (0 to 1), and the yank's flash (none if it was stopped short before it). */
+        float lit(){return DiamondPunch.callLight(k,c);}
+        float snap(){return !Float.isNaN(k.stopped)&&k.stopped<LEAD?0:DiamondRestore.snapFlash(c+DiamondRestore.CALL);}
     }
     /** One it threw this frame: the record, how long since their blow (seconds), their body (null when out of sight), and the top of the floor where they were struck. */
     record Thrown(DiamondPunch.Flung f,float t,LivingEntity e,double floorY){
         Vec3d go(){return way(f.yaw());}
-        float home(){return PULL_AFTER+PULL;}
+        /**
+         * (2.172.0) The restore's clock now: 2.171.1's (the light coming at DiamondRestore.CALL, the pull at PULL_AFTER, home
+         * at HOME), shifted to the call; far before anything of it while the piece is not called back.
+         */
+        float r(){return f.rt(t);}
+        /** Whether R in the restoration mode called the piece back and it pulls them (or will). */
+        boolean back(){return f.pulls()&&f.called();}
         /** How far through being dragged home they are (0 before, 1 home). */
-        float dragged(){return f.pulls()?Ease.unit(t,PULL_AFTER,PULL_AFTER+PULL):0;}
-        /** When the piece fell out of them before it pulled (the floor's chips are not called back then), NaN if it pulls them or will. */
+        float dragged(){return f.pulls()?Ease.unit(r(),PULL_AFTER,PULL_AFTER+PULL):0;}
+        /** When the piece fell out of them before it pulled (the floor's chips are not called back then), NaN if it pulls them, will, or still waits. */
         float dropped(){return f.pulls()?Float.NaN:f.droppedAt;}
+        /**
+         * (2.172.0) When the gash begins to close with nothing called back (seconds after the blow): a little after the
+         * piece fell out of them, or (should the word never come) a second past its window.
+         */
+        float closes(){return Float.isNaN(f.droppedAt)?WINDOW+1:f.droppedAt+.6f;}
         /** (2.171.1) Floor chip {@code k} now (null: none). */
-        DiamondRestore.Chip chip(int k){return f.home()==null?null:DiamondRestore.chip(f.home(),floorY,go(),k,f.seed()+13,t,dropped());}
+        DiamondRestore.Chip chip(int k){return f.home()==null?null:DiamondRestore.chip(f.home(),floorY,go(),k,f.seed()+13,t,f.called()?f.calledAt:Float.NaN,dropped());}
     }
     private static final List<Shown> FRAME=new ArrayList<>();
+    private static final List<Called> CALLED=new ArrayList<>();
     private static final List<Thrown> THROWN=new ArrayList<>();
     private static float delta;
 
     /** Gathers this frame's punches (within 96 blocks of the camera) and those they threw; returns whether any show. */
     static boolean prepare(MinecraftClient mc,float tickDelta,Vec3d camera){
-        FRAME.clear();THROWN.clear();delta=tickDelta;
+        FRAME.clear();CALLED.clear();THROWN.clear();delta=tickDelta;
         if(mc.world==null)return false;
         for(var e:DiamondPunch.all().entrySet()){
             var p=e.getValue();float t=p.age(tickDelta);
@@ -119,6 +162,13 @@ final class DiamondPunchFx {
             if(user==null||user.getPos().squaredDistanceTo(camera)>96*96)continue;
             FRAME.add(new Shown(e.getKey(),p,t,DiamondPresence.body(e.getKey())));
         }
+        for(var e:DiamondPunch.calls().entrySet()){
+            var k=e.getValue();float c=k.age(tickDelta);
+            if(!DiamondPunch.shows(k,c))continue;
+            var user=mc.world.getPlayerByUuid(e.getKey());
+            if(user==null||user.getPos().squaredDistanceTo(camera)>96*96)continue;
+            CALLED.add(new Called(e.getKey(),k,c,DiamondPresence.body(e.getKey())));
+        }
         for(var f:DiamondPunch.flung().values()){
             float t=f.age(tickDelta);if(t<0)continue;
             var e=mc.world.getEntityById(f.target()) instanceof LivingEntity l?l:null;
@@ -126,7 +176,7 @@ final class DiamondPunchFx {
             double floor=f.home()==null?0:FxSolids.groundY(mc.world,f.home().add(0,.3,0));
             THROWN.add(new Thrown(f,t,e,floor));
         }
-        return !FRAME.isEmpty()||!THROWN.isEmpty();
+        return !FRAME.isEmpty()||!CALLED.isEmpty()||!THROWN.isEmpty();
     }
 
     static Paint light(FxTex.Palette pal,float alpha,float heat){return Paint.light(pal,alpha,heat);}
@@ -164,14 +214,19 @@ final class DiamondPunchFx {
     /** Everything of this frame's punches and those they threw, in either pass (the mesh draws only what is its own). */
     static void tex(FxTex.Mesh m){
         for(var s:FRAME){
-            if(s.body!=null){charge(m,s);strike(m,s);impact(m,s);restoreFist(m,s);}
-            if(s.p.landed()&&s.p.struckAt!=null&&!s.p.guarded())spray(m,s);
-            if(s.p.landed()&&s.p.struckAt!=null)sparks(m,s);
+            if(s.body!=null){charge(m,s);strike(m,s);impact(m,s);}
+            if(!s.p.landed()||s.p.struckAt==null)continue;
+            // (2.172.0) the heal punch: nothing of a blow on whom it meets, the restoring light over them
+            if(s.p.heal()){if(s.p.did()==CrazyDiamondPunch.HEALED)bloom(m,s);continue;}
+            if(!s.p.guarded())spray(m,s);
+            sparks(m,s);
         }
+        for(var k:CALLED)restoreFist(m,k);
         for(var h:THROWN){
             if(!h.f.struck())continue;
             if(!m.light())dust(m,h);
             pieceLight(m,h);
+            pop(m,h);
             chipLight(m,h);
             thread(m,h);
             launch(m,h);
@@ -187,10 +242,11 @@ final class DiamondPunchFx {
         double sc=s.body.scale();int seed=s.seed();
         float build=Ease.smooth(t,.05f,CONTACT-.08f),pulse=.5f+.5f*(float)Math.sin(t*46);
         // light drawn in to it, turning in round the fist (a flipbook, looping), itself turned slowly on
-        m.sprite(p,(.42+.3*build+.04*pulse)*sc,-t*1.4,Book.SWIRL,(t-.05f)*2.4f,light(PINK,.72f*a,1.1f+.35f*build).seed(seed+61));
+        var pal=s.pal();
+        m.sprite(p,(.42+.3*build+.04*pulse)*sc,-t*1.4,Book.SWIRL,(t-.05f)*2.4f,light(pal,.72f*a,1.1f+.35f*build).seed(seed+61));
         // the light in the fist: a glow and a glint, swelling as it tightens
-        m.sprite(p,(.3+.2*build+.05*pulse)*sc,0,Shape.GLOW,light(PINK,.34f*a,1.05f));
-        m.sprite(p,(.22+.26*build+.05*pulse)*sc,t*1.4,Shape.FLARE,light(PINK,.8f*a,1.45f).seed(seed));
+        m.sprite(p,(.3+.2*build+.05*pulse)*sc,0,Shape.GLOW,light(pal,.34f*a,1.05f));
+        m.sprite(p,(.22+.26*build+.05*pulse)*sc,t*1.4,Shape.FLARE,light(pal,.8f*a,1.45f).seed(seed));
         // motes of light drawn in to it, each a streak that runs faster as it nears
         for(int k=0;k<12;k++){
             float born=.06f+(CONTACT-.06f-.22f)*(float)Ease.hash(seed+k*3),u=(t-born)/.22f;if(u<0||u>=1)continue;
@@ -198,7 +254,7 @@ final class DiamondPunchFx {
             Vec3d d=new Vec3d(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az));
             Vec3d head=p.add(d.multiply(r)),tail=p.add(d.multiply(r+(.14+.4*u)*sc));
             float al=a*(float)Math.sin(Math.PI*Math.min(1,u*1.15+.15));
-            m.stretch(tail,head,(.04+.02*u)*sc,Shape.SPARK,light(PINK,al,1.35f).seed(seed+k));
+            m.stretch(tail,head,(.04+.02*u)*sc,Shape.SPARK,light(pal,al,1.35f).seed(seed+k));
         }
         // rings of air closing on the fist, square to the punch, faster and brighter as they close: small and pink (the
         // first shots had them from 1.24 blocks, bright as white, over the whole stand)
@@ -206,7 +262,7 @@ final class DiamondPunchFx {
         for(int k=0;k<3;k++){
             float at=.14f+.09f*k,end=at+.18f;if(t<at||t>=end||end>CONTACT)continue;
             float u=Ease.in(t,at,end);double r=(.1+RING_REACH*(1-u))*sc/RING_B_FRONT;
-            m.plane(p,side.multiply(r),upv.multiply(r),Shape.RING_B,light(PINK,a*.5f*Ease.smooth(t,at,at+.05f)*(.35f+.65f*u),.95f).seed(seed+k*7));
+            m.plane(p,side.multiply(r),upv.multiply(r),Shape.RING_B,light(pal,a*.5f*Ease.smooth(t,at,at+.05f)*(.35f+.65f*u),.95f).seed(seed+k*7));
         }
     }
     /** As it strikes: a smear of light after the fist (inked round its edge) and streaks of air past the arm, worn away from their tails as it lands. */
@@ -220,14 +276,14 @@ final class DiamondPunchFx {
         Vec3d start=s.fistAt(LOAD),end=s.fistAt(Math.min(t,CONTACT));if(start==null||end==null)return;
         Vec3d along=end.subtract(start);if(along.lengthSquared()<1e-4)return;
         Vec3d dir=along.normalize(),tail=start.add(along.multiply(.06)),head=end.add(dir.multiply(.12));
-        double sc=s.body.scale();int seed=s.seed();
-        m.stretch(tail,head,.3*sc,Shape.SMEAR,ink(PINK,.45f*a).worn(wear,.25f).seed(seed+3));
-        m.stretch(tail,head,.3*sc,Shape.SMEAR,light(PINK,.82f*a,1.2f).worn(wear,.25f).seed(seed+3));
+        double sc=s.body.scale();int seed=s.seed();var pal=s.pal();
+        m.stretch(tail,head,.3*sc,Shape.SMEAR,ink(pal,.45f*a).worn(wear,.25f).seed(seed+3));
+        m.stretch(tail,head,.3*sc,Shape.SMEAR,light(pal,.82f*a,1.2f).worn(wear,.25f).seed(seed+3));
         Vec3d side=right(dir),upv=up(dir,side);
         for(int k=0;k<4;k++){
             double ang=k*Math.PI*.5+Ease.hash(seed+k*13)*.6,rad=(.16+.12*Ease.hash(seed+k*17))*sc;
             Vec3d off=side.multiply(Math.cos(ang)*rad).add(upv.multiply(Math.sin(ang)*rad));
-            m.stretch(tail.add(off).add(along.multiply(.2)),head.add(off),.03*sc,k%2==0?Shape.STREAK:Shape.STREAK_B,light(PINK,.55f*a,1.25f).worn(wear,.2f).seed(seed+k*5));
+            m.stretch(tail.add(off).add(along.multiply(.2)),head.add(off),.03*sc,k%2==0?Shape.STREAK:Shape.STREAK_B,light(pal,.55f*a,1.25f).worn(wear,.2f).seed(seed+k*5));
         }
     }
     /** Where its fist stops as it lands: a burst playing out (inked), a glint, a ring of air square to the punch and streaks shot on ahead (a guard's blue for one a guard took). */
@@ -263,6 +319,37 @@ final class DiamondPunchFx {
             m.stretch(q,q.add(d.multiply(len*.6+.05)),.05,Shape.STREAK,light(PINK,a,k%4==0?1.5f:1.15f).worn(Ease.smooth(life,.4f,1),.2f).seed(seed+k*3));
         }
         m.sprite(at,.7,Ease.hash(seed)*6,Shape.GLOW,light(PINK,.3f*a,1.0f));
+    }
+    /**
+     * (2.172.0) The heal punch on whom it heals: the restoring light wrapping them (a glow over them breathing out), a
+     * ring of it running up them from their feet, and glints rising round them, as the piece's home snaps up its floor.
+     * Nothing of a blow (no spray, no sparks). Not over the screen of the one healed in their own first person.
+     */
+    static void bloom(FxTex.Mesh m,Shown s){
+        float t=s.t-s.p.landedAt;if(t<0||t>=BLOOM)return;
+        var mc=MinecraftClient.getInstance();
+        LivingEntity e=mc.world!=null&&mc.world.getEntityById(s.p.struck()) instanceof LivingEntity l?l:null;
+        if(ownEyes(e))return;
+        Vec3d feet=e!=null?e.getLerpedPos(delta):s.p.struckAt.add(0,-1.1,0);
+        double tall=e!=null?e.getHeight():1.8,round=(e!=null?e.getWidth():.6)*.5+.28;
+        float life=t/BLOOM,la=Ease.smooth(t,0,.02f);int seed=s.seed()+301;
+        Vec3d mid=feet.add(0,tall*.55,0);
+        float fade=1-Ease.smooth(life,.25f,1);
+        m.sprite(mid,tall*.62*(1+.15*Ease.out(life,0,.5f)),0,Shape.GLOW,light(RESTORE,.34f*la*fade*near(m,mid),1.05f));
+        m.sprite(s.p.struckAt,.5,Ease.hash(seed)*6,Shape.FLARE,light(RESTORE,la*(1-life)*(1-life)*near(m,s.p.struckAt),1.55f).seed(seed+1));
+        // a ring running up them from their feet, and one out along the floor
+        float up=Ease.out(Math.min(1,t/.6f),0,1);
+        double R=round/RING_B_FRONT;
+        m.plane(feet.add(0,.05+tall*up,0),new Vec3d(R,0,0),new Vec3d(0,0,R),Shape.RING_B,light(RESTORE,.6f*la*(1-up),.9f).seed(seed+2));
+        float lf=Math.min(1,life*1.6f);double RF=(round+1.3*Ease.out(lf,0,1))/RING_B_FRONT;
+        m.plane(feet.add(0,.04,0),new Vec3d(RF,0,0),new Vec3d(0,0,RF),Shape.RING_B,light(RESTORE,.45f*la*(1-lf),.85f).worn(Ease.smooth(lf,.35f,1),.2f).seed(seed+3));
+        // glints rising round them
+        for(int k=0;k<14;k++){
+            float born=.02f*k,u=(t-born)/(.55f+.25f*(float)Ease.hash(seed+k*3));if(u<0||u>=1)continue;
+            double az=Ease.hash(seed+k*5)*Math.PI*2+u*1.3,r=round*(.7+.5*Ease.hash(seed+k*7));
+            Vec3d q=feet.add(Math.cos(az)*r,.1+tall*(.2+.95*Ease.out(u,0,1)),Math.sin(az)*r);
+            m.sprite(q,.08+.05*(1-u),u*3+k,Shape.FLARE_B,light(RESTORE,(1-u)*(1-u)*la*near(m,q),1.6f).seed(seed+k*11));
+        }
     }
     /** Sparks out of the blow, thrown along it and aside, slowed by the air, falling, bouncing on the floor and skidding to rest (blue and aside off a guard). */
     static void sparks(FxTex.Mesh m,Shown s){
@@ -304,43 +391,63 @@ final class DiamondPunchFx {
     static void pieceLight(FxTex.Mesh m,Thrown h){
         if(!h.f.holds(h.t)||ownEyes(h.e))return;
         Vec3d p=piece(h);if(p==null)return;
-        float t=h.t,on=h.f.onto(t),lit=DiamondRestore.light(t)*on,snap=DiamondRestore.snapFlash(t)*on;int seed=h.f.seed();
-        // its own faint pink as it sits in them, until the restoring light comes over it
-        float pink=.22f*Ease.smooth(t,.05f,.2f)*(1-lit);
+        float t=h.t,r=h.r(),on=h.f.onto(t),lit=DiamondRestore.light(r)*on,snap=DiamondRestore.snapFlash(r)*on;int seed=h.f.seed();
+        // its own faint pink as it sits in them, until the restoring light comes over it; (2.172.0) beating faster and
+        // faster over the last of its window, as it is about to fall out of them
+        float b=h.f.called()?0:beat(t),pink=.22f*Ease.smooth(t,.05f,.2f)*(1-lit)*(1+1.8f*b);
         if(pink>.003f){
             float tw=.6f+.4f*(float)Math.sin(t*31+seed);
-            m.sprite(p,.42,0,Shape.GLOW,light(PINK,.4f*pink,1.05f));
-            m.sprite(p,.22,t*2.3,Shape.FLARE_B,light(PINK,pink*tw,1.5f).seed(seed+3));
+            m.sprite(p,.42+.12*b,0,Shape.GLOW,light(PINK,.4f*pink,1.05f));
+            m.sprite(p,.22+.1*b,t*2.3,Shape.FLARE_B,light(PINK,Math.min(1,pink*tw),1.5f).seed(seed+3));
         }
         if(lit<=.003f&&snap<=.003f)return;
         // a yellow glow round it (breathing), two glints turning on it
-        float breath=.88f+.12f*(float)Math.sin(t*24);
+        float breath=.88f+.12f*(float)Math.sin(t*24);t=r;
         m.sprite(p,(.5+.22*lit)*breath+.55*snap,0,Shape.GLOW,light(RESTORE,.4f*lit+.35f*snap,1.1f));
         m.sprite(p,.3+.1*lit+.5*snap,t*1.7,Shape.FLARE,light(RESTORE,Math.min(1,.7f*lit+.9f*snap),1.55f).seed(seed+5));
         m.sprite(p,.22+.07*lit,-t*2.6+.8,Shape.FLARE_B,light(RESTORE,.75f*lit,1.7f).seed(seed+9));
         // twinkles popping up round it, each again and again somewhere else
         for(int k=0;k<6;k++){
             float per=.3f+.08f*(float)Ease.hash(seed+k*5),run=t/per+(float)Ease.hash(seed+k*7),cyc=run-(float)Math.floor(run);int n=(int)Math.floor(run);
-            double az=Ease.hash(seed+k*11+n*13)*Math.PI*2,el=(Ease.hash(seed+k*17+n*19)-.5)*2.4,r=.22+.2*Ease.hash(seed+k*23+n*29);
-            Vec3d q=p.add(Math.cos(el)*Math.cos(az)*r,Math.sin(el)*r,Math.cos(el)*Math.sin(az)*r);
+            double az=Ease.hash(seed+k*11+n*13)*Math.PI*2,el=(Ease.hash(seed+k*17+n*19)-.5)*2.4,rad=.22+.2*Ease.hash(seed+k*23+n*29);
+            Vec3d q=p.add(Math.cos(el)*Math.cos(az)*rad,Math.sin(el)*rad,Math.cos(el)*Math.sin(az)*rad);
             float s=(float)Math.sin(Math.PI*cyc);
             m.sprite(q,.07+.05*s,cyc*2+k,Shape.FLARE_B,light(RESTORE,lit*s,1.6f).seed(seed+k*31));
         }
     }
-    /** (2.171.1) How much of the restoring is still on for a punch {@code t} seconds into it (1; going out if the piece fell out of whom it struck before it pulled). */
-    static float restoring(DiamondPunch.Punch p,float t){
-        if(Float.isNaN(p.droppedAt)||p.pulled)return 1;
-        return 1-Ease.smooth(t,p.droppedAt,p.droppedAt+.1f);
+    /**
+     * (2.172.0) The piece's beat {@code t} seconds after its blow (0 to 1; none until the last DUE of its window): its pink
+     * pulsing faster and faster (BEAT0 to BEAT1 a second) as it is about to fall out of them, coming in from nothing.
+     */
+    static float beat(float t){
+        float s=t-(WINDOW-DUE);if(s<=0)return 0;
+        s=Math.min(s,DUE);
+        double phase=BEAT0*s+(BEAT1-BEAT0)*s*s/(2*DUE);
+        return Ease.smooth(s,0,.3f)*(float)(.5-.5*Math.cos(2*Math.PI*phase));
     }
-    /** (2.171.1) The restoring light in the stand's fist as it calls the piece back, a flash as it yanks them home. */
-    static void restoreFist(FxTex.Mesh m,Shown s){
-        if(s.p.did()!=CrazyDiamondPunch.STRUCK||!s.p.landed()||!Float.isNaN(s.p.stopped))return;
-        float rt=s.t-s.p.landedAt,on=restoring(s.p,s.t),a=DiamondRestore.light(rt)*on,snap=DiamondRestore.snapFlash(rt)*on;
+    /** (2.172.0) As the piece falls out of them, nothing having called it back: a glint of pink where it was in them. */
+    static void pop(FxTex.Mesh m,Thrown h){
+        var f=h.f;if(f.pulls()||Float.isNaN(f.droppedAt)||f.fellFrom==null||ownEyes(h.e))return;
+        float age=h.t-f.droppedAt;if(age<0||age>=POP)return;
+        float life=age/POP,la=Ease.smooth(age,0,.015f),kick=la*(1-life)*(1-life)*near(m,f.fellFrom);int seed=f.seed()+241;
+        m.sprite(f.fellFrom,.38,Ease.hash(seed)*6,Shape.FLARE_B,light(PINK,kick,1.6f).seed(seed));
+        m.sprite(f.fellFrom,.45,0,Shape.GLOW,light(PINK,.4f*kick,1.05f));
+        for(int k=0;k<6;k++){
+            double az=Ease.hash(seed+k*5)*Math.PI*2,el=(Ease.hash(seed+k*7)-.3)*1.6,len=.18+.3*Ease.out(life,0,1);
+            Vec3d d=new Vec3d(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az));
+            Vec3d q=f.fellFrom.add(d.multiply(.08+.25*Ease.out(life,0,1)));
+            m.stretch(q,q.add(d.multiply(len*.4)),.025,Shape.STREAK_B,light(PINK,.7f*kick,1.35f).seed(seed+k*3));
+        }
+    }
+    /** (2.171.1) The restoring light in the stand's fist as it calls the piece back (2.172.0: its call's), a flash as it yanks them home. */
+    static void restoreFist(FxTex.Mesh m,Called s){
+        if(s.body==null)return;
+        float a=s.lit(),snap=s.snap();
         if(a<=.003f&&snap<=.003f)return;
-        Vec3d p=s.fistAt(s.t);if(p==null)return;
-        double sc=s.body.scale();float tw=.72f+.28f*(float)Math.sin(s.t*29+s.seed());
+        Vec3d p=s.fistAt(s.c);if(p==null)return;
+        double sc=s.body.scale();float tw=.72f+.28f*(float)Math.sin(s.c*29+s.seed());
         m.sprite(p,(.32+.24*snap)*sc,0,Shape.GLOW,light(RESTORE,.3f*a+.3f*snap,1.05f));
-        m.sprite(p,(.18+.3*snap)*sc,s.t*1.9,Shape.FLARE_B,light(RESTORE,Math.min(1,.65f*a*tw+.85f*snap),1.5f).seed(s.seed()+5));
+        m.sprite(p,(.18+.3*snap)*sc,s.c*1.9,Shape.FLARE_B,light(RESTORE,Math.min(1,.65f*a*tw+.85f*snap),1.5f).seed(s.seed()+5));
     }
     /**
      * (2.171.1) The restoring light on the floor's chips as it calls them back (a glow and a twinkle on each, its rim is
@@ -348,7 +455,7 @@ final class DiamondPunchFx {
      */
     static void chipLight(FxTex.Mesh m,Thrown h){
         if(h.f.home()==null)return;
-        int seed=h.f.seed()+13;Vec3d go=h.go();boolean called=Float.isNaN(h.dropped());
+        int seed=h.f.seed()+13;Vec3d go=h.go();boolean called=h.back();float r=h.r();
         for(int k=0;k<DiamondRestore.CHIPS;k++){
             var c=h.chip(k);
             if(c!=null&&c.glow()>.003f){
@@ -358,7 +465,7 @@ final class DiamondPunchFx {
             }
             if(!called)continue;
             // down into the gash: a glint there
-            float in=h.t-DiamondRestore.chipHome(k,seed);if(in<-.02f||in>=.3f)continue;
+            float in=r-DiamondRestore.chipHome(k,seed);if(in<-.02f||in>=.3f)continue;
             float la=Ease.smooth(in,-.02f,.005f),kick=la*(1-Ease.unit(in,0,.3f));kick*=kick;
             Vec3d at=DiamondRestore.chipTarget(h.f.home(),h.floorY,go,k,seed);at=new Vec3d(at.x,h.floorY+.06,at.z);
             m.sprite(at,.28,Ease.hash(seed+k*3)*6,Shape.FLARE_B,light(RESTORE,kick,1.75f).seed(seed+k*11));
@@ -370,10 +477,10 @@ final class DiamondPunchFx {
      * them home, the glints race on home ahead of them, each going out as it reaches the floor.
      */
     static void thread(FxTex.Mesh m,Thrown h){
-        if(!h.f.pulls()||h.t<THREAD||h.t>=h.home()+.05f)return;
+        float r=h.r();if(!h.back()||r<THREAD||r>=HOME+.05f)return;
         Vec3d p=piece(h),home=floor(h);if(p==null||home==null)return;
         Vec3d to=home.add(0,.15,0);
-        float in=Ease.smooth(h.t,THREAD,PULL_AFTER-.05f),drag=h.dragged();
+        float in=Ease.smooth(r,THREAD,PULL_AFTER-.05f),drag=h.dragged();
         for(int k=0;k<GLINTS;k++){
             float u=(k+.5f)/GLINTS;
             // dragged: each runs on home, faster and faster, ahead of them
@@ -396,8 +503,8 @@ final class DiamondPunchFx {
     }
     /** (2.171.1) As the piece yanks them: a flash on it (drawn with its light) and rings left where it tore them away, shot back off it. */
     static void launch(FxTex.Mesh m,Thrown h){
-        var f=h.f;if(!f.pulls()||f.from==null||f.home()==null)return;
-        float age=h.t-PULL_AFTER;if(age<0||age>=LAUNCH)return;
+        var f=h.f;if(!h.back()||f.from==null||f.home()==null)return;
+        float age=h.r()-PULL_AFTER;if(age<0||age>=LAUNCH)return;
         Vec3d at=along(h,0),way=pullWay(h),side=right(way),upv=up(way,side);
         float life=age/LAUNCH,la=Ease.smooth(age,0,.012f);int seed=f.seed()+201;
         for(int k=0;k<2;k++){
@@ -414,8 +521,8 @@ final class DiamondPunchFx {
      * gone within one (a camera by their way had a yellow wedge over the screen's edge).
      */
     static void trail(FxTex.Mesh m,Thrown h){
-        var f=h.f;if(!f.pulls()||f.from==null||f.home()==null||ownEyes(h.e))return;
-        float t=h.t,home=h.home();if(t<PULL_AFTER||t>=home+.15f)return;
+        var f=h.f;if(!h.back()||f.from==null||f.home()==null||ownEyes(h.e))return;
+        float t=h.r(),home=HOME;if(t<PULL_AFTER||t>=home+.15f)return;
         float on=Ease.smooth(t,PULL_AFTER,PULL_AFTER+.03f)*(1-Ease.smooth(t,home,home+.15f));if(on<=.003f)return;
         double head=Math.min(1,(t-PULL_AFTER)/PULL),drawIn=Ease.smooth(t,home,home+.12f),tail=Math.max(0,head-TAIL*(1-drawIn));
         if(head-tail<.01)return;
@@ -461,8 +568,8 @@ final class DiamondPunchFx {
      * gash zipped shut by a line of light, glints rising.
      */
     static void snap(FxTex.Mesh m,Thrown h){
-        if(!h.f.pulls())return;
-        float age=h.t-h.home();if(age<-.02f||age>=SNAP)return;
+        if(!h.back())return;
+        float age=h.r()-HOME;if(age<-.02f||age>=SNAP)return;
         Vec3d home=floor(h);if(home==null)return;
         float a0=Math.max(0,age),life=a0/SNAP,la=Ease.smooth(age,-.015f,.01f),kick=la*(1-life)*(1-life);int seed=h.f.seed()+91;
         Vec3d at=new Vec3d(home.x,h.floorY+.06,home.z);
@@ -509,35 +616,35 @@ final class DiamondPunchFx {
     static void solids(FxSolids s){
         for(var h:THROWN){
             if(!h.f.struck()||h.f.home()==null)continue;
-            float t=h.t;var f=h.f;
+            float t=h.t,r=h.r();var f=h.f;
             var block=block(s,f.home());if(block==null)continue;
-            if(t<h.home()+.2f){
-                for(int k=0;k<DiamondRestore.CHIPS;k++){
-                    var c=h.chip(k);if(c==null)continue;
-                    s.chunk(block,c.at(),c.size(),c.yaw(),c.pitch(),c.roll());
-                    if(c.glow()>.004f)s.rim(c.at(),c.size(),c.yaw(),c.pitch(),c.roll(),RIM,.85f*c.glow(),RIM_TINT);
-                }
+            // (2.172.0) the chips rest on the floor through the piece's window: each is gone once back in it or shrunk away
+            for(int k=0;k<DiamondRestore.CHIPS;k++){
+                var c=h.chip(k);if(c==null)continue;
+                s.chunk(block,c.at(),c.size(),c.yaw(),c.pitch(),c.roll());
+                if(c.glow()>.004f)s.rim(c.at(),c.size(),c.yaw(),c.pitch(),c.roll(),RIM,.85f*c.glow(),RIM_TINT);
             }
             float turn=(float)(Ease.hash(f.seed()+1)*360);
             if(f.holds(t)){
                 if(ownEyes(h.e))continue;
                 Vec3d p=piece(h);if(p==null)continue;
-                // in them, askew, a little unsteady as they fly; (2.171.1) trembling as the restoring light calls it
-                float on=f.onto(t),tr=DiamondRestore.tremble(t)*on;
-                float wob=(float)(Math.sin(t*9.3)*6*(1-h.dragged())),jit=tr*(float)Math.sin(t*61+1.3)*10;
+                // in them, askew, a little unsteady as they fly (2.172.0: settling as they come to rest, for it may wait in
+                // them a while); (2.171.1) trembling as the restoring light calls it
+                float on=f.onto(t),tr=DiamondRestore.tremble(r)*on;
+                float wob=(float)(Math.sin(t*9.3)*6*(1-h.dragged())*(1-.7*Ease.smooth(t,.8f,1.6f))),jit=tr*(float)Math.sin(t*61+1.3)*10;
                 if(tr>.001f)p=p.add(.03*tr*Math.sin(t*57),.025*tr*Math.sin(t*49+.7),.03*tr*Math.sin(t*63+2.1));
                 float yaw=turn+wob+jit,pitch=28+wob*.5f+jit*.6f,roll=18-jit*.4f;
                 s.chunk(block,p,PIECE,yaw,pitch,roll);
-                float rim=Math.min(1,.85f*DiamondRestore.light(t)*on+.4f*DiamondRestore.snapFlash(t)*on);
+                float rim=Math.min(1,.85f*DiamondRestore.light(r)*on+.4f*DiamondRestore.snapFlash(r)*on);
                 if(rim>.004f)s.rim(p,PIECE,yaw,pitch,roll,RIM,rim,RIM_TINT);
-            }else if(f.pulls()&&Float.isNaN(f.droppedAt)&&t>=h.home()&&t<h.home()+.12f){
+            }else if(h.back()&&Float.isNaN(f.droppedAt)&&r>=HOME&&r<HOME+.12f){
                 // home: it goes back down into its place, set straight as it goes, its rim with it
-                float u=Ease.unit(t,h.home(),h.home()+.12f);
+                float u=Ease.unit(r,HOME,HOME+.12f);
                 Vec3d from=h.e==null?f.home().add(0,1,0):DiamondPunch.drawnFeet(h.e,delta).add(DiamondPunch.pieceOff(h.e,h.go()));
                 Vec3d into=f.home().add(0,-.1,0),p=from.lerp(into,Ease.in(u,0,1));
                 double size=PIECE*(1-.5*u);float yaw=turn*(1-u),pitch=28*(1-u),roll=18*(1-u);
                 s.chunk(block,p,size,yaw,pitch,roll);
-                float rim=.85f*DiamondRestore.light(t);
+                float rim=.85f*DiamondRestore.light(r);
                 if(rim>.004f)s.rim(p,size,yaw,pitch,roll,RIM,rim,RIM_TINT);
             }else if(!Float.isNaN(f.droppedAt)&&f.fellFrom!=null&&t>=f.droppedAt&&t<f.droppedAt+1.3f){
                 // fallen out of them: down to the floor, bouncing, and gone
@@ -557,8 +664,8 @@ final class DiamondPunchFx {
         if(FxTex.ready())return;
         for(var s:FRAME){
             float a=plainBurst(s);if(a<=0)continue;
-            float u=(s.t-CONTACT)/BURST;
-            StandPunchFx.burst(m,s.fistAt(CONTACT),.62*(.75+.25*Ease.out(u,0,.4f))*1.14,.36,10,s.seed(),INK,INK,.62f*a,.62f*a);
+            float u=(s.t-CONTACT)/BURST;int ink=s.p.heal()?OLIVE:INK;
+            StandPunchFx.burst(m,s.fistAt(CONTACT),.62*(.75+.25*Ease.out(u,0,.4f))*1.14,.36,10,s.seed(),ink,ink,.62f*a,.62f*a);
         }
     }
     /** The light (only when the textured effects cannot be drawn): its blow's burst, the piece in them and its return. */
@@ -566,20 +673,20 @@ final class DiamondPunchFx {
         if(FxTex.ready())return;
         for(var s:FRAME){
             float a=plainBurst(s);if(a<=0)continue;
-            float u=(s.t-CONTACT)/BURST;boolean g=s.p.guarded();
+            float u=(s.t-CONTACT)/BURST;boolean g=s.p.guarded(),heal=s.p.heal();
             Vec3d p=s.fistAt(CONTACT);
-            StandPunchFx.burst(m,p,.62*(.75+.25*Ease.out(u,0,.4f)),.36,10,s.seed(),g?GUARD_PALE:PALE,g?GUARD_FLAT:PINKC,.85f*a,.75f*a);
-            m.softDisc(p,.5,DEEP,.3f*a);
+            StandPunchFx.burst(m,p,.62*(.75+.25*Ease.out(u,0,.4f)),.36,10,s.seed(),g?GUARD_PALE:heal?LEMON:PALE,g?GUARD_FLAT:heal?GOLD:PINKC,.85f*a,.75f*a);
+            m.softDisc(p,.5,heal?AMBER:DEEP,.3f*a);
         }
         for(var h:THROWN){
             if(!h.f.struck())continue;
-            float lit=DiamondRestore.light(h.t)*h.f.onto(h.t);
+            float r=h.r(),lit=DiamondRestore.light(r)*h.f.onto(h.t);
             if(h.f.holds(h.t)&&!ownEyes(h.e)){
                 Vec3d p=piece(h);
-                if(p!=null){m.softDisc(p,.22,PINKC,.5f*(1-lit));if(lit>.01f)m.softDisc(p,.3+.15*DiamondRestore.snapFlash(h.t),GOLD,.6f*lit);}
+                if(p!=null){m.softDisc(p,.22,PINKC,.5f*(1-lit)*(1+(h.f.called()?0:beat(h.t))));if(lit>.01f)m.softDisc(p,.3+.15*DiamondRestore.snapFlash(r),GOLD,.6f*lit);}
             }
-            float age=h.t-h.home();
-            if(h.f.pulls()&&age>=0&&age<SNAP){
+            float age=r-HOME;
+            if(h.back()&&age>=0&&age<SNAP){
                 float k=1-age/SNAP;Vec3d at=floor(h).add(0,.08,0);
                 FxLib.ringPlane(m,at,new Vec3d(1,0,0),new Vec3d(0,0,1),.3+2.3*Ease.out(age/SNAP,0,.7f),.09,GOLD,.75f*k);
                 m.softDisc(at.add(0,.35,0),.6,LEMON,.65f*k*k);
@@ -603,40 +710,52 @@ final class DiamondPunchFx {
     static void frame(FxFrame f,Vec3d camera){
         for(var s:FRAME){
             if(s.body==null)continue;
+            boolean heal=s.p.heal();
             float c=DiamondPunch.charge(s.p,s.t);
-            if(c>.01f&&s.t<CONTACT)f.light(s.fistAt(s.t),0xff8ad0,3.2,1.3f*c);
+            if(c>.01f&&s.t<CONTACT)f.light(s.fistAt(s.t),heal?0xffd84a:0xff8ad0,3.2,1.3f*c);
             if(s.t>=CONTACT&&s.t<CONTACT+.4f&&(Float.isNaN(s.p.stopped)||s.p.stopped>=CONTACT)){
                 float k=Ease.smooth(s.t,CONTACT-.01f,CONTACT+.01f)*(float)Math.exp(-(s.t-CONTACT)/.12f);
-                f.light(s.fistAt(CONTACT),s.p.guarded()?0xb8c8ff:0xffa0dc,7,2.4f*k);
+                f.light(s.fistAt(CONTACT),s.p.guarded()?0xb8c8ff:heal?0xffe070:0xffa0dc,7,2.4f*k);
             }
-            // (2.171.1) the restoring light in its fist
-            if(s.p.did()==CrazyDiamondPunch.STRUCK&&s.p.landed()&&Float.isNaN(s.p.stopped)){
-                float rt=s.t-s.p.landedAt,r=(DiamondRestore.light(rt)+DiamondRestore.snapFlash(rt))*restoring(s.p,s.t);
-                if(r>.01f)f.light(s.fistAt(s.t),0xffd84a,2.6,.8f*r);
+            // (2.172.0) on whom the heal punch heals, the restoring light round them
+            if(heal&&s.p.did()==CrazyDiamondPunch.HEALED&&s.p.struckAt!=null){
+                float b=s.t-s.p.landedAt;
+                if(b>=0&&b<BLOOM)f.light(s.p.struckAt,0xffd84a,4,1.4f*Ease.smooth(b,0,.03f)*(1-Ease.smooth(b,.2f,BLOOM)));
             }
+        }
+        // (2.171.1) the restoring light in its fist (2.172.0: its call's)
+        for(var s:CALLED){
+            if(s.body==null)continue;
+            float r=s.lit()+s.snap();
+            if(r>.01f)f.light(s.fistAt(s.c),0xffd84a,2.6,.8f*r);
         }
         for(var h:THROWN){
             if(!h.f.struck()||h.f.home()==null)continue;
-            float t=h.t,home=h.home(),on=h.f.onto(t);Vec3d along=h.go();
-            boolean pulls=h.f.pulls();
-            // the gash: torn open hot, cooling; glowing again as the piece is drawn home, (2.171.1) yellow as the
-            // restoring light comes, white-hot as the last of the floor goes back in; closing then
+            float t=h.t,r=h.r(),on=h.f.onto(t);Vec3d along=h.go();
+            boolean back=h.back();
+            // the gash: torn open hot, cooling; (2.172.0) beating with the piece over the last of its window; glowing again
+            // as the piece is drawn home, (2.171.1) yellow as the restoring light comes, white-hot as the last of the floor
+            // goes back in; closing then, or (2.172.0) a little after the piece fell out of them
             float heat=Ease.smooth(t,0,.03f)*(1-.75f*Ease.smooth(t,.05f,.5f));
-            if(pulls)heat=Math.max(heat,Math.max(.25f+.75f*Ease.smooth(t,THREAD,home),DiamondRestore.homeFlash(t)));
+            if(!h.f.called())heat+=.35f*beat(t)*on;
+            if(back)heat=Math.max(heat,Math.max(.25f+.75f*Ease.smooth(r,THREAD,HOME),DiamondRestore.homeFlash(r)));
             float alpha=Ease.smooth(t,0,.04f);
-            if(pulls)alpha*=1-Ease.smooth(t,home,home+CLOSE);
-            else alpha*=1-Ease.smooth(t,2f,3f);
-            float tone=Ease.smooth(t,DiamondRestore.CALL-.02f,DiamondRestore.CALL+.1f)*on;
+            if(back)alpha*=1-Ease.smooth(r,HOME,HOME+CLOSE);
+            else{float gone=h.closes();alpha*=1-Ease.smooth(t,gone,gone+1);}
+            float tone=Ease.smooth(r,DiamondRestore.CALL-.02f,DiamondRestore.CALL+.1f)*on;
             if(alpha>.01f)f.decal(h.f.home().add(0,.02,0),along,.95,.62,heat,alpha,h.f.seed()*.37f%97,tone);
             // (2.171.1) the floor lit by the restoring light as it calls the floor back and drags them home, a burst of it home
-            float fl=DiamondRestore.floorLight(t)*on;
+            float fl=DiamondRestore.floorLight(r)*on;
             if(fl>.01f)f.light(h.f.home().add(0,.5,0),0xffd24a,3,1.1f*fl);
-            float hf=pulls?DiamondRestore.homeFlash(t):0;
+            float hf=back?DiamondRestore.homeFlash(r):0;
             if(hf>.01f)f.light(h.f.home().add(0,.6,0),0xffe070,6.5,2.8f*hf);
             if(h.f.holds(t)){
-                float lit=(DiamondRestore.light(t)+DiamondRestore.snapFlash(t))*on;
-                Vec3d p=lit>.01f?piece(h):null;
-                if(p!=null)f.light(p,0xffd84a,3.2,1.2f*lit);
+                float lit=(DiamondRestore.light(r)+DiamondRestore.snapFlash(r))*on;
+                // (2.172.0) a little pink with its beat at the last of its window
+                float b=h.f.called()?0:beat(t)*on;
+                Vec3d p=lit>.01f||b>.01f?piece(h):null;
+                if(p!=null&&lit>.01f)f.light(p,0xffd84a,3.2,1.2f*lit);
+                if(p!=null&&b>.01f)f.light(p,0xff79c8,2.2,.7f*b);
             }
         }
     }

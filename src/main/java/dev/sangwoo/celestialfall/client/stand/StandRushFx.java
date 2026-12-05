@@ -72,6 +72,8 @@ public final class StandRushFx {
         gold|=DiamondRushFx.prepare(mc,tickDelta,camera);
         // (2.171.0) and its R's (DiamondPunchFx: textured too)
         gold|=DiamondPunchFx.prepare(mc,tickDelta,camera);
+        // (2.172.0) and its restoration mode's turn (DiamondModeFx: textured too)
+        gold|=DiamondModeFx.prepare(mc,tickDelta,camera);
         if(mc.world==null)return false;
         for(var e:StandRush.all().entrySet()){
             var r=e.getValue();var user=mc.world.getPlayerByUuid(e.getKey());
@@ -126,7 +128,7 @@ public final class StandRushFx {
         }
     }
     public static void additive(EffectMesh m){
-        GoldRushFx.additive(m);GoldPunchFx.additive(m);GoldHealFx.additive(m);GoldBeatdownFx.additive(m);GoldLifeFx.additive(m);GoldTreeFx.additive(m);GoldComboFx.additive(m);GoldIdleFx.additive(m);DiamondRushFx.additive(m);DiamondPunchFx.additive(m);
+        GoldRushFx.additive(m);GoldPunchFx.additive(m);GoldHealFx.additive(m);GoldBeatdownFx.additive(m);GoldLifeFx.additive(m);GoldTreeFx.additive(m);GoldComboFx.additive(m);GoldIdleFx.additive(m);DiamondRushFx.additive(m);DiamondPunchFx.additive(m);DiamondModeFx.additive(m);
         for(var s:FRAME){
             float on=s.on();
             if(s.body!=null&&on>0){
@@ -259,7 +261,7 @@ public final class StandRushFx {
     /** (2.171.0) The solid pieces of the world (FxSolids, drawn before the effect layer): Crazy Diamond's R's broken floor and the piece of it in whom it struck (DiamondPunchFx). */
     public static void solids(dev.sangwoo.celestialfall.client.vfx.FxSolids s){DiamondPunchFx.solids(s);}
     /** (2.170.0) The textured effects' passes (FxTex): Crazy Diamond's rush (DiamondRushFx), its ink and dust in the blended pass, its light in the added one. */
-    public static void tex(dev.sangwoo.celestialfall.client.vfx.FxTex.Mesh m){DiamondRushFx.tex(m);DiamondPunchFx.tex(m);}
+    public static void tex(dev.sangwoo.celestialfall.client.vfx.FxTex.Mesh m){DiamondRushFx.tex(m);DiamondPunchFx.tex(m);DiamondModeFx.tex(m);}
     /** A little dust kicked up round the feet of whom the rush strikes, now and then (the effect layer's anime dust). */
     public static void dust(Matrix4f matrix,Vec3d camera){
         GoldRushFx.dust(matrix,camera);GoldBeatdownFx.dust(matrix,camera);GoldComboFx.dust(matrix,camera);
@@ -282,7 +284,7 @@ public final class StandRushFx {
     }
     /** The effect layer: the barrage lights the world in front of it, flickering with its fists, and each blow lights whom it strikes. */
     public static void frame(FxFrame f,Vec3d camera){
-        GoldRushFx.frame(f,camera);GoldPunchFx.frame(f,camera);GoldHealFx.frame(f,camera);GoldBeatdownFx.frame(f,camera);GoldLifeFx.frame(f,camera);GoldTreeFx.frame(f,camera);GoldComboFx.frame(f,camera);GoldIdleFx.frame(f,camera);DiamondRushFx.frame(f,camera);DiamondPunchFx.frame(f,camera);
+        GoldRushFx.frame(f,camera);GoldPunchFx.frame(f,camera);GoldHealFx.frame(f,camera);GoldBeatdownFx.frame(f,camera);GoldLifeFx.frame(f,camera);GoldTreeFx.frame(f,camera);GoldComboFx.frame(f,camera);GoldIdleFx.frame(f,camera);DiamondRushFx.frame(f,camera);DiamondPunchFx.frame(f,camera);DiamondModeFx.frame(f,camera);
         for(var s:FRAME){
             float on=s.on();
             if(s.body!=null&&on>0){

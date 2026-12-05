@@ -32,7 +32,12 @@ import net.minecraft.util.math.Vec3d;
 import static dev.sangwoo.celestialfall.stand.CrazyDiamondRules.*;
 
 /**
- * Crazy Diamond's R, the blow that comes back (2.171.0; CrazyDiamondRules has the user's words and the numbers). With
+ * Crazy Diamond's R, the blow that comes back (2.171.0; CrazyDiamondRules has the user's words and the numbers). (2.172.0)
+ * Its restoration mode (Y, CrazyDiamondMode) makes three of it: off, R is the strong punch, which leaves a piece of the
+ * floor in whom it struck and nothing more (the piece waits there WINDOW ticks, then falls out of them); on, R calls a
+ * piece of its strong punch's back while it waits ({@link #restore}: the restoring light at once or at the soonest, the
+ * pull RESTORE_LEAD after, whatever its cooldown), or else it is the heal punch (the same punch, PUNCH_HEAL to the first
+ * one in its way, nothing else). What follows was 2.171.0's R, which pulled them back by itself. With
  * the stand out, R (the engine's input: Attacks.Skill, its presser's time with it) makes it wind up and drive one heavy
  * punch into the first one in its way, PUNCH_CONTACT ticks on, the way its user faced as it began (judged where its
  * presser saw them, GoldRewind). A perfect guard takes it all, as every blow a guard takes (CombatManager.block). A guard
@@ -65,25 +70,38 @@ public final class CrazyDiamondPunch {
      * struck home, or the piece fallen out of them); the one it struck is pulled back, is home, the piece fell out of them.
      */
     public static final int PUNCH=0,LANDED=1,STOPPED=2,PULL=3,HOME=4,DROPPED=5,READY=6;
-    /** What it did as it landed: met no one (or nothing got through), a perfect guard took it, it went through a guard (thrown), it struck (thrown, a piece of the floor in them). */
-    public static final int NOBODY=0,PERFECT=1,GUARDED=2,STRUCK=3;
+    /** (2.172.0) R in the restoration mode called the piece back: the restoring light from the call (the tick at the word's end), the pull RESTORE_LEAD after. */
+    public static final int CALLED=7;
+    /**
+     * What it did as it landed: met no one (or nothing got through), a perfect guard took it, it went through a guard
+     * (thrown), it struck (thrown, a piece of the floor in them); (2.172.0) the heal punch healed them.
+     */
+    public static final int NOBODY=0,PERFECT=1,GUARDED=2,STRUCK=3,HEALED=4;
     /** The harm that goes through a guard (bypasses_shield; its death message the game's for a player's blow). */
     public static final RegistryKey<DamageType> THROUGH=RegistryKey.of(RegistryKeys.DAMAGE_TYPE,CelestialFall.id("crazy_diamond_through"));
     private static final int RATE=20;
     private static final class Punch {
         final ServerWorld world;long start=Long.MIN_VALUE/4,ready;float yaw;boolean landed=true;int window,presses;
+        /** (2.172.0) Whether it is the heal punch (R in the restoration mode, nothing of the floor's waiting to be called back). */
+        boolean heal;
         /** The press's delta (engine.Rewind.delta; negative: untimed): whom it lands on is judged where its presser saw them. */
         long delta=-1;
         Punch(ServerPlayerEntity p){world=p.getServerWorld();}
         boolean flying(long now){return now-start<PUNCH_LENGTH;}
     }
-    /** A piece of the floor stuck in whom the punch struck: it pulls them home PULL_AFTER ticks after the blow. */
+    /**
+     * A piece of the floor stuck in whom the punch struck: (2.172.0) it waits there WINDOW ticks for R in the restoration
+     * mode to call it back, and pulls them home RESTORE_LEAD after the call.
+     */
     private static final class Piece {
         final UUID user;final LivingEntity target;final ServerWorld world;final Vec3d home;final long struck;
         /** Where they were as it began to pull them, and the tick it began (MIN_VALUE: not yet). */
         Vec3d from;long pulled=Long.MIN_VALUE;
+        /** (2.172.0) The tick the restoring light comes for it (R in the restoration mode; MIN_VALUE: not called). */
+        long called=Long.MIN_VALUE;
         Piece(UUID user,LivingEntity target,ServerWorld world,Vec3d home,long struck){this.user=user;this.target=target;this.world=world;this.home=home;this.struck=struck;}
-        long pulls(){return struck+PULL_AFTER;}
+        boolean isCalled(){return called!=Long.MIN_VALUE;}
+        long pulls(){return isCalled()?pullBegins(called):Long.MAX_VALUE;}
         boolean pulling(long now){return pulled!=Long.MIN_VALUE&&now>=pulled&&now<pulled+PULL_TICKS;}
     }
     private static final Map<UUID,Punch> PUNCHES=new HashMap<>();
@@ -109,10 +127,25 @@ public final class CrazyDiamondPunch {
     }
     /** Whether this player's stand is throwing the punch now. */
     public static boolean punching(PlayerEntity p){var s=p==null?null:PUNCHES.get(p.getUuid());return s!=null&&s.world==p.getWorld()&&s.flying(p.getWorld().getTime());}
+    /** (2.172.0) Whether this player's stand is winding up its punch now (thrown, not yet landed): its kind (strong or heal) was set as it began. */
+    public static boolean winding(PlayerEntity p){var s=p==null?null:PUNCHES.get(p.getUuid());return s!=null&&s.world==p.getWorld()&&!s.landed&&s.flying(p.getWorld().getTime());}
+    /** (2.172.0) Whether this player's stand is calling a piece of the floor back now (from R's press until whom it pulls is home). */
+    public static boolean restoring(PlayerEntity p){
+        if(p==null||PIECES.isEmpty())return false;
+        for(var c:PIECES.values())if(c.user.equals(p.getUuid())&&c.isCalled())return true;
+        return false;
+    }
+    /** (2.172.0) The piece of this player's strong punch still waiting to be called back at {@code now} (the latest struck), or null. */
+    private static Piece waiting(ServerPlayerEntity p,long now){
+        Piece best=null;
+        for(var c:PIECES.values())if(c.user.equals(p.getUuid())&&!c.isCalled()&&c.world==p.getServerWorld()&&waits(now,c.struck)&&(best==null||c.struck>best.struck))best=c;
+        return best;
+    }
     /** The punch in flight for the bosses' reading of it: {start, the tick it lands, yaw as bits}, or null (none, or landed). */
     public static long[] coming(PlayerEntity p){
         var s=p==null?null:PUNCHES.get(p.getUuid());
-        return s==null||s.world!=p.getWorld()||s.landed||!s.flying(p.getWorld().getTime())?null:new long[]{s.start,s.start+PUNCH_CONTACT,Float.floatToIntBits(s.yaw)};
+        // (2.172.0: the heal punch is no threat)
+        return s==null||s.world!=p.getWorld()||s.heal||s.landed||!s.flying(p.getWorld().getTime())?null:new long[]{s.start,s.start+PUNCH_CONTACT,Float.floatToIntBits(s.yaw)};
     }
     /** The tick this player's punch is ready again (0 if they have not thrown it). */
     public static long ready(PlayerEntity p){var s=PUNCHES.get(p.getUuid());return s==null?0:s.ready;}
@@ -136,12 +169,18 @@ public final class CrazyDiamondPunch {
         if(++s.presses>RATE)return false;
         return request(p,pressed);
     }
-    /** R: the punch starts now if it may (pressed at {@code pressed} on its presser's clock; negative: none). Returns whether it did. */
+    /**
+     * R: the punch starts now if it may (pressed at {@code pressed} on its presser's clock; negative: none). (2.172.0) In
+     * the restoration mode a piece of its strong punch's waiting in someone is called back instead (whatever its cooldown),
+     * and with none the punch is the heal punch. Returns whether it did.
+     */
     public static boolean request(ServerPlayerEntity p,long pressed){
-        if(!punches(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p)||StarPlatinumRush.rushing(p))return false;
+        if(!punches(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p)||StarPlatinumRush.rushing(p)||restoring(p))return false;
         var s=state(p);long now=p.getWorld().getTime();boolean free=NoCooldownState.enabled(p);
+        boolean heal=CrazyDiamondMode.on(p);
+        if(heal){var c=waiting(p,now);if(c!=null)return restore(p,c,now);}
         if(s.flying(now)||now<s.ready&&!free)return false;
-        s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
+        s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;s.heal=heal;s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
         s.ready=free?now+PUNCH_LENGTH:punchReady(now+PUNCH_LENGTH);
         send(p,s,PUNCH,null,NOBODY,null);
         return true;
@@ -168,6 +207,18 @@ public final class CrazyDiamondPunch {
         if(s==null||s.world!=p.getServerWorld()||s.landed||!s.flying(now))return;
         stop(p,s,now);
     }
+    /**
+     * R in the restoration mode while a piece of its strong punch waits in someone (2.172.0): the restoring light comes at
+     * once (or at the soonest after the blow, CALL_SOONEST), and RESTORE_LEAD after it the piece pulls them home. Not if
+     * they cannot be pulled now (dead, gone, riding, held by something else, too far off): the piece waits on.
+     */
+    private static boolean restore(ServerPlayerEntity p,Piece c,long now){
+        var e=c.target;
+        if(!e.isAlive()||e.isRemoved()||e.getWorld()!=c.world||e.hasVehicle()||dev.sangwoo.celestialfall.xchara.XCharaPull.caught(e)||e.getPos().distanceTo(c.home)>PULL_RANGE)return false;
+        c.called=callAt(now,c.struck);
+        tell(p.getServer(),c,CALLED,now);
+        return true;
+    }
     /** The first one in the punch's way (the nearest, to its near side), in sight, or null: by where they stood at {@code then} (GoldRewind; now: as they stand). */
     private static LivingEntity first(ServerPlayerEntity p,Punch s,long then){
         var world=p.getServerWorld();long now=world.getTime();Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,s.yaw),right=new Vec3d(-f.z,0,f.x);
@@ -176,7 +227,8 @@ public final class CrazyDiamondPunch {
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
             Vec3d d=GoldRewind.feet(e,then,now).subtract(at);double ahead=d.dotProduct(f),half=e.getWidth()*.5;
             if(!punchLane(ahead,d.dotProduct(right),d.y,half)||!p.canSee(e))continue;
-            if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
+            // (2.172.0) the heal punch heals whoever it meets (as Gold Experience's), but one in their vanilla mode
+            if(e instanceof PlayerEntity other&&(s.heal?dev.sangwoo.celestialfall.map.VanillaMode.on(other):!p.shouldDamagePlayer(other)))continue;
             if(ahead-half<best){best=ahead-half;first=e;}
         }
         return first;
@@ -189,6 +241,12 @@ public final class CrazyDiamondPunch {
         s.landed=true;
         var world=p.getServerWorld();var e=first(p,s,GoldRewind.then(now,s.delta));
         if(e==null){send(p,s,LANDED,null,NOBODY,null);return;}
+        if(s.heal){
+            // (2.172.0) the heal punch: PUNCH_HEAL, nothing of a blow (no guard takes it, no harm, nothing thrown)
+            float before=e.getHealth();e.heal(PUNCH_HEAL);
+            send(p,s,LANDED,e,HEALED,null,Math.max(0,e.getHealth()-before));
+            return;
+        }
         var blow=world.getDamageSources().playerAttack(p);
         boolean guarded=CombatManager.guardTakes(e,p.getPos(),false);
         if(guarded&&CombatManager.perfectGuard(e)){
@@ -215,8 +273,9 @@ public final class CrazyDiamondPunch {
         // a piece of the floor they stood on, stuck in them: home is where they were struck
         var old=PIECES.remove(e.getUuid());if(old!=null)drop(world.getServer(),old,now);
         var piece=new Piece(p.getUuid(),e,world,e.getPos(),now);PIECES.put(e.getUuid(),piece);
-        // its cooldown from when they are home again
-        if(!NoCooldownState.enabled(p))s.ready=Math.max(s.ready,punchReady(now+PULL_AFTER+PULL_TICKS));
+        // its cooldown from when they are home again (2.172.0: the latest they can be, should R call the piece back at its
+        // window's last tick; told again as it ends: home, or the piece fallen out of them)
+        if(!NoCooldownState.enabled(p))s.ready=Math.max(s.ready,punchReady(latestHome(now)));
         send(p,s,LANDED,e,STRUCK,piece.home);
     }
     /** Its user's own damage number for its blow (as the server sends every hit's: KagenoManager.DAMAGE; held back in stopped time). */
@@ -232,6 +291,8 @@ public final class CrazyDiamondPunch {
             ||e instanceof PlayerEntity q&&dev.sangwoo.celestialfall.map.VanillaMode.on(q);
         if(c.pulled==Long.MIN_VALUE){
             if(gone){PIECES.remove(id);drop(server,c,now);return;}
+            // (2.172.0) not called back within its window: it falls out of them
+            if(!c.isCalled()&&!waits(now,c.struck)){PIECES.remove(id);drop(server,c,now);return;}
             if(now<c.pulls())return;
             var u=server.getPlayerManager().getPlayer(c.user);
             boolean mends=u!=null&&u.getServerWorld()==c.world&&punches(u);
@@ -268,8 +329,13 @@ public final class CrazyDiamondPunch {
         send(u,s,READY,null,NOBODY,null);
     }
 
-    /** Tells every player near the user (and the user, and whom it struck) of the punch: {@code struck} the one it landed on, {@code home} where a piece of the floor will pull them back to. */
-    private static void send(ServerPlayerEntity p,Punch s,int type,LivingEntity struck,int did,Vec3d home){
+    private static void send(ServerPlayerEntity p,Punch s,int type,LivingEntity struck,int did,Vec3d home){send(p,s,type,struck,did,home,0);}
+    /**
+     * Tells every player near the user (and the user, and whom it struck) of the punch: {@code struck} the one it landed
+     * on, {@code home} where a piece of the floor will pull them back to; (2.172.0, at the word's end, where a client from
+     * before stops reading) whether it is the heal punch and what it healed.
+     */
+    private static void send(ServerPlayerEntity p,Punch s,int type,LivingEntity struck,int did,Vec3d home,float healed){
         var world=p.getServerWorld();long now=world.getTime();
         float aim=Float.NaN;
         if(type==PUNCH){var e=first(p,s,now);if(e!=null)aim=(float)(e.getPos().subtract(p.getPos()).dotProduct(Vec3d.fromPolar(0,s.yaw))-e.getWidth()*.5);}
@@ -281,6 +347,7 @@ public final class CrazyDiamondPunch {
             b.writeLong(s.start);b.writeLong(now);b.writeFloat(s.yaw);b.writeFloat(aim);b.writeLong(s.ready);
             b.writeInt(struck==null?-1:struck.getId());b.writeByte(did);
             b.writeDouble(home==null?Double.NaN:home.x);b.writeDouble(home==null?Double.NaN:home.y);b.writeDouble(home==null?Double.NaN:home.z);
+            b.writeBoolean(s.heal);b.writeFloat(healed);
             ServerPlayNetworking.send(viewer,EVENT,b);
         }
     }
@@ -296,6 +363,8 @@ public final class CrazyDiamondPunch {
             b.writeInt(c.target.getId());b.writeLong(c.struck);b.writeLong(now);
             b.writeDouble(from.x);b.writeDouble(from.y);b.writeDouble(from.z);
             b.writeDouble(c.home.x);b.writeDouble(c.home.y);b.writeDouble(c.home.z);
+            // (2.172.0) when the restoring light comes (MIN_VALUE: not called)
+            b.writeLong(c.called);
             ServerPlayNetworking.send(viewer,EVENT,b);
         }
     }

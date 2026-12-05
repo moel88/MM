@@ -106,14 +106,24 @@ final class DiamondRushFx {
         return new Vec3d[]{on(from,b),on(stop,b)};
     }
 
-    static Paint light(float alpha,float heat){return Paint.light(PINK,alpha,heat);}
-    static Paint ink(float alpha){return Paint.ink(PINK,alpha);}
+    /**
+     * (2.172.0) The palette and flat colours of the rush being drawn: pink, or (a rush begun in the restoration mode,
+     * whose blows heal) the restoring light's yellow with no ink round its bursts. Set as each one is drawn ({@link #use}).
+     */
+    static FxTex.Palette CUR=PINK;static boolean HEALING;
+    static void use(Shown s){HEALING=s.rush.heals();CUR=HEALING?FxTex.Palette.RESTORE:PINK;}
+    static int ink(){return HEALING?0x2a1f00:INK;}
+    static int deep(){return HEALING?0xd9a400:DEEP;}
+    static int pinkC(){return HEALING?0xffe04a:PINKC;}
+    static int pale(){return HEALING?0xfff6b0:PALE;}
+    static Paint light(float alpha,float heat){return Paint.light(CUR,alpha,heat);}
+    static Paint ink(float alpha){return Paint.ink(CUR,HEALING?alpha*.25f:alpha);}
 
     // ───────────────────────────── the textured passes ─────────────────────────────
 
     /** Everything of this frame's rushes, in either pass (the mesh draws only what is its own). */
     static void tex(FxTex.Mesh m){
-        for(var s:FRAME){
+        for(var s:FRAME){use(s);
             if(s.body!=null){
                 float start=s.started(),on=s.on();
                 fists(m,s,s.body,s.t,s.seed(),1,start,true);
@@ -188,7 +198,7 @@ final class DiamondRushFx {
         var b=s.body;float sc=b.scale(),t=s.t,arms=s.arms();int seed=s.seed();
         Vec3d w=way(b.yaw()),r=right(w),upv=up(w,r),c=front(b,arms);
         float flicker=.78f+.22f*(float)Math.sin(t*Math.PI/DiamondRush.HALF)*(float)Math.sin(t*23.7+1.3);
-        FxMeshes.cone(m,c.subtract(w.multiply(.15*sc)),w,2.2*sc,.16*sc,.72*sc,t*7f,.32f*on*flicker,Paint.flow(PINK,1,1.0f).seed(seed+91),12,24);
+        FxMeshes.cone(m,c.subtract(w.multiply(.15*sc)),w,2.2*sc,.16*sc,.72*sc,t*7f,.32f*on*flicker,Paint.flow(CUR,1,1.0f).seed(seed+91),12,24);
         // the glow (kept off the stand's own body: the effect layer draws over bodies)
         m.sprite(c.add(w.multiply(.25*sc)),.45*sc,0,Shape.GLOW,light(.2f*on*flicker,1.0f));
         for(int k=0;k<14;k++){
@@ -306,7 +316,7 @@ final class DiamondRushFx {
                 float life=.35f+.25f*(float)Ease.hash(sd+51);if(h.age()>=life)continue;
                 double az=(Ease.hash(sd+53)-.5)*2.8,el=(Ease.hash(sd+57)-.3)*1.5,speed=2.2+3.2*Ease.hash(sd+59);
                 Vec3d d=go.multiply(Math.cos(el)*Math.cos(az)).add(side.multiply(Math.cos(el)*Math.sin(az))).add(upv.multiply(Math.sin(el))).normalize();
-                HeavyPunchFx.spark(m,FxToss.over(h.at().add(go.multiply(.3)),d.multiply(speed),3.0,17,h.feet()+.03,.36,.6),h.age(),life,PINK,Ease.smooth(h.age(),0,.01f),sd,.035);
+                HeavyPunchFx.spark(m,FxToss.over(h.at().add(go.multiply(.3)),d.multiply(speed),3.0,17,h.feet()+.03,.36,.6),h.age(),life,CUR,Ease.smooth(h.age(),0,.01f),sd,.035);
             }
         }
     }
@@ -334,22 +344,22 @@ final class DiamondRushFx {
     /** Dark ink under the light (only when the textured effects cannot be drawn): its fists' bursts and its blows'. */
     static void alpha(EffectMesh m){
         if(FRAME.isEmpty()||FxTex.ready())return;
-        for(var s:FRAME){
+        for(var s:FRAME){use(s);
             plainFists(m,s,true);
-            for(var h:hits(s,BLOW)){float a=h.alpha();if(a>0)StandPunchFx.burst(m,h.at(),h.size()*1.14,.36,9,h.seed(),INK,INK,.6f*a,.6f*a);}
+            for(var h:hits(s,BLOW)){float a=h.alpha()*(HEALING?.25f:1);if(a>0)StandPunchFx.burst(m,h.at(),h.size()*1.14,.36,9,h.seed(),ink(),ink(),.6f*a,.6f*a);}
         }
     }
     /** The light (only when the textured effects cannot be drawn): its fists' smears and bursts, and its blows' bursts and rings. */
     static void additive(EffectMesh m){
         if(FRAME.isEmpty()||FxTex.ready())return;
-        for(var s:FRAME){
+        for(var s:FRAME){use(s);
             plainFists(m,s,false);
             for(var h:hits(s,BLOW)){
                 float a=h.alpha();if(a<=0)continue;
                 Vec3d go=h.way(),side=right(go),upv=up(go,side);
-                StandPunchFx.burst(m,h.at(),h.size(),.36,9,h.seed(),h.guarded()?GUARD_PALE:PALE,h.guarded()?GUARD_FLAT:PINKC,.85f*a,.75f*a);
-                m.softDisc(h.at(),h.size()*1.6,DEEP,.26f*a);
-                FxLib.ringPlane(m,h.at().add(go.multiply(.1)),side,upv,.18+.75*Ease.out(h.u(),0,1),.07,h.guarded()?GUARD_FLAT:PINKC,.6f*a*(1-h.u()));
+                StandPunchFx.burst(m,h.at(),h.size(),.36,9,h.seed(),h.guarded()?GUARD_PALE:pale(),h.guarded()?GUARD_FLAT:pinkC(),.85f*a,.75f*a);
+                m.softDisc(h.at(),h.size()*1.6,deep(),.26f*a);
+                FxLib.ringPlane(m,h.at().add(go.multiply(.1)),side,upv,.18+.75*Ease.out(h.u(),0,1),.07,h.guarded()?GUARD_FLAT:pinkC(),.6f*a*(1-h.u()));
             }
         }
     }
@@ -363,12 +373,12 @@ final class DiamondRushFx {
             if(!ink&&u<lands&&u<=end){
                 float strike=(u-begins)/half,a=alpha*s.on()*Ease.smooth(strike/impact,.05f,.3f);
                 Vec3d at=f[0].lerp(f[1],DiamondRushHits.out(strike,impact)),tail=f[0].add(f[1].subtract(f[0]).multiply(.15));
-                if(a>0&&at.subtract(tail).lengthSquared()>1e-4){m.softTaper(tail,at,.02,.34*sz,DEEP,.5f*a);m.needle(tail,at,.06*sz,.85,WHITE,.4f*a);}
+                if(a>0&&at.subtract(tail).lengthSquared()>1e-4){m.softTaper(tail,at,.02,.34*sz,deep(),.5f*a);m.needle(tail,at,.06*sz,.85,WHITE,.4f*a);}
             }
             float landed=u-lands;if(lands>end||landed<0||landed>=.1f||s.landedOn(k))continue;
             float v=landed/.1f,a=alpha*(float)Math.pow(1-v,.7);double rad=sz*.62*(.75+.25*Ease.out(v,0,.4f));
-            if(ink)StandPunchFx.burst(m,f[1],rad*1.14,.36,8,seed+k*7,INK,INK,.6f*a,.6f*a);
-            else{StandPunchFx.burst(m,f[1],rad,.36,8,seed+k*7,PALE,PINKC,.82f*a,.72f*a);m.softDisc(f[1],rad*.3+.02,WHITE,.5f*a*(1-v));}
+            if(ink)StandPunchFx.burst(m,f[1],rad*1.14,.36,8,seed+k*7,ink(),ink(),.6f*a*(HEALING?.25f:1),.6f*a*(HEALING?.25f:1));
+            else{StandPunchFx.burst(m,f[1],rad,.36,8,seed+k*7,pale(),pinkC(),.82f*a,.72f*a);m.softDisc(f[1],rad*.3+.02,WHITE,.5f*a*(1-v));}
         }
     }
 
@@ -376,13 +386,13 @@ final class DiamondRushFx {
 
     /** The effect layer: the barrage lights the world in front of it, flickering with its fists, and each blow lights whom it strikes. */
     static void frame(FxFrame f,Vec3d camera){
-        for(var s:FRAME){
+        for(var s:FRAME){use(s);
             float on=s.on();
             if(s.body!=null&&on>0){
                 float flicker=.75f+.25f*(float)Math.sin(s.t*Math.PI/DiamondRush.HALF);
-                f.light(front(s.body,s.arms()),0xff9ad6,6,1.35f*on*flicker);
+                f.light(front(s.body,s.arms()),HEALING?0xffe27a:0xff9ad6,6,1.35f*on*flicker);
             }
-            for(var h:hits(s,BLOW))f.light(h.at(),h.guarded()?0xb8c8ff:0xffb6e2,h.heavy()?7:5,(h.heavy()?2.2f:1.4f)*h.alpha());
+            for(var h:hits(s,BLOW))f.light(h.at(),h.guarded()?0xb8c8ff:HEALING?0xfff0a0:0xffb6e2,h.heavy()?7:5,(h.heavy()?2.2f:1.4f)*h.alpha());
         }
     }
 }

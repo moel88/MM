@@ -66,7 +66,11 @@ public final class CrazyDiamondRules {
      * and at rest before they are pulled back.
      */
     public static final double FLING=1.5,FLING_UP=.45;
-    /** Ticks after the blow lands that the floor is mended and the piece of it pulls them back, and how long it takes them back. */
+    /**
+     * The soonest after the blow lands that the floor is mended and the piece of it pulls them back (2.171.0's fixed time:
+     * since 2.172.0 it pulls only when R calls it in the restoration mode, RESTORE_LEAD after the call, never sooner than
+     * this), and how long it takes them back.
+     */
     public static final int PULL_AFTER=16,PULL_TICKS=8;
     /** How high over the straight way back they are lifted at its middle (blocks), and how far off the piece can still pull them back (blocks). */
     public static final double PULL_ARC=.6,PULL_RANGE=24;
@@ -77,7 +81,7 @@ public final class CrazyDiamondRules {
     }
     /** The tick it is ready again after ending (its punch over, or the one it struck back where they were struck) at {@code end}. */
     public static long punchReady(long end){return end+PUNCH_COOLDOWN;}
-    /** The tick (into the punch) the one it struck is pulled back from, and the tick they are back where they were struck. */
+    /** The tick (into the punch) the one it struck is pulled back from at the soonest, and the tick they are back where they were struck then. */
     public static final int PULL_FROM=PUNCH_CONTACT+PULL_AFTER,PULL_BACK=PULL_FROM+PULL_TICKS;
     /** How far along their way back they are {@code u} of the way through it (0 to 1): from rest, faster and faster, home at full speed as the piece snaps into its place. */
     public static double pulled(double u){u=Math.max(0,Math.min(1,u));return Math.pow(u,1.8);}
@@ -88,4 +92,41 @@ public final class CrazyDiamondRules {
         double k=pulled(u);
         return new double[]{fx+(hx-fx)*k,fy+(hy-fy)*k+lifted(u),fz+(hz-fz)*k};
     }
+
+    // ---- Y, the restoration mode (2.172.0, user request: "Y스킬을 만들자 모드 전환이고 Y를 누르면 수복 모드로 전환 크레이지
+    // 다이아몬드 주변 아우라가 핑크색에서 노란색으로 변하게 평타 러쉬가 전부 힐로 바뀌고 지금 R스킬은 그냥 강펀치만 나가게
+    // 바꾸고 5초안에 Y로 모드전환해서 수복 모드로 다시 R 누르면 돌아오게", then "그냥 Y 수복모드 상태에서 R을 쓰면 강펀치 힐이
+    // 나가게", with the recording of its sound ("저 효과음은 모드 전환할때 나오는 효과음"); asked and answered: what it heals
+    // "피해의 2배", the basic attack "아직은 구현 X" (it stays the bare hands' as it was), the heal punch's cooldown "강펀치와
+    // 함께 20초", Y's cooldown none ("아니다 Y쿨 X")). Y turns the stand's restoration mode on and off (CrazyDiamondMode).
+    // Off, R is the strong punch alone: it throws whom it strikes with a piece of the floor in them, and nothing pulls them
+    // back by itself; the piece waits WINDOW ticks in them. On, the rush heals whom its blows strike (RUSH_HEAL each,
+    // nothing of its harm), and R is the heal punch (PUNCH_HEAL to the first one in its way, nothing more), unless a piece
+    // of its strong punch waits in someone: then R calls it back (the restoring light from callAt, the pull RESTORE_LEAD
+    // after, PULL_TICKS long, as 2.171.1's), whatever its cooldown. The strong punch and the heal punch share their
+    // cooldown, from the end of the whole: the punch over, the one it struck home, or the piece fallen out of them.
+
+    /** Ticks between two Y's that are heard: none to wait (the user's word), only a double press's guard. */
+    public static final int MODE_RATE=2;
+    /** The mode after Y: on if it was off and its user may have it on, off if it was on. */
+    public static boolean modeAfter(boolean on,boolean may){return !on&&may;}
+    /** What each of the rush's blows heals in the restoration mode (twice what it deals), and all of them held to the end. */
+    public static final float RUSH_HEAL=2*RUSH_DAMAGE,RUSH_HEAL_TOTAL=RUSH_HEAL*RUSH_HITS;
+    /** What the heal punch (R in the restoration mode) heals: twice the strong punch's damage. */
+    public static final float PUNCH_HEAL=2*PUNCH_DAMAGE;
+    /** How long after the strong punch's blow the piece of the floor waits in whom it struck for R in the restoration mode (ticks: five seconds); then it falls out of them. */
+    public static final int WINDOW=100;
+    /** Ticks from the restoring light's coming (the call) to the pull: the light and the piece's two tugs, 2.171.1's half second to eight tenths. */
+    public static final int RESTORE_LEAD=PULL_AFTER-10;
+    /** The soonest after the blow the restoring light comes (ticks): so the pull is never sooner than PULL_AFTER, as before. */
+    public static final int CALL_SOONEST=PULL_AFTER-RESTORE_LEAD;
+    /** Whether R at {@code now} can still call back the piece of a blow at {@code struck}: within its window. */
+    public static boolean waits(long now,long struck){return now>=struck&&now<struck+WINDOW;}
+    /** The tick the restoring light comes for R pressed at {@code press} (the window open) on a blow at {@code struck}: at once, or the soonest. */
+    public static long callAt(long press,long struck){return Math.max(press,struck+CALL_SOONEST);}
+    /** The tick the pull begins for a call at {@code call}, and the tick they are home. */
+    public static long pullBegins(long call){return call+RESTORE_LEAD;}
+    public static long homeBy(long call){return pullBegins(call)+PULL_TICKS;}
+    /** The latest the one struck at {@code struck} can be home (its window's last call): the strong punch's cooldown runs from no later than this. */
+    public static long latestHome(long struck){return homeBy(struck+WINDOW-1);}
 }

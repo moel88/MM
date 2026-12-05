@@ -171,7 +171,8 @@ public final class DiamondRushHits {
         if(e==null||!dev.sangwoo.celestialfall.client.MapClient.enabled())return null;
         Object[] best=null;float newest=Float.MAX_VALUE;boolean checked=false;
         for(var r:StandRush.rushes()){
-            if(!r.diamond())continue;
+            // (2.172.0) a rush whose blows heal knocks no one about
+            if(!r.diamond()||r.heals())continue;
             var v=r.victims.get(e.getId());if(v==null)continue;
             // (only a body in this client's world: one drawn on its own, as a stand is, may share a number with one there)
             if(!checked){var world=MinecraftClient.getInstance().world;if(world==null||e.getWorld()!=world||world.getEntityById(e.getId())!=e)return null;checked=true;}
@@ -338,7 +339,7 @@ public final class DiamondRushHits {
         var mc=MinecraftClient.getInstance();if(mc.world==null||mc.player==null)return 0;
         float most=0;
         for(var e:StandRush.allEntries()){
-            var r=e.getValue();if(!r.diamond()||r.victims.isEmpty())continue;
+            var r=e.getValue();if(!r.diamond()||r.heals()||r.victims.isEmpty())continue;
             float t=r.age(delta);if(t>r.ends()+.6f)continue;
             var land=landings(r,t,.4f);if(land.isEmpty())continue;
             float reach;
