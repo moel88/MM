@@ -15,7 +15,7 @@ It is a figure to look at ("/botand diamond", OP): it floats at rest, holds the 
 looked at, and curls up as a stand does coming out of its user. Since 2.170.0 it is a stand too (Q brings it out beside its
 user, client/stand/DiamondPresence) with its rush (E): its guard and the barrage's six stances (a fist out straight, left
 or right, at the middle, high or low; client/stand/DiamondRush goes from one to the next). Its other skills, and their
-stances, are made as the user names them. A stance is written as Gold Experience's are (tools/stand/make_gold_experience.py, sharing
+stances, are made as the user names them: (2.171.0) its R's wind-up and punch (dora_wind, dora). A stance is written as Gold Experience's are (tools/stand/make_gold_experience.py, sharing
 tools/stand/rig.py): every bone turned outright or aimed, an arm reaching its grip to a place (model units, soles at 0,
 the front towards -z and the left side towards +x as the geo.json has them) with the point of its elbow out one way.
 """
@@ -145,6 +145,9 @@ HELD = {
     'rush_r': {'left': ((-0.219, 0.315, -0.281), (0.48, -0.744, -0.464)), 'right': ((-0.462, 0.396, -0.792), (-0.706, -0.326, -0.629))},
     'rush_r_hi': {'left': ((-0.229, 0.265, -0.342), (0.511, -0.785, -0.35)), 'right': ((-0.467, 0.505, -0.724), (-0.758, -0.209, -0.618))},
     'rush_r_lo': {'left': ((-0.199, 0.395, -0.162), (0.411, -0.604, -0.683)), 'right': ((-0.447, 0.326, -0.831), (-0.66, -0.397, -0.638))},
+    # (2.171.0) the blow that comes back (R): Gold Experience's overdrive's arms (tools/stand/make_gold_experience.py's HELD)
+    'dora_wind': {'left': ((0.835, 0.12, 0.535), (0.495, -0.57, 0.655)), 'right': ((-0.517, 0.117, -0.586), (-0.521, -0.825, 0.219))},
+    'dora': {'left': ((0.339, -0.218, -0.486), (0.71, 0.352, 0.609)), 'right': ((-0.898, 0.402, 0.17), (-0.938, -0.342, -0.055))},
 }
 FIGHTS = {
     # the guard it holds before the first fist and after the last: the hips turned to bring its left side forward, the
@@ -155,6 +158,28 @@ FIGHTS = {
         'neck': {'rot': (-9, -12, 0)}, 'head': {'rot': (-8, -16, 0)},
         'left_leg': {'rot': (-34, 0, -4)}, 'left_shin': {'rot': (42, 0, 0)}, 'left_foot': {'rot': (18, 0, 0)},
         'right_leg': {'rot': (22, 0, 6)}, 'right_shin': {'rot': (44, 0, 0)}, 'right_foot': {'rot': (34, 0, 0)},
+    },
+    # (2.171.0) Its R, the blow that comes back (user request: "R스킬 아이디어 좀", then "2번으로 하는데 한 번 더 도라는 안
+    # 꽂게"): one heavy punch, "도라!" (client/stand/DiamondPunch goes guard -> dora_wind -> dora -> guard, and as it pulls
+    # whom it struck back home it yanks its fist back into dora_wind). Wound up as Gold Experience's overdrive is (its
+    # trunk turned the same way, its arms held as that one's: HELD): dropped low and back, the hips wound far round to the
+    # right, the right fist drawn far back at the shoulder's height with the elbow out behind it, the left hand held out at
+    # whoever it is for, the head turned back onto them, its chin down. Thrown: the hips and chest whipped round the
+    # other way and the whole body driven forward behind the right fist at full stretch, the left fist torn back to the
+    # ribs, the rear leg straight out behind.
+    'dora_wind': {
+        'root': {'pos': (0, -.9 + LIFT, 3.2)},
+        'hips': {'rot': (6, 60, 0)}, 'torso': {'rot': (4, 20, 0)}, 'chest': {'rot': (2, 16, 0)},
+        'neck': {'rot': (-4, -36, 0)}, 'head': {'rot': (-4, -52, 0)},
+        'left_leg': {'rot': (-48, 0, -8)}, 'left_shin': {'rot': (66, 0, 0)}, 'left_foot': {'rot': (14, 0, 0)},
+        'right_leg': {'rot': (12, 0, 10)}, 'right_shin': {'rot': (72, 0, 0)}, 'right_foot': {'rot': (32, 0, 0)},
+    },
+    'dora': {
+        'root': {'pos': (0, -.2 + LIFT, -8.6)},
+        'hips': {'rot': (30, -40, 0)}, 'torso': {'rot': (14, -20, 0)}, 'chest': {'rot': (9, -18, 0)},
+        'neck': {'rot': (-13, 32, 0)}, 'head': {'rot': (-16, 38, 0)},
+        'left_leg': {'rot': (-58, 0, -4)}, 'left_shin': {'rot': (46, 0, 0)}, 'left_foot': {'rot': (0, 0, 0)},
+        'right_leg': {'rot': (60, 0, 6)}, 'right_shin': {'rot': (0, 0, 0)}, 'right_foot': {'rot': (50, 0, 0)},
     },
 }
 

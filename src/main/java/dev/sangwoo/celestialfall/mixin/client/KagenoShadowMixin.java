@@ -25,12 +25,19 @@ public abstract class KagenoShadowMixin {
         // before the push below (its pop at RETURN would not come; a second mixin cancelling first left the stack pushed)
         if(dev.sangwoo.celestialfall.client.isosang.GStage.hidden()||(dev.sangwoo.celestialfall.client.xchara.XCharaClient.spaceHidden()||dev.sangwoo.celestialfall.client.samurai.SamuraiClient.flat())){ci.cancel();return;}
         var cast=dev.sangwoo.celestialfall.client.kageno.KagenoClips.animated(entity.getUuid());
-        if(cast==null)return;
-        m.push();var offset=dev.sangwoo.celestialfall.client.kageno.KagenoClips.groundOffset(cast,delta);
-        m.translate(offset.x,0,offset.z);
+        // (2.171.0) one dragged home by Crazy Diamond's piece of the floor is drawn on its way (DiamondPunch.offset), ahead
+        // of where the game has them: their shadow goes with them (else it lagged on the floor behind)
+        var dragged=dev.sangwoo.celestialfall.client.stand.DiamondPunch.offset(entity,delta);
+        botand$pushed=cast!=null||dragged!=null;
+        if(!botand$pushed)return;
+        m.push();
+        if(cast!=null){var offset=dev.sangwoo.celestialfall.client.kageno.KagenoClips.groundOffset(cast,delta);m.translate(offset.x,0,offset.z);}
+        if(dragged!=null)m.translate(dragged.x,0,dragged.z);
     }
+    /** Whether the shadow now drawn was moved (its matrix pushed at HEAD, popped at RETURN). */
+    @org.spongepowered.asm.mixin.Unique private static boolean botand$pushed;
     @Inject(method="renderShadow",at=@At("RETURN"))
     private static void botand$restoreShadow(MatrixStack m,VertexConsumerProvider v,Entity entity,float opacity,float delta,WorldView world,float radius,CallbackInfo ci){
-        var cast=dev.sangwoo.celestialfall.client.kageno.KagenoClips.animated(entity.getUuid());if(cast!=null)m.pop();
+        if(botand$pushed){botand$pushed=false;m.pop();}
     }
 }

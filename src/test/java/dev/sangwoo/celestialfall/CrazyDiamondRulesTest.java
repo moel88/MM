@@ -75,4 +75,61 @@ class CrazyDiamondRulesTest {
             assertEquals(GoldExperienceRules.rushBlow(age),RushKinds.blowAt(RushKinds.GOLD,age));
         }
     }
+
+    // ---- R, the blow that comes back (2.171.0): asked and answered "피해 12, 20초", "가드로 막으면 8데미지로 들어가고
+    // 날아가기만하고 끌려오지 않음", "경직 없음"; no second "도라" ("2번으로 하는데 한 번 더 도라는 안 꽂게")
+
+    @Test void itsRIsTheUsersNumbersOnGoldExperiencesOverdrivesTimingAndWay(){
+        assertEquals(12,PUNCH_DAMAGE,1e-6,"its blow");assertEquals(8,PUNCH_GUARDED,1e-6,"what goes through a guard");
+        assertEquals(20,PUNCH_COOLDOWN/20.0,1e-9,"twenty seconds");assertEquals(700+PUNCH_COOLDOWN,punchReady(700),"from its end (2.44.0's rule)");
+        assertEquals(GoldExperienceRules.OVER_CONTACT,PUNCH_CONTACT,"wound up as Gold Experience's overdrive is: there is time to see it coming");
+        assertEquals(GoldExperienceRules.OVER_LENGTH,PUNCH_LENGTH);
+        for(double f=-1;f<=5;f+=.25)for(double side=-2;side<=2;side+=.25)for(double h=-2;h<=3.2;h+=.4)
+            assertEquals(GoldExperienceRules.overLane(f,side,h,.3),punchLane(f,side,h,.3),"its way at "+f+","+side+","+h);
+    }
+    /** Where a body thrown with {@code out}, {@code up} (blocks a tick) is each tick on flat ground, as the game moves it (StarPlatinumRulesTest.thrown's): {x, y} by tick. */
+    static double[][] flight(double out,double up,int ticks){
+        double x=0,y=0,vx=out,vy=up;boolean ground=true;double[][] at=new double[ticks+1][];at[0]=new double[]{0,0};
+        for(int t=1;t<=ticks;t++){
+            double f=ground?.6*.91:.91;
+            x+=vx;y+=vy;ground=y<=0;if(ground)y=0;
+            vx*=f;vy=ground?0:(vy-.08)*.98;
+            at[t]=new double[]{x,y};
+        }
+        return at;
+    }
+    @Test void itThrowsThemSomeEightBlocksAndTheyAreDownBeforeThePieceDragsThemHome(){
+        double far=StarPlatinumRulesTest.thrown(FLING,FLING_UP);
+        assertTrue(far>7.5&&far<8.5,"some eight blocks on flat ground: "+far);
+        var at=flight(FLING,FLING_UP,PULL_AFTER);
+        int landed=-1;for(int t=1;t<=PULL_AFTER;t++)if(at[t][1]<=0){landed=t;break;}
+        assertTrue(landed>0&&landed<=13,"down some twelve ticks on: "+landed);
+        assertTrue(at[PULL_AFTER][0]-at[PULL_AFTER-1][0]<.05,"all but at rest as the floor is mended");
+        assertTrue(at[PULL_AFTER][0]>far-.1,"as far as it throws them");
+        // not as far as a basic attack's finisher nor Star Platinum's heavy punch throw: the floor is to pull them back from there
+        assertTrue(far<StarPlatinumRulesTest.thrown(StarPlatinumRules.FLY,StarPlatinumRules.FLY_UP)&&far<StarPlatinumRulesTest.thrown(StarPlatinumRules.FLY_HEAVY,StarPlatinumRules.FLY_HEAVY_UP));
+    }
+    @Test void thePieceDragsThemHomeFasterAndFasterLiftedALittleOnTheWay(){
+        assertEquals(16,PULL_AFTER,"the floor mended 0.8 s after the blow");assertEquals(8,PULL_TICKS,"them home 0.4 s on");
+        assertEquals(PUNCH_CONTACT+PULL_AFTER,PULL_FROM);assertEquals(PULL_FROM+PULL_TICKS,PULL_BACK);
+        double fx=8,fy=0,fz=3,hx=0,hy=1,hz=0;
+        double[] a=pullAt(fx,fy,fz,hx,hy,hz,0),b=pullAt(fx,fy,fz,hx,hy,hz,1);
+        assertArrayEquals(new double[]{fx,fy,fz},a,1e-9,"from where they were");
+        assertArrayEquals(new double[]{hx,hy,hz},b,1e-9,"to where they were struck, exactly");
+        assertEquals(PULL_ARC,lifted(.5),1e-9,"lifted most halfway");assertEquals(0,lifted(0),1e-9);assertEquals(0,lifted(1),1e-9);
+        // each tick further than the last (faster and faster), home at full speed
+        double last=0,straight=Math.hypot(Math.hypot(hx-fx,hz-fz),hy-fy);double[] prev=a;
+        for(int k=1;k<=PULL_TICKS;k++){
+            double[] q=pullAt(fx,fy,fz,hx,hy,hz,k/(double)PULL_TICKS);
+            double flat=Math.hypot(q[0]-prev[0],q[2]-prev[2]);
+            assertTrue(flat>last,"tick "+k+" goes further than the one before: "+flat+" after "+last);
+            last=flat;prev=q;
+        }
+        assertTrue(last>straight/PULL_TICKS,"home at more than its average speed");
+        // as far off as it pulls from, never more in a tick than the server lets a player move (10 blocks)
+        double most=0;prev=pullAt(PULL_RANGE,0,0,0,0,0,0);
+        for(int k=1;k<=PULL_TICKS;k++){double[] q=pullAt(PULL_RANGE,0,0,0,0,0,k/(double)PULL_TICKS);most=Math.max(most,Math.hypot(Math.hypot(q[0]-prev[0],q[2]-prev[2]),q[1]-prev[1]));prev=q;}
+        assertTrue(most<10,"its last tick from "+PULL_RANGE+" blocks off: "+most);
+        assertEquals(1,pulled(2),1e-9);assertEquals(0,pulled(-1),1e-9);
+    }
 }

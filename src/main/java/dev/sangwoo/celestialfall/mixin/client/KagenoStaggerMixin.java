@@ -42,5 +42,7 @@ public abstract class KagenoStaggerMixin {
         dev.sangwoo.celestialfall.client.stand.GoldLife.turn(entity,delta,matrices);
         // Crazy Diamond's rush (2.170.1): whom its fists land on twisted and tipped back by each as it lands
         dev.sangwoo.celestialfall.client.stand.DiamondRushHits.turn(entity,delta,net.minecraft.util.math.MathHelper.lerpAngleDegrees(delta,entity.prevBodyYaw,entity.bodyYaw),matrices);
+        // Crazy Diamond's R (2.171.0): thrown back with its blow, dragged home chest first, set down with a jolt
+        dev.sangwoo.celestialfall.client.stand.DiamondPunch.turn(entity,delta,net.minecraft.util.math.MathHelper.lerpAngleDegrees(delta,entity.prevBodyYaw,entity.bodyYaw),matrices);
     }
 }

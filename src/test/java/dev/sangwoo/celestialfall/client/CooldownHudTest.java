@@ -42,6 +42,16 @@ class CooldownHudTest {
         // and none of the others' to X Chara but the dash
         for(int slot=0;slot<CooldownHud.XCHARA_G;slot++)if(slot!=CooldownHud.DASH)assertFalse(CooldownHud.shows(slot,"x_chara"),"slot "+slot);
     }
+    @Test void crazyDiamondsAreShownOnlyToCrazyDiamond(){
+        // (2.170.0) its rush in the rush's box, '도라 러시'; (2.171.0) its R in the heavy punch's, '되돌아오는 한 방'
+        for(int slot:new int[]{CooldownHud.BARRAGE,CooldownHud.HEAVY}){
+            assertTrue(CooldownHud.shows(slot,"crazy_diamond"),"slot "+slot);
+            for(String other:new String[]{"kageno","isosang","x_chara","samurai","none"})assertFalse(CooldownHud.shows(slot,other),"slot "+slot+" for "+other);
+        }
+        // and none of the others' to Crazy Diamond but the dash and the evasive
+        for(int slot=0;slot<=CooldownHud.EVADE;slot++)
+            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY)assertFalse(CooldownHud.shows(slot,"crazy_diamond"),"slot "+slot);
+    }
     @Test void theDashIsEveryones(){
         for(String stand:StandStats.ids())assertTrue(CooldownHud.shows(CooldownHud.DASH,stand),stand);
     }

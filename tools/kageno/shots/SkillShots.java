@@ -400,6 +400,22 @@ public final class SkillShots implements ClientModInitializer {
             float shake=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.shake(0);
             if(bodies>0||shake>0||flash>0)log.append(String.format(Locale.ROOT,"  diamond knock at %d: %d knocked, back %.3f, lean %.1f, flash %.2f, shake %.2f%n",age,bodies,back,lean,flash,shake));
         }
+        // (2.171.0) Crazy Diamond's R, the blow that comes back: every tick while it is on, its punch as drawn here
+        // ("age,landed,struck,did,stopped,sounds,dropped") and the camera's shake, and each one it threw: how far (flat) they
+        // are from where they were struck, how high over it, their lean, whether the piece is in them and pulls them home
+        if(mc.player!=null&&mc.world!=null&&dev.sangwoo.celestialfall.stand.StandManager.crazyDiamond(mc.player)){
+            String pd=dev.sangwoo.celestialfall.client.stand.DiamondPunch.describe(mc.player.getUuid(),0);
+            StringBuilder thrown=new StringBuilder();
+            for(var e:mc.world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class,mc.player.getBoundingBox().expand(40),x->x!=mc.player)){
+                String fd=dev.sangwoo.celestialfall.client.stand.DiamondPunch.flungDescribe(e.getId(),0);if(fd==null)continue;
+                var f=dev.sangwoo.celestialfall.client.stand.DiamondPunch.flungOf(e.getId());
+                String where="";if(f!=null&&f.home()!=null){var h=f.home();where=String.format(Locale.ROOT," %.2f flat, %.2f up from where struck",Math.hypot(e.getX()-h.x,e.getZ()-h.z),e.getY()-h.y);}
+                thrown.append(String.format(Locale.ROOT," [%s: %s%s]",e.getName().getString(),fd,where));
+            }
+            var pp=dev.sangwoo.celestialfall.client.stand.DiamondPunch.of(mc.player.getUuid());
+            if(thrown.length()>0||pp!=null&&pp.age(0)<4)log.append(String.format(Locale.ROOT,"  diamond R at %d: punch %s, shake %.2f, drag %s%s%n",age,pd,
+                dev.sangwoo.celestialfall.client.stand.DiamondPunch.shake(0),dev.sangwoo.celestialfall.client.stand.DiamondPunch.dragDescribe(),thrown));
+        }
         // (2.142.1) "sightlog=1": tick by tick, where the crosshair is (the camera's centre line on the blocks), where the
         // server's sight for this player lands (from their eye the way the server has them looking), and Lee So-sang's
         // thrown swords' ends: the skills the server aims by the player's sight go where the shift lock's crosshair is

@@ -193,6 +193,8 @@ public final class CombatManager {
         if(dev.sangwoo.celestialfall.xchara.XCharaBlink.casting(p))return true;
         // (2.152.0) Gold Experience's H, its palm on the ground until the tree bursts up: they stand held
         if(dev.sangwoo.celestialfall.stand.GoldExperienceTree.holding(p))return true;
+        // (2.171.0) dragged home by a piece of the floor Crazy Diamond's punch left in them: nothing but being pulled
+        if(dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.held(p))return true;
         // (2.109.0) glowing before a skill with a cutscene is cast (CutsceneGlow): they may only walk
         if(CutsceneGlow.glowing(p))return true;
         var e=STATES.get(p.getUuid());if(e==null)return false;
@@ -206,7 +208,7 @@ public final class CombatManager {
         if(HitStun.stunned(p)||dev.sangwoo.celestialfall.stand.KagenoManager.busy(p)||dev.sangwoo.celestialfall.isosang.IsosangAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaHeal.busy(p)||dev.sangwoo.celestialfall.stand.StarPlatinumRush.rushing(p)
             ||dev.sangwoo.celestialfall.stand.StarPlatinumInhale.inhaling(p)||dev.sangwoo.celestialfall.stand.GoldExperienceHeal.selfing(p)||dev.sangwoo.celestialfall.stand.StarPlatinumBeatdown.involved(p)||dev.sangwoo.celestialfall.stand.StandArrow.stabbing(p)
             ||CutsceneGlow.glowing(p)||dev.sangwoo.celestialfall.xchara.XCharaUltimate.involved(p)||dev.sangwoo.celestialfall.samurai.SamuraiUltimate.involved(p)
-            ||dev.sangwoo.celestialfall.stand.GoldExperienceTree.holding(p))return true;
+            ||dev.sangwoo.celestialfall.stand.GoldExperienceTree.holding(p)||dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.held(p))return true;
         var e=STATES.get(p.getUuid());return e!=null&&e.entityId==p.getId()&&e.dimension.equals(p.getWorld().getRegistryKey().getValue())&&e.state.locked(p.getWorld().getTime());
     }
     /**
@@ -236,7 +238,7 @@ public final class CombatManager {
     public static boolean evadeValid(ServerPlayerEntity p) {
         return dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld())&&p.isAlive()&&!p.isSpectator()&&!p.hasVehicle()&&!p.isSleeping()&&!p.isFallFlying()
             &&!cinematic(p)&&!dev.sangwoo.celestialfall.xchara.XCharaPull.caught(p)&&!dev.sangwoo.celestialfall.stand.StarPlatinumInhale.held(p)
-            &&!dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.out(p);
+            &&!dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.out(p)&&!dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.held(p);
     }
     /**
      * Incapacitates whoever a blow struck (2.60.0: Star Platinum's Star Finger, user request: "맞추면 2초 95% 슬로우 +
@@ -651,6 +653,15 @@ public final class CombatManager {
     }
     /** (2.134.0) Until when this player is glitched and can raise no guard (0 if never). */
     public static long sealedUntil(PlayerEntity p) {var e=p==null?null:STATES.get(p.getUuid());return e==null||e.entityId!=p.getId()?0:e.state.sealedUntil;}
+    /**
+     * (2.171.0) Whether {@code target}'s guard would take a blow perfectly now (Defense: raised within its window): for a
+     * blow that must know before it lands (Crazy Diamond's punch lets some of itself through a guard, but not through a
+     * perfect one). A training dummy has no perfect guard.
+     */
+    public static boolean perfectGuard(LivingEntity target) {
+        if(!(target instanceof ServerPlayerEntity p)||!dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld()))return false;
+        var e=STATES.get(p.getUuid());return e!=null&&e.entityId==p.getId()&&e.state.perfect(p.getWorld().getTime());
+    }
     /** Whether this player holds their guard up now (and it is not broken). */
     public static boolean guarding(ServerPlayerEntity p) {var e=STATES.get(p.getUuid());return e!=null&&e.state.guarding&&!e.state.broken(p.getWorld().getTime());}
     public static boolean block(ServerPlayerEntity p,DamageSource source,float amount) {

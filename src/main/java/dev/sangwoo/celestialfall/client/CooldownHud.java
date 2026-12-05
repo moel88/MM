@@ -187,8 +187,10 @@ public final class CooldownHud {
         // its heavy punch (2.59.0): from when it is over, or stopped short (the server's ready tick, told with each of its punches' news)
         // (2.148.0) the heavy punch's box is Gold Experience's overdrive's too (its own name and length)
         if(!gold)dev.sangwoo.celestialfall.client.stand.GoldPunch.forget(p.getUuid());
-        long heavy=star?dev.sangwoo.celestialfall.client.stand.StandAttack.heavyReady(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldPunch.ready(p.getUuid()):0;
-        if(heavy!=heavySeen){show(HEAVY,gold?OVERDRIVE:heavyName(),heavy-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.OVER_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.HEAVY_COOLDOWN,now);heavySeen=heavy;}
+        // (2.171.0) and Crazy Diamond's R's (its own name and length: from when whom it struck is home again, or its punch is over)
+        if(!diamond)dev.sangwoo.celestialfall.client.stand.DiamondPunch.forget(p.getUuid());
+        long heavy=star?dev.sangwoo.celestialfall.client.stand.StandAttack.heavyReady(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldPunch.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondPunch.ready(p.getUuid()):0;
+        if(heavy!=heavySeen){show(HEAVY,gold?OVERDRIVE:diamond?COMEBACK:heavyName(),heavy-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.OVER_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.PUNCH_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.HEAVY_COOLDOWN,now);heavySeen=heavy;}
         // its Star Finger (2.60.0): the same, told with each of its punches' news
         // (2.151.0) the Star Finger's box is Gold Experience's giving life's (T) too: from when its frog is gone, its fly is
         // gone (swatted or its time up), or its punch is over with no fly (its own name and length)
@@ -310,8 +312,8 @@ public final class CooldownHud {
         // (2.147.0) the rush's box is Gold Experience's muda rush's too
         // (2.154.0) and the punches' box its basic attack's
         if((slot==PUNCHES||slot==BARRAGE||slot==HEAVY||slot==INHALE||slot==BEATDOWN||slot==FINGER||slot==TIME_STOP)&&"gold_experience".equals(stand))return true;
-        // (2.170.0) and the rush's box Crazy Diamond's rush's
-        if(slot==BARRAGE&&"crazy_diamond".equals(stand))return true;
+        // (2.170.0) and the rush's box Crazy Diamond's rush's; (2.171.0) the heavy punch's its R's
+        if((slot==BARRAGE||slot==HEAVY)&&"crazy_diamond".equals(stand))return true;
         return (slot<DASH?"kageno":"star_platinum").equals(stand);
     }
     /**
@@ -334,6 +336,8 @@ public final class CooldownHud {
     static final String MUDA="무다 러시";
     /** Crazy Diamond's rush in the list (2.170.0): the rush's box, named for its own ("도라라라…"). */
     static final String DORA="도라 러시";
+    /** Crazy Diamond's R in the list (2.171.0): the heavy punch's box, named for its own (the blow that comes back). */
+    static final String COMEBACK="되돌아오는 한 방";
     /** Gold Experience's overdrive in the list (2.148.0): the heavy punch's box, named for its own (the user's word for it). */
     static final String OVERDRIVE="감각폭주";
     /** Gold Experience's healing in the list (2.149.0): the inhale's box, named for its own. */

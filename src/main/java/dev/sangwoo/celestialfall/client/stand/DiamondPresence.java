@@ -31,7 +31,9 @@ import net.minecraft.util.math.Vec3d;
  * <p>
  * Its rush (E; the rush is heard by StandRush, what it does through it is DiamondRush): it goes round to the front of its
  * user on an arc past their shoulder (never through them), facing where they face, throws its fists, afterimages of its
- * arms flying with it (each a body of its own: GeckoLib poses a body once a frame), and goes back.
+ * arms flying with it (each a body of its own: GeckoLib poses a body once a frame), and goes back. (2.171.0) Its R (the
+ * blow that comes back, DiamondPunch): the same way round to the front, its one heavy punch thrown, and whom it struck held
+ * out at until the floor is mended and they are drawn home; laid over its rush in the order the two began.
  */
 public final class DiamondPresence {
     private static final Map<UUID,Presence> ALL=new HashMap<>();
@@ -180,7 +182,7 @@ public final class DiamondPresence {
         final GoldFollow follow=new GoldFollow();
         /** Where it was last drawn and the frame it was drawn in; the bodies of its rush's flying arms; the rush's place for it this frame. */
         StandPresence.Body body;long bodyFrame=-1;final DiamondPuppet[] arms=new DiamondPuppet[DiamondRush.PHANTOMS.length];
-        final GoldRush.Shape shape=new GoldRush.Shape();
+        final GoldRush.Shape shape=new GoldRush.Shape(),shape2=new GoldRush.Shape();
         /** Whether it stands in front of its user this frame (its rush's place: {@code shape}). */
         boolean front;
         final float[] scratch=new float[CrazyDiamondStance.NAMES.size()];
@@ -211,9 +213,24 @@ public final class DiamondPresence {
             if(!follow.started)follow(p);
             look(ticks-1d+delta,look);
             look.armL=look.armR=1;look.showL=look.showR=1;look.armsOnly=false;
-            shape.clear();shape.lean=0;front=false;
+            shape.clear();shape.lean=0;shape2.clear();front=false;
+            // (2.171.0) its R and its rush, laid in the order they began, the newer taking over from the older (its rush can
+            // begin once its punch is over while the stand still holds whom it struck or goes back)
             var rush=out?StandRush.of(owner):null;if(rush!=null&&!rush.diamond())rush=null;
-            if(rush!=null&&DiamondRush.pose(rush,delta,look,shape,scratch))front=true;else rush=null;
+            var punch=out?DiamondPunch.of(owner):null;
+            float rushAge=rush==null?Float.NaN:rush.age(delta),punchAge=punch==null?Float.NaN:punch.age(delta);
+            boolean punchFirst=Float.isNaN(rushAge)||!Float.isNaN(punchAge)&&punchAge>=rushAge;
+            boolean punching=false,rushing=false;
+            for(int k=0;k<2;k++){
+                boolean isPunch=(k==0)==punchFirst;
+                var into=front?shape2:shape;if(front)shape2.clear();
+                boolean shown=isPunch?punch!=null&&DiamondPunch.pose(punch,delta,look,into,scratch):rush!=null&&DiamondRush.pose(rush,delta,look,into,scratch);
+                if(!shown)continue;
+                if(front)shape.over(shape2);
+                front=true;
+                if(isPunch)punching=true;else rushing=true;
+            }
+            if(!rushing)rush=null;
             float calm=front?1-shape.engage:1;
             float yawNow=(float)follow.yaw(delta);
             double vx=follow.vx(delta),vz=follow.vz(delta);
@@ -225,6 +242,8 @@ public final class DiamondPresence {
             follow.trail(delta,look.out*calm,look);
             // its aura burns a little brighter through the barrage
             if(rush!=null)look.glow=Math.max(look.glow,look.out*(1+.45f*DiamondRush.on(rush,rush.age(delta))));
+            // (2.171.0) and brighter still as the light gathers in its fist for its R
+            if(punching)look.glow=Math.max(look.glow,look.out*(1+.7f*DiamondPunch.charge(punch,punch.age(delta))));
             put(p,delta,look,front?shape:null);
             return rush;
         }

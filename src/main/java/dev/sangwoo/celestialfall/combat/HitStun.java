@@ -133,6 +133,8 @@ public final class HitStun {
             dev.sangwoo.celestialfall.xchara.XCharaAttack.struck(p);
             // (2.148.0) and Gold Experience's overdrive punch, before it lands
             dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.struck(p);
+            // (2.171.0) and Crazy Diamond's punch, before it lands
+            dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.struck(p);
             // (2.149.0) and its healing: their own stops, the hand not yet laid on is stopped short
             dev.sangwoo.celestialfall.stand.GoldExperienceHeal.struck(p);
             // (2.150.0) and its beatdown's opening punch, before it lands

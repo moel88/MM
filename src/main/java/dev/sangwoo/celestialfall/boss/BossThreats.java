@@ -140,6 +140,11 @@ public final class BossThreats {
         long[] over=dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.coming(p);
         if(over!=null)out.add(new Threat(p,"overdrive",over[0],over[1],over[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)over[2]),StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
             true,false,false,dev.sangwoo.celestialfall.stand.GoldExperienceRules.OVER_DAMAGE,false,false));
+        // (2.171.0) Crazy Diamond's punch: a guard takes only some of it and they are thrown all the same, and open it pulls
+        // them back after; read as one to get out of the way of
+        long[] dora=dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.coming(p);
+        if(dora!=null)out.add(new Threat(p,"diamond_punch",dora[0],dora[1],dora[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)dora[2]),StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
+            true,false,true,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.PUNCH_DAMAGE,false,false));
         // (2.151.0) its T's punch: a guard takes its blow but not the fly it makes of an arm, so it is read as one to get out of the way of
         long[] life=dev.sangwoo.celestialfall.stand.GoldExperienceLife.coming(p);
         if(life!=null)out.add(new Threat(p,"gold_life",life[0],life[1],life[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)life[2]),StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),

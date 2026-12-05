@@ -43,6 +43,8 @@ public abstract class BeatdownRenderMixin {
         var cutting=dev.sangwoo.celestialfall.client.xchara.EdgeCutter.offset(e.getUuid(),delta);if(cutting!=null)ci.setReturnValue(ci.getReturnValue().add(cutting));
         // (2.170.1) Crazy Diamond's rush: whom its fists land on knocked back by each as it lands
         var knocked=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.offset(e,delta);if(knocked!=null)ci.setReturnValue(ci.getReturnValue().add(knocked));
+        // (2.171.0) Crazy Diamond's R: whom a piece of the floor drags home, drawn on its way at once
+        var dragged=dev.sangwoo.celestialfall.client.stand.DiamondPunch.offset(e,delta);if(dragged!=null)ci.setReturnValue(ci.getReturnValue().add(dragged));
     }
     /** No names over anyone's head while this client's camera is a beatdown's cutscene's (2.66.0: its close shots had the one struck's name fill the frame), as its HUD is hidden. */
     @Inject(method="render(Lnet/minecraft/entity/Entity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",at=@At("HEAD"),cancellable=true)
@@ -75,6 +77,8 @@ public abstract class BeatdownRenderMixin {
         if(pulled!=null&&frustum.isVisible(e.getBoundingBox().offset(pulled).expand(1))){ci.setReturnValue(true);return;}
         var blinked=dev.sangwoo.celestialfall.client.xchara.BlinkClient.offset(e,1);
         if(blinked!=null&&frustum.isVisible(e.getBoundingBox().offset(blinked).expand(1))){ci.setReturnValue(true);return;}
+        var dragged=dev.sangwoo.celestialfall.client.stand.DiamondPunch.offset(e,1);
+        if(dragged!=null&&frustum.isVisible(e.getBoundingBox().offset(dragged).expand(1))){ci.setReturnValue(true);return;}
         var offset=StandBeatdown.offset(e,1);
         if(offset!=null&&frustum.isVisible(e.getBoundingBox().offset(offset).expand(1)))ci.setReturnValue(true);
     }

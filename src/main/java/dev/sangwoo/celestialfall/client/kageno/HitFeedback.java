@@ -71,7 +71,9 @@ public final class HitFeedback {
             float since=(now-n.last+delta)/20f,a=1-Ease.smooth(since,COMBO,COMBO+.3f);if(a<=0)continue;
             float pop=1+.35f*(1-Ease.smooth(since,0,.12f));
             // On the chest, but in front of the body as seen from the camera so the model never hides it.
-            Vec3d chest=e.getLerpedPos(delta).add(0,e.getHeight()*.62,0),toCam=mc.gameRenderer.getCamera().getPos().subtract(chest);
+            // (2.171.0) on one dragged home by Crazy Diamond's piece of the floor as they are drawn (on its way, ahead of where the game has them)
+            Vec3d feet=e.getLerpedPos(delta),dragged=dev.sangwoo.celestialfall.client.stand.DiamondPunch.offset(e,delta);if(dragged!=null)feet=feet.add(dragged);
+            Vec3d chest=feet.add(0,e.getHeight()*.62,0),toCam=mc.gameRenderer.getCamera().getPos().subtract(chest);
             Vec3d at=toCam.lengthSquared()<1e-4?chest:chest.add(toCam.normalize().multiply(e.getWidth()*.5+.35));
             matrices.push();matrices.translate(at.x,at.y,at.z);matrices.multiply(mc.gameRenderer.getCamera().getRotation());
             float s=.026f*pop;matrices.scale(-s,-s,s);

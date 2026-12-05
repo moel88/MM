@@ -149,6 +149,8 @@ public final class StandClient {
         dev.sangwoo.celestialfall.client.isosang.IsosangClient.drive(mc);
         // held by Star Platinum's inhale (2.61.0): drawn in and kept before the stand by this client, as the dash is
         dev.sangwoo.celestialfall.client.stand.StandInhale.drive(mc);
+        // (2.171.0) dragged home by a piece of the floor Crazy Diamond's R struck into them: moved by their own client too
+        dev.sangwoo.celestialfall.client.stand.DiamondPunch.drive(mc);
         STATES.entrySet().removeIf(e->mc.world.getPlayerByUuid(e.getKey())==null);
         if(holdingT){if(!StandManager.kageno(mc.player)||mc.currentScreen!=null||!mc.isWindowFocused()){send(CANCEL);holdingT=false;}else if(ticks%3==0)send(PULSE);}
         for(var c:CASTS.values())if(KagenoRules.frozen(c.skill,c.age(0))){

@@ -41,4 +41,51 @@ public final class CrazyDiamondRules {
     public static int rushBlows(long age){int n=0;while(n<RUSH_HITS&&rushBlowAt(n)<=age)n++;return n;}
     /** The tick it is ready again after ending at {@code end}. */
     public static long rushReady(long end){return end+RUSH_COOLDOWN;}
+
+    // ---- R, the blow that comes back (2.171.0, user request: "R스킬 아이디어 좀", then of the four ideas "2번으로 하는데
+    // 한 번 더 도라는 안 꽂게", with the recording of its "도라!" ("효과음은 이거임"); asked and answered: damage 12 and a
+    // cooldown of 20 s; a guard up takes it as "가드로 막으면 8데미지로 들어가고 날아가기만하고 끌려오지 않음"; once back,
+    // "경직 없음"). With the stand out, R makes it wind up and drive one heavy punch into the first one in its way (Gold
+    // Experience's overdrive's way and timing: PUNCH_CONTACT ticks on), the floor under them breaking with it. Whoever it
+    // lands on with no guard up takes PUNCH_DAMAGE and flies off along the punch (FLING, some eight blocks on flat ground)
+    // with a piece of that floor stuck in them; PULL_AFTER ticks after the blow Crazy Diamond mends the floor, and the piece
+    // flies back into its place, dragging them back with it to where they were struck (PULL_TICKS, faster and faster, a
+    // little up off the ground on the way: pulled, and pulled). There they are let go: no stagger, no hold. A guard up
+    // takes it: PUNCH_GUARDED of it goes through the guard and they fly off as far, but nothing of the floor is stuck in
+    // them and nothing pulls them back. A perfect guard takes it all (engine.Defense), as every blow a guard takes.
+
+    /** Ticks into the punch its blow lands, and how long the punch is (Star Platinum's heavy punch's, Gold Experience's overdrive's). */
+    public static final int PUNCH_CONTACT=12,PUNCH_LENGTH=28;
+    /** What it deals with no guard up, and what of it goes through a guard. */
+    public static final float PUNCH_DAMAGE=12,PUNCH_GUARDED=8;
+    /** Ticks from its end until it is ready again (20 s). */
+    public static final int PUNCH_COOLDOWN=400;
+    /**
+     * How it throws whom it strikes (blocks a tick, out along the punch and up): some eight blocks on flat ground, as the
+     * game moves a body (the first tick from the ground, the air's drag, gravity, the slide), landing some twelve ticks on
+     * and at rest before they are pulled back.
+     */
+    public static final double FLING=1.5,FLING_UP=.45;
+    /** Ticks after the blow lands that the floor is mended and the piece of it pulls them back, and how long it takes them back. */
+    public static final int PULL_AFTER=16,PULL_TICKS=8;
+    /** How high over the straight way back they are lifted at its middle (blocks), and how far off the piece can still pull them back (blocks). */
+    public static final double PULL_ARC=.6,PULL_RANGE=24;
+    /** Whether a body {@code forward} ahead of the user's feet, {@code side} to their side and {@code height} up, half as wide as {@code halfWidth}, is in the punch's way (Star Platinum's finisher's reach). */
+    public static boolean punchLane(double forward,double side,double height,double halfWidth){
+        return forward>=StarPlatinumRules.NEAR-halfWidth&&forward<=StarPlatinumRules.REACH_BIG+halfWidth&&Math.abs(side)<=StarPlatinumRules.HALF_WIDTH+halfWidth
+            &&height>=StarPlatinumRules.LOW&&height<=StarPlatinumRules.HIGH;
+    }
+    /** The tick it is ready again after ending (its punch over, or the one it struck back where they were struck) at {@code end}. */
+    public static long punchReady(long end){return end+PUNCH_COOLDOWN;}
+    /** The tick (into the punch) the one it struck is pulled back from, and the tick they are back where they were struck. */
+    public static final int PULL_FROM=PUNCH_CONTACT+PULL_AFTER,PULL_BACK=PULL_FROM+PULL_TICKS;
+    /** How far along their way back they are {@code u} of the way through it (0 to 1): from rest, faster and faster, home at full speed as the piece snaps into its place. */
+    public static double pulled(double u){u=Math.max(0,Math.min(1,u));return Math.pow(u,1.8);}
+    /** How far above the straight way back they are lifted {@code u} of the way through it (blocks). */
+    public static double lifted(double u){u=Math.max(0,Math.min(1,u));return 4*u*(1-u)*PULL_ARC;}
+    /** Where they are {@code u} of the way back from {@code from} to {@code home} ({x, y, z}). */
+    public static double[] pullAt(double fx,double fy,double fz,double hx,double hy,double hz,double u){
+        double k=pulled(u);
+        return new double[]{fx+(hx-fx)*k,fy+(hy-fy)*k+lifted(u),fz+(hz-fz)*k};
+    }
 }

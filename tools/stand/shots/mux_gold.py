@@ -18,6 +18,8 @@ of the same entry (the frog's return, the fly's, the tree's withering) is laid b
   m1     the basic attack's first punch's whoosh (2.154.0), 3 ticks in (GoldCombo.cues)
   swat   the fly swatted by whom it belongs to (T), on the tick its client hears of it: the dummy's blows are not on the
          same ticks in two runs (nor which of them meets the fly), so a stretch from the swat on is laid by it
+  dora   (2.171.0) Crazy Diamond's R, the blow that comes back: its shout (the user's recording), 4 ticks in
+         (client/stand/DiamondPunch.SOUND_AT), from the shots' 'diamond R at' lines
 """
 import math
 import os
@@ -40,6 +42,8 @@ KINDS = {
     'm1': ('gold_punch_swing_1', 3, r'gold punch at (\d+): \S+ 1,([0-9.]+),'),
     # the fly swatted (T): its owner's blow on it, the tick the client hears of it (the dummy knocked down then)
     'swat': ('gold_life_swat', 0, r'the dummy knocked down at (\d+)'),
+    # (2.171.0) Crazy Diamond's R: its shout, 4 ticks in (DiamondPunch.SOUND_AT, 0.2 s), the punch's age on its log line
+    'dora': ('crazy_diamond_punch', 4, r'diamond R at (\d+): punch ([0-9.]+),'),
 }
 
 

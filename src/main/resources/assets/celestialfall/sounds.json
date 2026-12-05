@@ -708,6 +708,15 @@
       }
     ]
   },
+  "crazy_diamond_punch": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_punch",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
   "gold_experience_beatdown": {
     "sounds": [
       {
