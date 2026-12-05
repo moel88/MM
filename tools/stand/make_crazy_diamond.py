@@ -9,7 +9,7 @@ src/main/resources/assets/celestialfall, or under OUT, and writes beside them:
   stands/crazy_diamond_poses.json   each stance: each bone's turn in degrees as Blockbench writes it (added to the bone's
                                     own) and its offset in units
   stands/crazy_diamond_fists.json   where each fist's knuckles and each shoulder are in each stance (for the effects its
-                                    skills will have)
+                                    skills will have), and the lowest point of the body in it
 
 So far it is a figure to look at ("/botand diamond", OP): it floats at rest, holds the pose it strikes, stands straight
 to be looked at, and curls up as a stand does coming out of its user. Its skills, and its stances for them, are made as
@@ -76,17 +76,22 @@ KNUCKLES = {s: (float(PIVOT[s + '_hand'][0]), 12.2, -.2) for s in ('left', 'righ
 POSES = {
     # standing as it is built: for looking at the model
     'stand': {'right_arm': {'rot': (0, 0, 9)}, 'left_arm': {'rot': (0, 0, -9)}},
-    # a stand floating at rest: a little off the ground, its toes down, its arms loose, a knee bent, its head up (as
-    # Gold Experience's own look floats: the same skeleton)
+    # floating at rest (2.169.0, user request: "원작 설정을 보고 얘는 이런 대기 자세를 지을거다라고 상상하면서 너가 창작"):
+    # Josuke's guardian, a close-range brawler with his short fuse, hanging behind its user like a heavyweight bodyguard.
+    # Its chest out and its shoulders squared, its chin down to glare from under the helmet, its left side a little
+    # forward; both fists clenched and kept low, ready: the right one before its solar plexus, the left one before its
+    # belly; its legs hanging as a fighter's would, the left a little forward, the right back, the toes down
     'idle': {
-        'root': {'pos': (0, 2.5, 0)},
-        'torso': {'rot': (2, 0, 0)},
-        'chest': {'rot': (-2, 0, 0)},
-        'head': {'rot': (2, 0, 0)},
-        'right_arm': {'rot': (-4, 0, 12)}, 'right_forearm': {'rot': (-18, 0, 0)},
-        'left_arm': {'rot': (-4, 0, -12)}, 'left_forearm': {'rot': (-18, 0, 0)},
-        'right_leg': {'rot': (-3, 0, 2)}, 'right_shin': {'rot': (9, 0, 0)}, 'right_foot': {'rot': (22, 0, 0)},
-        'left_leg': {'rot': (-14, 0, -2)}, 'left_shin': {'rot': (26, 0, 0)}, 'left_foot': {'rot': (26, 0, 0)},
+        'root': {'pos': (0, 3.3, 0)},
+        'hips': {'rot': (2, 9, 0)},
+        'torso': {'rot': (1, -2, 0)},
+        'chest': {'rot': (-6, -3, 0)},
+        'neck': {'rot': (3, -2, 0)},
+        'head': {'rot': (7, -2, 0)},
+        'right_arm': {'reach': ((-5.4, 22.2, -5.0), (-1, -.15, .8))},
+        'left_arm': {'reach': ((5.6, 17.7, -3.5), (1, -.3, .7))},
+        'right_leg': {'rot': (4, 0, 4)}, 'right_shin': {'rot': (26, 0, 0)}, 'right_foot': {'rot': (30, 0, 0)},
+        'left_leg': {'rot': (-8, 0, -3)}, 'left_shin': {'rot': (20, 0, 0)}, 'left_foot': {'rot': (26, 0, 0)},
     },
     # the pose it strikes ("도라!"), ready to throw its fists: its left side turned forward, its left fist held out
     # before its chest, its right fist cocked by the right side of its head with the elbow out, its head level and its
@@ -124,10 +129,25 @@ def placed(spec):
     return world
 
 
+def lowest(world):
+    """(2.169.0) The lowest point of the body in a stance (model units): every vertex moved by its bones as their weights
+    share it (blended matrices: near enough the game's dual quaternions for where its toes hang)."""
+    names, pos, bones, weights = BODY
+    mats = np.stack([world[n] for n in names])
+    homo = np.concatenate([pos, np.ones((len(pos), 1))], 1)
+    out = np.zeros((len(pos), 3))
+    for c in range(4):
+        k = np.where(bones[:, c] == 255, 0, bones[:, c])
+        w = np.where(bones[:, c] == 255, 0.0, weights[:, c])
+        out += w[:, None] * np.einsum('vij,vj->vi', mats[k], homo)[:, :3]
+    return float(out[:, 1].min())
+
+
 def stance_points(spec):
-    """Where each fist's knuckles and each shoulder are in a stance (model units, soles at 0)."""
+    """Where each fist's knuckles and each shoulder are in a stance (model units, soles at 0), and how low the body comes
+    (2.169.0: "lowest", which its float must stay above: CrazyDiamondMotionTest)."""
     world = placed(spec)
-    out = {}
+    out = {'lowest': round(lowest(world), 3)}
     for side, p in KNUCKLES.items():
         q = world[side + '_hand'] @ np.array([*p, 1.0])
         out[side] = [round(float(v), 3) for v in q[:3]]

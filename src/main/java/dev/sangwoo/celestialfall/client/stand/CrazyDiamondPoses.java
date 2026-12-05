@@ -15,15 +15,16 @@ import java.util.Objects;
  * Crazy Diamond's stances as the poses file gives them (tools/stand/make_crazy_diamond.py writes it), and a bone's pose
  * in a frame (2.168.0): going over from one stance to the next its whole turn goes the short way from the one to the
  * other, as Gold Experience's do ({@link GoldExperiencePoses}, whose arithmetic of turns this shares: {@link
- * StarPlatinumPoses}), and its own movement comes on top (the same skeleton as Gold Experience's own look's: {@link
- * GoldExperienceMotion}, floating, breathing, its limbs dangling).
+ * StarPlatinumPoses}), and its own movement comes on top ({@link CrazyDiamondMotion}, 2.169.0: its idle, breathing deep,
+ * floating heavily, its weight shifting, its fists clenching once every two breaths; 2.168.0 borrowed Gold Experience's
+ * own look's, {@link GoldExperienceMotion}, the same skeleton).
  */
 final class CrazyDiamondPoses {
     static final String FILE="/assets/celestialfall/stands/crazy_diamond_poses.json";
     private static final float[] REST=new float[6];
     /** Per stance: each bone's turn (degrees, as Blockbench writes it) and offset (units). */
     private static List<Map<String,float[]>> stances;
-    private final Map<String,GoldExperienceMotion> motions=new HashMap<>();
+    private final Map<String,CrazyDiamondMotion> motions=new HashMap<>();
     private final double[] qa=new double[4],qb=new double[4],e=new double[3];
 
     /**
@@ -34,7 +35,7 @@ final class CrazyDiamondPoses {
     void pose(String bone,int from,int to,float k,double seconds,float[] out){
         stance(bone,from,to,k,out);
         float calm=1-share(CrazyDiamondStance.STAND,from,to,k)-.75f*share(CrazyDiamondStance.SUMMON,from,to,k);
-        motions.computeIfAbsent(bone,GoldExperienceMotion::of).add(out,seconds,Math.max(0,Math.min(1,calm)));
+        motions.computeIfAbsent(bone,CrazyDiamondMotion::of).add(out,seconds,Math.max(0,Math.min(1,calm)));
     }
     private static float share(int stance,int from,int to,float k){return (to==stance?k:0)+(from==stance?1-k:0);}
     /** The stances alone, without the bone's own movement (its own turn in the model is none: the skeleton has no turns). */
