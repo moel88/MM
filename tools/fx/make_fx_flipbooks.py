@@ -201,7 +201,7 @@ def burst_frames(seed, frames=20, px=512, warp=1.3):
     stars = []
     for i in range(8):
         a = base + .2 + 2 * np.pi * i / 8 + rng.uniform(-.2, .2)
-        stars.append(dict(a=a, L=rng.uniform(.36, .5), w=rng.uniform(.16, .24), delay=rng.uniform(0, .04)))
+        stars.append(dict(a=a, L=rng.uniform(.3, .42), w=rng.uniform(.16, .24), delay=rng.uniform(0, .04)))
     streak_rng = np.random.default_rng(seed + 7)
     phase = streak_rng.uniform(0, 1, 64)
     out = []
@@ -210,12 +210,14 @@ def burst_frames(seed, frames=20, px=512, warp=1.3):
         light = np.zeros_like(r)
         shape = np.zeros_like(r)
         order = np.zeros_like(r)
-        # the heart: flashes out, then goes out
-        rc = .3 * (1 - (1 - min(1, f / .12)) ** 3) if f < .12 else .3 * (1 - smooth(.12, .55, f))
+        ink = np.zeros_like(r)
+        # the heart: flashes out, then goes out (white only at its very middle)
+        rc = .17 * (1 - (1 - min(1, f / .12)) ** 3) if f < .12 else .17 * (1 - smooth(.12, .55, f))
         if rc > .002:
             heart = 1 - smooth(rc - aa * 3, rc + aa * 3, r)
-            light = np.maximum(light, heart * (.75 + .25 * np.exp(-(r / max(rc * .55, 1e-3)) ** 2)))
+            light = np.maximum(light, heart * (.62 + .38 * np.exp(-(r / max(rc * .5, 1e-3)) ** 2)))
             shape = np.maximum(shape, heart)
+            ink = np.maximum(ink, 1 - smooth(rc + .02 - aa * 3, rc + .02 + aa * 3, r))
         # the spikes: shoot out, break from their roots, fly on as shards, thin and go
         for s in spikes:
             t = (f - s['delay'])
@@ -234,12 +236,19 @@ def burst_frames(seed, frames=20, px=512, warp=1.3):
                 continue
             w = s['w'] * (1 - .55 * brk)
             dth = np.abs(np.angle(np.exp(1j * (th - s['a']))))
+            soft = aa / np.maximum(r, .05) * 2
             u = np.clip((r - root) / max(tip - root, 1e-4), 0, 1)
             half = w * (1 - u) ** 1.45 * (r0 / np.maximum(r, r0)) ** .25
-            inside = (r >= root - aa) * (r <= tip + aa) * (1 - smooth(half - aa / np.maximum(r, .05) * 2, half + aa / np.maximum(r, .05) * 2, dth))
+            inside = (r >= root - aa) * (r <= tip + aa) * (1 - smooth(half - soft, half + soft, dth))
             inside *= smooth(root - aa, root + aa, r)
+            # its ink: the same spike a little wider and longer, still pointed (not a band round it: that made rods)
+            rootI, tipI = root - .01, tip + .024
+            uI = np.clip((r - rootI) / max(tipI - rootI, 1e-4), 0, 1)
+            halfI = (w * 1.16 + .011 / np.maximum(r, .05)) * (1 - uI) ** 1.45 * (r0 / np.maximum(r, r0)) ** .25
+            inkI = (r >= rootI - aa) * (r <= tipI + aa) * (1 - smooth(halfI - soft, halfI + soft, dth)) * smooth(rootI - aa, rootI + aa, r)
+            ink = np.maximum(ink, inkI)
             streak = .5 + .5 * np.sin(dth / max(w, 1e-3) * 7.0 + phase[len(out) % 64] * 6)
-            val = (.5 if s['big'] else .46) + .1 * (1 - u) + .06 * (streak - .5)
+            val = (.6 if s['big'] else .55) + .12 * (1 - u) + .06 * (streak - .5)
             light = np.maximum(light, inside * val)
             shape = np.maximum(shape, inside)
             order = np.maximum(order, inside * (1 - u * .8))
@@ -258,14 +267,10 @@ def burst_frames(seed, frames=20, px=512, warp=1.3):
             inside = (r <= L + aa) * (1 - smooth(half - .02, half + .02, dth))
             light = np.maximum(light, inside * .84)
             shape = np.maximum(shape, inside)
+            uI = np.clip(r / (L + .022), 0, 1)
+            ink = np.maximum(ink, (r <= L + .022 + aa) * (1 - smooth(s['w'] * 1.15 * (1 - uI) ** 1.6 - .02, s['w'] * 1.15 * (1 - uI) ** 1.6 + .02, dth)))
         light = np.clip(light, 0, 1) * shape
-        mask = shape > .5
-        if mask.any():
-            outside = ndimage.distance_transform_edt(~mask)
-            ink = 1 - smooth(.034 * big * .5 - 1.5, .034 * big * .5 + 1.5, outside)
-            ink = np.maximum(ink, shape)
-        else:
-            ink = np.zeros_like(r)
+        ink = np.clip(np.maximum(ink, shape), 0, 1)
         order = np.clip(np.maximum(order, shape * (1 - r)), 0, 1) * (ink > .01)
         out.append((shrink(light), shrink(order), shrink(ink)))
     return out

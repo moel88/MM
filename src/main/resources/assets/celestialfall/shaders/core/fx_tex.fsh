@@ -68,11 +68,12 @@ void main(){
         float seed=local.z;
         vec2 uv=texCoord;
         float across=abs(uv.y*2.0-1.0);
-        float profile=mix(1.0,1.0-smoothstep(.35,1.0,across),clamp(local.x,0.0,1.0));
+        float profile=mix(1.0,1.0-smoothstep(.55,1.0,across),clamp(local.x,0.0,1.0));
         vec4 st=texture(Sampler3,vec2(uv.x*.5+seed*3.7,uv.y*.5+seed*1.9));
         vec4 fine=texture(Sampler3,vec2(uv.x*1.5-seed*2.3,uv.y+seed*5.1));
-        float streak=smoothstep(.25,.85,st.a)*(.7+.6*fine.b);
-        float d=clamp(profile*(.18+1.05*streak),0.0,1.0);
+        // crisp streaks (a narrow band of the noise) over a faint body
+        float streak=smoothstep(.48,.7,st.a)*(.75+.5*fine.b);
+        float d=clamp(profile*(.06+1.1*streak),0.0,1.0);
         float order=clamp(st.a*.75+fine.r*.25,0.0,1.0);
         float front=wear*(1.0+edge);
         float keep=smoothstep(front-edge,front,order);

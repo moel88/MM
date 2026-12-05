@@ -19,11 +19,15 @@ public final class FxMeshes {
         return new Vec3d[]{e1,d.crossProduct(e1).normalize()};
     }
     static float smooth(double x){x=Math.max(0,Math.min(1,x));return (float)(x*x*(3-2*x));}
-    /** How much a surface shows from the camera: {@code rim} at its rims (edge on), {@code face} where it faces it. */
+    /**
+     * How much a surface shows from the camera: {@code rim} at its rims (edge on), {@code face} where it faces it; and
+     * nothing within a block and a half of the camera, coming in by four (a camera inside a shell of air does not see
+     * a wall of light).
+     */
     static float shell(Vec3d at,Vec3d normal,Vec3d camera,float face,float rim){
-        Vec3d to=camera.subtract(at);double l=to.length();if(l<1e-6)return rim;
+        Vec3d to=camera.subtract(at);double l=to.length();if(l<1e-6)return 0;
         double c=Math.abs(normal.dotProduct(to)/l);
-        return (float)(face+(rim-face)*Math.pow(1-c,1.6));
+        return (float)((face+(rim-face)*Math.pow(1-c,2.2))*smooth((l-1.5)/2.5));
     }
 
     /**
@@ -69,7 +73,7 @@ public final class FxMeshes {
                 Vec3d q=a.add(d.multiply(length*s)).add(out.multiply(r));
                 pts[i][j]=q;
                 Vec3d n=out.subtract(d.multiply(slope)).normalize();
-                al[i][j]=alpha*end*shell(q,n,m.camera(),.18f,1);
+                al[i][j]=alpha*end*shell(q,n,m.camera(),.1f,1);
             }
         }
         m.grid(pts,u,v,al,0,p);
@@ -94,7 +98,7 @@ public final class FxMeshes {
                 Vec3d n=d.multiply(Math.cos(ph)).add(e[0].multiply(Math.sin(ph)*Math.cos(th))).add(e[1].multiply(Math.sin(ph)*Math.sin(th)));
                 Vec3d q=c.add(n.multiply(radius));
                 pts[i][j]=q;
-                al[i][j]=alpha*end*shell(q,n,m.camera(),.12f,1);
+                al[i][j]=alpha*end*shell(q,n,m.camera(),.04f,1);
             }
         }
         m.grid(pts,u,v,al,0,p);

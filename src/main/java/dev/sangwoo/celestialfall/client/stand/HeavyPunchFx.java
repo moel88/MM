@@ -174,7 +174,7 @@ final class HeavyPunchFx {
         float uw=Ease.unit(t,hit,hit+.28f);
         if(uw<1){
             double r1=.3+1.25*SIZE*Ease.out(t,hit,hit+.2f),r0=r1*.58;
-            FxMeshes.ring(m,p.add(go.multiply(.25)),side,up,r0,r1,(t-hit)*7f,3,.9f*on*(1-Ease.smooth(t,hit+.12f,hit+.28f)),flow(1.15f).worn(Ease.smooth(t,hit+.06f,hit+.26f),.2f).seed(seed+81),56);
+            FxMeshes.ring(m,p.add(go.multiply(.25)),side,up,r0,r1,(t-hit)*7f,3,.6f*on*(1-Ease.smooth(t,hit+.12f,hit+.28f)),flow(1f).worn(Ease.smooth(t,hit+.06f,hit+.26f),.2f).seed(seed+81),56);
         }
         blast(m,s,p,t,hit,on);
         sparks(m,s,p,go,side,up,t,hit,on);
@@ -210,7 +210,7 @@ final class HeavyPunchFx {
         Vec3d go=s.blow().ahead(),side=StandPunchFx.right(go),up=StandPunchFx.up(go,side);
         double length=(1.5+.45*5)*SIZE*.82*.7;float grow=Ease.out(t,hit,hit+.12f),wear=Ease.smooth(t,hit+.1f,hit+.3f);
         double l=Math.max(.05,length*grow);
-        FxMeshes.cone(m,p.add(go.multiply(.1)),go,l,.12,.12+l*.24,(t-hit)*9f,.95f*a,flow(1.2f).worn(wear,.2f).seed(seed+91),18,32);
+        FxMeshes.cone(m,p.add(go.multiply(.1)),go,l,.12,.12+l*.24,(t-hit)*9f,.75f*a,flow(1.1f).worn(wear,.2f).seed(seed+91),18,32);
         for(int k=0;k<8;k++){
             double ang=Ease.hash(k*5+seed+31)*Math.PI*2,spread=.06+.3*Ease.hash(k*7+seed+37);
             Vec3d d=go.add(side.multiply(Math.cos(ang)*spread)).add(up.multiply(Math.sin(ang)*spread)).normalize();
@@ -266,8 +266,8 @@ final class HeavyPunchFx {
         // the dome: a cap of air opening round the blow, its light running out from its front, seen at its rims; a ring at its edge breaking into arcs
         if(t<hit+.42f){
             Vec3d c=p.add(go.multiply(.6));double r=.5+3.4*G*Ease.out(t,hit,hit+.36f);float wd=Ease.smooth(t,hit+.1f,hit+.42f);
-            FxMeshes.cap(m,c,go,r,1.75,(t-hit)*5f,.85f*in,flow(1f).worn(wd,.2f).seed(seed+21),14,40);
-            m.plane(c,side.multiply(r/RING_B_FRONT),up.multiply(r/RING_B_FRONT),Shape.RING_B,light(.5f*in,.95f).worn(wd,.2f).seed(seed+22));
+            FxMeshes.cap(m,c,go,r,1.75,(t-hit)*5f,.42f*in,flow(.9f).worn(wd,.2f).seed(seed+21),14,40);
+            m.plane(c,side.multiply(r/RING_B_FRONT),up.multiply(r/RING_B_FRONT),Shape.RING_B,light(.4f*in,.9f).worn(wd,.2f).seed(seed+22));
         }
         // six rings racing on along the punch, one after another
         for(int k=0;k<6;k++){
@@ -316,8 +316,8 @@ final class HeavyPunchFx {
     /**
      * The dust: puffs thrown out over the floor under the blow and where its targets come down (the cells of
      * StandPunchFx's dust), each played as a flipbook (lumps thrown out, swelling, rising, wearing away in bits) on three
-     * upright planes crossed at sixty degrees and fixed in the world (smoke and dust never turn to the camera), two of
-     * them different puffs and one turned over; lit by the day, and by the blow's flash as it lands.
+     * upright planes crossed at sixty degrees and fixed in the world (smoke and dust never turn to the camera), the same
+     * puff on each; lit by the day, and by the blow's flash as it lands.
      */
     static void dust(FxTex.Mesh m,StandPunchFx.Shown s,float t,float hit){
         if(m.light())return;
@@ -330,22 +330,23 @@ final class HeavyPunchFx {
         for(int i=0;i<at.size();i++){
             float[] c=cells.get(i);float u=c[3];
             // the cell's size without its own growth (the flipbook grows): its share of the ring's size
-            double size=c[0]/(.3+.35*Ease.out(u,0,.5f)),half=size*.95;
-            float alpha=.95f*Ease.smooth(u,0,.05f)*(1-Ease.smooth(u,.9f,1));
-            puff(m,at.get(i).add(0,half*.28-.2,0),half,alpha,u,(int)c[4],tint,1+.45f*flash);
+            double size=c[0]/(.3+.35*Ease.out(u,0,.5f)),half=size*.68;
+            float alpha=.85f*Ease.smooth(u,0,.05f)*(1-Ease.smooth(u,.85f,1));
+            // its flipbook a little ahead of its life: it has thrown its lumps out by a third of it and wears away after
+            puff(m,at.get(i).add(0,half*.3-.15,0),half,alpha,Math.min(1,u*1.2f),(int)c[4],tint,1+.45f*flash);
         }
     }
     static int grey(float v){int g=Math.max(0,Math.min(255,Math.round(v*255)));return g<<16|g<<8|g;}
-    /** A puff of dust {@code half} blocks across each way, {@code u} through its life, on three upright planes turned by its seed. */
+    /** A puff of dust {@code half} blocks across each way, {@code u} through its life, on three upright planes turned by its seed (the same puff on each, as fire and smoke are drawn). */
     static void puff(FxTex.Mesh m,Vec3d c,double half,float alpha,float u,int seed,int tint,float lit){
         if(alpha<=.002f||half<=0)return;
         double yaw=Ease.hash(seed)*Math.PI;
         Vec3d v=new Vec3d(0,half,0);
+        Book book=Math.floorMod(seed,2)==0?Book.SMOKE_A:Book.SMOKE_B;
+        Paint paint=Paint.matte(MIST,alpha).tint(tint).heat(lit).seed(seed);
         for(int i=0;i<3;i++){
             double a=yaw+i*Math.PI/3;
-            Book book=Math.floorMod(seed+i,2)==0?Book.SMOKE_A:Book.SMOKE_B;
-            Vec3d h=new Vec3d(Math.cos(a)*half,0,Math.sin(a)*half);
-            m.plane(c,i==1?h.negate():h,v,book,u,Paint.matte(MIST,alpha).tint(tint).heat(lit).seed(seed+i));
+            m.plane(c,new Vec3d(Math.cos(a)*half,0,Math.sin(a)*half),v,book,u,paint);
         }
     }
 
