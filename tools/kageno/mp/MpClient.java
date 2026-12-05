@@ -1798,7 +1798,7 @@ public final class MpClient implements ClientModInitializer {
             var dragged=dev.sangwoo.celestialfall.client.stand.DiamondPunch.offset(e,0);
             f.append(String.format(Locale.ROOT,"[%s: %s%s%s]",e==mc.player?"me":e instanceof net.minecraft.entity.player.PlayerEntity q?q.getGameProfile().getName():e.getType().getUntranslatedName(),fd,
                 h==null?"":String.format(Locale.ROOT,", %.2f flat %.2f up from where struck",Math.hypot(e.getX()-h.x,e.getZ()-h.z),e.getY()-h.y),
-                dragged==null?"":String.format(Locale.ROOT,", drawn %.2f off where the game has them, %.2f flat from where struck",dragged.length(),Math.hypot(e.getX()+dragged.x-h.x,e.getZ()+dragged.z-h.z))));
+                dragged==null?"":String.format(Locale.ROOT,", drawn %.2f off where the game draws them, %.2f flat from where struck",dragged.length(),Math.hypot(e.getLerpedPos(0).x+dragged.x-h.x,e.getLerpedPos(0).z+dragged.z-h.z))));
         }
         if(f.length()>0&&age%2==0)note("thrown: "+f);
         String drag=dev.sangwoo.celestialfall.client.stand.DiamondPunch.dragDescribe();
@@ -1807,10 +1807,11 @@ public final class MpClient implements ClientModInitializer {
         if(shake>0&&dpunchShake<=0)note(String.format(Locale.ROOT,"camera shake from it %.2f",shake));
         dpunchShake=shake;
         if(caster)return;
-        // the watcher: a perfect guard, F as the caster's punch drawn here is 0.35 s in, for 14 ticks
+        // the watcher: a perfect guard, F as the caster's punch drawn here is 0.45 s in, for 14 ticks (its window is the 5
+        // ticks after the guard goes up: the first check pressed at 0.35 s, the guard up on the server 6 ticks before the blow)
         var c=mc.world.getPlayers().stream().filter(q->q!=mc.player).findFirst().orElse(null);
         if(Files.exists(OUT.resolve("pguard"))&&c!=null){var cp=dev.sangwoo.celestialfall.client.stand.DiamondPunch.of(c.getUuid());
-            if(cp!=null&&cp.start!=dpguardSeen&&dpguardUntil==0&&cp.age(0)>=.35f&&cp.age(0)<.6f){dpguardSeen=cp.start;face();key(GLFW_KEY_F,true);dpguardUntil=age+14;
+            if(cp!=null&&cp.start!=dpguardSeen&&dpguardUntil==0&&cp.age(0)>=.45f&&cp.age(0)<.6f){dpguardSeen=cp.start;face();key(GLFW_KEY_F,true);dpguardUntil=age+14;
                 note(String.format(Locale.ROOT,"press F (a perfect guard): the caster's punch from server tick %d, %.2f s in here",cp.start,cp.age(0)));}}
         if(dpguardUntil>0&&age>=dpguardUntil){key(GLFW_KEY_F,false);dpguardUntil=0;note("release F");}
     }
