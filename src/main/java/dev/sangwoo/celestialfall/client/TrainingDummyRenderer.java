@@ -22,7 +22,7 @@ public final class TrainingDummyRenderer extends software.bernie.geckolib.render
         // (2.170.1) white an instant at each heavy fist of Crazy Diamond's rush (the red of being hurt gives way to it then:
         // the game's overlay draws its red over any white)
         float rushed=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.flash(d,delta);
-        if(rushed>.02f)return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,rushed)),OverlayTexture.getV(false));
+        if(rushed>dev.sangwoo.celestialfall.client.stand.DiamondRushHits.FLASH_SHOWS)return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,rushed)),OverlayTexture.getV(false));
         return super.getPackedOverlay(d,u,delta);
     }
     @SuppressWarnings("deprecation")
@@ -30,7 +30,7 @@ public final class TrainingDummyRenderer extends software.bernie.geckolib.render
         float white=dev.sangwoo.celestialfall.client.stand.GoldBeatdown.flash(d,net.minecraft.client.MinecraftClient.getInstance().getTickDelta());
         if(white>0||dev.sangwoo.celestialfall.client.stand.GoldBeatdown.unhurt(d))return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,white)),OverlayTexture.getV(false));
         float rushed=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.flash(d,net.minecraft.client.MinecraftClient.getInstance().getTickDelta());
-        if(rushed>.02f)return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,rushed)),OverlayTexture.getV(false));
+        if(rushed>dev.sangwoo.celestialfall.client.stand.DiamondRushHits.FLASH_SHOWS)return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,rushed)),OverlayTexture.getV(false));
         return super.getPackedOverlay(d,u);
     }
     /** The Atomic dummy holds the stand's sword through its Atomic, as the caster's held-item layer would draw it. */

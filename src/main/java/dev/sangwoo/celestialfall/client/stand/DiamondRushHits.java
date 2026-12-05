@@ -314,6 +314,13 @@ public final class DiamondRushHits {
     }
     /** How white a heavy fist flashes whom it lands on, at most. */
     static final float FLASH=.8f;
+    /**
+     * How white the flash must be for it to be drawn instead of the red of being hurt (the game's overlay is one or the
+     * other: its red row has no white in it): while it is whiter than this, for about 0.07 s after a heavy fist; then the
+     * red again. (With any flash at all, as first, the long tail of it kept the red off for 0.18 s after each heavy fist:
+     * its body plain, neither white nor red.)
+     */
+    public static final float FLASH_SHOWS=.2f;
 
     // ───────────────────────────── the camera ─────────────────────────────
 

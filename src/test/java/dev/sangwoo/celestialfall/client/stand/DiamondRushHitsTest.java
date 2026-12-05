@@ -145,6 +145,11 @@ class DiamondRushHitsTest {
         assertTrue(DiamondRushHits.flash(r,v,DiamondRushHits.lands(heavy,seed)+.01f)>.5f);
         assertEquals(0,DiamondRushHits.flash(r,v,DiamondRushHits.lands(plain,seed)+.01f),.02f,"no flash at an ordinary fist");
         for(float t=0;t<r.ends();t+=.01f)assertTrue(DiamondRushHits.flash(r,v,t)<=1);
+        // drawn instead of the red of being hurt only while it shows white: in at the fist, gone a tenth of a second on
+        float at=DiamondRushHits.lands(heavy,seed);
+        assertTrue(DiamondRushHits.flash(r,v,at+.02f)>DiamondRushHits.FLASH_SHOWS,"white as it lands");
+        float shown=0;for(float t=at-.02f;t<at+.3f;t+=.001f)if(DiamondRushHits.flash(r,v,t)>DiamondRushHits.FLASH_SHOWS)shown+=.001f;
+        assertTrue(shown>.04f&&shown<.1f,"white for "+shown+" s, then red again");
         // a guard: a third of the jolt, no flash
         var g=rush(seed);clock(0);var gv=new DiamondRushHits.Victim(2,0);gv.guarded=true;g.victims.put(2,gv);
         run(g,gv,g.ends(),9,9);

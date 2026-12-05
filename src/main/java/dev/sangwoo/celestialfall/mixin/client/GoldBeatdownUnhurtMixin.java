@@ -25,6 +25,6 @@ public abstract class GoldBeatdownUnhurtMixin {
         // (2.170.1) Crazy Diamond's rush: white an instant at each heavy fist that lands on them (the red of being hurt gives
         // way to it for that instant: the game's overlay draws its red over any white, as GoldBeatdown's does)
         float rushed=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.flash(entity,net.minecraft.client.MinecraftClient.getInstance().getTickDelta());
-        if(rushed>.02f)ci.setReturnValue(OverlayTexture.packUv(OverlayTexture.getU(Math.max(whiteOverlayProgress,rushed)),OverlayTexture.getV(false)));
+        if(rushed>dev.sangwoo.celestialfall.client.stand.DiamondRushHits.FLASH_SHOWS)ci.setReturnValue(OverlayTexture.packUv(OverlayTexture.getU(Math.max(whiteOverlayProgress,rushed)),OverlayTexture.getV(false)));
     }
 }
