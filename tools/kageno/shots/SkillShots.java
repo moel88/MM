@@ -387,6 +387,19 @@ public final class SkillShots implements ClientModInitializer {
                 l==null?"not drawn":String.format(Locale.ROOT,"out %.2f, alpha %.2f, glow %.2f, fighting %.2f, arms %.2f/%.2f, lean %.1f, %s",l.out,l.alpha,l.glow,l.fighting(),l.armL,l.armR,l.lean,
                     st==null?"no state":String.format(Locale.ROOT,"%.2f s since it %s",st[0],st[1]>0?"came out":"went back"))));
         }
+        // (2.170.1) Crazy Diamond's rush landing: every tick (at the tick, so as not to decide its fists ahead of what is
+        // drawn), how many bodies it knocks about, how far back and how far over the furthest is, how white one flashes and
+        // how hard the camera shakes
+        if(mc.player!=null&&mc.world!=null&&dev.sangwoo.celestialfall.stand.StandManager.crazyDiamond(mc.player)){
+            double back=0;float lean=0,flash=0;int bodies=0;
+            for(var e:mc.world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class,mc.player.getBoundingBox().expand(8),x->x!=mc.player)){
+                var k=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.knock(e,0);
+                if(k!=null){bodies++;back=Math.max(back,k.back());lean=Math.max(lean,Math.abs(k.lean()));}
+                flash=Math.max(flash,dev.sangwoo.celestialfall.client.stand.DiamondRushHits.flash(e,0));
+            }
+            float shake=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.shake(0);
+            if(bodies>0||shake>0||flash>0)log.append(String.format(Locale.ROOT,"  diamond knock at %d: %d knocked, back %.3f, lean %.1f, flash %.2f, shake %.2f%n",age,bodies,back,lean,flash,shake));
+        }
         // (2.142.1) "sightlog=1": tick by tick, where the crosshair is (the camera's centre line on the blocks), where the
         // server's sight for this player lands (from their eye the way the server has them looking), and Lee So-sang's
         // thrown swords' ends: the skills the server aims by the player's sight go where the shift lock's crosshair is

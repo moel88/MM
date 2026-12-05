@@ -18,7 +18,8 @@ import static dev.sangwoo.celestialfall.stand.CrazyDiamondStance.*;
  * how far in front of its user it stands); here is what Crazy Diamond does through it, the way Gold Experience does through
  * its own ({@link GoldRush}), between the other two in speed: it comes round to the front of its user and, from its guard,
  * drives its fists out left and right in turn, each at the middle, high or low (the generator's rush stances), a fist
- * every HALF seconds, each snapping out and stopping dead at full stretch while the other is torn back; its arms a little
+ * every HALF seconds, each snapping out quicker and quicker and stopping dead as it lands (2.170.1, DiamondRushHits: held
+ * there a moment, every few fists a heavier one) while the other is torn back; its arms a little
  * bigger through it and bigger still as each stretches out; afterimages of its arms alone, pink and see-through, fly with
  * it a little out of step and to every side. Let go, its fists go back to the guard and it goes back to its place at its
  * user's shoulder. Everything is a function of the rush's clock.
@@ -55,7 +56,9 @@ public final class DiamondRush {
      */
     public static void barrage(float t,int seed,float[] w,float share){
         if(t<=0){w[GUARD]+=share;return;}
-        float u=t/HALF;int k=(int)Math.floor(u);float s=smooth(u-k);
+        // (2.170.1) each fist snaps out, quicker and quicker, and stops dead as it lands, held there the rest of its time
+        // (DiamondRushHits.out: in 2.170.0 it eased to a stop at full stretch and went straight on into the next)
+        float u=t/HALF;int k=(int)Math.floor(u);float s=DiamondRushHits.out(u-k,DiamondRushHits.impact(k,seed));
         int from=k==0?GUARD:fist(k-1,seed),to=fist(k,seed);
         w[from]+=share*(1-s);w[to]+=share*s;
     }
@@ -84,7 +87,9 @@ public final class DiamondRush {
         float in=smooth(t/TAKE)*(1-smooth((t-end-LINGER)/RETURN));
         for(int i=0;i<scratch.length;i++)look.weights[i]=look.weights[i]*(1-in)+scratch[i]*in;
         float size=armSize(r,t);
-        look.armL=size*(1+STRETCH*out(scratch,LEFT));look.armR=size*(1+STRETCH*out(scratch,RIGHT));
+        // (2.170.1) and each arm drives in a little further as its fist lands (DiamondRushHits.drive)
+        look.armL=size*(1+STRETCH*out(scratch,LEFT)+DiamondRushHits.drive(0,t,r.seed(),end));
+        look.armR=size*(1+STRETCH*out(scratch,RIGHT)+DiamondRushHits.drive(1,t,r.seed(),end));
         shape.engage=engage(r,t);
         shape.yaw=r.yaw(delta);
         shape.ahead=r.prevPlace+(r.place-r.prevPlace)*MathHelper.clamp(delta,0,1);

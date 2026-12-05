@@ -81,6 +81,8 @@ public final class KagenoCamera {
             float v=s.shake(c,c.age(delta)/20f);if(v<=0)continue;
             amount=Math.max(amount,v*reach);
         }
+        // (2.170.1) and Crazy Diamond's rush's fists as they land on someone
+        amount=Math.max(amount,dev.sangwoo.celestialfall.client.stand.DiamondRushHits.shake(delta));
         if(amount<=0&&kick==null)return null;float strength=(float)CelestialFall.CONFIG.screenShakeStrength;amount*=strength;
         float[] out={amount*(float)(Math.sin(time*2.9)*.7+Math.sin(time*5.3)*.3),amount*(float)(Math.cos(time*3.7)*.7+Math.sin(time*6.1)*.3),amount*.35f*(float)Math.sin(time*4.4)};
         if(kick!=null)for(int i=0;i<3;i++)out[i]+=kick[i]*strength;

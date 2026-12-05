@@ -10,7 +10,6 @@ import dev.sangwoo.celestialfall.client.vfx.FxTex.Book;
 import dev.sangwoo.celestialfall.client.vfx.FxTex.Paint;
 import dev.sangwoo.celestialfall.client.vfx.FxTex.Shape;
 import dev.sangwoo.celestialfall.client.vfx.FxToss;
-import dev.sangwoo.celestialfall.stand.CrazyDiamondRules;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.MinecraftClient;
@@ -57,17 +56,19 @@ final class DiamondRushFx {
     /** Where each ring shape's front lies (of its half). */
     static final double RING_B_FRONT=.76,RING_SOFT_FRONT=.66;
     /** Sparks out of each blow, and every how many blows a little dust is thrown up round whom it struck. */
-    static final int SPARKS_PER_BLOW=3,DUST_EVERY=6;
+    static final int SPARKS_PER_BLOW=3,SPARKS_PER_HEAVY=8;
     /** Flat colours for the plain version: its ink, deep pink, pink, pale pink, white; a guard's blue. */
     static final int INK=0x2c0624,DEEP=0xd2338f,PINKC=0xff79c8,PALE=0xffd4ee,WHITE=0xffffff,GUARD_FLAT=0x6d84ff,GUARD_PALE=0xd8e0ff;
 
-    record Shown(StandRush.Rush rush,float t,StandPresence.Body body,float yaw){
+    record Shown(StandRush.Rush rush,float t,StandPresence.Body body,float yaw,List<DiamondRushHits.Landing> landings){
         int seed(){return rush.seed();}
         /** How much the barrage is on (0 to 1): in once it has come round, out as it ends. */
         float on(){return DiamondRush.on(rush,t);}
         /** How far it has come round to throw its fists (0 to 1; it stays 1 after the barrage, so its last bursts play out). */
         float started(){return Ease.smooth(t,DiamondRush.RISE*.6f,DiamondRush.RISE);}
         float arms(){return DiamondRush.armSize(rush,t);}
+        /** (2.170.1) Whether its fist {@code k} landed on someone (its burst is then on them, DiamondRushHits). */
+        boolean landedOn(int k){for(var l:landings)if(l.k()==k)return true;return false;}
     }
     private static final List<Shown> FRAME=new ArrayList<>();
     private static float delta;
@@ -83,7 +84,7 @@ final class DiamondRushFx {
             float t=r.age(tickDelta);
             // while it is on, and a while after (its last bursts, its sparks and its dust)
             if(t>r.ends()+1.2f)continue;
-            FRAME.add(new Shown(r,t,DiamondPresence.body(e.getKey()),r.yaw(tickDelta)));
+            FRAME.add(new Shown(r,t,DiamondPresence.body(e.getKey()),r.yaw(tickDelta),DiamondRushHits.landings(r,t,1.05f)));
         }
         return !FRAME.isEmpty();
     }
@@ -139,15 +140,16 @@ final class DiamondRushFx {
         int now=(int)Math.floor(u/half);
         Vec3d w=way(b.yaw()),r=right(w),upv=up(w,r);
         for(int k=Math.max(0,now-2);k<=now;k++){
-            float begins=k*half,lands=begins+half;if(begins>=end)break;
+            // (2.170.1) it lands as it stops dead, a little before its time is up (DiamondRushHits: snapping out to it)
+            float begins=k*half,impact=DiamondRushHits.impact(k,seed),lands=begins+impact*half;if(begins>=end)break;
             Vec3d[] f=fist(b,k,seed,arms);Vec3d from=f[0],stop=f[1],along=stop.subtract(from);
             if(along.lengthSquared()<1e-4)continue;
             // a fist cut off by the rush's end never lands: it stops where it was and wears away
             float struck=Math.min(u,Math.min(lands,end)),strike=(struck-begins)/half;
             float landed=lands<=end?u-lands:u-end;
-            float a=alpha*Ease.smooth(strike,.05f,.3f),wear=Ease.smooth(landed,-.01f,.07f);
+            float a=alpha*Ease.smooth(strike/impact,.05f,.3f),wear=Ease.smooth(landed,-.01f,.07f);
             if(a>0&&wear<1){
-                Vec3d head=from.lerp(stop,DiamondRush.smooth(strike)),tail=from.add(along.multiply(.12));
+                Vec3d head=from.lerp(stop,DiamondRushHits.out(strike,impact)),tail=from.add(along.multiply(.12));
                 if(head.subtract(tail).lengthSquared()>1e-4){
                     double h=(body?.24:.2)*sz;int sd=seed+k*7;
                     if(body)m.stretch(tail,head,h,Shape.SMEAR,ink(.42f*a).worn(wear,.25f).seed(sd));
@@ -161,12 +163,18 @@ final class DiamondRushFx {
                 m.sprite(stop,BURST*sz,turn,Book.BURST,life,light(.6f*la,1.05f).seed(sd));
                 continue;
             }
-            m.sprite(stop,BURST*sz,turn,Book.BURST,life,ink(.7f*la).seed(sd));
-            m.sprite(stop,BURST*sz,turn,Book.BURST,life,light(.9f*la,1.15f).seed(sd));
+            // (2.170.1) one that landed on someone bursts on them (struck, as it lands: DiamondRushHits); one in the air here
+            boolean on=s.landedOn(k);
+            if(!on){
+                m.sprite(stop,BURST*sz,turn,Book.BURST,life,ink(.7f*la).seed(sd));
+                m.sprite(stop,BURST*sz,turn,Book.BURST,life,light(.9f*la,1.15f).seed(sd));
+            }
             float kick=la*(1-life)*(1-life);
-            m.sprite(stop,.42*sz,turn*.3,Shape.FLARE,light(.85f*kick,1.55f).seed(sd+1));
-            double R=(.06+.55*sz*Ease.out(life,0,1))/RING_B_FRONT;
-            m.plane(stop.add(w.multiply(.08)),r.multiply(R),upv.multiply(R),Shape.RING_B,light(.55f*la*(1-life),1.05f).worn(Ease.smooth(life,.4f,1),.2f).seed(sd+2));
+            if(!on){
+                m.sprite(stop,.42*sz,turn*.3,Shape.FLARE,light(.85f*kick,1.55f).seed(sd+1));
+                double R=(.06+.55*sz*Ease.out(life,0,1))/RING_B_FRONT;
+                m.plane(stop.add(w.multiply(.08)),r.multiply(R),upv.multiply(R),Shape.RING_B,light(.55f*la*(1-life),1.05f).worn(Ease.smooth(life,.4f,1),.2f).seed(sd+2));
+            }
             Vec3d q=stop.add(w.multiply(.1+.9*sz*Ease.out(life,0,1)));
             m.stretch(q,q.add(w.multiply(.45*sz)),.04*sz,k%3==0?Shape.STREAK_B:Shape.STREAK,light(.6f*la*(1-life),1.2f).seed(sd+3));
         }
@@ -198,29 +206,50 @@ final class DiamondRushFx {
         }
     }
 
-    /** A blow on whom it struck: where on them it landed, how big, how far through it is (seconds and 0 to 1), the way it went, whether a guard took it, where their feet are, and the blow's number on the rush. */
-    record Hit(Vec3d at,double size,float age,float u,Vec3d way,boolean guarded,double feet,int seed,int number){
+    /**
+     * A fist that landed on someone, on them: where on them it landed, how big, how far through it is (seconds and 0 to
+     * 1), the way it went, whether a guard took it, where their feet are, which of the rush's fists it is and whether it
+     * landed hard.
+     */
+    record Hit(Vec3d at,double size,float age,float u,Vec3d way,boolean guarded,double feet,int seed,int number,boolean heavy){
         float alpha(){return Ease.smooth(age,0,.015f)*(float)Math.pow(1-Math.min(1,u),.8);}
     }
-    /** The blows of this rush heard within {@code within} seconds of now, on each one they struck. */
+    /** How big a heavy fist's burst on whom it lands is (of an ordinary one's). */
+    static final double HEAVY_SIZE=1.55;
+    /**
+     * (2.170.1) The fists of this rush that landed on someone within {@code within} seconds of now, on each one they
+     * landed on (DiamondRushHits: as each fist is drawn landing, not as the server's blows are heard, which came out of
+     * step with them in 2.170.0): where the fist stopped if it is on them, or else on their near side at its height,
+     * where they are drawn knocked about.
+     */
     static List<Hit> hits(Shown s,float within){
         var out=new ArrayList<Hit>();var world=MinecraftClient.getInstance().world;if(world==null)return out;
-        for(var b:s.rush.blowsHeard()){
-            float age=s.t-b.at();if(age<0||age>=within)continue;
-            int tick=Math.round(b.at()*20),number=CrazyDiamondRules.rushBlows(tick)-1;
-            Vec3d go=Vec3d.fromPolar(0,b.yaw()),side=right(go);
-            for(int i=0;i<b.ids().length;i++){
-                int seed=tick*131+b.ids()[i]*7;
-                var e=world.getEntityById(b.ids()[i]);
-                Vec3d chest=e instanceof LivingEntity l?l.getLerpedPos(delta).add(0,l.getHeight()*.62,0):b.where()[i].add(0,1.1,0);
-                double w=e instanceof LivingEntity l?l.getWidth()*.5:.3,feet=e instanceof LivingEntity l?l.getLerpedPos(delta).y:b.where()[i].y;
-                // on the near side of them, a little elsewhere each blow
-                Vec3d at=chest.subtract(go.multiply(w*.8)).add(side.multiply((Ease.hash(seed)-.5)*.55)).add(0,(Ease.hash(seed+3)-.5)*.6,0);
+        Vec3d go=Vec3d.fromPolar(0,s.yaw());
+        for(var l:s.landings){
+            float age=s.t-l.at();if(age<0||age>=within)continue;
+            Vec3d stop=s.body==null?null:fist(s.body,l.k(),s.seed(),s.arms())[1];
+            for(int i=0;i<l.ids().length;i++){
+                int seed=l.k()*131+l.ids()[i]*7+s.seed();
+                if(!(world.getEntityById(l.ids()[i]) instanceof LivingEntity e))continue;
+                Vec3d at=onBody(e,stop,go,delta);
                 float u=age/BLOW;
-                out.add(new Hit(at,.42*(.8+.4*Ease.hash(seed+5)),age,u,go,b.guarded()[i],feet,seed,number));
+                out.add(new Hit(at,.42*(.85+.3*Ease.hash(seed+5))*(l.heavy()?HEAVY_SIZE:1),age,u,go,l.guarded()[i],e.getLerpedPos(delta).y,seed,l.k(),l.heavy()));
             }
         }
         return out;
+    }
+    /**
+     * Where a fist that stopped at {@code stop} (null: at their chest) lands on {@code e}: on their near side at its
+     * height (between their hips and their head), as far to one side as it is (within their width), on their body as it
+     * is drawn knocked about (DiamondRushHits.offset).
+     */
+    static Vec3d onBody(LivingEntity e,Vec3d stop,Vec3d go,float delta){
+        Vec3d feet=e.getLerpedPos(delta);var knock=DiamondRushHits.offset(e,delta);if(knock!=null)feet=feet.add(knock);
+        double hw=e.getWidth()*.5,h=e.getHeight();
+        double y=stop==null?feet.y+h*.62:net.minecraft.util.math.MathHelper.clamp(stop.y,feet.y+h*.35,feet.y+h*.92);
+        Vec3d c=new Vec3d(feet.x,y,feet.z),side=right(go);
+        double lat=stop==null?0:net.minecraft.util.math.MathHelper.clamp(stop.subtract(c).dotProduct(side),-hw*.8,hw*.8);
+        return c.subtract(go.multiply(hw*.85)).add(side.multiply(lat));
     }
     /** A blow's light on whom it struck: a burst played as it happens, a glint, a ring, and light sprayed out of their back (a guard: blue, its sparks thrown aside). */
     static void struck(FxTex.Mesh m,Hit h){
@@ -247,12 +276,21 @@ final class DiamondRushFx {
         m.sprite(h.at(),h.size()*1.5,0,Shape.GLOW,light(.3f*a,1.0f));
         double R=(.18+.75*Ease.out(life,0,1))/RING_B_FRONT;
         m.plane(h.at().add(go.multiply(.1)),side.multiply(R),upv.multiply(R),Shape.RING_B,light(.55f*a*(1-life),1.05f).worn(Ease.smooth(life,.3f,1),.2f).seed(h.seed()+2));
-        // light sprayed out of their back, along the blow
-        float sp=a*(1-Ease.smooth(life,.3f,1));
-        if(sp>0)for(int k=0;k<7;k++){
+        if(h.heavy()){
+            // (2.170.1) a heavy fist: a ring of pressure thrown out round them along it, a second flare, a hard glint
+            double P=(.3+1.1*Ease.out(life,0,.8f))/RING_SOFT_FRONT;
+            m.plane(h.at().add(go.multiply(.35)),side.multiply(P),upv.multiply(P),Shape.RING_SOFT,light(.5f*a*(1-life),1.1f).seed(h.seed()+9));
+            m.sprite(h.at(),h.size()*1.15,turn*.7+.8,Shape.FLARE,light(.7f*kick,1.7f).seed(h.seed()+10));
+            m.sprite(h.at(),h.size()*.5,turn*1.3,Shape.FLARE_B,light(kick,1.8f).seed(h.seed()+11));
+            // speed lines thrown out round it as it lands, wearing away
+            m.sprite(h.at(),h.size()*(1.6+1.1*Ease.out(life,0,.5f)),turn,Shape.RING_LINES,light(.7f*a*(1-life),1.25f).worn(Ease.smooth(life,.25f,.8f),.2f).seed(h.seed()+12));
+        }
+        // light sprayed out of their back, along the blow (more of it, and longer, for a heavy fist)
+        float sp=a*(1-Ease.smooth(life,.3f,1));int rays=h.heavy()?12:7;double far=h.heavy()?1.5:1;
+        if(sp>0)for(int k=0;k<rays;k++){
             double ang=Ease.hash(h.seed()+k*5+3)*Math.PI*2,spread=.15+.4*Ease.hash(h.seed()+k*7);
             Vec3d d=go.add(side.multiply(Math.cos(ang)*spread)).add(upv.multiply(Math.sin(ang)*spread)).normalize();
-            double len=(.4+.8*Ease.hash(h.seed()+k*11))*Ease.out(life,0,.6f);
+            double len=(.4+.8*Ease.hash(h.seed()+k*11))*far*Ease.out(life,0,.6f);
             Vec3d q=h.at().add(go.multiply(.5)).add(d.multiply(.15+len*.5));
             m.stretch(q,q.add(d.multiply(len*.6+.05)),.045,Shape.STREAK,light(sp,k%4==0?1.5f:1.15f).worn(Ease.smooth(life,.4f,1),.2f).seed(h.seed()+k*3));
         }
@@ -263,7 +301,7 @@ final class DiamondRushFx {
         for(var h:hits(s,SPARKS)){
             if(h.guarded())continue;
             Vec3d go=h.way(),side=right(go),upv=up(go,side);
-            for(int k=0;k<SPARKS_PER_BLOW;k++){
+            for(int k=0;k<(h.heavy()?SPARKS_PER_HEAVY:SPARKS_PER_BLOW);k++){
                 int sd=h.seed()+k*17;
                 float life=.35f+.25f*(float)Ease.hash(sd+51);if(h.age()>=life)continue;
                 double az=(Ease.hash(sd+53)-.5)*2.8,el=(Ease.hash(sd+57)-.3)*1.5,speed=2.2+3.2*Ease.hash(sd+59);
@@ -272,12 +310,12 @@ final class DiamondRushFx {
             }
         }
     }
-    /** A little dust thrown up round the feet of whom it strikes every DUST_EVERY blows (as the heavy punch's: flipbooks on three crossed upright planes fixed in the world, lit by the day). */
+    /** A little dust thrown up round the feet of whom a heavy fist lands on (2.170.1; till then every sixth blow: as the heavy punch's, flipbooks on three crossed upright planes fixed in the world, lit by the day). */
     static void dust(FxTex.Mesh m,Shown s){
         var world=MinecraftClient.getInstance().world;if(world==null)return;
         List<Vec3d> at=new ArrayList<>();List<float[]> cells=new ArrayList<>();
         for(var h:hits(s,1f)){
-            if(h.number()%DUST_EVERY!=0)continue;
+            if(!h.heavy()||h.guarded())continue;
             FxLib.dustRing(new Vec3d(h.at().x,h.feet(),h.at().z),s.t,s.t-h.age(),.2,.8,4,.32,at,cells,h.seed()+71);
         }
         if(at.isEmpty())return;
@@ -320,14 +358,14 @@ final class DiamondRushFx {
         float u=s.t,end=s.rush.ends(),arms=s.arms(),sz=SIZE*arms*b.scale(),half=DiamondRush.HALF,alpha=s.started();
         int now=(int)Math.floor(u/half),seed=s.seed();
         for(int k=Math.max(0,now-2);k<=now;k++){
-            float begins=k*half,lands=begins+half;if(begins>=end)break;
+            float begins=k*half,impact=DiamondRushHits.impact(k,seed),lands=begins+impact*half;if(begins>=end)break;
             Vec3d[] f=fist(b,k,seed,arms);
             if(!ink&&u<lands&&u<=end){
-                float strike=(u-begins)/half,a=alpha*s.on()*Ease.smooth(strike,.05f,.3f);
-                Vec3d at=f[0].lerp(f[1],DiamondRush.smooth(strike)),tail=f[0].add(f[1].subtract(f[0]).multiply(.15));
+                float strike=(u-begins)/half,a=alpha*s.on()*Ease.smooth(strike/impact,.05f,.3f);
+                Vec3d at=f[0].lerp(f[1],DiamondRushHits.out(strike,impact)),tail=f[0].add(f[1].subtract(f[0]).multiply(.15));
                 if(a>0&&at.subtract(tail).lengthSquared()>1e-4){m.softTaper(tail,at,.02,.34*sz,DEEP,.5f*a);m.needle(tail,at,.06*sz,.85,WHITE,.4f*a);}
             }
-            float landed=u-lands;if(lands>end||landed<0||landed>=.1f)continue;
+            float landed=u-lands;if(lands>end||landed<0||landed>=.1f||s.landedOn(k))continue;
             float v=landed/.1f,a=alpha*(float)Math.pow(1-v,.7);double rad=sz*.62*(.75+.25*Ease.out(v,0,.4f));
             if(ink)StandPunchFx.burst(m,f[1],rad*1.14,.36,8,seed+k*7,INK,INK,.6f*a,.6f*a);
             else{StandPunchFx.burst(m,f[1],rad,.36,8,seed+k*7,PALE,PINKC,.82f*a,.72f*a);m.softDisc(f[1],rad*.3+.02,WHITE,.5f*a*(1-v));}
@@ -344,7 +382,7 @@ final class DiamondRushFx {
                 float flicker=.75f+.25f*(float)Math.sin(s.t*Math.PI/DiamondRush.HALF);
                 f.light(front(s.body,s.arms()),0xff9ad6,6,1.35f*on*flicker);
             }
-            for(var h:hits(s,BLOW))f.light(h.at(),h.guarded()?0xb8c8ff:0xffb6e2,5,1.4f*h.alpha());
+            for(var h:hits(s,BLOW))f.light(h.at(),h.guarded()?0xb8c8ff:0xffb6e2,h.heavy()?7:5,(h.heavy()?2.2f:1.4f)*h.alpha());
         }
     }
 }

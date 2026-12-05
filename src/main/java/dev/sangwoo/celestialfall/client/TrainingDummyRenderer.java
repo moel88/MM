@@ -19,12 +19,18 @@ public final class TrainingDummyRenderer extends software.bernie.geckolib.render
         // (2.161.2) white on its heavy fists (GoldBeatdown.flash)
         float white=dev.sangwoo.celestialfall.client.stand.GoldBeatdown.flash(d,delta);
         if(white>0||dev.sangwoo.celestialfall.client.stand.GoldBeatdown.unhurt(d))return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,white)),OverlayTexture.getV(false));
+        // (2.170.1) white an instant at each heavy fist of Crazy Diamond's rush (the red of being hurt gives way to it then:
+        // the game's overlay draws its red over any white)
+        float rushed=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.flash(d,delta);
+        if(rushed>.02f)return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,rushed)),OverlayTexture.getV(false));
         return super.getPackedOverlay(d,u,delta);
     }
     @SuppressWarnings("deprecation")
     @Override public int getPackedOverlay(TrainingDummyEntity d,float u){
         float white=dev.sangwoo.celestialfall.client.stand.GoldBeatdown.flash(d,net.minecraft.client.MinecraftClient.getInstance().getTickDelta());
         if(white>0||dev.sangwoo.celestialfall.client.stand.GoldBeatdown.unhurt(d))return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,white)),OverlayTexture.getV(false));
+        float rushed=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.flash(d,net.minecraft.client.MinecraftClient.getInstance().getTickDelta());
+        if(rushed>.02f)return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,rushed)),OverlayTexture.getV(false));
         return super.getPackedOverlay(d,u);
     }
     /** The Atomic dummy holds the stand's sword through its Atomic, as the caster's held-item layer would draw it. */
@@ -54,6 +60,8 @@ public final class TrainingDummyRenderer extends software.bernie.geckolib.render
         dev.sangwoo.celestialfall.client.xchara.CloneClient.turn(d,delta,yaw,matrices);
         // (2.151.0) Gold Experience's T: its own fly swatted, it falls on its back
         dev.sangwoo.celestialfall.client.stand.GoldLife.turn(d,delta,matrices);
+        // (2.170.1) Crazy Diamond's rush: twisted and tipped back by each fist as it lands
+        dev.sangwoo.celestialfall.client.stand.DiamondRushHits.turn(d,delta,yaw,matrices);
     }
     @Override public boolean hasLabel(TrainingDummyEntity d){return dispatcher.getSquaredDistanceToCamera(d)<32*32;}
     @Override protected void renderLabelIfPresent(TrainingDummyEntity d,Text text,MatrixStack matrices,VertexConsumerProvider vertices,int light) {

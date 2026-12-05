@@ -129,6 +129,8 @@ public final class StandRush {
         float place=AHEAD+LUNGE,prevPlace=AHEAD+LUNGE;
         /** How loud the blows sound now (0 to 1), and the sounds. */
         float strike;Sound voice,hits;
+        /** (2.170.1) Whom Crazy Diamond's rush's fists land on, by entity id (DiamondRushHits). */
+        public final Map<Integer,DiamondRushHits.Victim> victims=new HashMap<>();
         Rush(long start,long serverAge,long received,int seed){this.start=start;this.serverAge=serverAge;this.received=received;this.seed=seed;}
         /** (2.159.0) The server's start of it if this client predicted it (its user's own, begun here as E went down; MIN_VALUE until the server tells of it), and whether it was. */
         long serverStart=Long.MIN_VALUE;boolean predicted;
@@ -287,6 +289,8 @@ public final class StandRush {
                 r.aim=r.prevAim=yaw;r.kind=kind;
                 r.skin=GoldSkin.of(id);RUSHES.put(id,r);
                 if(own){prediction.took(start,mc.world.getTime());r.predicted=true;r.serverStart=start;}
+                // (2.170.1) Crazy Diamond's fists land on whoever stands in its way, until its blows are heard
+                if(r.diamond())DiamondRushHits.inWay(mc,mc.world.getPlayerByUuid(id),r);
                 sound(mc,id,r);
             }
             case StarPlatinumRush.BLOW->{
@@ -296,6 +300,8 @@ public final class StandRush {
                 r.recent.addLast(blow);while(r.recent.size()>12)r.recent.removeFirst();
                 if(ids.length>0)r.struckAt=ticks;
                 for(int i=0;i<ids.length;i++)if(!guarded[i])r.struck.add(ids[i]);
+                // (2.170.1) Crazy Diamond's fists land on whom its blows strike, from now
+                if(r.diamond())DiamondRushHits.heard(r,ids,guarded);
                 // its user's own feedback: the running total on whom it struck, and a streak of blood every eighth blow
                 if(mc.player!=null&&id.equals(mc.player.getUuid()))
                     for(int i=0;i<ids.length;i++)if(!guarded[i])dev.sangwoo.celestialfall.client.kageno.HitFeedback.hit(mc,ids[i],r.gold()?dev.sangwoo.celestialfall.stand.GoldExperienceRules.RUSH_DAMAGE:r.diamond()?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.RUSH_DAMAGE:StarPlatinumRules.RUSH_DAMAGE,yaw,r.blows%8==1);
@@ -348,6 +354,8 @@ public final class StandRush {
             r.place+=(want-r.place)*(float)(1-Math.exp(-.05/PLACE));
             // the blows sound while it strikes someone (or, before the first blow is heard, while someone stands in its way)
             boolean striking=r.on()&&(ticks-r.struckAt<=STRUCK||r.blows==0&&!Float.isNaN(face));
+            // (2.170.1) Crazy Diamond's fists land on whoever stands in its way, until its blows are heard
+            if(r.diamond())DiamondRushHits.inWay(mc,user,r);
             r.strike=MathHelper.clamp(r.strike+(striking?1f:-1f)/SWAP,0,1);
             return r.age(0)>r.end()+LINGER+RETURN+1.5f&&r.ready<=mc.world.getTime();
         });
@@ -453,6 +461,8 @@ public final class StandRush {
             var rush=new Rush(now,0,ticks,(int)(now*31+p.getUuid().getLeastSignificantBits()));
             rush.aim=rush.prevAim=net.minecraft.util.math.MathHelper.wrapDegrees(p.getHeadYaw());rush.kind=StarPlatinumRush.DIAMOND;rush.predicted=true;rush.pressedAt=now;
             RUSHES.put(p.getUuid(),rush);
+            // (2.170.1) its fists land on whoever stands in its way, until its blows are heard
+            DiamondRushHits.inWay(mc,p,rush);
             sound(mc,p.getUuid(),rush);
         }
         return did;
@@ -495,6 +505,10 @@ public final class StandRush {
     public static Rush of(UUID id){return RUSHES.get(id);}
     /** Everyone whose rush still shows, with theirs. */
     public static Map<UUID,Rush> all(){return Map.copyOf(RUSHES);}
+    /** (2.170.1) The rushes that still show, as they are (no copy: asked for every body drawn). */
+    static java.util.Collection<Rush> rushes(){return java.util.Collections.unmodifiableCollection(RUSHES.values());}
+    /** (2.170.1) Everyone whose rush still shows, with theirs, as they are (no copy). */
+    static java.util.Set<Map.Entry<UUID,Rush>> allEntries(){return java.util.Collections.unmodifiableSet(RUSHES.entrySet());}
     /** Whether this player's stand is rushing now, as far as this client knows. */
     public static boolean rushing(UUID id){var r=RUSHES.get(id);return r!=null&&r.on()&&r.age(0)<=r.end()+.5f;}
     /** Whether the local player's stand is rushing: they face where the camera looks, walk slowly and do nothing else. */

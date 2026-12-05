@@ -241,6 +241,8 @@ public final class CombatClient {
     public static Object state(AbstractClientPlayerEntity p,float delta) {
         Snapshot s=snapshot(p.getUuid());double now=p.getWorld().getTime()+delta;
         var reaction=HitStunClient.reaction(p);
+        // (2.170.1) in Crazy Diamond's rush one flinch through it all (its fists jolt it as each lands), not a new one at each of its blows
+        if(reaction!=null&&dev.sangwoo.celestialfall.client.stand.DiamondRushHits.pummeled(p))return "rushed";
         if(reaction!=null)return "hit"+reaction.hitAt();
         if(s.broken(now))return "broken";
         // (2.124.0: one held by X Chara's jab stands as they are under its X, not dazed)
@@ -256,12 +258,18 @@ public final class CombatClient {
         String s=String.valueOf(state);
         return s.startsWith("hit")?1.2f:s.startsWith("dash")||s.startsWith("evade")||s.startsWith("attack")?1.6f:3;
     }
+    /** (2.170.1) The body's pose, jolted by Crazy Diamond's rush's fists as each lands on them (DiamondRushHits.limbs). */
     public static MotionPose pose(AbstractClientPlayerEntity p,float delta) {
+        return dev.sangwoo.celestialfall.client.stand.DiamondRushHits.limbs(p,posed(p,delta),delta);
+    }
+    private static MotionPose posed(AbstractClientPlayerEntity p,float delta) {
         Movement m=MOVEMENT.get(p.getUuid());Snapshot s=snapshot(p.getUuid());double now=p.getWorld().getTime()+delta;
         if(m==null)m=new Movement();
         var reaction=HitStunClient.reaction(p);
         // (2.157.0) turned back by a perfect guard: recoiling
         if(reaction!=null&&reaction.strike()==HitStun.PARRIED)return MotionClips.parried((float)(now-reaction.hitAt()),(float)(reaction.until()-now));
+        // (2.170.1) in Crazy Diamond's rush: one flinch from when it came to have them, settling, its fists' jolts on top
+        if(reaction!=null&&dev.sangwoo.celestialfall.client.stand.DiamondRushHits.pummeled(p))return MotionClips.hitReaction(dev.sangwoo.celestialfall.client.stand.DiamondRushHits.since(p,delta)*20,1);
         if(reaction!=null)return MotionClips.hitReaction((float)(now-reaction.hitAt()),reaction.strike());
         // (2.105.0) Lee So-sang stands at rest in her own stance in a fight too (IsosangIdle), not in the fists-up one;
         // (2.116.0) and X Chara in theirs, at attention (XCharaIdle)

@@ -40,5 +40,7 @@ public abstract class KagenoStaggerMixin {
         dev.sangwoo.celestialfall.client.xchara.CloneClient.turn(entity,delta,net.minecraft.util.math.MathHelper.lerpAngleDegrees(delta,entity.prevBodyYaw,entity.bodyYaw),matrices);
         // Gold Experience's T (2.151.0): one whose own fly was swatted falls on their back
         dev.sangwoo.celestialfall.client.stand.GoldLife.turn(entity,delta,matrices);
+        // Crazy Diamond's rush (2.170.1): whom its fists land on twisted and tipped back by each as it lands
+        dev.sangwoo.celestialfall.client.stand.DiamondRushHits.turn(entity,delta,net.minecraft.util.math.MathHelper.lerpAngleDegrees(delta,entity.prevBodyYaw,entity.bodyYaw),matrices);
     }
 }

@@ -38,11 +38,15 @@ public final class TrainingDummyModel extends BipedEntityModel<TrainingDummyEnti
         var reaction=HitStunClient.reaction(d);
         // (2.157.0) turned back by a perfect guard: thrown back, its arms flung up (as a player's, CombatClient.pose)
         if(reaction!=null&&reaction.strike()==dev.sangwoo.celestialfall.combat.HitStun.PARRIED)pose=MotionClips.parried(time-reaction.hitAt(),reaction.until()-time);
+        // (2.170.1) in Crazy Diamond's rush: one flinch from when it came to have it, its fists' jolts on top (below)
+        else if(reaction!=null&&dev.sangwoo.celestialfall.client.stand.DiamondRushHits.pummeled(d))pose=MotionClips.hitReaction(dev.sangwoo.celestialfall.client.stand.DiamondRushHits.since(d,delta)*20,1);
         else if(reaction!=null)pose=MotionClips.hitReaction(time-reaction.hitAt(),reaction.strike());
         else if(time<d.brokenUntil())pose=MotionClips.broken(time-(d.brokenUntil()-CombatState.BREAK_TICKS));
         else if(d.strike()>0)pose=MotionClips.attack(d.strike(),time-d.strikeStart());
         else if(d.guarding())pose=MotionClips.guard(animation,d.guardPressure());
         else pose=MotionClips.locomotion(phase,Math.min(1,amount*3),1,0,0,d.kind()==DummyKind.ATTACK?1:0,animation);
+        // (2.170.1) jolted by Crazy Diamond's rush's fists as each lands on it
+        pose=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.limbs(d,pose,delta);
         MotionRig.apply(this,pose,yaw,pitch);hat.visible=false;
         if(delta>=0&&delta<=1.001f)PoseBlend.apply(d.getUuid(),this,"dummy",3,animation);
     }

@@ -57,7 +57,8 @@ class DiamondRushTest {
                 if(last[b]!=null)for(int i=3;i<6;i++)assertTrue(Math.abs(p[i]-last[b][i])<1.5f,names.get(b)+" moves "+(p[i]-last[b][i])+" units in a frame at "+t+" ("+what+")");
                 last[b]=p.clone();
             }
-            assertTrue(look.armL>=1-1e-4&&look.armL<=DiamondRush.ARMS*(1+DiamondRush.STRETCH)+1e-4,"the left arm's size "+look.armL);
+            // (2.170.1: and as much as a heavy fist drives it in, DiamondRushHits.HEAVY_DRIVE)
+            assertTrue(look.armL>=1-1e-4&&look.armL<=DiamondRush.ARMS*(1+DiamondRush.STRETCH+DiamondRushHits.HEAVY_DRIVE)+1e-4,"the left arm's size "+look.armL);
             assertTrue(Math.abs(look.armL-armL)<.08&&Math.abs(look.armR-armR)<.08,"an arm jumps in size at "+t+" ("+what+")");
             assertTrue(Math.abs(shape.engage-engage)<.25,"it jumps round at "+t+" ("+what+"): "+engage+" to "+shape.engage);
             armL=look.armL;armR=look.armR;engage=shape.engage;
