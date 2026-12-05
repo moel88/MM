@@ -47,6 +47,8 @@ public final class TrainingDummyModel extends BipedEntityModel<TrainingDummyEnti
         else pose=MotionClips.locomotion(phase,Math.min(1,amount*3),1,0,0,d.kind()==DummyKind.ATTACK?1:0,animation);
         // (2.170.1) jolted by Crazy Diamond's rush's fists as each lands on it
         pose=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.limbs(d,pose,delta);
+        // (2.171.1) tugged, dragged home and set down by the piece of the floor Crazy Diamond's R left in it
+        pose=dev.sangwoo.celestialfall.client.stand.DiamondPunch.limbs(d,pose,delta);
         MotionRig.apply(this,pose,yaw,pitch);hat.visible=false;
         if(delta>=0&&delta<=1.001f)PoseBlend.apply(d.getUuid(),this,"dummy",3,animation);
     }

@@ -19,9 +19,12 @@ public final class FxFrame {
     }
     /**
      * A ground decal centred on {@code center} along the horizontal unit {@code along}: {@code halfLength} by
-     * {@code halfWidth} blocks. {@code heat} 1 glows white-pink and cools to a dark burn at 0.
+     * {@code halfWidth} blocks. {@code heat} 1 glows white-pink and cools to a dark burn at 0; {@code tone} 1 glows
+     * yellow instead (2.171.1, Crazy Diamond's floor as it is restored), 0 its violet-pink.
      */
-    public record Decal(Vec3d center,Vec3d along,double halfLength,double halfWidth,float heat,float alpha,float seed){}
+    public record Decal(Vec3d center,Vec3d along,double halfLength,double halfWidth,float heat,float alpha,float seed,float tone){
+        public Decal(Vec3d center,Vec3d along,double halfLength,double halfWidth,float heat,float alpha,float seed){this(center,along,halfLength,halfWidth,heat,alpha,seed,0);}
+    }
     private final List<Light> lights=new ArrayList<>();
     private final List<Decal> decals=new ArrayList<>();
     private Vec3d shaft;private int shaftRgb;private float shaftStrength;
@@ -39,11 +42,13 @@ public final class FxFrame {
         if(!(intensity>0)||!(radius>0)||pos==null)return;
         lights.add(new Light(pos,((rgb>>16)&255)/255f*intensity,((rgb>>8)&255)/255f*intensity,(rgb&255)/255f*intensity,radius));
     }
-    public void decal(Vec3d center,Vec3d along,double halfLength,double halfWidth,float heat,float alpha,float seed){
+    public void decal(Vec3d center,Vec3d along,double halfLength,double halfWidth,float heat,float alpha,float seed){decal(center,along,halfLength,halfWidth,heat,alpha,seed,0);}
+    /** A decal glowing {@code tone} of the way from its violet-pink to yellow (2.171.1). */
+    public void decal(Vec3d center,Vec3d along,double halfLength,double halfWidth,float heat,float alpha,float seed,float tone){
         if(!(alpha>0)||!(halfLength>0)||!(halfWidth>0))return;
         Vec3d flat=new Vec3d(along.x,0,along.z);
         if(flat.lengthSquared()<1e-8)return;
-        decals.add(new Decal(center,flat.normalize(),halfLength,halfWidth,Math.max(0,Math.min(1,heat)),Math.min(1,alpha),seed));
+        decals.add(new Decal(center,flat.normalize(),halfLength,halfWidth,Math.max(0,Math.min(1,heat)),Math.min(1,alpha),seed,Math.max(0,Math.min(1,tone))));
     }
     /** The brightest shaft source wins. */
     public void shaft(Vec3d pos,int rgb,float strength){

@@ -162,7 +162,7 @@ public final class FxLayer {
                 for(var d:decals){
                     a.put((float)(d.center().x-camera.x)).put((float)(d.center().y-camera.y)).put((float)(d.center().z-camera.z)).put((float)d.halfLength());
                     b.put((float)d.along().x).put((float)d.along().y).put((float)d.along().z).put((float)d.halfWidth());
-                    c.put(d.heat()).put(d.alpha()).put(d.seed()).put(0);
+                    c.put(d.heat()).put(d.alpha()).put(d.seed()).put(d.tone());
                 }
                 while(a.position()<a.capacity()){a.put(0);b.put(0);c.put(0);}
                 a.flip();b.flip();c.flip();

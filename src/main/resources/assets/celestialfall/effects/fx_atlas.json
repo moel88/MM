@@ -12,7 +12,8 @@
   "dust",
   "white",
   "mist",
-  "diamond"
+  "diamond",
+  "restore"
  ],
  "shapes": {
   "bolt_a": {

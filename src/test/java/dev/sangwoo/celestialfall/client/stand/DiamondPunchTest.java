@@ -148,7 +148,8 @@ class DiamondPunchTest {
         float home=DiamondPunch.PULL_AFTER+DiamondPunch.PULL;
         assertTrue(DiamondPunch.lean(struck,.08f)>20,"thrown back with the blow");
         assertTrue(DiamondPunch.lean(guarded,.08f)>8&&DiamondPunch.lean(guarded,.08f)<DiamondPunch.lean(struck,.08f),"less through a guard");
-        assertTrue(DiamondPunch.lean(struck,home-.05f)<-15,"dragged home chest first");
+        // (2.171.1) dragged home tipped on toward it, its feet trailing (turned to face it, its belly first: DiamondRestoreTest)
+        assertTrue(DiamondPunch.lean(struck,home-.05f)<-10,"dragged home tipped on toward it");
         assertEquals(0,DiamondPunch.lean(struck,home+.6f),.5,"upright again soon after");
         assertEquals(0,DiamondPunch.lean(guarded,1.5f),.01,"one a guard took upright again, never dragged");
         for(var f:new DiamondPunch.Flung[]{struck,guarded}){

@@ -127,7 +127,9 @@ public final class FxTex {
         /** Pale lilac greys: dust and smoke drawn matte (light, not stone). */
         MIST("mist"),
         /** (2.170.0) Crazy Diamond's pink: night magenta, deep pink, the pink of its body and aura, pale pink, white. */
-        DIAMOND("diamond");
+        DIAMOND("diamond"),
+        /** (2.171.1) Crazy Diamond's restoring light: deep olive, ochre, its yellow, pale lemon, white (yellow to the glow's edge, no orange). */
+        RESTORE("restore");
         final String key;
         Palette(String key){this.key=key;}
         public String key(){return key;}

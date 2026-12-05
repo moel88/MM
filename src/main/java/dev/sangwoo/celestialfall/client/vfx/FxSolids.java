@@ -63,8 +63,10 @@ public final class FxSolids {
         return null;
     }
     /** Top surface height of the ground below {@code p} (falls back to p.y). */
-    public double groundY(Vec3d p){
-        World world=mc.world;if(world==null)return p.y;
+    public double groundY(Vec3d p){return groundY(mc.world,p);}
+    /** The same in {@code world} (null: p.y). */
+    public static double groundY(World world,Vec3d p){
+        if(world==null)return p.y;
         BlockPos pos=BlockPos.ofFloored(p.x,p.y+.5,p.z);
         for(int i=0;i<5;i++){
             BlockState s=world.getBlockState(pos);
@@ -177,6 +179,54 @@ public final class FxSolids {
         matrices.pop();
         drawn++;
     }
+    /**
+     * (2.171.1, Crazy Diamond's restoring light, user request: "원작은 복원할때 노란색 이펙트가 둘러지거든 바위에 노란색 이펙트
+     * 둘러줘") A glowing rim round a chunk drawn with {@link #chunk} (the same place, size and turn): shells a little
+     * bigger than it ({@link #RIM_SHELLS}), drawn after every solid in {@code rgb} with no light. The far side of each
+     * (its faces looking away from the camera) is as solid as {@code alpha}, so it shows only round the chunk's edges (the
+     * chunk, drawn with depth, hides the rest of it): an outline that hugs it from any side; the near side is as faint as
+     * {@code tint} of that, the chunk glowing through it. Only a picture.
+     */
+    public void rim(Vec3d p,double size,float yaw,float pitch,float roll,int rgb,float alpha,float tint){
+        if(!(alpha>.004f)||!(size>.01)||p.squaredDistanceTo(camera)>64*64)return;
+        rims.add(new Rim(p,size,yaw,pitch,roll,rgb,Math.min(1,alpha),Math.max(0,Math.min(1,tint))));
+    }
+    private record Rim(Vec3d p,double size,float yaw,float pitch,float roll,int rgb,float alpha,float tint){}
+    private final java.util.List<Rim> rims=new java.util.ArrayList<>();
+    /** A rim's shells: how much bigger than its chunk each is, and how solid (of its alpha); the softer, wider one first. */
+    public static final float[][] RIM_SHELLS={{1.55f,.32f},{1.22f,1f}};
+    private static final float[][] CORNERS={{-.5f,-.5f},{.5f,-.5f},{.5f,.5f},{-.5f,.5f}};
+    private void rims(net.minecraft.client.render.VertexConsumer vc){
+        int[][] faces={{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
+        for(var r:rims){
+            float red=(r.rgb>>16&255)/255f,green=(r.rgb>>8&255)/255f,blue=(r.rgb&255)/255f;
+            for(float[] shell:RIM_SHELLS){
+                matrices.push();
+                matrices.translate(r.p.x-camera.x,r.p.y-camera.y,r.p.z-camera.z);
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(r.yaw));
+                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(r.pitch));
+                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(r.roll));
+                float k=(float)(r.size*shell[0]);
+                matrices.scale(k,k,k);
+                var entry=matrices.peek();var pos=entry.getPositionMatrix();var nor=entry.getNormalMatrix();
+                for(int[] f:faces){
+                    // where the face's middle is and the way it looks, as the camera has them (it sits at the origin there)
+                    var mid=pos.transformPosition(new org.joml.Vector3f(f[0]*.5f,f[1]*.5f,f[2]*.5f));
+                    var way=nor.transform(new org.joml.Vector3f(f[0],f[1],f[2]));
+                    boolean far=way.dot(mid)>0;
+                    float a=r.alpha*shell[1]*(far?1:r.tint);if(a<=.004f)continue;
+                    // the face's corners, round the two axes across it
+                    int i=f[0]!=0?0:f[1]!=0?1:2,u=(i+1)%3,v=(i+2)%3;
+                    for(float[] q:CORNERS){
+                        float[] c=new float[3];c[i]=f[i]*.5f;c[u]=q[0];c[v]=q[1];
+                        vc.vertex(pos,c[0],c[1],c[2]).color(red,green,blue,a).texture(.5f,.5f).overlay(OverlayTexture.DEFAULT_UV)
+                            .light(net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(nor,f[0],f[1],f[2]).next();
+                    }
+                }
+                matrices.pop();
+            }
+        }
+    }
     private void draw(BlockState state,BlockPos at){
         var consumers=mc.getBufferBuilders().getEntityVertexConsumers();
         int light=WorldRenderer.getLightmapCoordinates(mc.world,at.up());
@@ -190,10 +240,18 @@ public final class FxSolids {
      * showed its inside, its far walls drawn over its near ones. Left as the passes after these expect it.
      */
     void finish(){
-        if(drawn<=0)return;
+        if(drawn<=0&&rims.isEmpty())return;
         com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();com.mojang.blaze3d.systems.RenderSystem.depthMask(true);com.mojang.blaze3d.systems.RenderSystem.enableCull();
-        mc.getBufferBuilders().getEntityVertexConsumers().draw();
+        var consumers=mc.getBufferBuilders().getEntityVertexConsumers();
+        consumers.draw();
+        // (2.171.1) the rims after every solid, so the solids' depth hides what of them lies behind
+        if(!rims.isEmpty()){
+            rims(consumers.getBuffer(net.minecraft.client.render.RenderLayer.getEntityTranslucentEmissive(dev.sangwoo.celestialfall.client.CutsceneFlash.WHITE)));
+            consumers.draw();rims.clear();
+        }
         com.mojang.blaze3d.systems.RenderSystem.depthMask(false);com.mojang.blaze3d.systems.RenderSystem.disableCull();
     }
+    /** How many rims are waiting to be drawn (for the checks). */
+    public int rims(){return rims.size();}
     public int drawn(){return drawn;}
 }

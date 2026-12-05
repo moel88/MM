@@ -58,12 +58,15 @@ void main(){
             float crevice=1.0-smoothstep(.17,.23,dy);
             float burn=1.0-smoothstep(.4,1.5,dy+(n1-.5)*.6);
             float crack=smoothstep(.84,.95,ridge)*(1.0-smoothstep(.9,2.6,dy))*step(.24,dy);
+            // (2.171.1) C.w: how far its glow has turned yellow (Crazy Diamond's floor as it is restored), 0 its violet-pink
+            float tone=clamp(C.w,0.0,1.0);
             scene*=1.0-alpha*(.45*burn+.45*crack);
-            scene=mix(scene,vec3(.03,.003,.06),crevice*alpha*.94);
+            scene=mix(scene,mix(vec3(.03,.003,.06),vec3(.07,.045,.0),tone),crevice*alpha*.94);
             float heat=C.x;
             float core=(1.0-smoothstep(.0,.2,dy))*crevice;
-            vec3 hot=mix(vec3(.5,.07,1.0),vec3(1.0,.5,.96),heat);
-            emissive+=alpha*heat*(hot*(core*3.0+crevice*1.1)+vec3(.85,.22,1.0)*crack*1.6+vec3(.42,.06,.86)*burn*.4*heat);
+            vec3 hot=mix(mix(vec3(.5,.07,1.0),vec3(1.0,.5,.96),heat),mix(vec3(1.0,.62,.04),vec3(1.0,.97,.55),heat),tone);
+            vec3 cracks=mix(vec3(.85,.22,1.0),vec3(1.0,.82,.16),tone),burns=mix(vec3(.42,.06,.86),vec3(.9,.56,.04),tone);
+            emissive+=alpha*heat*(hot*(core*3.0+crevice*1.1)+cracks*crack*1.6+burns*burn*.4*heat);
         }
         vec3 light=vec3(0.0);
         for(int i=0;i<12;i++){

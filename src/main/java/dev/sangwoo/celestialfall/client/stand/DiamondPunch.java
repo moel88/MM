@@ -62,13 +62,19 @@ public final class DiamondPunch {
     static final float AHEAD=1.05f,NEAR=.75f,FAR=2.1f,BITE=.15f;
     /** Seconds from its blow to the floor mended (the pull begun), and the pull's length (the server's PULL_AFTER and PULL_TICKS). */
     static final float PULL_AFTER=CrazyDiamondRules.PULL_AFTER/20f,PULL=CrazyDiamondRules.PULL_TICKS/20f;
-    /** How far back its fist is drawn as the piece drags them home (of the way to its wound-up pose), how far back it steps (blocks), and how long it then takes to its guard (seconds). */
-    static final float YANK=.6f,STEP_BACK=.3f,BACK_HOME=.3f;
+    /**
+     * How far back its fist is drawn as the piece drags them home (of the way to its wound-up pose: all of it, 2.171.1),
+     * how long it takes (seconds: snapped back at once as the pull begins, fastest at first, as fast at first as the blow
+     * was as it landed: no faster, or its body jumps), how far back it steps (blocks), and how long it then takes to its
+     * guard (seconds). Until 2.171.0 it drew back .6 of the way with them, faster and faster: it did not read as the yank
+     * that drags them.
+     */
+    static final float YANK=1f,YANK_TIME=.2f,STEP_BACK=.45f,BACK_HOME=.3f;
     /** Where the blow is in its sound's file (seconds: tools/stand/cut_dora_punch.py's IMPACT_AT), so when it is played: the blow as the fist lands. */
     static final float IMPACT_AT=.4f,SOUND_AT=CONTACT-IMPACT_AT;
     static final GoldSounds.Cue[] SOUND={new GoldSounds.Cue(SOUND_AT,"crazy_diamond_punch",1)};
-    /** How far a thrown body leans back with the blow (degrees: struck, through a guard), and how far one dragged home leans on into it (forward). */
-    static final float LEAN_STRUCK=24,LEAN_GUARDED=12,LEAN_DRAGGED=-20;
+    /** How far a thrown body leans back with the blow (degrees: struck, through a guard); dragged home, DiamondRestore.lean. */
+    static final float LEAN_STRUCK=24,LEAN_GUARDED=12;
     /** How long a thrown one is kept here after their blow (seconds: their piece's light and its fall played out). */
     static final float FLUNG_KEEP=3.5f;
 
@@ -150,6 +156,15 @@ public final class DiamondPunch {
          * after the pull's time here: what tells them apart is whether the pull's own news came).
          */
         boolean pulls(){return struck&&(Float.isNaN(droppedAt)||from!=null);}
+        /**
+         * How much of the piece's pull is on them {@code t} seconds after their blow (2.171.1): all of it, unless it fell
+         * out of them before it pulled (then gone over a tenth of a second from then: the word of it may come as the
+         * yank has begun here).
+         */
+        float onto(float t){
+            if(!struck)return 0;
+            return !Float.isNaN(droppedAt)&&from==null?1-Ease.smooth(t,droppedAt,droppedAt+.1f):1;
+        }
         /** Whether the piece is still in them {@code t} seconds after their blow. */
         boolean holds(float t){return struck&&t>=0&&(Float.isNaN(droppedAt)||t<droppedAt)&&(!pulls()||t<PULL_AFTER+PULL);}
         public boolean struck(){return struck;}
@@ -200,6 +215,7 @@ public final class DiamondPunch {
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->mc.execute(()->{for(var p:PUNCHES.values())p.sound.stop(mc);clear();heldR=false;}));
         ClientTickEvents.END_CLIENT_TICK.register(DiamondPunch::tick);
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(DiamondPunch::render);
     }
     private static void clear(){PUNCHES.clear();FLUNG.clear();drag=null;world=MinecraftClient.getInstance().world;}
     /** The shouts, on their punches' clocks (loud for its user and whom it lands on); the thrown let go once their light has played out. */
@@ -281,8 +297,8 @@ public final class DiamondPunch {
     static float strike(float t){float u=MathHelper.clamp((t-LOAD)/(CONTACT-LOAD),0,1);return (float)Math.pow(u,1.6);}
     /** How far back to its guard it is (0 held out, 1 in its guard). */
     static float back(Punch p,float t){return smooth((t-p.backFrom())/p.backTime());}
-    /** How far its fist is drawn back as the piece drags them home (0 to YANK): with them, faster and faster, stopping dead as they arrive. */
-    static float yank(Punch p,float t){float y=p.yank();return Float.isNaN(y)?0:YANK*(float)CrazyDiamondRules.pulled((t-y)/PULL);}
+    /** How far its fist is drawn back as the piece drags them home (0 to YANK): snapped back at once as the pull begins (fastest at first), held as it drags them. */
+    static float yank(Punch p,float t){float y=p.yank();if(Float.isNaN(y))return 0;float u=1-Ease.unit(t,y,y+YANK_TIME);return YANK*(1-u*u);}
     /**
      * Adds the punch's stances {@code t} seconds into it into {@code w}: the guard, wound up, thrown (and drawn back part
      * of the way as it pulls them home), the guard again. Stopped short at {@code p.stopped} it turns back to the guard
@@ -404,13 +420,15 @@ public final class DiamondPunch {
         return feet;
     }
     /**
-     * Where the piece sits from their feet, the blow going {@code go}: on the front of their belly, a little to the right
+     * Where the piece sits from their feet, the blow going {@code go}: on the front of their belly, low and to the right
      * of the blow and standing out of it (its middle at 0.85 of their half width: a body's chest is drawn narrower than its
-     * box). The first shots had it in the middle of the chest, half in it, where its user's damage number sits over it.
+     * box). The first shots had it in the middle of the chest, half in it, where its user's damage number sits over it;
+     * (2.171.1) still under the number at .47 of their height and .2 of their width to the right, hiding the restoring
+     * light on it: lower and further right.
      */
     static Vec3d pieceOff(LivingEntity e,Vec3d go){
         Vec3d right=new Vec3d(-go.z,0,go.x);
-        return new Vec3d(0,e.getHeight()*.47,0).subtract(go.multiply(e.getWidth()*.5*.85)).add(right.multiply(e.getWidth()*.2));
+        return new Vec3d(0,e.getHeight()*.4,0).subtract(go.multiply(e.getWidth()*.5*.85)).add(right.multiply(e.getWidth()*.32));
     }
     /**
      * How far one thrown leans back along the blow {@code t} seconds after it (degrees; negative, on toward home): back
@@ -419,23 +437,88 @@ public final class DiamondPunch {
     static float lean(Flung f,float t){
         if(t<0)return 0;
         float back=(f.struck?LEAN_STRUCK:LEAN_GUARDED)*Ease.smooth(t,0,.06f)*(float)Math.exp(-Math.max(0,t-.06f)/.35f);
-        if(!f.pulls())return back*(1-Ease.smooth(t,1f,1.3f));
-        float home=PULL_AFTER+PULL,drawn;
-        if(t<=home)drawn=LEAN_DRAGGED*Ease.smooth(t,PULL_AFTER,PULL_AFTER+.1f);
-        else{float u=t-home;drawn=LEAN_DRAGGED*(float)(Math.exp(-u/.08)*Math.cos(2*Math.PI*u/.3));}
-        return back+drawn;
+        if(!f.pulls())back*=1-Ease.smooth(t,1f,1.3f);
+        // (2.171.1) the piece's tugs, the yank (on toward home, the feet trailing), the whiplash as they are set down
+        return back+DiamondRestore.lean(t)*f.onto(t);
     }
-    /** Turns one thrown as their blow and their way home lean them (after the renderer's turn to where they face, before they are drawn). */
+    /**
+     * Turns one thrown as their blow and their way home lean them (after the renderer's turn to where they face, before
+     * they are drawn); (2.171.1) yanked home, they are turned to face it (the stand's way turned round), belly first.
+     */
     public static void turn(Entity e,float delta,float bodyYaw,MatrixStack m){
         if(FLUNG.isEmpty())return;
         var f=FLUNG.get(e.getId());if(f==null)return;
-        float lean=lean(f,f.age(delta));if(Math.abs(lean)<.01f)return;
-        // to face the stand (its way turned round), leaned there, and back to where they face
+        float t=f.age(delta),lean=lean(f,t),facing=DiamondRestore.facing(t)*f.onto(t);
+        if(Math.abs(lean)<.01f&&facing<.001f)return;
+        // to face the stand (its way turned round), leaned there, and back to where they face (as far as they are not
+        // yanked round to it)
         float face=MathHelper.wrapDegrees(bodyYaw-(f.yaw+180));
         m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(face));
         // (after the renderer's turn, local +z is behind the body: a positive x turn tips the head back)
         m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(lean));
-        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-face));
+        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-face*(1-facing)));
+    }
+    /**
+     * (2.171.1) The body's pose ({@code pose}, its own) as the piece of the floor in them tugs at them, drags them home
+     * and sets them down there (DiamondRestore.limbs): players and the training dummies, whose arms and legs are the
+     * motion rig's.
+     */
+    public static dev.sangwoo.celestialfall.combat.MotionPose limbs(LivingEntity e,dev.sangwoo.celestialfall.combat.MotionPose pose,float delta){
+        if(FLUNG.isEmpty()||e==null)return pose;
+        var f=FLUNG.get(e.getId());if(f==null||!f.struck)return pose;
+        float t=f.age(delta);
+        return DiamondRestore.limbs(pose,t,f.onto(t),(e.age+delta)/20f);
+    }
+
+    // ───────────────────────────── the silhouettes after whom it drags ─────────────────────────────
+
+    /** How many silhouettes trail whom the piece drags, how far behind each is (of the way, by its clock), and how solid. */
+    static final int GHOSTS=3;
+    static final float GHOST_GAP=.1f;
+    static final float[] GHOST_ALPHA={.34f,.22f,.13f};
+    /** Their colour: the restoring light's yellow. */
+    static final int GHOST=0xffd84a;
+    /**
+     * (2.171.1) Silhouettes of whom the piece drags, in the restoring light's yellow, a little behind them on its way
+     * (where they were a tenth, two and three tenths of its time back), thinning out; closing up on them as they are set
+     * down. Not where a shader pack draws the world, nor for the one dragged in their own first person. Each thins out
+     * within 3.2 blocks of the camera and is gone within 1.5 (a camera behind whom it drags, theirs among them, had the
+     * silhouettes over its screen).
+     */
+    private static void render(net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext ctx){
+        var mc=MinecraftClient.getInstance();
+        if(FLUNG.isEmpty()||mc.world==null||!(ctx.consumers() instanceof net.minecraft.client.render.VertexConsumerProvider.Immediate immediate)||!dev.sangwoo.celestialfall.client.vfx.FxLayer.available())return;
+        float delta=ctx.tickDelta();Vec3d cam=ctx.camera().getPos();boolean drew=false;
+        for(var f:FLUNG.values()){
+            if(f.from==null||f.home==null||!f.pulls())continue;
+            float t=f.age(delta),a=ghosts(t);if(a<=0)continue;
+            if(!(mc.world.getEntityById(f.target) instanceof LivingEntity body)||!body.isAlive()||body.isInvisible())continue;
+            if(body==mc.getCameraEntity()&&!ctx.camera().isThirdPerson())continue;
+            if(f.home.squaredDistanceTo(cam)>96*96)continue;
+            for(int k=1;k<=GHOSTS;k++){
+                double u=ghostAt(t,k);if(u<0)continue;
+                double[] at=CrazyDiamondRules.pullAt(f.from.x,f.from.y,f.from.z,f.home.x,f.home.y,f.home.z,u);
+                Vec3d feet=new Vec3d(at[0],at[1],at[2]);
+                float near=ghostNear(feet.add(0,body.getHeight()*.5,0).distanceTo(cam));if(near<=.003f)continue;
+                dev.sangwoo.celestialfall.client.xchara.FlatBody.draw(mc,ctx.matrixStack(),immediate,cam,body,feet,delta,GHOST,1.02f,GHOST_ALPHA[k-1]*a*near);
+                drew=true;
+            }
+        }
+        if(drew)immediate.draw(net.minecraft.client.render.RenderLayer.getDebugQuads());
+    }
+    /** (2.171.1) How much of a silhouette shows whose middle is {@code d} blocks from the camera: none within 1.5, all from 3.2. */
+    static float ghostNear(double d){return Ease.smooth((float)d,1.5f,3.2f);}
+    /** How strongly the silhouettes show {@code t} seconds after the blow (0 to 1): as the pull begins, gone once they are home. */
+    static float ghosts(float t){return Ease.smooth(t,PULL_AFTER,PULL_AFTER+.04f)*(1-Ease.smooth(t,PULL_AFTER+PULL,PULL_AFTER+PULL+.12f));}
+    /**
+     * Where on the piece's way (by its clock, 0 to 1; -1: none yet) the {@code k}-th silhouette is {@code t} seconds after
+     * the blow: k tenths of its time behind them, closing up on them as they are set down.
+     */
+    static double ghostAt(float t,int k){
+        double u=(t-PULL_AFTER)/PULL;
+        if(u<=1)return u-k*GHOST_GAP<0?-1:u-k*GHOST_GAP;
+        double close=Math.min(1,(t-PULL_AFTER-PULL)/.12);
+        return 1-k*GHOST_GAP*(1-close);
     }
 
     // ───────────────────────────── the local player dragged home ─────────────────────────────
@@ -459,8 +542,12 @@ public final class DiamondPunch {
 
     // ───────────────────────────── the camera ─────────────────────────────
 
-    /** How hard the blow shakes the camera of its user and whom it strikes (degrees), and their landing home theirs; how long each takes to die away. */
-    static final float SHAKE=1.1f,SHAKE_TAU=.09f,HOME_SHAKE=.7f,HOME_TAU=.07f;
+    /**
+     * How hard the blow shakes the camera of its user and whom it strikes (degrees), and their landing home theirs; how
+     * long each takes to die away. (2.171.1) The yank shakes whom it drags as it begins, and its user's a little as it
+     * begins and as they arrive; their landing harder than before (.7).
+     */
+    static final float SHAKE=1.1f,SHAKE_TAU=.09f,HOME_SHAKE=1.15f,HOME_TAU=.08f,YANK_SHAKE=.6f,YANK_TAU=.06f,USER_YANK=.28f,USER_HOME=.4f;
     /** How hard Crazy Diamond's R shakes this client's camera now (degrees, 0 if none): its user's and whom it struck as it lands; whom it drags home as they are set down. */
     public static float shake(float delta){
         var mc=MinecraftClient.getInstance();if(mc.player==null)return 0;
@@ -468,13 +555,21 @@ public final class DiamondPunch {
         for(var e:PUNCHES.entrySet()){
             var p=e.getValue();
             if(!e.getKey().equals(mc.player.getUuid())&&p.struck!=mc.player.getId())continue;
-            float t=p.age(delta);if(t>CONTACT+.6f||!Float.isNaN(p.stopped)&&p.stopped<CONTACT)continue;
+            float t=p.age(delta);
+            // (2.171.1) its user's as the yank begins and as whom it drags arrives
+            float y=p.yank();
+            if(!Float.isNaN(y)&&e.getKey().equals(mc.player.getUuid()))
+                most=Math.max(most,Math.max(USER_YANK*DiamondRushHits.bump(t,y,YANK_TAU),USER_HOME*DiamondRushHits.bump(t,y+PULL,HOME_TAU)));
+            if(t>CONTACT+.6f||!Float.isNaN(p.stopped)&&p.stopped<CONTACT)continue;
             float k=SHAKE*(p.guarded()?.55f:1)*DiamondRushHits.bump(t,CONTACT,SHAKE_TAU);
             if(!p.landed()&&!p.here)k*=.5f;
             most=Math.max(most,k);
         }
         var f=FLUNG.get(mc.player.getId());
-        if(f!=null&&f.pulls())most=Math.max(most,HOME_SHAKE*DiamondRushHits.bump(f.age(delta),PULL_AFTER+PULL,HOME_TAU));
+        if(f!=null&&f.pulls()){
+            float t=f.age(delta);
+            most=Math.max(most,Math.max(YANK_SHAKE*DiamondRushHits.bump(t,PULL_AFTER,YANK_TAU),HOME_SHAKE*DiamondRushHits.bump(t,PULL_AFTER+PULL,HOME_TAU)));
+        }
         return most;
     }
 

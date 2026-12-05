@@ -488,6 +488,9 @@ PALETTES = [
     ('mist', [(0, 0x4b4466), (.3, 0x938cb4), (.5, 0xbcb5d9), (.7, 0xe0daf4), (.86, 0xf6f3ff)]),
     # 11 Crazy Diamond (2.170.0): night magenta, deep pink, the pink of its body and its aura, pale pink, white
     ('diamond', [(0, 0x2c0624), (.2, 0x8c1866), (.42, 0xe03c9f), (.64, 0xff88d4), (.8, 0xffd4ee), (.92, 0xffffff)]),
+    # 12 (2.171.1) Crazy Diamond's restoring light (user: '원작은 복원할때 노란색 이펙트가 둘러지거든'): deep olive, ochre,
+    # the yellow it wraps what it restores in, pale lemon, white (yellow to its glow's edge, no orange)
+    ('restore', [(0, 0x2a1f00), (.2, 0x8a6a00), (.42, 0xf0c010), (.64, 0xffe84a), (.8, 0xfff9b8), (.92, 0xffffff)]),
 ]
 
 

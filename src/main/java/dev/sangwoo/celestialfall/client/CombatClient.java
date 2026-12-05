@@ -258,9 +258,12 @@ public final class CombatClient {
         String s=String.valueOf(state);
         return s.startsWith("hit")?1.2f:s.startsWith("dash")||s.startsWith("evade")||s.startsWith("attack")?1.6f:3;
     }
-    /** (2.170.1) The body's pose, jolted by Crazy Diamond's rush's fists as each lands on them (DiamondRushHits.limbs). */
+    /**
+     * (2.170.1) The body's pose, jolted by Crazy Diamond's rush's fists as each lands on them (DiamondRushHits.limbs);
+     * (2.171.1) and tugged, dragged home and set down by the piece of the floor its R left in them (DiamondPunch.limbs).
+     */
     public static MotionPose pose(AbstractClientPlayerEntity p,float delta) {
-        return dev.sangwoo.celestialfall.client.stand.DiamondRushHits.limbs(p,posed(p,delta),delta);
+        return dev.sangwoo.celestialfall.client.stand.DiamondPunch.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondRushHits.limbs(p,posed(p,delta),delta),delta);
     }
     private static MotionPose posed(AbstractClientPlayerEntity p,float delta) {
         Movement m=MOVEMENT.get(p.getUuid());Snapshot s=snapshot(p.getUuid());double now=p.getWorld().getTime()+delta;
