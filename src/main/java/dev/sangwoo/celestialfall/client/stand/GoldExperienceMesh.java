@@ -302,6 +302,23 @@ final class GoldExperienceMesh {
             }
         }
     }
+    /**
+     * (2.170.0) The same drawn as added light (an afterimage that glows, Crazy Diamond's rush's arms): its colour already
+     * scaled by how strongly it shows, each arm's scaled again by how far it shows ({@code showL}, {@code showR}), its
+     * alpha whole (added light has none).
+     */
+    void drawAdded(VertexConsumer out,int light,int overlay,float red,float green,float blue,boolean armsOnly,float showL,float showR){
+        int count=quadPart.length;
+        for(int q=0;q<count;q++){
+            int p=quadPart[q];
+            if(p==FINGER||armsOnly&&p==BODY)continue;
+            float s=!armsOnly?1:p==LEFT_ARM?showL:showR;if(s<=.004f)continue;
+            for(int c=0;c<4;c++){
+                int v=quad[q*4+c];float k=shade[v]*s;
+                out.vertex(px[v],py[v],pz[v],red*k,green*k,blue*k,1,uv[v*2],uv[v*2+1],overlay,light,nx[v],ny[v],nz[v]);
+            }
+        }
+    }
     /** How many quads it draws (a triangle counts as one). */
     int quads(){return quadPart.length;}
 }

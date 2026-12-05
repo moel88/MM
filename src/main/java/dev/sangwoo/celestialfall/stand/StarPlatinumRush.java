@@ -50,13 +50,18 @@ import static dev.sangwoo.celestialfall.stand.StarPlatinumRules.*;
  * shorter): the same E, the same word to the clients, with whose rush it is at its end (KIND; a client from before
  * reads no further than it knows). Since 2.154.0 Gold Experience's punches (GoldExperienceAttack) give way to it as Star
  * Platinum's do, and wait for its fists to be back in the guard.
+ * <p>
+ * Since 2.170.0 it runs Crazy Diamond's rush too (CrazyDiamondRules: between the other two, a little weaker than Star
+ * Platinum's and stronger than Gold Experience's), its kind DIAMOND at the word's end (a client from before 2.170.0 takes
+ * it for Star Platinum's). Crazy Diamond has no punches of its own yet (its user's attack key is their bare hands): its
+ * rush starts at once.
  */
 public final class StarPlatinumRush {
     public static final Identifier INPUT=CelestialFall.id("stand_rush_v1"),EVENT=CelestialFall.id("stand_rush_event_v1");
     /** It starts; a blow lands (whom it struck); it ends (let go, run out or stopped short). */
     public static final int START=0,BLOW=1,END=2;
-    /** Whose rush: Star Platinum's, or Gold Experience's (2.147.0). */
-    public static final int STAR=0,GOLD=1;
+    /** Whose rush: Star Platinum's, Gold Experience's (2.147.0) or Crazy Diamond's (2.170.0). */
+    public static final int STAR=RushKinds.STAR,GOLD=RushKinds.GOLD,DIAMOND=RushKinds.DIAMOND;
     /** Its user's slow walk (StarPlatinumRules.RUSH_SLOW; the client keeps its lens still while it is on). */
     public static final UUID SLOW=UUID.fromString("9d3c2f61-6c47-4e0a-8a55-1f6b7d2e4c90");
     /** At most this many presses and releases a second are heard. */
@@ -68,7 +73,7 @@ public final class StarPlatinumRush {
          * it starts, when the last one ended and the tick it is ready again after it.
          */
         boolean on;long start=-1000,ended=-1000,ready;
-        /** Whose rush it is, or last was (STAR or GOLD). */
+        /** Whose rush it is, or last was (STAR, GOLD or DIAMOND). */
         int kind;
         /** E is down while the heavy punch is in flight (2.59.0): the rush starts once it is over, if E is still down. */
         boolean waiting;
@@ -106,17 +111,22 @@ public final class StarPlatinumRush {
         if(s==null||s.world!=p.getServerWorld()){s=new State(p);STATES.put(p.getUuid(),s);}
         return s;
     }
-    /** Whose rush this player's E is now: Star Platinum's or Gold Experience's with the stand out, alive, on the map; -1 if neither. */
+    /** Whose rush this player's E is now: Star Platinum's, Gold Experience's or (2.170.0) Crazy Diamond's with the stand out, alive, on the map; -1 if none. */
     public static int may(PlayerEntity p){
         if(StarPlatinumAttack.punches(p))return STAR;
-        return p!=null&&MapGate.enabled(p.getWorld())&&StandManager.goldExperience(p)&&((StandHolder)p).botand$isStandOut()&&p.isAlive()&&!p.isSpectator()?GOLD:-1;
+        if(p==null||!MapGate.enabled(p.getWorld())||!((StandHolder)p).botand$isStandOut()||!p.isAlive()||p.isSpectator())return -1;
+        return StandManager.goldExperience(p)?GOLD:StandManager.crazyDiamond(p)?DIAMOND:-1;
     }
-    /** Whose rush this player's is, or last was (STAR or GOLD). */
+    /** Whose rush this player's is, or last was (STAR, GOLD or DIAMOND). */
     public static int kind(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s==null?STAR:s.kind;}
-    static boolean blowAt(int kind,long age){return kind==GOLD?GoldExperienceRules.rushBlow(age):rushBlow(age);}
-    /** How long this kind of rush lasts held to its end, and what it deals in all (for a boss reading it). */
-    public static int length(int kind){return kind==GOLD?GoldExperienceRules.RUSH_LENGTH:RUSH_LENGTH;}
-    public static float total(int kind){return kind==GOLD?GoldExperienceRules.RUSH_TOTAL:RUSH_TOTAL;}
+    /** Each kind's numbers (RushKinds: pure, the client and the tests read them too). */
+    static boolean blowAt(int kind,long age){return RushKinds.blowAt(kind,age);}
+    public static int length(int kind){return RushKinds.length(kind);}
+    public static float total(int kind){return RushKinds.total(kind);}
+    static float damage(int kind){return RushKinds.damage(kind);}
+    static int hold(int kind){return RushKinds.hold(kind);}
+    static long readyAfter(int kind,long end){return RushKinds.readyAfter(kind,end);}
+    public static String stand(int kind){return RushKinds.stand(kind);}
     /** Whether this player's stand is rushing now. */
     public static boolean rushing(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s!=null&&s.on;}
     /** The tick this player's rush (on now) began its blows' clock, for a boss to read (2.69.0, BossThreats; MIN_VALUE if it is not on). */
@@ -125,11 +135,11 @@ public final class StarPlatinumRush {
     public static long ready(PlayerEntity p){var s=STATES.get(p.getUuid());return s==null?0:s.ready;}
     /**
      * This player's stand is {@code stand} (2.74.2, StandManager): the cooldown of a rush that is not that stand's is
-     * gone (2.147.0: Star Platinum's and Gold Experience's each go with their stand).
+     * gone (2.147.0: Star Platinum's and Gold Experience's each go with their stand; 2.170.0: and Crazy Diamond's).
      */
     public static void forget(PlayerEntity p,String stand){
         var s=STATES.get(p.getUuid());
-        if(s!=null&&!(s.kind==GOLD?"gold_experience":"star_platinum").equals(stand))s.ready=0;
+        if(s!=null&&!stand(s.kind).equals(stand))s.ready=0;
     }
     /** The tick this player's stand is back in its guard after their last rush, and may punch (StarPlatinumRules.RUSH_SETTLE). */
     public static long freeAt(PlayerEntity p){var s=STATES.get(p.getUuid());return s==null?0:s.ended+RUSH_SETTLE;}
@@ -167,9 +177,10 @@ public final class StarPlatinumRush {
             StarPlatinumAttack.yieldTo(p);
         }
         // (2.154.0) Gold Experience's punch in flight as well
-        else GoldExperienceAttack.yieldTo(p);
+        else if(kind==GOLD)GoldExperienceAttack.yieldTo(p);
         s.kind=kind;s.ready=0;
-        s.on=true;s.start=Math.max(now,kind==STAR?StarPlatinumAttack.guardAt(p):GoldExperienceAttack.guardAt(p));s.struck.clear();
+        // ((2.170.0) Crazy Diamond has no punches of its own to turn back from: at once)
+        s.on=true;s.start=Math.max(now,kind==STAR?StarPlatinumAttack.guardAt(p):kind==GOLD?GoldExperienceAttack.guardAt(p):now);s.struck.clear();
         // (2.159.0) as far behind on its presser's clock as the press came (the wait for the guard the same there)
         s.timed=s.delta>=0;s.startPressed=s.timed?s.start-s.delta:s.start;
         p.setSprinting(false);p.clearActiveItem();slow(p,true);
@@ -195,7 +206,7 @@ public final class StarPlatinumRush {
     }
     private static void end(ServerPlayerEntity p,State s,long now){
         // its cooldown from now (none for a player the cooldowns are off for: /botand nocooldown)
-        s.on=false;s.ended=now;s.ready=dev.sangwoo.celestialfall.NoCooldownState.enabled(p)?now:s.kind==GOLD?GoldExperienceRules.rushReady(now):rushReady(now);
+        s.on=false;s.ended=now;s.ready=dev.sangwoo.celestialfall.NoCooldownState.enabled(p)?now:readyAfter(s.kind,now);
         slow(p,false);
         // whom it held go at once
         HitStun.releaseStand(p.getUuid());
@@ -209,7 +220,7 @@ public final class StarPlatinumRush {
         var world=p.getServerWorld();float yaw=MathHelper.wrapDegrees(p.getYaw());
         Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,yaw),right=new Vec3d(-f.z,0,f.x);
         var source=world.getDamageSources().playerAttack(p);
-        float damage=s.kind==GOLD?GoldExperienceRules.RUSH_DAMAGE:RUSH_DAMAGE;int hold=s.kind==GOLD?GoldExperienceRules.RUSH_HOLD:RUSH_HOLD;
+        float damage=damage(s.kind);int hold=hold(s.kind);
         List<LivingEntity> struck=new ArrayList<>();List<Boolean> guarded=new ArrayList<>();
         // (2.159.0) each blow judged where its presser saw its targets as it landed there (engine.Swings.seen, Rewind)
         long then=dev.sangwoo.celestialfall.engine.Swings.seen(now,s.startPressed,(int)(now-s.start),s.timed);

@@ -699,6 +699,15 @@
       }
     ]
   },
+  "crazy_diamond_dora": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_dora",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
   "gold_experience_beatdown": {
     "sounds": [
       {

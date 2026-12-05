@@ -177,6 +177,8 @@ public final class EngineClient {
      * (2.158.0) Whether this client's player is free to begin a swing as far as the engine here knows: no guard up, no
      * dash or evasive under way, nothing holding them (a blow, an incapacitation, a broken guard).
      */
+    /** (2.170.0) Whether this player is in a punch of their bare hands now, as this client runs it (the server's busy counts it: no rush starts in one). */
+    public static boolean attacking(){var mc=MinecraftClient.getInstance();return mc.world!=null&&shadow.attacking(now(mc));}
     public static boolean free(){
         var mc=MinecraftClient.getInstance();if(mc.world==null)return false;
         long now=now(mc);

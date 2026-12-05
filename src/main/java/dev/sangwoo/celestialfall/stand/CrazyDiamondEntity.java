@@ -22,8 +22,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * skin they sent). So far only its looks: as an entity it is a figure that stands where it is summoned ("/botand diamond
  * [idle|hero|stand|summon|clear]", OP) and holds a stance, as Gold Experience's figure does ({@link GoldExperienceEntity});
  * its body, texture and stances come from tools/stand/import_crazy_diamond.py and make_crazy_diamond.py, its motion from
- * the client's CrazyDiamondModel. It is nobody's stand yet: its skills and its place among the stands are made as the
- * user says.
+ * the client's CrazyDiamondModel. (2.170.0) It is a player's stand too: a client draws a body of its own for each user's
+ * (client/stand/DiamondPuppet, never added to the world) with the look its presence gives it ({@link #look}).
  */
 public class CrazyDiamondEntity extends MobEntity implements GeoEntity {
     private static final TrackedData<Integer> STANCE=DataTracker.registerData(CrazyDiamondEntity.class,TrackedDataHandlerRegistry.INTEGER);
@@ -49,6 +49,8 @@ public class CrazyDiamondEntity extends MobEntity implements GeoEntity {
         return CrazyDiamondStance.crossfade(clock-changedAt);
     }
     public int previousStance(){return previousStance;}
+    /** (2.170.0) How a stand beside its user looks this frame (null for the figure, which goes by its stance). */
+    public CrazyDiamondLook look(float delta){return null;}
     @Override public void writeCustomDataToNbt(NbtCompound nbt){super.writeCustomDataToNbt(nbt);nbt.putString("Stance",CrazyDiamondStance.NAMES.get(stance()));}
     @Override public void readCustomDataFromNbt(NbtCompound nbt){super.readCustomDataFromNbt(nbt);setStance(Math.max(0,CrazyDiamondStance.NAMES.indexOf(nbt.getString("Stance"))));}
     /** Only what gets past invulnerability (/kill, the void) removes it; "/botand diamond clear" is the usual way. */

@@ -17,6 +17,10 @@ class ProgressionTest {
         assertEquals(325,StandStats.get("kageno").health());
         // (2.146.0, the user's answer when asked) Gold Experience 375
         assertEquals(375,StandStats.get("gold_experience").health());assertTrue(StandStats.known("gold_experience"));
+        // (2.170.0, the user's answer when asked at 2.168.0) Crazy Diamond 400, a stand a player can have
+        assertEquals(400,StandStats.get("crazy_diamond").health());assertTrue(StandStats.known("crazy_diamond"));
+        assertEquals("크레이지 다이아몬드",StandStats.get("crazy_diamond").korean());assertEquals("stand.botand.crazy_diamond",StandStats.get("crazy_diamond").translation());
+        assertTrue(java.util.Arrays.asList(StandStats.ids()).contains("crazy_diamond"));
         // one the mod does not know is as one with none
         assertEquals(350,StandStats.get("nobody").health());
         for(String id:StandStats.ids())assertTrue(StandStats.known(id)&&StandStats.get(id).health()>=300,id);

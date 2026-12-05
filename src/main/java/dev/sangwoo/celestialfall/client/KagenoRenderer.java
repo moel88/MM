@@ -187,7 +187,7 @@ public final class KagenoRenderer {
         if(layered)dev.sangwoo.celestialfall.client.vfx.FxLayer.draw(buffer.end(),false,1,LAYER_SOFT);else BufferRenderer.drawWithGlobalProgram(buffer.end());
         // (2.167.0) textured effects (FxTex): their ink and matte (dust), blended under the light
         if(status){var tex=dev.sangwoo.celestialfall.client.vfx.FxTex.begin(matrix,camera,false,mc.world.getTime()+delta);
-            if(tex!=null){dev.sangwoo.celestialfall.client.stand.StandPunchFx.tex(tex);dev.sangwoo.celestialfall.client.vfx.FxTex.end(tex,layered,1,LAYER_SOFT);}}
+            if(tex!=null){dev.sangwoo.celestialfall.client.stand.StandPunchFx.tex(tex);dev.sangwoo.celestialfall.client.stand.StandRushFx.tex(tex);dev.sangwoo.celestialfall.client.vfx.FxTex.end(tex,layered,1,LAYER_SOFT);}}
         dev.sangwoo.celestialfall.client.kageno.BodyGhost.render(casts,view,camera,delta);
         // Additive emission.
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
@@ -198,7 +198,7 @@ public final class KagenoRenderer {
         if(layered)dev.sangwoo.celestialfall.client.vfx.FxLayer.draw(buffer.end(),true,LAYER_GAIN,LAYER_SOFT);else BufferRenderer.drawWithGlobalProgram(buffer.end());
         // (2.167.0) textured effects' light, added
         if(status){var tex=dev.sangwoo.celestialfall.client.vfx.FxTex.begin(matrix,camera,true,mc.world.getTime()+delta);
-            if(tex!=null){dev.sangwoo.celestialfall.client.stand.StandPunchFx.tex(tex);dev.sangwoo.celestialfall.client.vfx.FxTex.end(tex,layered,LAYER_GAIN,LAYER_SOFT);}}
+            if(tex!=null){dev.sangwoo.celestialfall.client.stand.StandPunchFx.tex(tex);dev.sangwoo.celestialfall.client.stand.StandRushFx.tex(tex);dev.sangwoo.celestialfall.client.vfx.FxTex.end(tex,layered,LAYER_GAIN,LAYER_SOFT);}}
         RenderSystem.defaultBlendFunc();
         // Shader passes (fire, smoke, brush strokes) manage their own buffers.
         for(var x:casts)KagenoSkills.of(x.cast.skill()).shaders(x);

@@ -162,7 +162,7 @@ public final class MpServer implements ModInitializer {
         }
         busy|=atomic;
         punched(server);
-        if(GOLDRUSH_ONLY)goldRush(server);
+        if(GOLDRUSH_ONLY||DIAMONDRUSH_ONLY)goldRush(server);
         if(GOLDOVER_ONLY)goldOver(server);
         if(GOLDHEAL_ONLY)goldHeal(server);
         if(GOLDBEAT_ONLY)goldBeat(server);
@@ -634,6 +634,8 @@ public final class MpServer implements ModInitializer {
     }
     /** Only Gold Experience's muda rush's script (2.147.0, MP_ONLY=goldrush). */
     static final boolean GOLDRUSH_ONLY="goldrush".equals(System.getProperty("botand.mp.only"));
+    /** Only Crazy Diamond's dora rush's script (2.170.0, MP_ONLY=diamondrush): logged as Gold Experience's is. */
+    static final boolean DIAMONDRUSH_ONLY="diamondrush".equals(System.getProperty("botand.mp.only"));
     private boolean goldOn;private long goldStart;private float goldBefore,goldLast;private net.minecraft.util.math.Vec3d goldAt;private final java.util.List<Long> goldBlows=new java.util.ArrayList<>();
     /**
      * The caster's rush as the server runs it (2.147.0, MP_ONLY=goldrush): as it starts (whose it is, how fast its user
@@ -648,7 +650,7 @@ public final class MpServer implements ModInitializer {
         if(on&&!goldOn){
             goldStart=dev.sangwoo.celestialfall.stand.StarPlatinumRush.startedAt(caster);goldBlows.clear();goldBefore=goldLast=watcher==null?0:watcher.getHealth();goldAt=watcher==null?null:watcher.getPos();
             note(server,String.format(java.util.Locale.ROOT,"rush on at tick %d: %s, the caster's stand %s (out %s), its walking speed %.4f",now,
-                dev.sangwoo.celestialfall.stand.StarPlatinumRush.kind(caster)==dev.sangwoo.celestialfall.stand.StarPlatinumRush.GOLD?"Gold Experience's muda rush":"Star Platinum's",
+                dev.sangwoo.celestialfall.stand.StarPlatinumRush.kind(caster)==dev.sangwoo.celestialfall.stand.StarPlatinumRush.GOLD?"Gold Experience's muda rush":dev.sangwoo.celestialfall.stand.StarPlatinumRush.kind(caster)==dev.sangwoo.celestialfall.stand.StarPlatinumRush.DIAMOND?"Crazy Diamond's dora rush":"Star Platinum's",
                 dev.sangwoo.celestialfall.progression.ProgressManager.profile(caster).stand(),((dev.sangwoo.celestialfall.stand.StandHolder)caster).botand$isStandOut(),caster.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED)));
         }
         if(on&&watcher!=null){float h=watcher.getHealth();if(h<goldLast-1e-3f)goldBlows.add(now-goldStart);goldLast=h;}

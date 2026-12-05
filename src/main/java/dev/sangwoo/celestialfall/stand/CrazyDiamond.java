@@ -32,7 +32,7 @@ public final class CrazyDiamond {
      */
     public static LiteralArgumentBuilder<ServerCommandSource> commands(){
         var root=literal("diamond").requires(source->source.hasPermissionLevel(2)).executes(c->summon(c.getSource(),0));
-        for(int i=0;i<CrazyDiamondStance.NAMES.size();i++){int stance=i;root.then(literal(CrazyDiamondStance.NAMES.get(i)).executes(c->summon(c.getSource(),stance)));}
+        for(int i=0;i<CrazyDiamondStance.FIGURES;i++){int stance=i;root.then(literal(CrazyDiamondStance.NAMES.get(i)).executes(c->summon(c.getSource(),stance)));}
         root.then(literal("clear").executes(c->clear(c.getSource())));
         return root;
     }

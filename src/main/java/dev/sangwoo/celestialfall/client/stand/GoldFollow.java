@@ -169,5 +169,35 @@ final class GoldFollow {
             default->{}
         }
     }
+    /** (2.170.0) What trails and swings on Crazy Diamond at {@code s} of the tick, into its look (as {@link #trail(float,float,GoldExperienceLook)}). */
+    void trail(float s,float k,dev.sangwoo.celestialfall.stand.CrazyDiamondLook look){
+        double r=Math.toRadians(yaw(s)),fx=-Math.sin(r),fz=Math.cos(r),vx=vx(s),vz=vz(s);
+        look.trailF=(float)((vx*fx+vz*fz)*k);look.trailS=(float)((-vx*fz+vz*fx)*k);
+        look.lagF=(float)((plagF+(lagF-plagF)*s)*k);look.lagS=(float)((plagS+(lagS-plagS)*s)*k);
+        look.swingF=(float)((pswingF+(swingF-pswingF)*s)*k);look.swingS=(float)((pswingS+(swingS-pswingS)*s)*k);
+        double ahead=wrap(paim+wrap(aim-paim)*s-yaw(s));
+        look.lead=(float)(Math.max(-LEAD,Math.min(LEAD,ahead*LEADING))*k);
+    }
+    /**
+     * (2.170.0) Adds to a bone of Crazy Diamond's (CrazyDiamondModel, after its stance and its own movement) what trails on
+     * it in its look: its head looking round first, its dangling legs trailing behind it, its arms drifting back. Its
+     * skeleton is Gold Experience's own look's less what hangs from that one (it has nothing of its own that swings: its
+     * pipes go with its head and chest).
+     */
+    static void add(String bone,dev.sangwoo.celestialfall.stand.CrazyDiamondLook look,float[] p){
+        float f=look.trailF,s=look.trailS,lf=look.lagF,wf=look.swingF;
+        if(f==0&&s==0&&lf==0&&wf==0&&look.lead==0)return;
+        switch(bone){
+            case "head"->{p[1]+=.62f*look.lead;p[0]+=clamp(-.6f*wf,-4,4);}
+            case "neck"->p[1]+=.26f*look.lead;
+            case "chest"->p[1]+=.08f*look.lead;
+            case "left_leg","right_leg"->{p[0]+=clamp(4.2f*f,-22,28);p[2]+=clamp(-2.6f*s,-14,14);}
+            case "left_shin","right_shin"->p[0]+=clamp(3.2f*lf-.25f*wf,-12,26);
+            case "left_foot","right_foot"->p[0]+=clamp(2.2f*lf,-8,16);
+            case "left_arm","right_arm"->{p[0]+=clamp(2.4f*f,-10,14);p[2]+=clamp(-1.4f*s,-8,8);}
+            case "left_forearm","right_forearm"->p[0]+=clamp(1.2f*lf,-8,8);
+            default->{}
+        }
+    }
     static float clamp(float v,float lo,float hi){return v<lo?lo:v>hi?hi:v;}
 }

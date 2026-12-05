@@ -17,6 +17,8 @@ public final class StandStats {
     public static final double SAMURAI_HEALTH=325;
     /** (2.146.0) Gold Experience's (the user's answer when asked: 375). */
     public static final double GOLD_EXPERIENCE_HEALTH=375;
+    /** (2.170.0) Crazy Diamond's (the user's answer when asked, 2.168.0: 400). */
+    public static final double CRAZY_DIAMOND_HEALTH=400;
     /** {@code korean}: the name the Korean screens write (the menu, the shop); "없음" for no stand. */
     public record Definition(String id,String translation,double health,String korean) {}
     private static final Map<String,Definition> DEFINITIONS=Map.ofEntries(
@@ -36,10 +38,14 @@ public final class StandStats {
         // 2.146.0: Gold Experience, a stand that comes out (Q) and floats beside its user in a golden aura, as Star
         // Platinum does (user request: "이제 이걸 플레이어 q스킬로 이식하고 q누르면 나오게 바꾸고 골익과 플레이어에게
         // 황금색 아우라가 생기게"); no skills yet
-        Map.entry("gold_experience",new Definition("gold_experience","stand.botand.gold_experience",GOLD_EXPERIENCE_HEALTH,"골드 익스피리언스")));
+        Map.entry("gold_experience",new Definition("gold_experience","stand.botand.gold_experience",GOLD_EXPERIENCE_HEALTH,"골드 익스피리언스")),
+        // 2.170.0: Crazy Diamond, a stand that comes out (Q) and floats beside its user in a pink aura, as Star Platinum and
+        // Gold Experience do (user request: "E스킬 러쉬부터 만들어줘"; its body 2.168.0, its idle 2.169.0); its one skill so
+        // far its rush (E), the stand arrow's as the other two are (the user's answer when asked: "스탠드 화살에도 넣기")
+        Map.entry("crazy_diamond",new Definition("crazy_diamond","stand.botand.crazy_diamond",CRAZY_DIAMOND_HEALTH,"크레이지 다이아몬드")));
     private StandStats() {}
     public static Definition get(String id){return DEFINITIONS.getOrDefault(id,DEFINITIONS.get("none"));}
     public static boolean known(String id){return id!=null&&DEFINITIONS.containsKey(id);}
     /** Every stand id with "none" first, for the commands. */
-    public static String[] ids(){return new String[]{"none","kageno","star_platinum","isosang","x_chara","samurai","gold_experience"};}
+    public static String[] ids(){return new String[]{"none","kageno","star_platinum","isosang","x_chara","samurai","gold_experience","crazy_diamond"};}
 }

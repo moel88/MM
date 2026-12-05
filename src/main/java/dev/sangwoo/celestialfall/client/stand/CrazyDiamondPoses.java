@@ -38,6 +38,33 @@ final class CrazyDiamondPoses {
         motions.computeIfAbsent(bone,CrazyDiamondMotion::of).add(out,seconds,Math.max(0,Math.min(1,calm)));
     }
     private static float share(int stance,int from,int to,float k){return (to==stance?k:0)+(from==stance?1-k:0);}
+    /**
+     * (2.170.0) The bone's pose for a stand's look: its stances weighed together (each turn taken the short way to the
+     * next, in the order of the stances; the skeleton has no turns of its own), and its own movement on top, stilled as it
+     * stands straight, curls up or fights (the guard, the rush's stances: CrazyDiamondLook.fighting).
+     */
+    void blend(String bone,dev.sangwoo.celestialfall.stand.CrazyDiamondLook look,double seconds,float[] out){
+        var all=stances();float[] w=look.weights;
+        float acc=0;int held=0;
+        for(int i=0;i<w.length&&i<all.size();i++){
+            float k=w[i];if(k<=1e-4f)continue;
+            float[] a=all.get(i).getOrDefault(bone,REST);held++;
+            if(acc==0){System.arraycopy(a,0,out,0,6);StarPlatinumPoses.quat(a[0],a[1],a[2],qa);acc=k;continue;}
+            float f=k/(acc+k);
+            for(int j=0;j<6;j++)out[j]+=(a[j]-out[j])*f;
+            StarPlatinumPoses.quat(a[0],a[1],a[2],qb);StarPlatinumPoses.slerp(qa,qb,f);acc+=k;
+        }
+        if(held==0)System.arraycopy(all.get(CrazyDiamondStance.IDLE).getOrDefault(bone,REST),0,out,0,6);
+        else if(held>1){
+            StarPlatinumPoses.euler(qa,e);
+            // written as angles on the branch nearest the angles weighed directly
+            double[] near={out[0],out[1],out[2]},other={e[0]+180,180-e[1],e[2]+180};
+            double[] pick=StarPlatinumPoses.distance(e,near)<=StarPlatinumPoses.distance(other,near)?e:other;
+            for(int i=0;i<3;i++)out[i]=(float)(near[i]+StarPlatinumPoses.wrap(pick[i]-near[i]));
+        }
+        float calm=1-w[CrazyDiamondStance.STAND]-.75f*w[CrazyDiamondStance.SUMMON]-look.fighting();
+        motions.computeIfAbsent(bone,CrazyDiamondMotion::of).add(out,seconds,Math.max(0,Math.min(1,calm)));
+    }
     /** The stances alone, without the bone's own movement (its own turn in the model is none: the skeleton has no turns). */
     void stance(String bone,int from,int to,float k,float[] out){
         var all=stances();

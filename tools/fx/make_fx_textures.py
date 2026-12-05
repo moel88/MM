@@ -8,7 +8,7 @@ flat coloured polygons. All made here from noise and shapes (no images from anyw
                                  in which it wears away (a pixel goes when the wearing passes its value: tips and edges
                                  first, in broken bits), B its ink (the dark edge drawn under the light), A unused (255).
   textures/effect/fx_noise.png   256x256, tiling: R fine noise, G cells, B warped noise, A streaks (detail and flow).
-  textures/effect/fx_ramp.png    256x64: one colour ramp per 4 rows (palettes: FxTex.Palette), banded like cel shading.
+  textures/effect/fx_ramp.png    256x64: one colour ramp per 4 rows (palettes: FxTex.Palette, 16 at most), banded like cel shading.
   effects/fx_atlas.json          where each shape lies in the atlas (pixels) and its proportions.
 
 Everything is drawn twice as large and halved, so its edges are smooth. With FOLDER, writes there and not into the game.
@@ -486,6 +486,8 @@ PALETTES = [
     ('white', [(0, 0x202020), (.3, 0x606060), (.6, 0xb0b0b0), (.85, 0xffffff)]),
     # 10 mist: pale lilac greys (dust and smoke drawn matte: light, not stone)
     ('mist', [(0, 0x4b4466), (.3, 0x938cb4), (.5, 0xbcb5d9), (.7, 0xe0daf4), (.86, 0xf6f3ff)]),
+    # 11 Crazy Diamond (2.170.0): night magenta, deep pink, the pink of its body and its aura, pale pink, white
+    ('diamond', [(0, 0x2c0624), (.2, 0x8c1866), (.42, 0xe03c9f), (.64, 0xff88d4), (.8, 0xffd4ee), (.92, 0xffffff)]),
 ]
 
 

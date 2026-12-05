@@ -77,12 +77,12 @@ public final class StandPresence {
         WorldRenderEvents.AFTER_ENTITIES.register(StandPresence::render);
     }
 
-    /** Q for Star Platinum's user (Ctrl+Q still drops the stack): asks the server to bring it out or send it back. */
+    /** Q for Star Platinum's user (Ctrl+Q still drops the stack): asks the server to bring it out or send it back; Gold Experience's (2.146.0) and Crazy Diamond's (2.170.0) the same. */
     public static boolean key(long window,int key,int action,int modifiers){
         var mc=MinecraftClient.getInstance();if(key!=GLFW.GLFW_KEY_Q||window!=mc.getWindow().getHandle())return false;
         if(action==GLFW.GLFW_RELEASE){if(!held)return false;held=false;return true;}
         if(held)return true;
-        if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||(modifiers&GLFW.GLFW_MOD_CONTROL)!=0||!(StandManager.starPlatinum(mc.player)||StandManager.goldExperience(mc.player)))return false;
+        if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||(modifiers&GLFW.GLFW_MOD_CONTROL)!=0||!(StandManager.starPlatinum(mc.player)||StandManager.goldExperience(mc.player)||StandManager.crazyDiamond(mc.player)))return false;
         held=true;
         if(CombatClient.combatInput()&&ClientPlayNetworking.canSend(StandSummon.TOGGLE))ClientPlayNetworking.send(StandSummon.TOGGLE,PacketByteBufs.empty());
         return true;
@@ -165,6 +165,8 @@ public final class StandPresence {
         boolean hidden=dev.sangwoo.celestialfall.client.xchara.XCharaClient.spaceHidden()||dev.sangwoo.celestialfall.client.samurai.SamuraiClient.flat();
         // (2.146.0) every Gold Experience that is out, before the auras are laid
         GoldPresence.render(mc,c,hidden,DRAWN);
+        // (2.170.0) and every Crazy Diamond
+        DiamondPresence.render(mc,c,hidden,DRAWN);
         if(ALL.isEmpty()||hidden){glow(mc,c,new ArrayList<>(),0);return;}
         float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();frames++;
         for(var s:ALL.values()){
@@ -265,6 +267,8 @@ public final class StandPresence {
         // (2.137.0) X Chara the boss is wrapped in it too, its glow torn across as a glitch (StandAuraLayer's Glitch)
         // (2.146.0) Gold Experience and its user, in gold
         flare=Math.max(flare,GoldPresence.bearers(mc,c,bearers));
+        // (2.170.0) Crazy Diamond and its user, in pink
+        flare=Math.max(flare,DiamondPresence.bearers(mc,c,bearers));
         dev.sangwoo.celestialfall.client.xchara.BossAura.bearers(mc,(e,k)->{if(e instanceof PlayerEntity p&&shows(c,p))bearers.add(new StandAuraLayer.Bearer(p,StandAuraLayer.USER,k,true));});
         StandAuraLayer.draw(c,bearers,(ticks-1d+c.tickDelta())/20,flare);
     }

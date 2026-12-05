@@ -140,7 +140,7 @@ public final class CooldownHud {
             dev.sangwoo.celestialfall.client.stand.StandInhale.forget(p.getUuid());
         }
         // (2.147.0) the rush is Star Platinum's and Gold Experience's: each one's cooldown goes with its stand
-        dev.sangwoo.celestialfall.client.stand.StandRush.forget(p.getUuid(),stand);boolean gold="gold_experience".equals(stand);
+        dev.sangwoo.celestialfall.client.stand.StandRush.forget(p.getUuid(),stand);boolean gold="gold_experience".equals(stand),diamond="crazy_diamond".equals(stand);
         var status=StandClient.STATES.get(p.getUuid());
         if(status!=null){
             long[] ready=status.ready();
@@ -181,8 +181,9 @@ public final class CooldownHud {
         long punches=star?dev.sangwoo.celestialfall.client.stand.StandAttack.ready(p.getUuid()):"gold_experience".equals(stand)?dev.sangwoo.celestialfall.client.stand.GoldCombo.ready(p.getUuid()):0;
         if(punches!=punchesSeen){show(PUNCHES,"gold_experience".equals(stand)?GOLD_PUNCHES:punchesName(),punches-time,dev.sangwoo.celestialfall.stand.StarPlatinumRules.REST,now);punchesSeen=punches;}
         // its rush (2.57.0): from when it is over (the server's ready tick, told as it ends)
-        long barrage=star||gold?dev.sangwoo.celestialfall.client.stand.StandRush.ready(p.getUuid()):0;
-        if(barrage!=barrageSeen){show(BARRAGE,gold?MUDA:barrageName(),barrage-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.RUSH_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.RUSH_COOLDOWN,now);barrageSeen=barrage;}
+        // ((2.170.0) and Crazy Diamond's: its own name)
+        long barrage=star||gold||diamond?dev.sangwoo.celestialfall.client.stand.StandRush.ready(p.getUuid()):0;
+        if(barrage!=barrageSeen){show(BARRAGE,gold?MUDA:diamond?DORA:barrageName(),barrage-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.RUSH_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.RUSH_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.RUSH_COOLDOWN,now);barrageSeen=barrage;}
         // its heavy punch (2.59.0): from when it is over, or stopped short (the server's ready tick, told with each of its punches' news)
         // (2.148.0) the heavy punch's box is Gold Experience's overdrive's too (its own name and length)
         if(!gold)dev.sangwoo.celestialfall.client.stand.GoldPunch.forget(p.getUuid());
@@ -309,6 +310,8 @@ public final class CooldownHud {
         // (2.147.0) the rush's box is Gold Experience's muda rush's too
         // (2.154.0) and the punches' box its basic attack's
         if((slot==PUNCHES||slot==BARRAGE||slot==HEAVY||slot==INHALE||slot==BEATDOWN||slot==FINGER||slot==TIME_STOP)&&"gold_experience".equals(stand))return true;
+        // (2.170.0) and the rush's box Crazy Diamond's rush's
+        if(slot==BARRAGE&&"crazy_diamond".equals(stand))return true;
         return (slot<DASH?"kageno":"star_platinum").equals(stand);
     }
     /**
@@ -329,6 +332,8 @@ public final class CooldownHud {
     static final String GOLD_PUNCHES="평타";
     /** Gold Experience's rush in the list (2.147.0): the rush's box, named for its own. */
     static final String MUDA="무다 러시";
+    /** Crazy Diamond's rush in the list (2.170.0): the rush's box, named for its own ("도라라라…"). */
+    static final String DORA="도라 러시";
     /** Gold Experience's overdrive in the list (2.148.0): the heavy punch's box, named for its own (the user's word for it). */
     static final String OVERDRIVE="감각폭주";
     /** Gold Experience's healing in the list (2.149.0): the inhale's box, named for its own. */

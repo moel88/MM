@@ -7,10 +7,15 @@ public final class CrazyDiamondStance {
     /**
      * Floating at rest; the pose it strikes ("도라!": its left side turned forward, its left fist held out, its right
      * cocked by its head); standing straight as the model is built, for looking at it; curled up as a stand comes out of
-     * its user (tools/stand/make_crazy_diamond.py writes them).
+     * its user (tools/stand/make_crazy_diamond.py writes them). (2.170.0) Its rush's: the guard, and a fist thrown out
+     * straight, left or right, at the middle, high or low.
      */
-    public static final List<String> NAMES=List.of("idle","hero","stand","summon");
-    public static final int IDLE=0,HERO=1,STAND=2,SUMMON=3;
+    public static final List<String> NAMES=List.of("idle","hero","stand","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo");
+    public static final int IDLE=0,HERO=1,STAND=2,SUMMON=3,GUARD=4,RUSH_L=5,RUSH_L_HI=6,RUSH_L_LO=7,RUSH_R=8,RUSH_R_HI=9,RUSH_R_LO=10;
+    /** The stances the figure ("/botand diamond") can be summoned in: the first four (the rush's are a stand's). */
+    public static final int FIGURES=4;
+    /** Whether a stance is one it fights in (the guard, the rush's): its own movement at rest stills as it takes one. */
+    public static boolean fighting(int stance){return stance>=GUARD;}
     /** How long the figure takes to go over from one stance to another (ticks). */
     public static final float CROSSFADE=12;
     private CrazyDiamondStance(){}

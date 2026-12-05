@@ -23,6 +23,8 @@ public final class StandManager {
     public static boolean samurai(PlayerEntity p){return has(p,"samurai");}
     /** Gold Experience's user on the map (2.146.0): Q brings it out beside its user and sends it back (StandSummon); no skills yet. */
     public static boolean goldExperience(PlayerEntity p){return has(p,"gold_experience");}
+    /** Crazy Diamond's user on the map (2.170.0): Q brings it out beside its user and sends it back (StandSummon); its rush on E (StarPlatinumRush). */
+    public static boolean crazyDiamond(PlayerEntity p){return has(p,"crazy_diamond");}
     private static boolean has(PlayerEntity p,String stand){
         // (2.110.0) the map as it is for them: one in their vanilla mode has no stand nor character (VanillaMode)
         return p!=null&&MapGate.enabled(p)&&p.isAlive()&&!p.isSpectator()
@@ -63,6 +65,7 @@ public final class StandManager {
         for(var p:server.getPlayerManager().getPlayerList()){
             if(!"star_platinum".equals(ProgressManager.profile(p).stand())){StarPlatinumAttack.forget(p);StarPlatinumInhale.forget(p);}
             // (2.147.0) the rush is Star Platinum's and Gold Experience's: each one's cooldown goes with its stand
+            // ((2.170.0) and Crazy Diamond's)
             StarPlatinumRush.forget(p,ProgressManager.profile(p).stand());
             // (2.148.0) Gold Experience's overdrive's cooldown
             if(!"gold_experience".equals(ProgressManager.profile(p).stand())){GoldExperienceOverdrive.forget(p);GoldExperienceHeal.forget(p);GoldExperienceBeatdown.forget(p);GoldExperienceLife.forget(p);GoldExperienceTree.forget(p);GoldExperienceAttack.forget(p);}

@@ -84,6 +84,7 @@
   "stand.botand.x_chara": "X Chara",
   "stand.botand.samurai": "Samurai",
   "stand.botand.gold_experience": "Gold Experience",
+  "stand.botand.crazy_diamond": "Crazy Diamond",
   "message.botand.status": "Level %s/50 · Rebirths %s/15 · Transcendence %s · Stand %s · HP %s/%s",
   "message.botand.rebirth_button": "[Rebirth]",
   "message.botand.transcend_button": "[Transcend]",

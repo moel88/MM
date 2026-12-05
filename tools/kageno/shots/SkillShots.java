@@ -379,6 +379,14 @@ public final class SkillShots implements ClientModInitializer {
             if(star!=null)log.append("  idle at ").append(age).append(": star platinum ").append(star).append('\n');
             if(gold!=null)log.append("  idle at ").append(age).append(": gold experience ").append(gold).append('\n');
         }
+        // (2.170.0) Crazy Diamond beside its user: every half second, where it is drawn from them and its look (how far out,
+        // how solid, its aura, how much of its fighting stances, its arms' sizes, its lean) and how long since Q
+        if(mc.player!=null&&age%10==0&&dev.sangwoo.celestialfall.stand.StandManager.crazyDiamond(mc.player)){
+            var u=mc.player.getUuid();var l=dev.sangwoo.celestialfall.client.stand.DiamondPresence.shown(u);float[] st=dev.sangwoo.celestialfall.client.stand.DiamondPresence.state(u);
+            log.append(String.format(Locale.ROOT,"  diamond at %d: %s; %s%n",age,dev.sangwoo.celestialfall.client.stand.DiamondPresence.describe(mc.player,0),
+                l==null?"not drawn":String.format(Locale.ROOT,"out %.2f, alpha %.2f, glow %.2f, fighting %.2f, arms %.2f/%.2f, lean %.1f, %s",l.out,l.alpha,l.glow,l.fighting(),l.armL,l.armR,l.lean,
+                    st==null?"no state":String.format(Locale.ROOT,"%.2f s since it %s",st[0],st[1]>0?"came out":"went back"))));
+        }
         // (2.142.1) "sightlog=1": tick by tick, where the crosshair is (the camera's centre line on the blocks), where the
         // server's sight for this player lands (from their eye the way the server has them looking), and Lee So-sang's
         // thrown swords' ends: the skills the server aims by the player's sight go where the shift lock's crosshair is

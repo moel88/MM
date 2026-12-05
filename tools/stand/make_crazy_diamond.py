@@ -11,9 +11,11 @@ src/main/resources/assets/celestialfall, or under OUT, and writes beside them:
   stands/crazy_diamond_fists.json   where each fist's knuckles and each shoulder are in each stance (for the effects its
                                     skills will have), and the lowest point of the body in it
 
-So far it is a figure to look at ("/botand diamond", OP): it floats at rest, holds the pose it strikes, stands straight
-to be looked at, and curls up as a stand does coming out of its user. Its skills, and its stances for them, are made as
-the user names them. A stance is written as Gold Experience's are (tools/stand/make_gold_experience.py, sharing
+It is a figure to look at ("/botand diamond", OP): it floats at rest, holds the pose it strikes, stands straight to be
+looked at, and curls up as a stand does coming out of its user. Since 2.170.0 it is a stand too (Q brings it out beside its
+user, client/stand/DiamondPresence) with its rush (E): its guard and the barrage's six stances (a fist out straight, left
+or right, at the middle, high or low; client/stand/DiamondRush goes from one to the next). Its other skills, and their
+stances, are made as the user names them. A stance is written as Gold Experience's are (tools/stand/make_gold_experience.py, sharing
 tools/stand/rig.py): every bone turned outright or aimed, an arm reaching its grip to a place (model units, soles at 0,
 the front towards -z and the left side towards +x as the geo.json has them) with the point of its elbow out one way.
 """
@@ -71,6 +73,8 @@ SY = float(PIVOT['left_arm'][1]) + 1.1
 # an arm reaches with the middle of its fist (the last three units of the arm); the knuckles are on the fist's end
 GRIPS = {s: (float(PIVOT[s + '_hand'][0]), 13.0, 0.0) for s in ('left', 'right')}
 KNUCKLES = {s: (float(PIVOT[s + '_hand'][0]), 12.2, -.2) for s in ('left', 'right')}
+# an arm's length from the shoulder's joint to the middle of its fist (units): a held arm's grip is written in these
+ARM = float(np.linalg.norm(PIVOT['left_forearm'] - PIVOT['left_arm']) + np.linalg.norm(np.array(GRIPS['left']) - PIVOT['left_forearm']))
 
 # ---------------------------------------------------------------- stances
 POSES = {
@@ -118,6 +122,86 @@ POSES = {
         'left_leg': {'rot': (-50, 0, -5)}, 'left_shin': {'rot': (92, 0, 0)}, 'left_foot': {'rot': (28, 0, 0)},
     },
 }
+
+
+# ---------------------------------------------------------------- the rush (2.170.0)
+# Its E (user request: "E스킬 러쉬부터 만들어줘", with the recording of its "도라라라…"): floating in a fighting stance it
+# drives its fists out straight one after the other, the shoulder behind each, while the other comes back to the guard, as
+# Star Platinum's and Gold Experience's rushes do. The skeleton is Gold Experience's own look's (the same joints at the same
+# places), so its arms are held as that one's (tools/stand/make_gold_experience.py's HELD: where each grip is from its
+# shoulder in arm lengths and which way the point of its elbow faces, in each stance's chest's frame), which go from the
+# guard to every fist and back without an arm going round the far way. Its trunk is its own: the brawler its idle is (its
+# chin down to glare from under the helmet, its shoulders turned a little further behind each fist), and it floats as high
+# as that one fights (LIFT over the stances written from its feet).
+LIFT = 2.4
+# where a fist goes up (+) and down: the high fist lifts the body a little, the low one drops it; and how the chest tips for it
+RUSH_RISE = {'mid': 0.0, 'hi': .4, 'lo': -.9}
+RUSH_DIP = {'mid': 0.0, 'hi': -5.0, 'lo': 8.0}
+HELD = {
+    'guard': {'left': ((0.246, 0.282, 0.012), (0.23, -0.972, 0.035)), 'right': ((0.334, 0.237, -0.043), (-0.242, -0.701, -0.671))},
+    'rush_l': {'left': ((0.462, 0.396, -0.792), (0.706, -0.326, -0.629)), 'right': ((0.219, 0.315, -0.281), (-0.48, -0.744, -0.464))},
+    'rush_l_hi': {'left': ((0.467, 0.505, -0.724), (0.758, -0.209, -0.618)), 'right': ((0.229, 0.265, -0.342), (-0.511, -0.785, -0.35))},
+    'rush_l_lo': {'left': ((0.447, 0.326, -0.831), (0.66, -0.397, -0.638)), 'right': ((0.199, 0.395, -0.162), (-0.411, -0.604, -0.683))},
+    'rush_r': {'left': ((-0.219, 0.315, -0.281), (0.48, -0.744, -0.464)), 'right': ((-0.462, 0.396, -0.792), (-0.706, -0.326, -0.629))},
+    'rush_r_hi': {'left': ((-0.229, 0.265, -0.342), (0.511, -0.785, -0.35)), 'right': ((-0.467, 0.505, -0.724), (-0.758, -0.209, -0.618))},
+    'rush_r_lo': {'left': ((-0.199, 0.395, -0.162), (0.411, -0.604, -0.683)), 'right': ((-0.447, 0.326, -0.831), (-0.66, -0.397, -0.638))},
+}
+FIGHTS = {
+    # the guard it holds before the first fist and after the last: the hips turned to bring its left side forward, the
+    # chest leaning in, both fists up before its chest, its chin down
+    'guard': {
+        'root': {'pos': (0, .6 + LIFT, -.9)},
+        'hips': {'rot': (14, 22, 0)}, 'torso': {'rot': (10, 4, 0)}, 'chest': {'rot': (8, 5, 0)},
+        'neck': {'rot': (-9, -12, 0)}, 'head': {'rot': (-8, -16, 0)},
+        'left_leg': {'rot': (-34, 0, -4)}, 'left_shin': {'rot': (42, 0, 0)}, 'left_foot': {'rot': (18, 0, 0)},
+        'right_leg': {'rot': (22, 0, 6)}, 'right_shin': {'rot': (44, 0, 0)}, 'right_foot': {'rot': (34, 0, 0)},
+    },
+}
+
+
+def rush_stance(side, where):
+    """The barrage with the {side} fist thrown out straight {where} (mid, hi or lo), the other one back in the guard."""
+    dip = RUSH_DIP[where]
+    s = 1 if side == 'left' else -1          # the left side is +x, and turning +y brings the left shoulder forward
+    return {
+        'root': {'pos': (0, .6 + RUSH_RISE[where] + LIFT, -1.4)},
+        'hips': {'rot': (12, 7 * s, 0)}, 'torso': {'rot': (9 + .3 * dip, 11 * s, 0)}, 'chest': {'rot': (7 + .6 * dip, 18 * s, 0)},
+        'neck': {'rot': (-9 - .3 * dip, -13 * s, 0)}, 'head': {'rot': (-8 - .5 * dip, -17 * s, 0)},
+        'left_leg': {'rot': (-24, 0, -4)}, 'left_shin': {'rot': (34, 0, 0)}, 'left_foot': {'rot': (16, 0, 0)},
+        'right_leg': {'rot': (16, 0, 6)}, 'right_shin': {'rot': (40, 0, 0)}, 'right_foot': {'rot': (30, 0, 0)},
+    }
+
+
+for _side in ('left', 'right'):
+    for _where in ('mid', 'hi', 'lo'):
+        FIGHTS['rush_' + _side[0] + ('' if _where == 'mid' else '_' + _where)] = rush_stance(_side, _where)
+for _k, _arms in HELD.items():
+    FIGHTS[_k] = {**FIGHTS[_k], **{side + '_arm': {'hold': held} for side, held in _arms.items()}}
+POSES.update(FIGHTS)
+
+
+def chest_at(spec):
+    """Where a stance puts the chest (4x4, model units, soles at 0): down from the root, as the game's model places it."""
+    m = np.eye(4)
+    for name in ('root', 'hips', 'torso', 'chest'):
+        m = m @ rig.bone_matrix(rig.BONES[name], spec.get(name, {}))
+    return m
+
+
+def reaching(spec):
+    """A stance with its held arms placed (2.170.0, "hold": where its grip is from its shoulder in arm lengths and which way
+    the point of its elbow faces, both in the stance's chest's frame), as Gold Experience's are."""
+    chest = chest_at(spec)
+
+    def placed_arm(e, name):
+        if 'hold' not in e:
+            return e
+        (rel, elbow), arm = e['hold'], rig.BONES[name]
+        shoulder = chest @ np.array([*arm.pivot, 1.0])
+        at = shoulder[:3] + chest[:3, :3] @ (np.array(rel, dtype=np.float64) * ARM)
+        pole = chest[:3, :3] @ np.array(elbow, dtype=np.float64)
+        return {**{k: v for k, v in e.items() if k != 'hold'}, 'reach': (tuple(float(v) for v in at), tuple(float(v) for v in pole))}
+    return {n: placed_arm(e, n) for n, e in spec.items()}
 
 
 def placed(spec):
@@ -178,8 +262,8 @@ def nearest_turns(table):
 
 
 def main():
-    poses = json.dumps({k: nearest_turns(rig.pose_table(v, GRIPS)) for k, v in POSES.items()}, indent=1)
-    fists = json.dumps({k: stance_points(v) for k, v in POSES.items()}, indent=1)
+    poses = json.dumps({k: nearest_turns(rig.pose_table(reaching(v), GRIPS)) for k, v in POSES.items()}, indent=1)
+    fists = json.dumps({k: stance_points(reaching(v)) for k, v in POSES.items()}, indent=1)
     (ROOT / 'stands').mkdir(parents=True, exist_ok=True)
     (ROOT / f'stands/{NAME}_poses.json').write_text(poses)
     (ROOT / f'stands/{NAME}_fists.json').write_text(fists)

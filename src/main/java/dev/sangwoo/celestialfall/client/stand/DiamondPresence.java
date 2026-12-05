@@ -1,0 +1,256 @@
+package dev.sangwoo.celestialfall.client.stand;
+
+import dev.sangwoo.celestialfall.client.MapClient;
+import dev.sangwoo.celestialfall.stand.CrazyDiamondLook;
+import dev.sangwoo.celestialfall.stand.CrazyDiamondStance;
+import dev.sangwoo.celestialfall.stand.StandHolder;
+import dev.sangwoo.celestialfall.stand.StandManager;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+
+/**
+ * Every Crazy Diamond that is out, as this client sees it (2.170.0: its rush, E, needs it out). It is a stand as Star
+ * Platinum and Gold Experience are ({@link StandPresence}, {@link GoldPresence}, whose place beside its user and whose way
+ * of following them this keeps): the server says whose is out (StandSummon, tracked on the player: the same Q and the same
+ * word); here each one comes out of its user curled up, opens into the pose it strikes, floats at their right shoulder a
+ * little behind them breathing heavily (its own idle) and goes back ({@link DiamondTimeline}). One already out when its
+ * user comes into sight is simply there. It follows its user once a tick by a critically damped spring and is drawn
+ * between ticks (GoldFollow), its look worked out for the frame's own moment. Coming out and going back, faint pink
+ * afterimages trail it. While it is out it and its user are wrapped in a pink aura (StandAuraLayer's pink), which comes
+ * and goes with its glow. It has no sound of its own coming out or going back (as Gold Experience).
+ * <p>
+ * Its rush (E; the rush is heard by StandRush, what it does through it is DiamondRush): it goes round to the front of its
+ * user on an arc past their shoulder (never through them), facing where they face, throws its fists, afterimages of its
+ * arms flying with it (each a body of its own: GeckoLib poses a body once a frame), and goes back.
+ */
+public final class DiamondPresence {
+    private static final Map<UUID,Presence> ALL=new HashMap<>();
+    private static Set<Integer> seen=new HashSet<>(),seenNow=new HashSet<>();
+    private static long ticks;private static Object world;
+    private static final CrazyDiamondLook ghost=new CrazyDiamondLook(),trail=new CrazyDiamondLook();
+    /** Frames drawn (a body's place is this frame's only: {@link #body}). */
+    private static long frames;
+    /** Its afterimages' colour coming out and going back: the pink of its body, paler. */
+    static final float GHOST_RED=1f,GHOST_GREEN=.62f,GHOST_BLUE=.88f;
+    private DiamondPresence(){}
+    public static void initialize(){ClientTickEvents.END_CLIENT_TICK.register(DiamondPresence::tick);}
+
+    /** Whether this player's Crazy Diamond is out, as far as this client can tell. */
+    static boolean out(PlayerEntity p){return MapClient.enabled()&&StandManager.crazyDiamond(p)&&!p.isSleeping()&&((StandHolder)p).botand$isStandOut();}
+    /** The look this player's stand was last drawn with (null when none is drawn): for the capture tools' logs. */
+    public static CrazyDiamondLook shown(UUID owner){var s=ALL.get(owner);return s==null||!s.drawn?null:s.puppet.look;}
+    /** Seconds since this player's stand last came out or went back, and whether it is out (null when there is none). */
+    public static float[] state(UUID owner){var s=ALL.get(owner);return s==null?null:new float[]{(ticks-1-s.since)/20f,s.out?1:0};}
+    /** Where this player's stand was drawn this frame (null if it was not): for its rush's light (DiamondRushFx). */
+    static StandPresence.Body body(UUID owner){var s=ALL.get(owner);return s==null||s.bodyFrame!=frames?null:s.body;}
+    /** For the capture tools: where this player's stand was last drawn (null if it was not), whatever the frame. */
+    public static StandPresence.Body lastDrawn(UUID owner){var s=ALL.get(owner);return s==null?null:s.body;}
+    /** For the capture tools: where this player's stand was last drawn from them (blocks ahead of them and to their right, the way they face) and how many of its rush's arms' bodies it has. */
+    public static String describe(PlayerEntity p,float delta){
+        var s=ALL.get(p.getUuid());if(s==null||s.body==null)return "no stand drawn";
+        var d=s.body.at().subtract(p.getLerpedPos(delta));double r=Math.toRadians(p.getHeadYaw()),fx=-Math.sin(r),fz=Math.cos(r);int arms=0;for(var a:s.arms)if(a!=null)arms++;
+        return String.format(java.util.Locale.ROOT,"stand drawn %.2f ahead, %.2f to the right, %.2f up, %d arms' bodies",d.x*fx+d.z*fz,-d.x*fz+d.z*fx,d.y,arms);
+    }
+    /** How many are out or going back in this client's sight (for the capture tools' logs). */
+    public static int count(){return ALL.size();}
+
+    private static void tick(MinecraftClient mc){
+        if(mc.world!=world){ALL.clear();seen.clear();world=mc.world;}
+        if(mc.world==null||mc.isPaused())return;
+        ticks++;
+        seenNow.clear();
+        for(var p:mc.world.getPlayers()){
+            seenNow.add(p.getId());
+            boolean out=out(p);
+            var s=ALL.get(p.getUuid());
+            if(s!=null&&s.entity!=p.getId()){ALL.remove(p.getUuid());s=null;}
+            if(s==null){
+                if(!out)continue;
+                s=new Presence(p,mc);
+                // out before this body came into sight (a respawned or newly seen player): already at rest
+                s.since=seen.contains(p.getId())?ticks-1:Long.MIN_VALUE/4;
+                ALL.put(p.getUuid(),s);
+            }else if(out!=s.out){
+                // the frames to come show the tick before this one to this one: the change starts where they start,
+                // from the look the last one had got to there, so nothing jumps
+                s.look(ticks-1,trail);s.from.set(trail);s.hasFrom=true;s.out=out;s.since=ticks-1;
+            }
+            // its user stopped in a time stop: it stands as it stood, neither following nor stirring
+            if(StandTimeStop.stopped(p))continue;
+            s.follow(p);s.puppet.age++;
+        }
+        ALL.values().removeIf(s->!seenNow.contains(s.entity)||!s.out&&DiamondTimeline.gone((ticks-1-s.since)/20f));
+        var swap=seen;seen=seenNow;seenNow=swap;
+    }
+
+    /**
+     * Draws them this frame (StandPresence calls it before the auras are laid, so theirs wrap bodies already drawn);
+     * {@code hidden}: none show (a strange space's or a flat frame's cutscene has the screen).
+     */
+    static void render(MinecraftClient mc,WorldRenderContext c,boolean hidden,List<StandPresence.Drawn> drawn){
+        frames++;
+        for(var s:ALL.values())s.drawn=false;
+        if(hidden||ALL.isEmpty())return;
+        float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();
+        for(var s:ALL.values()){
+            if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible())continue;
+            var look=s.puppet.look;
+            // its user stopped in a time stop: as it stood on the last frame drawn before, nothing of it stirring
+            if(StandTimeStop.stopped(p)&&s.heldAt!=null){
+                look.set(s.held);s.puppet.place(s.heldAt,s.heldYaw);
+                if(look.alpha<.003f||c.frustum()!=null&&!c.frustum().isVisible(s.puppet.getBoundingBox().expand(1.2)))continue;
+                s.drawn=true;
+                dispatcher.render(s.puppet,s.heldAt.x-cam.x,s.heldAt.y-cam.y,s.heldAt.z-cam.z,s.heldYaw,s.heldDelta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,s.heldDelta));
+                drawn.add(new StandPresence.Drawn(s.puppet,p,s.heldDelta));
+                continue;
+            }
+            var rush=s.place(p,delta,look);
+            s.held.set(look);s.heldAt=s.puppet.getPos();s.heldYaw=s.puppet.getYaw();s.heldDelta=delta;
+            if(look.alpha<.003f)continue;
+            if(c.frustum()!=null&&!c.frustum().isVisible(s.puppet.getBoundingBox().expand(1.2)))continue;
+            s.drawn=true;
+            var at=s.puppet.getPos();float yaw=s.puppet.getYaw();
+            dispatcher.render(s.puppet,at.x-cam.x,at.y-cam.y,at.z-cam.z,yaw,delta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,delta));
+            drawn.add(new StandPresence.Drawn(s.puppet,p,delta));
+            s.body=new StandPresence.Body(at,yaw,look.scale);s.bodyFrame=frames;
+            // the rush: the afterimages of its flying arms, pink, each a body of its own
+            if(rush!=null){
+                for(int i=0;i<DiamondRush.PHANTOMS.length;i++){
+                    if(s.arms[i]==null)s.arms[i]=new DiamondPuppet(mc.world);
+                    var arm=s.arms[i];
+                    float a=DiamondRush.phantom(rush,i,delta,arm.look)*look.alpha;if(a<.02f)continue;
+                    arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
+                    arm.look.red=DiamondRush.RED;arm.look.green=DiamondRush.GREEN;arm.look.blue=DiamondRush.BLUE;
+                    arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
+                    arm.age=s.puppet.age;
+                    var b=DiamondRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
+                    // added light, lit by themselves (CrazyDiamondRenderer): its armour is dark steel, and see-through in the
+                    // world's light they read as dark smoke (the first test shots)
+                    dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                }
+            }
+            // coming out or going back: faint pink afterimages where it was a moment ago (the same pose: GeckoLib poses a
+            // body once a frame)
+            float main=look.out;ghost.set(look);
+            for(int i=1;i<=3;i++){
+                s.look(ticks-1-i*.7+delta,trail);
+                float a=ghost.alpha*Math.min(1,Math.abs(main-trail.out)*6)*(.42f-.11f*i);
+                if(a<.02f)continue;
+                look.set(ghost);look.out=trail.out;look.alpha=a;look.red=GHOST_RED;look.green=GHOST_GREEN;look.blue=GHOST_BLUE;look.shadow=0;look.glow=0;
+                s.put(p,delta,look,s.front?s.shape:null);
+                var g=s.puppet.getPos();
+                dispatcher.render(s.puppet,g.x-cam.x,g.y-cam.y,g.z-cam.z,yaw,delta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,delta));
+            }
+            look.set(ghost);s.put(p,delta,look,s.front?s.shape:null);
+        }
+    }
+    /**
+     * The pink aura's bearers this frame: each stand that shows and its user, as strong as its glow (none round one
+     * stopped in a time stop: its flames would stir). Returns how much brighter it burns as one opens into its pose.
+     */
+    static float bearers(MinecraftClient mc,WorldRenderContext c,List<StandAuraLayer.Bearer> into){
+        float flare=0;
+        for(var s:ALL.values()){
+            if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible()||StandTimeStop.stopped(p))continue;
+            var look=s.puppet.look;float k=MathHelper.clamp(look.glow,0,1);
+            if(k<.01f)continue;
+            if(s.drawn)into.add(new StandAuraLayer.Bearer(s.puppet,StandAuraLayer.STAND,k,false,false,true));
+            if(StandPresence.shows(c,p))into.add(new StandAuraLayer.Bearer(p,StandAuraLayer.USER,k,false,false,true));
+            flare=Math.max(flare,look.glow-1);
+        }
+        return flare;
+    }
+
+    private static final class Presence {
+        final int entity;final UUID owner;final DiamondPuppet puppet;
+        boolean out=true,hasFrom,drawn;long since;
+        /** The look when the last change came, which the next one starts from. */
+        final CrazyDiamondLook from=new CrazyDiamondLook();
+        /** Where it floats and faces and how fast it goes, followed once a tick and drawn between ticks on the cubic through them (GoldFollow). */
+        final GoldFollow follow=new GoldFollow();
+        /** Where it was last drawn and the frame it was drawn in; the bodies of its rush's flying arms; the rush's place for it this frame. */
+        StandPresence.Body body;long bodyFrame=-1;final DiamondPuppet[] arms=new DiamondPuppet[DiamondRush.PHANTOMS.length];
+        final GoldRush.Shape shape=new GoldRush.Shape();
+        /** Whether it stands in front of its user this frame (its rush's place: {@code shape}). */
+        boolean front;
+        final float[] scratch=new float[CrazyDiamondStance.NAMES.size()];
+        /** Its look, place and facing on the last frame drawn and that frame's moment: how it stands while its user is stopped in a time stop. */
+        final CrazyDiamondLook held=new CrazyDiamondLook();Vec3d heldAt;float heldYaw,heldDelta=1;
+        Presence(PlayerEntity p,MinecraftClient mc){entity=p.getId();owner=p.getUuid();puppet=new DiamondPuppet(mc.world);}
+
+        /** Its look at the client clock {@code clock} (ticks): coming out, at rest, or going back. */
+        CrazyDiamondLook look(double clock,CrazyDiamondLook into){return DiamondTimeline.at(out,(float)((clock-since)/20),hasFrom?from:null,into);}
+        /** Once a tick: swing round to its user's facing (their head's) and close in on its place beside them, each by a critically damped spring (GoldFollow). */
+        void follow(PlayerEntity p){
+            float target=p.getHeadYaw();
+            if(!follow.started){var slot=slot(p,target);follow.start(slot.x,slot.y,slot.z,target);return;}
+            follow.turn(target);
+            var slot=slot(p,(float)follow.yaw);
+            follow.move(slot.x,slot.y,slot.z,p.getX(),p.getZ(),StandPresence.GAP,StandPresence.JUMP);
+        }
+        static Vec3d slot(PlayerEntity p,float yaw){
+            double r=Math.toRadians(yaw),fx=-Math.sin(r),fz=Math.cos(r);
+            // Minecraft's yaw: 0 faces south (+z); the right hand is then west (-x)
+            return p.getPos().add(-fz*StandPresence.RIGHT-fx*StandPresence.BACK,StandPresence.UP,fx*StandPresence.RIGHT-fz*StandPresence.BACK);
+        }
+        /**
+         * This frame: the look for the frame's moment with its rush, how it leans as it follows, and the body put where it
+         * floats. Returns its user's rush if it shows (null if none does).
+         */
+        StandRush.Rush place(PlayerEntity p,float delta,CrazyDiamondLook look){
+            if(!follow.started)follow(p);
+            look(ticks-1d+delta,look);
+            look.armL=look.armR=1;look.showL=look.showR=1;look.armsOnly=false;
+            shape.clear();shape.lean=0;front=false;
+            var rush=out?StandRush.of(owner):null;if(rush!=null&&!rush.diamond())rush=null;
+            if(rush!=null&&DiamondRush.pose(rush,delta,look,shape,scratch))front=true;else rush=null;
+            float calm=front?1-shape.engage:1;
+            float yawNow=(float)follow.yaw(delta);
+            double vx=follow.vx(delta),vz=follow.vz(delta);
+            double r=Math.toRadians(yawNow),fx=-Math.sin(r),fz=Math.cos(r);
+            double forward=vx*fx+vz*fz,side=-vx*fz+vz*fx;
+            look.lean=MathHelper.clamp((float)forward*2.4f,-8,16)*look.out*calm;
+            look.roll=MathHelper.clamp((float)side*-2f,-10,10)*look.out*calm;
+            // what trails and swings on it as it goes, and its head looking round ahead of it
+            follow.trail(delta,look.out*calm,look);
+            // its aura burns a little brighter through the barrage
+            if(rush!=null)look.glow=Math.max(look.glow,look.out*(1+.45f*DiamondRush.on(rush,rush.age(delta))));
+            put(p,delta,look,front?shape:null);
+            return rush;
+        }
+        /**
+         * The body where the look puts it: {@code out} of the way from its user's feet to its place, facing as it
+         * follows; through its rush ({@code shape}), round to the front of its user on an arc past their shoulder (never
+         * through them), to stand right in front of them facing where they face.
+         */
+        void put(PlayerEntity p,float delta,CrazyDiamondLook look,GoldRush.Shape shape){
+            var b=where(p,delta,look,shape);puppet.place(b.at(),b.yaw());
+        }
+        StandPresence.Body where(PlayerEntity p,float delta,CrazyDiamondLook look,GoldRush.Shape shape){
+            var home=p.getLerpedPos(delta);var at=new Vec3d(follow.x(delta),follow.y(delta),follow.z(delta));float y=(float)follow.yaw(delta);
+            if(shape!=null&&shape.engage>0){
+                float e=shape.engage;
+                double r=Math.toRadians(shape.yaw),fx=-Math.sin(r),fz=Math.cos(r);
+                // where it is now and where it strikes from, as a turn round its user and a distance from them
+                double ax=at.x-home.x,az=at.z-home.z;
+                double fromAngle=Math.atan2(ax*-fz+az*fx,ax*fx+az*fz),fromDist=Math.hypot(ax,az);
+                double ang=fromAngle+wrapRad(Math.toRadians(shape.side)-fromAngle)*e,dist=fromDist+(shape.ahead-fromDist)*e;
+                double ux=Math.cos(ang),us=Math.sin(ang);
+                at=new Vec3d(home.x+fx*ux*dist-fz*us*dist,at.y+(home.y+StandPresence.UP+shape.raise-at.y)*e,home.z+fz*ux*dist+fx*us*dist);
+                y=y+MathHelper.wrapDegrees(shape.yaw-y)*e;
+            }
+            return new StandPresence.Body(home.lerp(at,look.out),y,look.scale);
+        }
+        static double wrapRad(double a){a%=Math.PI*2;if(a>Math.PI)a-=Math.PI*2;if(a<-Math.PI)a+=Math.PI*2;return a;}
+    }
+}
