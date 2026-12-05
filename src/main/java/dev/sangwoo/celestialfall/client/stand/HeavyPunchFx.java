@@ -173,8 +173,8 @@ final class HeavyPunchFx {
         }
         float uw=Ease.unit(t,hit,hit+.28f);
         if(uw<1){
-            double r1=.3+1.25*SIZE*Ease.out(t,hit,hit+.2f),r0=r1*.58;
-            FxMeshes.ring(m,p.add(go.multiply(.25)),side,up,r0,r1,(t-hit)*7f,3,.6f*on*(1-Ease.smooth(t,hit+.12f,hit+.28f)),flow(1f).worn(Ease.smooth(t,hit+.06f,hit+.26f),.2f).seed(seed+81),56);
+            double r1=.3+1.25*SIZE*Ease.out(t,hit,hit+.2f),r0=r1*.78;
+            FxMeshes.ring(m,p.add(go.multiply(.25)),side,up,r0,r1,(t-hit)*7f,3,.45f*on*(1-Ease.smooth(t,hit+.12f,hit+.28f)),flow(.9f).worn(Ease.smooth(t,hit+.06f,hit+.26f),.2f).seed(seed+81),56);
         }
         blast(m,s,p,t,hit,on);
         sparks(m,s,p,go,side,up,t,hit,on);
@@ -266,7 +266,7 @@ final class HeavyPunchFx {
         // the dome: a cap of air opening round the blow, its light running out from its front, seen at its rims; a ring at its edge breaking into arcs
         if(t<hit+.42f){
             Vec3d c=p.add(go.multiply(.6));double r=.5+3.4*G*Ease.out(t,hit,hit+.36f);float wd=Ease.smooth(t,hit+.1f,hit+.42f);
-            FxMeshes.cap(m,c,go,r,1.75,(t-hit)*5f,.42f*in,flow(.9f).worn(wd,.2f).seed(seed+21),14,40);
+            FxMeshes.cap(m,c,go,r,1.75,(t-hit)*5f,.34f*in,flow(.85f).worn(wd,.2f).seed(seed+21),14,40);
             m.plane(c,side.multiply(r/RING_B_FRONT),up.multiply(r/RING_B_FRONT),Shape.RING_B,light(.4f*in,.9f).worn(wd,.2f).seed(seed+22));
         }
         // six rings racing on along the punch, one after another
@@ -327,11 +327,12 @@ final class HeavyPunchFx {
         float day=world==null?1:(float)(.3+.7*Math.max(0,Math.min(1,(world.getSkyBrightness(StandPunchFx.delta())-.2)/.8)));
         int tint=grey(day);
         float flash=StandPunchFx.kick(t,hit,.16f);
-        for(int i=0;i<at.size();i++){
+        // every other cell (each puff is many lumps), a little larger
+        for(int i=0;i<at.size();i+=2){
             float[] c=cells.get(i);float u=c[3];
             // the cell's size without its own growth (the flipbook grows): its share of the ring's size
-            double size=c[0]/(.3+.35*Ease.out(u,0,.5f)),half=size*.68;
-            float alpha=.85f*Ease.smooth(u,0,.05f)*(1-Ease.smooth(u,.85f,1));
+            double size=c[0]/(.3+.35*Ease.out(u,0,.5f)),half=size*.82;
+            float alpha=.85f*Ease.smooth(u,0,.05f)*(1-Ease.smooth(u,.6f,1));
             // its flipbook a little ahead of its life: it has thrown its lumps out by a third of it and wears away after
             puff(m,at.get(i).add(0,half*.3-.15,0),half,alpha,Math.min(1,u*1.2f),(int)c[4],tint,1+.45f*flash);
         }

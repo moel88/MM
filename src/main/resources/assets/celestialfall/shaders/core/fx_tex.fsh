@@ -73,7 +73,7 @@ void main(){
         vec4 fine=texture(Sampler3,vec2(uv.x*1.5-seed*2.3,uv.y+seed*5.1));
         // crisp streaks (a narrow band of the noise) over a faint body
         float streak=smoothstep(.48,.7,st.a)*(.75+.5*fine.b);
-        float d=clamp(profile*(.06+1.1*streak),0.0,1.0);
+        float d=clamp(profile*(.06+1.1*streak),0.0,.84);
         float order=clamp(st.a*.75+fine.r*.25,0.0,1.0);
         float front=wear*(1.0+edge);
         float keep=smoothstep(front-edge,front,order);

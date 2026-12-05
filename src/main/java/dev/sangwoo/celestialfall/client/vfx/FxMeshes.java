@@ -55,10 +55,16 @@ public final class FxMeshes {
 
     /**
      * A cone from its tip at {@code a} along unit {@code d}, {@code length} long, its radius from {@code r0} to
-     * {@code r1}: its light running out along it ({@code scroll}), faint at its tip and its mouth, seen at its rims.
+     * {@code r1}: its light running out along it ({@code scroll}), faint at its tip and its mouth, seen at its rims,
+     * faint seen down its axis.
      */
     public static void cone(FxTex.Mesh m,Vec3d a,Vec3d d,double length,double r0,double r1,float scroll,float alpha,FxTex.Paint p,int along,int round){
         if(length<1e-3||alpha<=.002f)return;
+        // seen down its axis it is all rim (a disc of light): it fades there, to a sixth
+        Vec3d mid=a.add(d.multiply(length*.5)),look=m.camera().subtract(mid);
+        double ll=look.length();
+        if(ll>1e-6)alpha*=1-.84f*smooth((Math.abs(d.dotProduct(look)/ll)-.55)/.35);
+        if(alpha<=.002f)return;
         Vec3d[] e=across(d);
         Vec3d[][] pts=new Vec3d[along+1][round+1];float[] u=new float[along+1],v=new float[round+1];float[][] al=new float[along+1][round+1];
         double slope=(r1-r0)/length;

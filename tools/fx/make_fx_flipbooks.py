@@ -81,8 +81,8 @@ def puff_frames(seed, frames=40, px=256, warp=1.5):
     X = xs / big * 2 - 1
     Y = 1 - ys / big * 2
     wx, wy = fbm(160, rng), fbm(160, rng)
-    er = fbm(160, rng, (11.0, 5.5, 2.6), (1.0, .55, .25))
-    n = 26
+    er = fbm(160, rng, (16.0, 8.0, 4.0), (1.0, .45, .15))
+    n = 15
     balls = []
     for i in range(n):
         a = rng.uniform(0, 2 * np.pi)
@@ -90,21 +90,21 @@ def puff_frames(seed, frames=40, px=256, warp=1.5):
         if dy < 0:
             dy *= .3
         out = rng.uniform(0, 1) ** .7
-        reach = .1 + .42 * out
-        r0 = rng.uniform(.1, .15) * (1.1 - .3 * out)
-        r1 = rng.uniform(.19, .29) * (1.08 - .3 * out)
+        reach = .08 + .38 * out
+        r0 = rng.uniform(.13, .19) * (1.1 - .3 * out)
+        r1 = rng.uniform(.25, .34) * (1.05 - .3 * out)
         balls.append(dict(
             p=np.array([rng.normal(0, .05), rng.normal(-.36, .035)]),
             d=np.array([dx, dy * 1.15]) / max(math.hypot(dx, dy * 1.15), 1e-6), reach=reach,
             r0=r0, r1=r1, z=rng.normal(0, .14), late=rng.uniform(-.12, .16), spin=rng.uniform(-1, 1)))
     # a few small lumps thrown farther, which go first: the edge of the puff is not a wall
-    for i in range(7):
+    for i in range(4):
         a = rng.uniform(.05, np.pi - .05) if i % 3 else rng.uniform(-.25, np.pi + .25)
         dx, dy = math.cos(a), math.sin(a) * .8
         balls.append(dict(
             p=np.array([rng.normal(0, .04), rng.normal(-.34, .03)]),
             d=np.array([dx, dy]) / math.hypot(dx, dy), reach=rng.uniform(.5, .64),
-            r0=rng.uniform(.05, .08), r1=rng.uniform(.1, .15), z=rng.normal(.05, .12), late=rng.uniform(-.3, -.16),
+            r0=rng.uniform(.06, .09), r1=rng.uniform(.13, .18), z=rng.normal(.05, .12), late=rng.uniform(-.3, -.16),
             spin=rng.uniform(-1, 1)))
     out = []
     L = np.array([-.52, .62, .58])
