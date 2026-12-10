@@ -195,6 +195,8 @@ public final class CombatManager {
         if(dev.sangwoo.celestialfall.stand.GoldExperienceTree.holding(p))return true;
         // (2.171.0) dragged home by a piece of the floor Crazy Diamond's punch left in them: nothing but being pulled
         if(dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.held(p))return true;
+        // (2.173.0) Crazy Diamond's T under way: its user's flick of blood, the bottle taken out and smashed, a shard's flick
+        if(dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.busy(p))return true;
         // (2.109.0) glowing before a skill with a cutscene is cast (CutsceneGlow): they may only walk
         if(CutsceneGlow.glowing(p))return true;
         var e=STATES.get(p.getUuid());if(e==null)return false;

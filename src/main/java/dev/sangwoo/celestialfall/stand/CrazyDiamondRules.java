@@ -129,4 +129,105 @@ public final class CrazyDiamondRules {
     public static long homeBy(long call){return pullBegins(call)+PULL_TICKS;}
     /** The latest the one struck at {@code struck} can be home (its window's last call): the strong punch's cooldown runs from no later than this. */
     public static long latestHome(long struck){return homeBy(struck+WINDOW-1);}
+
+    // ---- T, its blood (2.173.0, user request: "이번에는 T스킬 만들자 그냥 t스킬은 내 몸에소 피를 뿌려 적에게 맞히고 적은
+    // 1초동안 80% 슬로우 되고 1초동안 피가 화면을 가려 그리고 피는 20초까지 묻어 이제 피가 묻은 상태에서 y를 활성화하고 t를
+    // 쓰면 몸에서 유리병을 꺼내 깨트리고 유리 조각에 피를 묻허 적에게 T를 3초마다 누르면 하나씩 날릴 수 있고 최대 6번 날릴 수
+    // 있어"; asked and answered: the splash "몸에서 앞으로 1블록 범위로 한명만 맞을 수 있음", the shards "유도 · 한 조각 6",
+    // its numbers "피해 5 · 15초/30초", its sounds from real recordings downloaded). T flicks its user's blood at the one
+    // nearest in front of them, within SPLASH_REACH of their body's front (CrazyDiamondBlood): a guard takes it all; else it
+    // deals SPLASH_DAMAGE, slows them SPLASH_SLOW for SPLASH_SLOW_TICKS, covers their screen with blood for BLIND_TICKS
+    // (their client draws it), and leaves the blood on them BLOOD_TICKS. With that blood on someone, T in the restoration
+    // mode takes a glass bottle out of its user's coat and has the stand smash it, the shards wetted with the blood: the
+    // first flies BOTTLE_FIRST ticks on, and every T at least SHARD_EVERY ticks after the last throws one more, SHARDS in
+    // all. Each flies to the blood it was wetted with (the blood mended back to its own: Crazy Diamond's restoring), curving
+    // in on whom it is on and striking them SHARD_DAMAGE (a guard takes it), unless a block is in its way. The splash's
+    // cooldown runs SPLASH_COOLDOWN from its end; the bottle's BOTTLE_COOLDOWN from its end: the last shard's flight over,
+    // or the shards left fallen as the blood dries off them, whom it is on is gone, or the stand is not there to mend it.
+
+    /** Ticks into the splash its blood leaves the hand and lands (the flick: the wind-up, then the snap), and how long the splash is. */
+    public static final int SPLASH_CONTACT=5,SPLASH_LENGTH=14;
+    /** What it deals. */
+    public static final float SPLASH_DAMAGE=5;
+    /** How long it slows whom it lands on (ticks) and by how much (0.8: a fifth of their speed). */
+    public static final int SPLASH_SLOW_TICKS=20;public static final double SPLASH_SLOW=.8;
+    /** How long the blood covers the screen of whom it lands on (ticks: their client draws it), and how long it stays on them. */
+    public static final int BLIND_TICKS=20,BLOOD_TICKS=400;
+    /** Ticks from its end until it is ready again (15 s). */
+    public static final int SPLASH_COOLDOWN=300;
+    /**
+     * Its reach: one block from its user's body's front (blocks), its user's half width (the body's front from its middle),
+     * half the width it covers, and the heights (above its user's feet) it covers.
+     */
+    public static final double SPLASH_REACH=1,BODY_HALF=.3,SPLASH_HALF=.5,SPLASH_LOW=.2,SPLASH_TOP=2;
+    /**
+     * Whether a body {@code forward} ahead of its user's feet, {@code side} to their side and {@code height} up (its feet), half
+     * as wide as {@code halfWidth} and {@code tall} high, is in the splash's reach: some of it within a block of the front of
+     * its user's body, a block wide, at a body's height.
+     */
+    public static boolean splashLane(double forward,double side,double height,double halfWidth,double tall){
+        return forward-halfWidth<=BODY_HALF+SPLASH_REACH&&forward+halfWidth>=0&&Math.abs(side)<=SPLASH_HALF+halfWidth
+            &&height<=SPLASH_TOP&&height+tall>=SPLASH_LOW;
+    }
+    /** The tick the splash is ready again after ending at {@code end}. */
+    public static long splashReady(long end){return end+SPLASH_COOLDOWN;}
+    /** Whether blood that landed at {@code landed} is still on them at {@code now}. */
+    public static boolean bloodied(long now,long landed){return now>=landed&&now<landed+BLOOD_TICKS;}
+
+    /** How many shards the bottle breaks into, what each deals, and the least ticks from one throw to the next (3 s). */
+    public static final int SHARDS=6;public static final float SHARD_DAMAGE=6,SHARDS_TOTAL=SHARD_DAMAGE*SHARDS;
+    public static final int SHARD_EVERY=60;
+    /**
+     * The bottle's timeline from T (ticks): taken out of the coat and tossed up, the stand's fist smashes it at BOTTLE_BREAK,
+     * the shards wetted with the blood its user flicks over them, and the first thrown at BOTTLE_FIRST; its user does
+     * nothing else until then (they may walk).
+     */
+    public static final int BOTTLE_BREAK=9,BOTTLE_FIRST=22;
+    /** Ticks from a later throw's T to its shard leaving (the stand's flick), and how long the flick is. */
+    public static final int THROW_LEAD=3,THROW_LENGTH=10;
+    /** Ticks from its end until the bottle is ready again (30 s). */
+    public static final int BOTTLE_COOLDOWN=600;
+    /** How far off whom the blood is on may be for a shard to be thrown at them (blocks). */
+    public static final double SHARD_RANGE=30;
+    /** How fast a shard flies to them (blocks a tick, along its first way), and the least and most ticks its flight takes. */
+    public static final double SHARD_SPEED=1.5;public static final int SHARD_LEAST=5,SHARD_MOST=20;
+    /**
+     * The shards' ring round their user, where they hang until they are thrown (blocks): its radius, its height above their
+     * feet, how fast it goes round (degrees a tick), and how far each bobs up and down. It is the world's way round, not
+     * their facing: the server and every client hang them alike.
+     */
+    public static final double RING=.95,RING_UP=1.2,RING_TURN=3,RING_BOB=.06;
+    /** Where the {@code k}th shard hangs off its user's feet {@code age} ticks after the bottle began ({x, y, z} off them): on its ring, turned as it goes round, bobbing. */
+    public static double[] hangs(int k,double age){
+        double a=Math.toRadians(k*360.0/SHARDS+RING_TURN*age);
+        return new double[]{Math.cos(a)*RING,RING_UP+RING_BOB*Math.sin(age*.21+k*1.7),Math.sin(a)*RING};
+    }
+    /** The tick the bottle is ready again after ending at {@code end}. */
+    public static long bottleReady(long end){return end+BOTTLE_COOLDOWN;}
+    /** Whether the {@code thrown}th shard (from 0; {@code thrown} have flown) may be thrown at {@code now}, the last having flown at {@code last}. */
+    public static boolean mayThrow(int thrown,long now,long last){return thrown<SHARDS&&now>=last+SHARD_EVERY;}
+    /** How many ticks a shard takes to reach whom it flies at {@code distance} off. */
+    public static int flight(double distance){return Math.max(SHARD_LEAST,Math.min(SHARD_MOST,(int)Math.ceil(distance/SHARD_SPEED)));}
+    /** How far the shard bows out on its way (its bend point, along its first heading, as a share of the way). */
+    public static final double BOW=.38;
+    /**
+     * Where a shard is {@code u} of the way through its flight (0 to 1): a quadratic curve from where it left ({@code from}),
+     * bowed through {@code bend}, to where whom it flies at is now ({@code to}): it leaves along its first heading and
+     * curves in on them, faster and faster as the blood pulls it home (its speed from twice the first leg to twice the last).
+     */
+    public static double[] shardAt(double[] from,double[] bend,double[] to,double u){
+        u=Math.max(0,Math.min(1,u));double a=(1-u)*(1-u),b=2*u*(1-u),c=u*u;
+        return new double[]{a*from[0]+b*bend[0]+c*to[0],a*from[1]+b*bend[1]+c*to[1],a*from[2]+b*bend[2]+c*to[2]};
+    }
+    /**
+     * The bend of a shard leaving {@code from} for {@code to} (whom it flies at as it leaves), {@code out} its heading away
+     * from its user (a unit vector, flat): it goes out and up a little first, then turns in on them.
+     */
+    public static double[] bend(double[] from,double[] to,double[] out){
+        double dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2],len=Math.sqrt(dx*dx+dy*dy+dz*dz);
+        if(len<1e-6)return from.clone();
+        double hx=dx/len*.62+out[0]*.55,hy=dy/len*.62+.5,hz=dz/len*.62+out[2]*.55,hl=Math.sqrt(hx*hx+hy*hy+hz*hz);
+        double k=BOW*len/hl;
+        return new double[]{from[0]+hx*k,from[1]+hy*k,from[2]+hz*k};
+    }
 }

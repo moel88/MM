@@ -388,6 +388,127 @@ def puff(n, seed):
     return np.clip(R, 0, 1), G, ink
 
 
+def blood_splat(n, seed):
+    """
+    (2.173.0, Crazy Diamond's T: its user's blood) A splash of blood seen square on, matte (B its cover, R its tone in
+    the blood palette): an uneven pool in the middle, arms thrown out of it ending in beads, drops flung further; darker
+    at its rim (blood dries darker at its edge), a wet gloss up and to the left. It wears from its thin edges and its far
+    drops first (G).
+    """
+    rng = np.random.default_rng(seed)
+    x, y = grid(n * SS)
+    r = np.hypot(x, y)
+    th = np.arctan2(y, x)
+    r0 = .34
+    # the pool: a circle pushed in and out by a few waves round it, and finer noise along its edge
+    edge = np.full(x.shape, r0)
+    for k in range(2, 8):
+        edge = edge * (1 + rng.uniform(.03, .1) / (k * .5) * np.sin(k * th + rng.uniform(0, 2 * np.pi)))
+    edge = edge * (1 + .06 * (polar(FINE, th, r, 3, 1.4) - .5))
+    F = edge - r
+    # arms thrown out of it, tapering, a bead at the end of each
+    for k in range(int(rng.integers(7, 11))):
+        a = rng.uniform(0, 2 * np.pi)
+        L = r0 * rng.uniform(.45, 1.35)
+        w0 = rng.uniform(.03, .06)
+        ux, uy = math.cos(a), math.sin(a)
+        along = x * ux + y * uy
+        across = -x * uy + y * ux
+        s = np.clip((along - r0 * .7) / L, 0, 1)
+        w = w0 * (1 - .72 * s)
+        arm = np.where((along > r0 * .45) & (along < r0 * .7 + L), w - np.abs(across), -9)
+        reach = r0 * .7 + L
+        bead = w0 * rng.uniform(.9, 1.35) - np.hypot(x - ux * reach, y - uy * reach)
+        F = np.maximum(F, np.maximum(arm, bead))
+    # drops flung further out
+    for k in range(int(rng.integers(10, 16))):
+        a = rng.uniform(0, 2 * np.pi)
+        d = r0 * rng.uniform(1.25, 2.5)
+        rr = rng.uniform(.012, .042)
+        F = np.maximum(F, rr - np.hypot(x - d * math.cos(a), y - d * math.sin(a)))
+    aa = 2.2 / (n * SS) * 2
+    B = smooth(-aa, aa, F)
+    inner = np.clip(F / .06, 0, 1)
+    tone = .27 + .23 * smooth(0, .5, inner)
+    # the gloss: a thin crescent near its upper left rim (a dot in the middle would read as an eye)
+    gx, gy = (x + y) * .7071 + r0 * .52, (y - x) * .7071
+    gloss = smooth(1, .35, np.hypot(gx / (r0 * .1), gy / (r0 * .36))) * smooth(.02, .07, F)
+    tone = tone + .3 * gloss + .06 * (at(SOFT, x, y, 1.6) - .5)
+    R = np.clip(tone, .08, 1) * B
+    G = np.clip(.25 + .7 * np.clip(F / .12, 0, 1) - .15 * (r > r0 * 1.15) + .1 * (at(FINE, x, y, 2) - .5), .03, 1) * B
+    return R, G, B
+
+
+def blood_drop(w, h, seed):
+    """
+    (2.173.0) A drop of blood in flight, matte: its round head at the right (u 1), drawn out to a fine tail at the left;
+    darker toward its tail, a gloss on its head.
+    """
+    x, y = grid(w * SS, h * SS)
+    hx, hr = .55, .36
+    head = hr - np.hypot(x - hx, y)
+    s = np.clip((hx - x) / (hx + .95), 0, 1)
+    tail = np.where(x < hx, hr * (1 - s) ** 1.6 - np.abs(y), -9)
+    F = np.maximum(head, tail)
+    aa = 2.2 / (w * SS) * 2
+    B = smooth(-aa, aa, F)
+    tone = .3 + .24 * (1 - s) * smooth(0, .08, F)
+    gloss = smooth(.17, .05, np.hypot(x - hx + .1, y - .12)) * smooth(.01, .04, F)
+    R = np.clip(tone + .46 * gloss, .08, 1) * B
+    G = np.clip(.2 + .8 * (1 - s) * np.clip(F / .1, 0, 1), .03, 1) * B
+    return R, G, B
+
+
+def glass_shard(w, h, seed, blood=False):
+    """
+    (2.173.0) A splinter of Crazy Diamond's bottle, matte, its sharp tip up (+y, along a plane's v): a narrow uneven
+    sliver whose broken edges catch the light (bright, whole cover), its flat body half seen through (less cover), a streak
+    of light across it (the glass palette). With {blood}: the blood it is wetted with (the blood palette), over its lower
+    part and running toward its tip in thin rivulets, a gloss on it; nothing outside the sliver.
+    """
+    rng = np.random.default_rng(seed)
+    x, y = grid(w * SS, h * SS)
+    top = h / w
+    # its outline (convex, clockwise from its tip): a long point up, broken shoulders, an uneven base
+    pts = [(.06, top * .95), (.66, top * .12), (.44, -top * .86), (-.5, -top * .93), (-.72, top * .24)]
+    F = np.full(x.shape, 9.0)
+    for i in range(len(pts)):
+        (ax, ay), (bx, by) = pts[i], pts[(i + 1) % len(pts)]
+        ex, ey = bx - ax, by - ay
+        L = math.hypot(ex, ey)
+        # inward normal (clockwise outline: to the right of each edge)
+        nx, ny = ey / L, -ex / L
+        F = np.minimum(F, (x - ax) * nx + (y - ay) * ny)
+    aa = 2.2 / (w * SS) * 2
+    shape = smooth(-aa, aa, F)
+    if not blood:
+        rim = smooth(.11, .03, F)
+        streak = smooth(.16, .0, np.abs(x * .8 + y * .35 - .1)) * smooth(.02, .08, F)
+        tone = .5 + .38 * rim + .34 * streak + .05 * (at(SOFT, x, y, 2.2) - .5)
+        B = shape * (.48 + .52 * np.maximum(rim, .6 * streak))
+        R = np.clip(tone, .1, 1) * shape
+        G = np.clip(.3 + .65 * np.clip(F / .25, 0, 1), .03, 1) * shape
+        return R, G, B
+    # the blood: over its lower part (an uneven line), rivulets up toward its tip, a few beads
+    line = -top * .4 + .7 * (at(SOFT, x, y, .9) - .5) + .18 * np.sin(x * 5.3 + 1.1)
+    cover = smooth(.04, -.04, y - line) * (.72 + .28 * smooth(.35, .6, at(FINE, x, y, 1.3)))
+    for k in range(2):
+        cx = rng.uniform(-.3, .25)
+        reach = rng.uniform(.25, .6) * top
+        wv = rng.uniform(.03, .055)
+        riv = smooth(.015, -.015, np.abs(x - cx - .05 * np.sin(y * 3 + k)) - wv * (1 - np.clip((y - line) / reach, 0, 1)))
+        cover = np.maximum(cover, .9 * riv * (y < line + reach))
+    for k in range(3):
+        bx, by = rng.uniform(-.4, .4), rng.uniform(-.25, .4) * top
+        cover = np.maximum(cover, .9 * smooth(.045, .015, np.hypot(x - bx, y - by)))
+    B = shape * cover
+    gloss = smooth(.16, .03, np.hypot(x + .2, y - line + .3)) * cover
+    tone = .3 + .2 * smooth(0, .12, F) + .34 * gloss
+    R = np.clip(tone, .08, 1) * B
+    G = np.clip(.3 + .6 * cover * np.clip(F / .2, 0, 1), .03, 1) * B
+    return R, G, B
+
+
 def shrink(a):
     h, w = a.shape
     return a.reshape(h // SS, SS, w // SS, SS).mean(axis=(1, 3))
@@ -419,6 +540,12 @@ SHAPES = [
     ('streak', 512, 64, lambda: streak(512, 64, 701)),
     ('streak_b', 512, 64, lambda: streak(512, 64, 702)),
     ('spark', 256, 64, lambda: spark(256, 64)),
+    # (2.173.0) Crazy Diamond's T: its user's blood (matte) and the splinters of its bottle (matte, tip up)
+    ('splat_a', 256, 256, lambda: blood_splat(256, 801)),
+    ('splat_b', 256, 256, lambda: blood_splat(256, 802)),
+    ('shard', 64, 128, lambda: glass_shard(64, 128, 901)),
+    ('shard_blood', 64, 128, lambda: glass_shard(64, 128, 901, True)),
+    ('drop', 128, 64, lambda: blood_drop(128, 64, 1001)),
 ]
 SIZE = 2048
 PAD = 4
@@ -491,6 +618,11 @@ PALETTES = [
     # 12 (2.171.1) Crazy Diamond's restoring light (user: '원작은 복원할때 노란색 이펙트가 둘러지거든'): deep olive, ochre,
     # the yellow it wraps what it restores in, pale lemon, white (yellow to its glow's edge, no orange)
     ('restore', [(0, 0x2a1f00), (.2, 0x8a6a00), (.42, 0xf0c010), (.64, 0xffe84a), (.8, 0xfff9b8), (.92, 0xffffff)]),
+    # 13 (2.173.0) Crazy Diamond's T, its user's blood (matte tones): black red at its edge, dark red, its red, a wet
+    # gloss pale at the top
+    ('blood', [(0, 0x140003), (.16, 0x3c050a), (.32, 0x6a0911), (.5, 0x9a121c), (.7, 0xc4303a), (.88, 0xf2a0a0), (.96, 0xfff0f0)]),
+    # 14 (2.173.0) the glass of its bottle (matte tones): slate at its edge, a pale sea glass, white where it catches the light
+    ('glass', [(0, 0x0a1820), (.16, 0x2c4d5e), (.38, 0x80b8cc), (.6, 0xc8eef8), (.8, 0xf0fcff), (.92, 0xffffff)]),
 ]
 
 

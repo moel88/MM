@@ -80,7 +80,11 @@ public final class FxTex {
         /** A soft glow, and star glints (four long rays, four short). */
         GLOW("glow"),FLARE("flare"),FLARE_B("flare_b"),
         /** Long shapes, tail at the left (u 0) and head at the right (u 1): a strike's smear, lightning, streaks, a spark. */
-        SMEAR("smear"),SMEAR_B("smear_b"),BOLT_A("bolt_a"),BOLT_B("bolt_b"),BOLT_C("bolt_c"),STREAK("streak"),STREAK_B("streak_b"),SPARK("spark");
+        SMEAR("smear"),SMEAR_B("smear_b"),BOLT_A("bolt_a"),BOLT_B("bolt_b"),BOLT_C("bolt_c"),STREAK("streak"),STREAK_B("streak_b"),SPARK("spark"),
+        /** (2.173.0, Crazy Diamond's T) Blood, matte: two splashes seen square on, and a drop in flight (head at the right, its tail at the left). */
+        SPLAT_A("splat_a"),SPLAT_B("splat_b"),DROP("drop"),
+        /** (2.173.0) A splinter of its bottle's glass (matte, the glass palette, its tip up: along a plane's v), and the blood it is wetted with (the blood palette, drawn over it). */
+        SHARD("shard"),SHARD_BLOOD("shard_blood");
         final String key;
         float u0,v0,u1,v1;
         /** Height over width. */
@@ -129,7 +133,11 @@ public final class FxTex {
         /** (2.170.0) Crazy Diamond's pink: night magenta, deep pink, the pink of its body and aura, pale pink, white. */
         DIAMOND("diamond"),
         /** (2.171.1) Crazy Diamond's restoring light: deep olive, ochre, its yellow, pale lemon, white (yellow to the glow's edge, no orange). */
-        RESTORE("restore");
+        RESTORE("restore"),
+        /** (2.173.0) Crazy Diamond's T, its user's blood (matte tones): black red, dark red, its red, a wet gloss pale at the top. */
+        BLOOD("blood"),
+        /** (2.173.0) The glass of its bottle (matte tones): slate, a pale sea glass, white where it catches the light. */
+        GLASS("glass");
         final String key;
         Palette(String key){this.key=key;}
         public String key(){return key;}
