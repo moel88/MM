@@ -206,10 +206,11 @@ public final class CrazyDiamondRules {
     /** How fast a shard flies to them (blocks a tick, along its first way), and the least and most ticks its flight takes. */
     public static final double SHARD_SPEED=1.5;public static final int SHARD_LEAST=5,SHARD_MOST=20;
     /**
-     * Where the throwing hand lets a shard go (2.174.0), off its user's feet as they face (blocks: ahead, to the side of
-     * their throwing arm, up): the client's throwing arm at its release (DiamondBlood.THROW, tested to agree).
+     * Where the throwing hand lets a shard go (2.174.0; 2.174.1: further out in front, the whole body thrown into it),
+     * off its user's feet as they face (blocks: ahead, to the side of their throwing arm, up): the client's throwing hand
+     * at its release (DiamondFling.throwing, tested to agree).
      */
-    public static final double THROW_AHEAD=.5,THROW_SIDE=.32,THROW_UP=1.59;
+    public static final double THROW_AHEAD=.72,THROW_SIDE=.13,THROW_UP=1.48;
     /** Where a shard leaves the hand of its user at {@code x y z} facing {@code yaw} (degrees), {@code right}-handed or not: {x, y, z}. */
     public static double[] thrownFrom(double x,double y,double z,float yaw,boolean right){
         double r=Math.toRadians(yaw),fx=-Math.sin(r),fz=Math.cos(r),side=right?THROW_SIDE:-THROW_SIDE;

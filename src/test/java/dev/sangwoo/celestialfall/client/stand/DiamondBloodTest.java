@@ -1,20 +1,24 @@
 package dev.sangwoo.celestialfall.client.stand;
 
 import com.google.gson.JsonParser;
+import dev.sangwoo.celestialfall.combat.MotionClips;
+import dev.sangwoo.celestialfall.combat.MotionPose;
 import dev.sangwoo.celestialfall.stand.CrazyDiamondLook;
 import dev.sangwoo.celestialfall.stand.CrazyDiamondRules;
 import java.nio.file.Files;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 import static dev.sangwoo.celestialfall.stand.CrazyDiamondStance.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Crazy Diamond's T as it is drawn (2.173.0; 2.174.0): its user's arms (the flick snapped out, fastest as the blood
- * leaves the hand; the other arm taking the bottle out, tossing it up, catching its shards and tucking them into the coat;
- * the flick over them; the throwing arm drawing a shard out of the coat and throwing it, fastest as it leaves the hand
- * where the server lets it go) and the stand (smashing the bottle, and nothing else) smooth at 60 fps however they end;
+ * Crazy Diamond's T as it is drawn (2.173.0; 2.174.0; 2.174.1): its user's whole body flinging the blood and throwing
+ * each shard (no part jumping at 60 fps however they end, a foot set down staying where it is, the hand fastest as the
+ * blood or the shard leaves it, the shard where the server lets it go); the other arm taking the bottle out, tossing it
+ * up, catching its shards and tucking them into the coat, and the flick over them; the stand (smashing the bottle,
+ * stepping aside for its user's arm) smooth at 60 fps however they end;
  * the splash's drops meeting whom it is for as the server's blow lands, the spray ending on them rather than through
  * them; and its sounds coming on its moments.
  */
@@ -47,24 +51,129 @@ class DiamondBloodTest {
         assertArrayEquals(new float[]{0,0,0,0},last,1e-3f,what+": the arm let go at the end");
     }
 
-    @Test void theFlickSnapsOutWithoutAJumpHoweverItEnds(){
-        for(float stopped:new float[]{Float.NaN,.04f,.09f,.13f,.165f,.2f,.31f,.5f})
-            watchArm(t->laid(DiamondBlood.flick(t,stopped),DiamondBlood.flickWeight(t,stopped)),DiamondBlood.BACK+.3f,"the flick stopped at "+stopped);
+    // ───────────────────────────── the whole body (2.174.1) ─────────────────────────────
+
+    /** Each part's turn in the model's space as MotionRig lays them: the torso's own, each arm on the torso, each leg its own. */
+    static Quaternionf[] parts(MotionPose p){
+        var t=DiamondFling.torso(p);
+        return new Quaternionf[]{t,new Quaternionf(t).mul(DiamondFling.turn(p.joint[MotionPose.RIGHT_ARM])),
+            new Quaternionf(t).mul(DiamondFling.turn(p.joint[MotionPose.LEFT_ARM])),
+            DiamondFling.turn(p.joint[MotionPose.RIGHT_LEG]),DiamondFling.turn(p.joint[MotionPose.LEFT_LEG])};
     }
-    @Test void theFlicksHandIsFastestAsTheBloodLeavesIt(){
-        // the hand's way through the snap, every 1/240 s: fastest at the release, at rest as it was wound
-        Vec3d feet=Vec3d.ZERO,last=null;float fastestAt=-1;double fastest=0;
-        for(float t=DiamondBlood.WOUND;t<=DiamondBlood.FOLLOW;t+=1/240f){
-            Vec3d h=DiamondBlood.hand(feet,0,DiamondBlood.flick(t,Float.NaN),true);
-            if(last!=null){double v=h.distanceTo(last)*240;if(v>fastest){fastest=v;fastestAt=t;}}
+    static final String[] PART={"the torso","the right arm","the left arm","the right leg","the left leg"};
+    /** The most each part may turn in a 60th of a second (the throwing arm's whip at its fastest; the torso, the legs). */
+    static final double[] MOST={30,60,60,35,35};
+    interface PoseAt{MotionPose at(float t);}
+    interface WeightAt{float at(float t);}
+    /** What is drawn {@code t} in: each part eased from the standing body to the pose (DiamondBlood.whole's way), {main, other arm} weights. */
+    static Quaternionf[] drawn(MotionPose pose,float w,float off,boolean right){
+        Quaternionf[] base=parts(MotionClips.stand(0)),at=parts(pose),out=new Quaternionf[5];
+        float[] k={w,right?w:off,right?off:w,w,w};
+        for(int i=0;i<5;i++)out[i]=new Quaternionf(base[i]).slerp(at[i],k[i]);
+        return out;
+    }
+    /**
+     * Watches a whole-body fling as it is drawn over the standing body: at 60 fps no part turns more than MOST says and
+     * no elbow or knee bends more than 60 degrees, and at 960 a second none turns more than a sixteenth of that again and a
+     * half (a jump is the same however finely it is looked at: only a smooth turn gets smaller); the hips move under 1.5
+     * px a frame; and at the end it has let go of the body.
+     */
+    static void watchBody(PoseAt pose,WeightAt w,WeightAt off,float until,boolean right,String what){
+        for(float step:new float[]{FRAME,1/960f}){
+            Quaternionf[] last=null;MotionPose was=null;float lastW=0;
+            for(float t=0;t<=until;t+=step){
+                MotionPose p=pose.at(t);float k=w.at(t),o=off.at(t);
+                Quaternionf[] now=drawn(p,k,o,right);
+                if(last!=null){
+                    for(int i=0;i<5;i++){
+                        double turn=between(last[i],now[i]),most=step==FRAME?MOST[i]:MOST[i]/16*1.5;
+                        assertTrue(turn<most,what+": "+PART[i]+" turns "+turn+" degrees in "+(step==FRAME?"a frame":"a 960th")+" at "+t);
+                    }
+                    if(step==FRAME){
+                        for(int i=0;i<2;i++){
+                            assertTrue(Math.abs(p.elbow[i]*k-was.elbow[i]*lastW)<60,what+": an elbow at "+t);
+                            assertTrue(Math.abs(p.knee[i]*k-was.knee[i]*lastW)<60,what+": a knee at "+t);
+                        }
+                        assertTrue(Math.abs(p.bob*k-was.bob*lastW)<1.5&&Math.abs(p.shift*k-was.shift*lastW)<1.5&&Math.abs(p.lean*k-was.lean*lastW)<1.5,what+": the hips jump at "+t);
+                    }
+                }
+                last=now;was=p;lastW=k;
+            }
+            assertEquals(0,w.at(until),1e-4,what+": let go at the end");assertEquals(0,off.at(until),1e-4);
+        }
+    }
+    /** The pose as its keys stand at rest: as the standing body (MotionClips.stand), within a few degrees, so the weight comes and goes between nearly the same poses. */
+    @Test void theFlingsBeginAndEndStandingAsTheBodyStands(){
+        Quaternionf[] stand=parts(MotionClips.stand(0));
+        for(MotionPose p:new MotionPose[]{DiamondFling.splash(0,Float.NaN,true),DiamondFling.splash(DiamondFling.SPLASH.end(),Float.NaN,true),
+            DiamondFling.throwing(0,Float.NaN,true),DiamondFling.throwing(DiamondFling.THROW_END,Float.NaN,true)}){
+            Quaternionf[] at=parts(p);
+            for(int i=0;i<5;i++)assertTrue(between(stand[i],at[i])<5,PART[i]+" stands as the body does: "+between(stand[i],at[i]));
+            for(int i=0;i<2;i++){assertEquals(-6,p.elbow[i],4,"the elbows just off straight");assertEquals(0,p.knee[i],1,"the legs straight");}
+            assertEquals(0,p.bob,.05);assertEquals(0,p.shift,.05);assertEquals(0,p.lean,.05);
+        }
+    }
+    @Test void theSplashFlingsTheWholeBodyWithoutAJumpHoweverItEnds(){
+        for(boolean right:new boolean[]{true,false})for(float stopped:new float[]{Float.NaN,.04f,.09f,.13f,.165f,.2f,.31f,.5f})
+            watchBody(t->DiamondFling.splash(t,stopped,right),t->DiamondFling.splashWeight(t,stopped),t->DiamondFling.splashWeight(t,stopped),
+                DiamondBlood.BACK+.3f,right,"the splash stopped at "+stopped+(right?"":" (left-handed)"));
+    }
+    @Test void theThrowFlingsTheWholeBodyWithoutAJumpHoweverItEnds(){
+        for(boolean right:new boolean[]{true,false})for(float stopped:new float[]{Float.NaN,.03f,.1f,.15f,.2f,.26f,.3f,.34f})
+            watchBody(t->DiamondFling.throwing(t,stopped,right),t->DiamondFling.throwWeight(t,stopped),t->DiamondFling.throwOffWeight(t,stopped),
+                DiamondBlood.T_BACK+.3f,right,"a throw stopped at "+stopped+(right?"":" (left-handed)"));
+    }
+    /** Where a foot is in a pose (model px) and where its keys put it on the ground: the legs reach their feet; set down, a foot stays where it is as the weight moves over it. */
+    static void watchFeet(DiamondFling.Curve c,boolean right,String what){
+        Vector3f[] last=new Vector3f[2];float[] lastLift=new float[2];
+        for(float t=0;t<=c.end();t+=FRAME){
+            float[] v=c.at(t);MotionPose p=DiamondFling.pose(v,true);
+            for(int i=0;i<2;i++){
+                int f=i==0?DiamondFling.RFOOT:DiamondFling.LFOOT;
+                Vector3f foot=DiamondFling.leg(p,i==0,true),meant=new Vector3f(v[f],24-v[f+2],v[f+1]);
+                assertTrue(foot.distance(meant)<.15f,what+": the "+(i==0?"right":"left")+" leg reaches its foot at "+t+": "+foot+" for "+meant);
+                if(last[i]!=null&&v[f+2]<.05f&&lastLift[i]<.05f){
+                    float slid=(float)Math.hypot(foot.x-last[i].x,foot.z-last[i].z);
+                    assertTrue(slid<.15f,what+": the "+(i==0?"right":"left")+" foot slides "+slid+" px on the ground at "+t);
+                }
+                last[i]=foot;lastLift[i]=v[f+2];
+            }
+        }
+    }
+    @Test void aFootSetDownStaysWhereItIs(){
+        watchFeet(DiamondFling.SPLASH,true,"the splash");watchFeet(DiamondFling.THROW,true,"a throw");
+    }
+    /** The main hand's way every 1/240 s from {@code from} to {@code to}: when it is fastest, and how fast. */
+    static float[] fastest(PoseAt pose,float from,float to){
+        Vec3d last=null;float at=-1;double most=0;
+        for(float t=from;t<=to;t+=1/240f){
+            Vec3d h=DiamondFling.hand(pose.at(t),true,Vec3d.ZERO,0);
+            if(last!=null){double v=h.distanceTo(last)*240;if(v>most){most=v;at=t;}}
             last=h;
         }
-        assertEquals(DiamondBlood.RELEASE,fastestAt,.01,"fastest as it leaves");
-        assertTrue(fastest>8,"a snap: "+fastest+" blocks a second");
-        // and the blood leaves it in front of its user, about their shoulder's height
-        Vec3d at=DiamondBlood.hand(feet,0,DiamondBlood.flick(DiamondBlood.RELEASE,Float.NaN),true),ahead=Vec3d.fromPolar(0,0);
-        assertTrue(at.dotProduct(ahead)>.4,"ahead of its user: "+at);
-        assertTrue(at.y>1.1&&at.y<1.7,"about the shoulder: "+at.y);
+        return new float[]{at,(float)most};
+    }
+    @Test void theSplashsHandIsFastestAsTheBloodLeavesItAndStopsDead(){
+        PoseAt splash=t->DiamondFling.splash(t,Float.NaN,true);
+        float[] f=fastest(splash,0,DiamondFling.SPLASH.end());
+        assertEquals(DiamondBlood.RELEASE,f[0],.012,"fastest as it leaves");
+        assertTrue(f[1]>15,"a whole body's fling: "+f[1]+" blocks a second");
+        // and stopped dead there (the blood flies on): a frame on it has all but stopped
+        Vec3d at=DiamondFling.hand(splash.at(DiamondBlood.RELEASE),true,Vec3d.ZERO,0),on=DiamondFling.hand(splash.at(DiamondBlood.RELEASE+FRAME),true,Vec3d.ZERO,0);
+        assertTrue(at.distanceTo(on)*60<f[1]*.25,"stopped dead: "+at.distanceTo(on)*60);
+        // it leaves the hand ahead of its user and out to their right, about the chest
+        assertTrue(at.z>.4,"ahead of its user: "+at);assertTrue(at.x<-.3,"out to their right: "+at);
+        assertTrue(at.y>1&&at.y<1.7,"about the chest: "+at.y);
+        // wound to the left first, the right hand across at the left shoulder; then over to the right, the right foot stepped out ahead
+        MotionPose wound=splash.at(DiamondBlood.WOUND),snap=splash.at(DiamondBlood.RELEASE);
+        assertTrue(wound.joint[MotionPose.BODY][1]<-20,"wound to the left: "+wound.joint[MotionPose.BODY][1]);
+        assertTrue(snap.joint[MotionPose.BODY][1]>5,"unwound to the right: "+snap.joint[MotionPose.BODY][1]);
+        assertTrue(DiamondFling.hand(wound,true,Vec3d.ZERO,0).x>0,"across at the left: "+DiamondFling.hand(wound,true,Vec3d.ZERO,0));
+        Vec3d front=DiamondFling.world(DiamondFling.leg(snap,true,true),Vec3d.ZERO,0),back=DiamondFling.world(DiamondFling.leg(snap,false,true),Vec3d.ZERO,0);
+        assertTrue(front.z>back.z+.12,"the right foot stepped out ahead: "+front+" "+back);
+        assertTrue(snap.knee[0]>5||snap.knee[1]>5,"the knees giving: "+snap.knee[0]+" "+snap.knee[1]);
+        // the other arm flung back behind as the hand goes out
+        assertTrue(DiamondFling.hand(snap,false,Vec3d.ZERO,0).z<-.05,"the other arm flung back: "+DiamondFling.hand(snap,false,Vec3d.ZERO,0));
     }
     @Test void theOtherArmTakesTheBottleOutTossesItCatchesItsShardsAndTucksThemWithoutAJump(){
         for(float stopped:new float[]{Float.NaN,.06f,.15f,.22f,.27f,.33f,.44f}){
@@ -108,36 +217,53 @@ class DiamondBloodTest {
         Vec3d coat=DiamondBlood.hand(Vec3d.ZERO,0,DiamondBlood.BOTTLE_ARM.at(DiamondBlood.TUCK_HELD),false);
         assertTrue(coat.z>.1&&coat.z<.3,"at the chest: "+coat);assertTrue(coat.y>1.1&&coat.y<1.4,"at the chest's height: "+coat.y);
     }
-    @Test void theThrowingArmDrawsAShardOutOfTheCoatAndThrowsItWithoutAJump(){
-        for(float stopped:new float[]{Float.NaN,.03f,.1f,.15f,.2f,.26f,.3f,.34f})
-            watchArm(t->laid(DiamondBlood.throwArm(t,stopped),DiamondBlood.throwWeight(t,stopped)),DiamondBlood.T_BACK+.3f,"a throw stopped at "+stopped);
-        // the hand fastest as it lets the shard go, a snap
-        Vec3d last=null;float fastestAt=-1;double fastest=0;
-        for(float t=DiamondBlood.T_COCK;t<=DiamondBlood.T_FOLLOW;t+=1/240f){
-            Vec3d h=DiamondBlood.hand(Vec3d.ZERO,0,DiamondBlood.THROW.at(t),true);
-            if(last!=null){double v=h.distanceTo(last)*240;if(v>fastest){fastest=v;fastestAt=t;}}
-            last=h;
-        }
-        assertEquals(DiamondBlood.LEAD,fastestAt,.012,"fastest as it lets go");
-        assertTrue(fastest>8,"a snap: "+fastest+" blocks a second");
-        // it lets the shard go where the server does (CrazyDiamondRules.thrownFrom), either hand
+    @Test void aThrowDrawsAShardOutOfTheCoatAndThrowsItWithTheWholeBody(){
+        PoseAt th=t->DiamondFling.throwing(t,Float.NaN,true);
+        // the hand fastest as it lets the shard go, and carried on through it
+        float[] f=fastest(th,DiamondBlood.T_COCK,DiamondBlood.T_FOLLOW);
+        assertEquals(DiamondBlood.LEAD,f[0],.012,"fastest as it lets go");
+        assertTrue(f[1]>15,"a whole body's throw: "+f[1]+" blocks a second");
+        Vec3d let=DiamondFling.hand(th.at(DiamondBlood.LEAD),true,Vec3d.ZERO,0),on=DiamondFling.hand(th.at(DiamondBlood.LEAD+.05f),true,Vec3d.ZERO,0);
+        assertTrue(let.distanceTo(on)>.25,"followed through: "+let.distanceTo(on));
+        // it lets the shard go where the server does (CrazyDiamondRules.thrownFrom), either hand, whichever way they face
         for(boolean right:new boolean[]{true,false})for(float yaw:new float[]{0,90,-135}){
-            Vec3d at=DiamondBlood.hand(Vec3d.ZERO,yaw,DiamondBlood.THROW.at(DiamondBlood.LEAD),right);
+            Vec3d at=DiamondFling.hand(DiamondFling.throwing(DiamondBlood.LEAD,Float.NaN,right),right,Vec3d.ZERO,yaw);
             double[] from=CrazyDiamondRules.thrownFrom(0,0,0,yaw,right);
             assertTrue(at.distanceTo(new Vec3d(from[0],from[1],from[2]))<.08,"lets go where the server does ("+(right?"right":"left")+", "+yaw+"): "+at+" against "+java.util.Arrays.toString(from));
         }
-        // it goes into the coat where the other hand tucked them away, and is raised beside the head behind its release
-        Vec3d in=DiamondBlood.hand(Vec3d.ZERO,0,DiamondBlood.THROW.at(DiamondBlood.T_IN),true),coat=DiamondBlood.hand(Vec3d.ZERO,0,DiamondBlood.BOTTLE_ARM.at(DiamondBlood.TUCK_HELD),false);
+        // it goes into the coat where the other hand tucked them away
+        Vec3d in=DiamondFling.hand(th.at(DiamondBlood.T_IN),true,Vec3d.ZERO,0),coat=DiamondBlood.hand(Vec3d.ZERO,0,DiamondBlood.BOTTLE_ARM.at(DiamondBlood.TUCK_HELD),false);
         assertTrue(in.distanceTo(coat)<.3,"into the coat: "+in+" and "+coat);
-        Vec3d cocked=DiamondBlood.hand(Vec3d.ZERO,0,DiamondBlood.THROW.at(DiamondBlood.T_COCK),true),let=DiamondBlood.hand(Vec3d.ZERO,0,DiamondBlood.THROW.at(DiamondBlood.LEAD),true);
-        assertTrue(cocked.y>1.6,"beside the head: "+cocked.y);assertTrue(cocked.z<let.z-.3,"behind where it lets go: "+cocked+" "+let);
+        // cocked behind the head: the torso turned well to the right, the other arm pointing ahead at the target, the front foot out
+        MotionPose cocked=th.at(DiamondBlood.T_COCK),planted=th.at(DiamondBlood.T_PLANT);
+        Vec3d back=DiamondFling.hand(cocked,true,Vec3d.ZERO,0);
+        assertTrue(back.y>1.4,"up by the head: "+back.y);assertTrue(back.z<let.z-.8,"well behind where it lets go: "+back+" "+let);
+        assertTrue(cocked.joint[MotionPose.BODY][1]>25,"turned well to the right: "+cocked.joint[MotionPose.BODY][1]);
+        assertTrue(DiamondFling.hand(cocked,false,Vec3d.ZERO,0).z>.3,"the other arm pointing ahead: "+DiamondFling.hand(cocked,false,Vec3d.ZERO,0));
+        Vec3d front=DiamondFling.world(DiamondFling.leg(planted,false,true),Vec3d.ZERO,0),rear=DiamondFling.world(DiamondFling.leg(planted,true,true),Vec3d.ZERO,0);
+        assertTrue(front.z>rear.z+.3,"the front foot stepped out: "+front+" "+rear);assertTrue(front.y<.02,"and set down: "+front.y);
+        // followed through over to the left, bent over the front knee
+        MotionPose follow=th.at(DiamondBlood.T_FOLLOW);
+        assertTrue(follow.joint[MotionPose.BODY][1]<-15,"over to the left: "+follow.joint[MotionPose.BODY][1]);
+        assertTrue(follow.joint[MotionPose.BODY][0]>12,"bent over: "+follow.joint[MotionPose.BODY][0]);
         // the bottle over before its shard left the hand: the arm let go then
-        var b=new DiamondBlood.Bottle(0,0,0,0,1,7);var th=b.throwsOf[0];
-        assertTrue(Float.isNaN(DiamondBlood.throwCut(b,th)));
-        b.ended=th.at+.2f;assertEquals(.2f,DiamondBlood.throwCut(b,th),1e-5);
-        b.ended=th.at+DiamondBlood.LEAD+.01f;assertTrue(Float.isNaN(DiamondBlood.throwCut(b,th)),"over after it left: thrown");
+        var b=new DiamondBlood.Bottle(0,0,0,0,1,7);var tw=b.throwsOf[0];
+        assertTrue(Float.isNaN(DiamondBlood.throwCut(b,tw)));
+        b.ended=tw.at+.2f;assertEquals(.2f,DiamondBlood.throwCut(b,tw),1e-5);
+        b.ended=tw.at+DiamondBlood.LEAD+.01f;assertTrue(Float.isNaN(DiamondBlood.throwCut(b,tw)),"over after it left: thrown");
     }
-
+    /** The stand steps aside from its user's arm: in at once, back as they stand, no jump; sooner once stopped short. */
+    @Test void theStandStepsAsideForTheFlingAndComesBack(){
+        for(float end:new float[]{.6f,.25f,DiamondBlood.T_END-.08f}){
+            float last=0;
+            for(float t=0;t<=end+DiamondBlood.ASIDE_OUT+.1f;t+=FRAME){
+                float k=DiamondBlood.asideOf(t,end);
+                assertTrue(Math.abs(k-last)<.22,"aside jumps at "+t+" ("+end+")");last=k;
+                if(t>=DiamondBlood.ASIDE_IN&&t<=end)assertEquals(1,k,1e-5,"aside through the fling");
+            }
+            assertEquals(0,last,1e-5,"back");
+        }
+    }
     /** Runs a bottle frame by frame from the stand at rest beside its user; no bone, arm or place jumps, and it is at rest again after. */
     private void watchStand(DiamondBlood.Bottle b,float until,String what)throws Exception{
         var names=DiamondRushTest.bones();var poses=new CrazyDiamondPoses();var look=new CrazyDiamondLook();var shape=new GoldRush.Shape();
@@ -203,7 +329,7 @@ class DiamondBloodTest {
     /** A splash fixed as DiamondBloodFx.launch fixes it (its user at the origin facing +z), from the flick's hand toward {@code aim}, its body (null: no one) at {@code body}. */
     static DiamondBlood.Splash splash(Vec3d body,int seed){
         var s=new DiamondBlood.Splash(0,0,0,0,seed);
-        s.from=DiamondBlood.hand(Vec3d.ZERO,0,DiamondBlood.flick(DiamondBlood.RELEASE,Float.NaN),true);s.floor=0;
+        s.from=DiamondFling.hand(DiamondFling.splash(DiamondBlood.RELEASE,Float.NaN,true),true,Vec3d.ZERO,0);s.floor=0;
         if(body!=null){
             s.body=body;s.bodyHalf=.3;s.bodyTall=1.8;s.aimed=5;s.aim=body.add(0,1.2,-.3*.85);
             s.flight=DiamondBlood.flight(body.z-s.bodyHalf);

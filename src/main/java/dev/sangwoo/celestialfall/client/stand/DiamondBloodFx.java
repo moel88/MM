@@ -632,6 +632,8 @@ final class DiamondBloodFx {
                 m.sprite(in[0],.14,c*6,Shape.FLARE_B,Paint.light(GLASS,.8f*a,1.6f).seed(seed+9));
             }
         }
+        // (2.174.1) the arc the arm whips it through, over the shoulder and out ahead
+        if(m.light()&&!h.ownEyes()&&Float.isNaN(th.stopped))whip(m,h,c,seed);
         // its release: a flash of the restoring light at the hand, the air shot out after it
         if(m.light()&&c>=LEAD&&c<LEAD+.16f&&Float.isNaN(th.stopped)){
             float since=c-LEAD,a=(1-since/.16f);
@@ -653,6 +655,35 @@ final class DiamondBloodFx {
         }
     }
 
+    /**
+     * (2.174.1) The whip of a throw: from as the shoulders come round (WHIP_FROM) the glowing shard draws a ribbon of the
+     * restoring light along the way the hand takes it, its head at the hand and thickest there, its tail WHIP_TAIL behind
+     * worn away; once it leaves the hand the tail runs on into where it left and the ribbon is gone WHIP_GONE after.
+     */
+    static final float WHIP_FROM=.29f,WHIP_TAIL=.075f,WHIP_GONE=.12f;
+    static void whip(FxTex.Mesh m,BottleShown h,float c,int seed){
+        if(c<WHIP_FROM||c>LEAD+WHIP_GONE)return;
+        float gone=Ease.smooth(c,LEAD,LEAD+WHIP_GONE),head=Math.min(c,LEAD),tail=Math.max(WHIP_FROM,head-WHIP_TAIL*(1-gone));
+        float on=Ease.smooth(c,WHIP_FROM,WHIP_FROM+.03f)*(1-gone);
+        if(head-tail<.003f||on<=.003f)return;
+        int n=14;Vec3d[][] pts=new Vec3d[n+1][2];float[] u=new float[n+1];float[][] al=new float[n+1][2];
+        double run=0;Vec3d last=null;Vec3d[] at=new Vec3d[n+1];
+        for(int i=0;i<=n;i++)at[i]=DiamondBlood.throwHand(h.p,h.feet,h.yaw,tail+(head-tail)*i/n);
+        for(int i=0;i<=n;i++){
+            float s=i/(float)n;Vec3d p=at[i];
+            Vec3d d=at[Math.min(n,i+1)].subtract(at[Math.max(0,i-1)]);
+            Vec3d side=d.crossProduct(m.camera().subtract(p));
+            side=side.lengthSquared()<1e-10?new Vec3d(0,1,0):side.normalize();
+            double w=(.015+.085*s)*on;
+            pts[i][0]=p.subtract(side.multiply(w));pts[i][1]=p.add(side.multiply(w));
+            if(last!=null)run+=p.distanceTo(last);last=p;
+            u[i]=(float)(run/.9)-c*3;
+            // gone near the camera (it does not cut across the picture)
+            float near=(float)Math.min(1,Math.max(0,(m.camera().distanceTo(p)-.8)/1.2));
+            al[i][0]=al[i][1]=(float)Math.pow(s,1.4)*on*near;
+        }
+        m.grid(pts,u,new float[]{0,1},al,.8f,Paint.flow(RESTORE,.7f,1.1f).seed(seed+31));
+    }
     /** Where a throw's shard leaves the hand as drawn: the throwing hand (in its user's own first person, in front of the eyes a little down and right: that hand is not drawn there). */
     static Vec3d releasedAt(BottleShown h,DiamondBlood.Throw th){return releasedAt(h.p,h.feet,h.yaw,h.ownEyes());}
     static Vec3d releasedAt(PlayerEntity p,Vec3d feet,float yaw,boolean ownEyes){
