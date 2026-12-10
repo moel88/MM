@@ -98,8 +98,9 @@ public final class DiamondBlood {
 
     /** The splash's sheet: the flick's swish as it snaps, the drops that miss pattering on the floor. */
     static final GoldSounds.Cue[] SPLASH_SOUND={new GoldSounds.Cue(.1f,"crazy_diamond_blood_flick",1),new GoldSounds.Cue(.4f,"crazy_diamond_blood_patter",.7f)};
-    /** The bottle's: out of the coat, the smash, the flick over the shards, their drops landing. */
-    static final GoldSounds.Cue[] BOTTLE_SOUND={new GoldSounds.Cue(.08f,"crazy_diamond_bottle_out",1),new GoldSounds.Cue(BREAK-.02f,"crazy_diamond_bottle_smash",1),
+    /** The bottle's: the hand in the coat (the stand arrow's cloth: its rustles as the hand goes in and as the bottle
+     *  comes out), out of the coat, the smash, the flick over the shards, their drops landing. */
+    static final GoldSounds.Cue[] BOTTLE_SOUND={new GoldSounds.Cue(.03f,"stand_arrow_cloth_2",.7f),new GoldSounds.Cue(.08f,"crazy_diamond_bottle_out",1),new GoldSounds.Cue(BREAK-.02f,"crazy_diamond_bottle_smash",1),
         new GoldSounds.Cue(WET+.1f,"crazy_diamond_blood_flick",.6f,1.08f),new GoldSounds.Cue(WET+RELEASE+.05f,"crazy_diamond_blood_patter",.45f,1.15f)};
 
     // ───────────────────────────── what is heard ─────────────────────────────

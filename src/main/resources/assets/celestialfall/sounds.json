@@ -1581,5 +1581,77 @@
         "preload": true
       }
     ]
+  },
+  "crazy_diamond_blood_flick": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_blood_flick",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "crazy_diamond_blood_splat": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_blood_splat",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "crazy_diamond_blood_patter": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_blood_patter",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "crazy_diamond_bottle_out": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_bottle_out",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "crazy_diamond_bottle_smash": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_bottle_smash",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "crazy_diamond_shard_throw": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_shard_throw",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "crazy_diamond_shard_hit": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_shard_hit",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "crazy_diamond_shard_break": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_shard_break",
+        "stream": false,
+        "preload": true
+      }
+    ]
   }
 }
