@@ -1,5 +1,6 @@
 package dev.sangwoo.celestialfall;
 
+import dev.sangwoo.celestialfall.stand.CrazyDiamondRules;
 import dev.sangwoo.celestialfall.stand.GoldExperienceRules;
 import dev.sangwoo.celestialfall.stand.RushKinds;
 import dev.sangwoo.celestialfall.stand.StarPlatinumRules;
@@ -165,5 +166,72 @@ class CrazyDiamondRulesTest {
         // its cooldown runs from no later than the window's last call brings them home, never sooner than its punch's end
         assertEquals(homeBy(struck+WINDOW-1),latestHome(struck));
         assertTrue(latestHome(struck)>struck-PUNCH_CONTACT+PUNCH_LENGTH);
+    }
+
+    // ---- T (2.173.0): the blood and the glass
+
+    @Test void theSplashReachesOneBlockFromTheFrontOfItsUsersBody(){
+        // a player-sized body (half width .3, 1.8 tall) standing on the same ground
+        double h=.3,tall=1.8;
+        assertTrue(splashLane(1.0,0,0,h,tall),"a body right in front");
+        assertTrue(splashLane(BODY_HALF+SPLASH_REACH+h-.01,0,0,h,tall),"its near side just within a block of the front of its user's body");
+        assertFalse(splashLane(BODY_HALF+SPLASH_REACH+h+.01,0,0,h,tall),"just beyond");
+        assertFalse(splashLane(-h-.01,0,0,h,tall),"behind its user");
+        assertTrue(splashLane(.8,SPLASH_HALF+h-.01,0,h,tall),"a block wide");assertFalse(splashLane(.8,SPLASH_HALF+h+.01,0,h,tall),"off to the side");
+        assertFalse(splashLane(.8,0,SPLASH_TOP+.01,h,tall),"over their head");assertFalse(splashLane(.8,0,SPLASH_LOW-tall-.01,h,tall),"under their feet");
+        // what it does, as answered: 5, a fifth of their speed for a second, their screen for a second, the blood for 20
+        assertEquals(5,SPLASH_DAMAGE,1e-9);assertEquals(.8,SPLASH_SLOW,1e-9);assertEquals(20,SPLASH_SLOW_TICKS);assertEquals(20,BLIND_TICKS);
+        assertEquals(20,BLOOD_TICKS/20.0,1e-9,"twenty seconds of blood");
+        assertTrue(bloodied(1000,1000));assertTrue(bloodied(1000+BLOOD_TICKS-1,1000));assertFalse(bloodied(1000+BLOOD_TICKS,1000));assertFalse(bloodied(999,1000));
+        assertTrue(SPLASH_CONTACT<SPLASH_LENGTH);
+        // its cooldown 15 s from its end, the bottle's 30 s from its
+        assertEquals(15,SPLASH_COOLDOWN/20.0,1e-9);assertEquals(1000+SPLASH_COOLDOWN,splashReady(1000));
+        assertEquals(30,BOTTLE_COOLDOWN/20.0,1e-9);assertEquals(1000+BOTTLE_COOLDOWN,bottleReady(1000));
+    }
+    @Test void theBottlesSixShardsGoOneAtLeastThreeSecondsAfterTheLast(){
+        assertEquals(6,SHARDS);assertEquals(6,SHARD_DAMAGE,1e-9);assertEquals(36,SHARDS_TOTAL,1e-9);
+        assertEquals(3,SHARD_EVERY/20.0,1e-9,"three seconds from one press to the next");
+        assertTrue(BOTTLE_BREAK<BOTTLE_FIRST,"smashed before the first flies");
+        long last=1000;
+        assertFalse(mayThrow(1,last+SHARD_EVERY-1,last));assertTrue(mayThrow(1,last+SHARD_EVERY,last));
+        assertFalse(mayThrow(SHARDS,last+10_000,last),"no seventh");
+        // six presses, the first the bottle's own: each next one SHARD_EVERY on
+        int thrown=1;long at=last;
+        for(long now=last;now<last+20*SHARD_EVERY&&thrown<SHARDS;now++)if(mayThrow(thrown,now,at)){assertEquals(at+SHARD_EVERY,now);at=now;thrown++;}
+        assertEquals(SHARDS,thrown);
+    }
+    @Test void aShardFliesFasterAsItComesAndTakesAsLongAsItsDistanceWithinItsBounds(){
+        assertEquals(SHARD_LEAST,CrazyDiamondRules.flight(0));assertEquals(SHARD_LEAST,CrazyDiamondRules.flight(SHARD_SPEED*SHARD_LEAST));
+        assertEquals(SHARD_MOST,CrazyDiamondRules.flight(SHARD_RANGE),"thirty blocks: as long as the most");
+        for(double d=0;d<=SHARD_RANGE;d+=.37){int t=CrazyDiamondRules.flight(d);assertTrue(t>=SHARD_LEAST&&t<=SHARD_MOST,"at "+d);if(d>.37)assertTrue(t>=CrazyDiamondRules.flight(d-.37),"never shorter for further");}
+        double[] from={0,1.2,0},to={0,1,12},out={1,0,0};
+        double[] bend=bend(from,to,out);
+        // it leaves out to its side and up a little, then comes in on them
+        assertTrue(bend[0]>0,"out to the side it hung on");assertTrue(bend[1]>from[1],"up a little");assertTrue(bend[2]>0&&bend[2]<to[2],"on its way");
+        // its ends exactly where it left and where they are
+        assertArrayEquals(from,shardAt(from,bend,to,0),1e-12);assertArrayEquals(to,shardAt(from,bend,to,1),1e-12);
+        // faster and faster: each step along the curve longer than the last after its first leg, and never a jump
+        double[] prev=shardAt(from,bend,to,0);double prevStep=-1;int longer=0,steps=60;
+        for(int i=1;i<=steps;i++){
+            double[] p=shardAt(from,bend,to,i/(double)steps);double step=Math.sqrt(Math.pow(p[0]-prev[0],2)+Math.pow(p[1]-prev[1],2)+Math.pow(p[2]-prev[2],2));
+            assertTrue(step<1.0,"no jump at "+i);if(prevStep>=0&&step>prevStep-1e-9)longer++;prevStep=step;prev=p;
+        }
+        assertTrue(longer>steps*.6,"it speeds up as it comes ("+longer+" of "+steps+")");
+        // its curve moves with them: the end follows where they are now
+        double[] moved={3,1,12};assertArrayEquals(moved,shardAt(from,bend,moved,1),1e-12);
+        // a bend from nowhere stays put
+        assertArrayEquals(from,bend(from,from.clone(),out),1e-12);
+    }
+    @Test void theShardsHangOnTheirRingTheWorldsWayRound(){
+        for(int k=0;k<SHARDS;k++)for(double age=0;age<200;age+=.5){
+            double[] h=hangs(k,age);
+            assertEquals(RING,Math.hypot(h[0],h[2]),1e-9,"on its ring");
+            assertEquals(RING_UP,h[1],RING_BOB+1e-9,"at its height, bobbing");
+            // no jump from one frame (1/3 tick) to the next
+            double[] n=hangs(k,age+1/3.0);assertTrue(Math.sqrt(Math.pow(n[0]-h[0],2)+Math.pow(n[1]-h[1],2)+Math.pow(n[2]-h[2],2))<.03,"shard "+k+" at "+age);
+        }
+        // six apart round it
+        double[] a=hangs(0,10),b=hangs(1,10);
+        assertEquals(60,Math.toDegrees(Math.acos((a[0]*b[0]+a[2]*b[2])/(RING*RING))),1e-6);
     }
 }

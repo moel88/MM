@@ -43,14 +43,20 @@ class CooldownHudTest {
         for(int slot=0;slot<CooldownHud.XCHARA_G;slot++)if(slot!=CooldownHud.DASH)assertFalse(CooldownHud.shows(slot,"x_chara"),"slot "+slot);
     }
     @Test void crazyDiamondsAreShownOnlyToCrazyDiamond(){
-        // (2.170.0) its rush in the rush's box, '도라 러시'; (2.171.0) its R in the heavy punch's, '되돌아오는 한 방'
-        for(int slot:new int[]{CooldownHud.BARRAGE,CooldownHud.HEAVY}){
+        // (2.170.0) its rush in the rush's box, '도라 러시'; (2.171.0) its R in the heavy punch's, '되돌아오는 한 방';
+        // (2.173.0) its T's splash in Star Platinum's finger's, '피 뿌리기'
+        for(int slot:new int[]{CooldownHud.BARRAGE,CooldownHud.HEAVY,CooldownHud.FINGER}){
             assertTrue(CooldownHud.shows(slot,"crazy_diamond"),"slot "+slot);
             for(String other:new String[]{"kageno","isosang","x_chara","samurai","none"})assertFalse(CooldownHud.shows(slot,other),"slot "+slot+" for "+other);
         }
+        // (2.173.0) its bottle and its shards' throws in boxes of their own, '유리병' and '유리 조각': to it alone
+        for(int slot:new int[]{CooldownHud.DIAMOND_BOTTLE,CooldownHud.DIAMOND_SHARD}){
+            assertTrue(CooldownHud.shows(slot,"crazy_diamond"),"slot "+slot);
+            for(String stand:StandStats.ids())if(!stand.equals("crazy_diamond"))assertFalse(CooldownHud.shows(slot,stand),"slot "+slot+" for "+stand);
+        }
         // and none of the others' to Crazy Diamond but the dash and the evasive
         for(int slot=0;slot<=CooldownHud.EVADE;slot++)
-            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY)assertFalse(CooldownHud.shows(slot,"crazy_diamond"),"slot "+slot);
+            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.FINGER)assertFalse(CooldownHud.shows(slot,"crazy_diamond"),"slot "+slot);
     }
     @Test void theDashIsEveryones(){
         for(String stand:StandStats.ids())assertTrue(CooldownHud.shows(CooldownHud.DASH,stand),stand);

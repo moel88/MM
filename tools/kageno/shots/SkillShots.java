@@ -423,6 +423,20 @@ public final class SkillShots implements ClientModInitializer {
             if(thrown.length()>0||pp!=null&&pp.age(0)<4||kc!=null&&kc.age(0)<3)log.append(String.format(Locale.ROOT,"  diamond R at %d: punch %s%s%s, shake %.2f, drag %s%s%n",age,pd,heal,call,
                 dev.sangwoo.celestialfall.client.stand.DiamondPunch.shake(0),dev.sangwoo.celestialfall.client.stand.DiamondPunch.dragDescribe(),thrown));
         }
+        // (2.173.0) Crazy Diamond's T, the blood and the glass: every tick while it is on, its splash and bottle as drawn here
+        // ("splash=how@age,landed,target,did,stopped bottle=how@age,pressed,flown,hit,stopped,ended"), its shards' flights
+        // ("k:how far along/what it did"), the stand's fist light, this player's own screen of blood, and the blood on others
+        // (whose, seconds since it landed, on which side of them); every half second while only the blood is left
+        if(mc.player!=null&&mc.world!=null&&dev.sangwoo.celestialfall.stand.StandManager.crazyDiamond(mc.player)){
+            var u=mc.player.getUuid();var bs=dev.sangwoo.celestialfall.client.stand.DiamondBlood.splashOf(u);var bb=dev.sangwoo.celestialfall.client.stand.DiamondBlood.bottleOf(u);
+            StringBuilder marks=new StringBuilder();
+            for(var e:mc.world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class,mc.player.getBoundingBox().expand(40),x->true))
+                for(var m:dev.sangwoo.celestialfall.client.stand.DiamondBlood.marksOn(e))marks.append(String.format(Locale.ROOT," [%s: %.2f s, side %.0f]",e.getName().getString(),m.age(0),m.side()));
+            boolean on=bs!=null&&bs.age(0)<2||bb!=null&&bb.age(0)<25;
+            if(on||marks.length()>0&&age%10==0)log.append(String.format(Locale.ROOT,"  diamond T at %d: %s, flights%s, fist %.2f, blind %.2f, marks%s%n",age,
+                dev.sangwoo.celestialfall.client.stand.DiamondBlood.describe(u,0),dev.sangwoo.celestialfall.client.stand.DiamondBlood.flightsDescribe(u,0),
+                dev.sangwoo.celestialfall.client.stand.DiamondBlood.fistLight(u,0),dev.sangwoo.celestialfall.client.stand.DiamondBlood.blind(0),marks));
+        }
         // (2.142.1) "sightlog=1": tick by tick, where the crosshair is (the camera's centre line on the blocks), where the
         // server's sight for this player lands (from their eye the way the server has them looking), and Lee So-sang's
         // thrown swords' ends: the skills the server aims by the player's sight go where the shift lock's crosshair is

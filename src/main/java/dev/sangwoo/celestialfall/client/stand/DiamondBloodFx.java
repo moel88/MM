@@ -107,9 +107,36 @@ final class DiamondBloodFx {
         s.from=DiamondBlood.flickHand(p,feet,yaw,RELEASE,s.stopped);
         s.floor=FxSolids.groundY(mc.world,feet.add(0,.3,0));
         var e=firstInReach(mc,p,feet,s.yaw());
-        if(e!=null){s.aimed=e.getId();s.aim=nearSide(e,s.yaw(),delta);}
+        if(e!=null){s.aimed=e.getId();s.aim=nearSide(e,s.yaw(),delta);s.body=DiamondPunch.drawnFeet(e,delta);s.bodyHalf=e.getWidth()*.5;s.bodyTall=e.getHeight();}
         else{Vec3d go=way(s.yaw());s.aim=feet.add(go.multiply(CrazyDiamondRules.BODY_HALF+CrazyDiamondRules.SPLASH_REACH+.4)).add(0,1.15,0);}
+        plan(s);
     }
+    /**
+     * Each drop's end, once its throw is fixed: when it meets whom the splash is for (the spray's drops that fly into
+     * them end on them, not through them: the core's meet them as the server's blow lands, met) and when it lies on the
+     * floor (seconds after the release, its lag in; NaN: it does not), looked for every 1/120 s.
+     */
+    static void plan(DiamondBlood.Splash s){
+        s.meets=new float[DROPS];s.lands=new float[DROPS];
+        for(int k=0;k<DROPS;k++){
+            s.meets[k]=s.lands[k]=Float.NaN;
+            var toss=drop(s,k);float lag=lag(s,k);
+            for(int i=1;i<=192;i++){
+                double[] q=toss.at(i/120.0);
+                if(k>=CORE&&s.body!=null&&inside(s,q)){s.meets[k]=lag+i/120f;break;}
+                if(q[7]>.5){s.lands[k]=lag+i/120f;break;}
+            }
+        }
+    }
+    /** Whether a point is in the box of whom the splash is for as drawn at its release (a little inside its edges). */
+    static boolean inside(DiamondBlood.Splash s,double[] q){
+        double dx=q[0]-s.body.x,dz=q[2]-s.body.z,dy=q[1]-s.body.y,half=s.bodyHalf*.92;
+        return Math.abs(dx)<=half&&Math.abs(dz)<=half&&dy>=0&&dy<=s.bodyTall;
+    }
+    /** How long after the release drop {@code k} leaves the hand: the core's at once, the spray's over the next few hundredths (so they do not leave in one line). */
+    static float lag(DiamondBlood.Splash s,int k){return k<CORE?0:.035f*(float)Ease.hash(s.seed()+k*31+11);}
+    /** How long a drop that meets someone takes to go into them (seconds): its streak drawn in behind its head. */
+    static final float ABSORB=.03f;
     /**
      * The first one in the splash's reach on this client (CrazyDiamondRules.splashLane from where {@code user} is drawn,
      * the way {@code yaw}), the nearest to their near side, in sight; or null: what the server judges where its presser
@@ -141,18 +168,23 @@ final class DiamondBloodFx {
             Vec3d v=s.aim.add(jit).subtract(s.from).multiply(1/CORE_FLIGHT).add(0,.5*GRAVITY*CORE_FLIGHT,0);
             return FxToss.over(s.from,v,.05,GRAVITY,s.floor,0,0);
         }
-        double speed=4.5+4.5*Ease.hash(sd+3),spread=(Ease.hash(sd+5)-.5)*.9,lift=.4+2.4*Ease.hash(sd+7);
+        // the spray: a wide fan off the fingertips (those flying into whom it is for end on them: plan), leaving a little apart
+        double speed=3.5+4.5*Ease.hash(sd+3),spread=(Ease.hash(sd+5)-.5)*1.6,lift=.4+2.2*Ease.hash(sd+7);
         Vec3d v=go.multiply(speed).add(side.multiply(spread*speed)).add(0,lift,0);
-        return FxToss.over(s.from.add(side.multiply((Ease.hash(sd+9)-.5)*.08)),v,1.1,GRAVITY,s.floor,0,0);
+        Vec3d from=s.from.add(side.multiply((Ease.hash(sd+9)-.5)*.12)).add(go.multiply(.05*Ease.hash(sd+13))).add(0,(Ease.hash(sd+15)-.5)*.08,0);
+        return FxToss.over(from,v,1.1,GRAVITY,s.floor,0,0);
     }
     /** Whether core drop {@code k} met whom the splash is for (a body this client saw in its reach, or the server's word). */
     static boolean met(DiamondBlood.Splash s,int k){return k<CORE&&(s.aimed>=0||s.landed()&&s.did()!=CrazyDiamondBlood.NOBODY);}
     /** Seconds after the blood left the hand when drop {@code k} lies on the floor (NaN: it does not: it met someone, or it falls past where it is looked for). */
     static float lands(DiamondBlood.Splash s,int k){
-        if(met(s,k))return Float.NaN;
-        var toss=drop(s,k);
-        for(int i=1;i<=150;i++){double[] q=toss.at(i/60.0);if(q[7]>.5)return i/60f;}
-        return Float.NaN;
+        if(met(s,k)||s.lands==null)return Float.NaN;
+        return s.lands[k];
+    }
+    /** Seconds after the blood left the hand when drop {@code k} meets whom it is for (NaN: it does not). */
+    static float meets(DiamondBlood.Splash s,int k){
+        if(met(s,k))return CORE_FLIGHT;
+        return k<CORE||s.meets==null?Float.NaN:s.meets[k];
     }
     static void splash(FxTex.Mesh m,SplashShown h){
         var s=h.s;float t=h.t;
@@ -170,16 +202,19 @@ final class DiamondBloodFx {
         float age=t-RELEASE;
         for(int k=0;k<DROPS;k++){
             var toss=drop(s,k);int sd=s.seed()+k*13;
-            boolean hit=met(s,k);
-            if(hit&&age>=CORE_FLIGHT)continue;
-            float land=lands(s,k);
-            if(!Float.isNaN(land)&&age>=land){floorSplat(m,s,toss,k,age-land);continue;}
-            if(age>1.6f)continue;
-            double[] q=toss.at(Math.max(0,age));
+            float lag=lag(s,k),land=lands(s,k),meet=meets(s,k);
+            if(!Float.isNaN(land)&&age>=land){floorSplat(m,s,toss,k,lag,age-land);continue;}
+            if(!Float.isNaN(meet)&&age>=meet+ABSORB||age>1.6f||age<lag)continue;
+            // flying; one that meets someone held at where it meets them, its streak drawn in behind it
+            float own=(Float.isNaN(meet)?age:Math.min(age,meet))-lag;
+            double[] q=toss.at(Math.max(0,own));
             Vec3d at=new Vec3d(q[0],q[1],q[2]),vel=new Vec3d(q[3],q[4],q[5]);double vl=vel.length();
             if(vl<1e-3)continue;
-            Vec3d dir=vel.multiply(1/vl);double len=Math.max(.05,Math.min(.32,vl*.03));
-            double half=(k<CORE?.045:.022+.022*Ease.hash(sd))*Ease.smooth(age,0,.03f);
+            Vec3d dir=vel.multiply(1/vl);
+            double len=k<CORE?Math.max(.05,Math.min(.24,vl*.025)):Math.max(.04,Math.min(.15,vl*.02));
+            if(!Float.isNaN(meet)&&age>meet)len*=1-(age-meet)/ABSORB;
+            if(len<.005)continue;
+            double half=(k<CORE?.045:.02+.02*Ease.hash(sd))*Ease.smooth(age-lag,0,.03f);
             if(!m.light())m.stretch(at.subtract(dir.multiply(len)),at,half,Shape.DROP,Paint.matte(BLOOD,.95f).seed(sd));
             // a wet glint on the bigger ones
             else if(k<CORE)m.stretch(at.subtract(dir.multiply(len*.4)),at,half*.5,Shape.SPARK,Paint.light(BLOOD,.25f,1.1f).seed(sd));
@@ -191,9 +226,9 @@ final class DiamondBloodFx {
         }
     }
     /** A drop lying on the floor where it landed, {@code since} seconds ago: a splat growing out, drying darker, fading. */
-    static void floorSplat(FxTex.Mesh m,DiamondBlood.Splash s,FxToss toss,int k,float since){
+    static void floorSplat(FxTex.Mesh m,DiamondBlood.Splash s,FxToss toss,int k,float lag,float since){
         if(m.light()||since>SPLAT_STAYS+SPLAT_FADES)return;
-        double[] q=toss.at(lands(s,k)+.001);
+        double[] q=toss.at(lands(s,k)-lag+.001);
         int sd=s.seed()+k*17;
         double size=(k<CORE?.22:.09+.12*Ease.hash(sd))*(.35+.65*Ease.out(since,0,.08f));
         double turn=Ease.hash(sd+3)*Math.PI*2;
@@ -349,9 +384,10 @@ final class DiamondBloodFx {
             float kick=la*(1-life)*(1-life);
             m.sprite(p,.4,turn*.4,Shape.FLARE,Paint.light(GLASS,kick,1.6f).seed(seed+1));
             m.sprite(p,.2,turn*1.3+.6,Shape.FLARE_B,Paint.light(GLASS,kick,1.8f).seed(seed+2));
-            double R=(.08+.6*Ease.out(life,0,1))/.76;
+            // a quick, small ring of the air (a big faint one read as a soap bubble: the first film)
+            double R=(.06+.3*Ease.out(life,0,.6f))/.76;
             Vec3d[] f=m.facing(p);
-            if(f!=null)m.plane(p,f[0].multiply(R),f[1].multiply(R),Shape.RING_B,Paint.light(GLASS,.55f*la*(1-life),1.05f).worn(Ease.smooth(life,.4f,1),.2f).seed(seed+3));
+            if(f!=null&&life<.6f)m.plane(p,f[0].multiply(R),f[1].multiply(R),Shape.RING_B,Paint.light(GLASS,.4f*la*(1-life/.6f),1.05f).worn(Ease.smooth(life,.2f,.6f),.2f).seed(seed+3));
             // glints shot out
             for(int k=0;k<10;k++){
                 int sd=seed+k*13;double az=Ease.hash(sd)*Math.PI*2,el=(Ease.hash(sd+1)-.4)*1.6;
@@ -528,8 +564,9 @@ final class DiamondBloodFx {
         for(var h:SPLASHES){
             var s=h.s;if(s.from==null)continue;float age=h.t-RELEASE;
             for(int k=0;k<DROPS;k++){
-                if(met(s,k)&&age>=CORE_FLIGHT)continue;
-                double[] q=drop(s,k).at(Math.max(0,age));
+                float meet=meets(s,k),lag=lag(s,k);
+                if(!Float.isNaN(meet)&&age>=meet||age<lag)continue;
+                double[] q=drop(s,k).at(Math.max(0,age-lag));
                 if(age>2.5f)continue;
                 m.softDisc(new Vec3d(q[0],q[1]+.02,q[2]),q[7]>.5?.1:.04,q[7]>.5?DARK:RED,.8f);
             }
