@@ -295,8 +295,9 @@ final class DiamondBloodFx {
     }
     /**
      * Whether {@code e} is the one this client sees out of, from their own eyes (its burst would sit in their eyes: their
-     * screen has the blood; their hands are not drawn). The camera's own word: the map's orbit camera keeps the game's
-     * perspective first person and moves the camera behind the body (CameraMixin), so the game's setting says nothing.
+     * screen has the blood; their hands are not drawn). The camera's own word (whether the camera drawing is behind
+     * the body), not the game's perspective setting: on the filming tool's screens that setting read first person
+     * while the camera stood behind the body (why was not found: the map's camera sets it each frame).
      */
     static boolean ownEyes(MinecraftClient mc,LivingEntity e){
         return e!=null&&e==mc.getCameraEntity()&&!mc.gameRenderer.getCamera().isThirdPerson();
