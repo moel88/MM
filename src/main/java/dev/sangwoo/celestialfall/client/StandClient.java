@@ -109,7 +109,8 @@ public final class StandClient {
                 if(st.until()<=now)OVERDRIVE.remove(id);
                 STATES.put(id,st);});
         });
-        ClientPlayNetworking.registerGlobalReceiver(KagenoManager.DAMAGE,(mc,h,b,r)->{int entity=b.readVarInt();float amount=b.readFloat(),yaw=b.readFloat();if(!Float.isFinite(amount)||amount<0||amount>10000)return;mc.execute(()->{if(MapClient.enabled())dev.sangwoo.celestialfall.client.kageno.HitFeedback.hit(mc,entity,amount,yaw);});});
+        // (2.173.0: a last byte, if there, says whether the hit bleeds its streak: Crazy Diamond's T's blows, blood themselves, do not)
+        ClientPlayNetworking.registerGlobalReceiver(KagenoManager.DAMAGE,(mc,h,b,r)->{int entity=b.readVarInt();float amount=b.readFloat(),yaw=b.readFloat();boolean blood=!b.isReadable()||b.readBoolean();if(!Float.isFinite(amount)||amount<0||amount>10000)return;mc.execute(()->{if(MapClient.enabled())dev.sangwoo.celestialfall.client.kageno.HitFeedback.hit(mc,entity,amount,yaw,blood);});});
         ClientTickEvents.START_CLIENT_TICK.register(StandClient::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((h,mc)->mc.execute(()->clear(mc)));
         WorldRenderEvents.START.register(c->dev.sangwoo.celestialfall.client.kageno.BodyGhost.world(true));

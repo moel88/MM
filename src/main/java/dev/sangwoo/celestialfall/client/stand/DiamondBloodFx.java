@@ -58,8 +58,8 @@ final class DiamondBloodFx {
     static final double GRAVITY=17;
     /** How long a splat on the floor stays, and how long it takes to fade (seconds after it landed). */
     static final float SPLAT_STAYS=4.5f,SPLAT_FADES=1.5f;
-    /** A shard's half width and half length (blocks). */
-    static final double SHARD_W=.06,SHARD_L=.13;
+    /** A shard's half width and half length (blocks: a hand long, so that it reads on its ring from the game's camera; the first film's 0.26 blocks were specks). */
+    static final double SHARD_W=.08,SHARD_L=.18;
     /** How long the smash's burst plays, its bits fly, a hit's burst plays (seconds). */
     static final float SMASH_BURST=.42f,BITS=1.2f,HIT_BURST=.36f;
     /** Plain colours for the plain version. */
@@ -407,7 +407,7 @@ final class DiamondBloodFx {
             double spin=since*(6+8*Ease.hash(sd+4))+k;
             Vec3d tip=new Vec3d(Math.cos(spin),Math.sin(spin*1.4)*.7,Math.sin(spin)).normalize();
             float fade=1-Ease.smooth(since,life-.25f,life);
-            shard(m,at,tip,.4+.25*Ease.hash(sd+6),0,0,fade,sd);
+            shard(m,at,tip,.29+.18*Ease.hash(sd+6),0,0,fade,sd);
         }
     }
     /** Fallen shard {@code k}, {@code since} seconds after its bottle was over: dropping from where it hung, darkening, gone. */
@@ -538,7 +538,7 @@ final class DiamondBloodFx {
             double[] q=FxToss.over(at,v,1.4,GRAVITY,floor,.25,.5).at(since);
             double spin=since*(8+6*Ease.hash(sd+3))+k;
             Vec3d tip=new Vec3d(Math.cos(spin),Math.sin(spin*1.3)*.7,Math.sin(spin)).normalize();
-            shard(m,new Vec3d(q[0],q[1],q[2]),tip,.35+.2*Ease.hash(sd+4),k%2==0&&hit?.8f:0,0,1-Ease.smooth(since,life-.25f,life),sd);
+            shard(m,new Vec3d(q[0],q[1],q[2]),tip,.25+.15*Ease.hash(sd+4),k%2==0&&hit?.8f:0,0,1-Ease.smooth(since,life-.25f,life),sd);
         }
     }
     /** The restoring light in the stand's fist as it jabs a throw. */

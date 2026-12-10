@@ -437,6 +437,20 @@ public final class SkillShots implements ClientModInitializer {
                 dev.sangwoo.celestialfall.client.stand.DiamondBlood.describe(u,0),dev.sangwoo.celestialfall.client.stand.DiamondBlood.flightsDescribe(u,0),
                 dev.sangwoo.celestialfall.client.stand.DiamondBlood.fistLight(u,0),dev.sangwoo.celestialfall.client.stand.DiamondBlood.blind(0),marks));
         }
+        // (2.173.0) and someone else's T on this player (the fake Crazy Diamond user's, FAKET): every tick for 2 seconds from
+        // its splash, how much of this player's screen the blood covers, how fast they may walk against their base, the
+        // blood on them (seconds since it landed, on which side)
+        else if(mc.player!=null&&mc.world!=null&&fakePlayer!=null){
+            var fs=dev.sangwoo.celestialfall.client.stand.DiamondBlood.splashOf(fakePlayer.getUuid());
+            if(fs!=null&&fs.age(0)<2.2f){
+                var speed=mc.player.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED);
+                StringBuilder mine=new StringBuilder();
+                for(var m:dev.sangwoo.celestialfall.client.stand.DiamondBlood.marksOn(mc.player))mine.append(String.format(Locale.ROOT," [%.2f s, side %.0f]",m.age(0),m.side()));
+                log.append(String.format(Locale.ROOT,"  their T on me at %d: %s, blind %.2f, speed x%.2f, health %.1f, blood on me%s%n",age,
+                    dev.sangwoo.celestialfall.client.stand.DiamondBlood.describe(fakePlayer.getUuid(),0),dev.sangwoo.celestialfall.client.stand.DiamondBlood.blind(0),
+                    speed.getValue()/speed.getBaseValue(),mc.player.getHealth(),mine));
+            }
+        }
         // (2.142.1) "sightlog=1": tick by tick, where the crosshair is (the camera's centre line on the blocks), where the
         // server's sight for this player lands (from their eye the way the server has them looking), and Lee So-sang's
         // thrown swords' ends: the skills the server aims by the player's sight go where the shift lock's crosshair is
@@ -1887,7 +1901,8 @@ public final class SkillShots implements ClientModInitializer {
                             var f=net.minecraft.util.math.Vec3d.fromPolar(0,p.getYaw());var right=new net.minecraft.util.math.Vec3d(-f.z,0,f.x);
                             var to=p.getPos().add(f.multiply(opt("cfw",6))).add(right.multiply(opt("crt",0)));float yaw=p.getYaw()+180;
                             fake.refreshPositionAndAngles(to.x,p.getY(),to.z,yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);
-                            ((StandHolder)fake).botand$setStand(fstand);((StandHolder)fake).botand$setStandOut(fstand.equals("star_platinum"));
+                            // (2.173.0) a stand that comes out by Q is out (Star Platinum's, Gold Experience's, Crazy Diamond's)
+                            ((StandHolder)fake).botand$setStand(fstand);((StandHolder)fake).botand$setStandOut(fstand.equals("star_platinum")||fstand.equals("gold_experience")||fstand.equals("crazy_diamond"));
                             p.networkHandler.sendPacket(net.minecraft.network.packet.s2c.play.PlayerListS2CPacket.entryFromPlayer(List.of(fake)));
                             boolean in=w.spawnEntity(fake);fakePlayer=fake;
                             log.append("  fake ").append(fstand).append(" user ").append(in?"in":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f, tick %d%n",to.x,to.y,to.z,yaw,age));});continue;}
@@ -1908,6 +1923,14 @@ public final class SkillShots implements ClientModInitializer {
                                 Math.hypot(mc.player.getX()-form.centre().x,mc.player.getZ()-form.centre().z),age,swing.age(0)/20f,dev.sangwoo.celestialfall.client.isosang.IsosangClient.nightShown(swing.id())));}
                         continue;}
                     if(what.equals("FAKEH")){if(age==at)server(p->{boolean ok=fakePlayer!=null&&dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.request(fakePlayer);log.append("  fake H ").append(ok?"at ":"refused at ").append(age).append('\n');});continue;}
+                    // (2.173.0) "FAKET@n": the fake Crazy Diamond user ("fstand=crazy_diamond"), turned on the player, presses T
+                    // by the real rules (CrazyDiamondBlood.request): its blood splashed on the player as on anyone, the
+                    // player's screen covered with it as the one struck (the server keeps a stand-in's T as it keeps a boss's)
+                    if(what.equals("FAKET")){if(age==at)server(p->{var fake=fakePlayer;boolean ok=false;
+                            if(fake!=null){var d=p.getPos().subtract(fake.getPos());float yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z));
+                                fake.refreshPositionAndAngles(fake.getX(),fake.getY(),fake.getZ(),yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);
+                                ok=dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.request(fake,-1);}
+                            log.append("  fake T ").append(ok?"at ":"refused at ").append(age).append(String.format(Locale.ROOT," (the player's health %.1f)%n",p.getHealth()));});continue;}
                     // "FAKEWALK@n": the fake user walks up to "fto" blocks (1.6) in front of the player and "frt" (0) to their right
                     // over "fwt" ticks (30), facing the way it walks; "FAKER@n": it throws its heavy punch (R, its real rules)
                     if(what.equals("FAKEWALK")){int n=(int)opt("fwt",30);if(age>=at&&age<at+n){int left=at+n-age;server(p->{var fake=fakePlayer;if(fake==null)return;

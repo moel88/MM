@@ -165,6 +165,7 @@ public final class MpServer implements ModInitializer {
         if(GOLDRUSH_ONLY||DIAMONDRUSH_ONLY)goldRush(server);
         if(DIAMONDPUNCH_ONLY||DIAMONDMODE_ONLY)diamondPunch(server);
         if(DIAMONDMODE_ONLY){goldRush(server);diamondMode(server);}
+        if(DIAMONDT_ONLY)diamondBlood(server);
         if(GOLDOVER_ONLY)goldOver(server);
         if(GOLDHEAL_ONLY)goldHeal(server);
         if(GOLDBEAT_ONLY)goldBeat(server);
@@ -199,7 +200,7 @@ public final class MpServer implements ModInitializer {
             var last=logged.get(p.getUuid());
             if(last==null||last.squaredDistanceTo(p.getPos())>1){logged.put(p.getUuid(),p.getPos());note(server,String.format(java.util.Locale.ROOT,"pos %s %.2f %.2f %.2f",p.getGameProfile().getName(),p.getX(),p.getY(),p.getZ()));}
             // (the beatdown's own check, 2.64.0: its damage is the point, so nobody is healed but by the script's HEAL)
-            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
+            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
         }
         idle=!busy;
     }
@@ -687,6 +688,38 @@ public final class MpServer implements ModInitializer {
         float h=watcher.getHealth();
         if(dmHealth>=0&&h>dmHealth+1e-3f)note(server,String.format(java.util.Locale.ROOT,"the watcher healed %.1f at tick %d (health %.1f of %.1f)",h-dmHealth,now,h,watcher.getMaxHealth()));
         dmHealth=h;
+    }
+    /** Only Crazy Diamond's T, the blood and the glass (2.173.0, MP_ONLY=diamondt). */
+    static final boolean DIAMONDT_ONLY="diamondt".equals(System.getProperty("botand.mp.only"));
+    private String dtState="";private float dtHealth=-1,dtSpeed=-1;private boolean dtGuard,dtBlood;
+    /**
+     * The caster's T as the server runs it (2.173.0, MP_ONLY=diamondt): busy, its bottle open, its shards thrown and in
+     * flight, when its splash and bottle are ready again, as they change; whether its blood is on the watcher; the
+     * watcher's health as it drops (and its guard then), how fast it may walk against its base as that changes.
+     */
+    private void diamondBlood(MinecraftServer server){
+        ServerPlayerEntity caster=null,watcher=null;
+        for(var p:server.getPlayerManager().getPlayerList())if(caster(p))caster=p;else watcher=p;
+        if(caster==null)return;
+        long now=server.getOverworld().getTime();
+        String st=String.format(java.util.Locale.ROOT,"busy %s, open %s, thrown %d, flying %d, splash ready in %d, bottle ready in %d, mode %s",
+            dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.busy(caster),dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.open(caster),
+            dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.thrown(caster),dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.flying(caster),
+            Math.max(0,dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.splashReady(caster)-now),Math.max(0,dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.bottleReady(caster)-now),
+            dev.sangwoo.celestialfall.stand.CrazyDiamondMode.on(caster)?"on":"off");
+        if(!st.equals(dtState)){dtState=st;note(server,"diamond T at tick "+now+": "+st);}
+        if(watcher==null)return;
+        boolean blood=dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.bloodied(caster,watcher);
+        if(blood!=dtBlood)note(server,"the caster's blood "+(blood?"on":"off")+" the watcher at tick "+now);
+        dtBlood=blood;
+        float h=watcher.getHealth();boolean guard=dev.sangwoo.celestialfall.combat.CombatManager.guarding(watcher);
+        if(dtHealth>=0&&Math.abs(h-dtHealth)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"the watcher's health %.1f -> %.1f at tick %d, its guard %s, %.2f blocks from the caster",dtHealth,h,now,guard?"up":"down",watcher.distanceTo(caster)));
+        dtHealth=h;
+        if(guard!=dtGuard)note(server,"the watcher's guard "+(guard?"up":"down")+" at tick "+now);
+        dtGuard=guard;
+        var speed=watcher.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED);float x=(float)(speed.getValue()/speed.getBaseValue());
+        if(dtSpeed>=0&&Math.abs(x-dtSpeed)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"the watcher's speed x%.2f -> x%.2f at tick %d",dtSpeed,x,now));
+        dtSpeed=x;
     }
     /** Only Gold Experience's muda rush's script (2.147.0, MP_ONLY=goldrush). */
     static final boolean GOLDRUSH_ONLY="goldrush".equals(System.getProperty("botand.mp.only"));

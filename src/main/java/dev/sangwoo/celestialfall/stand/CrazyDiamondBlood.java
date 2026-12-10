@@ -74,13 +74,15 @@ public final class CrazyDiamondBlood {
 
     private static final class State {
         final ServerWorld world;
+        /** Its player as it began (one the player list does not hold, a boss's or a stand-in's, is still theirs while it is there). */
+        final ServerPlayerEntity player;
         long splash=Long.MIN_VALUE/4,splashReady;float yaw;boolean landed=true;long delta=-1;
         /** The bottle: begun at {@code bottle} (MIN: none), open until it is over; bound to whom the blood is on. */
         long bottle=Long.MIN_VALUE/4,bottleReady;boolean open;LivingEntity target;Mark mark;
         /** Shards thrown, the tick the last throw counted from (its press; the first's as if pressed THROW_LEAD before it left), and a throw pressed waiting to leave (MIN: none). */
         int thrown;long lastPress=Long.MIN_VALUE/4,leaves=Long.MIN_VALUE;
         int window,presses;
-        State(ServerPlayerEntity p){world=p.getServerWorld();}
+        State(ServerPlayerEntity p){world=p.getServerWorld();player=p;}
         boolean splashing(long now){return now-splash<SPLASH_LENGTH;}
         boolean opening(long now){return open&&now<bottle+BOTTLE_FIRST;}
     }
@@ -207,6 +209,7 @@ public final class CrazyDiamondBlood {
     private static void tick(MinecraftServer server){
         for(var e:new ArrayList<>(STATES.entrySet())){
             var p=server.getPlayerManager().getPlayer(e.getKey());var s=e.getValue();
+            if(p==null&&!s.player.isRemoved())p=s.player;
             if(p==null||p.getServerWorld()!=s.world){if(s.open)endBottle(server,e.getKey(),s,s.world.getTime(),GONE);STATES.remove(e.getKey());continue;}
             long now=p.getWorld().getTime();
             if(!s.landed&&s.splashing(now)){
@@ -274,10 +277,14 @@ public final class CrazyDiamondBlood {
         send(p,s,SPLASHED,e,STRUCK);
         blood(world.getServer(),mark,true);
     }
-    /** Its user's own damage number for its blow (as the server sends every hit's: KagenoManager.DAMAGE; held back in stopped time). */
+    /**
+     * Its user's own damage number for its blow (as the server sends every hit's: KagenoManager.DAMAGE; held back in
+     * stopped time), without the hit's blood streak (its last byte): T's blood is its own (the first real-game look had
+     * the streak run on through whom it struck past the splash's own blood, a long red needle).
+     */
     private static void feedback(ServerPlayerEntity p,LivingEntity e,float amount,float yaw){
         if(!StarPlatinumTimeStop.deferFeedback(p,e,amount,yaw)&&ServerPlayNetworking.canSend(p,KagenoManager.DAMAGE)){
-            var b=PacketByteBufs.create();b.writeVarInt(e.getId());b.writeFloat(amount);b.writeFloat(yaw);ServerPlayNetworking.send(p,KagenoManager.DAMAGE,b);
+            var b=PacketByteBufs.create();b.writeVarInt(e.getId());b.writeFloat(amount);b.writeFloat(yaw);b.writeBoolean(false);ServerPlayNetworking.send(p,KagenoManager.DAMAGE,b);
         }
     }
 
