@@ -22,6 +22,9 @@ of the same entry (the frog's return, the fly's, the tree's withering) is laid b
          (client/stand/DiamondPunch.SOUND_AT), from the shots' 'diamond R at' lines
   mode   (2.172.0) Crazy Diamond's Y, the restoration mode: the switch's sound (the user's recording) on the tick Y is
          pressed (the shots' 'key Y at' line: the first Y of the entry)
+  blood  (2.173.0) Crazy Diamond's T: the splash's flick (its first sound), 2 ticks in (client/stand/DiamondBlood's
+         SPLASH_SOUND at 0.1 s), from the shots' 'diamond T at' lines: the entry's first splash
+  bled   (2.173.0) the same flick of someone else's splash on the filmed player (the shots' FAKET: 'their T on me at')
 """
 import math
 import os
@@ -49,6 +52,11 @@ KINDS = {
     # (2.172.0) Crazy Diamond's Y: the switch's sound (the user's recording) as Y is pressed (DiamondMode plays it as Y
     # turns the mode here), the shots' own line for the key
     'mode': ('crazy_diamond_mode', 0, r'key Y at (\d+)'),
+    # (2.173.0) Crazy Diamond's T: the splash's flick, 2 ticks in (its cue at 0.1 s), the splash's age on the shots' line;
+    # the entry's later sounds (the bottle's, the shards') come with it as the sound run played them
+    'blood': ('crazy_diamond_blood_flick', 2, r'diamond T at (\d+): splash=\w+@([0-9.]+),'),
+    # and the filmed player struck by the fake's splash (FAKET): the same flick heard from it
+    'bled': ('crazy_diamond_blood_flick', 2, r'their T on me at (\d+): splash=\w+@([0-9.]+),'),
 }
 
 

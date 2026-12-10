@@ -1245,13 +1245,14 @@ public final class MpClient implements ClientModInitializer {
      * cooldowns on, the watcher 1.4 blocks in front (in the splash's reach: a block from its body's front). T with the
      * stand in: nothing. Q, Y (the restoration mode, no blood on anyone: T is still the splash), T: the splash lands 5
      * ticks on: 5 on the watcher, slowed 80% for 20 ticks, its screen covered with the blood a second, the blood on it for
-     * 20 s (both clients draw it on the same side). T again: refused (its 15 s). The watcher 6 blocks off ("DIST6"), T: the
+     * 20 s (both clients draw it on the same side). Y (the mode off: with the blood on the watcher, T in the mode is the
+     * bottle), T: refused (its 15 s); Y (on again). The watcher 6 blocks off ("DIST6"), T: the
      * bottle, bound to it (its blood is on it): smashed 9 ticks on, its first shard leaving 22 ticks on, homing in for
      * 6. T at once: refused (3 s from the last). T 3 s on: the second. On the watcher's guard ("GUARD+"): the third
      * blocked. With 300 ms more each way ("LAG", "WLAG"): the fourth, fifth and sixth, 3 s apart; the bottle over once
      * the sixth lands. T: a splash (the bottle on its 30 s), on no one. The cooldowns off, the mode off, the watcher back in
      * front: T on its guard: taken whole (nothing on it, no slow, no blood). T, the caster struck as it winds ("HITME"):
-     * stopped short. T: struck (the blood on it again). The mode on, the watcher off: T and the caster struck before the
+     * stopped short. The watcher back in front (the blow knocked the caster back), T: struck (the blood on it again). The mode on, the watcher off: T and the caster struck before the
      * smash: the bottle stopped short (no shards). T: the bottle again, its shards out; Q (the stand in): the bottle put
      * away, its shards falling; T: nothing. Q (out), T: a bottle once more (the blood still on).
      */
@@ -1259,7 +1260,7 @@ public final class MpClient implements ClientModInitializer {
         "5 DIAMOND","8 NOCDOFF","30 WPOS1.4/0","35 HEAL",
         "45 T",
         "60 Q","70 Y","80 T",
-        "100 T",
+        "90 Y","100 T","105 Y",
         "110 DIST6","120 T",
         "155 T",
         "200 T",
@@ -1270,7 +1271,7 @@ public final class MpClient implements ClientModInitializer {
         "505 NOCDON","510 Y","515 WPOS1.4/0","520 HEAL",
         "530 GUARD+","545 T","565 GUARD-",
         "580 T","582 HITME",
-        "605 T",
+        "600 WPOS1.4/0","605 T",
         "625 Y","630 DIST6",
         "645 T","648 HITME",
         "675 T","705 Q","720 T",

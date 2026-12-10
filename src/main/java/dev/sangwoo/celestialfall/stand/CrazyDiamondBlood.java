@@ -149,6 +149,16 @@ public final class CrazyDiamondBlood {
         return s==null||s.world!=p.getWorld()||s.landed||!s.splashing(p.getWorld().getTime())?null:new long[]{s.splash,s.splash+SPLASH_CONTACT,Float.floatToIntBits(s.yaw)};
     }
 
+    /** The shard flying at {@code e} that strikes soonest, for the bosses' reading of it: {its user, the tick it left, the tick it strikes}, or null (none). */
+    public static Object[] shardComing(LivingEntity e){
+        Shard best=null;
+        for(var f:SHARDS_FLYING)if(f.target==e&&(best==null||f.left+f.ticks<best.left+best.ticks))best=f;
+        if(best==null)return null;
+        var s=STATES.get(best.user);
+        if(s==null||s.player.isRemoved())return null;
+        return new Object[]{s.player,best.left,best.left+best.ticks};
+    }
+
     /** T on the combat engine (engine.Attacks.Skill): pressed with its presser's time, taken as it comes. */
     public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILL=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
         @Override public boolean skills(ServerPlayerEntity p,int code){return code==dev.sangwoo.celestialfall.engine.SkillKeys.T&&StandManager.crazyDiamond(p);}

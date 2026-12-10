@@ -10,8 +10,9 @@ import net.minecraft.util.Identifier;
  * The blood over the screen of whom Crazy Diamond's splash struck (2.173.0, the user's words: "1초동안 피가 화면을 가려"):
  * for BLIND_TICKS (a second) after it landed on them as heard here, a screen of blood (tools/stand/make_blood.py: pools,
  * splashes, drops and drips, a dark red edge) comes in at once and fades out over its last quarter second, its drips
- * running down as it goes (a second texture coming in over the first). Under the HUD (CinematicHud: the hearts, the hotbar
- * and the cooldowns stay readable), not in a cutscene.
+ * running down as it goes (a second texture coming in over the first). Under the HUD (InGameHudMixin draws it first of
+ * the HUD: the hearts, the hotbar and the cooldowns stay readable; CinematicHud, when the game draws no HUD), not in a
+ * cutscene. (The first multiplayer check had it drawn after the HUD, over the hearts and the player list.)
  */
 public final class DiamondBloodHud {
     private DiamondBloodHud(){}

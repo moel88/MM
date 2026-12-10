@@ -94,6 +94,13 @@ public final class BossThreats {
             var by=(ServerPlayerEntity)weakening[0];long start=(Long)weakening[1],at=start+dev.sangwoo.celestialfall.xchara.WeakenRules.APPLY-1;
             out.add(new Threat(by,"xchara_weaken",start,at,at,Zone.ring(boss.getPos(),256,-512,512),true,false,true,8,false,false));
         }
+        // (2.173.0) a Crazy Diamond user's shard flying at it: it curves in on it wherever it goes (from as far as its user
+        // throws, past the near players read above), and a guard up toward its user takes it
+        var shard=dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.shardComing(boss);
+        if(shard!=null){
+            var by=(ServerPlayerEntity)shard[0];long left=(Long)shard[1],at=(Long)shard[2];
+            out.add(new Threat(by,"diamond_shard",left,at,at,Zone.ring(boss.getPos(),256,-512,512),true,false,false,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.SHARD_DAMAGE,false,false));
+        }
         // (2.127.0) and their pull's "!!!" on it: a guard up toward its user blocks it too
         var pulling=dev.sangwoo.celestialfall.xchara.XCharaPull.marking(boss);
         if(pulling!=null){
@@ -146,6 +153,13 @@ public final class BossThreats {
         long[] dora=dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.coming(p);
         if(dora!=null)out.add(new Threat(p,"diamond_punch",dora[0],dora[1],dora[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)dora[2]),StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
             true,false,true,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.PUNCH_DAMAGE,false,false));
+        // (2.173.0) its T's splash: a block's reach of blood in front of its user, which a guard takes whole (open, it slows
+        // and blinds)
+        long[] splash=dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.coming(p);
+        if(splash!=null)out.add(new Threat(p,"diamond_splash",splash[0],splash[1],splash[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)splash[2]),0,
+            dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BODY_HALF+dev.sangwoo.celestialfall.stand.CrazyDiamondRules.SPLASH_REACH,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.SPLASH_HALF,
+            dev.sangwoo.celestialfall.stand.CrazyDiamondRules.SPLASH_LOW,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.SPLASH_TOP),
+            true,false,false,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.SPLASH_DAMAGE,false,false));
         // (2.151.0) its T's punch: a guard takes its blow but not the fly it makes of an arm, so it is read as one to get out of the way of
         long[] life=dev.sangwoo.celestialfall.stand.GoldExperienceLife.coming(p);
         if(life!=null)out.add(new Threat(p,"gold_life",life[0],life[1],life[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)life[2]),StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),

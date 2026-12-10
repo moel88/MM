@@ -40,6 +40,14 @@ public abstract class InGameHudMixin {
     private void botand$crosshair(DrawContext context,CallbackInfo ci) {
         if(dev.sangwoo.celestialfall.client.BotandCamera.enabled()&&!dev.sangwoo.celestialfall.client.BotandCamera.locked())ci.cancel();
     }
+    /**
+     * (2.173.0) Crazy Diamond's blood over the screen of whom its splash struck, a second: first of the HUD, so that the
+     * HUD is over it (its hearts, hotbar and cooldowns stay readable). CinematicHud draws it when the game draws no HUD.
+     */
+    @Inject(method="render",at=@At("HEAD"))
+    private void botand$bloodUnderHud(DrawContext context,float delta,CallbackInfo ci) {
+        if(!CinematicDirector.isActive()&&!dev.sangwoo.celestialfall.client.title.TitleMapCamera.active())dev.sangwoo.celestialfall.client.stand.DiamondBloodHud.render(delta);
+    }
     @Inject(method="render",at=@At("HEAD"),cancellable=true)
     private void celestialfall$hideHud(DrawContext context,float delta,CallbackInfo ci) {
         if(dev.sangwoo.celestialfall.client.title.TitleMapCamera.active()||CinematicDirector.isActive())ci.cancel();

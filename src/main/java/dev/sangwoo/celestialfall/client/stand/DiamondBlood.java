@@ -794,7 +794,6 @@ public final class DiamondBlood {
     public static int shardsLeft(UUID id){var b=BOTTLES.get(id);return b==null||b.over()||!b.smashed()?0:CrazyDiamondRules.SHARDS-b.pressed();}
     /** This player's stand is not Crazy Diamond: its cooldowns are gone, as the server forgets them. */
     public static void forget(UUID id){var r=READY.get(id);if(r!=null){r[0]=0;r[1]=0;}}
-    /** For the checks: this player's T as drawn here (splash and bottle) and its prediction's counters. */
     /** For the films' and checks' logs: each shard that left ("k:how far along its curve[/what it did]"). */
     public static String flightsDescribe(UUID id,float delta){
         var b=BOTTLES.get(id);if(b==null)return "";
@@ -802,6 +801,7 @@ public final class DiamondBlood {
         for(var f:b.flights)if(f!=null)sb.append(String.format(java.util.Locale.ROOT," %d:%.2f%s",f.k,f.u(f.age(delta)),f.ended()?"/"+f.did:""));
         return sb.toString();
     }
+    /** For the checks: this player's T as drawn here (splash and bottle) and its prediction's counters. */
     public static String describe(UUID id,float delta){
         var s=SPLASHES.get(id);var b=BOTTLES.get(id);
         String sp=s==null?"none":String.format(java.util.Locale.ROOT,"%s@%.2f,%d,%d,%d,%d",s.here?(s.serverStart!=Long.MIN_VALUE?"bound":"here"):"word",s.age(delta),s.landed()?1:0,s.target,s.did,s.stopped()?1:0);
