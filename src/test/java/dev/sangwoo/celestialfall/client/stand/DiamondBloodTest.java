@@ -14,7 +14,8 @@ import static dev.sangwoo.celestialfall.stand.CrazyDiamondStance.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Crazy Diamond's T as it is drawn (2.173.0; 2.174.0; 2.174.1): its user's whole body flinging the blood and throwing
+ * Crazy Diamond's T as it is drawn (2.173.0; 2.174.0; 2.174.1; 2.175.0: the head's blood wiped onto the hand and slashed
+ * out with the stand as a blade, the shard thrown as a discus, the hits' feel): its user's whole body flinging the blood and throwing
  * each shard (no part jumping at 60 fps however they end, a foot set down staying where it is, the hand fastest as the
  * blood or the shard leaves it, the shard where the server lets it go); the other arm taking the bottle out, tossing it
  * up, catching its shards and tucking them into the coat, and the flick over them; the stand (smashing the bottle,
@@ -153,19 +154,29 @@ class DiamondBloodTest {
         }
         return new float[]{at,(float)most};
     }
-    @Test void theSplashsHandIsFastestAsTheBloodLeavesItAndStopsDead(){
+    /**
+     * (2.175.0) The splash: the fingers up on the brow where the blood runs and drawn across it (onto the hand), wound to
+     * the left, slashed out down across to the right front, the hand fastest as the blood leaves it and carried on through.
+     */
+    @Test void theSplashWipesTheHeadsBloodOntoTheHandAndSlashesItOut(){
         PoseAt splash=t->DiamondFling.splash(t,Float.NaN,true);
-        float[] f=fastest(splash,0,DiamondFling.SPLASH.end());
+        Vec3d touch=DiamondFling.hand(splash.at(DiamondBlood.TOUCH),true,Vec3d.ZERO,0),wiped=DiamondFling.hand(splash.at(DiamondBlood.WIPED),true,Vec3d.ZERO,0);
+        assertTrue(touch.y>1.45,"up at the brow: "+touch);
+        assertTrue(touch.z>.15,"in front of the face: "+touch);
+        assertTrue(wiped.x>touch.x+.12,"drawn across the brow to the other side: "+touch+" to "+wiped);
+        assertTrue(wiped.y>1.4,"still at the brow: "+wiped);
+        float[] f=fastest(splash,DiamondBlood.COIL,DiamondFling.SPLASH.end());
         assertEquals(DiamondBlood.RELEASE,f[0],.012,"fastest as it leaves");
-        assertTrue(f[1]>15,"a whole body's fling: "+f[1]+" blocks a second");
-        // and stopped dead there (the blood flies on): a frame on it has all but stopped
+        assertTrue(f[1]>15,"a whole body's slash: "+f[1]+" blocks a second");
+        // and carried on through it, down and out (a slash: the blood flies on as a blade)
         Vec3d at=DiamondFling.hand(splash.at(DiamondBlood.RELEASE),true,Vec3d.ZERO,0),on=DiamondFling.hand(splash.at(DiamondBlood.RELEASE+FRAME),true,Vec3d.ZERO,0);
-        assertTrue(at.distanceTo(on)*60<f[1]*.25,"stopped dead: "+at.distanceTo(on)*60);
-        // it leaves the hand ahead of its user and out to their right, about the chest
+        assertTrue(at.distanceTo(on)*60>f[1]*.3,"carried on through it: "+at.distanceTo(on)*60);
+        assertTrue(on.y<at.y,"on down: "+at+" "+on);
+        // it leaves the hand ahead of its user and out to their right, between the waist and the chest
         assertTrue(at.z>.4,"ahead of its user: "+at);assertTrue(at.x<-.3,"out to their right: "+at);
-        assertTrue(at.y>1&&at.y<1.7,"about the chest: "+at.y);
+        assertTrue(at.y>.85&&at.y<1.5,"between the waist and the chest: "+at.y);
         // wound to the left first, the right hand across at the left shoulder; then over to the right, the right foot stepped out ahead
-        MotionPose wound=splash.at(DiamondBlood.WOUND),snap=splash.at(DiamondBlood.RELEASE);
+        MotionPose wound=splash.at(DiamondBlood.COIL),snap=splash.at(DiamondBlood.RELEASE);
         assertTrue(wound.joint[MotionPose.BODY][1]<-20,"wound to the left: "+wound.joint[MotionPose.BODY][1]);
         assertTrue(snap.joint[MotionPose.BODY][1]>5,"unwound to the right: "+snap.joint[MotionPose.BODY][1]);
         assertTrue(DiamondFling.hand(wound,true,Vec3d.ZERO,0).x>0,"across at the left: "+DiamondFling.hand(wound,true,Vec3d.ZERO,0));
@@ -217,7 +228,8 @@ class DiamondBloodTest {
         Vec3d coat=DiamondBlood.hand(Vec3d.ZERO,0,DiamondBlood.BOTTLE_ARM.at(DiamondBlood.TUCK_HELD),false);
         assertTrue(coat.z>.1&&coat.z<.3,"at the chest: "+coat);assertTrue(coat.y>1.1&&coat.y<1.4,"at the chest's height: "+coat.y);
     }
-    @Test void aThrowDrawsAShardOutOfTheCoatAndThrowsItWithTheWholeBody(){
+    /** (2.175.0) A throw: the shard drawn out of the coat and swung round flat as a discus, let go out at the right front. */
+    @Test void aThrowSwingsTheShardRoundFlatAsADiscusWithTheWholeBody(){
         PoseAt th=t->DiamondFling.throwing(t,Float.NaN,true);
         // the hand fastest as it lets the shard go, and carried on through it
         float[] f=fastest(th,DiamondBlood.T_COCK,DiamondBlood.T_FOLLOW);
@@ -234,23 +246,36 @@ class DiamondBloodTest {
         // it goes into the coat where the other hand tucked them away
         Vec3d in=DiamondFling.hand(th.at(DiamondBlood.T_IN),true,Vec3d.ZERO,0),coat=DiamondBlood.hand(Vec3d.ZERO,0,DiamondBlood.BOTTLE_ARM.at(DiamondBlood.TUCK_HELD),false);
         assertTrue(in.distanceTo(coat)<.3,"into the coat: "+in+" and "+coat);
-        // cocked behind the head: the torso turned well to the right, the other arm pointing ahead at the target, the front foot out
+        // cocked far behind at about the shoulders' height, the torso wound well round to the right
         MotionPose cocked=th.at(DiamondBlood.T_COCK),planted=th.at(DiamondBlood.T_PLANT);
         Vec3d back=DiamondFling.hand(cocked,true,Vec3d.ZERO,0);
-        assertTrue(back.y>1.4,"up by the head: "+back.y);assertTrue(back.z<let.z-.8,"well behind where it lets go: "+back+" "+let);
-        assertTrue(cocked.joint[MotionPose.BODY][1]>25,"turned well to the right: "+cocked.joint[MotionPose.BODY][1]);
-        assertTrue(DiamondFling.hand(cocked,false,Vec3d.ZERO,0).z>.3,"the other arm pointing ahead: "+DiamondFling.hand(cocked,false,Vec3d.ZERO,0));
+        assertTrue(back.z<-.5,"far behind: "+back);
+        assertTrue(back.y>.95&&back.y<1.35,"at about the shoulders' height: "+back.y);
+        assertTrue(cocked.joint[MotionPose.BODY][1]>45,"wound well round to the right: "+cocked.joint[MotionPose.BODY][1]);
+        // swung round flat: from the cock to the release its height stays within a hand's breadth, out to the right front
+        double lo=9,hi=-9;
+        for(float t=DiamondBlood.T_COCK;t<=DiamondBlood.LEAD;t+=1/240f){double y=DiamondFling.hand(th.at(t),true,Vec3d.ZERO,0).y;lo=Math.min(lo,y);hi=Math.max(hi,y);}
+        assertTrue(hi-lo<.2,"flat: "+lo+" to "+hi);
+        assertTrue(let.x<-.5&&let.z>.15,"let go out at the right front: "+let);
         Vec3d front=DiamondFling.world(DiamondFling.leg(planted,false,true),Vec3d.ZERO,0),rear=DiamondFling.world(DiamondFling.leg(planted,true,true),Vec3d.ZERO,0);
-        assertTrue(front.z>rear.z+.3,"the front foot stepped out: "+front+" "+rear);assertTrue(front.y<.02,"and set down: "+front.y);
-        // followed through over to the left, bent over the front knee
+        assertTrue(front.z>rear.z+.25,"the front foot stepped out: "+front+" "+rear);assertTrue(front.y<.02,"and set down: "+front.y);
+        // followed through round to the left, bent over
         MotionPose follow=th.at(DiamondBlood.T_FOLLOW);
-        assertTrue(follow.joint[MotionPose.BODY][1]<-15,"over to the left: "+follow.joint[MotionPose.BODY][1]);
-        assertTrue(follow.joint[MotionPose.BODY][0]>12,"bent over: "+follow.joint[MotionPose.BODY][0]);
+        assertTrue(follow.joint[MotionPose.BODY][1]<-15,"round to the left: "+follow.joint[MotionPose.BODY][1]);
+        assertTrue(follow.joint[MotionPose.BODY][0]>8,"bent over: "+follow.joint[MotionPose.BODY][0]);
         // the bottle over before its shard left the hand: the arm let go then
         var b=new DiamondBlood.Bottle(0,0,0,0,1,7);var tw=b.throwsOf[0];
         assertTrue(Float.isNaN(DiamondBlood.throwCut(b,tw)));
         b.ended=tw.at+.2f;assertEquals(.2f,DiamondBlood.throwCut(b,tw),1e-5);
         b.ended=tw.at+DiamondBlood.LEAD+.01f;assertTrue(Float.isNaN(DiamondBlood.throwCut(b,tw)),"over after it left: thrown");
+        // the shard spins flat in its flight: its point level, turning round the upright
+        Vec3d way=new Vec3d(0,.2,1).normalize();double lastA=Double.NaN;
+        for(float t=0;t<.3f;t+=FRAME){
+            Vec3d p=DiamondBloodFx.spun(way,t,11);assertTrue(Math.abs(p.y)<.06,"level: "+p);
+            double a=Math.atan2(p.z,p.x);
+            if(!Double.isNaN(lastA)){double d=Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(Math.toDegrees(a-lastA)));assertTrue(d>15&&d<60,"turning: "+d);}
+            lastA=a;
+        }
     }
     /** The stand steps aside from its user's arm: in at once, back as they stand, no jump; sooner once stopped short. */
     @Test void theStandStepsAsideForTheFlingAndComesBack(){
@@ -264,15 +289,18 @@ class DiamondBloodTest {
             assertEquals(0,last,1e-5,"back");
         }
     }
-    /** Runs a bottle frame by frame from the stand at rest beside its user; no bone, arm or place jumps, and it is at rest again after. */
-    private void watchStand(DiamondBlood.Bottle b,float until,String what)throws Exception{
+    /** One of T's acts laid on the stand's look (DiamondBlood.pose for a bottle or a splash). */
+    interface Act{boolean pose(float delta,CrazyDiamondLook look,GoldRush.Shape shape,float[] scratch);}
+    private void watchStand(DiamondBlood.Bottle b,float until,String what)throws Exception{watchAct((d,l,sh,sc)->DiamondBlood.pose(b,d,l,sh,sc),until,what);}
+    /** Runs an act frame by frame from the stand at rest beside its user; no bone, arm or place jumps, and it is at rest again after. */
+    private void watchAct(Act act,float until,String what)throws Exception{
         var names=DiamondRushTest.bones();var poses=new CrazyDiamondPoses();var look=new CrazyDiamondLook();var shape=new GoldRush.Shape();
         float[] scratch=new float[NAMES.size()],p=new float[6];float[][] last=new float[names.size()][];
         float armL=1,armR=1,engage=0,yaw=Float.NaN;boolean shown=false;
         for(float t=0;t<=until;t+=FRAME){
             float delta=DiamondRushTest.clock(t);
             look.only(IDLE);look.armL=look.armR=1;shape.clear();
-            boolean on=DiamondBlood.pose(b,delta,look,shape,scratch);shown|=on;
+            boolean on=act.pose(delta,look,shape,scratch);shown|=on;
             float sum=0;for(float w:look.weights){assertTrue(w>=-1e-5,what+" at "+t);sum+=w;}
             assertEquals(1,sum,1e-4,"weights at "+t+" ("+what+")");
             for(int k=0;k<names.size();k++){
@@ -315,6 +343,27 @@ class DiamondBloodTest {
             assertTrue(Float.isNaN(DiamondBlood.actAge(java.util.UUID.randomUUID(),0)));
         }
     }
+    /** (2.175.0) The stand slashes with its user: wound by its left shoulder with them, thrown out down across to its right front just after the blood leaves their hand, back after; no jump however it ends. */
+    @Test void theStandSlashesWithItsUserWithoutAJump()throws Exception{
+        for(float stopped:new float[]{Float.NaN,.5f,.7f}){
+            var s=new DiamondBlood.Splash(0,0,0,10,3);if(!Float.isNaN(stopped))s.stopped=stopped;
+            watchAct((d,l,sh,sc)->DiamondBlood.pose(s,d,l,sh,sc),DiamondBlood.slashEnd(s)+DiamondBlood.CUT_OUT+.3f,"the slash stopped at "+stopped);
+        }
+        var s=new DiamondBlood.Splash(0,0,0,10,3);
+        float[] wound=DiamondBlood.slashFist(s,DiamondBlood.COIL),out=DiamondBlood.slashFist(s,DiamondBlood.CUT_THROWN);
+        assertTrue(wound[1]<0,"wound by its left shoulder: "+java.util.Arrays.toString(wound));
+        assertTrue(out[1]>.4,"thrown out to its right: "+java.util.Arrays.toString(out));
+        assertTrue(out[2]<wound[2]-.2,"down across: "+java.util.Arrays.toString(out));
+        assertTrue(DiamondBlood.CUT_THROWN>DiamondBlood.RELEASE&&DiamondBlood.CUT_THROWN<DiamondBlood.RELEASE+.05f,"just after the blood leaves the hand");
+        // its fist fastest as it is thrown out
+        float lastK=0,fastestAt=-1,fastest=0;
+        for(float t=DiamondBlood.CUT_STRIKE;t<=DiamondBlood.CUT_THROWN+.001f;t+=1/240f){float k=DiamondBlood.slashStrike(t),v=k-lastK;if(v>fastest){fastest=v;fastestAt=t;}lastK=k;}
+        assertEquals(DiamondBlood.CUT_THROWN,fastestAt,.006,"fastest as it goes out");
+        // stopped short before the blood left the hand: no slash
+        var cut=new DiamondBlood.Splash(0,0,0,10,3);cut.stopped=.3f;
+        DiamondRushTest.clock(.35f);
+        assertFalse(DiamondBlood.pose(cut,0,new CrazyDiamondLook().only(IDLE),new GoldRush.Shape(),new float[NAMES.size()]));
+    }
     @Test void stoppedShortTheStandGoesBackWithoutAJump()throws Exception{
         // stopped before the smash (its user struck): no shards, the stand goes back
         for(float stopped:new float[]{.05f,.2f,.38f,.44f}){
@@ -324,35 +373,216 @@ class DiamondBloodTest {
         }
     }
 
-    // ───────────────────────────── the spray ─────────────────────────────
+    // ───────────────────────────── the blade of blood (2.175.0) ─────────────────────────────
 
-    /** A splash fixed as DiamondBloodFx.launch fixes it (its user at the origin facing +z), from the flick's hand toward {@code aim}, its body (null: no one) at {@code body}. */
-    static DiamondBlood.Splash splash(Vec3d body,int seed){
+    /** A splash fixed as DiamondBloodFx.launch fixes it (its user at the origin facing +z), from the slash's hand toward {@code aim}, its body (null: no one) at {@code body}. */
+    static DiamondBlood.Splash splash(Vec3d body,int seed){return splash(body,seed,true);}
+    static DiamondBlood.Splash splash(Vec3d body,int seed,boolean right){
         var s=new DiamondBlood.Splash(0,0,0,0,seed);
-        s.from=DiamondFling.hand(DiamondFling.splash(DiamondBlood.RELEASE,Float.NaN,true),true,Vec3d.ZERO,0);s.floor=0;
+        s.from=DiamondFling.hand(DiamondFling.splash(DiamondBlood.RELEASE,Float.NaN,right),right,Vec3d.ZERO,0);s.floor=0;
         if(body!=null){
             s.body=body;s.bodyHalf=.3;s.bodyTall=1.8;s.aimed=5;s.aim=body.add(0,1.2,-.3*.85);
             s.flight=DiamondBlood.flight(body.z-s.bodyHalf);
         }else{
             s.aim=new Vec3d(0,1.15,CrazyDiamondRules.BODY_HALF+CrazyDiamondRules.SPLASH_REACH+.4);s.flight=DiamondBlood.FLIGHT_MOST;
         }
+        DiamondBloodFx.orient(s,right);
         DiamondBloodFx.plan(s);
         return s;
     }
-    @Test void theBloodMeetsWhomItIsForAsTheServersBlowLands(){
+    @Test void theBladeMeetsWhomItIsForAsTheServersBlowLands(){
         assertEquals(CrazyDiamondRules.SPLASH_LEAVES/20f,DiamondBlood.RELEASE,1e-6,"it leaves the hand as the server judges it");
+        assertEquals(.45f,DiamondBlood.RELEASE,1e-6,"(2.175.0, the user's choice) at 0.45 s");
         for(double near:new double[]{0,.3,1,1.81,2.5,3.31,4,5.3})
             assertEquals(CrazyDiamondRules.splashFlight(near)/20f,DiamondBlood.flight(near),1e-6,"its flight for "+near);
-        // its core arrives at whom it is for when the server's blow lands there, however far off they are
+        // it leaves the hand, and arrives at whom it is for when the server's blow lands there, however far off they are
         for(double z:new double[]{1.2,2.4,3.6,5.2})for(int seed=1;seed<=8;seed++){
             var s=splash(new Vec3d(0,0,z),seed);
-            for(int k=0;k<DiamondBloodFx.CORE;k++){
-                assertEquals(s.flight,DiamondBloodFx.meets(s,k),1e-6,"the core meets them as the blow lands");
-                double[] q=DiamondBloodFx.drop(s,k).at(s.flight);
-                assertTrue(new Vec3d(q[0],q[1],q[2]).distanceTo(s.aim)<.35,"drop "+k+" there at "+z+": "+java.util.Arrays.toString(q));
-            }
+            assertTrue(DiamondBloodFx.struck(s));
+            assertTrue(DiamondBloodFx.bladeAt(s,0).distanceTo(s.from)<1e-6,"out of the hand");
+            assertTrue(DiamondBloodFx.bladeAt(s,s.flight).distanceTo(s.aim)<1e-6,"there as the blow lands ("+z+")");
+            // straight on, as fast all the way (a jet of it): no jump from one frame to the next
+            double most=s.aim.distanceTo(s.from)/s.flight*FRAME*1.001;Vec3d last=null;
+            for(float a=0;a<=s.flight+.1f;a+=FRAME){Vec3d p=DiamondBloodFx.bladeAt(s,a);if(last!=null)assertTrue(p.distanceTo(last)<=most+1e-9);last=p;}
+        }
+        // no one in reach: to the end of its reach, meeting no one
+        var s=splash(null,3);assertFalse(DiamondBloodFx.struck(s));
+        assertTrue(DiamondBloodFx.bladeAt(s,DiamondBlood.FLIGHT_MOST).distanceTo(s.aim)<1e-6);
+    }
+    @Test void theBladeOpensOutOfTheHandItsChordAcrossItsWayBowedDownToTheOffHandSide(){
+        // small out of the hand, open by OPEN, without a jump
+        assertEquals(DiamondBloodFx.BLADE_HALF*.2,DiamondBloodFx.bladeHalf(0),1e-6);
+        assertEquals(DiamondBloodFx.BLADE_HALF,DiamondBloodFx.bladeHalf(DiamondBloodFx.OPEN),1e-6);
+        for(float a=0;a<.2f;a+=FRAME)assertTrue(Math.abs(DiamondBloodFx.bladeHalf(a+FRAME)-DiamondBloodFx.bladeHalf(a))<DiamondBloodFx.BLADE_HALF*.45,"opens without a jump at "+a);
+        for(boolean right:new boolean[]{true,false}){
+            var s=splash(new Vec3d(0,0,3),5,right);
+            Vec3d way=s.aim.subtract(s.from).normalize(),side=new Vec3d(-1,0,0);// facing +z: their right is -x
+            // its chord across its way, from high to low, down to the side of the slashing hand (the backhand's)
+            assertTrue(Math.abs(s.chord.dotProduct(way))<.3,"across its way: "+s.chord);
+            assertTrue(s.chord.y<-.4&&s.chord.y>-.75,"tilted: "+s.chord);
+            assertTrue(s.chord.dotProduct(side)*(right?1:-1)>.6,"down to the slashing hand's side: "+s.chord);
+            // its keen edge bowed down and out to the other side, and on along its way (seen from the side it leads)
+            assertTrue(s.bulge.y<-.3,"bowed down: "+s.bulge);
+            assertTrue(s.bulge.dotProduct(side)*(right?1:-1)<-.2,"to the off-hand side: "+s.bulge);
+            assertTrue(s.bulge.dotProduct(way)>.3,"on along its way: "+s.bulge);
+            assertEquals(0,s.chord.dotProduct(new Vec3d(s.bulge.x,s.bulge.y,s.bulge.z).subtract(way.multiply(s.bulge.dotProduct(way))).normalize()),.35,"its bow off its chord");
         }
     }
+    @Test void itsDropsEndOnWhomItIsForNotThroughThemAndFallOnTheFloor(){
+        int ended=0,lying=0;
+        for(int seed=1;seed<=40;seed++){
+            Vec3d body=new Vec3d(0,0,2+seed%4);var s=splash(body,seed);
+            for(int k=0;k<DiamondBloodFx.DROPS;k++){
+                if(!DiamondBloodFx.shown(s,k))continue;
+                float meet=DiamondBloodFx.meets(s,k),land=DiamondBloodFx.lands(s,k),lag=DiamondBloodFx.lag(s,k);
+                var toss=DiamondBloodFx.drop(s,k);
+                // drawn up to its end: never well inside them (one that meets them ends as it comes in)
+                float until=Float.isNaN(meet)?(Float.isNaN(land)?1.6f:land):meet;
+                for(float a=lag;a<until-1/120f;a+=1/120f){
+                    double[] q=toss.at(Math.max(0,a-lag));
+                    boolean in=Math.abs(q[0]-body.x)<.22&&Math.abs(q[2]-body.z)<.22&&q[1]>body.y+.1&&q[1]<body.y+1.7;
+                    assertFalse(in,"drop "+k+" of "+seed+" goes through them: at "+q[0]+", "+q[1]+", "+q[2]);
+                }
+                if(!Float.isNaN(meet))ended++;else if(!Float.isNaN(land))lying++;
+            }
+            // struck: the drops it would break into at its end are not drawn
+            for(int k=DiamondBloodFx.SHED;k<DiamondBloodFx.DROPS;k++)assertFalse(DiamondBloodFx.shown(s,k));
+        }
+        assertTrue(ended>20,"some end on them: "+ended);
+        assertTrue(lying>40*5,"most fall on the floor round them: "+lying);
+        // no one in reach: none meets anyone, all of it (its end broken into drops too) falls on the floor
+        var s=splash(null,9);
+        for(int k=0;k<DiamondBloodFx.DROPS;k++){
+            assertTrue(DiamondBloodFx.shown(s,k));
+            assertTrue(Float.isNaN(DiamondBloodFx.meets(s,k)));assertFalse(Float.isNaN(DiamondBloodFx.lands(s,k)),"drop "+k+" lands");
+        }
+    }
+    @Test void itSheddsItsDropsAlongItsWayFromAlongItsChord(){
+        var s=splash(new Vec3d(0,0,5),4);float T=s.flight,minLag=1,maxLag=0;double minAlong=0,maxAlong=0;
+        for(int k=0;k<DiamondBloodFx.SHED;k++){
+            float lag=DiamondBloodFx.lag(s,k);minLag=Math.min(minLag,lag);maxLag=Math.max(maxLag,lag);
+            double[] q=DiamondBloodFx.drop(s,k).at(0);
+            double along=new Vec3d(q[0],q[1],q[2]).subtract(DiamondBloodFx.bladeAt(s,lag)).dotProduct(s.chord)/DiamondBloodFx.bladeHalf(lag);
+            minAlong=Math.min(minAlong,along);maxAlong=Math.max(maxAlong,along);
+        }
+        assertTrue(minLag>=0&&maxLag<=T*.92f+1e-5,"while it flies: "+minLag+" to "+maxLag+" of "+T);
+        assertTrue(maxLag-minLag>T*.4f,"along its way, not all at once: "+minLag+" to "+maxLag);
+        assertTrue(minAlong<-.4&&maxAlong>.4,"from along its chord, both horns: "+minAlong+" to "+maxAlong);
+        assertTrue(minAlong>=-.95&&maxAlong<=.95);
+        // those it breaks into at its end leave as it gets there
+        for(int k=DiamondBloodFx.SHED;k<DiamondBloodFx.DROPS;k++)assertEquals(T,DiamondBloodFx.lag(s,k),1e-6);
+    }
+
+    // ───────────────────────────── its user's blood (2.175.0) ─────────────────────────────
+
+    @Test void itsUsersBloodRunsFromTheHeadOntoThePalmDriesAndGoes(){
+        float[] at0=DiamondBlood.wound(0,Float.NaN);
+        assertEquals(0,at0[0]+at0[1]+at0[2],1e-6,"none before it begins");
+        float[] run=DiamondBlood.wound(.15f,Float.NaN);
+        assertTrue(run[0]>.9f&&run[1]>.9f&&run[2]<.01f,"run down the brow by the touch: "+java.util.Arrays.toString(run));
+        float[] wiped=DiamondBlood.wound(.3f,Float.NaN);
+        assertTrue(wiped[2]>.99f&&wiped[0]<.01f&&wiped[1]<.01f,"wiped onto the palm: "+java.util.Arrays.toString(wiped));
+        float[] gone=DiamondBlood.wound(DiamondBlood.WOUND_STAYS+DiamondBlood.WOUND_FADES,Float.NaN);
+        assertEquals(0,gone[0]+gone[1]+gone[2],1e-6,"gone");
+        // stopped before it was wiped: it goes no further
+        float[] stopped=DiamondBlood.wound(1,.12f);assertEquals(0,stopped[2],1e-6);
+        // no stage comes or goes in a jump
+        for(float t=0;t<DiamondBlood.WOUND_STAYS+2;t+=FRAME){
+            float[] a=DiamondBlood.wound(t,Float.NaN),b=DiamondBlood.wound(t+FRAME,Float.NaN);
+            for(int k=0;k<3;k++)assertTrue(Math.abs(a[k]-b[k])<.35f,"stage "+k+" jumps at "+t);
+        }
+        // drier as it goes
+        assertTrue(DiamondBlood.woundTint(6)[1]<DiamondBlood.woundTint(1)[1]);
+    }
+
+    // ───────────────────────────── the hits (2.175.0) ─────────────────────────────
+
+    @Test void theBladeAndTheShardsKnockWhomTheyStrikeAndDieAway(){
+        for(boolean blade:new boolean[]{true,false}){
+            float tau=blade?DiamondBloodHits.BLADE_TAU:DiamondBloodHits.SHARD_TAU;
+            // nothing before it lands; in over a frame or two; died away by KEEP
+            assertNull(DiamondBloodHits.knock(new DiamondBloodHits.Hit(-.05f,blade,false,0,7,null)));
+            var at=DiamondBloodHits.knock(new DiamondBloodHits.Hit(.02f,blade,false,0,7,null));
+            assertNotNull(at);assertTrue(at.back()>.03&&at.lean()>3,"knocked back and tipped back: "+at);
+            assertNull(DiamondBloodHits.knock(new DiamondBloodHits.Hit(DiamondBloodHits.KEEP,blade,false,0,7,null)),"died away");
+            // a guard takes most of it
+            var guarded=DiamondBloodHits.knock(new DiamondBloodHits.Hit(.02f,blade,true,0,7,null));
+            assertTrue(guarded.back()<at.back()*.5);
+            // no jump from one frame to the next (but the frame or two it comes in over)
+            float last=0;int big=0;
+            for(float t=-.05f;t<DiamondBloodHits.KEEP;t+=FRAME){
+                float j=DiamondBloodHits.jolt(new DiamondBloodHits.Hit(t,blade,false,0,7,null));
+                if(Math.abs(j-last)>.5f)big++;last=j;
+            }
+            assertTrue(big<=2,"in over a frame or two, then smooth: "+big+" ("+tau+")");
+        }
+        // the blade harder than a shard
+        assertTrue(DiamondBloodHits.knock(new DiamondBloodHits.Hit(.02f,true,false,0,7,null)).back()>DiamondBloodHits.knock(new DiamondBloodHits.Hit(.02f,false,false,0,7,null)).back());
+    }
+    /**
+     * (2.175.0) The server's blow and its word of the blood come a tick or so before the blade drawn here lands: the red of
+     * being hurt, the damage number and the blood on them wait for it (the real-game look from the side had the stain on
+     * the dummy with the blade still a block off); a mark that took over from an older one shows that one until then.
+     */
+    @Test void itsBloodShowsOnThemAsTheBladeLandsNotBefore(){
+        var user=java.util.UUID.randomUUID();
+        var probe=splash(new Vec3d(0,0,3.6),4);float land=DiamondBloodHits.bladeLands(probe);
+        assertFalse(Float.isNaN(land));
+        // heard struck a tick before it is drawn landing, then a tick after
+        for(int k:new int[]{-1,1}){
+            long in=(long)Math.floor(land*20)+(k<0?-1:1);
+            var s=new DiamondBlood.Splash(0,in,StandRush.ticks,0,4);
+            s.from=probe.from;s.aim=probe.aim;s.floor=0;s.body=probe.body;s.bodyHalf=probe.bodyHalf;s.bodyTall=probe.bodyTall;s.aimed=5;s.flight=probe.flight;
+            DiamondBloodFx.orient(s,true);DiamondBloodFx.plan(s);
+            s.landedAt=s.age(0);s.target=5;s.did=dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.STRUCK;
+            var old=new DiamondBlood.Mark(user,5,-200,200,StandRush.ticks,0);
+            var mark=new DiamondBlood.Mark(user,5,0,0,StandRush.ticks,0);mark.before=old;
+            DiamondBlood.splashes().put(user,s);
+            try{
+                if(k<0){
+                    assertTrue(DiamondBloodHits.bladeHeld(s,5,0),"still on its way");
+                    assertSame(old,DiamondBlood.showing(mark,0),"the old blood until it lands");
+                    mark.before=null;assertNull(DiamondBlood.showing(mark,0),"none before it lands");
+                    assertFalse(DiamondBloodHits.bladeHeld(s,6,0),"only on whom it struck");
+                }else{
+                    assertFalse(DiamondBloodHits.bladeHeld(s,5,0),"landed");
+                    assertSame(mark,DiamondBlood.showing(mark,0),"on them as it lands");
+                }
+            }finally{DiamondBlood.splashes().remove(user);}
+        }
+        // a guard took it, or no one: nothing waits
+        var g=new DiamondBlood.Splash(0,(long)Math.floor(land*20)-1,StandRush.ticks,0,4);
+        g.from=probe.from;g.aim=probe.aim;g.flight=probe.flight;g.landedAt=g.age(0);g.target=5;g.did=dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.GUARDED;
+        assertFalse(DiamondBloodHits.bladeHeld(g,5,0));
+    }
+
+    /**
+     * (2.175.0) Its splat is heard as the blade is drawn landing on whom it struck: not on the tick the server's word
+     * comes a tick or so before (its user's screen), at the tick that reaches the land; and never more than HELD_MOST after
+     * the word, however far behind the blade is drawn.
+     */
+    @Test void itsSplatIsHeardAsTheBladeLandsNotAsTheWordComes(){
+        var probe=splash(new Vec3d(0,0,3.6),4);float land=DiamondBloodHits.bladeLands(probe);
+        assertFalse(Float.isNaN(land));
+        var s=new DiamondBlood.Splash(0,0,StandRush.ticks,0,4);
+        s.from=probe.from;s.aim=probe.aim;s.flight=probe.flight;s.target=5;s.did=dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.STRUCK;
+        assertFalse(DiamondBlood.splatDue(s,land+1),"not before the word");
+        // the word a tick before the land: the tick before it is not the one, the tick that reaches it is
+        s.landedAt=land-.05f;
+        assertFalse(DiamondBlood.splatDue(s,land-.05f),"the word's tick is before the land");
+        int at=(int)Math.ceil((land-.026f)*20);
+        assertTrue(DiamondBlood.splatDue(s,at/20f),"the tick that reaches the land");
+        assertFalse(DiamondBlood.splatDue(s,(at-1)/20f),"not the tick before");
+        assertTrue(Math.abs(at/20f-land)<=.026f+1e-4,"within half a tick of the land");
+        // the word long before the blade is drawn there: no later than HELD_MOST after it
+        s.landedAt=land-.5f;
+        assertTrue(DiamondBlood.splatDue(s,land-.5f+DiamondBloodHits.HELD_MOST),"no more than HELD_MOST after the word");
+        assertFalse(DiamondBlood.splatDue(s,land-.5f+DiamondBloodHits.HELD_MOST-.06f));
+        // the word after the land (others' screens, late): at once
+        s.landedAt=land+.1f;
+        assertTrue(DiamondBlood.splatDue(s,land+.1f),"heard late: at once");
+    }
+
     /**
      * (2.174.0) A shard's end heard before this client drew it there (its clock some ticks behind the server's, its hand
      * here late: the multiplayer check's starved caster heard its strike before its throw) is drawn on to where the server's
@@ -380,46 +610,6 @@ class DiamondBloodTest {
             assertTrue(DiamondBlood.endsAt(f,500,500)>=0);
         }finally{StandRush.ticks=was;}
     }
-    @Test void theSpraysDropsEndOnWhomItIsForNotThroughThem(){
-        int ended=0,lying=0,past=0;
-        for(int seed=1;seed<=40;seed++){
-            Vec3d body=new Vec3d(0,0,2+seed%4);var s=splash(body,seed);
-            for(int k=0;k<DiamondBloodFx.DROPS;k++){
-                float meet=DiamondBloodFx.meets(s,k),land=DiamondBloodFx.lands(s,k),lag=DiamondBloodFx.lag(s,k);
-                var toss=DiamondBloodFx.drop(s,k);
-                // drawn up to its end: never well inside them (one that meets them ends as it comes in; over their head or
-                // past their sides it flies on)
-                float until=Float.isNaN(meet)?(Float.isNaN(land)?1.6f:land):meet;
-                for(float a=lag;a<until-1/120f;a+=1/120f){
-                    double[] q=toss.at(Math.max(0,a-lag));
-                    boolean in=Math.abs(q[0]-body.x)<.22&&Math.abs(q[2]-body.z)<.22&&q[1]>body.y+.1&&q[1]<body.y+1.7;
-                    assertFalse(in,"drop "+k+" of "+seed+" goes through them: at "+q[0]+", "+q[1]+", "+q[2]);
-                }
-                if(k<DiamondBloodFx.CORE)assertEquals(s.flight,meet,1e-6,"the core meets them as the blow lands");
-                else if(!Float.isNaN(meet))ended++;
-                else if(!Float.isNaN(land)){lying++;double[] q=toss.at(land-lag+.001);if(q[2]>body.z+.3)past++;}
-            }
-        }
-        assertTrue(ended>40*2,"some of the spray ends on them: "+ended);
-        assertTrue(lying>40*4,"some of it falls on the floor round them: "+lying);
-        assertTrue(past>10,"some flies past their sides: "+past);
-        // no one in reach: none of it meets anyone, it all falls on the floor in front
-        var s=splash(null,9);
-        for(int k=DiamondBloodFx.CORE;k<DiamondBloodFx.DROPS;k++){assertTrue(Float.isNaN(DiamondBloodFx.meets(s,k)));assertFalse(Float.isNaN(DiamondBloodFx.lands(s,k)),"drop "+k+" lands");}
-    }
-    @Test void theSprayLeavesTheHandALittleApartInAFan(){
-        var s=splash(null,4);double minSide=0,maxSide=0;float minLag=1,maxLag=0;
-        for(int k=DiamondBloodFx.CORE;k<DiamondBloodFx.DROPS;k++){
-            float lag=DiamondBloodFx.lag(s,k);minLag=Math.min(minLag,lag);maxLag=Math.max(maxLag,lag);
-            double[] q=DiamondBloodFx.drop(s,k).at(0);double side=q[3]/Math.max(1e-6,Math.hypot(q[3],q[5]));
-            minSide=Math.min(minSide,side);maxSide=Math.max(maxSide,side);
-        }
-        assertTrue(maxLag-minLag>.015f,"not in one line: "+minLag+" to "+maxLag);
-        assertTrue(maxLag<=.045f+1e-6,"all gone by "+maxLag);
-        assertTrue(maxSide-minSide>.3,"a fan: "+minSide+" to "+maxSide);
-        assertTrue(maxSide-minSide<.9,"not a burst all round: "+minSide+" to "+maxSide);
-    }
-
     // ───────────────────────────── the sounds ─────────────────────────────
 
     /** Where in each file its moment is (seconds): the flick's snap, the smash's crack, the bottle's clink out of the coat (make_diamond_t_sounds.py's layers). */

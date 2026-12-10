@@ -35,6 +35,14 @@ public final class DiamondBloodFeature extends FeatureRenderer<AbstractClientPla
     /** How long it takes to come in, how long its drips run (seconds), how long it fades out at its end and when it is gone off them early. */
     static final float IN=.06f,RUN0=.5f,RUN1=4,OUT=1.5f,GONE=.3f;
 
+    /**
+     * (2.175.0, user request: "원작은 머리에서 흘러내리는 피를 손에 묻히고 스탠드가 피를 참격처럼 날리는거야") Its user's own
+     * blood as their splash goes: running from the head on the side of their slashing hand (stage 0 as it begins, run down
+     * the brow and the cheek by stage 1), wiped across the brow onto that hand's palm (stage 2, as the fingers draw across
+     * it: DiamondFling's WIPED); drying darker, and gone after WOUND_STAYS.
+     */
+    private static final Identifier[][] WOUND=new Identifier[2][3];
+    static{for(int h=0;h<2;h++)for(int k=0;k<3;k++)WOUND[h][k]=CelestialFall.id("textures/entity/crazy_diamond_blood/wound_"+(h==0?"right":"left")+"_"+k+".png");}
     public DiamondBloodFeature(FeatureRendererContext<AbstractClientPlayerEntity,PlayerEntityModel<AbstractClientPlayerEntity>> context){super(context);}
 
     /** Which side a mark is on (0 front, 1 right, 2 back, 3 left) from where it came (degrees from where they face). */
@@ -60,7 +68,11 @@ public final class DiamondBloodFeature extends FeatureRenderer<AbstractClientPla
 
     @Override public void render(MatrixStack matrices,VertexConsumerProvider buffers,int light,AbstractClientPlayerEntity player,float limbAngle,float limbDistance,float tickDelta,float animationProgress,float headYaw,float headPitch){
         if(player.isInvisible())return;
-        var marks=DiamondBlood.marksOn(player);if(marks.isEmpty())return;
+        var marks=DiamondBlood.marksOn(player);
+        var splash=DiamondBlood.splashOf(player.getUuid());
+        float st=splash==null?-1:splash.age(tickDelta);
+        boolean wounded=st>=0&&st<DiamondBlood.WOUND_STAYS+DiamondBlood.WOUND_FADES;
+        if(marks.isEmpty()&&!wounded)return;
         var model=getContextModel();
         // only the outer layer's boxes (their own visibility as it was put back after)
         boolean[] was={model.head.visible,model.body.visible,model.rightArm.visible,model.leftArm.visible,model.rightLeg.visible,model.leftLeg.visible,
@@ -69,11 +81,17 @@ public final class DiamondBloodFeature extends FeatureRenderer<AbstractClientPla
         // a part that is gone (Gold Experience's T made it a fly) stays gone
         model.hat.visible=was[0];model.jacket.visible=was[1];model.rightSleeve.visible=was[2];model.leftSleeve.visible=was[3];model.rightPants.visible=was[4];model.leftPants.visible=was[5];
         int overlay=LivingEntityRenderer.getOverlay(player,0);
-        for(var m:marks){
+        for(var heard:marks){
+            // (2.175.0) on them as the blade drawn bringing it lands (until then the one it took over from)
+            var m=DiamondBlood.showing(heard,tickDelta);if(m==null)continue;
             float t=m.age(tickDelta),a=shown(m,t);if(a<=.003f)continue;
             int s=side(m.side());float run=run(t);float[] c=tint(t);
             model.render(matrices,buffers.getBuffer(RenderLayer.getEntityTranslucentCull(TEX[s][0])),light,overlay,c[0],c[1],c[2],a*(1-.55f*run));
             if(run>.003f)model.render(matrices,buffers.getBuffer(RenderLayer.getEntityTranslucentCull(TEX[s][1])),light,overlay,c[0],c[1],c[2],a*run);
+        }
+        if(wounded){
+            float[] w=DiamondBlood.wound(st,splash.stopped),c=DiamondBlood.woundTint(st);int hand=player.getMainArm()==net.minecraft.util.Arm.LEFT?1:0;
+            for(int k=0;k<3;k++)if(w[k]>.003f)model.render(matrices,buffers.getBuffer(RenderLayer.getEntityTranslucentCull(WOUND[hand][k])),light,overlay,c[0],c[1],c[2],w[k]);
         }
         model.head.visible=was[0];model.body.visible=was[1];model.rightArm.visible=was[2];model.leftArm.visible=was[3];model.rightLeg.visible=was[4];model.leftLeg.visible=was[5];
         model.hat.visible=was[6];model.jacket.visible=was[7];model.rightSleeve.visible=was[8];model.leftSleeve.visible=was[9];model.rightPants.visible=was[10];model.leftPants.visible=was[11];
@@ -85,7 +103,8 @@ public final class DiamondBloodFeature extends FeatureRenderer<AbstractClientPla
         @Override public void render(MatrixStack matrices,T entity,software.bernie.geckolib.cache.object.BakedGeoModel baked,RenderLayer type,VertexConsumerProvider buffers,VertexConsumer buffer,float delta,int light,int overlay){
             if(entity.isInvisible())return;
             var marks=DiamondBlood.marksOn(entity);if(marks.isEmpty())return;
-            for(var m:marks){
+            for(var heard:marks){
+                var m=DiamondBlood.showing(heard,delta);if(m==null)continue;
                 float t=m.age(delta),a=shown(m,t);if(a<=.003f)continue;
                 int s=side(m.side());float run=run(t);float[] c=tint(t);
                 var t0=RenderLayer.getEntityTranslucentCull(TEX[s][0]);

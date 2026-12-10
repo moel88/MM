@@ -509,6 +509,58 @@ def glass_shard(w, h, seed, blood=False):
     return R, G, B
 
 
+def blood_blade(w, h, seed):
+    """
+    (2.175.0, Crazy Diamond's T: its user's blood flung as a slash, "스탠드가 피를 참격처럼 날리는거야"; the original's blood
+    cuts "like a water jet cutter") A crescent blade of blood seen square on, matte (B its cover, R its tone in the blood
+    palette): its chord along u (horn to horn), its sharp edge bowed out toward +v, thin as a jet and keen along that edge
+    (a wet gloss just inside it), its thicker middle toward its inner side, which is torn: uneven, beading, strands of it
+    hanging off and drops flung clear. It wears from its horns and its torn inner side first (G), its keen middle last.
+    """
+    rng = np.random.default_rng(seed)
+    x, y = grid(w * SS, h * SS)
+    # (2.175.0, after the first real-game look: a sliver 0.12 deep read as a thin red hair of a line from its user's
+    # camera) a fat crescent, its middle 0.3 deep: a blade
+    X, base, A_out, A_in = .96, -.3, .64, .34
+    s = np.clip(np.abs(x) / X, 0, 1)
+    arc = np.sqrt(np.clip(1 - s * s, 0, 1))
+    outer = base + A_out * arc
+    # its torn inner side: the inner arc pushed in and out (finer near the middle, where it is thickest)
+    tear = .028 * (at(FINE, x, y * 0 + .37, 3.2) - .5) + .012 * np.sin(x * 23 + 1.3) * arc
+    inner = base + A_in * arc + tear
+    F = np.minimum(outer - y, y - inner)
+    F = np.where(s < 1, F, -9)
+    # strands of it hanging off its inner side (toward -v), narrowing, a bead at each end
+    for k in range(int(rng.integers(9, 13))):
+        cx = rng.uniform(-.78, .78)
+        a = math.sqrt(max(0.0, 1 - (cx / X) ** 2))
+        top = base + A_in * a + .01
+        L = rng.uniform(.03, .12) * (.5 + a)
+        wd = rng.uniform(.008, .016) * (.6 + .8 * a)
+        along = top - y
+        sv = np.clip(along / L, 0, 1)
+        strand = np.where((along > -.01) & (along < L), wd * (1 - .55 * sv) - np.abs(x - cx - .01 * sv), -9)
+        bead = wd * rng.uniform(1.1, 1.6) - np.hypot(x - cx - .01, y - (top - L))
+        F = np.maximum(F, np.maximum(strand, bead))
+    # drops flung clear of it, most by its inner side and its horns
+    for k in range(int(rng.integers(14, 20))):
+        cx = rng.uniform(-.95, .95)
+        a = math.sqrt(max(0.0, 1 - min(1.0, (cx / X) ** 2)))
+        cy = base + A_in * a - rng.uniform(.03, .16) if rng.uniform() < .7 else base + A_out * a + rng.uniform(.025, .08)
+        rr = rng.uniform(.006, .016)
+        F = np.maximum(F, rr - np.hypot(x - cx, y - cy))
+    aa = 2.2 / (w * SS) * 2
+    B = smooth(-aa, aa, F)
+    # its tone: darker toward its torn side, its keen edge bright, a wet gloss running just inside that edge
+    toward = np.clip((y - inner) / np.maximum(outer - inner, 1e-3), 0, 1)
+    gloss = smooth(.1, .0, np.abs(outer - y - .018)) * smooth(.1, .4, arc)
+    tone = .26 + .2 * toward + .42 * gloss + .05 * (at(SOFT, x, y, 2.4) - .5)
+    R = np.clip(tone, .08, 1) * B
+    # its wearing: the horns and the torn side first, the keen middle last
+    G = np.clip(.12 + .78 * arc ** .7 * (.35 + .65 * toward) + .1 * (at(FINE, x, y, 2) - .5), .03, 1) * B
+    return R, G, B
+
+
 def shrink(a):
     h, w = a.shape
     return a.reshape(h // SS, SS, w // SS, SS).mean(axis=(1, 3))
@@ -546,6 +598,7 @@ SHAPES = [
     ('shard', 64, 128, lambda: glass_shard(64, 128, 901)),
     ('shard_blood', 64, 128, lambda: glass_shard(64, 128, 901, True)),
     ('drop', 128, 64, lambda: blood_drop(128, 64, 1001)),
+    ('blade', 512, 256, lambda: blood_blade(512, 256, 1101)),
 ]
 SIZE = 2048
 PAD = 4

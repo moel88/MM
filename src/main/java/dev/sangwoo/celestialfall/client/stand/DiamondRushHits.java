@@ -229,12 +229,14 @@ public final class DiamondRushHits {
         lean+=recent*1.1f*(float)Math.sin(t*61);roll+=recent*.8f*(float)Math.sin(t*47+1);
         return new Knock(back,up,aside,lean,spin,roll,yaw);
     }
-    /** How the Crazy Diamond rush knocks this one about now (null if it does not). */
+    /** How Crazy Diamond knocks this one about now (null if it does not): its rush, and (2.175.0) its T's blade or shard landing on them (DiamondBloodHits), the harder of the two. */
     public static Knock knock(Entity e,float delta){
-        var found=of(e,delta);if(found==null)return null;
+        var blood=DiamondBloodHits.knock(e,delta);
+        var found=of(e,delta);if(found==null)return blood;
         var r=(StandRush.Rush)found[0];var v=(Victim)found[1];float t=(float)found[2];
         var k=knock(r,v,t,r.yaw(delta));
-        return k.none()?null:k;
+        if(k.none())return blood;
+        return blood!=null&&Math.abs(blood.lean())+Math.abs(blood.spin())>Math.abs(k.lean())+Math.abs(k.spin())?blood:k;
     }
     /** Where the rush knocks this one now, from where they are (null if it does not): back along its way, aside and up. */
     public static Vec3d offset(Entity e,float delta){
@@ -267,6 +269,8 @@ public final class DiamondRushHits {
      * chest nods it, to the belly drops it and doubles the body up), the knees buckling a little. Returns {@code p}.
      */
     public static MotionPose limbs(Entity e,MotionPose p,float delta){
+        // (2.175.0) its T's blade or shard landing on them too (DiamondBloodHits)
+        p=DiamondBloodHits.limbs(e,p,delta);
         var found=of(e,delta);if(found==null||p==null)return p;
         return limbs((StandRush.Rush)found[0],(Victim)found[1],(float)found[2],p);
     }
@@ -303,8 +307,10 @@ public final class DiamondRushHits {
     static final float LIMBS_HEAVY=1.5f;
     /** How white this one flashes now (0 to 1): an instant at each heavy fist that lands on them open (the game's white overlay). */
     public static float flash(Entity e,float delta){
-        var found=of(e,delta);if(found==null)return 0;
-        return flash((StandRush.Rush)found[0],(Victim)found[1],(float)found[2]);
+        // (2.175.0) its T's open hits flash them too (DiamondBloodHits)
+        float blood=DiamondBloodHits.flash(e,delta);
+        var found=of(e,delta);if(found==null)return blood;
+        return Math.max(blood,flash((StandRush.Rush)found[0],(Victim)found[1],(float)found[2]));
     }
     /** How white {@code v} flashes in rush {@code r} at {@code t}. */
     static float flash(StandRush.Rush r,Victim v,float t){
@@ -337,7 +343,8 @@ public final class DiamondRushHits {
      */
     public static float shake(float delta){
         var mc=MinecraftClient.getInstance();if(mc.world==null||mc.player==null)return 0;
-        float most=0;
+        // (2.175.0) its T's hits shake it too (DiamondBloodHits)
+        float most=DiamondBloodHits.shake(delta);
         for(var e:StandRush.allEntries()){
             var r=e.getValue();if(!r.diamond()||r.heals()||r.victims.isEmpty())continue;
             float t=r.age(delta);if(t>r.ends()+.6f)continue;

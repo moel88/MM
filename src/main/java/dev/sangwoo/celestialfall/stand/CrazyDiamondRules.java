@@ -150,8 +150,14 @@ public final class CrazyDiamondRules {
     // shard leaving the hand (all thrown: the user's 'all six thrown'; it flies on and strikes), or the shards left fall out of the coat as the blood dries off them, whom it is on is gone, or
     // the stand is not there to mend it.
 
-    /** Ticks into the splash its blood leaves the hand (the flick's snap: nothing stops it from then, and whom it is for is judged where its presser saw them then), and how long the splash is. */
-    public static final int SPLASH_LEAVES=4,SPLASH_LENGTH=14;
+    /**
+     * Ticks into the splash its blood leaves the hand (the slash: nothing stops it from then, and whom it is for is judged
+     * where its presser saw them then), and how long the splash is. (2.175.0, user request: "원작은 머리에서 흘러내리는 피를
+     * 손에 묻히고 스탠드가 피를 참격처럼 날리는거야"; asked and answered: "0.45초로 늦춤": its user wipes the blood running
+     * down from their head onto their hand and swings it, the stand behind them swinging with them, and it flies as a
+     * slash. 2.173.0 to 2.174.1's left at 0.2 s and was over at 0.7 s.)
+     */
+    public static final int SPLASH_LEAVES=9,SPLASH_LENGTH=19;
     /** What it deals. */
     public static final float SPLASH_DAMAGE=5;
     /** How long it slows whom it lands on (ticks) and by how much (0.8: a fifth of their speed). */
@@ -206,11 +212,12 @@ public final class CrazyDiamondRules {
     /** How fast a shard flies to them (blocks a tick, along its first way), and the least and most ticks its flight takes. */
     public static final double SHARD_SPEED=1.5;public static final int SHARD_LEAST=5,SHARD_MOST=20;
     /**
-     * Where the throwing hand lets a shard go (2.174.0; 2.174.1: further out in front, the whole body thrown into it),
+     * Where the throwing hand lets a shard go (2.174.0; 2.174.1: further out in front, the whole body thrown into it;
+     * 2.175.0: thrown like a discus, the arm swung round flat at the shoulders' height and let go out at the right front),
      * off its user's feet as they face (blocks: ahead, to the side of their throwing arm, up): the client's throwing hand
      * at its release (DiamondFling.throwing, tested to agree).
      */
-    public static final double THROW_AHEAD=.72,THROW_SIDE=.13,THROW_UP=1.48;
+    public static final double THROW_AHEAD=.311,THROW_SIDE=.776,THROW_UP=1.118;
     /** Where a shard leaves the hand of its user at {@code x y z} facing {@code yaw} (degrees), {@code right}-handed or not: {x, y, z}. */
     public static double[] thrownFrom(double x,double y,double z,float yaw,boolean right){
         double r=Math.toRadians(yaw),fx=-Math.sin(r),fz=Math.cos(r),side=right?THROW_SIDE:-THROW_SIDE;
@@ -243,12 +250,14 @@ public final class CrazyDiamondRules {
     }
     /**
      * The bend of a shard leaving {@code from} for {@code to} (whom it flies at as it leaves), {@code out} its heading as
-     * it was thrown (a unit vector, flat): it goes out and up a little first, then turns in on them.
+     * it was thrown (a unit vector, flat): it goes out along its heading and turns in on them, flat as a discus (2.175.0,
+     * user request: "포물선으로 던지지말고 약간 원반 던지기 처럼 간지나게 던지면 좋을 거 같아": 2.173.0 to 2.174.1's went
+     * up a little first, a hump over its way); its height runs straight from the hand to them.
      */
     public static double[] bend(double[] from,double[] to,double[] out){
         double dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2],len=Math.sqrt(dx*dx+dy*dy+dz*dz);
         if(len<1e-6)return from.clone();
-        double hx=dx/len*.62+out[0]*.55,hy=dy/len*.62+.5,hz=dz/len*.62+out[2]*.55,hl=Math.sqrt(hx*hx+hy*hy+hz*hz);
+        double hx=dx/len*.62+out[0]*.55,hy=dy/len*.62,hz=dz/len*.62+out[2]*.55,hl=Math.sqrt(hx*hx+hy*hy+hz*hz);
         double k=BOW*len/hl;
         return new double[]{from[0]+hx*k,from[1]+hy*k,from[2]+hz*k};
     }

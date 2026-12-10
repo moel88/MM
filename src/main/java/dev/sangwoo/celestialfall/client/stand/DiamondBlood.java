@@ -9,6 +9,7 @@ import dev.sangwoo.celestialfall.combat.MotionPose;
 import dev.sangwoo.celestialfall.stand.CrazyDiamondBlood;
 import dev.sangwoo.celestialfall.stand.CrazyDiamondLook;
 import dev.sangwoo.celestialfall.stand.CrazyDiamondRules;
+import dev.sangwoo.celestialfall.stand.CrazyDiamondStance;
 import dev.sangwoo.celestialfall.stand.StandManager;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,27 +34,30 @@ import org.lwjgl.glfw.GLFW;
 import static dev.sangwoo.celestialfall.stand.CrazyDiamondStance.*;
 
 /**
- * Crazy Diamond's T, its blood, as it is drawn (2.173.0, 2.174.0; CrazyDiamondRules has the user's words and the
- * numbers). The server decides what a press is (CrazyDiamondBlood: a throw while the bottle is open, else the bottle in
+ * Crazy Diamond's T, its blood, as it is drawn (2.173.0, 2.174.0, 2.175.0; CrazyDiamondRules has the user's words and
+ * the numbers). The server decides what a press is (CrazyDiamondBlood: a throw while the bottle is open, else the bottle in
  * the restoration mode with its user's blood on someone, else the splash) and tells all of it; here is what everyone sees,
  * each on its own clock:
  * <ul>
- * <li>{@link Splash}: its user flicks their blood from their right hand at the one in front of them, up to five blocks
- * off (2.174.1: with the whole body, DiamondFling.splash: wound to the left, unwound to the right with a step, the arm
- * whipped out and the hand stopped dead as the blood leaves it); the stand steps aside out of the way of the arm. The blood flies (DiamondBloodFx) to whom this client sees in its reach (the server's lane), landing after
- * the server's flight for how far they are; whom it struck keeps it on them (a {@link Mark}, drawn on their body by
- * DiamondBloodFeature), and the one struck here has their screen covered with it a second (DiamondBloodHud).</li>
+ * <li>{@link Splash}: (2.175.0) its user wipes the blood running from their head onto their hand and slashes it out
+ * at the one in front of them, up to five blocks off, the stand slashing with them at their right (DiamondFling.splash:
+ * the fingers drawn across the brow, wound by the left shoulder, swung down across to the right front as the blood
+ * leaves the hand at RELEASE and carried on through). The blood flies as a crescent blade (DiamondBloodFx.blade) to whom
+ * this client sees in its reach (the server's lane), landing after the server's flight for how far they are; it knocks
+ * them about as it lands (DiamondBloodHits); whom it struck keeps it on them (a {@link Mark}, drawn on their body by
+ * DiamondBloodFeature as the blade lands: {@link #showing}), and the one struck here has their screen covered with it a
+ * second (DiamondBloodHud). Its user's own blood runs from their head and is wiped onto their palm (DiamondBloodFeature).</li>
  * <li>{@link Bottle}: in the restoration mode with its user's blood on someone, its user takes a glass bottle out of
  * their coat with their other hand and tosses it up in front of them; the stand, come round to their front right,
  * smashes it with its fist as the server's BOTTLE_BREAK comes; its shards fall into its user's other hand, held out to
  * catch them, its user flicks blood over them (each wet red as its drop lands) and tucks them into their coat.</li>
  * <li>{@link Throw}: every throw (the first one ending the bottle, and each T at least SHARD_EVERY after the last) has
- * its user reach into their coat with their throwing hand, draw a shard out and throw it overhand with the whole body
- * (2.174.1, DiamondFling.throwing: cocked behind the head, the front foot stepping out, the hips and the shoulders
- * turning through, the arm whipped over the top, fastest as it leaves the hand THROW_LEAD on, followed through down
- * across the body; the stand steps aside out of the way of the arm); it flies the server's curve ({@link Flight})
- * to whom the blood is on, glowing the restoring light's yellow; where it ends (in them, on a guard, on a block) the glass
- * breaks. Until the server's flight is heard, a throw drawn here flies the curve this client works out the same way.</li>
+ * its user reach into their coat with their throwing hand, draw a shard out and throw it as a discus with the whole body
+ * (2.175.0, DiamondFling.throwing: wound far round to the right with the arm out behind at the shoulder's height, the
+ * front foot set down, the hips, the shoulders and the arm unwinding through, swung round flat, fastest as it leaves the
+ * hand THROW_LEAD on, carried on round across the body; the stand steps aside out of the way of the arm); it flies the
+ * server's flat curve ({@link Flight}) to whom the blood is on, spinning flat and glowing the restoring light's yellow;
+ * where it ends (in them, on a guard, on a block) the glass breaks and knocks them about (DiamondBloodHits). Until the server's flight is heard, a throw drawn here flies the curve this client works out the same way.</li>
  * </ul>
  * T is the key (Crazy Diamond's user's on the map; their chat is on Enter), the press going in the engine's input, and
  * what it will be (as far as this client knows) begun here at once ({@link #PREDICTION}).
@@ -61,14 +65,32 @@ import static dev.sangwoo.celestialfall.stand.CrazyDiamondStance.*;
 public final class DiamondBlood {
     // ───────────────────────────── the splash's clock (seconds) ─────────────────────────────
 
-    /** The blood leaves the hand (the server's SPLASH_LEAVES: the flick's snap) and the splash is over (SPLASH_LENGTH). */
+    /** The blood leaves the hand (the server's SPLASH_LEAVES: the slash) and the splash is over (SPLASH_LENGTH). */
     static final float RELEASE=CrazyDiamondRules.SPLASH_LEAVES/20f,LENGTH=CrazyDiamondRules.SPLASH_LENGTH/20f;
     /**
-     * The flick (2.174.1: the whole body's, DiamondFling.splash): wound across the chest by WOUND, snapped out until the
-     * blood leaves the hand at RELEASE (stopped dead there: the blood flies on), held leaning on to FOLLOW, standing at
-     * rest again by BACK.
+     * (2.175.0) The splash (the whole body's, DiamondFling.splash): the hand up to the face by LIFT, its fingers on the
+     * forehead where the blood runs down at TOUCH, drawn across the brow by WIPED (the blood on the hand), wound for the
+     * backhand by the left shoulder at COIL, unwinding by DRIVE, slashing down across to the right front as the blood
+     * leaves the hand at RELEASE and carried on through to FOLLOW, held to SPLASH_HOLD, stepping back by STEP, standing at rest by
+     * SPLASH_END and wholly let go by BACK.
      */
-    static final float WOUND=.12f,FOLLOW=.36f,BACK=.75f;
+    static final float LIFT=.08f,TOUCH=.15f,WIPED=.23f,COIL=.33f,DRIVE=.4f,FOLLOW=.53f,SPLASH_HOLD=.66f,STEP=.8f,SPLASH_END=.95f,BACK=1.03f;
+    /** (2.175.0) How long its user's own blood (DiamondBloodFeature: run from the head, wiped onto the palm) stays on them after their splash began, and how long it takes to fade (seconds). */
+    static final float WOUND_STAYS=6.5f,WOUND_FADES=1.5f;
+    /**
+     * How strongly each of the wound's stages shows {@code t} seconds into its user's splash (stopped short at
+     * {@code stopped}: it goes no further): run from the hairline as it begins, run down the brow and the cheek by the
+     * touch, wiped across the brow onto the palm as the fingers draw across it (WIPED); each stage holds the one before
+     * and more, so each comes in over the last.
+     */
+    static float[] wound(float t,float stopped){
+        float at=Float.isNaN(stopped)?t:Math.min(t,stopped);
+        float run=Ease.smooth(at,.04f,.14f),wiped=Ease.smooth(at,WIPED-.06f,WIPED+.01f);
+        float a=Ease.smooth(t,0,.1f)*(1-Ease.smooth(t,WOUND_STAYS,WOUND_STAYS+WOUND_FADES));
+        return new float[]{a*(1-wiped),a*run*(1-wiped),a*wiped};
+    }
+    /** How dry its user's blood is {@code t} seconds into the splash: its colour going toward a dark brown red {r, g, b}. */
+    static float[] woundTint(float t){float d=Ease.smooth(t,1.5f,6);return new float[]{1-.38f*d,1-.5f*d,1-.5f*d};}
     /** Stopped short, the arm is back in this long (seconds). */
     static final float CUT=.15f;
     /** How long the blood flies to a body whose near side is {@code near} blocks ahead of its user's feet (seconds: the server's splashFlight), and the most it flies. */
@@ -96,10 +118,11 @@ public final class DiamondBlood {
     /** Where the bottle is smashed, from its user's feet as it is tossed (blocks: ahead, to the right, up): if the stand is not drawn. */
     static final double SMASH_AHEAD=1.35,SMASH_RIGHT=.05,SMASH_UP=1.85;
     /**
-     * A throw's clock from its press (seconds; 2.174.1, the whole body's: DiamondFling.throwing): its user's throwing hand
-     * in their coat by T_IN, the shard drawn out by T_OUT (in the hand from IN_HAND), cocked behind the head by T_COCK, the
-     * front foot down at T_PLANT, thrown: it leaves the hand at LEAD (the server's THROW_LEAD), the arm followed through
-     * by T_FOLLOW; they stand at rest again by T_END, the body all its own again by T_BACK.
+     * A throw's clock from its press (seconds; 2.174.1, the whole body's: DiamondFling.throwing; 2.175.0, a discus): its
+     * user's throwing hand in their coat by T_IN, the shard drawn out by T_OUT (in the hand from IN_HAND), wound far round
+     * with the arm trailing out behind at the shoulder by T_COCK, the front foot down at T_PLANT, swept round flat: it
+     * leaves the hand at LEAD (the server's THROW_LEAD), the arm followed through round across the front by T_FOLLOW; they
+     * stand at rest again by T_END, the body all its own again by T_BACK.
      */
     static final float T_IN=.1f,IN_HAND=.13f,T_OUT=.17f,T_COCK=.255f,T_PLANT=.28f,T_FOLLOW=.44f,T_END=.86f,T_BACK=.92f;
 
@@ -115,7 +138,7 @@ public final class DiamondBlood {
     // ───────────────────────────── the sounds ─────────────────────────────
 
     /** The splash's sheet: the flick's swish as it snaps, the drops that miss pattering on the floor further off. */
-    static final GoldSounds.Cue[] SPLASH_SOUND={new GoldSounds.Cue(RELEASE-.073f,"crazy_diamond_blood_flick",1),new GoldSounds.Cue(.55f,"crazy_diamond_blood_patter",.7f)};
+    static final GoldSounds.Cue[] SPLASH_SOUND={new GoldSounds.Cue(RELEASE-.073f,"crazy_diamond_blood_flick",1),new GoldSounds.Cue(RELEASE+.35f,"crazy_diamond_blood_patter",.7f)};
     /** The bottle's: the hand in the coat (the stand arrow's cloth: its rustles as the hand goes in and as the bottle
      *  comes out), out of the coat, the smash, the shards landing in the hand (the glass's break, quiet and high: a
      *  clink), the flick over them, their drops landing, the hand in the coat again with them. */
@@ -140,10 +163,12 @@ public final class DiamondBlood {
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
         /** Where the blood leaves the hand and where it flies to, fixed the first frame it is drawn after RELEASE (DiamondBloodFx), and how long it flies there (seconds: the server's flight for how far whom it is for is; NaN: not yet fixed). */
         Vec3d from,aim;double floor;int aimed=-1;float flight=Float.NaN;
+        /** (2.175.0) The way its blade of blood lies (fixed with them): its chord, and the way its keen edge bows (DiamondBloodFx.orient). */
+        Vec3d chord,bulge;
         /** Whom it is for as drawn then (their feet, half width, height: null if no one), and each drop's end (DiamondBloodFx.plan): when it meets them, when it lies on the floor (seconds after the release, NaN: it does not). */
         Vec3d body;double bodyHalf,bodyTall;float[] meets,lands;
-        /** Whether its splat on whom it landed was heard (its sound played). */
-        boolean splatted;
+        /** Whether its splat on whom it landed was heard (its sound played), and whether the server has said it landed on someone (its splat to come as the blade is drawn landing: splatDue). */
+        boolean splatted,splatHeard;
         Splash(long start,long serverAge,long received,float yaw,int seed){this.start=start;this.serverAge=serverAge;this.received=received;this.yaw=yaw;this.seed=seed;}
         public float age(float delta){return (serverAge+StandRush.ticks-received+Math.max(0,Math.min(1,delta)))/20f;}
         boolean is(long s){return start==s||serverStart==s;}
@@ -234,6 +259,8 @@ public final class DiamondBlood {
         final UUID user;final int target;final long landed,serverAge,received;final float side;
         /** When the server said it was gone (seconds on its clock; NaN: not said). */
         float goneAt=Float.NaN;
+        /** (2.175.0) The same user's mark on them that this one took over from (null: none), drawn until the blade bringing this one lands (showing). */
+        Mark before;
         Mark(UUID user,int target,long landed,long serverAge,long received,float side){this.user=user;this.target=target;this.landed=landed;this.serverAge=serverAge;this.received=received;this.side=side;}
         public float age(float delta){return (serverAge+StandRush.ticks-received+Math.max(0,Math.min(1,delta)))/20f;}
         public float side(){return side;}
@@ -305,6 +332,18 @@ public final class DiamondBlood {
         for(var b:BOTTLES.values()){b.sound.stop(mc);for(var th:b.throwsOf)if(th!=null)th.sound.stop(mc);}
     }
 
+    /**
+     * (2.175.0) Whether the tick at {@code t} seconds into {@code s} (the server having said its blood landed on someone)
+     * is the one to hear its splat: the tick that reaches the blade drawn landing on them (DiamondBloodHits.bladeLands),
+     * waiting no more than HELD_MOST after the word came (the real-game look: on its user's screen the word comes a tick or
+     * so before the blade is drawn there, and its splat was heard before it landed).
+     */
+    static boolean splatDue(Splash s,float t){
+        if(!s.landed())return false;
+        float land=DiamondBloodHits.bladeLands(s);
+        if(Float.isNaN(land))return true;
+        return t+.026f>=Math.min(land,s.landedAt+DiamondBloodHits.HELD_MOST);
+    }
     /** The sounds, on their own clocks (loud for its user and whom it is for); the old let go. */
     private static void tick(MinecraftClient mc){
         if(mc.world==null||mc.isPaused())return;
@@ -316,6 +355,11 @@ public final class DiamondBlood {
             // the drops that miss patter on the floor only if the blood flew
             if(!s.flew())s.sound.cut();
             s.sound.tick(mc,t,GoldSounds.volume(mc,ours,user==null?null:user.getPos()));
+            if(s.splatHeard&&!s.splatted&&splatDue(s,t)){
+                s.splatted=true;
+                var on=mc.world.getEntityById(s.target);
+                GoldSounds.play(mc,"crazy_diamond_blood_splat",GoldSounds.volume(mc,ours,on==null?null:on.getPos(),user==null?null:user.getPos())*(s.did==CrazyDiamondBlood.GUARDED?.7f:1),1);
+            }
         }
         for(var e:BOTTLES.entrySet()){
             var b=e.getValue();float t=b.age(0);
@@ -367,13 +411,8 @@ public final class DiamondBlood {
             case CrazyDiamondBlood.SPLASHED->{
                 var s=SPLASHES.get(id);if(s==null||!s.is(start))return;
                 s.landedAt=GoldCasts.when(s.here,serverNow,start,s.age(0));s.target=target;s.did=did;
-                // its splat on whom it landed (a guard's too), and the screen of the one it struck covered with it
-                if(did!=CrazyDiamondBlood.NOBODY&&!s.splatted){
-                    s.splatted=true;
-                    var e=mc.world.getEntityById(target);var user=mc.world.getPlayerByUuid(id);
-                    boolean ours=mc.player!=null&&(mc.player.getUuid().equals(id)||mc.player.getId()==target);
-                    GoldSounds.play(mc,"crazy_diamond_blood_splat",GoldSounds.volume(mc,ours,e==null?null:e.getPos(),user==null?null:user.getPos())*(did==CrazyDiamondBlood.GUARDED?.7f:1),1);
-                }
+                // its splat on whom it landed (a guard's too): heard as the blade is drawn landing (tick); the screen of the one it struck covered with it
+                if(did!=CrazyDiamondBlood.NOBODY&&!s.splatted)s.splatHeard=true;
                 if(did==CrazyDiamondBlood.STRUCK&&mc.player!=null&&mc.player.getId()==target)blinded=StandRush.ticks;
             }
             case CrazyDiamondBlood.SPLASH_STOPPED->{
@@ -486,7 +525,17 @@ public final class DiamondBlood {
         if(landed==Long.MIN_VALUE){if(had!=null&&Float.isNaN(had.goneAt))had.goneAt=Math.max(0,had.age(0));return;}
         if(had!=null&&had.landed==landed&&Float.isNaN(had.goneAt))return;
         if(had!=null)MARKS.remove(had);
-        MARKS.add(new Mark(user,target,landed,now-landed,StandRush.ticks,side));
+        var mark=new Mark(user,target,landed,now-landed,StandRush.ticks,side);
+        if(had!=null&&Float.isNaN(had.goneAt)){mark.before=had;had.before=null;}
+        MARKS.add(mark);
+    }
+    /**
+     * (2.175.0) The mark drawn for {@code m} now: while the blade of blood that brought it is still drawn on its way to
+     * them (the server's blow and its word of the blood come a tick or so before the blade drawn here lands:
+     * DiamondBloodHits.bladeHeld), the one it took over from, if any (null: nothing yet).
+     */
+    public static Mark showing(Mark m,float delta){
+        return DiamondBloodHits.bladeHeld(SPLASHES.get(m.user),m.target,delta)?m.before:m;
     }
 
     // ───────────────────────────── the arms ─────────────────────────────
@@ -670,21 +719,16 @@ public final class DiamondBlood {
     }
     static float bottleEngage(Bottle b,float t){return StandPunch.burst(t/DiamondRush.RISE)*(1-smooth((t-bottleEnd(b))/RETURN));}
     /**
-     * (2.174.1) The stand steps aside out of the way of its user's own arm through the splash's flick and each throw (from
-     * the game's camera, behind them, it stood over the arm and hid it): round to their right, this far from where they
-     * face (degrees), this far off, this much higher; in over ASIDE_IN from the press, back over ASIDE_OUT as they stand
-     * again (sooner once stopped short).
+     * (2.174.1) The stand steps aside out of the way of its user's own arm through each throw (from the game's camera,
+     * behind them, it stood over the arm and hid it): round to their right, this far from where they face (degrees),
+     * this far off, this much higher; in over ASIDE_IN from the press, back over ASIDE_OUT as they stand again (sooner once
+     * stopped short). (2.175.0: through the splash it swings with them instead: slash.)
      */
     static final float ASIDE_SIDE=100,ASIDE_AHEAD=1.6f,ASIDE_RAISE=.05f,ASIDE_IN=.14f,ASIDE_OUT=.4f;
     private static final GoldRush.Shape ASIDE=new GoldRush.Shape();
-    /** How far the stand stands aside for {@code owner}'s splash or throw now (0 to 1), and how long ago that began (seconds; NaN: neither). */
+    /** How far the stand stands aside for {@code owner}'s throw now (0 to 1), and how long ago that began (seconds; NaN: none). */
     static float[] aside(UUID owner,float delta){
         float e=0,age=Float.NaN;
-        var s=SPLASHES.get(owner);
-        if(s!=null){
-            float t=s.age(delta),k=asideOf(t,s.stopped()?Math.min(.6f,s.stopped+CUT):.6f);
-            if(k>0){e=k;age=t;}
-        }
         var b=BOTTLES.get(owner);
         if(b!=null&&b.smashed()){
             float t=b.age(delta);var th=b.latest(t);
@@ -696,10 +740,58 @@ public final class DiamondBlood {
         return new float[]{e,age};
     }
     static float asideOf(float t,float end){return t<0?0:smooth(t/ASIDE_IN)*(1-smooth((t-end)/ASIDE_OUT));}
-    /** Seconds since the stand's T act began for {@code owner} (its bottle: the smash; 2.174.1: its stepping aside for its user's flick and throws), NaN if none shows: DiamondPresence lays the acts in the order they began. */
+
+    /**
+     * (2.175.0) The stand's slash with its user (user request: "원작은 머리에서 흘러내리는 피를 손에 묻히고 스탠드가 피를
+     * 참격처럼 날리는거야"; asked and answered: "사용자와 스탠드가 같이 휘두름": as they swing the bloody hand, the stand
+     * behind them swings the same arm with them, bigger, and the blood flies as a slash): at their right side, a little
+     * behind (round from where they face, degrees; this far off; this much higher: the first real-game look had it close
+     * behind them, over their head and arm from the game's camera), it comes in over CUT_IN
+     * while they wipe the blood; winds up by the left shoulder with them (cut_wind, from CUT_WIND_FROM to COIL), slashes
+     * with them from CUT_STRIKE, faster and faster, thrown out at CUT_THROWN (just after the blood leaves their hand: its
+     * arm carries on through it), holds it to CUT_HELD, is back in its guard by CUT_GUARDED and goes back to its place over
+     * CUT_OUT (sooner once stopped short). Its arms grow as its rush's do (ARMS).
+     */
+    static final float CUT_SIDE=100,CUT_AHEAD=1.4f,CUT_RAISE=.1f,CUT_IN=.2f,CUT_WIND_FROM=.16f,CUT_STRIKE=.37f,CUT_THROWN=.47f,CUT_HELD=.62f,CUT_GUARDED=.8f,CUT_OUT=.4f;
+    /** When the slash is over on the stand's part (in its guard again), and whether it shows. */
+    static float slashEnd(Splash s){return s.stopped()?Math.min(CUT_GUARDED,s.stopped+CUT):CUT_GUARDED;}
+    static boolean slashShows(Splash s,float t){return t>=0&&t<slashEnd(s)+CUT_OUT;}
+    /** How far its arm is thrown out {@code t} seconds into the splash (0 wound, 1 out): faster and faster, fastest as it goes out. */
+    static float slashStrike(float t){float u=MathHelper.clamp((t-CUT_STRIKE)/(CUT_THROWN-CUT_STRIKE),0,1);return (float)Math.pow(u,1.6);}
+    /** Adds the slash's stances {@code t} seconds in into {@code w}: its guard, wound by the left shoulder, thrown out to the right front, its guard again. */
+    static void slashStances(Splash s,float t,float[] w){
+        float at=s.stopped()?Math.min(t,s.stopped):t;
+        float wind=smooth((at-CUT_WIND_FROM)/(COIL-CUT_WIND_FROM)),strike=slashStrike(at);
+        float back=s.stopped()?smooth((t-s.stopped)/CUT):smooth((t-CUT_HELD)/(CUT_GUARDED-CUT_HELD));
+        w[GUARD]+=(1-wind)*(1-back)+back;
+        w[CUT_WIND]+=wind*(1-strike)*(1-back);
+        w[CrazyDiamondStance.CUT]+=wind*strike*(1-back);
+    }
+    /** How far its arms have grown {@code t} seconds in. */
+    static float slashArms(Splash s,float t){
+        float back=s.stopped()?smooth((t-s.stopped)/CUT):smooth((t-CUT_HELD)/(CUT_GUARDED-CUT_HELD));
+        return 1+(ARMS-1)*smooth(t/.25f)*(1-back);
+    }
+    static float slashEngage(Splash s,float t){return smooth(t/CUT_IN)*(1-smooth((t-slashEnd(s))/CUT_OUT));}
+    /** The same for a splash as heard: its stances over the look's (in at once, out as it is back in its guard), its arms grown, where it stands. */
+    static boolean pose(Splash s,float delta,CrazyDiamondLook look,GoldRush.Shape shape,float[] scratch){
+        float t=s.age(delta);
+        if(!s.flew()||!slashShows(s,t))return false;
+        java.util.Arrays.fill(scratch,0);slashStances(s,t,scratch);
+        float in=smooth(t/.12f)*(1-smooth((t-slashEnd(s))/CUT_OUT));
+        for(int i=0;i<scratch.length;i++)look.weights[i]=look.weights[i]*(1-in)+scratch[i]*in;
+        float size=slashArms(s,t);
+        look.armL=look.armL*(1-in)+size*in;look.armR=look.armR*(1-in)+size*in;
+        shape.engage=slashEngage(s,t);shape.yaw=s.yaw();shape.raise=CUT_RAISE;shape.side=CUT_SIDE;shape.inward=0;shape.ahead=CUT_AHEAD;
+        return true;
+    }
+
+    /** Seconds since the stand's T act began for {@code owner} (its bottle: the smash; 2.174.1: its stepping aside for its user's throws; 2.175.0: its slash with its user), NaN if none shows: DiamondPresence lays the acts in the order they began. */
     static float actAge(UUID owner,float delta){
         var b=BOTTLES.get(owner);
         if(b!=null){float t=b.age(delta);if(bottleShows(b,t))return t;}
+        var s=SPLASHES.get(owner);
+        if(s!=null){float t=s.age(delta);if(s.flew()&&slashShows(s,t))return t;}
         float[] a=aside(owner,delta);
         return a[0]>0?a[1]:Float.NaN;
     }
@@ -711,6 +803,12 @@ public final class DiamondBlood {
     static boolean pose(UUID owner,float delta,CrazyDiamondLook look,GoldRush.Shape shape,float[] scratch){
         var b=BOTTLES.get(owner);
         boolean shown=b!=null&&pose(b,delta,look,shape,scratch);
+        // (2.175.0) its slash with its user (taking over from the bottle's place, if one was going)
+        var s=SPLASHES.get(owner);
+        if(s!=null){
+            var slash=new GoldRush.Shape();
+            if(pose(s,delta,look,slash,scratch)){if(shown)shape.over(slash);else shape.set(slash);shown=true;}
+        }
         // (2.174.1) and out of the way of its user's arm (taking over from the bottle's place as it steps aside)
         float[] a=aside(owner,delta);
         var mc=MinecraftClient.getInstance();
@@ -733,6 +831,17 @@ public final class DiamondBlood {
         look.armL=look.armL*(1-in)+size*in;look.armR=look.armR*(1-in)+size*in;
         shape.engage=bottleEngage(b,t);shape.yaw=b.yaw-BOTTLE_TURN;shape.raise=BOTTLE_RAISE;shape.side=BOTTLE_SIDE;shape.inward=0;shape.ahead=BOTTLE_AHEAD;
         return true;
+    }
+    /** (2.175.0) Where its right fist's knuckles are in its slash {@code t} seconds into the splash (blocks from its feet, at its size 1), or null if it is not in it. */
+    static float[] slashFist(Splash s,float t){
+        if(!s.flew()||!slashShows(s,t))return null;
+        float[] w=new float[NAMES.size()];slashStances(s,t,w);
+        float size=slashArms(s,t);float[] out=new float[3];
+        for(int k:new int[]{GUARD,CUT_WIND,CrazyDiamondStance.CUT}){
+            if(w[k]<=0)continue;float[] f=DiamondRush.grown(k,1,size);
+            for(int i=0;i<3;i++)out[i]+=f[i]*w[k];
+        }
+        return out;
     }
     /** Where its right fist's knuckles are for its T act now (blocks from its feet, at its size 1), or null if it is not in one. */
     static float[] fist(UUID owner,float delta){

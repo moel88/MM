@@ -36,21 +36,24 @@ import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.way;
  * nothing over the whole screen but the blood the user asked to cover the screen of whom it strikes (DiamondBloodHud).
  * Every piece is a function of its skill's clock.
  * <ul>
- * <li>The splash (up to five blocks): a bead of blood swells on the fingertips as the arm winds in; as it snaps, the
- * blood leaves the hand as one sheet drawn out after the drops that lead it and tearing apart; the drops fly on, drawn out
- * along their way, matte red with a wet gloss: those at whom it is for land on them as the server's blow does (blood
- * bursting on them: the splatter, a flipbook, and drops falling off it), the rest fly on in a long spray and lie where they
- * land, splats drawn out the way they flew with little drops beyond them, drying darker and fading a few seconds on.</li>
+ * <li>The splash (up to five blocks; 2.175.0 a slash of blood, as in the original): blood beads on the palm wiped from
+ * the brow as the arm winds in, a red streak trails the user's hand and a wide one the stand's fist as they swing; the
+ * blood leaves the hand as a crescent blade (the BLADE sprite, matte red with a wet gloss on its keen edge) opening out
+ * of the hand, lying across its way, flying straight to whom it is for and landing on them as the server's blow does
+ * (blood bursting on them: a flash, a burst, rings, a cut along the blade's line, the splatter, drops falling off it),
+ * shedding drops along its way that soak into them or lie on the floor, splats drawn out the way they flew, drying darker
+ * and fading a few seconds on; meeting no one, it breaks into drops at the end of its reach.</li>
  * <li>The bottle: tossed up out of the hand turning over (the game's glass bottle), smashed by the stand's fist: a burst
  * of glass light, a flash, glints, glass bits flying out and falling, a dust of glass twinkling; its six shards (the glass
  * palette, see-through, their broken edges catching the light) fall into its user's other hand, catching the light as they
  * come; the flick over them sends a drop to each, which wets it red where it lands; the hand goes into the coat with them
  * (a red glint as they go), and while they are there the coat glints now and then.</li>
  * <li>A throw: the shard glints as it comes out of the coat, is held in the throwing hand (its point along the forearm)
- * glowing the restoring light's yellow more and more as the arm cocks; as it leaves the hand, a flash of that light and
- * the air shot out after it; it flies the server's curve (until it is heard, the same curve as this client works it out),
- * a yellow streak behind it, glints left twinkling in its wake and a thin thread of blood; in them it breaks with a burst
- * of glass and the blood bursting on them (the splatter), glass on a guard, glass on a block, bits falling. Its bottle over
+ * glowing the restoring light's yellow more and more as the arm winds; as it leaves the hand, a flash of that light and
+ * the air shot out after it; it flies the server's flat curve spinning flat as a discus (until it is heard, the same curve
+ * as this client works it out), a yellow streak behind it, glints left twinkling in its wake and a thin thread of blood;
+ * in them it breaks with a burst of glass and the blood bursting on them (the splatter; 2.175.0 a flash, a ring, sparks
+ * and blood spurting back), glass on a guard, glass on a block, bits falling. Its bottle over
  * with shards left in the coat, they drop out of it and are gone.</li>
  * </ul>
  * Should the textured effects not be drawable, plain dots of blood and glass are drawn.
@@ -58,13 +61,10 @@ import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.way;
 final class DiamondBloodFx {
     private DiamondBloodFx(){}
     static final FxTex.Palette BLOOD=FxTex.Palette.BLOOD,GLASS=FxTex.Palette.GLASS,RESTORE=FxTex.Palette.RESTORE,GUARD_BLUE=FxTex.Palette.GUARD;
-    /** The splash's drops: how many fly at whom it is for, how many in all; the gravity they fall by (blocks/s²). */
-    static final int CORE=8,DROPS=30;
+    /** The gravity the blood's drops fall by (blocks/s²). */
     static final double GRAVITY=17;
     /** How long a splat on the floor stays, and how long it takes to fade (seconds after it landed). */
     static final float SPLAT_STAYS=4.5f,SPLAT_FADES=1.5f;
-    /** How long the sheet the blood leaves the hand as holds before it is all torn into drops (seconds after the release). */
-    static final float SHEET=.1f;
     /** A shard's half width and half length (blocks: a hand long, so that it reads from the game's camera), and how big it is in a hand. */
     static final double SHARD_W=.08,SHARD_L=.18,HAND_SCALE=.62;
     /** (2.174.0) The shards' size on the palm, and how far above the fist's axis they lie (its box is about .23 across: under that they were in it, hidden). */
@@ -72,7 +72,7 @@ final class DiamondBloodFx {
     /** How long the smash's burst plays, its bits fly, a hit's burst plays (seconds). */
     static final float SMASH_BURST=.42f,BITS=1.2f,HIT_BURST=.36f;
     /** Blood bursting on whom it struck (the splatter flipbook): how long it plays (seconds) and how big it is (half, blocks). */
-    static final float SPLATTER_LIFE=.6f;static final double SPLATTER_HALF=.46,SHARD_SPLATTER_HALF=.32;
+    static final float SPLATTER_LIFE=.6f;static final double SPLATTER_HALF=.46,SHARD_SPLATTER_HALF=.4;
     /** Plain colours for the plain version. */
     static final int RED=0x7a0911,DARK=0x3c050a,GLASSC=0xc8eef8,WHITE=0xffffff,YELLOW=0xffe04a;
 
@@ -113,8 +113,26 @@ final class DiamondBloodFx {
     // ───────────────────────────── the splash ─────────────────────────────
 
     /**
+     * (2.175.0, user request: "피 날리는것도 원작은 머리에서 흘러내리는 피를 손에 묻히고 스탠드가 피를 참격처럼
+     * 날리는거야"; the user chose "사용자와 스탠드가 같이 휘두름": in the original, Josuke "flings his own blood ... much like
+     * a water jet cutter", "Crazy Diamond's blood knife") The blade of blood its user and the stand slash out together: its
+     * half chord at its full size (blocks); how its chord tilts (degrees off flat: high on its user's off-hand side, low on
+     * the side the hand slashes down to, as the backhand goes); how far its keen edge bows on along its flight as well as
+     * out from its chord (seen from the side it leads with it); how long it takes to open out of the hand (seconds).
+     */
+    static final double BLADE_HALF=.92,BOW_ON=.7;static final float CHORD_TILT=35,OPEN=.08f;
+    /** On whom it struck: it bites in for this long before it bursts (seconds), sunk this far into them (blocks), and is gone this long after. */
+    static final float BITE=.035f,GONE=.07f;static final double SINK=.12;
+    /** Meeting no one, it breaks at the end of its reach over this long (seconds). */
+    static final float BREAKS=.09f;
+    /** The drops it sheds as it flies (falling to the floor, or ending on whom it is for), and those it breaks into at the end of its reach, meeting no one. */
+    static final int SHED=14,BREAK_DROPS=12,DROPS=SHED+BREAK_DROPS;
+    /** The drips that run off the palm wet with the wiped blood, as the arm winds and slashes. */
+    static final int DRIPS=5;
+
+    /**
      * The first frame drawn after the blood leaves the hand: where it leaves, where it flies to and how long it flies there
-     * (the server's flight for how far whom it is for is), fixed (and where each drop that falls lies).
+     * (the server's flight for how far whom it is for is), the way its blade lies, fixed (and where each drop that falls lies).
      */
     static void launch(MinecraftClient mc,DiamondBlood.Splash s,float t,PlayerEntity p,Vec3d feet,float yaw){
         if(s.from!=null||t<RELEASE||!s.flew())return;
@@ -129,12 +147,29 @@ final class DiamondBloodFx {
             s.aim=feet.add(go.multiply(CrazyDiamondRules.BODY_HALF+CrazyDiamondRules.SPLASH_REACH+.4)).add(0,1.15,0);
             s.flight=FLIGHT_MOST;
         }
+        orient(s,p.getMainArm()!=Arm.LEFT);
         plan(s);
     }
+    /** The blade's chord (from its high horn to its low one) and the way its keen edge bows (out from the chord, down to the off-hand side, and on along its flight), as it leaves a {@code right} hand. */
+    static void orient(DiamondBlood.Splash s,boolean right){
+        Vec3d f=way(s.yaw()),r=right(f),d=s.aim.subtract(s.from);
+        d=d.lengthSquared()<1e-6?f:d.normalize();
+        double c=Math.cos(Math.toRadians(CHORD_TILT)),sn=Math.sin(Math.toRadians(CHORD_TILT)),side=right?1:-1;
+        s.chord=r.multiply(c*side).add(0,-sn,0).normalize();
+        s.bulge=r.multiply(-sn*side).add(0,-c,0).add(d.multiply(BOW_ON)).normalize();
+    }
+    /** Where the blade is {@code age} seconds after it left the hand: straight on from the hand to where it lands (a jet of it), as fast as the server's flight. */
+    static Vec3d bladeAt(DiamondBlood.Splash s,float age){
+        return s.from.lerp(s.aim,MathHelper.clamp(age/coreFlight(s),0,1));
+    }
+    /** How big the blade is (its half chord, blocks) {@code age} seconds after it left the hand: opening out of it. */
+    static double bladeHalf(float age){return BLADE_HALF*(.2+.8*Ease.smooth(age,0,OPEN));}
+    /** Whether the blade met whom the splash is for (a body this client saw in its reach, or the server's word: struck or a guard). */
+    static boolean struck(DiamondBlood.Splash s){return s.landed()?s.did()!=CrazyDiamondBlood.NOBODY:s.aimed>=0;}
     /**
-     * Each drop's end, once its throw is fixed: when it meets whom the splash is for (the spray's drops that fly into
-     * them end on them, not through them: the core's meet them as the server's blow lands, met) and when it lies on the
-     * floor (seconds after the release, its lag in; NaN: it does not), looked for every 1/120 s.
+     * Each drop's end, once its throw is fixed: when it meets whom the splash is for (those that fly into them end on
+     * them, not through them) and when it lies on the floor (seconds after the release, its lag in; NaN: it does not),
+     * looked for every 1/120 s.
      */
     static void plan(DiamondBlood.Splash s){
         s.meets=new float[DROPS];s.lands=new float[DROPS];
@@ -143,7 +178,7 @@ final class DiamondBloodFx {
             var toss=drop(s,k);float lag=lag(s,k);
             for(int i=1;i<=240;i++){
                 double[] q=toss.at(i/120.0);
-                if(k>=CORE&&s.body!=null&&inside(s,q)){s.meets[k]=lag+i/120f;break;}
+                if(s.body!=null&&inside(s,q)){s.meets[k]=lag+i/120f;break;}
                 if(q[7]>.5){s.lands[k]=lag+i/120f;break;}
             }
         }
@@ -153,8 +188,11 @@ final class DiamondBloodFx {
         double dx=q[0]-s.body.x,dz=q[2]-s.body.z,dy=q[1]-s.body.y,half=s.bodyHalf*.92;
         return Math.abs(dx)<=half&&Math.abs(dz)<=half&&dy>=0&&dy<=s.bodyTall;
     }
-    /** How long after the release drop {@code k} leaves the hand: the core's at once, the spray's over the next few hundredths (so they do not leave in one line). */
-    static float lag(DiamondBlood.Splash s,int k){return k<CORE?0:.045f*(float)Ease.hash(s.seed()+k*31+11);}
+    /** When drop {@code k} leaves the blade (seconds after it left the hand): those it sheds along its way (more of them early, as it opens), those it breaks into at its end. */
+    static float lag(DiamondBlood.Splash s,int k){
+        float T=coreFlight(s);
+        return k<SHED?T*.92f*(float)Math.pow(Ease.hash(s.seed()+k*31+11),1.4):T;
+    }
     /** How long a drop that meets someone takes to go into them (seconds): its streak drawn in behind its head. */
     static final float ABSORB=.03f;
     /**
@@ -177,67 +215,48 @@ final class DiamondBloodFx {
         Vec3d go=way(yaw);
         return DiamondPunch.drawnFeet(e,delta).add(0,e.getHeight()*.66,0).subtract(go.multiply(e.getWidth()*.5*.85));
     }
-    /** How long the core drops fly from the hand to whom the splash is for (seconds): its own flight, the most if not yet fixed. */
+    /** How long the blade flies from the hand to whom the splash is for (seconds): its own flight, the most if not yet fixed. */
     static float coreFlight(DiamondBlood.Splash s){return Float.isNaN(s.flight)?FLIGHT_MOST:s.flight;}
-    /** Drop {@code k}'s throw from the hand (the core ones at whom it is for, landing as it lands; the rest a long spray flying on). */
+    /**
+     * Drop {@code k}'s throw: those the blade sheds as it flies (peeled off along its chord, its horns most, behind its
+     * keen edge; slower than it, flung on and out, falling), and those it breaks into at the end of its reach (flung on).
+     */
     static FxToss drop(DiamondBlood.Splash s,int k){
-        int sd=s.seed()+k*31;Vec3d go=way(s.yaw()),side=right(go);
-        if(k<CORE){
-            // at the aim (spread a little), arriving as the splash lands: dropping on under gravity, so thrown that much higher
-            float T=coreFlight(s);
-            Vec3d jit=side.multiply((Ease.hash(sd+1)-.5)*.36).add(0,(Ease.hash(sd+2)-.5)*.32,0);
-            Vec3d v=s.aim.add(jit).subtract(s.from).multiply(1/T).add(0,.5*GRAVITY*T,0);
-            return FxToss.over(s.from,v,.05,GRAVITY,s.floor,0,0);
+        int sd=s.seed()+k*31;float T=coreFlight(s),lag=lag(s,k);
+        Vec3d side=right(way(s.yaw())),fly=s.aim.subtract(s.from).multiply(1/T);
+        Vec3d c=bladeAt(s,lag);double half=bladeHalf(lag);
+        double along=Ease.hash(sd+1)*2-1;
+        if(k<SHED){
+            along=Math.signum(along)*Math.pow(Math.abs(along),.6)*.9;
+            Vec3d from=c.add(s.chord.multiply(along*half)).subtract(s.bulge.multiply(.12*half));
+            Vec3d v=fly.multiply(.25+.35*Ease.hash(sd+2)).add(s.chord.multiply(along*(1.2+1.8*Ease.hash(sd+3))))
+                .add(side.multiply((Ease.hash(sd+4)-.5)*1.6)).add(0,.3+1.4*Ease.hash(sd+5),0);
+            return FxToss.over(from,v,1.2,GRAVITY,s.floor,0,0);
         }
-        // the spray: a long fan off the fingertips the way it was flung (those flying into whom it is for end on them:
-        // plan), leaving a little apart, some falling short, some flying on past
-        double speed=7+17*Math.pow(Ease.hash(sd+3),1.3),spread=(Ease.hash(sd+5)-.5)*.9,lift=.5+2.8*Ease.hash(sd+7);
-        Vec3d v=go.multiply(speed).add(side.multiply(spread*speed*.55)).add(0,lift,0);
-        Vec3d from=s.from.add(side.multiply((Ease.hash(sd+9)-.5)*.12)).add(go.multiply(.05*Ease.hash(sd+13))).add(0,(Ease.hash(sd+15)-.5)*.08,0);
+        Vec3d from=c.add(s.chord.multiply(along*half*.9));
+        Vec3d v=fly.multiply(.3+.4*Ease.hash(sd+2)).add(s.chord.multiply(along*2)).add(side.multiply((Ease.hash(sd+4)-.5)*2.4)).add(0,.6+2*Ease.hash(sd+5),0);
         return FxToss.over(from,v,1.1,GRAVITY,s.floor,0,0);
     }
-    /** Whether core drop {@code k} met whom the splash is for (a body this client saw in its reach, or the server's word). */
-    static boolean met(DiamondBlood.Splash s,int k){return k<CORE&&(s.aimed>=0||s.landed()&&s.did()!=CrazyDiamondBlood.NOBODY);}
-    /** Seconds after the blood left the hand when drop {@code k} lies on the floor (NaN: it does not: it met someone, or it falls past where it is looked for). */
-    static float lands(DiamondBlood.Splash s,int k){
-        if(met(s,k)||s.lands==null)return Float.NaN;
-        return s.lands[k];
-    }
+    /** Whether drop {@code k} is drawn: those the blade sheds always, those it breaks into only where it met no one. */
+    static boolean shown(DiamondBlood.Splash s,int k){return k<SHED||!struck(s);}
+    /** Seconds after the blood left the hand when drop {@code k} lies on the floor (NaN: it does not). */
+    static float lands(DiamondBlood.Splash s,int k){return s.lands==null?Float.NaN:s.lands[k];}
     /** Seconds after the blood left the hand when drop {@code k} meets whom it is for (NaN: it does not). */
-    static float meets(DiamondBlood.Splash s,int k){
-        if(met(s,k))return coreFlight(s);
-        return k<CORE||s.meets==null?Float.NaN:s.meets[k];
-    }
-    /** Where the drops at the head of the blood are {@code age} seconds after the release (the middle of the core's, held where they meet whom it is for). */
-    static Vec3d head(DiamondBlood.Splash s,float age){
-        double x=0,y=0,z=0;float T=coreFlight(s);
-        for(int k=0;k<CORE;k++){double[] q=drop(s,k).at(Math.min(age,T));x+=q[0];y+=q[1];z+=q[2];}
-        return new Vec3d(x/CORE,y/CORE,z/CORE);
-    }
+    static float meets(DiamondBlood.Splash s,int k){return s.meets==null?Float.NaN:s.meets[k];}
+
     static void splash(FxTex.Mesh m,SplashShown h){
-        var s=h.s;float t=h.t;
-        // a bead swelling on the fingertips as the arm winds in, a few drops running off it
-        if(t<RELEASE&&h.p!=null&&s.flew()&&!ownEyes(MinecraftClient.getInstance(),h.p)){
-            Vec3d hand=DiamondBlood.flickHand(h.p,h.feet,h.yaw,t,s.stopped);
-            float grow=Ease.smooth(t,.02f,RELEASE-.02f);
-            for(int k=0;k<4;k++){
-                int sd=s.seed()+k*7;
-                Vec3d at=hand.add((Ease.hash(sd)-.5)*.08,-.02-.05*Ease.hash(sd+1),(Ease.hash(sd+2)-.5)*.08);
-                double half=(.012+.018*grow)*(k==0?1.3:1);
-                if(!m.light())m.stretch(at.add(0,.035*grow,0),at.add(0,-.04*grow,0),half,Shape.DROP,Paint.matte(BLOOD,.92f*grow).seed(sd));
-                else if(k==0)m.sprite(at.add(0,.02,0),half*.9,sd,Shape.FLARE_B,Paint.light(BLOOD,.22f*grow,1.2f).seed(sd));
-            }
+        var s=h.s;float t=h.t;var mc=MinecraftClient.getInstance();
+        if(h.p!=null&&s.flew()){
+            boolean own=ownEyes(mc,h.p);
+            if(!own){palm(m,h,t);handSlash(m,h,t);}
+            standSlash(m,h,t);
         }
-        if(s.from==null)return;
-        float age=t-RELEASE;
-        // the sheet it leaves the hand as: drawn out after the drops at its head, torn apart into them
-        if(age>=0&&age<SHEET&&!m.light()){
-            float tear=Ease.smooth(age,.015f,SHEET);
-            Vec3d head=head(s,age),tail=s.from.lerp(head,.25*tear);
-            if(head.squaredDistanceTo(tail)>1e-4)
-                m.stretch(tail,head,.085*(1-.6f*tear),Shape.SMEAR,Paint.matte(BLOOD,.92f*(1-.35f*tear)).worn(.85f*tear,.3f).seed(s.seed()+3));
-        }
+        if(s.from==null||s.chord==null)return;
+        float age=t-RELEASE,T=coreFlight(s);
+        boolean struck=struck(s);
+        blade(m,h,age,T,struck);
         for(int k=0;k<DROPS;k++){
+            if(!shown(s,k))continue;
             var toss=drop(s,k);int sd=s.seed()+k*13;
             float lag=lag(s,k),land=lands(s,k),meet=meets(s,k);
             if(!Float.isNaN(land)&&age>=land){floorSplat(m,s,toss,k,lag,age-land);continue;}
@@ -248,20 +267,149 @@ final class DiamondBloodFx {
             Vec3d at=new Vec3d(q[0],q[1],q[2]),vel=new Vec3d(q[3],q[4],q[5]);double vl=vel.length();
             if(vl<1e-3)continue;
             Vec3d dir=vel.multiply(1/vl);
-            double len=k<CORE?Math.max(.06,Math.min(.5,vl*.028)):Math.max(.04,Math.min(.3,vl*.02));
+            double len=Math.max(.04,Math.min(.3,vl*.024));
             if(!Float.isNaN(meet)&&age>meet)len*=1-(age-meet)/ABSORB;
             if(len<.005)continue;
-            double half=(k<CORE?.05:.016+.026*Ease.hash(sd))*Ease.smooth(age-lag,0,.03f);
+            double half=(.018+.03*Ease.hash(sd))*Ease.smooth(age-lag,0,.03f);
             if(!m.light())m.stretch(at.subtract(dir.multiply(len)),at,half,Shape.DROP,Paint.matte(BLOOD,.95f).seed(sd));
-            // a wet gloss on each drop big enough to hold one
             else if(half>.02)m.stretch(at.subtract(dir.multiply(len*.35)),at,half*.45,Shape.SPARK,Paint.light(BLOOD,.24f,1.15f).seed(sd));
         }
-        // whom it struck (or the guard that took it): blood bursting on them, drops falling off it
-        float T=coreFlight(s);
-        if(age>=T){
-            boolean struck=s.landed()?s.did()!=CrazyDiamondBlood.NOBODY:s.aimed>=0;
-            if(struck)bodySplat(m,h,age-T);
+        // whom it struck (or the guard that took it): the blood bursting on them, drops falling off it
+        if(struck&&age>=T)bodySplat(m,h,age-T);
+    }
+    /**
+     * The blade of blood (BLADE: a crescent, matte, a wet gloss along its keen edge in the added pass) {@code age} seconds
+     * after it left the hand: opening out of the hand and flying straight on to where it lands, its horns wearing a
+     * little as it sheds its drops, a thin red mist after it; on whom it struck it bites in (sunk a little in, hotter) and
+     * is gone as the blood bursts on them; meeting no one it breaks into drops at the end of its reach.
+     */
+    static void blade(FxTex.Mesh m,SplashShown h,float age,float T,boolean struck){
+        var s=h.s;if(age<0)return;
+        Vec3d go=s.aim.subtract(s.from);double len=go.length();Vec3d d=len<1e-6?way(s.yaw()):go.multiply(1/len);
+        double half=bladeHalf(age);
+        Vec3d c;float wear,heat=1;
+        if(age<T){c=bladeAt(s,age);wear=.14f*age/T;}
+        else if(struck){
+            float since=age-T;if(since>BITE+GONE)return;
+            c=s.aim.add(d.multiply(SINK*Ease.out(since,0,BITE*.6f)));
+            half*=1+.1*Ease.smooth(since,0,BITE);
+            wear=Ease.smooth(since,BITE*.5f,BITE+GONE);heat=1+.3f*(1-Ease.smooth(since,0,BITE+GONE));
+        }else{
+            float since=age-T;if(since>BREAKS)return;
+            c=s.aim.add(d.multiply(since*len/T*.3));wear=Ease.smooth(since,0,BREAKS);
         }
+        int sd=s.seed()+7;
+        if(!m.light()){
+            bladeQuad(m,c,s.chord,s.bulge,half,Paint.matte(BLOOD,.96f).worn(wear,.25f).heat(heat).seed(sd));
+            // a thin red mist after it as it flies, drawn out from the hand
+            if(age<T){
+                double mist=Math.min(1.4,age/T*len);
+                if(mist>.1)m.stretch(c.subtract(d.multiply(mist)),c.subtract(d.multiply(.06)),half*.3,Shape.SMEAR,Paint.matte(BLOOD,.42f).worn(.3f+.4f*age/T,.4f).seed(sd+3));
+            }
+        }else{
+            // (2.175.0) its keen edge's wet gloss lit, and a little of the blood's red light about it as it flies (the first
+            // real-game look: a dark thin line against the ground and the sky)
+            bladeQuad(m,c,s.chord,s.bulge,half,Paint.light(BLOOD,.5f*(1-wear),1.25f*heat).worn(wear,.25f).seed(sd));
+            float glow=(age<T?Ease.smooth(age,0,OPEN):1-Ease.smooth(age-T,0,struck?BITE+GONE:BREAKS))*(1-wear*.6f);
+            if(glow>.01f)m.sprite(c.add(s.bulge.multiply(half*.18)),half*.95,sd,Shape.GLOW,Paint.light(BLOOD,.16f*glow,1f).seed(sd+5));
+        }
+    }
+    /**
+     * The blade drawn square on to the camera (as a slash cut in the air is seen: a flash of its flight, it may turn to
+     * the camera), its chord along the chord seen from here and its keen edge toward its bow seen from here (from behind
+     * its user: bowed down to the off-hand side; from the side: leading along its flight).
+     */
+    static void bladeQuad(FxTex.Mesh m,Vec3d c,Vec3d chord,Vec3d bulge,double half,Paint p){
+        Vec3d n=m.camera().subtract(c);double nl=n.length();if(nl<1e-4)return;n=n.multiply(1/nl);
+        Vec3d cu=chord.subtract(n.multiply(chord.dotProduct(n)));
+        if(cu.lengthSquared()<.04){Vec3d[] f=m.facing(c);if(f==null)return;cu=f[0];}
+        cu=cu.normalize();
+        Vec3d cv=n.crossProduct(cu).normalize();
+        if(cv.dotProduct(bulge)<0)cv=cv.multiply(-1);
+        m.plane(c,cu.multiply(half),cv.multiply(half*Shape.BLADE.aspect()),Shape.BLADE,p);
+    }
+    /** When drip {@code k} runs off the palm (seconds into the splash): once the blood is wiped onto it, before it is slashed out. */
+    static float dripAt(DiamondBlood.Splash s,int k){return WIPED+.02f+(RELEASE-WIPED-.06f)*(k+.8f*(float)Ease.hash(s.seed()+k*53))/DRIPS;}
+    /**
+     * (2.175.0) The palm wet with the blood wiped off the brow (DiamondBloodFeature draws the wound and the palm): a bead
+     * swelling on the fingertips as the arm winds, drips running off it (carried on a little by the hand) and falling.
+     */
+    static void palm(FxTex.Mesh m,SplashShown h,float t){
+        var s=h.s;float end=s.stopped()?Math.min(RELEASE,s.stopped):RELEASE;
+        if(t>=WIPED&&t<end){
+            Vec3d hand=DiamondBlood.flickHand(h.p,h.feet,h.yaw,t,s.stopped);
+            float grow=Ease.smooth(t,WIPED,RELEASE-.02f);
+            for(int k=0;k<4;k++){
+                int sd=s.seed()+k*7;
+                Vec3d at=hand.add((Ease.hash(sd)-.5)*.08,-.02-.05*Ease.hash(sd+1),(Ease.hash(sd+2)-.5)*.08);
+                double half=(.012+.018*grow)*(k==0?1.3:1);
+                if(!m.light())m.stretch(at.add(0,.035*grow,0),at.add(0,-.04*grow,0),half,Shape.DROP,Paint.matte(BLOOD,.92f*grow).seed(sd));
+                else if(k==0)m.sprite(at.add(0,.02,0),half*.9,sd,Shape.FLARE_B,Paint.light(BLOOD,.22f*grow,1.2f).seed(sd));
+            }
+        }
+        double floor=Double.NaN;
+        for(int k=0;k<DRIPS;k++){
+            float at=dripAt(s,k);if(t<at||at>=end||t>at+1.6f)continue;
+            if(Double.isNaN(floor))floor=FxSolids.groundY(MinecraftClient.getInstance().world,h.feet.add(0,.3,0));
+            int sd=s.seed()+k*97;
+            Vec3d from=DiamondBlood.flickHand(h.p,h.feet,h.yaw,at,s.stopped),on=DiamondBlood.flickHand(h.p,h.feet,h.yaw,at+.01f,s.stopped);
+            Vec3d v=on.subtract(from).multiply(100*.45).add((Ease.hash(sd)-.5)*.5,-.3,(Ease.hash(sd+1)-.5)*.5);
+            double[] q=FxToss.over(from,v,1.4,GRAVITY,floor,0,0).at(t-at);
+            if(q[7]>.5){
+                if(m.light())continue;
+                float since=t-at-.15f;double size=.05+.03*Ease.hash(sd+2);
+                float a=.9f*(1-Ease.smooth(t-at,1.1f,1.6f));
+                m.plane(new Vec3d(q[0],floor+.02+.001*k,q[2]),new Vec3d(size,0,0),new Vec3d(0,0,size),Shape.SPLAT_B,Paint.matte(BLOOD,a).tint(dry(Ease.smooth(since,.3f,1.4f))).seed(sd));
+                continue;
+            }
+            Vec3d p=new Vec3d(q[0],q[1],q[2]),vel=new Vec3d(q[3],q[4],q[5]);double vl=vel.length();if(vl<1e-3)continue;
+            Vec3d dir=vel.multiply(1/vl);double half=.016+.01*Ease.hash(sd+3);
+            if(!m.light())m.stretch(p.subtract(dir.multiply(Math.min(.16,vl*.025))),p,half,Shape.DROP,Paint.matte(BLOOD,.92f).seed(sd));
+        }
+    }
+    /** How long the slashes' ribbons trail behind their hand and their fist (seconds), and how long they take to go once the blood has left. */
+    static final float RIBBON_TAIL=.07f,RIBBON_GONE=.1f;
+    /**
+     * (2.175.0) The hand's slash: from as it unwinds (DRIVE) a ribbon of the blood's red light runs after the wet hand,
+     * thickest at it; the blood gone from it (RELEASE), the tail runs on into where it left and the ribbon is gone.
+     */
+    static void handSlash(FxTex.Mesh m,SplashShown h,float t){
+        var s=h.s;if(s.stopped()&&s.stopped<RELEASE)return;
+        ribbon(m,t,DRIVE-.02f,RELEASE,.07,c->DiamondBlood.flickHand(h.p,h.feet,h.yaw,c,s.stopped),Paint.flow(BLOOD,.8f,1.25f).seed(s.seed()+41));
+    }
+    /**
+     * (2.175.0) The stand's slash with its user, bigger (DiamondBlood's slash act): from as it is thrown out (CUT_STRIKE)
+     * its fist's way is a wide ribbon of its light (its pink; the restoring mode's yellow), gone just after.
+     */
+    static void standSlash(FxTex.Mesh m,SplashShown h,float t){
+        var s=h.s;var body=DiamondPresence.body(h.user);
+        if(body==null||s.stopped()&&s.stopped<CUT_THROWN)return;
+        var pal=h.p!=null&&DiamondMode.amount(h.p,delta)>.5f?RESTORE:FxTex.Palette.DIAMOND;
+        ribbon(m,t,CUT_STRIKE,CUT_THROWN,.2*body.scale(),c->{float[] f=DiamondBlood.slashFist(s,c);return f==null?null:StandPunchFx.on(f,body);},Paint.flow(pal,.85f,1.2f).seed(s.seed()+43));
+    }
+    /** A ribbon of light along a way ({@code at}: where its head is at a time) from {@code from} to its end at {@code to}: its head at the way's now, trailing RIBBON_TAIL, the tail running on into the end once it is reached. */
+    static void ribbon(FxTex.Mesh m,float t,float from,float to,double width,java.util.function.Function<Float,Vec3d> at,Paint p){
+        if(!m.light()||t<from||t>to+RIBBON_GONE)return;
+        float gone=Ease.smooth(t,to,to+RIBBON_GONE),head=Math.min(t,to),tail=Math.max(from,head-RIBBON_TAIL*(1-gone));
+        float on=Ease.smooth(t,from,from+.03f)*(1-gone);
+        if(head-tail<.003f||on<=.003f)return;
+        int n=12;Vec3d[][] pts=new Vec3d[n+1][2];float[] u=new float[n+1];float[][] al=new float[n+1][2];Vec3d[] way=new Vec3d[n+1];
+        for(int i=0;i<=n;i++){way[i]=at.apply(tail+(head-tail)*i/n);if(way[i]==null)return;}
+        double run=0;
+        for(int i=0;i<=n;i++){
+            float k=i/(float)n;Vec3d q=way[i];
+            Vec3d d=way[Math.min(n,i+1)].subtract(way[Math.max(0,i-1)]);
+            Vec3d side=d.crossProduct(m.camera().subtract(q));
+            side=side.lengthSquared()<1e-10?new Vec3d(0,1,0):side.normalize();
+            double w=width*(.15+.85*k)*on;
+            pts[i][0]=q.subtract(side.multiply(w));pts[i][1]=q.add(side.multiply(w));
+            if(i>0)run+=q.distanceTo(way[i-1]);
+            u[i]=(float)(run/.9)-t*3;
+            // gone near the camera (it does not cut across the picture)
+            float near=(float)Math.min(1,Math.max(0,(m.camera().distanceTo(q)-.8)/1.2));
+            al[i][0]=al[i][1]=(float)Math.pow(k,1.3)*on*near;
+        }
+        m.grid(pts,u,new float[]{0,1},al,.8f,p);
     }
     /** How a drop that landed at {@code k} flew in: its flat way and how fast (blocks a second), just before it landed. */
     static Vec3d landedWay(DiamondBlood.Splash s,FxToss toss,int k,float lag){
@@ -273,7 +421,7 @@ final class DiamondBloodFx {
         if(m.light()||since>SPLAT_STAYS+SPLAT_FADES)return;
         double[] q=toss.at(lands(s,k)-lag+.001);
         int sd=s.seed()+k*17;
-        double size=(k<CORE?.22:.08+.12*Ease.hash(sd))*(.35+.65*Ease.out(since,0,.08f));
+        double size=(.08+.13*Ease.hash(sd))*(.35+.65*Ease.out(since,0,.08f));
         Vec3d flew=landedWay(s,toss,k,lag);double speed=flew.length();
         Vec3d along=speed<.5?new Vec3d(Math.cos(Ease.hash(sd+3)*6.3),0,Math.sin(Ease.hash(sd+3)*6.3)):flew.multiply(1/speed),across=new Vec3d(-along.z,0,along.x);
         double drawn=1+Math.min(1.3,speed*.07);
@@ -307,7 +455,13 @@ final class DiamondBloodFx {
         Vec3d to=m.camera().subtract(at);double d=to.length();if(d<1e-4)return at;
         return at.add(to.multiply(Math.min(half*1.25+.06,d*.5)/d));
     }
-    /** Blood bursting on whom the splash struck (a guard's too), {@code since} seconds after it landed: the splatter, drops falling off it. */
+    /** (2.175.0, user request: "타격감 이펙트도 살려줘") How long the blade's hit flashes and its burst and ring play (seconds), and how big they are (half, blocks). */
+    static final float HIT_FLASH=.06f,HIT_BURST_LIFE=.3f,HIT_RING=.22f;static final double HIT_BURST_HALF=.62,HIT_RING_HALF=.85;
+    /**
+     * Blood bursting on whom the splash struck (a guard's too), {@code since} seconds after it landed: a flash, the
+     * impact's burst and ring of red light, the cut it leaves across them bright for an instant, the splatter, drops
+     * falling off it (a guard: a blue burst and fewer of it, sliding down off the guard).
+     */
     static void bodySplat(FxTex.Mesh m,SplashShown h,float since){
         if(since>SPLATTER_LIFE+.15f)return;
         var s=h.s;var mc=MinecraftClient.getInstance();
@@ -316,20 +470,37 @@ final class DiamondBloodFx {
         var hit=mc.world.getEntityById(id) instanceof LivingEntity e?e:null;
         if(hit!=null)at=nearSide(hit,s.yaw(),delta);
         boolean guard=s.landed()&&s.did()==CrazyDiamondBlood.GUARDED;
+        boolean seen=hit==null||!ownEyes(mc,hit);
         int sd=s.seed()+101;Vec3d go=way(s.yaw()),side=right(go);
-        // the splatter itself, out from where it landed (the blood stays on them: DiamondBloodFeature), drawn in front of
-        // their body toward the camera (on its face it would be half in them, seen from the side)
+        // in front of their body toward the camera (on its face it would be half in them, seen from the side)
         Vec3d front=frontOf(m,at,hit==null?.3:hit.getWidth()*.5);
-        if(!m.light()&&since<SPLATTER_LIFE&&(hit==null||!ownEyes(mc,hit))){
-            float a=1-Ease.smooth(since,SPLATTER_LIFE-.15f,SPLATTER_LIFE);
-            m.sprite(front,guard?SPLATTER_HALF*.72:SPLATTER_HALF,Ease.hash(sd)*6.3,Book.SPLATTER,since/SPLATTER_LIFE,Paint.matte(BLOOD,.96f*a).seed(sd));
+        if(seen){
+            if(m.light()){
+                // the flash and the burst of the impact (a guard's blue), its ring and lines running out
+                var pal=guard?GUARD_BLUE:BLOOD;
+                if(since<HIT_FLASH*3)m.sprite(front,.55,Ease.hash(sd+2)*6,Shape.FLARE_B,Paint.light(pal,.9f*(float)Math.exp(-since/HIT_FLASH),1.6f).seed(sd+2));
+                if(since<HIT_BURST_LIFE)m.sprite(front,HIT_BURST_HALF*(guard?.8:1),Ease.hash(sd+3)*6.3,Book.BURST,since/HIT_BURST_LIFE,Paint.light(pal,.75f,1.35f).seed(sd+3));
+                if(since<HIT_RING){
+                    float r=Ease.out(since,0,HIT_RING);
+                    m.sprite(front,HIT_RING_HALF*(.35+.65*r),Ease.hash(sd+4)*6.3,Shape.RING,Paint.light(pal,.6f*(1-r),1.3f).worn(.7f*r,.3f).seed(sd+4));
+                    if(!guard)m.sprite(front,HIT_RING_HALF*1.2*(.5+.5*r),Ease.hash(sd+5)*6.3,Shape.RING_LINES,Paint.light(pal,.5f*(1-r),1.2f).worn(.6f*r,.3f).seed(sd+5));
+                }
+                // the cut across them, along the blade's chord, bright for an instant
+                if(!guard&&since<.12f&&s.chord!=null){
+                    float w=Ease.smooth(since,.06f,.12f);
+                    m.stretch(front.subtract(s.chord.multiply(.5)),front.add(s.chord.multiply(.5)),.035*(1-w),Shape.STREAK,Paint.light(BLOOD,.9f*(1-w),1.6f).seed(sd+6));
+                }
+                // a wet gloss on the splatter as it bursts
+                if(since<.25f)m.sprite(front.add(0,.06,0),.1,Ease.hash(sd+1)*6,Shape.FLARE_B,Paint.light(BLOOD,.3f*(1-since/.25f),1.2f).seed(sd+1));
+            }else if(since<SPLATTER_LIFE){
+                // the splatter itself, out from where it landed (the blood stays on them: DiamondBloodFeature)
+                float a=1-Ease.smooth(since,SPLATTER_LIFE-.15f,SPLATTER_LIFE);
+                m.sprite(front,guard?SPLATTER_HALF*.72:SPLATTER_HALF*1.25,Ease.hash(sd)*6.3,Book.SPLATTER,since/SPLATTER_LIFE,Paint.matte(BLOOD,.96f*a).seed(sd));
+            }
         }
-        // a wet gloss on it as it bursts
-        if(m.light()&&since<.25f&&(hit==null||!ownEyes(mc,hit)))
-            m.sprite(front.add(0,.06,0),.1,Ease.hash(sd+1)*6,Shape.FLARE_B,Paint.light(BLOOD,.3f*(1-since/.25f),1.2f).seed(sd+1));
         // drops falling off it (on a guard, more of them, sliding down off it)
         double floor=s.floor;
-        for(int k=0;k<(guard?14:12);k++){
+        for(int k=0;k<(guard?14:16);k++){
             int kd=sd+k*11;float life=.75f;if(since>=life)continue;
             Vec3d v=go.multiply(-(.6+1.6*Ease.hash(kd))).add(side.multiply((Ease.hash(kd+1)-.5)*2.8)).add(0,.4+1.8*Ease.hash(kd+2),0);
             double[] q=FxToss.over(at,v,1.5,GRAVITY,floor,0,0).at(since);
@@ -656,11 +827,11 @@ final class DiamondBloodFx {
     }
 
     /**
-     * (2.174.1) The whip of a throw: from as the shoulders come round (WHIP_FROM) the glowing shard draws a ribbon of the
+     * (2.174.1; 2.175.0: round the discus's sweep) The whip of a throw: from as the shoulders come round (WHIP_FROM) the glowing shard draws a ribbon of the
      * restoring light along the way the hand takes it, its head at the hand and thickest there, its tail WHIP_TAIL behind
      * worn away; once it leaves the hand the tail runs on into where it left and the ribbon is gone WHIP_GONE after.
      */
-    static final float WHIP_FROM=.29f,WHIP_TAIL=.075f,WHIP_GONE=.12f;
+    static final float WHIP_FROM=.27f,WHIP_TAIL=.075f,WHIP_GONE=.12f;
     static void whip(FxTex.Mesh m,BottleShown h,float c,int seed){
         if(c<WHIP_FROM||c>LEAD+WHIP_GONE)return;
         float gone=Ease.smooth(c,LEAD,LEAD+WHIP_GONE),head=Math.min(c,LEAD),tail=Math.max(WHIP_FROM,head-WHIP_TAIL*(1-gone));
@@ -729,7 +900,8 @@ final class DiamondBloodFx {
         Vec3d dir=p.subtract(back);
         if(dir.lengthSquared()<1e-8){Vec3d ahead=way.at(t+.02f);dir=ahead.subtract(p);}
         if(dir.lengthSquared()<1e-8)return;dir=dir.normalize();
-        shard(m,p,dir,1.05,1,1,1,seed);
+        // (2.175.0) spinning flat as a discus does, about the upright, its point sweeping round
+        shard(m,p,spun(dir,t,seed),1.05,1,1,1,seed);
         if(m.light()){
             Vec3d tail=way.at(Math.max(0,t-.12f));
             m.stretch(tail,p,.05,Shape.STREAK,Paint.light(RESTORE,.85f,1.3f).seed(seed+7));
@@ -745,6 +917,14 @@ final class DiamondBloodFx {
             Vec3d tail=way.at(Math.max(0,t-.07f));
             if(tail.squaredDistanceTo(p)>1e-4)m.stretch(tail,p,.014,Shape.DROP,Paint.matte(BLOOD,.8f).seed(seed+9));
         }
+    }
+    /** (2.175.0) How fast a thrown shard spins flat (radians a second: five turns). */
+    static final double SPIN=Math.PI*10;
+    /** The way a thrown shard's point lies {@code t} seconds into its flight along {@code dir}: flat, turned round the upright as it spins. */
+    static Vec3d spun(Vec3d dir,float t,int seed){
+        double h=Math.hypot(dir.x,dir.z);
+        double a=Math.atan2(dir.z,dir.x)+t*SPIN+Ease.hash(seed+17)*6.3;
+        return h<1e-6?new Vec3d(Math.cos(a),0,Math.sin(a)):new Vec3d(Math.cos(a),dir.y*.15,Math.sin(a)).normalize();
     }
     static void flight(FxTex.Mesh m,BottleShown h,DiamondBlood.Flight f){
         var mc=MinecraftClient.getInstance();float t=f.age(delta);
@@ -769,9 +949,12 @@ final class DiamondBloodFx {
         }
         if(m.light()&&since<HIT_BURST){
             float life=since/HIT_BURST,la=Ease.smooth(since,0,.01f);double turn=Ease.hash(seed+3)*6.3;
-            m.sprite(at,.32,turn,Book.BURST,life,Paint.light(guard?GUARD_BLUE:GLASS,.72f*la,1.1f).seed(seed+11));
+            // (2.175.0: "타격감 이펙트도 살려줘") a bigger burst, a white flash, a ring running out
+            m.sprite(at,.44,turn,Book.BURST,life,Paint.light(guard?GUARD_BLUE:GLASS,.8f*la,1.15f).seed(seed+11));
             float kick=la*(1-life)*(1-life);
-            m.sprite(at,.3,turn*.5,Shape.FLARE,Paint.light(RESTORE,kick,1.6f).seed(seed+12));
+            m.sprite(at,.36,turn*.5,Shape.FLARE,Paint.light(RESTORE,kick,1.6f).seed(seed+12));
+            if(since<.18f)m.sprite(at,.42,turn*.3,Shape.FLARE_B,Paint.light(guard?GUARD_BLUE:BLOOD,.85f*la*(float)Math.exp(-since/.045f),1.7f).seed(seed+14));
+            if(since<.2f){float r=Ease.out(since,0,.2f);m.sprite(at,.25+.45*r,turn*.7,Shape.RING,Paint.light(guard?GUARD_BLUE:RESTORE,.55f*(1-r),1.3f).worn(.7f*r,.3f).seed(seed+15));}
             for(int k=0;k<8;k++){
                 int sd=seed+k*7;double az=Ease.hash(sd)*6.3;
                 Vec3d d=go.multiply(-.3).add(right(go).multiply(Math.cos(az))).add(0,Math.sin(az),0).normalize();
@@ -784,6 +967,19 @@ final class DiamondBloodFx {
         if(hit&&!m.light()&&since<SPLATTER_LIFE&&(e==null||!ownEyes(mc,e))){
             float a=1-Ease.smooth(since,SPLATTER_LIFE-.15f,SPLATTER_LIFE);
             m.sprite(frontOf(m,at,e==null?.3:e.getWidth()*.5),SHARD_SPLATTER_HALF,Ease.hash(seed+13)*6.3,Book.SPLATTER,since/SPLATTER_LIFE,Paint.matte(BLOOD,.95f*a).seed(seed+13));
+        }
+        // (2.175.0) in them: blood spurting back out the way it came, falling
+        if(hit&&since<.7f){
+            double floor0=FxSolids.groundY(mc.world,at);
+            for(int k=0;k<7;k++){
+                int sd=seed+k*23;
+                Vec3d v=go.multiply(-(.8+1.6*Ease.hash(sd))).add(right(go).multiply((Ease.hash(sd+1)-.5)*2.2)).add(0,.6+1.6*Ease.hash(sd+2),0);
+                double[] q=FxToss.over(at,v,1.4,GRAVITY,floor0,0,0).at(since);
+                Vec3d p=new Vec3d(q[0],q[1],q[2]),vel=new Vec3d(q[3],q[4],q[5]);double vl=vel.length();
+                if(q[7]>.5||vl<1e-3)continue;
+                Vec3d dir=vel.multiply(1/vl);double half=.016+.012*Ease.hash(sd+3);
+                if(!m.light())m.stretch(p.subtract(dir.multiply(Math.min(.18,vl*.03))),p,half,Shape.DROP,Paint.matte(BLOOD,.92f*(1-since/.7f)).seed(sd));
+            }
         }
         // glass bits falling from where it broke
         double floor=FxSolids.groundY(mc.world,at);
@@ -808,8 +1004,11 @@ final class DiamondBloodFx {
     static void alpha(EffectMesh m){
         if(FxTex.ready())return;
         for(var h:SPLASHES){
-            var s=h.s;if(s.from==null)continue;float age=h.t-RELEASE;
+            var s=h.s;if(s.from==null||s.chord==null)continue;float age=h.t-RELEASE,T=coreFlight(s);
+            // the blade: a few dots along its chord
+            if(age>=0&&age<T)for(int i=-2;i<=2;i++)m.softDisc(bladeAt(s,age).add(s.chord.multiply(i*.3*bladeHalf(age))),.07,RED,.85f);
             for(int k=0;k<DROPS;k++){
+                if(!shown(s,k))continue;
                 float meet=meets(s,k),lag=lag(s,k);
                 if(!Float.isNaN(meet)&&age>=meet||age<lag)continue;
                 double[] q=drop(s,k).at(Math.max(0,age-lag));
@@ -839,6 +1038,12 @@ final class DiamondBloodFx {
     /** The light they cast: the smash's flash, the glowing shard in the hand and its release, the shards in flight, their hits. */
     static void frame(FxFrame fr,Vec3d camera){
         var mc=MinecraftClient.getInstance();
+        // (2.175.0) the blade of blood's red as it flies, and the flash of its hit
+        for(var h:SPLASHES){
+            var s=h.s;if(s.from==null||s.chord==null)continue;float age=h.t-RELEASE,T=coreFlight(s);
+            if(age>=0&&age<T)fr.light(bladeAt(s,age),0xff3a2a,3.5,.7f);
+            else if(age>=T&&age<T+.4f&&struck(s))fr.light(s.aim,s.landed()&&s.did()==CrazyDiamondBlood.GUARDED?0xa8d8ff:0xff4a3a,6,1.8f*(float)Math.exp(-(age-T)/.09f));
+        }
         for(var h:BOTTLES){
             var b=h.b;float t=h.t;
             if(b.smashed()&&b.smash!=null&&t>=BREAK&&t<BREAK+.4f)fr.light(b.smash,0xd8f4ff,6,2f*Ease.smooth(t,BREAK-.01f,BREAK+.01f)*(float)Math.exp(-(t-BREAK)/.1f));

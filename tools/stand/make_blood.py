@@ -11,6 +11,9 @@ Crazy Diamond's T, its user's blood (2.173.0, user request: "그냥 t스킬은 �
       left, right: their own left and right); stage 0 as it lands, stage 1 with its drips run further down (the game
       crosses from one to the other over its first seconds). The outer layer's boxes (hat, jacket, sleeves, trousers)
       carry the same blood as the body's, so it shows over whatever a skin wears there.
+  textures/entity/crazy_diamond_blood/wound_<hand>_<stage>.png   256x256, the same layout: (2.175.0) the blood running from
+      its user's head on the side of their slashing hand, as its splash begins (stage 0), run down (1), wiped across the
+      brow with that hand's palm wet with it (2) (DiamondBloodFeature, on its user).
   textures/gui/crazy_diamond_blood_screen_<stage>.png      1024x576: the blood over the screen of whom it struck for a
       second (DiamondBloodHud), its pools over the middle of the view, drops round them, a dark red edge; stage 1 with
       its drips run down.
@@ -36,6 +39,9 @@ RIM = np.array([52, 3, 7]) / 255
 RED = np.array([118, 9, 17]) / 255
 DEEP = np.array([84, 5, 11]) / 255
 GLOSS = np.array([196, 70, 76]) / 255
+# (2.175.0) its user's own blood running fresh from the head: brighter (the first real-game look had the darker red lost on
+# a dark skin's face); it darkens as it dries in the game (DiamondBlood.woundTint)
+FRESH = (np.array([92, 7, 12]) / 255, np.array([182, 18, 28]) / 255, np.array([132, 10, 20]) / 255, np.array([244, 132, 132]) / 255)
 
 
 def smooth(a, b, x):
@@ -112,13 +118,14 @@ class Field:
             f = np.where(self.inside(rect) > 0, f, -99)
         self.F = np.maximum(self.F, f)
 
-    def paint(self, seed, alpha=1.0):
-        """The blood coloured: RGBA in 0..1."""
+    def paint(self, seed, alpha=1.0, colours=None):
+        """The blood coloured: RGBA in 0..1 ({colours}: its rim, red, deep and gloss, the dark blood's if not given)."""
+        rim, red, deep, gloss = colours if colours is not None else (RIM, RED, DEEP, GLOSS)
         a = smooth(-.7, .7, self.F)
         thick = smooth(0, 5, self.F)
         n = noise(self.h, self.w, seed, 9)
-        col = RIM[None, None] * (1 - thick[..., None]) + (RED * (1 - .35 * n[..., None]) + DEEP * .35 * n[..., None]) * thick[..., None]
-        col = col * (1 - .8 * self.gloss[..., None] * thick[..., None]) + GLOSS[None, None] * .8 * self.gloss[..., None] * thick[..., None]
+        col = rim[None, None] * (1 - thick[..., None]) + (red * (1 - .35 * n[..., None]) + deep * .35 * n[..., None]) * thick[..., None]
+        col = col * (1 - .8 * self.gloss[..., None] * thick[..., None]) + gloss[None, None] * .8 * self.gloss[..., None] * thick[..., None]
         out = np.zeros((self.h, self.w, 4))
         out[..., :3] = col
         out[..., 3] = a * alpha * (.92 + .08 * smooth(0, 2, self.F))
@@ -197,6 +204,76 @@ def body(side, seed):
     return stages
 
 
+# ───────────────────────────── its user's head and palm ─────────────────────────────
+
+def wound(hand, seed):
+    """
+    (2.175.0, user request: "원작은 머리에서 흘러내리는 피를 손에 묻히고 스탠드가 피를 참격처럼 날리는거야") The blood
+    running from its user's head, on the side of their slashing hand ({hand}: 'right' or 'left'): its three stages, RGBA.
+    0: fresh at the hairline above the brow, a short drip; 1: run down past the brow and the cheek, and down the side of
+    the head to the jaw; 2: wiped across the brow by the fingers (streaks dragged across toward the other side, thinning),
+    and the palm of that hand wet with it (the inside of the arm's end and its end: for the classic arms and the slim alike).
+    """
+    stages = []
+    mirror = hand == 'left'
+    for stage in (0, 1, 2):
+        f = Field(64 * K, 64 * K)
+        rng = np.random.default_rng(seed)
+        # the head's front face: (8, 8) to (16, 16) in skin pixels; its left in the picture is the body's right
+        fx0, fy0 = 8 * K, 8 * K
+        def at(px, py):
+            x = px if not mirror else 8 - px
+            return fx0 + x * K, fy0 + py * K
+        face = (fx0, fy0, 8 * K, 8 * K)
+        wx, wy = at(2.3, 1.6)
+        f.pool(wx, wy, 1.45 * K, rng, face, waves=5, wobble=.22)
+        f.disc(*at(3.6, 1.3), .6 * K, face)
+        f.disc(*at(1.3, 1.2), .5 * K, face)
+        # its drips: the same draws at each stage, run further at the next
+        drips = [(2.0, .5, 1.1, 3.8, .15), (2.85, .42, .9, 4.9, -.2), (1.45, .34, .7, 2.8, .1)]
+        for (px, w, r0, r1, sway) in drips:
+            x, y = at(px, 1.9)
+            reach = (r0 if stage == 0 else r1) * K
+            f.drip(x, y, reach, w * K, face, sway * K * (1 if not mirror else -1))
+        if stage >= 1:
+            # down the side of the head (its right side face: (0, 8)-(8, 16), its front edge at x 8; the left one: (16, 8)-(24, 16))
+            if not mirror:
+                side = (0, 8 * K, 8 * K, 8 * K); sx = 7.3 * K
+            else:
+                side = (16 * K, 8 * K, 8 * K, 8 * K); sx = 16.7 * K
+            f.drip(sx, 9.2 * K, 5.6 * K, .45 * K, side, -.2 * K * (1 if not mirror else -1))
+            f.disc(sx, 9.4 * K, .7 * K, side)
+        if stage == 2:
+            # wiped across the brow: streaks dragged from the wound across to the other side, thinning out
+            for k, (dy, w, length) in enumerate(((2.5, .55, 5.0), (3.2, .45, 4.2), (3.8, .36, 3.3))):
+                x0, y0 = at(1.6, dy)
+                x1, y1 = at(1.6 + length, dy + .25 * k + .2)
+                n = 24
+                for i in range(n + 1):
+                    u = i / n
+                    xx, yy = x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + math.sin(u * 3.1 + k) * .15 * K
+                    f.disc(xx, yy, (w * (1 - .75 * u) + .03) * K, face)
+            # the palm: the inside of the hand's end and its end (classic arms 4 wide, slim 3: both covered)
+            if not mirror:
+                rects = [(47 * K, 28.6 * K, 5 * K, 3.4 * K), (47 * K, 16 * K, 5 * K, 4 * K)]
+            else:
+                rects = [(32 * K, 60.6 * K, 4 * K, 3.4 * K), (39 * K, 48 * K, 5 * K, 4 * K)]
+            for rect in rects:
+                x0, y0, w, h = rect
+                for k in range(5):
+                    f.pool(x0 + rng.uniform(.2, .8) * w, y0 + rng.uniform(.3, .8) * h, rng.uniform(.9, 1.4) * K, rng, rect, waves=4, wobble=.25)
+                for k in range(4):
+                    f.drip(x0 + rng.uniform(.15, .85) * w, y0 + rng.uniform(0, .4) * h, rng.uniform(.6, 1.6) * K, .25 * K, rect)
+        img = f.paint(seed + 5, colours=FRESH)
+        # the outer layer's boxes carry the same blood
+        for name, u0, v0, w, h, d, weight in BOXES:
+            ou, ov = OUTER[name]
+            sw, sh = (2 * d + 2 * w) * K, (d + h) * K
+            img[ov * K:ov * K + sh, ou * K:ou * K + sw] = img[v0 * K:v0 * K + sh, u0 * K:u0 * K + sw]
+        stages.append(img)
+    return stages
+
+
 # ───────────────────────────── over the screen ─────────────────────────────
 
 def screen(seed):
@@ -252,6 +329,10 @@ def main():
             p = OUT / f'textures/entity/crazy_diamond_blood/{side}_{stage}.png'
             save(img, p)
             made[f'{side}_{stage}'] = img
+    for hand in ('right', 'left'):
+        for stage, img in enumerate(wound(hand, 1500 if hand == 'right' else 1501)):
+            save(img, OUT / f'textures/entity/crazy_diamond_blood/wound_{hand}_{stage}.png')
+            made[f'wound_{hand}_{stage}'] = img
     for stage, img in enumerate(screen(1400)):
         save(img, OUT / f'textures/gui/crazy_diamond_blood_screen_{stage}.png')
         made[f'screen_{stage}'] = img
@@ -266,7 +347,13 @@ def main():
         sc = Image.fromarray((np.clip(made['screen_0'], 0, 1) * 255).astype(np.uint8), 'RGBA').resize((512, 288))
         sheet.paste(sc, (520, 2 * 260 + 10), sc)
         sheet.save(PREVIEW)
-    print('blood: 8 body textures, 2 screen textures')
+        wsheet = Image.new('RGB', (3 * 260, 2 * 260), (60, 80, 60))
+        for i, hand in enumerate(('right', 'left')):
+            for stage in (0, 1, 2):
+                im = Image.fromarray((np.clip(made[f'wound_{hand}_{stage}'], 0, 1) * 255).astype(np.uint8), 'RGBA')
+                wsheet.paste(im, (stage * 260 + 2, i * 260 + 2), im)
+        wsheet.save(PREVIEW.replace('.png', '_wound.png'))
+    print('blood: 8 body textures, 6 wound textures, 2 screen textures')
 
 
 if __name__ == '__main__':

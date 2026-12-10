@@ -209,8 +209,12 @@ class CrazyDiamondRulesTest {
         for(double d=0;d<=SHARD_RANGE;d+=.37){int t=CrazyDiamondRules.flight(d);assertTrue(t>=SHARD_LEAST&&t<=SHARD_MOST,"at "+d);if(d>.37)assertTrue(t>=CrazyDiamondRules.flight(d-.37),"never shorter for further");}
         double[] from={0,1.2,0},to={0,1,12},out={1,0,0};
         double[] bend=bend(from,to,out);
-        // it leaves out to its side and up a little, then comes in on them
-        assertTrue(bend[0]>0,"out to the side it hung on");assertTrue(bend[1]>from[1],"up a little");assertTrue(bend[2]>0&&bend[2]<to[2],"on its way");
+        // it leaves out to its side, then comes in on them; (2.175.0) flat as a discus: never above the higher of its ends nor below the lower
+        assertTrue(bend[0]>0,"out to the side it hung on");assertTrue(bend[2]>0&&bend[2]<to[2],"on its way");
+        for(double[] up:new double[][]{{0,1.2,0},{0,.8,0},{0,2.5,0}})for(int i=0;i<=40;i++){
+            double[] b=bend(up,to,out),q=shardAt(up,b,to,i/40.0);
+            assertTrue(q[1]<=Math.max(up[1],to[1])+1e-9&&q[1]>=Math.min(up[1],to[1])-1e-9,"flat: "+q[1]+" between "+up[1]+" and "+to[1]);
+        }
         // its ends exactly where it left and where they are
         assertArrayEquals(from,shardAt(from,bend,to,0),1e-12);assertArrayEquals(to,shardAt(from,bend,to,1),1e-12);
         // faster and faster: each step along the curve longer than the last after its first leg, and never a jump

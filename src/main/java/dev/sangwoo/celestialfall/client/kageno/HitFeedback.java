@@ -68,6 +68,8 @@ public final class HitFeedback {
             Entity e=mc.world.getEntityById(en.getKey());var n=en.getValue();
             // H: the total pops up at the target once the cutscene cuts back, as in the review.
             if(dev.sangwoo.celestialfall.client.StandClient.cutsceneHidden(e))continue;
+            // (2.175.0) Crazy Diamond's T: up as its blade (a shard) is drawn landing on them, not as the server's word comes
+            if(dev.sangwoo.celestialfall.client.stand.DiamondBloodHits.held(e,delta))continue;
             float since=(now-n.last+delta)/20f,a=1-Ease.smooth(since,COMBO,COMBO+.3f);if(a<=0)continue;
             float pop=1+.35f*(1-Ease.smooth(since,0,.12f));
             // On the chest, but in front of the body as seen from the camera so the model never hides it.

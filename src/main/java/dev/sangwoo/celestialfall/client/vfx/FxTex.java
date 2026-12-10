@@ -84,7 +84,9 @@ public final class FxTex {
         /** (2.173.0, Crazy Diamond's T) Blood, matte: two splashes seen square on, and a drop in flight (head at the right, its tail at the left). */
         SPLAT_A("splat_a"),SPLAT_B("splat_b"),DROP("drop"),
         /** (2.173.0) A splinter of its bottle's glass (matte, the glass palette, its tip up: along a plane's v), and the blood it is wetted with (the blood palette, drawn over it). */
-        SHARD("shard"),SHARD_BLOOD("shard_blood");
+        SHARD("shard"),SHARD_BLOOD("shard_blood"),
+        /** (2.175.0, Crazy Diamond's T) A crescent blade of blood seen square on (matte, the blood palette): its chord along u, its keen edge bowed out toward +v, its inner side torn and beading. */
+        BLADE("blade");
         final String key;
         float u0,v0,u1,v1;
         /** Height over width. */

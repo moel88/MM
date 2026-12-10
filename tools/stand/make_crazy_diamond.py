@@ -148,6 +148,12 @@ HELD = {
     # (2.171.0) the blow that comes back (R): Gold Experience's overdrive's arms (tools/stand/make_gold_experience.py's HELD)
     'dora_wind': {'left': ((0.835, 0.12, 0.535), (0.495, -0.57, 0.655)), 'right': ((-0.517, 0.117, -0.586), (-0.521, -0.825, 0.219))},
     'dora': {'left': ((0.339, -0.218, -0.486), (0.71, 0.352, 0.609)), 'right': ((-0.898, 0.402, 0.17), (-0.938, -0.342, -0.055))},
+    # (2.175.0) its T's slash of its user's blood, swung with them: the right fist high by the left shoulder, its elbow
+    # ahead and down, the left one back by the hip; then the arm thrown out straight to the right front and down, the
+    # left flung back behind it
+    # (written in each stance's chest's frame: its chest turned well round, these are the ways said above as it faces)
+    'cut_wind': {'left': ((0.65, -0.54, 0.06), (0.95, -0.2, -0.23)), 'right': ((0.08, 0.25, -0.92), (-0.84, -0.45, -0.29))},
+    'cut': {'left': ((-0.4, -0.33, 0.77), (0.17, -0.2, 0.97)), 'right': ((0.22, 0.12, -0.96), (-0.71, 0.6, 0.36))},
 }
 FIGHTS = {
     # the guard it holds before the first fist and after the last: the hips turned to bring its left side forward, the
@@ -173,6 +179,26 @@ FIGHTS = {
         'neck': {'rot': (-4, -36, 0)}, 'head': {'rot': (-4, -52, 0)},
         'left_leg': {'rot': (-48, 0, -8)}, 'left_shin': {'rot': (66, 0, 0)}, 'left_foot': {'rot': (14, 0, 0)},
         'right_leg': {'rot': (12, 0, 10)}, 'right_shin': {'rot': (72, 0, 0)}, 'right_foot': {'rot': (32, 0, 0)},
+    },
+    # (2.175.0) Its T's slash (user request: "원작은 머리에서 흘러내리는 피를 손에 묻히고 스탠드가 피를 참격처럼 날리는거야";
+    # asked and answered: "사용자와 스탠드가 같이 휘두름"): behind its user, a little to their right and over them, it swings
+    # the same backhand slash as they do, bigger (client/stand/DiamondBlood goes guard -> cut_wind -> cut -> guard). Wound:
+    # the hips and chest turned round to the left (the right shoulder brought forward), the right fist high by the left
+    # shoulder, the head turned back onto whom it is for. Thrown: the trunk whipped round to the right and driven
+    # forward, the right arm straight out to the right front and down at full stretch, the left torn back behind it.
+    'cut_wind': {
+        'root': {'pos': (0, .6 + LIFT, 1.0)},
+        'hips': {'rot': (4, -30, 0)}, 'torso': {'rot': (6, -14, 0)}, 'chest': {'rot': (4, -14, 4)},
+        'neck': {'rot': (-4, 18, 0)}, 'head': {'rot': (-6, 28, -2)},
+        'left_leg': {'rot': (-30, 0, -4)}, 'left_shin': {'rot': (40, 0, 0)}, 'left_foot': {'rot': (18, 0, 0)},
+        'right_leg': {'rot': (18, 0, 6)}, 'right_shin': {'rot': (46, 0, 0)}, 'right_foot': {'rot': (32, 0, 0)},
+    },
+    'cut': {
+        'root': {'pos': (0, -.4 + LIFT, -5.0)},
+        'hips': {'rot': (16, 28, 0)}, 'torso': {'rot': (10, 14, -4)}, 'chest': {'rot': (8, 14, -6)},
+        'neck': {'rot': (-8, -20, 2)}, 'head': {'rot': (-8, -28, 2)},
+        'left_leg': {'rot': (-40, 0, -4)}, 'left_shin': {'rot': (50, 0, 0)}, 'left_foot': {'rot': (10, 0, 0)},
+        'right_leg': {'rot': (40, 0, 8)}, 'right_shin': {'rot': (20, 0, 0)}, 'right_foot': {'rot': (40, 0, 0)},
     },
     'dora': {
         'root': {'pos': (0, -.2 + LIFT, -8.6)},

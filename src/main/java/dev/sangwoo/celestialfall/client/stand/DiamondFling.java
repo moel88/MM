@@ -9,31 +9,35 @@ import org.joml.Vector3f;
 
 /**
  * Crazy Diamond's T by its user's whole body (2.174.1, user requests: "던지는 모션이 슴슴하다", then "피뿌리는것도 모션이
- * 슴슴해"). 2.174.0's splash and throws moved the main arm alone, the body standing straight on straight legs, and from
- * the game's camera the stand hid that arm; now the whole body flings, from the ground up:
+ * 슴슴해": the whole body flings, from the ground up; 2.175.0, user requests: "포물선으로 던지지말고 약간 원반 던지기 처럼
+ * 간지나게 던지면 좋을 거 같아", "그리고 피 날리는것도 원작은 머리에서 흘러내리는 피를 손에 묻히고 스탠드가 피를 참격처럼
+ * 날리는거야"; asked and answered: "사용자와 스탠드가 같이 휘두름", "0.45초로 늦춤", "감았다 풀기"):
  * <ul>
- * <li>{@link #splash}: a backhand fling of the blood. The torso winds to the left as the right hand comes across to the
- * left shoulder, the knees giving and the weight on the left foot; then the hips and the shoulders unwind to the right as
- * the right foot steps out ahead, the elbow leading and the forearm whipping out, and the hand stops dead as the blood
- * leaves it (the server's SPLASH_LEAVES): the blood flies on, the body leans on over the front foot, the other arm flung
- * back behind; the right foot steps back and they stand.</li>
- * <li>{@link #throwing}: an overhand throw. The hand goes into the coat (the body hunched a little over it, the other hand
- * holding the coat open), draws the shard out and up as the weight goes back and the front foot lifts; cocked, the
- * torso turned well to the right and leaning back, the shard behind the head, the other arm pointing at the target and
- * the front foot stepping out; the foot planted, the hips go first, then the shoulders, then the arm comes over the top
- * of the shoulder and whips through: fastest as the shard leaves the hand (the server's THROW_LEAD, where the server lets
- * it go: CrazyDiamondRules.thrownFrom), the other arm pulled in hard; the arm follows through down across the body, the
- * torso bent over the front knee and the back foot dragged up; then the front foot steps back, the back one after,
- * and they stand.</li>
+ * <li>{@link #splash}: the blood running down from the head wiped onto the hand and swung as a slash. The right hand
+ * comes up to the face, the head bowing to it; its fingers on the right of the forehead where the blood runs down out of
+ * the hair, it is drawn across the brow, the blood on it; it goes on round to the left shoulder as the torso winds well to
+ * the left, the knees giving and the weight on the left foot; then the hips and the shoulders unwind to the right as the
+ * right foot steps out ahead, the elbow leading across the face, and the arm slashes down across to the right front,
+ * fastest as the blood leaves it (the server's SPLASH_LEAVES) and carried on through, out and down to the right, the body
+ * over the front foot and the other arm flung back; the right foot steps back and they stand. The stand behind them
+ * swings the same slash with them (DiamondBlood's act).</li>
+ * <li>{@link #throwing}: a discus throw. The hand goes into the coat (the body hunched a little over it, the other hand
+ * holding the coat open) and draws the shard out flat across the chest; the body winds far round to the right, the arm
+ * trailing straight out behind at the shoulder's height, the other arm across in front, crouched on the back leg as the
+ * front foot steps out; the foot planted, the hips go round first, then the shoulders, the arm still trailing (the
+ * stretch), then it sweeps round flat at the shoulder's height and lets the shard go out at the right side, fastest
+ * there (the server's THROW_LEAD, where the server lets it go: CrazyDiamondRules.thrownFrom) and carried on round in
+ * front and across to the left, the body wound round to the left over the front knee and the back foot coming round; the
+ * front foot steps back, the back one after, and they stand.</li>
  * </ul>
  * Each is keyed channels (the torso's turn, the head's nod and tilt over its look, the hips, each foot where it stands
  * on the ground, each hand where it is in the torso's space and which way its elbow points) on monotone cubics, the
- * main arm's speed through its release as the key says (the splash's struck, the throw's carried through); each key's
- * arms are solved to its hands (two segments, MiningPose's way) and go between the keys by their joints, and the legs
- * are solved to their feet (MotionClips.plant) at every moment, so a foot set down stays where it is as the weight
- * moves over it. Every value is a smooth function of the
- * clock (60 fps); both end standing at rest as they began, so the weight laid over the body (DiamondBlood.arms) comes
- * and goes between nearly the same poses. Written as a right-handed user's, mirrored for a left-handed one.
+ * main arm's speed through its release as the key says (carried through); each key's arms are solved to its hands (two
+ * segments, MiningPose's way) and go between the keys by their joints, and the legs are solved to their feet
+ * (MotionClips.plant) at every moment, so a foot set down stays where it is as the weight moves over it. Every value is a
+ * smooth function of the clock (60 fps); both end standing at rest as they began, so the weight laid over the body
+ * (DiamondBlood.arms) comes and goes between nearly the same poses. Written as a right-handed user's, mirrored for a
+ * left-handed one.
  */
 final class DiamondFling {
     private DiamondFling(){}
@@ -134,29 +138,39 @@ final class DiamondFling {
     static final Curve SPLASH;
     static{
         Key a=rest(0);
-        // wound: the torso turned left, the right hand across at the left shoulder (the elbow ahead, down and out), the
-        // knees giving, the weight on the left foot, the right heel up to step; the other hand back by the left hip
-        Key wound=a.at(DiamondBlood.WOUND).body(7,-30,4).head(3,0,0).hips(1.0f,.6f,.3f)
-            .main(1.6f,3.6f,-4.2f).mainPole(-.45f,.55f,-.7f).off(5.8f,9.4f,2.4f).offPole(.4f,.3f,1)
-            .rfoot(-1.9f,.2f,.7f,0).lfoot(1.9f,0,0,-4);
-        // unwinding: the hips first, the right foot stepping out ahead, the elbow leading across the chest
-        Key unwinding=wound.at(.165f).body(6,-18,2).head(3,0,-1).hips(1.1f,.2f,-.4f)
-            .main(-1.4f,3.0f,-7.4f).mainPole(-.6f,.6f,-.5f).off(6.6f,8.9f,3.0f).offPole(.35f,.4f,1)
-            .rfoot(-2.4f,-1.6f,1.0f,6).lfoot(1.9f,.1f,0,-4);
-        // the snap: the arm out ahead and to the right at the chest, the hand stopped dead as the blood leaves it; the
-        // right foot down ahead, the weight on it, the other arm flung back
-        Key snap=unwinding.at(SPLASH_RELEASE).body(9,10,-4).head(5,0,-3).hips(1.25f,-.7f,-1.4f)
-            .main(-6.0f,.4f,-9.8f).mainPole(-.4f,.9f,.2f).off(8.6f,7.6f,4.6f).offPole(.3f,.5f,1)
-            .rfoot(-2.6f,-2.8f,0,12).lfoot(1.9f,.2f,0,-6).struck();
-        // leaning on over the front foot, the hand recoiling a hair, the back heel coming up
-        Key follow=snap.at(.28f).body(12,13,-5).head(6,0,-3).hips(1.4f,-.9f,-1.7f)
-            .main(-5.9f,1.1f,-9.5f).off(8.8f,8.0f,4.8f).lfoot(1.9f,.4f,.25f,-6);
-        Key hold=follow.at(DiamondBlood.FOLLOW).body(10,12,-4).hips(1.3f,-.8f,-1.5f).main(-5.8f,1.9f,-9.1f).off(8.4f,8.4f,4.2f).lfoot(1.9f,.3f,0,-6);
+        // the hand coming up to the face, the head bowing a little toward it
+        Key lift=a.at(DiamondBlood.LIFT).body(3,-4,0).head(4,4,-4).hips(.3f,.1f,0)
+            .main(-4.2f,-.6f,-5.2f).mainPole(-.8f,.5f,.1f).off(6.4f,11.4f,-1.2f).offPole(.1f,0,1);
+        // the fingers on the right of the forehead, where the blood runs down out of the hair
+        Key touch=lift.at(DiamondBlood.TOUCH).body(5,-6,1).head(9,6,-7).hips(.5f,.1f,0)
+            .main(-1.8f,-4.4f,-5.0f).mainPole(-.9f,.3f,.2f).off(6.2f,11.2f,-1.6f);
+        // drawn across the brow (the head turning a little away under it), the blood on the hand
+        Key wiped=touch.at(DiamondBlood.WIPED).body(5,-16,2).head(7,-2,-2).hips(.7f,.3f,.1f)
+            .main(1.0f,-3.9f,-5.0f).mainPole(-.6f,.6f,-.4f).off(6.0f,10.6f,-2.0f).rfoot(-1.9f,.1f,.3f,0);
+        // wound for the backhand: the torso turned well left, the bloody hand across at the left shoulder (the elbow
+        // ahead and down), the other hand in at the right hip, the knees giving, the weight on the left foot, the right
+        // heel up to step
+        Key coil=wiped.at(DiamondBlood.COIL).body(5,-34,5).head(3,0,1).hips(1.2f,.7f,.3f)
+            .main(3.4f,-.6f,-3.8f).mainPole(-.2f,.45f,-.9f).off(-.6f,8.8f,-4.4f).offPole(.6f,.5f,-.4f)
+            .rfoot(-1.9f,.3f,.7f,0).lfoot(1.9f,0,0,-6);
+        // unwinding: the hips first, the right foot stepping out ahead to the right, the elbow leading across the face
+        Key drive=coil.at(DiamondBlood.DRIVE).body(6,-18,3).head(3,0,0).hips(1.3f,.2f,-.3f)
+            .main(1.0f,-1.0f,-7.0f).mainPole(-.3f,.6f,-.7f).off(3.0f,8.6f,-1.6f).offPole(.5f,.4f,.6f)
+            .rfoot(-2.6f,-1.6f,1.0f,10).lfoot(1.9f,.1f,0,-6);
+        // the slash: down across to the right front, fastest as the blood leaves the hand and carried on; the right foot
+        // down ahead, the weight going onto it, the other arm flung back
+        Key slash=drive.at(SPLASH_RELEASE).body(9,12,-4).head(4,0,-3).hips(1.4f,-.6f,-1.3f)
+            .main(-7.0f,4.6f,-8.2f).mainPole(-.3f,.9f,.3f).off(8.0f,7.4f,6.2f).offPole(.3f,.5f,1)
+            .rfoot(-2.8f,-2.8f,0,14).lfoot(1.9f,.2f,0,-6).carried(1.6f);
+        // on through, out and down to the right, the body over the front foot, the back heel coming up
+        Key follow=slash.at(DiamondBlood.FOLLOW).body(13,22,-6).head(5,0,-3).hips(1.6f,-.9f,-1.7f)
+            .main(-10.2f,8.4f,-3.6f).mainPole(-.4f,.6f,.7f).off(8.8f,8.0f,4.6f).lfoot(1.9f,.4f,.3f,-6);
+        Key hold=follow.at(DiamondBlood.SPLASH_HOLD).body(10,18,-4).hips(1.4f,-.8f,-1.5f).main(-9.4f,9.6f,-2.6f).off(8.4f,8.6f,4.0f).lfoot(1.9f,.3f,0,-6);
         // the right foot stepping back as the arm comes down
-        Key back=hold.at(.48f).body(4,5,-1).head(2,0,0).hips(.6f,-.2f,-.4f)
-            .main(-5.6f,9.0f,-4.5f).mainPole(-.3f,.3f,.9f).off(7.2f,10.6f,1.6f).offPole(.3f,.2f,1)
+        Key back=hold.at(DiamondBlood.STEP).body(4,6,-1).head(2,0,0).hips(.6f,-.2f,-.4f)
+            .main(-6.6f,10.6f,-2.4f).mainPole(-.2f,.2f,1f).off(7.2f,10.8f,1.4f).offPole(.3f,.2f,1)
             .rfoot(-2.2f,-1.2f,1.4f,6).lfoot(1.9f,0,0,-2);
-        SPLASH=new Curve(a,wound,unwinding,snap,follow,hold,back,rest(.6f));
+        SPLASH=new Curve(a,lift,touch,wiped,coil,drive,slash,follow,hold,back,rest(DiamondBlood.SPLASH_END));
     }
     /** The splash's whole body {@code t} seconds in (held as it was once stopped short at {@code stopped}). */
     static MotionPose splash(float t,float stopped,boolean right){
@@ -164,7 +178,7 @@ final class DiamondFling {
     }
     /** How much the splash holds the body {@code t} seconds in: in at once, out once it stands at rest again (sooner once stopped short). */
     static float splashWeight(float t,float stopped){
-        float w=smooth(t/.05f)*(1-smooth((t-.62f)/(DiamondBlood.BACK-.62f)));
+        float w=smooth(t/.05f)*(1-smooth((t-(DiamondBlood.SPLASH_END-.08f))/(DiamondBlood.BACK-DiamondBlood.SPLASH_END+.08f)));
         if(!Float.isNaN(stopped))w*=1-smooth((t-stopped)/DiamondBlood.CUT);
         return w;
     }
@@ -179,40 +193,42 @@ final class DiamondFling {
         // into the coat: the hand at the left breast, a little hunched and turned over it, the other hand holding the coat open
         Key in=a.at(DiamondBlood.T_IN).body(6,-14,3).head(5,0,0).hips(.5f,.25f,.15f)
             .main(1.4f,5.2f,-2.0f).mainPole(-.75f,.6f,-.3f).off(5.4f,6.0f,-2.6f).offPole(.9f,.4f,.2f);
-        // the shard drawn out and up to the right shoulder, the weight going back, the front foot lifting
-        Key out=in.at(DiamondBlood.T_OUT).body(2,4,0).head(2,0,0).hips(.8f,-.2f,.45f)
-            .main(-4.2f,.8f,-5.6f).mainPole(-.7f,.7f,.1f).off(6.5f,4.0f,-6.5f).offPole(.5f,.8f,.3f)
-            .rfoot(-1.9f,.3f,0,8).lfoot(1.9f,-1.5f,1.4f,4);
-        // cocked: turned well to the right and leaning back, the shard behind the head (the elbow out level with the
-        // shoulder), the other arm pointing at the target, crouched on the back leg, the front foot stepping out
-        Key cocked=out.at(COCKED).body(-7,34,-8).head(0,0,5).hips(1.5f,-.75f,1.1f)
-            .main(-6.6f,-5.0f,3.2f).mainPole(-1,-.15f,-.35f).off(10.4f,1.4f,-7.4f).offPole(.15f,1,.3f)
-            .rfoot(-2.0f,.8f,0,24).lfoot(2.2f,-5.0f,1.0f,10);
-        // the front foot down: the hips start through while the shoulders and the hand still go back (the stretch)
-        Key planted=cocked.at(PLANTED).body(-6,31,-7).head(0,0,4).hips(2.0f,-.4f,.2f)
-            .main(-6.9f,-4.0f,4.3f).off(9.8f,2.6f,-6.6f).lfoot(2.2f,-5.0f,0,10);
-        // the shoulders round, the elbow leading, the hand coming over the top of the shoulder by the ear
-        Key over=planted.at(.318f).body(1,14,-1).head(2,0,0).hips(1.6f,.2f,-.6f)
-            .main(-6.4f,-6.4f,1.2f).mainPole(-.9f,-.05f,-.45f).off(8.5f,6.0f,-2.5f).offPole(.4f,.5f,.8f)
-            .rfoot(-2.0f,.8f,.15f,14);
-        // the release: the arm whipped out ahead and up, fastest here and carried on; the torso over the front leg,
-        // the other arm pulled in to the hip, the back heel coming up
-        Key release=over.at(THROW_RELEASE).body(9,-4,8).head(4,0,-4).hips(1.4f,.7f,-1.7f)
-            .main(-5.6f,-3.6f,-7.9f).mainPole(-.5f,.8f,.3f).off(7.0f,9.2f,1.5f).offPole(.3f,.2f,1)
-            .rfoot(-2.0f,.6f,.45f,2).carried(1.25f);
-        // followed through down across the body to the left thigh, bent over the front knee, the back foot dragged up
-        Key follow=release.at(DiamondBlood.T_FOLLOW).body(20,-24,8).head(8,0,-2).hips(1.9f,.9f,-2.4f)
-            .main(2.0f,9.4f,-5.6f).mainPole(-.6f,.2f,-.8f).off(6.6f,9.6f,3.0f).offPole(.3f,.1f,1)
-            .rfoot(-1.6f,-1.0f,1.3f,-4);
-        Key settle=follow.at(.52f).body(16,-25,6).head(6,0,-1).hips(1.6f,.7f,-2.0f)
-            .main(1.4f,8.6f,-6.0f).mainPole(-.6f,.3f,-.7f).off(6.4f,9.8f,2.4f).rfoot(-1.8f,-1.6f,0,-4);
+        // the shard drawn out flat across the chest to the right, the body starting to wind round to the right, the weight
+        // going back, the front foot lifting
+        Key out=in.at(DiamondBlood.T_OUT).body(3,20,-2).head(2,0,0).hips(.8f,-.25f,.4f)
+            .main(-8.0f,3.4f,-5.8f).mainPole(0,1,.3f).off(-.6f,4.4f,-7.0f).offPole(.6f,.5f,-.3f)
+            .rfoot(-1.9f,.2f,0,10).lfoot(1.9f,-.8f,.8f,6);
+        // wound: turned far round to the right (the left shoulder ahead), the arm trailing straight out behind at the
+        // shoulder's height, the shard flat in the hand; the other arm across in front; crouched on the back leg, the
+        // front foot stepping out
+        Key cocked=out.at(COCKED).body(4,62,-4).head(0,0,3).hips(1.6f,-.6f,.8f)
+            .main(-12.9f,4.2f,5.5f).mainPole(0,1,.2f).off(-1.0f,3.4f,-7.5f).offPole(.4f,.8f,-.3f)
+            .rfoot(-1.9f,.2f,0,30).lfoot(2.4f,-4.2f,.9f,14);
+        // the front foot down: the hips go round first, the arm still trailing (the stretch)
+        Key planted=cocked.at(PLANTED).body(3,52,-3).head(0,0,2).hips(2.0f,-.2f,.2f)
+            .main(-13.2f,4.0f,5.0f).off(2.0f,3.5f,-7.6f).lfoot(2.4f,-4.2f,0,14);
+        // the shoulders whipping round, the arm coming round flat at the shoulder's height, the other arm pulling back
+        Key whip=planted.at(.318f).body(5,22,-1).head(2,0,0).hips(1.8f,.2f,-.4f)
+            .main(-14.3f,3.8f,2.5f).off(6.0f,4.5f,-4.0f).offPole(.8f,.3f,.4f);
+        // the release: the arm swept round out at the right side, flat, fastest here and carried on; the chest square
+        // ahead and going on round, the other arm flung back, the back heel coming up
+        Key release=whip.at(THROW_RELEASE).body(7,-8,2).head(3,0,-2).hips(1.6f,.5f,-1.0f)
+            .main(-14.5f,3.6f,-1.3f).off(8.5f,7.5f,3.5f).offPole(.4f,.2f,1)
+            .rfoot(-2.0f,.7f,.5f,6).carried(1.6f);
+        // followed through round in front and across to the left, the body wound round to the left over the front knee,
+        // the back foot coming round
+        Key follow=release.at(DiamondBlood.T_FOLLOW).body(12,-38,5).head(6,0,-2).hips(1.9f,.8f,-2.0f)
+            .main(-2.6f,6.2f,-8.6f).mainPole(-.5f,.8f,.2f).off(9.0f,7.8f,3.0f).offPole(.3f,.1f,1)
+            .rfoot(-1.6f,-.9f,1.2f,-6);
+        Key settle=follow.at(.52f).body(10,-34,4).head(5,0,-1).hips(1.6f,.7f,-1.7f)
+            .main(-1.8f,8.4f,-6.6f).off(8.6f,8.6f,2.4f).rfoot(-1.8f,-1.8f,0,-8);
         // the front foot stepping back, then the back one
-        Key stepFront=settle.at(.62f).body(8,-14,3).head(3,0,0).hips(.8f,.4f,-1.0f)
-            .main(-3.0f,10.0f,-4.0f).mainPole(-.4f,.2f,.8f).off(6.4f,11.0f,1.0f).offPole(.25f,.1f,1)
-            .lfoot(2.1f,-3.5f,1.6f,6);
+        Key stepFront=settle.at(.62f).body(6,-16,2).head(3,0,0).hips(.8f,.4f,-1.0f)
+            .main(-4.0f,10.0f,-4.0f).mainPole(-.4f,.2f,.8f).off(6.8f,10.6f,1.0f).offPole(.25f,.1f,1)
+            .lfoot(2.1f,-2.4f,1.6f,6);
         Key frontDown=stepFront.at(.69f).body(3,-6,1).head(1,0,0).hips(.4f,.1f,-.4f).lfoot(1.9f,0,0,0).rfoot(-1.8f,-1.4f,.4f,-2);
         Key stepBack=frontDown.at(.78f).body(.5f,-2,0).hips(.15f,0,-.1f).main(-6.2f,11.6f,-1.4f).off(6.6f,11.8f,-.4f).rfoot(-1.9f,-.4f,.8f,0);
-        THROW=new Curve(a,in,out,cocked,planted,over,release,follow,settle,stepFront,frontDown,stepBack,rest(THROW_END));
+        THROW=new Curve(a,in,out,cocked,planted,whip,release,follow,settle,stepFront,frontDown,stepBack,rest(THROW_END));
     }
     /** A throw's whole body {@code c} seconds after its press (held as it was once stopped short at {@code stopped}). */
     static MotionPose throwing(float c,float stopped,boolean right){
