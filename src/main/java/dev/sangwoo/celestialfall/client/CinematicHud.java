@@ -10,6 +10,8 @@ public final class CinematicHud {
         var mc=MinecraftClient.getInstance();
         // (2.143.0) the samurai's G: its flat frames over the screen, and the white the world comes back through
         dev.sangwoo.celestialfall.client.samurai.SamuraiInk.render(delta);
+        // (2.173.0) Crazy Diamond's blood over the screen of whom its splash struck, a second (not in a cutscene)
+        if(!CinematicDirector.isActive())dev.sangwoo.celestialfall.client.stand.DiamondBloodHud.render(delta);
         // (2.87.0) Lee So-sang's G: a moment of black as its cutscene cuts back to the game, under the HUD (the videos')
         float black=dev.sangwoo.celestialfall.client.isosang.IsosangCinema.afterBlack(delta);
         if(black>.003f&&!CinematicDirector.isActive()){

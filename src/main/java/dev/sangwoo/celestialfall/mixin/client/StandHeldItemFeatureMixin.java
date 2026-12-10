@@ -123,6 +123,8 @@ public abstract class StandHeldItemFeatureMixin {
         at=@At(value="INVOKE",target="Lnet/minecraft/entity/LivingEntity;getOffHandStack()Lnet/minecraft/item/ItemStack;"))
     private ItemStack botand$hackPanel(LivingEntity entity){
         var panel=entity instanceof PlayerEntity player?dev.sangwoo.celestialfall.client.xchara.HackMode.panel(player):null;
+        // (2.173.0) Crazy Diamond's user's glass bottle out of their coat, until they toss it up
+        if(panel==null&&entity instanceof PlayerEntity player)panel=dev.sangwoo.celestialfall.client.stand.DiamondBlood.offHand(player);
         return panel!=null?panel:entity.getOffHandStack();
     }
 }

@@ -84,10 +84,14 @@ public final class CrazyDiamondBlood {
         boolean splashing(long now){return now-splash<SPLASH_LENGTH;}
         boolean opening(long now){return open&&now<bottle+BOTTLE_FIRST;}
     }
-    /** A user's blood on someone, from {@code landed}: what a bottle's shards fly to. */
+    /**
+     * A user's blood on someone, from {@code landed}: what a bottle's shards fly to; {@code side}, where on them it landed
+     * (degrees from where they faced to where it came from: 0 their front, 90 their right, 180 their back), so that all
+     * who see them draw it on the same side.
+     */
     private static final class Mark {
-        final UUID user;final LivingEntity target;final ServerWorld world;final long landed;
-        Mark(UUID user,LivingEntity target,ServerWorld world,long landed){this.user=user;this.target=target;this.world=world;this.landed=landed;}
+        final UUID user;final LivingEntity target;final ServerWorld world;final long landed;final float side;
+        Mark(UUID user,LivingEntity target,ServerWorld world,long landed,float side){this.user=user;this.target=target;this.world=world;this.landed=landed;this.side=side;}
         boolean on(long now){return CrazyDiamondRules.bloodied(now,landed);}
     }
     /** A shard in flight: from where it hung, bowed through {@code bend}, to whom the blood is on, over {@code ticks}. */
@@ -263,7 +267,10 @@ public final class CrazyDiamondBlood {
         CombatManager.slow(e,SPLASH_SLOW_TICKS,SPLASH_SLOW);
         // the blood on them (this user's, one at a time on each: a new splash dries the old)
         MARKS.removeIf(m->m.target==e&&m.user.equals(p.getUuid()));
-        var mark=new Mark(p.getUuid(),e,world,now);MARKS.add(mark);
+        // where on them it lands: from where they face (a player's body is drawn facing where they look on the map:
+        // CombatClient) to where it came from
+        float face=e instanceof PlayerEntity?e.getYaw():e.bodyYaw;
+        var mark=new Mark(p.getUuid(),e,world,now,MathHelper.wrapDegrees(s.yaw+180-face));MARKS.add(mark);
         send(p,s,SPLASHED,e,STRUCK);
         blood(world.getServer(),mark,true);
     }
@@ -397,12 +404,12 @@ public final class CrazyDiamondBlood {
             ServerPlayNetworking.send(viewer,EVENT,b);
         }
     }
-    /** The blood on someone (when it landed), or gone off them: to everyone near them. */
+    /** The blood on someone (when it landed, and on which side of them), or gone off them: to everyone near them. */
     private static void blood(MinecraftServer server,Mark m,boolean on){
         for(var viewer:m.world.getPlayers()){
             if(viewer.squaredDistanceTo(m.target)>128*128&&!viewer.getUuid().equals(m.user)||!ServerPlayNetworking.canSend(viewer,EVENT))continue;
             var b=head(BLOOD,m.user,m.world);
-            b.writeInt(m.target.getId());b.writeLong(on?m.landed:Long.MIN_VALUE);b.writeLong(m.world.getTime());
+            b.writeInt(m.target.getId());b.writeLong(on?m.landed:Long.MIN_VALUE);b.writeLong(m.world.getTime());b.writeFloat(m.side);
             ServerPlayNetworking.send(viewer,EVENT,b);
         }
     }

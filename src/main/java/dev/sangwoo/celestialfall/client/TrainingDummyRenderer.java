@@ -11,7 +11,11 @@ import net.minecraft.util.Identifier;
 
 public final class TrainingDummyRenderer extends software.bernie.geckolib.renderer.GeoEntityRenderer<TrainingDummyEntity> {
     private static final Identifier SKIN=CelestialFall.id("textures/entity/training_dummy.png");
-    public TrainingDummyRenderer(EntityRendererFactory.Context context){super(context,new dev.sangwoo.celestialfall.client.integration.GeckoDummyModel());shadowRadius=.4f;}
+    public TrainingDummyRenderer(EntityRendererFactory.Context context){
+        super(context,new dev.sangwoo.celestialfall.client.integration.GeckoDummyModel());shadowRadius=.4f;
+        // (2.173.0) Crazy Diamond's blood on it, its splash struck it
+        addRenderLayer(new dev.sangwoo.celestialfall.client.stand.DiamondBloodFeature.Dummy<>(this));
+    }
     public static void initialize(){for(var type:TrainingDummies.TYPES.values())EntityRendererRegistry.register(type,TrainingDummyRenderer::new);}
     @Override public Identifier getTexture(TrainingDummyEntity d){return SKIN;}
     /** (2.161.0) None of the red of being hurt through Gold Experience's beatdown's rush (GoldBeatdown.unhurt, GoldBeatdownUnhurtMixin's for the rest). */

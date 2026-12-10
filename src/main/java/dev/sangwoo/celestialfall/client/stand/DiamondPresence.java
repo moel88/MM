@@ -227,19 +227,22 @@ public final class DiamondPresence {
             var rush=out?StandRush.of(owner):null;if(rush!=null&&!rush.diamond())rush=null;
             var punch=out?DiamondPunch.of(owner):null;
             var call=out?DiamondPunch.callOf(owner):null;
-            float[] ages={punch==null?Float.NaN:punch.age(delta),rush==null?Float.NaN:rush.age(delta),call==null?Float.NaN:call.age(delta)+DiamondPunch.REACH};
-            boolean punching=false,rushing=false,calling=false;
-            boolean[] done=new boolean[3];
-            for(int n=0;n<3;n++){
+            // (2.173.0) and its T's acts (the bottle smashed, the throws' jabs: DiamondBlood)
+            float[] ages={punch==null?Float.NaN:punch.age(delta),rush==null?Float.NaN:rush.age(delta),call==null?Float.NaN:call.age(delta)+DiamondPunch.REACH,
+                out?DiamondBlood.actAge(owner,delta):Float.NaN};
+            boolean punching=false,rushing=false,calling=false,blooding=false;
+            boolean[] done=new boolean[ages.length];
+            for(int n=0;n<ages.length;n++){
                 // the oldest left first (the one begun longest ago: its age the greatest)
-                int k=-1;for(int i=0;i<3;i++)if(!done[i]&&!Float.isNaN(ages[i])&&(k<0||ages[i]>ages[k]))k=i;
+                int k=-1;for(int i=0;i<ages.length;i++)if(!done[i]&&!Float.isNaN(ages[i])&&(k<0||ages[i]>ages[k]))k=i;
                 if(k<0)break;done[k]=true;
                 var into=front?shape2:shape;if(front)shape2.clear();
-                boolean shown=k==0?DiamondPunch.pose(punch,delta,look,into,scratch):k==1?DiamondRush.pose(rush,delta,look,into,scratch):DiamondPunch.pose(call,delta,look,into,scratch);
+                boolean shown=k==0?DiamondPunch.pose(punch,delta,look,into,scratch):k==1?DiamondRush.pose(rush,delta,look,into,scratch)
+                    :k==2?DiamondPunch.pose(call,delta,look,into,scratch):DiamondBlood.pose(owner,delta,look,into,scratch);
                 if(!shown)continue;
                 if(front)shape.over(shape2);
                 front=true;
-                if(k==0)punching=true;else if(k==1)rushing=true;else calling=true;
+                if(k==0)punching=true;else if(k==1)rushing=true;else if(k==2)calling=true;else blooding=true;
             }
             if(!rushing)rush=null;
             float calm=front?1-shape.engage:1;
@@ -258,6 +261,8 @@ public final class DiamondPresence {
             // (2.172.0) and as it calls a piece of the floor back, and as its mode turns
             if(calling)look.glow=Math.max(look.glow,look.out*(1+.6f*DiamondPunch.callLight(call,call.age(delta))));
             look.glow=Math.max(look.glow,look.out*(1+.8f*DiamondMode.flare(p,delta)));
+            // (2.173.0) and as the restoring light comes into its fist for a throw of its T
+            if(blooding)look.glow=Math.max(look.glow,look.out*(1+.6f*DiamondBlood.fistLight(owner,delta)));
             put(p,delta,look,front?shape:null);
             return rush;
         }

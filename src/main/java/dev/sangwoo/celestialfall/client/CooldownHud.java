@@ -96,6 +96,13 @@ public final class CooldownHud {
     /** (2.157.0) The combat engine's evasive ('회피', Defense): fifteen seconds from its end. Everyone's, as the dash is. */
     static final int EVADE=43;
     private static long evadeSeen;
+    /**
+     * (2.173.0) Crazy Diamond's T: its bottle ('유리병', thirty seconds from when it is over: its last shard's flight over, or
+     * its shards left fallen) and the wait between its shards' throws ('유리 조각', three seconds from each press, while
+     * shards are left). Its splash is in the Star Finger's box ('피 뿌리기', FINGER).
+     */
+    static final int DIAMOND_BOTTLE=44,DIAMOND_SHARD=45;
+    private static long diamondBottleSeen,diamondShardSeen;
     private static final CooldownList LIST=new CooldownList();
     private static final long[] SEEN=new long[9];
     private static long ticks,dashSeen,punchesSeen,barrageSeen,heavySeen,fingerSeen,inhaleSeen,beatdownSeen,timeStopSeen,atomicSeen,isosangSeen,isosangESeen,isosangRSeen,isosangHSeen,isosangGSeen,isosangZSeen,isosangVSeen,isosangTSeen,isosangYSeen,xcharaGSeen,xcharaESeen,xcharaJabSeen,xcharaSlamSeen,xcharaCutterSeen,xcharaShotSeen,xcharaKnivesSeen,xcharaSeen,xcharaCloneSeen,xcharaWeakenSeen,xcharaPullSeen,xcharaEraseSeen,xcharaXSeen,xcharaZSeen;
@@ -112,7 +119,7 @@ public final class CooldownHud {
     }
     /** The list's clock on this frame (ticks). */
     static double clock(float delta){return ticks+delta;}
-    public static void clear(){LIST.clear();java.util.Arrays.fill(SEEN,0);samuraiGSeen=0;evadeSeen=0;dashSeen=punchesSeen=barrageSeen=heavySeen=fingerSeen=inhaleSeen=beatdownSeen=timeStopSeen=atomicSeen=isosangSeen=isosangESeen=isosangRSeen=isosangHSeen=isosangGSeen=isosangZSeen=isosangVSeen=isosangTSeen=isosangYSeen=xcharaGSeen=xcharaESeen=xcharaCloneSeen=xcharaWeakenSeen=xcharaPullSeen=xcharaJabSeen=xcharaSlamSeen=xcharaCutterSeen=xcharaShotSeen=xcharaKnivesSeen=xcharaEraseSeen=xcharaXSeen=xcharaZSeen=xcharaSeen=0;atomic=false;owner=null;world=null;}
+    public static void clear(){LIST.clear();java.util.Arrays.fill(SEEN,0);samuraiGSeen=0;evadeSeen=0;diamondBottleSeen=diamondShardSeen=0;dashSeen=punchesSeen=barrageSeen=heavySeen=fingerSeen=inhaleSeen=beatdownSeen=timeStopSeen=atomicSeen=isosangSeen=isosangESeen=isosangRSeen=isosangHSeen=isosangGSeen=isosangZSeen=isosangVSeen=isosangTSeen=isosangYSeen=xcharaGSeen=xcharaESeen=xcharaCloneSeen=xcharaWeakenSeen=xcharaPullSeen=xcharaJabSeen=xcharaSlamSeen=xcharaCutterSeen=xcharaShotSeen=xcharaKnivesSeen=xcharaEraseSeen=xcharaXSeen=xcharaZSeen=xcharaSeen=0;atomic=false;owner=null;world=null;}
     /**
      * The server has just set {@code world}'s clock (its time packet, WorldTimeMixin). Until it first does, a world just
      * joined counts from 0, and a ready tick read against it (the long cooldowns are told as the player joins: Fabric
@@ -196,8 +203,15 @@ public final class CooldownHud {
         // (2.151.0) the Star Finger's box is Gold Experience's giving life's (T) too: from when its frog is gone, its fly is
         // gone (swatted or its time up), or its punch is over with no fly (its own name and length)
         if(!gold)dev.sangwoo.celestialfall.client.stand.GoldLife.forget(p.getUuid());
-        long finger=star?dev.sangwoo.celestialfall.client.stand.StandAttack.fingerReady(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldLife.ready(p.getUuid()):0;
-        if(finger!=fingerSeen){show(FINGER,gold?LIFE:fingerName(),finger-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.LIFE_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.FINGER_COOLDOWN,now);fingerSeen=finger;}
+        // (2.173.0) and Crazy Diamond's splash of its blood (T): from its end, or from when it was stopped short
+        if(!diamond)dev.sangwoo.celestialfall.client.stand.DiamondBlood.forget(p.getUuid());
+        long finger=star?dev.sangwoo.celestialfall.client.stand.StandAttack.fingerReady(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldLife.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondBlood.splashReady(p.getUuid()):0;
+        if(finger!=fingerSeen){show(FINGER,gold?LIFE:diamond?BLOOD_SPLASH:fingerName(),finger-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.LIFE_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.SPLASH_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.FINGER_COOLDOWN,now);fingerSeen=finger;}
+        // (2.173.0) its bottle, from when it is over; the wait between its shards' throws while it is open
+        long bottle=diamond?dev.sangwoo.celestialfall.client.stand.DiamondBlood.bottleReady(p.getUuid()):0;
+        if(bottle!=diamondBottleSeen){show(DIAMOND_BOTTLE,BOTTLE,bottle-time,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BOTTLE_COOLDOWN,now);diamondBottleSeen=bottle;}
+        long shard=diamond?dev.sangwoo.celestialfall.client.stand.DiamondBlood.nextThrowTick(p.getUuid()):0;
+        if(shard!=diamondShardSeen){show(DIAMOND_SHARD,SHARDS,shard-time,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.SHARD_EVERY,now);diamondShardSeen=shard;}
         // its inhale (2.61.0): from when it is over (the server's ready tick, told as it ends)
         // (2.149.0) Gold Experience's healing (Y) is in the inhale's box: from when either one is over
         if(!gold)dev.sangwoo.celestialfall.client.stand.GoldHeal.forget(p.getUuid());
@@ -315,6 +329,9 @@ public final class CooldownHud {
         if((slot==PUNCHES||slot==BARRAGE||slot==HEAVY||slot==INHALE||slot==BEATDOWN||slot==FINGER||slot==TIME_STOP)&&"gold_experience".equals(stand))return true;
         // (2.170.0) and the rush's box Crazy Diamond's rush's; (2.171.0) the heavy punch's its R's
         if((slot==BARRAGE||slot==HEAVY)&&"crazy_diamond".equals(stand))return true;
+        // (2.173.0) the Star Finger's box its splash's (T), and its bottle's and shards' own
+        if(slot==FINGER&&"crazy_diamond".equals(stand))return true;
+        if(slot==DIAMOND_BOTTLE||slot==DIAMOND_SHARD)return "crazy_diamond".equals(stand);
         return (slot<DASH?"kageno":"star_platinum").equals(stand);
     }
     /**
@@ -341,6 +358,8 @@ public final class CooldownHud {
     static final String COMEBACK="되돌아오는 한 방";
     /** Crazy Diamond's heal punch in the list (2.172.0: R in its restoration mode, sharing its strong punch's box; the user's word for it). */
     static final String HEAL_PUNCH="강펀치 힐";
+    /** Crazy Diamond's T in the list (2.173.0): its splash of blood (the Star Finger's box), its bottle, and the wait between its shards. */
+    static final String BLOOD_SPLASH="피 뿌리기",BOTTLE="유리병",SHARDS="유리 조각";
     /** Gold Experience's overdrive in the list (2.148.0): the heavy punch's box, named for its own (the user's word for it). */
     static final String OVERDRIVE="감각폭주";
     /** Gold Experience's healing in the list (2.149.0): the inhale's box, named for its own. */

@@ -741,7 +741,7 @@ public final class DiamondPunch {
     private static int predict(MinecraftClient mc){
         var pl=mc.player;long now=mc.world.getTime();var old=PUNCHES.get(pl.getUuid());UUID id=pl.getUuid();
         boolean free=StandManager.crazyDiamond(pl)&&DiamondPresence.out(pl)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()
-            &&!dev.sangwoo.celestialfall.client.engine.EngineClient.attacking()&&!StandRush.localRushing()&&!localRestoring();
+            &&!dev.sangwoo.celestialfall.client.engine.EngineClient.attacking()&&!StandRush.localRushing()&&!localRestoring()&&!DiamondBlood.localBusy();
         boolean heal=DiamondMode.on(pl);
         // (2.172.0) in the restoration mode with a piece of its strong punch waiting: the call (whatever its cooldown)
         var waiting=heal?ownWaiting(mc):null;
