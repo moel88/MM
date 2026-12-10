@@ -168,13 +168,16 @@ class CrazyDiamondRulesTest {
         assertTrue(latestHome(struck)>struck-PUNCH_CONTACT+PUNCH_LENGTH);
     }
 
-    // ---- T (2.173.0): the blood and the glass
+    // ---- T (2.173.0; 2.174.0): the blood and the glass
 
-    @Test void theSplashReachesOneBlockFromTheFrontOfItsUsersBody(){
+    @Test void theSplashReachesFiveBlocksFromTheFrontOfItsUsersBody(){
+        // as answered (2.174.0): five blocks forward, a block wide, one
+        assertEquals(5,SPLASH_REACH,1e-9);
         // a player-sized body (half width .3, 1.8 tall) standing on the same ground
         double h=.3,tall=1.8;
         assertTrue(splashLane(1.0,0,0,h,tall),"a body right in front");
-        assertTrue(splashLane(BODY_HALF+SPLASH_REACH+h-.01,0,0,h,tall),"its near side just within a block of the front of its user's body");
+        assertTrue(splashLane(4.0,0,0,h,tall),"a body four blocks off");
+        assertTrue(splashLane(BODY_HALF+SPLASH_REACH+h-.01,0,0,h,tall),"its near side just within five blocks of the front of its user's body");
         assertFalse(splashLane(BODY_HALF+SPLASH_REACH+h+.01,0,0,h,tall),"just beyond");
         assertFalse(splashLane(-h-.01,0,0,h,tall),"behind its user");
         assertTrue(splashLane(.8,SPLASH_HALF+h-.01,0,h,tall),"a block wide");assertFalse(splashLane(.8,SPLASH_HALF+h+.01,0,h,tall),"off to the side");
@@ -183,7 +186,7 @@ class CrazyDiamondRulesTest {
         assertEquals(5,SPLASH_DAMAGE,1e-9);assertEquals(.8,SPLASH_SLOW,1e-9);assertEquals(20,SPLASH_SLOW_TICKS);assertEquals(20,BLIND_TICKS);
         assertEquals(20,BLOOD_TICKS/20.0,1e-9,"twenty seconds of blood");
         assertTrue(bloodied(1000,1000));assertTrue(bloodied(1000+BLOOD_TICKS-1,1000));assertFalse(bloodied(1000+BLOOD_TICKS,1000));assertFalse(bloodied(999,1000));
-        assertTrue(SPLASH_CONTACT<SPLASH_LENGTH);
+        assertTrue(SPLASH_LATEST<SPLASH_LENGTH,"it lands before it is over, however far it flies");
         // its cooldown 15 s from its end, the bottle's 30 s from its
         assertEquals(15,SPLASH_COOLDOWN/20.0,1e-9);assertEquals(1000+SPLASH_COOLDOWN,splashReady(1000));
         assertEquals(30,BOTTLE_COOLDOWN/20.0,1e-9);assertEquals(1000+BOTTLE_COOLDOWN,bottleReady(1000));
@@ -222,16 +225,33 @@ class CrazyDiamondRulesTest {
         // a bend from nowhere stays put
         assertArrayEquals(from,bend(from,from.clone(),out),1e-12);
     }
-    @Test void theShardsHangOnTheirRingTheWorldsWayRound(){
-        for(int k=0;k<SHARDS;k++)for(double age=0;age<200;age+=.5){
-            double[] h=hangs(k,age);
-            assertEquals(RING,Math.hypot(h[0],h[2]),1e-9,"on its ring");
-            assertEquals(RING_UP,h[1],RING_BOB+1e-9,"at its height, bobbing");
-            // no jump from one frame (1/3 tick) to the next
-            double[] n=hangs(k,age+1/3.0);assertTrue(Math.sqrt(Math.pow(n[0]-h[0],2)+Math.pow(n[1]-h[1],2)+Math.pow(n[2]-h[2],2))<.03,"shard "+k+" at "+age);
+    @Test void theBloodLandsLaterTheFurtherItFlies(){
+        // from the front of its user's body at 30 blocks a second, a tick at the least: point blank and a block and a half
+        // off alike in a tick, the far end of its reach in four
+        assertEquals(1,splashFlight(0));assertEquals(1,splashFlight(BODY_HALF));assertEquals(1,splashFlight(BODY_HALF+SPLASH_SPEED));
+        assertEquals(2,splashFlight(BODY_HALF+SPLASH_SPEED+.01));
+        assertEquals(4,SPLASH_FLIGHT_MOST);assertEquals(SPLASH_FLIGHT_MOST,splashFlight(BODY_HALF+SPLASH_REACH));
+        for(double d=0;d<=BODY_HALF+SPLASH_REACH;d+=.13)assertTrue(splashFlight(d+.13)>=splashFlight(d),"never sooner for further: "+d);
+        assertEquals(SPLASH_LEAVES+SPLASH_FLIGHT_MOST,SPLASH_LATEST);
+        // whom it flies at may step back on its way and still be met, as far as three blocks past its reach
+        assertTrue(SPLASH_HOLDS>BODY_HALF+SPLASH_REACH+SPLASH_FLIGHT_MOST/20.0*8,"a sprint over its flight");
+    }
+    @Test void aShardLeavesTheThrowingHandSwervedALittle(){
+        // facing south (+z), right-handed: ahead, up at the hand, off to its right (the game's west, -x)
+        double[] f=thrownFrom(10,64,20,0,true);
+        assertArrayEquals(new double[]{10-THROW_SIDE,64+THROW_UP,20+THROW_AHEAD},f,1e-9);
+        // left-handed: off to its left
+        assertArrayEquals(new double[]{10+THROW_SIDE,64+THROW_UP,20+THROW_AHEAD},thrownFrom(10,64,20,0,false),1e-9);
+        // facing west (-x): ahead is -x, its right north (-z)
+        assertArrayEquals(new double[]{10-THROW_AHEAD,64+THROW_UP,20-THROW_SIDE},thrownFrom(10,64,20,90,true),1e-9);
+        // each shard swerves off its thrower's facing a little, no two alike
+        java.util.Set<Long> seen=new java.util.HashSet<>();
+        for(int k=0;k<SHARDS;k++){
+            double[] o=thrownOut(0,k);
+            assertEquals(1,Math.hypot(o[0],o[2]),1e-9);assertEquals(0,o[1],1e-12);
+            double off=Math.toDegrees(Math.atan2(-o[0],o[2]));
+            assertTrue(Math.abs(off)>5&&Math.abs(off)<25,"shard "+k+" swerves "+off);
+            assertTrue(seen.add(Math.round(off*100)),"no two alike");
         }
-        // six apart round it
-        double[] a=hangs(0,10),b=hangs(1,10);
-        assertEquals(60,Math.toDegrees(Math.acos((a[0]*b[0]+a[2]*b[2])/(RING*RING))),1e-6);
     }
 }

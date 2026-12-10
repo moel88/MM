@@ -40,6 +40,16 @@
    "frames": 24,
    "warp": 1.0,
    "loop": true
+  },
+  "splatter": {
+   "x": 0,
+   "y": 3584,
+   "w": 256,
+   "h": 256,
+   "cols": 16,
+   "frames": 24,
+   "warp": 1.7,
+   "loop": false
   }
  }
 }

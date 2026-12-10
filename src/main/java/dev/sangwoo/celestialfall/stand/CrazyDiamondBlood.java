@@ -30,29 +30,31 @@ import net.minecraft.world.RaycastContext;
 import static dev.sangwoo.celestialfall.stand.CrazyDiamondRules.*;
 
 /**
- * Crazy Diamond's T, its blood (2.173.0; CrazyDiamondRules has the user's words and the numbers). With the stand out, T
- * (the engine's input: Attacks.Skill, its presser's time with it) is one of three things, which the server decides:
+ * Crazy Diamond's T, its blood (2.173.0, 2.174.0; CrazyDiamondRules has the user's words and the numbers). With the stand
+ * out, T (the engine's input: Attacks.Skill, its presser's time with it) is one of three things, which the server decides:
  * <ul>
- * <li>the splash: its user flicks their blood from their hand at the one nearest in front of them, within a block of
- * their body's front (CrazyDiamondRules.splashLane, judged where its presser saw them at SPLASH_CONTACT, GoldRewind). A
- * guard takes it all (a perfect guard as every blow it takes). Else it deals SPLASH_DAMAGE, slows them SPLASH_SLOW for
+ * <li>the splash: its user flicks their blood from their hand at the one nearest in front of them, within five blocks of
+ * their body's front (CrazyDiamondRules.splashLane), judged as it leaves the hand (SPLASH_LEAVES: where its presser saw
+ * them then, GoldRewind). It flies to them (CrazyDiamondRules.splashFlight: the further, the later) and lands: a guard
+ * takes it all (a perfect guard as every blow it takes). Else it deals SPLASH_DAMAGE, slows them SPLASH_SLOW for
  * SPLASH_SLOW_TICKS, covers their screen with blood (their client, BLIND_TICKS) and leaves the blood on them (a
  * {@link Mark}, BLOOD_TICKS). Its cooldown runs from its end; it is stopped short (its cooldown from then) if its user is
- * struck, staggered or incapacitated before it lands, or the stand goes in.</li>
+ * struck, staggered or incapacitated before it leaves the hand, or the stand goes in then (once it flies, nothing stops it).</li>
  * <li>the bottle: in the restoration mode (CrazyDiamondMode), with its user's blood on someone within SHARD_RANGE (the
  * nearest to where they look, bound to it), its user takes a glass bottle out of their coat and the stand smashes it at
- * BOTTLE_BREAK; its shards are wetted with the blood and the first is thrown at BOTTLE_FIRST (stopped short before the
- * smash as the splash is, its cooldown from then).</li>
- * <li>a throw: while shards are left, T at least SHARD_EVERY after the last throw has the stand flick one more, which
- * leaves THROW_LEAD on, SHARDS in all. Each {@link Shard} flies to the blood it was wetted with: a curve
- * (CrazyDiamondRules.shardAt) from where it hung by its user, bowed out along its first heading, to whom the blood is on
- * as they are each tick, over its flight's ticks (CrazyDiamondRules.flight). A block in its way stops it there; else it
- * strikes them SHARD_DAMAGE (a guard takes it, as every blow).</li>
+ * BOTTLE_BREAK; its shards fall into its user's other hand, are wetted with the blood and tucked into the coat, and the
+ * first is drawn out and thrown at BOTTLE_FIRST (stopped short before the smash as the splash is, its cooldown from then).</li>
+ * <li>a throw: while shards are left, T at least SHARD_EVERY after the last throw has its user draw one more out of their
+ * coat and throw it, leaving their hand THROW_LEAD on (CrazyDiamondRules.thrownFrom), SHARDS in all. Each {@link Shard}
+ * flies to the blood it was wetted with: a curve (CrazyDiamondRules.shardAt) from the hand, bowed out along the way it was
+ * thrown, to whom the blood is on as they are each tick, over its flight's ticks (CrazyDiamondRules.flight). A block in its
+ * way stops it there; else it strikes them SHARD_DAMAGE (a guard takes it, as every blow).</li>
  * </ul>
- * The bottle is over (its cooldown from then) when its last shard's flight is, or when its shards are left fallen: the
- * blood dried on whom it is on, they are dead or gone, or the stand is not there to mend it. While it is, T is a throw
- * whatever the mode. Everyone near hears of it all (crazy_diamond_blood_event_v1), and of the blood on whom it is on
- * (again every second, for those who come near later).
+ * The bottle is over (its cooldown from then) when its last shard leaves the hand (all thrown; it flies on and strikes), or
+ * when its shards are left (they fall out of the coat): the blood dried on whom it is on, they are dead or gone, or the
+ * stand is not there to mend it. While it is,
+ * T is a throw whatever the mode. Everyone near hears of it all (crazy_diamond_blood_event_v1), and of the blood on whom it
+ * is on (again every second, for those who come near later).
  */
 public final class CrazyDiamondBlood {
     public static final Identifier EVENT=CelestialFall.id("crazy_diamond_blood_event_v1");
@@ -68,7 +70,7 @@ public final class CrazyDiamondBlood {
     public static final int NOBODY=0,GUARDED=1,STRUCK=2;
     /** What a shard did: struck whom it flew at, a guard took it, a block stopped it, whom it flew at was gone. */
     public static final int HIT=0,BLOCKED=1,WALL=2,LOST=3;
-    /** Why the bottle was over: its last shard's flight over, the blood dried, whom it was on gone, the stand not there. */
+    /** Why the bottle was over: its last shard thrown, the blood dried, whom it was on gone, the stand not there. */
     public static final int DONE=0,DRIED=1,GONE=2,PUT_AWAY=3;
     private static final int RATE=20;
 
@@ -77,6 +79,8 @@ public final class CrazyDiamondBlood {
         /** Its player as it began (one the player list does not hold, a boss's or a stand-in's, is still theirs while it is there). */
         final ServerPlayerEntity player;
         long splash=Long.MIN_VALUE/4,splashReady;float yaw;boolean landed=true;long delta=-1;
+        /** Whom the splash flies at (judged as it left the hand) and the tick it lands on them (MIN: it has not left the hand). */
+        LivingEntity splashOn;long splashLands=Long.MIN_VALUE;
         /** The bottle: begun at {@code bottle} (MIN: none), open until it is over; bound to whom the blood is on. */
         long bottle=Long.MIN_VALUE/4,bottleReady;boolean open;LivingEntity target;Mark mark;
         /** Shards thrown, the tick the last throw counted from (its press; the first's as if pressed THROW_LEAD before it left), and a throw pressed waiting to leave (MIN: none). */
@@ -123,7 +127,7 @@ public final class CrazyDiamondBlood {
         if(s==null||s.world!=p.getServerWorld()){s=new State(p);STATES.put(p.getUuid(),s);}
         return s;
     }
-    /** Whether T has its user doing something now (the splash's flick, the bottle taken out and smashed, a throw about to leave): nothing else is theirs to do meanwhile. */
+    /** Whether T has its user doing something now (the splash until it lands, the bottle taken out, smashed and its shards tucked away until the first is thrown, a throw drawn out until it leaves the hand): nothing else is theirs to do meanwhile. */
     public static boolean busy(PlayerEntity p){
         var s=p==null?null:STATES.get(p.getUuid());if(s==null||s.world!=p.getWorld())return false;
         long now=p.getWorld().getTime();
@@ -150,10 +154,11 @@ public final class CrazyDiamondBlood {
     public static void wipe(LivingEntity e){for(var m:MARKS)if(m.target==e)m.wiped=true;}
     /** This player's stand is not Crazy Diamond (StandManager): its cooldowns are gone (its bottle, if open, is over: StandManager's tick ends it). */
     public static void forget(PlayerEntity p){var s=STATES.get(p.getUuid());if(s!=null){s.splashReady=0;s.bottleReady=0;}}
-    /** The splash in flight for the bosses' reading of it: {start, the tick it lands, yaw as bits}, or null (none, or landed). */
+    /** The splash coming for the bosses' reading of it: {start, the tick it lands (before it leaves the hand: the soonest it can), yaw as bits}, or null (none, or landed). */
     public static long[] coming(PlayerEntity p){
         var s=p==null?null:STATES.get(p.getUuid());
-        return s==null||s.world!=p.getWorld()||s.landed||!s.splashing(p.getWorld().getTime())?null:new long[]{s.splash,s.splash+SPLASH_CONTACT,Float.floatToIntBits(s.yaw)};
+        if(s==null||s.world!=p.getWorld()||s.landed||!s.splashing(p.getWorld().getTime()))return null;
+        return new long[]{s.splash,s.splashLands!=Long.MIN_VALUE?s.splashLands:s.splash+SPLASH_LEAVES+1,Float.floatToIntBits(s.yaw)};
     }
 
     /** The shard flying at {@code e} that strikes soonest, for the bosses' reading of it: {its user, the tick it left, the tick it strikes}, or null (none). */
@@ -189,7 +194,7 @@ public final class CrazyDiamondBlood {
             if(m!=null)return openBottle(p,s,m,now);
         }
         if(s.splashing(now)||now<s.splashReady&&!free)return false;
-        s.splash=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
+        s.splash=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;s.splashOn=null;s.splashLands=Long.MIN_VALUE;s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
         s.splashReady=free?now+SPLASH_LENGTH:CrazyDiamondRules.splashReady(now+SPLASH_LENGTH);
         send(p,s,SPLASH,null,NOBODY);
         return true;
@@ -230,8 +235,13 @@ public final class CrazyDiamondBlood {
             if(p==null||p.getServerWorld()!=s.world){if(s.open)endBottle(server,e.getKey(),s,s.world.getTime(),GONE);STATES.remove(e.getKey());continue;}
             long now=p.getWorld().getTime();
             if(!s.landed&&s.splashing(now)){
-                if(!CrazyDiamondPunch.punches(p)||HitStun.stunned(p)||CombatManager.actionLocked(p))stopSplash(p,s,now);
-                else if(now>=s.splash+SPLASH_CONTACT)splashLands(p,s,now);
+                if(now<s.splash+SPLASH_LEAVES){
+                    if(!CrazyDiamondPunch.punches(p)||HitStun.stunned(p)||CombatManager.actionLocked(p))stopSplash(p,s,now);
+                }else{
+                    // it leaves the hand: whom it is for judged, its flight begun; then it lands
+                    if(s.splashLands==Long.MIN_VALUE)release(p,s,now);
+                    if(!s.landed&&now>=s.splashLands)splashLands(p,s,now);
+                }
             }
             if(s.open)bottle(p,s,now);
         }
@@ -248,10 +258,10 @@ public final class CrazyDiamondBlood {
         s.splash=Long.MIN_VALUE/4;s.landed=true;s.splashReady=NoCooldownState.enabled(p)?now:CrazyDiamondRules.splashReady(now);
         send(p,s,SPLASH_STOPPED,null,NOBODY);
     }
-    /** A blow landed on this player: their splash not yet landed is stopped short, and their bottle not yet smashed (HitStun.attackerDamaged). */
+    /** A blow landed on this player: their splash not yet out of their hand is stopped short, and their bottle not yet smashed (HitStun.attackerDamaged). */
     public static void struck(ServerPlayerEntity p){
         var s=STATES.get(p.getUuid());if(s==null||s.world!=p.getServerWorld())return;long now=p.getWorld().getTime();
-        if(!s.landed&&s.splashing(now))stopSplash(p,s,now);
+        if(!s.landed&&s.splashing(now)&&now<s.splash+SPLASH_LEAVES)stopSplash(p,s,now);
         if(s.open&&now<s.bottle+BOTTLE_BREAK)stopBottle(p,s,now);
     }
     /** The bottle stopped short before the stand smashes it: nothing of it, its cooldown from now. */
@@ -260,8 +270,10 @@ public final class CrazyDiamondBlood {
         s.bottleReady=NoCooldownState.enabled(p)?now:CrazyDiamondRules.bottleReady(now);
         send(p,s,BOTTLE_STOPPED,null,NOBODY);
     }
+    /** Whom the splash is for, and how far ahead of its user's feet their near side was as it left the hand. */
+    private record Aim(LivingEntity e,double near){}
     /** The one nearest in front of its user within the splash's reach, in sight, or null: by where they stood at {@code then} (GoldRewind; now: as they stand). */
-    private static LivingEntity first(ServerPlayerEntity p,State s,long then){
+    private static Aim first(ServerPlayerEntity p,State s,long then){
         var world=p.getServerWorld();long now=world.getTime();Vec3d at=p.getPos(),f=Vec3d.fromPolar(0,s.yaw),right=new Vec3d(-f.z,0,f.x);
         LivingEntity first=null;double best=Double.MAX_VALUE;
         for(var e:world.getEntitiesByClass(LivingEntity.class,new Box(at,at).expand(SPLASH_REACH+3+GoldRewind.grow(then,now)),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
@@ -271,13 +283,20 @@ public final class CrazyDiamondBlood {
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
             if(ahead-half<best){best=ahead-half;first=e;}
         }
-        return first;
+        return first==null?null:new Aim(first,best);
     }
-    /** The splash lands on the nearest in its reach: a guard takes it all; else its damage, the slow, and the blood on them. */
+    /** The blood leaves the hand: whom it is for (where its presser saw them), and the tick it lands on them (the further, the later); no one in its reach, it is over. */
+    private static void release(ServerPlayerEntity p,State s,long now){
+        var aim=first(p,s,GoldRewind.then(now,s.delta));
+        if(aim==null){s.landed=true;s.splashLands=now;send(p,s,SPLASHED,null,NOBODY);return;}
+        s.splashOn=aim.e();s.splashLands=now+CrazyDiamondRules.splashFlight(aim.near());
+    }
+    /** The splash lands on whom it flew at (still there, not gone off far): a guard takes it all; else its damage, the slow, and the blood on them. */
     private static void splashLands(ServerPlayerEntity p,State s,long now){
         s.landed=true;
-        var world=p.getServerWorld();var e=first(p,s,GoldRewind.then(now,s.delta));
-        if(e==null){send(p,s,SPLASHED,null,NOBODY);return;}
+        var world=p.getServerWorld();var e=s.splashOn;s.splashOn=null;
+        if(e==null||!e.isAlive()||e.isRemoved()||e.getWorld()!=world||e.isSpectator()
+            ||Math.hypot(e.getX()-p.getX(),e.getZ()-p.getZ())>CrazyDiamondRules.SPLASH_HOLDS+e.getWidth()*.5){send(p,s,SPLASHED,null,NOBODY);return;}
         // a guard takes it all (CombatManager.block, a perfect guard as every blow it takes); nothing taken by one evading either
         boolean guarded=CombatManager.guardTakes(e,p.getPos(),false);
         e.timeUntilRegen=0;
@@ -326,12 +345,11 @@ public final class CrazyDiamondBlood {
         }
         if(s.thrown>=SHARDS&&!flying&&s.leaves==Long.MIN_VALUE)endBottle(p.getServer(),p.getUuid(),s,now,DONE);
     }
-    /** The {@code s.thrown}th shard leaves where it hung by its user, for whom the blood is on. */
+    /** The {@code s.thrown}th shard leaves its user's throwing hand (2.174.0: drawn out of the coat and thrown), for whom the blood is on. */
     private static void launch(ServerPlayerEntity p,State s,long now){
         int k=s.thrown++;var e=s.target;
-        double[] off=hangs(k,now-s.bottle),from={p.getX()+off[0],p.getY()+off[1],p.getZ()+off[2]},to=chest(e);
-        double ol=Math.sqrt(off[0]*off[0]+off[2]*off[2]);
-        double[] out=ol<1e-4?new double[]{0,0,1}:new double[]{off[0]/ol,0,off[2]/ol};
+        double[] from=CrazyDiamondRules.thrownFrom(p.getX(),p.getY(),p.getZ(),p.getYaw(),p.getMainArm()!=net.minecraft.util.Arm.LEFT),to=chest(e);
+        double[] out=CrazyDiamondRules.thrownOut(p.getYaw(),k);
         double[] bend=CrazyDiamondRules.bend(from,to,out);
         double far=Math.sqrt(sq(to[0]-from[0])+sq(to[1]-from[1])+sq(to[2]-from[2]));
         var f=new Shard(p.getUuid(),k,e,s.world,now,flight(far),from,bend);

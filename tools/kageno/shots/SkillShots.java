@@ -425,17 +425,18 @@ public final class SkillShots implements ClientModInitializer {
         }
         // (2.173.0) Crazy Diamond's T, the blood and the glass: every tick while it is on, its splash and bottle as drawn here
         // ("splash=how@age,landed,target,did,stopped bottle=how@age,pressed,flown,hit,stopped,ended"), its shards' flights
-        // ("k:how far along/what it did"), the stand's fist light, this player's own screen of blood, and the blood on others
-        // (whose, seconds since it landed, on which side of them); every half second while only the blood is left
+        // ("k:how far along/what it did"), (2.174.0) its throwing hand's place (blocks off its feet: ahead, right, up) and
+        // the server's release point, this player's own screen of blood, and the blood on others (whose, seconds since it
+        // landed, on which side of them); every half second while only the blood is left
         if(mc.player!=null&&mc.world!=null&&dev.sangwoo.celestialfall.stand.StandManager.crazyDiamond(mc.player)){
             var u=mc.player.getUuid();var bs=dev.sangwoo.celestialfall.client.stand.DiamondBlood.splashOf(u);var bb=dev.sangwoo.celestialfall.client.stand.DiamondBlood.bottleOf(u);
             StringBuilder marks=new StringBuilder();
             for(var e:mc.world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class,mc.player.getBoundingBox().expand(40),x->true))
                 for(var m:dev.sangwoo.celestialfall.client.stand.DiamondBlood.marksOn(e))marks.append(String.format(Locale.ROOT," [%s: %.2f s, side %.0f]",e.getName().getString(),m.age(0),m.side()));
             boolean on=bs!=null&&bs.age(0)<2||bb!=null&&bb.age(0)<25;
-            if(on||marks.length()>0&&age%10==0)log.append(String.format(Locale.ROOT,"  diamond T at %d: %s, flights%s, fist %.2f, blind %.2f, marks%s%n",age,
+            if(on||marks.length()>0&&age%10==0)log.append(String.format(Locale.ROOT,"  diamond T at %d: %s, flights%s, hand %s, blind %.2f, marks%s%n",age,
                 dev.sangwoo.celestialfall.client.stand.DiamondBlood.describe(u,0),dev.sangwoo.celestialfall.client.stand.DiamondBlood.flightsDescribe(u,0),
-                dev.sangwoo.celestialfall.client.stand.DiamondBlood.fistLight(u,0),dev.sangwoo.celestialfall.client.stand.DiamondBlood.blind(0),marks));
+                dev.sangwoo.celestialfall.client.stand.DiamondBlood.handDescribe(mc.player,0),dev.sangwoo.celestialfall.client.stand.DiamondBlood.blind(0),marks));
         }
         // (2.173.0) and someone else's T on this player (the fake Crazy Diamond user's, FAKET): every tick for 2 seconds from
         // its splash, how much of this player's screen the blood covers, how fast they may walk against their base, the

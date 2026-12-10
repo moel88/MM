@@ -227,7 +227,7 @@ public final class DiamondPresence {
             var rush=out?StandRush.of(owner):null;if(rush!=null&&!rush.diamond())rush=null;
             var punch=out?DiamondPunch.of(owner):null;
             var call=out?DiamondPunch.callOf(owner):null;
-            // (2.173.0) and its T's acts (the bottle smashed, the throws' jabs: DiamondBlood)
+            // (2.173.0) and its T's act (the bottle smashed: DiamondBlood; 2.174.0: the throws are its user's own)
             float[] ages={punch==null?Float.NaN:punch.age(delta),rush==null?Float.NaN:rush.age(delta),call==null?Float.NaN:call.age(delta)+DiamondPunch.REACH,
                 out?DiamondBlood.actAge(owner,delta):Float.NaN};
             boolean punching=false,rushing=false,calling=false,blooding=false;
@@ -261,8 +261,6 @@ public final class DiamondPresence {
             // (2.172.0) and as it calls a piece of the floor back, and as its mode turns
             if(calling)look.glow=Math.max(look.glow,look.out*(1+.6f*DiamondPunch.callLight(call,call.age(delta))));
             look.glow=Math.max(look.glow,look.out*(1+.8f*DiamondMode.flare(p,delta)));
-            // (2.173.0) and as the restoring light comes into its fist for a throw of its T
-            if(blooding)look.glow=Math.max(look.glow,look.out*(1+.6f*DiamondBlood.fistLight(owner,delta)));
             put(p,delta,look,front?shape:null);
             return rush;
         }

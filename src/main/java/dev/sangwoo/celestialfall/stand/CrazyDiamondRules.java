@@ -134,19 +134,24 @@ public final class CrazyDiamondRules {
     // 1초동안 80% 슬로우 되고 1초동안 피가 화면을 가려 그리고 피는 20초까지 묻어 이제 피가 묻은 상태에서 y를 활성화하고 t를
     // 쓰면 몸에서 유리병을 꺼내 깨트리고 유리 조각에 피를 묻허 적에게 T를 3초마다 누르면 하나씩 날릴 수 있고 최대 6번 날릴 수
     // 있어"; asked and answered: the splash "몸에서 앞으로 1블록 범위로 한명만 맞을 수 있음", the shards "유도 · 한 조각 6",
-    // its numbers "피해 5 · 15초/30초", its sounds from real recordings downloaded). T flicks its user's blood at the one
-    // nearest in front of them, within SPLASH_REACH of their body's front (CrazyDiamondBlood): a guard takes it all; else it
-    // deals SPLASH_DAMAGE, slows them SPLASH_SLOW for SPLASH_SLOW_TICKS, covers their screen with blood for BLIND_TICKS
-    // (their client draws it), and leaves the blood on them BLOOD_TICKS. With that blood on someone, T in the restoration
-    // mode takes a glass bottle out of its user's coat and has the stand smash it, the shards wetted with the blood: the
-    // first flies BOTTLE_FIRST ticks on, and every T at least SHARD_EVERY ticks after the last throws one more, SHARDS in
-    // all. Each flies to the blood it was wetted with (the blood mended back to its own: Crazy Diamond's restoring), curving
-    // in on whom it is on and striking them SHARD_DAMAGE (a guard takes it), unless a block is in its way. The splash's
-    // cooldown runs SPLASH_COOLDOWN from its end; the bottle's BOTTLE_COOLDOWN from its end: the last shard's flight over,
-    // or the shards left fallen as the blood dries off them, whom it is on is gone, or the stand is not there to mend it.
+    // its numbers "피해 5 · 15초/30초", its sounds from real recordings downloaded. 2.174.0, user request: "피 뿌리는 범위를
+    // 플레이어가 보는 방향 세로로 5블록으로 늘려주고 유리 조각이 플레이어 폼속에서 꺼내서 플레이어가 던지게 그리고 이펙트들을 더
+    // 잘 만들어줘"; asked and answered: "앞으로 5블록, 한 명" (landing later the further it flies), "병은 깨고, 조각은 품속에").
+    // T flicks its user's blood at the one nearest in front of them, within SPLASH_REACH of their body's front
+    // (CrazyDiamondBlood): judged as it leaves the hand (SPLASH_LEAVES), it flies to them (splashFlight) and lands: a guard
+    // takes it all; else it deals SPLASH_DAMAGE, slows them SPLASH_SLOW for SPLASH_SLOW_TICKS, covers their screen with
+    // blood for BLIND_TICKS (their client draws it), and leaves the blood on them BLOOD_TICKS. With that blood on someone,
+    // T in the restoration mode takes a glass bottle out of its user's coat and has the stand smash it: the shards fall into
+    // its user's other hand, are wetted with the blood and tucked into the coat; the first is drawn out and thrown by its
+    // user's hand BOTTLE_FIRST ticks on, and every T at least SHARD_EVERY after the last draws out and throws one more,
+    // SHARDS in all. Each flies to the blood it was wetted with (the blood mended back to its own: Crazy Diamond's
+    // restoring), curving in on whom it is on and striking them SHARD_DAMAGE (a guard takes it), unless a block is in its
+    // way. The splash's cooldown runs SPLASH_COOLDOWN from its end; the bottle's BOTTLE_COOLDOWN from its end: its last
+    // shard leaving the hand (all thrown: the user's 'all six thrown'; it flies on and strikes), or the shards left fall out of the coat as the blood dries off them, whom it is on is gone, or
+    // the stand is not there to mend it.
 
-    /** Ticks into the splash its blood leaves the hand and lands (the flick: the wind-up, then the snap), and how long the splash is. */
-    public static final int SPLASH_CONTACT=5,SPLASH_LENGTH=14;
+    /** Ticks into the splash its blood leaves the hand (the flick's snap: nothing stops it from then, and whom it is for is judged where its presser saw them then), and how long the splash is. */
+    public static final int SPLASH_LEAVES=4,SPLASH_LENGTH=14;
     /** What it deals. */
     public static final float SPLASH_DAMAGE=5;
     /** How long it slows whom it lands on (ticks) and by how much (0.8: a fifth of their speed). */
@@ -156,19 +161,27 @@ public final class CrazyDiamondRules {
     /** Ticks from its end until it is ready again (15 s). */
     public static final int SPLASH_COOLDOWN=300;
     /**
-     * Its reach: one block from its user's body's front (blocks), its user's half width (the body's front from its middle),
-     * half the width it covers, and the heights (above its user's feet) it covers.
+     * Its reach: five blocks from its user's body's front (2.174.0; 2.173.0's was one), its user's half width (the body's
+     * front from its middle), half the width it covers, and the heights (above its user's feet) it covers.
      */
-    public static final double SPLASH_REACH=1,BODY_HALF=.3,SPLASH_HALF=.5,SPLASH_LOW=.2,SPLASH_TOP=2;
+    public static final double SPLASH_REACH=5,BODY_HALF=.3,SPLASH_HALF=.5,SPLASH_LOW=.2,SPLASH_TOP=2;
     /**
      * Whether a body {@code forward} ahead of its user's feet, {@code side} to their side and {@code height} up (its feet), half
-     * as wide as {@code halfWidth} and {@code tall} high, is in the splash's reach: some of it within a block of the front of
-     * its user's body, a block wide, at a body's height.
+     * as wide as {@code halfWidth} and {@code tall} high, is in the splash's reach: some of it within five blocks of the front
+     * of its user's body, a block wide, at a body's height.
      */
     public static boolean splashLane(double forward,double side,double height,double halfWidth,double tall){
         return forward-halfWidth<=BODY_HALF+SPLASH_REACH&&forward+halfWidth>=0&&Math.abs(side)<=SPLASH_HALF+halfWidth
             &&height<=SPLASH_TOP&&height+tall>=SPLASH_LOW;
     }
+    /** How fast the blood flies (blocks a tick: 30 a second). */
+    public static final double SPLASH_SPEED=1.5;
+    /** The ticks the blood flies to a body whose near side is {@code near} blocks ahead of its user's feet: from the front of its user's body at SPLASH_SPEED, at least one. */
+    public static int splashFlight(double near){return Math.max(1,(int)Math.ceil(Math.max(0,near-BODY_HALF)/SPLASH_SPEED-1e-9));}
+    /** The most it flies (to the far end of its reach), and the latest it lands (ticks into the splash). */
+    public static final int SPLASH_FLIGHT_MOST=splashFlight(BODY_HALF+SPLASH_REACH),SPLASH_LATEST=SPLASH_LEAVES+SPLASH_FLIGHT_MOST;
+    /** How far whom it flies at may have gone from its user's feet by the time it lands for it still to land on them (blocks). */
+    public static final double SPLASH_HOLDS=BODY_HALF+SPLASH_REACH+3;
     /** The tick the splash is ready again after ending at {@code end}. */
     public static long splashReady(long end){return end+SPLASH_COOLDOWN;}
     /** Whether blood that landed at {@code landed} is still on them at {@code now}. */
@@ -178,13 +191,14 @@ public final class CrazyDiamondRules {
     public static final int SHARDS=6;public static final float SHARD_DAMAGE=6,SHARDS_TOTAL=SHARD_DAMAGE*SHARDS;
     public static final int SHARD_EVERY=60;
     /**
-     * The bottle's timeline from T (ticks): taken out of the coat and tossed up, the stand's fist smashes it at BOTTLE_BREAK,
-     * the shards wetted with the blood its user flicks over them, and the first thrown at BOTTLE_FIRST; its user does
-     * nothing else until then (they may walk).
+     * The bottle's timeline from T (ticks): taken out of the coat and tossed up, the stand's fist smashes it at BOTTLE_BREAK;
+     * the shards fall into its user's other hand, are wetted with the blood its user flicks over them and tucked into the
+     * coat; the first is drawn out of the coat and thrown at BOTTLE_FIRST (2.174.0); its user does nothing else until then
+     * (they may walk).
      */
-    public static final int BOTTLE_BREAK=9,BOTTLE_FIRST=22;
-    /** Ticks from a later throw's T to its shard leaving (the stand's flick), and how long the flick is. */
-    public static final int THROW_LEAD=3,THROW_LENGTH=10;
+    public static final int BOTTLE_BREAK=9,BOTTLE_FIRST=27;
+    /** Ticks from a throw's T to its shard leaving its user's hand (2.174.0: the hand into the coat, the shard drawn out, raised beside the head and thrown). */
+    public static final int THROW_LEAD=7;
     /** Ticks from its end until the bottle is ready again (30 s). */
     public static final int BOTTLE_COOLDOWN=600;
     /** How far off whom the blood is on may be for a shard to be thrown at them (blocks). */
@@ -192,15 +206,22 @@ public final class CrazyDiamondRules {
     /** How fast a shard flies to them (blocks a tick, along its first way), and the least and most ticks its flight takes. */
     public static final double SHARD_SPEED=1.5;public static final int SHARD_LEAST=5,SHARD_MOST=20;
     /**
-     * The shards' ring round their user, where they hang until they are thrown (blocks): its radius, its height above their
-     * feet, how fast it goes round (degrees a tick), and how far each bobs up and down. It is the world's way round, not
-     * their facing: the server and every client hang them alike.
+     * Where the throwing hand lets a shard go (2.174.0), off its user's feet as they face (blocks: ahead, to the side of
+     * their throwing arm, up): the client's throwing arm at its release (DiamondBlood.THROW, tested to agree).
      */
-    public static final double RING=.95,RING_UP=1.2,RING_TURN=3,RING_BOB=.06;
-    /** Where the {@code k}th shard hangs off its user's feet {@code age} ticks after the bottle began ({x, y, z} off them): on its ring, turned as it goes round, bobbing. */
-    public static double[] hangs(int k,double age){
-        double a=Math.toRadians(k*360.0/SHARDS+RING_TURN*age);
-        return new double[]{Math.cos(a)*RING,RING_UP+RING_BOB*Math.sin(age*.21+k*1.7),Math.sin(a)*RING};
+    public static final double THROW_AHEAD=.5,THROW_SIDE=.32,THROW_UP=1.59;
+    /** Where a shard leaves the hand of its user at {@code x y z} facing {@code yaw} (degrees), {@code right}-handed or not: {x, y, z}. */
+    public static double[] thrownFrom(double x,double y,double z,float yaw,boolean right){
+        double r=Math.toRadians(yaw),fx=-Math.sin(r),fz=Math.cos(r),side=right?THROW_SIDE:-THROW_SIDE;
+        // its right (the game's: -z of where it faces turned a quarter) is (-fz, fx)
+        return new double[]{x+fx*THROW_AHEAD-fz*side,y+THROW_UP,z+fz*THROW_AHEAD+fx*side};
+    }
+    /** How far each shard swerves off its thrower's facing as it leaves (degrees, by its number): no two curve in alike. */
+    static final double[] SWERVE={-16,14,-8,20,-22,9};
+    /** The flat way shard {@code k} heads out as it leaves a hand facing {@code yaw}: its thrower's facing swerved a little. */
+    public static double[] thrownOut(float yaw,int k){
+        double r=Math.toRadians(yaw+SWERVE[Math.floorMod(k,SWERVE.length)]);
+        return new double[]{-Math.sin(r),0,Math.cos(r)};
     }
     /** The tick the bottle is ready again after ending at {@code end}. */
     public static long bottleReady(long end){return end+BOTTLE_COOLDOWN;}
@@ -220,8 +241,8 @@ public final class CrazyDiamondRules {
         return new double[]{a*from[0]+b*bend[0]+c*to[0],a*from[1]+b*bend[1]+c*to[1],a*from[2]+b*bend[2]+c*to[2]};
     }
     /**
-     * The bend of a shard leaving {@code from} for {@code to} (whom it flies at as it leaves), {@code out} its heading away
-     * from its user (a unit vector, flat): it goes out and up a little first, then turns in on them.
+     * The bend of a shard leaving {@code from} for {@code to} (whom it flies at as it leaves), {@code out} its heading as
+     * it was thrown (a unit vector, flat): it goes out and up a little first, then turns in on them.
      */
     public static double[] bend(double[] from,double[] to,double[] out){
         double dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2],len=Math.sqrt(dx*dx+dy*dy+dz*dz);

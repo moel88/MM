@@ -32,24 +32,25 @@ import org.lwjgl.glfw.GLFW;
 import static dev.sangwoo.celestialfall.stand.CrazyDiamondStance.*;
 
 /**
- * Crazy Diamond's T, its blood, as it is drawn (2.173.0; CrazyDiamondRules has the user's words and the numbers). The
- * server decides what a press is (CrazyDiamondBlood: a throw while the bottle is open, else the bottle in the
- * restoration mode with its user's blood on someone, else the splash) and tells all of it; here is what everyone sees,
+ * Crazy Diamond's T, its blood, as it is drawn (2.173.0, 2.174.0; CrazyDiamondRules has the user's words and the
+ * numbers). The server decides what a press is (CrazyDiamondBlood: a throw while the bottle is open, else the bottle in
+ * the restoration mode with its user's blood on someone, else the splash) and tells all of it; here is what everyone sees,
  * each on its own clock:
  * <ul>
- * <li>{@link Splash}: its user flicks their blood from their right hand at the one in front of them (the arm wound in
- * across the chest, snapped out and stopped dead as the blood leaves it: {@link #flick}); the stand does nothing. The
- * blood flies (DiamondBloodFx) to whom this client sees in its reach (the server's lane), landing as the server's does;
- * whom it struck keeps it on them (a {@link Mark}, drawn on their body by DiamondBloodFeature), and the one struck here
- * has their screen covered with it a second (DiamondBloodHud).</li>
+ * <li>{@link Splash}: its user flicks their blood from their right hand at the one in front of them, up to five blocks
+ * off (the arm wound in across the chest, snapped out and stopped dead as the blood leaves it: {@link #flick}); the stand
+ * does nothing. The blood flies (DiamondBloodFx) to whom this client sees in its reach (the server's lane), landing after
+ * the server's flight for how far they are; whom it struck keeps it on them (a {@link Mark}, drawn on their body by
+ * DiamondBloodFeature), and the one struck here has their screen covered with it a second (DiamondBloodHud).</li>
  * <li>{@link Bottle}: in the restoration mode with its user's blood on someone, its user takes a glass bottle out of
  * their coat with their other hand and tosses it up in front of them; the stand, come round to their front right,
- * smashes it with its fist as the server's BOTTLE_BREAK comes; six shards burst out into a ring round its user, and its
- * user flicks blood over them (the same flick, swept down across the ring): each shard is wet red as its drop lands.</li>
- * <li>{@link Throw}: every throw (the first one BOTTLE_FIRST into the bottle, and each T at least SHARD_EVERY after the
- * last) has the stand jab toward whom the blood is on with the restoring light's yellow in its fist; the shard to go
- * glows yellow, rises and turns its point to them, and leaves THROW_LEAD on, flying the server's curve ({@link Flight})
- * to them; where it ends (in them, on a guard, on a block) the glass breaks.</li>
+ * smashes it with its fist as the server's BOTTLE_BREAK comes; its shards fall into its user's other hand, held out to
+ * catch them, its user flicks blood over them (each wet red as its drop lands) and tucks them into their coat.</li>
+ * <li>{@link Throw}: every throw (the first one ending the bottle, and each T at least SHARD_EVERY after the last) has
+ * its user reach into their coat with their throwing hand, draw a shard out, raise it beside their head and throw it
+ * ({@link #THROW}: snapped, fastest as it leaves the hand THROW_LEAD on); it flies the server's curve ({@link Flight})
+ * to whom the blood is on, glowing the restoring light's yellow; where it ends (in them, on a guard, on a block) the glass
+ * breaks. Until the server's flight is heard, a throw drawn here flies the curve this client works out the same way.</li>
  * </ul>
  * T is the key (Crazy Diamond's user's on the map; their chat is on Enter), the press going in the engine's input, and
  * what it will be (as far as this client knows) begun here at once ({@link #PREDICTION}).
@@ -57,30 +58,45 @@ import static dev.sangwoo.celestialfall.stand.CrazyDiamondStance.*;
 public final class DiamondBlood {
     // ───────────────────────────── the splash's clock (seconds) ─────────────────────────────
 
-    /** The splash lands (the server's SPLASH_CONTACT) and is over (SPLASH_LENGTH). */
-    static final float CONTACT=CrazyDiamondRules.SPLASH_CONTACT/20f,LENGTH=CrazyDiamondRules.SPLASH_LENGTH/20f;
+    /** The blood leaves the hand (the server's SPLASH_LEAVES: the flick's snap) and the splash is over (SPLASH_LENGTH). */
+    static final float RELEASE=CrazyDiamondRules.SPLASH_LEAVES/20f,LENGTH=CrazyDiamondRules.SPLASH_LENGTH/20f;
     /**
      * The flick: wound in across the chest by WOUND, snapped out until the blood leaves the hand at RELEASE (stopped dead
      * there: the blood flies on), followed through to FOLLOW, let go from LET and back by BACK.
      */
-    static final float WOUND=.10f,RELEASE=.17f,FOLLOW=.32f,LET=.36f,BACK=.7f;
+    static final float WOUND=.12f,FOLLOW=.36f,LET=.4f,BACK=.75f;
     /** Stopped short, the arm is back in this long (seconds). */
     static final float CUT=.15f;
+    /** How long the blood flies to a body whose near side is {@code near} blocks ahead of its user's feet (seconds: the server's splashFlight), and the most it flies. */
+    static float flight(double near){return CrazyDiamondRules.splashFlight(near)/20f;}
+    static final float FLIGHT_MOST=CrazyDiamondRules.SPLASH_FLIGHT_MOST/20f;
 
     // ───────────────────────────── the bottle's clock (seconds) ─────────────────────────────
 
     /**
      * Its user's other hand in their coat by IN_COAT, out with the bottle by OUT (it shows in the hand from SHOWS), it
-     * tossed up at TOSS; the stand smashes it at BREAK (the server's BOTTLE_BREAK); the shards are in their ring by RINGED.
+     * tossed up at TOSS; the stand smashes it at BREAK (the server's BOTTLE_BREAK).
      */
-    static final float IN_COAT=.12f,SHOWS=.11f,OUT=.2f,COCK=.235f,TOSS=.3f,TOSSED=.42f,BREAK=CrazyDiamondRules.BOTTLE_BREAK/20f,RINGED=.66f;
+    static final float IN_COAT=.12f,SHOWS=.11f,OUT=.2f,COCK=.235f,TOSS=.3f,TOSSED=.42f,BREAK=CrazyDiamondRules.BOTTLE_BREAK/20f;
+    /**
+     * Its shards (2.174.0): the other hand held out to catch them by CATCH, they fall into it by CAUGHT; wetted by the main
+     * hand's flick (wound by WET_WIND, snapped over them at WET_SNAP, followed to WET_FOLLOW); tucked into the coat (the
+     * hand there by TUCK, they gone into it by TUCKED, held to TUCK_HELD), the hand let go by LET_GO.
+     */
+    static final float CATCH=.54f,CAUGHT=.62f,HOLD=.72f,TUCK=.86f,TUCKED=.88f,TUCK_HELD=.93f,LET_GO=1.08f;
+    static final float WET_WIND=.6f,WET_SNAP=.7f,WET_FOLLOW=.78f;
+    /** When shard {@code k}'s drop lands on it in the hand (and it is wet red). */
+    static float wetAt(int k){return WET_SNAP+.035f+.008f*k;}
     /** The first shard leaves (the server's BOTTLE_FIRST), each throw THROW_LEAD after its press, and SHARD_EVERY between presses. */
     static final float FIRST=CrazyDiamondRules.BOTTLE_FIRST/20f,LEAD=CrazyDiamondRules.THROW_LEAD/20f,EVERY=CrazyDiamondRules.SHARD_EVERY/20f;
-    /** The flick that wets the shards begins this far into the bottle (its snap at WET+RELEASE), and each shard is wet as its drop lands. */
-    static final float WET=.5f;
-    static float wetAt(int k){return WET+RELEASE+.04f+.012f*k;}
-    /** Where the bottle is smashed, from its user's feet as it is tossed (blocks: ahead, to the right, up). */
+    /** Where the bottle is smashed, from its user's feet as it is tossed (blocks: ahead, to the right, up): if the stand is not drawn. */
     static final double SMASH_AHEAD=1.35,SMASH_RIGHT=.05,SMASH_UP=1.85;
+    /**
+     * A throw's clock from its press (seconds, 2.174.0): its user's throwing hand in their coat by T_IN, the shard drawn out
+     * by T_OUT (in the hand from IN_HAND), raised beside the head by T_COCK, thrown: it leaves the hand at LEAD (the
+     * server's THROW_LEAD), the arm followed through to T_FOLLOW, let go from T_LET and back by T_BACK.
+     */
+    static final float T_IN=.1f,IN_HAND=.13f,T_OUT=.17f,T_COCK=.26f,T_FOLLOW=.5f,T_LET=.56f,T_BACK=.88f;
 
     // ───────────────────────────── the stand ─────────────────────────────
 
@@ -90,20 +106,20 @@ public final class DiamondBlood {
     static final float STRIKE_FROM=.36f,HELD_TO=.58f,GUARDED=.74f,STAY=.85f,RETURN=.4f;
     /** Its arms through it. */
     static final float ARMS=1.12f;
-    /** A throw: it comes round (ENGAGE), jabs from JAB_FROM to the leave (LEAD), holds to JAB_HELD, is back in its guard by JAB_BACK, stays to JAB_STAY. Where it stands for it: round to its user's right of whom the blood is on, off, and how high. */
-    static final float ENGAGE=.12f,JAB_FROM=.05f,JAB_HELD=.3f,JAB_BACK=.42f,JAB_STAY=.5f;
-    /** A throw's stances take over from what the stand had over this long (seconds: from its rest at its user's shoulder, its guard comes up no faster than 45 degrees a frame). */
-    static final float JAB_IN=.1f;
-    static final float JAB_SIDE=30,JAB_AHEAD=.9f,JAB_RAISE=DiamondRush.RAISE;
 
     // ───────────────────────────── the sounds ─────────────────────────────
 
-    /** The splash's sheet: the flick's swish as it snaps, the drops that miss pattering on the floor. */
-    static final GoldSounds.Cue[] SPLASH_SOUND={new GoldSounds.Cue(.1f,"crazy_diamond_blood_flick",1),new GoldSounds.Cue(.4f,"crazy_diamond_blood_patter",.7f)};
+    /** The splash's sheet: the flick's swish as it snaps, the drops that miss pattering on the floor further off. */
+    static final GoldSounds.Cue[] SPLASH_SOUND={new GoldSounds.Cue(RELEASE-.073f,"crazy_diamond_blood_flick",1),new GoldSounds.Cue(.55f,"crazy_diamond_blood_patter",.7f)};
     /** The bottle's: the hand in the coat (the stand arrow's cloth: its rustles as the hand goes in and as the bottle
-     *  comes out), out of the coat, the smash, the flick over the shards, their drops landing. */
+     *  comes out), out of the coat, the smash, the shards landing in the hand (the glass's break, quiet and high: a
+     *  clink), the flick over them, their drops landing, the hand in the coat again with them. */
     static final GoldSounds.Cue[] BOTTLE_SOUND={new GoldSounds.Cue(.03f,"stand_arrow_cloth_2",.7f),new GoldSounds.Cue(.08f,"crazy_diamond_bottle_out",1),new GoldSounds.Cue(BREAK-.02f,"crazy_diamond_bottle_smash",1),
-        new GoldSounds.Cue(WET+.1f,"crazy_diamond_blood_flick",.6f,1.08f),new GoldSounds.Cue(WET+RELEASE+.05f,"crazy_diamond_blood_patter",.45f,1.15f)};
+        new GoldSounds.Cue(CAUGHT-.03f,"crazy_diamond_shard_break",.3f,1.5f),new GoldSounds.Cue(WET_SNAP-.073f,"crazy_diamond_blood_flick",.6f,1.08f),new GoldSounds.Cue(WET_SNAP+.05f,"crazy_diamond_blood_patter",.45f,1.15f),
+        new GoldSounds.Cue(TUCK-.07f,"stand_arrow_cloth_2",.55f,1.1f)};
+    /** A throw's (from its press): the hand into the coat, the shard's clink out of it, the throw's whoosh as it leaves the hand. */
+    static final GoldSounds.Cue[] THROW_SOUND={new GoldSounds.Cue(.03f,"stand_arrow_cloth_2",.5f,1.15f),new GoldSounds.Cue(T_OUT-.12f,"crazy_diamond_bottle_out",.5f,1.3f),
+        new GoldSounds.Cue(LEAD-.02f,"crazy_diamond_shard_throw",1)};
 
     // ───────────────────────────── what is heard ─────────────────────────────
 
@@ -117,8 +133,8 @@ public final class DiamondBlood {
         final GoldSounds.Run sound=new GoldSounds.Run(SPLASH_SOUND);
         /** Drawn here as its user's key went down (the local player's): its press's tick, the server's start once told, the ready it had before. */
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
-        /** Where the blood leaves the hand and where it flies to, fixed the first frame it is drawn after RELEASE (DiamondBloodFx). */
-        Vec3d from,aim;double floor;int aimed=-1;
+        /** Where the blood leaves the hand and where it flies to, fixed the first frame it is drawn after RELEASE (DiamondBloodFx), and how long it flies there (seconds: the server's flight for how far whom it is for is; NaN: not yet fixed). */
+        Vec3d from,aim;double floor;int aimed=-1;float flight=Float.NaN;
         /** Whom it is for as drawn then (their feet, half width, height: null if no one), and each drop's end (DiamondBloodFx.plan): when it meets them, when it lies on the floor (seconds after the release, NaN: it does not). */
         Vec3d body;double bodyHalf,bodyTall;float[] meets,lands;
         /** Whether its splat on whom it landed was heard (its sound played). */
@@ -172,28 +188,37 @@ public final class DiamondBlood {
         public float yaw(){return yaw;}
     }
     /**
-     * A throw: shard {@code k}, pressed {@code at} seconds into its bottle; the way to whom the blood is on as it was
-     * pressed (degrees: the stand jabs that way), stopped short if the server never threw it.
+     * A throw: shard {@code k}, pressed {@code at} seconds into its bottle, stopped short if the server never threw it; its
+     * sounds; and, fixed the first frame it is drawn past its release, the way it leaves the hand as this client works it
+     * out (the server's way: CrazyDiamondRules.thrownFrom, thrownOut, bend, flight), flown until the server's flight is
+     * heard.
      */
     public static final class Throw {
-        final int k;float at;float yaw=Float.NaN;float stopped=Float.NaN;
+        final int k;float at;float stopped=Float.NaN;
         boolean here;long pressedTick=Long.MIN_VALUE;boolean bound;
+        final GoldSounds.Run sound=new GoldSounds.Run(THROW_SOUND);
+        /** Where it left the hand as drawn here, the server's way from it (its from, its bend, its ticks), the one it flies at. */
+        Vec3d drawnFrom;double[] from,bend;int ticks;
         Throw(int k,float at){this.k=k;this.at=at;}
+        /** Whether it is drawn flying on its own way (its release drawn here, the server's flight not yet heard). */
+        boolean flew(){return from!=null;}
     }
-    /** A shard's flight as the server threw it: from where it hung, bowed through {@code bend}, to whom the blood is on, over {@code ticks}. */
+    /** A shard's flight as the server threw it: from its user's hand, bowed through {@code bend}, to whom the blood is on, over {@code ticks}. */
     public static final class Flight {
         final int k,target,ticks;final long left,serverAge,received;final double[] from,bend;
-        /** Where this client drew it as it left (its ring here), the way from the server's from to it: faded out over the first of its flight. */
+        /** Where this client drew it as it left (the hand here), the way from the server's from to it: faded out over the first of its flight. */
         Vec3d drawnFrom;
+        /** Seconds added to its age: a throw drawn here flew on its own way before the server's flight was heard, and goes on from there. */
+        float shift;
         /** Its clock (seconds) when it ended as heard here (NaN: not yet), what it did (CrazyDiamondBlood: HIT, BLOCKED, WALL, LOST) and where it ended. */
         float endedAt=Float.NaN;int did=-1;Vec3d endAt;
-        /** Its throw's sound was played, and its end's. */
-        boolean whooshed,endHeard;
+        /** Its end's sound was played. */
+        boolean endHeard;
         Flight(int k,int target,long left,long serverAge,long received,int ticks,double[] from,double[] bend){
             this.k=k;this.target=target;this.left=left;this.serverAge=serverAge;this.received=received;this.ticks=ticks;this.from=from;this.bend=bend;
         }
         /** Seconds since it left. */
-        public float age(float delta){return (serverAge+StandRush.ticks-received+Math.max(0,Math.min(1,delta)))/20f;}
+        public float age(float delta){return (serverAge+StandRush.ticks-received+Math.max(0,Math.min(1,delta)))/20f+shift;}
         /** How far along its curve it is (0 to 1). */
         public double u(float t){return Math.max(0,Math.min(1,t*20/ticks));}
         public boolean ended(){return !Float.isNaN(endedAt);}
@@ -270,7 +295,10 @@ public final class DiamondBlood {
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(DiamondBloodFx::renderBottles);
     }
     private static void clear(){SPLASHES.clear();BOTTLES.clear();MARKS.clear();READY.clear();blinded=Long.MIN_VALUE/4;world=MinecraftClient.getInstance().world;}
-    private static void stopSounds(MinecraftClient mc){for(var s:SPLASHES.values())s.sound.stop(mc);for(var b:BOTTLES.values())b.sound.stop(mc);}
+    private static void stopSounds(MinecraftClient mc){
+        for(var s:SPLASHES.values())s.sound.stop(mc);
+        for(var b:BOTTLES.values()){b.sound.stop(mc);for(var th:b.throwsOf)if(th!=null)th.sound.stop(mc);}
+    }
 
     /** The sounds, on their own clocks (loud for its user and whom it is for); the old let go. */
     private static void tick(MinecraftClient mc){
@@ -289,13 +317,18 @@ public final class DiamondBlood {
             var user=mc.world.getPlayerByUuid(e.getKey());
             var target=mc.world.getEntityById(b.target);
             boolean ours=mc.player!=null&&(mc.player.getUuid().equals(e.getKey())||mc.player.getId()==b.target);
-            if(t<FIRST+1)b.sound.tick(mc,t,GoldSounds.volume(mc,ours,user==null?null:user.getPos()));
-            // each shard's flight: its throw's whoosh as it leaves, its end's sound as it ends
+            if(t<LET_GO+1)b.sound.tick(mc,t,GoldSounds.volume(mc,ours,user==null?null:user.getPos()));
+            // each throw's sheet on its own clock (the hand into the coat, the shard out, the whoosh as it leaves the
+            // hand): none for a bottle stopped short, a throw the server never threw or one after its bottle was over
+            for(var th:b.throwsOf){
+                if(th==null)continue;float c=t-th.at;if(c<-.05f||c>2)continue;
+                if(b.stopped()||!Float.isNaN(th.stopped)&&c>=th.stopped||!Float.isNaN(b.ended)&&th.at>=b.ended)th.sound.cut();
+                th.sound.tick(mc,c,GoldSounds.volume(mc,ours,user==null?null:user.getPos()));
+            }
+            // each shard's flight: its end's sound as it ends (as it is drawn ending here: endsAt)
             for(var f:b.flights){
                 if(f==null)continue;
-                float vol=GoldSounds.volume(mc,ours,user==null?null:user.getPos(),target==null?null:target.getPos());
-                if(!f.whooshed){f.whooshed=true;if(f.age(0)<.3f)GoldSounds.play(mc,"crazy_diamond_shard_throw",vol,.94f+.03f*f.k);}
-                if(f.ended()&&!f.endHeard){
+                if(f.ended()&&!f.endHeard&&f.age(0)>=f.endedAt-.026f){
                     f.endHeard=true;
                     Vec3d at=f.endAt;float v=GoldSounds.volume(mc,ours,at,user==null?null:user.getPos());
                     if(f.did==CrazyDiamondBlood.HIT)GoldSounds.play(mc,"crazy_diamond_shard_hit",v,.96f+.02f*f.k);
@@ -371,7 +404,7 @@ public final class DiamondBlood {
         if(b!=null&&b.here&&b.pressedAt==here&&b.serverStart==Long.MIN_VALUE&&Float.isNaN(b.stopped)){b.stopped=Math.max(0,b.age(0));b.sound.cut();}
         if(b!=null)for(var t:b.throwsOf)if(t!=null&&t.here&&t.pressedTick==here&&!t.bound&&Float.isNaN(t.stopped))t.stopped=Math.max(0,b.age(0)-t.at);
     }
-    /** A throw pressed (the stand's jab): the {@code k}th shard of the bottle begun at {@code bottleStart}, pressed at {@code pressed}. */
+    /** A throw pressed (its user draws a shard out of the coat and throws it): the {@code k}th shard of the bottle begun at {@code bottleStart}, pressed at {@code pressed}. */
     private static void thrown(MinecraftClient mc,UUID id,long bottleStart,long pressed,int k,int target){
         var b=BOTTLES.get(id);if(b==null||!b.is(bottleStart)||k<0||k>=CrazyDiamondRules.SHARDS)return;
         boolean own=mc.player!=null&&mc.player.getUuid().equals(id)&&engine();
@@ -381,7 +414,7 @@ public final class DiamondBlood {
             else{
                 // drawn here: that throw is the server's now (whatever shard this client thought it was)
                 for(var t:b.throwsOf)if(t!=null&&t.here&&t.pressedTick==here){
-                    if(t.k!=k){b.throwsOf[t.k]=null;var moved=new Throw(k,t.at);moved.here=true;moved.pressedTick=here;moved.yaw=t.yaw;moved.bound=true;b.throwsOf[k]=moved;}
+                    if(t.k!=k){b.throwsOf[t.k]=null;var moved=new Throw(k,t.at);moved.here=true;moved.pressedTick=here;moved.bound=true;moved.drawnFrom=t.drawnFrom;moved.from=t.from;moved.bend=t.bend;moved.ticks=t.ticks;b.throwsOf[k]=moved;}
                     else t.bound=true;
                     return;
                 }
@@ -395,6 +428,8 @@ public final class DiamondBlood {
         t=new Throw(k,(pressed-b.start)/20f);t.bound=true;
         b.throwsOf[k]=t;b.target=target;
     }
+    /** The most a shard's flight heard before its hand here lets it go waits for the hand (seconds). */
+    static final float EARLY_MOST=.15f;
     /** A shard left, struck, or was stopped. */
     private static void shard(MinecraftClient mc,UUID id,int type,int k,int target,long left,long now,int ticks,double[] from,double[] bend,int did,Vec3d at){
         var b=BOTTLES.get(id);if(b==null||k<0||k>=CrazyDiamondRules.SHARDS)return;
@@ -402,18 +437,36 @@ public final class DiamondBlood {
         if(type==CrazyDiamondBlood.THROWN||f==null){
             if(f==null||f.left!=left){
                 f=new Flight(k,target,left,now-left,StandRush.ticks,ticks,from,bend);
-                // where this client drew it as it left: its ring as drawn now
-                var user=mc.world.getPlayerByUuid(id);
-                if(user!=null)f.drawnFrom=DiamondBloodFx.ringAt(b,k,user.getLerpedPos(1),b.age(1));
-                b.flights[k]=f;
                 if(b.throwsOf[k]==null){var t=new Throw(k,b.age(0)-LEAD);t.bound=true;b.throwsOf[k]=t;}
+                var th=b.throwsOf[k];
+                if(th.flew()){
+                    // drawn flying here already (on its own way since its release here): it goes on from where it is
+                    f.drawnFrom=th.drawnFrom;
+                    f.shift=Math.max(0,b.age(0)-th.at-LEAD)-f.age(0);
+                }else{
+                    // where this client draws it leaving: the hand as drawn now; heard a little before the hand here
+                    // lets it go (this client's clock a tick or two behind the server's), it waits for the hand
+                    var user=mc.world.getPlayerByUuid(id);
+                    if(user!=null)f.drawnFrom=throwHand(user,user.getLerpedPos(1),DiamondBloodFx.bodyYaw(user,1),LEAD);
+                    float early=th.at+LEAD-b.age(0);
+                    if(early>0)f.shift=-Math.min(early,EARLY_MOST);
+                }
+                b.flights[k]=f;
             }
         }
         if(type==CrazyDiamondBlood.SHARD_HIT&&!f.ended()){
-            f.endedAt=Math.max(0,f.age(0));f.did=did;
-            f.endAt=at!=null?at:DiamondBloodFx.flightAt(mc,f,f.age(0));
+            f.endedAt=endsAt(f,left,now);f.did=did;
+            f.endAt=at!=null?at:DiamondBloodFx.flightAt(mc,f,f.endedAt);
         }
     }
+    /**
+     * (2.174.0) Where on its own clock (seconds) a shard's flight heard to have ended ends here: as far along its curve as
+     * the server's was when it struck ({@code struck} - {@code left} ticks), or now if it was drawn there already (the
+     * usual: the news comes after). Heard sooner (this client's clock some ticks behind the server's, its hand here late:
+     * the multiplayer check's starved clients), it is drawn on to there and ends then, its sound with it; it was cut short
+     * where it was drawn, its strike heard before its throw.
+     */
+    static float endsAt(Flight f,long left,long struck){return Math.max(Math.max(0,f.age(0)),(struck-left)/20f);}
     /** The bottle over: why, its ready tick, how many of its shards had gone (the rest fall). */
     private static void ended(UUID id,long bottleStart,long now,int why,long ready,int thrown){
         var r=READY.computeIfAbsent(id,i->new long[2]);r[1]=ready;
@@ -435,19 +488,33 @@ public final class DiamondBlood {
 
     /**
      * Degrees {pitch, yaw, roll, elbow} for the arm that flicks (the main one), as a right arm. The snap is struck (from
-     * rest, fastest as the blood leaves): its 90 degrees of elbow over 0.07 s keep every 1/60 s under 45 degrees.
+     * rest, fastest as the blood leaves): its 92 degrees of elbow over 0.08 s keep every 1/60 s under 45 degrees.
      */
     static final MiningPose.Track FLICK=new MiningPose.Track(new float[]{WOUND,RELEASE,FOLLOW},new float[][]{
-        {-62,-40,0,-100},{-84,22,0,-10},{-70,32,5,-18}},1);
-    /** The flick that wets the shards: from up at its right, swept down across the ring round them. */
-    static final MiningPose.Track WET_FLICK=new MiningPose.Track(new float[]{WET+WOUND,WET+RELEASE,WET+FOLLOW},new float[][]{
-        {-96,36,6,-72},{-50,-24,0,-10},{-40,-32,-2,-18}},1);
+        {-62,-40,0,-100},{-88,20,0,-8},{-72,30,5,-16}},1);
     /**
-     * The other arm takes the bottle out of the coat, dips (COCK) and tosses it up (as a right arm, as the others:
-     * mirrored on the left arm, which it mostly is); the toss is struck from the dip, 0.065 s for its 78 degrees.
+     * The flick that wets the shards in the other hand (2.174.0): from up at its right, snapped across to just above the
+     * other hand held out at its side (the drops flung on down onto them), followed through past it.
      */
-    static final MiningPose.Track BOTTLE_ARM=new MiningPose.Track(new float[]{IN_COAT,OUT,COCK,TOSS,TOSSED},new float[][]{
-        {-48,-44,0,-118},{-72,-12,0,-78},{-50,2,4,-90},{-128,6,0,-22},{-112,4,0,-26}},3);
+    static final MiningPose.Track WET_FLICK=new MiningPose.Track(new float[]{WET_WIND,WET_SNAP,WET_FOLLOW},new float[][]{
+        {-112,8,0,-72},{-88,-58,0,-36},{-70,-62,0,-38}},1);
+    /**
+     * The other arm (as a right arm, as the others: mirrored on the left arm, which it mostly is): takes the bottle out of
+     * the coat, dips (COCK) and tosses it up (struck from the dip, 0.065 s for its 78 degrees); then (2.174.0) held out to
+     * its side, in front at the chest's height, the elbow under the hand, to catch its shards (out past the body, so that
+     * they are seen on it from behind: held in front of the chest, the arm hid them), dipping as they land, and into the
+     * coat with them.
+     */
+    static final MiningPose.Track BOTTLE_ARM=new MiningPose.Track(new float[]{IN_COAT,OUT,COCK,TOSS,TOSSED,CATCH,CAUGHT,HOLD,TUCK,TUCK_HELD},new float[][]{
+        {-48,-44,0,-118},{-72,-12,0,-78},{-50,2,4,-90},{-128,6,0,-22},{-112,4,0,-26},
+        {-26,8,0,-92},{-22,6,0,-100},{-24,6,0,-96},{-6,-58,0,-114},{-6,-58,0,-112}},3);
+    /**
+     * The throwing arm (the main one, as a right arm; 2.174.0): into the coat at the chest, the shard drawn out across it,
+     * raised beside the head (the forearm folded back behind it), thrown (struck: fastest as it leaves the hand, its 69
+     * degrees of elbow over 0.09 s), followed through down across the body.
+     */
+    static final MiningPose.Track THROW=new MiningPose.Track(new float[]{T_IN,T_OUT,T_COCK,LEAD,T_FOLLOW},new float[][]{
+        {-24,-68,0,-99},{-36,-32,0,-102},{-140,18,0,-81},{-114,-4,0,-12},{-52,-36,0,-18}},3);
     /** How much the flick holds the arm {@code t} seconds in (0 to 1): in as it winds, out once let go (sooner once stopped short). */
     static float flickWeight(float t,float stopped){
         float w=Ease.smooth(t,0,WOUND)*(1-Ease.smooth(t,LET,BACK));
@@ -457,17 +524,37 @@ public final class DiamondBlood {
     /** The flick's angles {@code t} seconds in (stopped short, held as they were). */
     static float[] flick(float t,float stopped){return FLICK.at(Float.isNaN(stopped)?t:Math.min(t,stopped));}
     /** How much the flick over the shards holds the arm {@code b} seconds into the bottle. */
-    static float wetWeight(float b){return Ease.smooth(b,WET,WET+WOUND)*(1-Ease.smooth(b,WET+LET+.1f,WET+BACK+.2f));}
-    /** How much the other arm is the bottle's {@code b} seconds in. */
+    static float wetWeight(float b){return Ease.smooth(b,.5f,WET_WIND)*(1-Ease.smooth(b,WET_FOLLOW+.02f,WET_FOLLOW+.17f));}
+    /** How much the other arm is the bottle's {@code b} seconds in (out of the coat, the toss, the catch, the tuck). */
     static float bottleWeight(float b,float stopped){
-        float w=Ease.smooth(b,0,.1f)*(1-Ease.smooth(b,.46f,.8f));
+        float w=Ease.smooth(b,0,.1f)*(1-Ease.smooth(b,TUCK_HELD+.01f,LET_GO));
         if(!Float.isNaN(stopped))w*=1-Ease.smooth(b,stopped,stopped+CUT);
         return w;
     }
+    /** How much the throwing arm is a throw's {@code c} seconds after its press (0 to 1; stopped short: let go then). */
+    static float throwWeight(float c,float stopped){
+        float w=Ease.smooth(c,0,T_IN)*(1-Ease.smooth(c,T_LET,T_BACK));
+        if(!Float.isNaN(stopped))w*=1-Ease.smooth(c,stopped,stopped+CUT);
+        return w;
+    }
+    /** A throw's angles {@code c} seconds after its press (stopped short, held as they were). */
+    static float[] throwArm(float c,float stopped){return THROW.at(Float.isNaN(stopped)?c:Math.min(c,stopped));}
+    /** Whether a throw shows its arm {@code c} seconds after its press: from its press until it is let go ({@code cut}: let go then, NaN: as it goes). */
+    static boolean throwShows(float c,float cut){return c>=0&&c<(Float.isNaN(cut)?T_BACK:Math.min(T_BACK,cut+CUT));}
+    /** When the other arm lets go of the bottle (seconds on its clock; NaN: as it goes): stopped short before the smash, or over before its shards were tucked away. */
+    static float bottleCut(Bottle b){
+        if(b.stopped())return b.stopped;
+        return !Float.isNaN(b.ended)&&b.ended<TUCK_HELD?b.ended:Float.NaN;
+    }
+    /** When a throw's arm lets go (seconds after its press; NaN: as it goes): its press refused, or its bottle over before its shard left the hand. */
+    static float throwCut(Bottle b,Throw th){
+        if(!Float.isNaN(th.stopped))return th.stopped;
+        return !Float.isNaN(b.ended)&&b.ended<th.at+LEAD?Math.max(0,b.ended-th.at):Float.NaN;
+    }
     /**
      * The user's arms through T (MotionPlayerModel calls it after the rig and every other pose, before the outer layers
-     * are copied): the main arm's flick (the splash, and the flick over the bottle's shards), the other arm taking the
-     * bottle out and tossing it up.
+     * are copied): the main arm's flick (the splash, and the flick over the bottle's shards) and its throws, the other arm
+     * taking the bottle out, tossing it up, catching its shards and tucking them into the coat.
      */
     public static void arms(net.minecraft.client.render.entity.model.PlayerEntityModel<?> model,PlayerEntity player,float delta){
         if(SPLASHES.isEmpty()&&BOTTLES.isEmpty())return;
@@ -479,10 +566,19 @@ public final class DiamondBlood {
         }
         var b=BOTTLES.get(player.getUuid());
         if(b!=null){
-            float t=b.age(delta);
-            float w=bottleWeight(t,b.stopped);
-            if(w>0)apply(right?model.leftArm:model.rightArm,BOTTLE_ARM.at(b.stopped()?Math.min(t,b.stopped):t),w,right);
-            if(b.smashed()){float v=wetWeight(t);if(v>0)apply(right?model.rightArm:model.leftArm,WET_FLICK.at(t),v,!right);}
+            float t=b.age(delta),cut=bottleCut(b);
+            float w=bottleWeight(t,cut);
+            if(w>0)apply(right?model.leftArm:model.rightArm,BOTTLE_ARM.at(Float.isNaN(cut)?t:Math.min(t,cut)),w,right);
+            if(b.smashed()){
+                float v=wetWeight(t)*(Float.isNaN(cut)?1:1-Ease.smooth(t,cut,cut+CUT));
+                if(v>0)apply(right?model.rightArm:model.leftArm,WET_FLICK.at(Float.isNaN(cut)?t:Math.min(t,cut)),v,!right);
+            }
+            var th=b.smashed()?b.latest(t):null;
+            float tc=th==null?Float.NaN:throwCut(b,th);
+            if(th!=null&&throwShows(t-th.at,tc)){
+                float c=t-th.at,v=throwWeight(c,tc);
+                if(v>0)apply(right?model.rightArm:model.leftArm,throwArm(c,tc),v,!right);
+            }
         }
     }
     /** Lays angles {pitch, yaw, roll, elbow} (degrees, as a right arm's; {@code mirror}: on a left arm) over an arm's own, {@code w} of the way. */
@@ -497,24 +593,38 @@ public final class DiamondBlood {
     /**
      * Where a hand is in the world for arm angles {pitch, yaw, roll, elbow} (degrees, as a right arm's) on a body at
      * {@code feet} facing {@code yaw} ({@code rightArm}: its right arm): the model's shoulder, its upper arm to the
-     * elbow, its forearm to the fingers (the player model's size: 0.9375).
+     * elbow, its forearm to the fingers (the player model's size: 0.9375). {@code fingers}: to the fingers (else to the
+     * elbow).
      */
-    static Vec3d hand(Vec3d feet,float yaw,float[] deg,boolean rightArm){
+    static Vec3d joint(Vec3d feet,float yaw,float[] deg,boolean rightArm,boolean fingers){
         float m=rightArm?1:-1;
         var q=new org.joml.Quaternionf().rotationZYX(rad(deg[2]*m),rad(deg[1]*m),rad(deg[0]));
         // the arm's middle a pixel out from its pivot (MotionRig), its elbow's hinge 4 below it, its fingers 6 past that
         var upper=q.transform(new org.joml.Vector3f(-m,4,0));
-        var fore=new org.joml.Quaternionf(q).rotateX(rad(deg[3])).transform(new org.joml.Vector3f(0,6,0));
+        var fore=fingers?new org.joml.Quaternionf(q).rotateX(rad(deg[3])).transform(new org.joml.Vector3f(0,6,0)):new org.joml.Vector3f();
         // model pixels (its right -x, down +y, front -z) from the shoulder's pivot at (∓5, 2, 0)
         float mx=(rightArm?-5:5)+upper.x+fore.x,my=2+upper.y+fore.y,mz=upper.z+fore.z;
         double s=.9375/16,ahead=-mz*s,toRight=-mx*s,up=(1.501*16-my)*s;
         Vec3d f=Vec3d.fromPolar(0,yaw),r=new Vec3d(-f.z,0,f.x);
         return feet.add(f.multiply(ahead)).add(r.multiply(toRight)).add(0,up,0);
     }
+    static Vec3d hand(Vec3d feet,float yaw,float[] deg,boolean rightArm){return joint(feet,yaw,deg,rightArm,true);}
+    /** The way a forearm points (its elbow to its fingers: a unit vector) for those angles. */
+    static Vec3d forearm(Vec3d feet,float yaw,float[] deg,boolean rightArm){
+        Vec3d d=hand(feet,yaw,deg,rightArm).subtract(joint(feet,yaw,deg,rightArm,false));
+        return d.lengthSquared()<1e-8?Vec3d.fromPolar(0,yaw):d.normalize();
+    }
     /** Where the flicking hand of {@code p} is {@code t} seconds into its splash (the body drawn at {@code feet} facing {@code yaw}). */
     static Vec3d flickHand(PlayerEntity p,Vec3d feet,float yaw,float t,float stopped){return hand(feet,yaw,flick(t,stopped),p.getMainArm()!=Arm.LEFT);}
     static Vec3d wetHand(PlayerEntity p,Vec3d feet,float yaw,float b){return hand(feet,yaw,WET_FLICK.at(b),p.getMainArm()!=Arm.LEFT);}
     static Vec3d bottleHand(PlayerEntity p,Vec3d feet,float yaw,float b){return hand(feet,yaw,BOTTLE_ARM.at(b),p.getMainArm()==Arm.LEFT);}
+    /** The other hand's forearm {@code b} seconds into the bottle (its shards lie on its palm). */
+    static Vec3d bottleForearm(PlayerEntity p,Vec3d feet,float yaw,float b){return forearm(feet,yaw,BOTTLE_ARM.at(b),p.getMainArm()==Arm.LEFT);}
+    /** Where the throwing hand of {@code p} is {@code c} seconds after a throw's press, and its forearm's way. */
+    static Vec3d throwHand(PlayerEntity p,Vec3d feet,float yaw,float c){return hand(feet,yaw,THROW.at(c),p.getMainArm()!=Arm.LEFT);}
+    static Vec3d throwForearm(PlayerEntity p,Vec3d feet,float yaw,float c){return forearm(feet,yaw,THROW.at(c),p.getMainArm()!=Arm.LEFT);}
+    /** Where its user's coat opens at the chest (the shards go in and come out there), off their feet facing {@code yaw}: its other hand's tuck. */
+    static Vec3d coat(PlayerEntity p,Vec3d feet,float yaw){return hand(feet,yaw,BOTTLE_ARM.at(TUCK_HELD),p.getMainArm()==Arm.LEFT);}
     /** The game's glass bottle (made the first time it is drawn: the game's items are not there before it starts). */
     private static ItemStack bottle;
     static ItemStack bottleStack(){if(bottle==null)bottle=new ItemStack(Items.GLASS_BOTTLE);return bottle;}
@@ -535,109 +645,47 @@ public final class DiamondBlood {
         w[RUSH_R_HI]+=strike*(1-back);
     }
     static float bottleEngage(Bottle b,float t){return StandPunch.burst(t/DiamondRush.RISE)*(1-smooth((t-bottleEnd(b))/RETURN));}
-    /** A throw's act {@code c} seconds after its press: how far its fist is jabbed out (0 to 1), back to its guard, round in front. */
-    static float jab(Throw th,float c){float at=Float.isNaN(th.stopped)?c:Math.min(c,th.stopped);return (float)Math.pow(MathHelper.clamp((at-JAB_FROM)/(LEAD-JAB_FROM),0,1),1.6);}
-    static float jabBack(Throw th,float c){return Float.isNaN(th.stopped)?smooth((c-JAB_HELD)/(JAB_BACK-JAB_HELD)):smooth((c-th.stopped)/CUT);}
-    static float jabEnd(Throw th){return Float.isNaN(th.stopped)?JAB_STAY:Math.min(JAB_STAY,th.stopped+CUT);}
-    static boolean jabShows(Throw th,float c){return c>=0&&c<jabEnd(th)+RETURN;}
-    static float jabEngage(Throw th,float c){return StandPunch.burst(c/ENGAGE)*(1-smooth((c-jabEnd(th))/RETURN));}
-    /** How strongly the restoring light is in its fist {@code c} seconds after a press (0 to 1): up as it jabs, gone as the shard flies. */
-    static float jabLight(Throw th,float c){
-        float on=Ease.smooth(c,-.02f,.1f)*(1-Ease.smooth(c,.2f,.36f));
-        return Float.isNaN(th.stopped)?on:on*(1-Ease.smooth(c,th.stopped,th.stopped+.08f));
-    }
-    /** The way from its user to whom the blood is on (degrees), the bottle's own way if they are not here. */
-    static float toward(MinecraftClient mc,PlayerEntity user,Bottle b){
-        var e=mc.world==null?null:mc.world.getEntityById(b.target);
-        if(user==null||e==null)return b.yaw;
-        Vec3d d=e.getPos().subtract(user.getPos());
-        if(d.horizontalLengthSquared()<1e-4)return user.getYaw();
-        return (float)Math.toDegrees(Math.atan2(-d.x,d.z));
-    }
-    private static final GoldRush.Shape JAB_SHAPE=new GoldRush.Shape();
-    /** Seconds since the stand's latest T act began for {@code owner} (its bottle or its latest throw), NaN if none shows: DiamondPresence lays the acts in the order they began. */
+    /** Seconds since the stand's T act began for {@code owner} (its bottle: the smash; 2.174.0: the throws are its user's own), NaN if none shows: DiamondPresence lays the acts in the order they began. */
     static float actAge(UUID owner,float delta){
         var b=BOTTLES.get(owner);if(b==null)return Float.NaN;
         float t=b.age(delta);
-        var th=b.latest(t);
-        boolean bottle=bottleShows(b,t),jab=th!=null&&b.smashed()&&jabShows(th,t-th.at);
-        if(jab)return t-th.at;
-        return bottle?t:Float.NaN;
+        return bottleShows(b,t)?t:Float.NaN;
     }
     /**
-     * T's acts this frame on a look that already holds the stand's pose: the bottle (its fist thrown up at it from its
-     * user's front right) and over it the latest throw (a jab toward whom the blood is on, the light in its fist); each
-     * takes over from what it had, its arms grow, and {@code shape} says where it stands. Returns whether either shows.
+     * T's act this frame on a look that already holds the stand's pose: the bottle (its fist thrown up at it from its
+     * user's front right), taking over from what it had, its arms grown; {@code shape} says where it stands. Returns
+     * whether it shows.
      */
     static boolean pose(UUID owner,float delta,CrazyDiamondLook look,GoldRush.Shape shape,float[] scratch){
-        var b=BOTTLES.get(owner);if(b==null)return false;
-        // each throw's way, the first frame it shows: from its user to whom the blood is on as it was pressed
-        var th=b.smashed()?b.latest(b.age(delta)):null;
-        if(th!=null&&Float.isNaN(th.yaw)){var mc=MinecraftClient.getInstance();var user=mc.world==null?null:mc.world.getPlayerByUuid(owner);th.yaw=MathHelper.wrapDegrees(toward(mc,user,b));}
-        return pose(b,delta,look,shape,scratch);
+        var b=BOTTLES.get(owner);return b!=null&&pose(b,delta,look,shape,scratch);
     }
-    /** The same for a bottle as heard (its throws' ways already known: the bottle's own way for one not). */
+    /** The same for a bottle as heard. */
     static boolean pose(Bottle b,float delta,CrazyDiamondLook look,GoldRush.Shape shape,float[] scratch){
-        float t=b.age(delta);boolean any=false;
-        if(bottleShows(b,t)){
-            java.util.Arrays.fill(scratch,0);bottleStances(b,t,scratch);
-            float in=smooth(t/.1f)*(1-smooth((t-bottleEnd(b))/RETURN));
-            for(int i=0;i<scratch.length;i++)look.weights[i]=look.weights[i]*(1-in)+scratch[i]*in;
-            float back=b.stopped()?smooth((t-b.stopped)/CUT):smooth((t-HELD_TO)/(GUARDED-HELD_TO));
-            float size=1+(ARMS-1)*smooth(t/DiamondRush.RISE)*(1-back);
-            look.armL=look.armL*(1-in)+size*in;look.armR=look.armR*(1-in)+size*in;
-            shape.engage=bottleEngage(b,t);shape.yaw=b.yaw-BOTTLE_TURN;shape.raise=BOTTLE_RAISE;shape.side=BOTTLE_SIDE;shape.inward=0;shape.ahead=BOTTLE_AHEAD;
-            any=true;
-        }
-        var th=b.smashed()?b.latest(t):null;
-        if(th!=null){
-            float c=t-th.at;
-            if(jabShows(th,c)){
-                java.util.Arrays.fill(scratch,0);
-                float jab=jab(th,c),back=jabBack(th,c);
-                scratch[GUARD]+=(1-jab)*(1-back)+back;scratch[RUSH_R]+=jab*(1-back);
-                float in=smooth(c/JAB_IN)*(1-smooth((c-jabEnd(th))/RETURN));
-                for(int i=0;i<scratch.length;i++)look.weights[i]=look.weights[i]*(1-in)+scratch[i]*in;
-                float size=1+(ARMS-1)*smooth(c/ENGAGE)*(1-back);
-                look.armL=look.armL*(1-in)+size*in;look.armR=look.armR*(1-in)+size*in;
-                var into=any?JAB_SHAPE:shape;if(any)JAB_SHAPE.clear();
-                into.engage=jabEngage(th,c);into.yaw=Float.isNaN(th.yaw)?b.yaw:th.yaw;into.raise=JAB_RAISE;into.side=JAB_SIDE;into.inward=0;into.ahead=JAB_AHEAD;
-                if(any)shape.over(JAB_SHAPE);
-                any=true;
-            }
-        }
-        return any;
-    }
-    /** How strongly the restoring light is in the stand's fist now for {@code owner} (0 to 1): its latest throw's. */
-    public static float fistLight(UUID owner,float delta){
-        var b=BOTTLES.get(owner);if(b==null||!b.smashed())return 0;
-        float t=b.age(delta);var th=b.latest(t);
-        return th==null?0:jabLight(th,t-th.at);
+        float t=b.age(delta);
+        if(!bottleShows(b,t))return false;
+        java.util.Arrays.fill(scratch,0);bottleStances(b,t,scratch);
+        float in=smooth(t/.1f)*(1-smooth((t-bottleEnd(b))/RETURN));
+        for(int i=0;i<scratch.length;i++)look.weights[i]=look.weights[i]*(1-in)+scratch[i]*in;
+        float back=b.stopped()?smooth((t-b.stopped)/CUT):smooth((t-HELD_TO)/(GUARDED-HELD_TO));
+        float size=1+(ARMS-1)*smooth(t/DiamondRush.RISE)*(1-back);
+        look.armL=look.armL*(1-in)+size*in;look.armR=look.armR*(1-in)+size*in;
+        shape.engage=bottleEngage(b,t);shape.yaw=b.yaw-BOTTLE_TURN;shape.raise=BOTTLE_RAISE;shape.side=BOTTLE_SIDE;shape.inward=0;shape.ahead=BOTTLE_AHEAD;
+        return true;
     }
     /** Where its right fist's knuckles are for its T act now (blocks from its feet, at its size 1), or null if it is not in one. */
     static float[] fist(UUID owner,float delta){
         var b=BOTTLES.get(owner);if(b==null)return null;
-        float t=b.age(delta);var th=b.smashed()?b.latest(t):null;
+        float t=b.age(delta);
+        if(!bottleShows(b,t))return null;
         float[] out=new float[3];
-        if(th!=null&&jabShows(th,t-th.at)){
-            float c=t-th.at,jab=jab(th,c),back=jabBack(th,c);
-            float size=1+(ARMS-1)*smooth(c/ENGAGE)*(1-back);
-            float[] g=DiamondRush.grown(GUARD,1,size),r=DiamondRush.grown(RUSH_R,1,size);
-            float k=jab*(1-back);
-            for(int i=0;i<3;i++)out[i]=g[i]*(1-k)+r[i]*k;
-            return out;
+        float[] w=new float[NAMES.size()];bottleStances(b,t,w);
+        float back=b.stopped()?smooth((t-b.stopped)/CUT):smooth((t-HELD_TO)/(GUARDED-HELD_TO));
+        float size=1+(ARMS-1)*smooth(t/DiamondRush.RISE)*(1-back);
+        for(int s:new int[]{GUARD,RUSH_R_HI}){
+            if(w[s]<=0)continue;float[] f=DiamondRush.grown(s,1,size);
+            for(int i=0;i<3;i++)out[i]+=f[i]*w[s];
         }
-        if(bottleShows(b,t)){
-            float[] w=new float[NAMES.size()];bottleStances(b,t,w);
-            float back=b.stopped()?smooth((t-b.stopped)/CUT):smooth((t-HELD_TO)/(GUARDED-HELD_TO));
-            float size=1+(ARMS-1)*smooth(t/DiamondRush.RISE)*(1-back);
-            for(int s:new int[]{GUARD,RUSH_R_HI}){
-                if(w[s]<=0)continue;float[] f=DiamondRush.grown(s,1,size);
-                for(int i=0;i<3;i++)out[i]+=f[i]*w[s];
-            }
-            return out;
-        }
-        return null;
+        return out;
     }
 
     // ───────────────────────────── the local player ─────────────────────────────
@@ -655,7 +703,7 @@ public final class DiamondBlood {
     public static boolean localBusy(){
         var mc=MinecraftClient.getInstance();if(mc.player==null)return false;
         var s=SPLASHES.get(mc.player.getUuid());
-        if(s!=null&&!s.stopped()&&!s.landed()&&s.age(0)<CONTACT+.4f)return true;
+        if(s!=null&&!s.stopped()&&!s.landed()&&s.age(0)<RELEASE+(Float.isNaN(s.flight)?FLIGHT_MOST:s.flight)+.4f)return true;
         var b=BOTTLES.get(mc.player.getUuid());
         if(b==null||b.over())return false;
         float t=b.age(0);
@@ -792,6 +840,28 @@ public final class DiamondBlood {
         StringBuilder sb=new StringBuilder();
         for(var f:b.flights)if(f!=null)sb.append(String.format(java.util.Locale.ROOT," %d:%.2f%s",f.k,f.u(f.age(delta)),f.ended()?"/"+f.did:""));
         return sb.toString();
+    }
+    /**
+     * For the films' logs: which of this player's T arms is out now (a throw: its shard's number and seconds since its
+     * press; the bottle: seconds into it), where its hand is (blocks off their feet: ahead, right, up), and, through a
+     * throw, how far off where the server lets the shard go (CrazyDiamondRules.thrownFrom) the drawn hand lets it go.
+     */
+    public static String handDescribe(PlayerEntity p,float delta){
+        var b=BOTTLES.get(p.getUuid());if(b==null)return "-";
+        float t=b.age(delta),yaw=DiamondBloodFx.bodyYaw(p,delta);Vec3d feet=p.getLerpedPos(delta);
+        Vec3d f=Vec3d.fromPolar(0,yaw),r=new Vec3d(-f.z,0,f.x);
+        var th=b.smashed()?b.latest(t):null;
+        String which;Vec3d h;
+        if(th!=null&&throwShows(t-th.at,throwCut(b,th))){which=String.format(java.util.Locale.ROOT,"throw %d@%.2f",th.k,t-th.at);h=throwHand(p,feet,yaw,t-th.at);}
+        else if(bottleWeight(t,bottleCut(b))>0){which=String.format(java.util.Locale.ROOT,"bottle@%.2f",t);h=bottleHand(p,feet,yaw,t);th=null;}
+        else return "-";
+        Vec3d d=h.subtract(feet);
+        String out=String.format(java.util.Locale.ROOT,"%s (%.2f,%.2f,%.2f)",which,d.dotProduct(f),d.dotProduct(r),d.y);
+        if(th!=null){
+            double[] from=CrazyDiamondRules.thrownFrom(feet.x,feet.y,feet.z,p.getYaw(),p.getMainArm()!=Arm.LEFT);
+            out+=String.format(java.util.Locale.ROOT," release off %.2f",throwHand(p,feet,yaw,LEAD).distanceTo(new Vec3d(from[0],from[1],from[2])));
+        }
+        return out;
     }
     /** For the checks: this player's T as drawn here (splash and bottle) and its prediction's counters. */
     public static String describe(UUID id,float delta){

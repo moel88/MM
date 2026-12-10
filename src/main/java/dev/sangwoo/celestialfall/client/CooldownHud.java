@@ -97,8 +97,8 @@ public final class CooldownHud {
     static final int EVADE=43;
     private static long evadeSeen;
     /**
-     * (2.173.0) Crazy Diamond's T: its bottle ('유리병', thirty seconds from when it is over: its last shard's flight over, or
-     * its shards left fallen) and the wait between its shards' throws ('유리 조각', three seconds from each press, while
+     * (2.173.0) Crazy Diamond's T: its bottle ('유리병', thirty seconds from when it is over: its last shard thrown, or its
+     * shards left fallen) and the wait between its shards' throws ('유리 조각', three seconds from each press, while
      * shards are left). Its splash is in the Star Finger's box ('피 뿌리기', FINGER).
      */
     static final int DIAMOND_BOTTLE=44,DIAMOND_SHARD=45;

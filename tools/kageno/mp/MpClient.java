@@ -1241,17 +1241,18 @@ public final class MpClient implements ClientModInitializer {
         "890 KILL",
         "1000 NOCDOFF","1010 END"};
     /**
-     * Crazy Diamond's T, the blood and the glass (2.173.0, MP_ONLY=diamondt): the caster takes Crazy Diamond, its
-     * cooldowns on, the watcher 1.4 blocks in front (in the splash's reach: a block from its body's front). T with the
+     * Crazy Diamond's T, the blood and the glass (2.173.0; 2.174.0, MP_ONLY=diamondt): the caster takes Crazy Diamond, its
+     * cooldowns on, the watcher 1.4 blocks in front (in the splash's reach: five blocks from its body's front). T with the
      * stand in: nothing. Q, Y (the restoration mode, no blood on anyone: T is still the splash), T: the splash lands 5
      * ticks on: 5 on the watcher, slowed 80% for 20 ticks, its screen covered with the blood a second, the blood on it for
      * 20 s (both clients draw it on the same side). Y (the mode off: with the blood on the watcher, T in the mode is the
      * bottle), T: refused (its 15 s); Y (on again). The watcher 6 blocks off ("DIST6"), T: the
-     * bottle, bound to it (its blood is on it): smashed 9 ticks on, its first shard leaving 22 ticks on, homing in for
-     * 6. T at once: refused (3 s from the last). T 3 s on: the second. On the watcher's guard ("GUARD+"): the third
+     * bottle, bound to it (its blood is on it): smashed 9 ticks on, its shards caught, wetted and tucked into the coat,
+     * the first drawn out and thrown 27 ticks on (each next one 7 ticks after its press), homing in for 6. T at once: refused (3 s from the last). T 3 s on: the second. On the watcher's guard ("GUARD+"): the third
      * blocked. With 300 ms more each way ("LAG", "WLAG"): the fourth, fifth and sixth, 3 s apart; the bottle over once
      * the sixth lands. T: a splash (the bottle on its 30 s), on no one. The cooldowns off, the mode off, the watcher back in
-     * front: T on its guard: taken whole (nothing on it, no slow, no blood). T, the caster struck as it winds ("HITME"):
+     * front: T on its guard: taken whole (nothing on it, no slow, no blood). The watcher 4.6 blocks off: T lands 7 ticks
+     * on (the blood flies three ticks to it: 2.174.0). The watcher back in front: T, the caster struck as it winds ("HITME"):
      * stopped short. The watcher back in front (the blow knocked the caster back), T: struck (the blood on it again). The mode on, the watcher off: T and the caster struck before the
      * smash: the bottle stopped short (no shards). T: the bottle again, its shards out; Q (the stand in): the bottle put
      * away, its shards falling; T: nothing. Q (out), T: a bottle once more (the blood still on).
@@ -1263,20 +1264,21 @@ public final class MpClient implements ClientModInitializer {
         "90 Y","100 T","105 Y",
         "110 DIST6","120 T",
         "155 T",
-        "200 T",
-        "210 GUARD+","262 T","280 GUARD-",
-        "295 LAG","296 WLAG",
-        "323 T","388 T","455 T",
-        "480 LAGOFF","490 T",
-        "505 NOCDON","510 Y","515 WPOS1.4/0","520 HEAL",
-        "530 GUARD+","545 T","565 GUARD-",
-        "580 T","582 HITME",
-        "600 WPOS1.4/0","605 T",
-        "625 Y","630 DIST6",
-        "645 T","648 HITME",
-        "675 T","705 Q","720 T",
-        "735 Q","755 T",
-        "810 NOCDOFF","820 END"};
+        "205 T",
+        "215 GUARD+","267 T","285 GUARD-",
+        "300 LAG","301 WLAG",
+        "328 T","393 T","460 T",
+        "485 LAGOFF","495 T",
+        "510 NOCDON","515 Y","520 WPOS1.4/0","525 HEAL",
+        "535 GUARD+","550 T","570 GUARD-",
+        "575 WPOS4.6/0","580 HEAL","585 T",
+        "600 WPOS1.4/0","605 T","607 HITME",
+        "625 WPOS1.4/0","630 T",
+        "650 Y","655 DIST6",
+        "670 T","673 HITME",
+        "700 T","730 Q","745 T",
+        "760 Q","780 T",
+        "835 NOCDOFF","845 END"};
     /**
      * Gold Experience's overdrive punch (2.148.0, MP_ONLY=goldover): the caster takes Gold Experience, its cooldowns
      * on, the watcher 2.5 blocks in front. R with the stand in: nothing. Q, then R: the punch lands 12 ticks on: 10 on

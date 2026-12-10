@@ -98,10 +98,11 @@ public final class FxTex {
     /**
      * The flipbooks (animated shapes, played over a life: two frames at a time, blended): an anime impact burst
      * (spikes shooting out, breaking off and flying on as shards, the heart going out), two puffs of dust (lumps thrown
-     * out, swelling, rising and wearing away in bits) and light drawn in to a point (three spiral arms, looping).
+     * out, swelling, rising and wearing away in bits), light drawn in to a point (three spiral arms, looping) and (2.174.0)
+     * blood bursting where it struck (matte: a blob, its arms pinching off their beads, drops flung out, drying away).
      */
     public enum Book {
-        BURST("burst"),SMOKE_A("smoke_a"),SMOKE_B("smoke_b"),SWIRL("swirl");
+        BURST("burst"),SMOKE_A("smoke_a"),SMOKE_B("smoke_b"),SWIRL("swirl"),SPLATTER("splatter");
         final String key;
         int row,frames=2;float warp=1;boolean big,loop,known;
         Book(String key){this.key=key;}

@@ -18,6 +18,9 @@ cover, for matte smoke).
                      drawn round all of it. Drawn at 0.84 of its frame (its spikes' tips at most 0.81 of the half), so
                      its shards stay inside the frame as they fly on.
   swirl              24 frames, 256 px, looping: light drawn into a point: three spiral arms turning in, a pulsing heart.
+  splatter           24 frames, 256 px (2.174.0): blood bursting where it struck, matte: a blob swelling, arms shooting out
+                     and pinching off their beads, small drops flung between them, lit wet (a gloss), a dark line round it,
+                     drying away at its end, its thin parts first.
 
   textures/effect/fx_flip.png    4096x4096: the frames, each flipbook in rows of its own (from x 0, rows on 256 px).
   effects/fx_flip.json           where each flipbook lies: its first frame's corner, a frame's size, columns, frames,
@@ -314,6 +317,124 @@ def swirl_frames(frames=24, px=256):
     return out
 
 
+# ───────────────────────────── blood bursting on a body ─────────────────────────────
+
+SPLATTER_FIT = .9
+
+
+def splatter_frames(seed, frames=24, px=256, warp=1.7):
+    """
+    (2.174.0, Crazy Diamond's T) Blood bursting where it struck, seen square on, matte (R its tone, G the order it dries
+    away in, B its cover): drawn as a liquid (metaballs: every part a soft round field, the blood where their sum is over a
+    level, so its parts run together as blood does). An uneven blob swelling out of where it landed, arms of blood
+    shooting out of it unevenly (wide at their roots, curling a little, thinning to their tips), each ending in a bead
+    that pinches off and flies on a little while its arm draws back in; small drops flung out between them. The wet blood
+    is lit from above on the left (a gloss where it faces the light), a dark line round it; at its end it shrinks and
+    dries away, its thin parts first. Everything within SPLATTER_FIT of its half.
+    """
+    rng = np.random.default_rng(seed)
+    big = px * SS
+    half = big / 2
+    ys, xs = np.mgrid[0:big, 0:big].astype(np.float64) + .5
+    X = (xs / big * 2 - 1) / SPLATTER_FIT
+    Y = (1 - ys / big * 2) / SPLATTER_FIT
+    unit = 2.0 / big / SPLATTER_FIT
+    blobs = [(rng.uniform(0, 2 * np.pi), rng.uniform(.3, .55), rng.uniform(.45, .7)) for _ in range(7)]
+    base = rng.uniform(0, 2 * np.pi)
+    arms = []
+    n = 11
+    for i in range(n):
+        a = base + 2 * np.pi * i / n + rng.uniform(-.3, .3) * 2 * np.pi / n
+        long = rng.uniform(0, 1) ** .9
+        arms.append(dict(a=a, L=.3 + .36 * long, w=rng.uniform(.045, .07) * (1.15 - .35 * long), bead=.032 + .03 * rng.uniform(0, 1),
+                         curl=rng.uniform(-.7, .7), delay=rng.uniform(0, .05), brk=rng.uniform(.26, .42), fly=rng.uniform(.04, .12),
+                         two=rng.uniform(0, 1) < .35))
+    sats = [dict(a=rng.uniform(0, 2 * np.pi), r0=rng.uniform(.18, .3), r1=rng.uniform(.48, .9), s=rng.uniform(.014, .03),
+                 t0=rng.uniform(.03, .2)) for _ in range(16)]
+    L = np.array([-.5, .62, .6])
+    L /= np.linalg.norm(L)
+    Hv = L + np.array([0, 0, 1.0])
+    Hv /= np.linalg.norm(Hv)
+    LEVEL = .5
+    out = []
+    for k in range(frames):
+        t = (k / (frames - 1)) ** warp
+        dry = smooth(.58, 1.0, t)
+        F = np.zeros_like(X)
+
+        def ball(cx, cy, r):
+            # a soft round field, summed only where it reaches (four of its radii)
+            if r <= 1e-4:
+                return
+            x0 = int(max(0, (cx * SPLATTER_FIT - 4 * r * SPLATTER_FIT + 1) * half))
+            x1 = int(min(big, (cx * SPLATTER_FIT + 4 * r * SPLATTER_FIT + 1) * half + 2))
+            y0 = int(max(0, (1 - cy * SPLATTER_FIT - 4 * r * SPLATTER_FIT) * half))
+            y1 = int(min(big, (1 - cy * SPLATTER_FIT + 4 * r * SPLATTER_FIT) * half + 2))
+            if x1 <= x0 or y1 <= y0:
+                return
+            dx, dy = X[y0:y1, x0:x1] - cx, Y[y0:y1, x0:x1] - cy
+            F[y0:y1, x0:x1] += np.exp(-(dx * dx + dy * dy) / (r * r))
+
+        shrink_by = 1 - .32 * dry
+        rb = (.17 * (1 - (1 - min(1.0, t / .13)) ** 3) + .04 * smooth(.13, .5, t)) * shrink_by
+        ball(0, 0, rb * .95)
+        for a, off, rr in blobs:
+            ball(math.cos(a) * rb * off, math.sin(a) * rb * off, rb * rr)
+        for s in arms:
+            tt = t - s['delay']
+            if tt <= 0:
+                continue
+            grow = 1 - (1 - min(1.0, tt / .18)) ** 3
+            pinch = smooth(s['brk'], s['brk'] + .18, tt)
+            back = smooth(s['brk'] + .04, s['brk'] + .4, tt)
+            u0 = rb * .45
+            tip = u0 + (s['L'] - u0) * grow
+            reach = u0 + (tip - u0) * (1 - .6 * back)
+            m = 10
+            for j in range(m):
+                f = j / (m - 1)
+                u = u0 + (reach - u0) * f
+                ang = s['a'] + s['curl'] * (u - u0)
+                r = s['w'] * (1.25 - .75 * f) * shrink_by
+                # pinching off: its far end thins to nothing, so its bead goes free
+                r *= 1 - pinch * smooth(.45, .95, f)
+                ball(u * math.cos(ang), u * math.sin(ang), r)
+            fly = s['fly'] * smooth(s['brk'], s['brk'] + .35, tt)
+            ang = s['a'] + s['curl'] * (tip - u0)
+            br = s['bead'] * min(1.0, tt / .1) * (1 - .4 * dry)
+            ball((tip + fly) * math.cos(ang), (tip + fly) * math.sin(ang), br)
+            if s['two']:
+                # a second, smaller bead behind the first
+                ball((tip + fly * .45 - .035) * math.cos(ang), (tip + fly * .45 - .035) * math.sin(ang), br * .62 * pinch)
+        for s in sats:
+            tt = t - s['t0']
+            if tt <= 0:
+                continue
+            go = 1 - (1 - min(1.0, tt / .3)) ** 2
+            r = s['r0'] + (s['r1'] - s['r0']) * go
+            ball(r * math.cos(s['a']), r * math.sin(s['a']), s['s'] * min(1.0, tt / .05) * (1 - .5 * dry))
+        level = LEVEL * (1 + .35 * dry)
+        excess = np.clip(F - level, 0, None)
+        cover = (excess > 0).astype(np.float64)
+        height = np.sqrt(excess) * .16
+        # its wet surface lit: a gloss where it faces the light, its rims turned away and darker
+        gy, gx = np.gradient(height, unit)
+        nx, ny, nz = -gx, gy, np.ones_like(gx)
+        nl = np.sqrt(nx * nx + ny * ny + nz * nz)
+        nx, ny, nz = nx / nl, ny / nl, nz / nl
+        lam = np.clip(nx * L[0] + ny * L[1] + nz * L[2], 0, 1)
+        gloss = np.clip(nx * Hv[0] + ny * Hv[1] + nz * Hv[2], 0, 1) ** 40
+        tone = .3 + .3 * smooth(.3, .8, lam) + .36 * smooth(.3, .65, gloss)
+        # the line round it: a pixel and a bit inside its edge
+        inner = ndimage.distance_transform_edt(cover > 0)
+        body = smooth(1.4 * SS - .9, 1.4 * SS + .9, inner)
+        Rc = np.clip(tone, 0, .97) * body * cover
+        emax = max(excess.max(), 1e-6)
+        G = np.clip(.12 + .88 * np.sqrt(excess / emax), 0, 1) * cover
+        out.append((shrink(Rc), shrink(G), shrink(cover)))
+    return out
+
+
 # ───────────────────────────── the atlas ─────────────────────────────
 
 def main():
@@ -322,6 +443,7 @@ def main():
         ('smoke_a', 256, 1.5, False, lambda: puff_frames(11)),
         ('smoke_b', 256, 1.5, False, lambda: puff_frames(12)),
         ('swirl', 256, 1.0, True, lambda: swirl_frames()),
+        ('splatter', 256, 1.7, False, lambda: splatter_frames(57)),
     ]
     only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
     img = np.zeros((SIZE, SIZE, 4))
@@ -331,7 +453,7 @@ def main():
     y = 0
     for name, px, warp, loop, make in books:
         frames = make() if only is None or name in only else []
-        n = len(frames) if frames else {'burst': 20, 'smoke_a': 40, 'smoke_b': 40, 'swirl': 24}[name]
+        n = len(frames) if frames else {'burst': 20, 'smoke_a': 40, 'smoke_b': 40, 'swirl': 24, 'splatter': 24}[name]
         cols = SIZE // px
         rows = (n + cols - 1) // cols
         if y + rows * px > SIZE:
@@ -371,7 +493,16 @@ def preview(img, table, path, only=None):
         for i in range(0, b['frames'], max(1, b['frames'] // 8) if only is None else max(1, b['frames'] // 16)):
             fx, fy = (i % b['cols']) * b['w'], b['y'] + (i // b['cols']) * b['h']
             R, B = img[fy:fy + b['h'], fx:fx + b['w'], 0], img[fy:fy + b['h'], fx:fx + b['w'], 2]
-            if name.startswith('smoke'):
+            if name == 'splatter':
+                g = np.broadcast_to(np.array([.78, .8, .84]), R.shape + (3,)).copy()
+                body = smooth(.02, .07, R)[..., None]
+                ramp = np.array([[.08, 0, .01], [.24, .02, .04], [.42, .04, .07], [.6, .07, .11], [.77, .19, .23], [.95, .63, .63], [1, .94, .94]])
+                x = np.clip(R, 0, 1) * (len(ramp) - 1)
+                i0 = np.floor(x).astype(int).clip(0, len(ramp) - 2)
+                col = ramp[i0] + (ramp[i0 + 1] - ramp[i0]) * (x - i0)[..., None]
+                col = (1 - body) * np.array([.12, .01, .02]) + body * col
+                g = g * (1 - B[..., None]) + col * B[..., None]
+            elif name.startswith('smoke'):
                 g = np.broadcast_to(np.array([.62, .74, .92]), R.shape + (3,)).copy()
                 body = smooth(.02, .07, R)[..., None]
                 tone = (np.array([.36, .33, .46]) + .7 * R[..., None])
