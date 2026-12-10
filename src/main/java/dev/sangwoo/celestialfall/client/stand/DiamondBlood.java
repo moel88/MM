@@ -515,14 +515,6 @@ public final class DiamondBlood {
     static Vec3d flickHand(PlayerEntity p,Vec3d feet,float yaw,float t,float stopped){return hand(feet,yaw,flick(t,stopped),p.getMainArm()!=Arm.LEFT);}
     static Vec3d wetHand(PlayerEntity p,Vec3d feet,float yaw,float b){return hand(feet,yaw,WET_FLICK.at(b),p.getMainArm()!=Arm.LEFT);}
     static Vec3d bottleHand(PlayerEntity p,Vec3d feet,float yaw,float b){return hand(feet,yaw,BOTTLE_ARM.at(b),p.getMainArm()==Arm.LEFT);}
-    /** What the other hand of {@code p} holds as drawn (StandHeldItemFeatureMixin): the glass bottle from its coat until it is tossed; else null (their own). */
-    public static ItemStack offHand(PlayerEntity p){
-        if(BOTTLES.isEmpty())return null;
-        var b=BOTTLES.get(p.getUuid());if(b==null)return null;
-        float t=b.age(MinecraftClient.getInstance().getTickDelta());
-        if(t<SHOWS||t>=TOSS||b.stopped()&&t>=b.stopped)return null;
-        return bottleStack();
-    }
     /** The game's glass bottle (made the first time it is drawn: the game's items are not there before it starts). */
     private static ItemStack bottle;
     static ItemStack bottleStack(){if(bottle==null)bottle=new ItemStack(Items.GLASS_BOTTLE);return bottle;}

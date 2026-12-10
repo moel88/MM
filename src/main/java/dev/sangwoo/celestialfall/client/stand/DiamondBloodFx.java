@@ -608,25 +608,34 @@ final class DiamondBloodFx {
 
     // ───────────────────────────── the bottle in the air ─────────────────────────────
 
-    /** The glass bottle tossed up out of the hand, turning over, until the stand's fist smashes it (AFTER_ENTITIES: the game's own item). */
+    /** How big the bottle is drawn, in the hand and in the air alike (blocks across the game's sprite: about the size the game holds an item in hand). */
+    static final float BOTTLE_SIZE=.5f;
+    /**
+     * The glass bottle (the game's own item, AFTER_ENTITIES) from when the hand brings it out of the coat until the stand's
+     * fist smashes it: upright in the hand, then tossed up on its arc turning over. It turns round its upright to face the
+     * camera, and turns over in the picture: a flat item seen edge on is a line (held as the game holds an item, the first
+     * film's side view showed none of it). Not in the hand in its user's own first person view (that hand is not drawn there).
+     */
     static void renderBottles(WorldRenderContext ctx){
         var mc=MinecraftClient.getInstance();
         if(DiamondBlood.bottles().isEmpty()||mc.world==null||ctx.consumers()==null)return;
         float d=ctx.tickDelta();Vec3d cam=ctx.camera().getPos();
         for(var e:DiamondBlood.bottles().entrySet()){
             var b=e.getValue();float t=b.age(d);
-            if(t<TOSS||t>=BREAK||b.smash==null||b.stopped()&&t>=b.stopped)continue;
+            if(t<SHOWS||t>=BREAK||b.stopped()&&t>=b.stopped)continue;
             var p=mc.world.getPlayerByUuid(e.getKey());if(p==null||p.isInvisible())continue;
+            boolean held=t<TOSS;
+            if(held&&p==mc.getCameraEntity()&&mc.options.getPerspective().isFirstPerson())continue;
             var h=new BottleShown(e.getKey(),b,t,p,p.getLerpedPos(d),bodyYaw(p,d),null);
-            var at=bottleAt(h,t);if(at==null||at.squaredDistanceTo(cam)>96*96)continue;
+            var at=held?DiamondBlood.bottleHand(p,h.feet,h.yaw,t):bottleAt(h,t);
+            if(at==null||at.squaredDistanceTo(cam)>96*96)continue;
             var ms=ctx.matrixStack();ms.push();
             ms.translate(at.x-cam.x,at.y-cam.y,at.z-cam.z);
-            ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-b.yaw()));
-            float u=Ease.unit(t,TOSS,BREAK);
-            ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-200*u-40));
-            ms.scale(.62f,.62f,.62f);
+            ms.multiply(RotationAxis.POSITIVE_Y.rotation((float)Math.atan2(cam.x-at.x,cam.z-at.z)));
+            if(!held)ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-260*Ease.unit(t,TOSS,BREAK)));
+            ms.scale(BOTTLE_SIZE,BOTTLE_SIZE,BOTTLE_SIZE);
             int light=WorldRenderer.getLightmapCoordinates(mc.world,BlockPos.ofFloored(at));
-            mc.getItemRenderer().renderItem(DiamondBlood.bottleStack(),ModelTransformationMode.GROUND,light,OverlayTexture.DEFAULT_UV,ms,ctx.consumers(),mc.world,0);
+            mc.getItemRenderer().renderItem(DiamondBlood.bottleStack(),ModelTransformationMode.NONE,light,OverlayTexture.DEFAULT_UV,ms,ctx.consumers(),mc.world,0);
             ms.pop();
         }
     }

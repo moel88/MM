@@ -93,8 +93,10 @@ public final class CrazyDiamondBlood {
      */
     private static final class Mark {
         final UUID user;final LivingEntity target;final ServerWorld world;final long landed;final float side;
+        /** Wiped off at once (wipe): off from then, whatever its time. */
+        boolean wiped;
         Mark(UUID user,LivingEntity target,ServerWorld world,long landed,float side){this.user=user;this.target=target;this.world=world;this.landed=landed;this.side=side;}
-        boolean on(long now){return CrazyDiamondRules.bloodied(now,landed);}
+        boolean on(long now){return !wiped&&CrazyDiamondRules.bloodied(now,landed);}
     }
     /** A shard in flight: from where it hung, bowed through {@code bend}, to whom the blood is on, over {@code ticks}. */
     private static final class Shard {
@@ -141,6 +143,11 @@ public final class CrazyDiamondBlood {
         for(var m:MARKS)if(m.target==e&&m.user.equals(user.getUuid())&&m.on(now))return true;
         return false;
     }
+    /**
+     * The blood on {@code e} is gone at once, whoever's it is (a training dummy reset as new, TrainingDummyEntity.resetTraining):
+     * the next tick everyone near hears it is off them, and a bottle bound to it ends as if it dried.
+     */
+    public static void wipe(LivingEntity e){for(var m:MARKS)if(m.target==e)m.wiped=true;}
     /** This player's stand is not Crazy Diamond (StandManager): its cooldowns are gone (its bottle, if open, is over: StandManager's tick ends it). */
     public static void forget(PlayerEntity p){var s=STATES.get(p.getUuid());if(s!=null){s.splashReady=0;s.bottleReady=0;}}
     /** The splash in flight for the bosses' reading of it: {start, the tick it lands, yaw as bits}, or null (none, or landed). */

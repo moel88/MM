@@ -180,6 +180,8 @@ public final class TrainingDummyEntity extends PathAwareEntity implements Monste
         HitStun.disconnect(getUuid());combat.cancel();combat.pressure=0;combat.brokenUntil=0;combat.comboUntil=0;combat.disabledUntil=combat.slowUntil=combat.staggerUntil=combat.sealedUntil=0;
         nextCombo=getWorld().getTime()+20;getNavigation().stop();setTarget(null);setVelocity(Vec3d.ZERO);
         setHealth(getMaxHealth());clearStatusEffects();extinguish();timeUntilRegen=0;syncCombat();
+        // (2.173.0) nothing of Crazy Diamond's blood left on it either (it stays on whom it lands for 20 s)
+        dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.wipe(this);
     }
     private void syncCombat() {
         dataTracker.set(ATTACK,combat.attack);dataTracker.set(ATTACK_START,combat.attackStart);
