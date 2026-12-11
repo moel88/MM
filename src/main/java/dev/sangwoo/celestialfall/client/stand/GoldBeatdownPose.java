@@ -122,7 +122,8 @@ public final class GoldBeatdownPose {
     }
     /** The body of {@code e} this frame if a cutscene has them as the one struck (null if none does). */
     public static MotionPose struckOf(net.minecraft.entity.Entity e,float delta){
-        var s=GoldBeatdown.struck(e);if(s==null)return null;
+        // (2.176.0) Crazy Diamond's beatdown's (and its rock's)
+        var s=GoldBeatdown.struck(e);if(s==null)return DiamondBeatdown.struckOf(e,delta);
         float t=s.age(delta);
         if(GoldBeatdown.killed(e,t))return struck(s,Math.min(t,GETUP));
         // (2.161.2) held still a moment on each heavy fist (GoldBeatdown.posed)

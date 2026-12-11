@@ -187,7 +187,7 @@ public final class CrazyDiamondBlood {
     public static boolean request(ServerPlayerEntity p,long pressed){
         if(!CrazyDiamondPunch.punches(p)||p.isSleeping()||p.hasVehicle()||CombatManager.cinematic(p))return false;
         var s=state(p);long now=p.getWorld().getTime();boolean free=NoCooldownState.enabled(p);
-        if(busy(p)||CombatManager.busy(p)||StarPlatinumRush.rushing(p)||CrazyDiamondPunch.punching(p)||CrazyDiamondPunch.restoring(p))return false;
+        if(busy(p)||CombatManager.busy(p)||StarPlatinumRush.rushing(p)||CrazyDiamondPunch.punching(p)||CrazyDiamondPunch.restoring(p)||CrazyDiamondBeatdown.opening(p))return false;
         if(s.open)return throwShard(p,s,now);
         if(CrazyDiamondMode.on(p)&&(free||now>=s.bottleReady)){
             var m=aimed(p,now);

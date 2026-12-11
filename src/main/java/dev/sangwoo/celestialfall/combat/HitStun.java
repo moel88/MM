@@ -141,6 +141,8 @@ public final class HitStun {
             dev.sangwoo.celestialfall.stand.GoldExperienceHeal.struck(p);
             // (2.150.0) and its beatdown's opening punch, before it lands
             dev.sangwoo.celestialfall.stand.GoldExperienceBeatdown.struck(p);
+            // (2.176.0) and Crazy Diamond's, before it lands
+            dev.sangwoo.celestialfall.stand.CrazyDiamondBeatdown.struck(p);
             // (2.151.0) and its T's punch, before it lands
             dev.sangwoo.celestialfall.stand.GoldExperienceLife.struck(p);
             // (2.152.0) and its H, before the tree bursts up

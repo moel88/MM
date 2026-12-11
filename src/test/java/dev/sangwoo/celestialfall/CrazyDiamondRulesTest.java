@@ -258,4 +258,41 @@ class CrazyDiamondRulesTest {
             assertTrue(seen.add(Math.round(off*100)),"no two alike");
         }
     }
+
+    // ---- G, the beatdown (2.176.0) ----
+    @Test void theBeatdownGoesInTheOrderOfItsScriptOnItsRecordings()throws Exception{
+        int[] order={BEAT_OPENER_SOUND,BEAT_CUT,BEAT_GLARE,BEAT_RUSH_SOUND,BEAT_RUSH_FIRST,BEAT_RUSH_LAST,BEAT_WIND,BEAT_FINAL,BEAT_MEND,BEAT_FUSE,BEAT_FUSED,BEAT_END};
+        for(int i=1;i<order.length;i++)assertTrue(order[i-1]<order[i],"step "+i);
+        // the opening "도라!" (R's recording) cracks on the blow: its crack .4 s in, eight ticks
+        assertEquals(BEAT_CUT,BEAT_OPENER_SOUND+8);
+        // on E's "도라라라…": its last shout 3.40 s in as it draws back, its boom 3.95 s in on the last blow
+        assertEquals(68,BEAT_WIND-BEAT_RUSH_SOUND);assertEquals(79,BEAT_FINAL-BEAT_RUSH_SOUND);
+        assertTrue(StarPlatinumRulesTest.seconds("crazy_diamond_dora")>(BEAT_FINAL-BEAT_RUSH_SOUND)/20.0+.4,"the recording goes on past its boom");
+        // the rush's blows all before it draws back, the same as E's in number of a second's
+        assertTrue(BEAT_RUSH_LAST<BEAT_WIND);assertEquals(33,BEAT_RUSH_HITS);
+        // the ground closing (its sound's close .6 s in) as the rock is whole
+        assertEquals(12,BEAT_FUSED-BEAT_FUSE);
+        assertTrue(StarPlatinumRulesTest.seconds("crazy_diamond_beatdown_mend")>=(BEAT_FUSED-BEAT_FUSE)/20.0+.2);
+        for(String name:new String[]{"crazy_diamond_beatdown_glare","crazy_diamond_beatdown_slam","crazy_diamond_beatdown_mend","crazy_diamond_beatdown_crumble"}){
+            double sec=StarPlatinumRulesTest.seconds(name);assertTrue(sec>.5&&sec<2,name+" "+sec);
+        }
+        // the rock holds them two seconds past the cutscene
+        assertEquals(40,BEAT_FUSED+ROCK_HOLD-BEAT_END);assertEquals(1060,rockUntil(1000));
+    }
+    @Test void theBeatdownDealsBetweenGoldExperiencesAndStarPlatinumsAllInItsBlows(){
+        float sum=0;int blows=0;
+        for(long age=0;age<=BEAT_END;age++){float s=beatShare(age);if(s>0){blows++;sum+=s;}}
+        assertEquals(1,sum,1e-5,"all its damage in its blows");assertEquals(BEAT_RUSH_HITS+1,blows);
+        assertEquals(BEAT_FINAL_SHARE,beatShare(BEAT_FINAL),1e-6,"its last blow the most");
+        for(float health:new float[]{400,300,150,40,1}){
+            float d=beatdownDamage(health,400);
+            assertTrue(d>GoldExperienceRules.beatdownDamage(health,400)&&d<StarPlatinumRules.beatdownDamage(health,400),"at "+health+": "+d);
+        }
+        assertEquals(55,beatdownDamage(400,400),1e-4);assertTrue(beatdownDamage(1,400)>109);
+        // its cooldown between theirs, from its end
+        assertTrue(BEAT_COOLDOWN>StarPlatinumRules.BEATDOWN_COOLDOWN&&BEAT_COOLDOWN<GoldExperienceRules.BEAT_COOLDOWN);
+        assertEquals(5000+BEAT_COOLDOWN,beatReady(5000));
+        // held a little past where they stood, never too near or too far
+        assertEquals(3.4,beatHold(3),1e-9);assertEquals(BEAT_HOLD_MIN,beatHold(.5),1e-9);assertEquals(BEAT_HOLD_MAX,beatHold(9),1e-9);
+    }
 }

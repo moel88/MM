@@ -175,7 +175,7 @@ public final class CrazyDiamondPunch {
      * and with none the punch is the heal punch. Returns whether it did.
      */
     public static boolean request(ServerPlayerEntity p,long pressed){
-        if(!punches(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p)||StarPlatinumRush.rushing(p)||restoring(p))return false;
+        if(!punches(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p)||StarPlatinumRush.rushing(p)||restoring(p)||CrazyDiamondBeatdown.opening(p))return false;
         var s=state(p);long now=p.getWorld().getTime();boolean free=NoCooldownState.enabled(p);
         boolean heal=CrazyDiamondMode.on(p);
         if(heal){var c=waiting(p,now);if(c!=null)return restore(p,c,now);}

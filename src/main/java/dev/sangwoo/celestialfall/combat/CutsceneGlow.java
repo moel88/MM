@@ -49,6 +49,8 @@ public final class CutsceneGlow {
     public static final UUID SLOW_ID=UUID.fromString("c5e1f7a2-3b4d-4e8f-9a61-7d2b0c9e4f13");
     /** The skills that glow first. */
     public static final int KAGENO_H=0,BEATDOWN=1,ISOSANG_G=2,GOLD_BEATDOWN=3;
+    /** (2.176.0) Crazy Diamond's beatdown (CrazyDiamondBeatdown). */
+    public static final int DIAMOND_BEATDOWN=4;
     /** What the clients are told: a glow begins, is cut short, or is over and its skill cast. */
     public static final int BEGIN=0,CUT=1,CAST=2;
     /** How far its news goes (as the skills' own). */
@@ -126,6 +128,7 @@ public final class CutsceneGlow {
             case BEATDOWN->dev.sangwoo.celestialfall.stand.StarPlatinumAttack.punches(p);
             case ISOSANG_G->dev.sangwoo.celestialfall.isosang.IsosangAttack.attacks(p);
             case GOLD_BEATDOWN->dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.punches(p);
+            case DIAMOND_BEATDOWN->dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.punches(p);
             default->false;
         };
     }
@@ -136,6 +139,7 @@ public final class CutsceneGlow {
             case BEATDOWN->dev.sangwoo.celestialfall.stand.StarPlatinumAttack.beatdownGlowed(p);
             case ISOSANG_G->dev.sangwoo.celestialfall.isosang.IsosangAttack.ultimateGlowed(p);
             case GOLD_BEATDOWN->dev.sangwoo.celestialfall.stand.GoldExperienceBeatdown.glowed(p);
+            case DIAMOND_BEATDOWN->dev.sangwoo.celestialfall.stand.CrazyDiamondBeatdown.glowed(p);
             default->false;
         };
     }
@@ -146,6 +150,7 @@ public final class CutsceneGlow {
             case BEATDOWN->dev.sangwoo.celestialfall.stand.StarPlatinumAttack.beatdownGlowCut(p);
             case ISOSANG_G->dev.sangwoo.celestialfall.isosang.IsosangAttack.ultimateGlowCut(p);
             case GOLD_BEATDOWN->dev.sangwoo.celestialfall.stand.GoldExperienceBeatdown.glowCut(p);
+            case DIAMOND_BEATDOWN->dev.sangwoo.celestialfall.stand.CrazyDiamondBeatdown.glowCut(p);
             default->{}
         }
     }

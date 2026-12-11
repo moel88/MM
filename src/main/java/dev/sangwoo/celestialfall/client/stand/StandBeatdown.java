@@ -185,7 +185,7 @@ public final class StandBeatdown {
         return null;
     }
     /** Whether this one is held where they are by a cutscene now (its user or the one struck): they neither move nor act (KagenoManager.frozen on this client). */
-    public static boolean holds(Entity e){return MapClient.enabled()&&running(e)!=null||GoldBeatdown.holds(e);}
+    public static boolean holds(Entity e){return MapClient.enabled()&&running(e)!=null||GoldBeatdown.holds(e)||DiamondBeatdown.holds(e);}
     /** The cutscene the one struck is in, while it shows them (into the moments after it, until they are shown where they really are). */
     static Beat struck(Entity e){
         for(var b:BEATS.values())if(b.victim==e.getId()&&b.victimId.equals(e.getUuid())){float t=b.age(0);if(t>=CUT-.05f&&t<=b.over()+2.5f)return b;}
@@ -203,6 +203,8 @@ public final class StandBeatdown {
         var mc=MinecraftClient.getInstance();if(mc.player==null||e!=mc.player)return false;
         // (2.150.0) Gold Experience's beatdown's blows too
         if(GoldBeatdown.quietHurt(e))return true;
+        // (2.176.0) and Crazy Diamond's
+        if(DiamondBeatdown.quietHurt(e))return true;
         for(var b:BEATS.values()){
             if(b.victim!=e.getId()||!b.victimId.equals(e.getUuid()))continue;
             float t=b.age(0);if(t<CUT||t>b.over()+.5f)continue;
@@ -375,14 +377,17 @@ public final class StandBeatdown {
      * is drawn): to face its user, then leaning back, rolling and spinning about its middle.
      */
     public static void turn(Entity e,float delta,float bodyYaw,net.minecraft.client.util.math.MatrixStack m){
-        var b=struck(e);var gold=b==null?GoldBeatdown.struck(e):null;if(b==null&&gold==null)return;
+        var b=struck(e);var gold=b==null?GoldBeatdown.struck(e):null;
+        // (2.176.0) Crazy Diamond's beatdown and the rock it closes round them: facing its user
+        Float diamond=b==null&&gold==null?DiamondBeatdown.facing(e):null;
+        if(b==null&&gold==null&&diamond==null)return;
         var body=shown(e,delta);if(body==null)return;
         // dead, they lie as the cutscene laid them: not tipped over on their side as well (the renderer's turn as one dies, undone)
         if(e instanceof net.minecraft.entity.LivingEntity l&&l.deathTime>0){
             float k=Math.min(1,MathHelper.sqrt((l.deathTime+delta-1)/20f*1.6f));
             m.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Z.rotationDegrees(-k*90));
         }
-        float face=MathHelper.wrapDegrees(bodyYaw-(b!=null?facing(b):GoldBeatdown.facing(gold)))*body.hold();
+        float face=MathHelper.wrapDegrees(bodyYaw-(b!=null?facing(b):gold!=null?GoldBeatdown.facing(gold):diamond))*body.hold();
         if(face!=0)m.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(face));
         if(body.lean()==0&&body.roll()==0&&body.spin()==0)return;
         m.translate(0,body.pivot(),0);
@@ -584,6 +589,8 @@ public final class StandBeatdown {
      */
     public static boolean hidden(Entity e){
         if(GoldBeatdown.hidden(e))return true;
+        // (2.176.0) Crazy Diamond's beatdown's glare, from the one struck's own eyes
+        if(DiamondBeatdown.hidden(e))return true;
         var b=cinematic();if(b==null||shotEye==null)return false;
         boolean victim=b.victim==e.getId()&&b.victimId.equals(e.getUuid());
         if(!victim&&!b.user.equals(e.getUuid()))return false;

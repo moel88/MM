@@ -261,4 +261,65 @@ public final class CrazyDiamondRules {
         double k=BOW*len/hl;
         return new double[]{from[0]+hx*k,from[1]+hy*k,from[2]+hz*k};
     }
+
+    // ---- G, the beatdown (2.176.0, user request: "G스킬 비트다운을 만들어줘 도라라라 소리나 비트다운 소리는 너가 알아서
+    // 다운받고 나 자러갈거니까 질문하지 말고 만들어놔 그냥": nothing asked, all of it mine to change). Star Platinum's and
+    // Gold Experience's beatdowns' ways (StarPlatinumBeatdown, GoldExperienceBeatdown), with this one's script, from the
+    // original's best known beating (Angelo, chapters 272-273: smashed to pieces by Crazy Diamond's fists with a rock,
+    // then mended with it, fused into it for good, "Angelo Rock"): G makes its user glow first (CutsceneGlow), and as the
+    // glow ends the stand throws its opening "도라!" (R's recording, BEAT_OPENER_SOUND, its crack on the blow), landing
+    // BEAT_CUT ticks on on the first one in its way; a guard up breaks and nothing more comes of it; no one there,
+    // nothing. Landing on one with no guard up, the cutscene: they are knocked back to where they are held, the stand
+    // glares at them (BEAT_GLARE), then on E's "도라라라…" recording (from BEAT_RUSH_SOUND) it rushes them where they
+    // stand, driving them back BEAT_DRIFT along the blow, a blow every BEAT_RUSH_EVERY ticks, until the recording's long
+    // last shout, when it draws back (BEAT_WIND) and on its boom drives its last blow down into them, into the ground
+    // (BEAT_FINAL: what is left of its damage, killing them there if it was more than they had). Then Crazy Diamond mends
+    // the ground it smashed them into: the restoring light (BEAT_MEND), the pieces flying back (BEAT_FUSE), and the
+    // ground is whole again round them, a rock with them in it (BEAT_FUSED); the cutscene ends at BEAT_END and the rock
+    // holds them, unable to do anything, until ROCK_HOLD ticks after it closed, when it crumbles (sooner if they get out
+    // of it: their evasive, or something moving them off: ROCK_SLIP). Killed by the last blow, the ground is only mended.
+
+    /** The opening punch lands BEAT_CUT ticks in (Star Platinum's and Gold Experience's), and is over BEAT_OPENER_LENGTH in. */
+    public static final int BEAT_CUT=16,BEAT_OPENER_LENGTH=30;
+    /** The opening "도라!" starts here: R's recording, its crack 0.4 s in (CrazyDiamondPunch's), on the blow. */
+    public static final int BEAT_OPENER_SOUND=BEAT_CUT-8;
+    /** The stand glares at whom it struck, both fists drawn back. */
+    public static final int BEAT_GLARE=30;
+    /** The "도라라라…" recording (E's) starts here: its first syllable a tenth of a second in, on the rush's first blow. */
+    public static final int BEAT_RUSH_SOUND=46;
+    /** The rush's blows: one every BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST, BEAT_RUSH_HITS in all (until the recording's last shout). */
+    public static final int BEAT_RUSH_FIRST=BEAT_RUSH_SOUND+2,BEAT_RUSH_EVERY=2,BEAT_RUSH_HITS=33,BEAT_RUSH_LAST=BEAT_RUSH_FIRST+BEAT_RUSH_EVERY*(BEAT_RUSH_HITS-1);
+    /** The recording's long last shout (3.40 s in) and the boom as it ends (3.95 s): the stand draws back, and drives its last blow down into them. */
+    public static final int BEAT_WIND=BEAT_RUSH_SOUND+68,BEAT_FINAL=BEAT_RUSH_SOUND+79;
+    /** The ground mended round them: the restoring light, the pieces flying back, the rock whole; the cutscene's end. */
+    public static final int BEAT_MEND=BEAT_FINAL+8,BEAT_FUSE=BEAT_FINAL+12,BEAT_FUSED=BEAT_FINAL+24,BEAT_END=BEAT_FINAL+44;
+    /** How long the rock holds them once whole (ticks): two seconds past the cutscene. */
+    public static final int ROCK_HOLD=60;
+    /** How far from where the rock closed round them they may be moved before it breaks (blocks). */
+    public static final double ROCK_SLIP=.75;
+    /** Its damage at full health, more the lower it is (beatdownDamage: between Star Platinum's 60 and Gold Experience's 45, as its rush is between theirs). */
+    public static final float BEAT_DAMAGE=55;
+    /** The rush's share of it (its blows' together), and the last blow's (all that is left). */
+    public static final float BEAT_RUSH_SHARE=.6f,BEAT_FINAL_SHARE=1-BEAT_RUSH_SHARE;
+    /** Ticks from its end until it is ready again (2.5 minutes: between Star Platinum's 2 and Gold Experience's 3). */
+    public static final int BEAT_COOLDOWN=3000;
+    /** Where the one struck is held: knocked BEAT_BACK past where they stood, BEAT_HOLD_MIN to BEAT_HOLD_MAX ahead of its user. */
+    public static final double BEAT_BACK=.4,BEAT_HOLD_MIN=2.8,BEAT_HOLD_MAX=4.4;
+    /** How far the rush drives them back along the blow (blocks, as far as there is room). */
+    public static final double BEAT_DRIFT=1.2;
+    public static float beatdownDamage(float health,float max){
+        float lost=max<=0?0:Math.max(0,Math.min(1,1-health/max));
+        return BEAT_DAMAGE*(1+lost);
+    }
+    /** The share of its damage the blow {@code age} ticks into it deals (0: none then). */
+    public static float beatShare(long age){
+        if(age>=BEAT_RUSH_FIRST&&age<=BEAT_RUSH_LAST&&(age-BEAT_RUSH_FIRST)%BEAT_RUSH_EVERY==0)return BEAT_RUSH_SHARE/BEAT_RUSH_HITS;
+        return age==BEAT_FINAL?BEAT_FINAL_SHARE:0;
+    }
+    /** How far ahead of its user the one struck is held, from how far ahead they stood. */
+    public static double beatHold(double ahead){return Math.max(BEAT_HOLD_MIN,Math.min(BEAT_HOLD_MAX,ahead+BEAT_BACK));}
+    /** The tick it is ready again after ending at {@code end}. */
+    public static long beatReady(long end){return end+BEAT_COOLDOWN;}
+    /** The tick the rock that closed at {@code fused} crumbles. */
+    public static long rockUntil(long fused){return fused+ROCK_HOLD;}
 }

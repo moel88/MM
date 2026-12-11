@@ -44,8 +44,8 @@ class CooldownHudTest {
     }
     @Test void crazyDiamondsAreShownOnlyToCrazyDiamond(){
         // (2.170.0) its rush in the rush's box, '도라 러시'; (2.171.0) its R in the heavy punch's, '되돌아오는 한 방';
-        // (2.173.0) its T's splash in Star Platinum's finger's, '피 뿌리기'
-        for(int slot:new int[]{CooldownHud.BARRAGE,CooldownHud.HEAVY,CooldownHud.FINGER}){
+        // (2.173.0) its T's splash in Star Platinum's finger's, '피 뿌리기'; (2.176.0) its G in the beatdown's, '비트다운'
+        for(int slot:new int[]{CooldownHud.BARRAGE,CooldownHud.HEAVY,CooldownHud.FINGER,CooldownHud.BEATDOWN}){
             assertTrue(CooldownHud.shows(slot,"crazy_diamond"),"slot "+slot);
             for(String other:new String[]{"kageno","isosang","x_chara","samurai","none"})assertFalse(CooldownHud.shows(slot,other),"slot "+slot+" for "+other);
         }
@@ -56,7 +56,7 @@ class CooldownHudTest {
         }
         // and none of the others' to Crazy Diamond but the dash and the evasive
         for(int slot=0;slot<=CooldownHud.EVADE;slot++)
-            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.FINGER)assertFalse(CooldownHud.shows(slot,"crazy_diamond"),"slot "+slot);
+            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.FINGER&&slot!=CooldownHud.BEATDOWN)assertFalse(CooldownHud.shows(slot,"crazy_diamond"),"slot "+slot);
     }
     @Test void theDashIsEveryones(){
         for(String stand:StandStats.ids())assertTrue(CooldownHud.shows(CooldownHud.DASH,stand),stand);
@@ -70,6 +70,8 @@ class CooldownHudTest {
             int slot=skill==LongCooldowns.Skill.ATOMIC?KagenoRules.G:skill==LongCooldowns.Skill.TIME_STOP?CooldownHud.TIME_STOP:CooldownHud.BEATDOWN;
             // (2.150.0) the beatdown's box is Gold Experience's beatdown's too (its own cooldown, not one the server keeps)
             if(slot==CooldownHud.BEATDOWN&&stand.equals("gold_experience")){assertTrue(CooldownHud.shows(slot,stand));continue;}
+            // (2.176.0) and Crazy Diamond's G's (its own cooldown, not one the server keeps)
+            if(slot==CooldownHud.BEATDOWN&&stand.equals("crazy_diamond")){assertTrue(CooldownHud.shows(slot,stand));continue;}
             // (2.152.0) and the time stop's is its tree of life's (its own cooldown, not one the server keeps)
             if(slot==CooldownHud.TIME_STOP&&stand.equals("gold_experience")){assertTrue(CooldownHud.shows(slot,stand));continue;}
             assertEquals(stand.equals(skill.stand),CooldownHud.shows(slot,stand),skill+" for "+stand);

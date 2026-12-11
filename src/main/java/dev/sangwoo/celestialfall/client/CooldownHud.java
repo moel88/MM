@@ -220,9 +220,11 @@ public final class CooldownHud {
         // its beatdown (2.64.0): from when its blow is over, or its cutscene (the server's ready tick, told with its punches'
         // news; 2.73.0: from its ledger, which keeps it as they leave or die, once the server has told it)
         // (2.150.0) the beatdown's box is Gold Experience's beatdown's too (its own name and length; not kept in the ledger)
+        // (2.176.0) and Crazy Diamond's G's (its own length; not kept in the ledger, as Gold Experience's)
         if(!gold)dev.sangwoo.celestialfall.client.stand.GoldBeatdown.forget(p.getUuid());
-        long beatdown=gold?dev.sangwoo.celestialfall.client.stand.GoldBeatdown.ready(p.getUuid()):!star?0:ledger?LongCooldownsClient.ready(LongCooldowns.Skill.BEATDOWN):dev.sangwoo.celestialfall.client.stand.StandAttack.beatdownReady(p.getUuid());
-        int beatdownLength=gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.BEAT_COOLDOWN:ledger?LongCooldownsClient.length(LongCooldowns.Skill.BEATDOWN):dev.sangwoo.celestialfall.stand.StarPlatinumRules.BEATDOWN_COOLDOWN;
+        if(!diamond)dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.forget(p.getUuid());
+        long beatdown=gold?dev.sangwoo.celestialfall.client.stand.GoldBeatdown.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.ready(p.getUuid()):!star?0:ledger?LongCooldownsClient.ready(LongCooldowns.Skill.BEATDOWN):dev.sangwoo.celestialfall.client.stand.StandAttack.beatdownReady(p.getUuid());
+        int beatdownLength=gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.BEAT_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BEAT_COOLDOWN:ledger?LongCooldownsClient.length(LongCooldowns.Skill.BEATDOWN):dev.sangwoo.celestialfall.stand.StarPlatinumRules.BEATDOWN_COOLDOWN;
         if(beatdown!=beatdownSeen){show(BEATDOWN,gold?SEVEN_PAGES:beatdownName(),beatdown-time,beatdownLength,now);beatdownSeen=beatdown;}
         // its time stop (2.67.0): from when time moves again, or its call was cut short (the server's ready tick, told as it
         // ends; 2.73.0: from its ledger once the server has told it, as the beatdown's)
@@ -331,6 +333,8 @@ public final class CooldownHud {
         if((slot==BARRAGE||slot==HEAVY)&&"crazy_diamond".equals(stand))return true;
         // (2.173.0) the Star Finger's box its splash's (T), and its bottle's and shards' own
         if(slot==FINGER&&"crazy_diamond".equals(stand))return true;
+        // (2.176.0) and the beatdown's box its G's
+        if(slot==BEATDOWN&&"crazy_diamond".equals(stand))return true;
         if(slot==DIAMOND_BOTTLE||slot==DIAMOND_SHARD)return "crazy_diamond".equals(stand);
         return (slot<DASH?"kageno":"star_platinum").equals(stand);
     }

@@ -122,6 +122,9 @@ public final class BeatdownPose {
         // (2.150.0) Gold Experience's beatdown's user
         var gold=GoldBeatdown.of(player.getUuid());
         if(gold!=null&&gold.scene){float t=gold.age(delta);if(t>=GoldBeatdown.CUT+.02f&&t<gold.over()+.1f)return GoldBeatdownPose.user(t);}
+        // (2.176.0) Crazy Diamond's beatdown's user
+        var diamond=DiamondBeatdown.of(player.getUuid());
+        if(diamond!=null&&diamond.scene){float t=diamond.age(delta);if(t>=DiamondBeatdown.LANDS+.02f&&t<diamond.over()+.1f)return DiamondBeatdown.user(t);}
         return struckOf(player,delta);
     }
     /** The body of {@code e} this frame if a beatdown's cutscene has them as the one struck (null if none does): a player's, or the training dummy's, which has the same joints. */

@@ -187,11 +187,16 @@ public final class FxSolids {
      * chunk, drawn with depth, hides the rest of it): an outline that hugs it from any side; the near side is as faint as
      * {@code tint} of that, the chunk glowing through it. Only a picture.
      */
-    public void rim(Vec3d p,double size,float yaw,float pitch,float roll,int rgb,float alpha,float tint){
+    public void rim(Vec3d p,double size,float yaw,float pitch,float roll,int rgb,float alpha,float tint){rim(p,size,yaw,pitch,roll,rgb,alpha,tint,1);}
+    /**
+     * A rim whose shells stand out from the chunk {@code spread} times as far as they would (2.176.0: Crazy Diamond's
+     * beatdown's big pieces of rock: their outline as thin as a small chip's, not a swollen glow).
+     */
+    public void rim(Vec3d p,double size,float yaw,float pitch,float roll,int rgb,float alpha,float tint,float spread){
         if(!(alpha>.004f)||!(size>.01)||p.squaredDistanceTo(camera)>64*64)return;
-        rims.add(new Rim(p,size,yaw,pitch,roll,rgb,Math.min(1,alpha),Math.max(0,Math.min(1,tint))));
+        rims.add(new Rim(p,size,yaw,pitch,roll,rgb,Math.min(1,alpha),Math.max(0,Math.min(1,tint)),Math.max(0,spread)));
     }
-    private record Rim(Vec3d p,double size,float yaw,float pitch,float roll,int rgb,float alpha,float tint){}
+    private record Rim(Vec3d p,double size,float yaw,float pitch,float roll,int rgb,float alpha,float tint,float spread){}
     private final java.util.List<Rim> rims=new java.util.ArrayList<>();
     /** A rim's shells: how much bigger than its chunk each is, and how solid (of its alpha); the softer, wider one first. */
     public static final float[][] RIM_SHELLS={{1.55f,.32f},{1.22f,1f}};
@@ -206,7 +211,7 @@ public final class FxSolids {
                 matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(r.yaw));
                 matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(r.pitch));
                 matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(r.roll));
-                float k=(float)(r.size*shell[0]);
+                float k=(float)(r.size*(1+(shell[0]-1)*r.spread));
                 matrices.scale(k,k,k);
                 var entry=matrices.peek();var pos=entry.getPositionMatrix();var nor=entry.getNormalMatrix();
                 for(int[] f:faces){

@@ -487,7 +487,7 @@ public final class SkillShots implements ClientModInitializer {
         {var server=mc.getServer();var sp=server==null?null:server.getPlayerManager().getPlayer(mc.player.getUuid());
             int skill=sp==null?-1:dev.sangwoo.celestialfall.combat.CutsceneGlow.skill(sp);
             String g=skill+"/"+dev.sangwoo.celestialfall.client.CutsceneFlash.localGlowing();
-            if(!g.equals(glowLogged)){glowLogged=g;log.append(String.format(Locale.ROOT,"  glow %s at %d (world %d): server %s, client %s, speed %.4f, flash %.2f%n",skill<0?"none":new String[]{"Kageno H","beatdown","Lee So-sang G","Gold Experience beatdown"}[skill],age,mc.world.getTime(),
+            if(!g.equals(glowLogged)){glowLogged=g;log.append(String.format(Locale.ROOT,"  glow %s at %d (world %d): server %s, client %s, speed %.4f, flash %.2f%n",skill<0?"none":new String[]{"Kageno H","beatdown","Lee So-sang G","Gold Experience beatdown","Crazy Diamond beatdown"}[skill],age,mc.world.getTime(),
                 skill>=0,dev.sangwoo.celestialfall.client.CutsceneFlash.localGlowing(),mc.player.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED),dev.sangwoo.celestialfall.client.CutsceneFlash.local(mc.getTickDelta())));}}
         var gr=mc.gameRenderer;var f=net.minecraft.client.render.GameRenderer.class.getDeclaredField("fovMultiplier");f.setAccessible(true);
         if("SUMMON".equals(current))logStand();
@@ -920,6 +920,45 @@ public final class SkillShots implements ClientModInitializer {
             String key=gold==null?"":gold.substring(gold.indexOf(',')+1,gold.lastIndexOf(','));
             if(!key.equals(goldBeatLogged)){goldBeatLogged=key;if(gold!=null)log.append("  gold beatdown at ").append(age).append(" (age,scene,ended,cut,landed,met,broke,stopped): ").append(gold).append(dev.sangwoo.celestialfall.client.stand.GoldBeatdown.cinematic()!=null?", its camera":"").append('\n');}
         }
+        // (2.176.0) Crazy Diamond's beatdown (G): what this client heard of it (as the gold one's) whenever that changes, and
+        // every ten ticks while it shows: whether its camera has this player, where the dummy struck is drawn (blocks off
+        // where it stands: ahead along the beatdown's way, up; its lean) and the rock round it ("since,freed,crumbled")
+        {
+            var cd=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.describe(mc.player,mc.getTickDelta());
+            String key=cd==null?"":cd.substring(cd.indexOf(',')+1);
+            boolean shows=cd!=null&&Float.parseFloat(cd.substring(0,cd.indexOf(',')))<12;
+            if(!key.equals(diamondBeatLogged)||shows&&age%10==0){
+                diamondBeatLogged=key;
+                if(cd!=null){
+                    log.append("  diamond G at ").append(age).append(" (age,scene,ended,cut,landed,met,broke,stopped,killed): ").append(cd);
+                    if(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.cinematic()!=null)log.append(", its camera");
+                    if(dummy!=null){
+                        var body=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.shown(dummy,mc.getTickDelta());
+                        var b=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.of(mc.player.getUuid());
+                        if(body!=null&&b!=null){
+                            var d=body.feet().subtract(dummy.getPos());
+                            log.append(String.format(Locale.ROOT,", dummy drawn %.2f ahead %.2f up, lean %.1f",d.dotProduct(b.f),d.y,body.lean()));
+                        }
+                        log.append(", rock ").append(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.rockDescribe(dummy,mc.getTickDelta()));
+                    }
+                    log.append('\n');
+                }
+            }
+            // the player as the one struck (FAKEDG): every ten ticks while it has them, its clock (seconds, as its user's
+            // line: the sound's laid by it), whether its camera has them, where they are drawn off where they stand, the
+            // rock round them and whether it holds them, their health
+            var me=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.cinematic();
+            var drawn=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.shown(mc.player,mc.getTickDelta());
+            String rock=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.rockDescribe(mc.player,mc.getTickDelta());
+            boolean struck=me!=null&&!me.user.equals(mc.player.getUuid());
+            if((struck||drawn!=null||!rock.equals("none"))&&age%5==0){
+                log.append("  their diamond G at ").append(age).append(" (age): ").append(struck?String.format(Locale.ROOT,"%.3f",me.age(0)):"-")
+                    .append(struck?", its camera":"");
+                if(drawn!=null){var d=drawn.feet().subtract(mc.player.getPos());log.append(String.format(Locale.ROOT,", me drawn %.2f %.2f %.2f off, lean %.1f",d.x,d.y,d.z,drawn.lean()));}
+                log.append(", rock ").append(rock).append(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.encased(mc.player)?", held":"")
+                    .append(String.format(Locale.ROOT,", health %.1f%n",mc.player.getHealth()));
+            }
+        }
         // (2.148.0) Gold Experience's overdrive punch and the soul out of the local player's body
         {
             String over=mc.player==null?null:dev.sangwoo.celestialfall.client.stand.GoldPunch.describe(mc.player.getUuid(),0),soul=dev.sangwoo.celestialfall.client.stand.SoulClient.describe();
@@ -1064,7 +1103,7 @@ public final class SkillShots implements ClientModInitializer {
     private final StringBuilder swingRows=new StringBuilder();
     private String punchLogged="";private boolean rushOn;private int rushBlows;private final StringBuilder cameraLog=new StringBuilder();private String worldPass=",,,,,,,";
     private boolean beatOn,beatEnded;
-    private String goldBeatLogged="";private float dummyHealth=-1;
+    private String goldBeatLogged="",diamondBeatLogged="";private float dummyHealth=-1;
     /** 2.67.0: the fake Star Platinum user of the shot (server side), and what the log has said of the time stop and the player's health. */
     private volatile UUID fakeId;
     private net.minecraft.server.network.ServerPlayerEntity fakePlayer;private String stopLogged="";private boolean stillLogged;private int keptLogged;private float playerHealth=-1;private float fakeRunYaw;
@@ -1908,6 +1947,14 @@ public final class SkillShots implements ClientModInitializer {
                             boolean in=w.spawnEntity(fake);fakePlayer=fake;
                             log.append("  fake ").append(fstand).append(" user ").append(in?"in":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f, tick %d%n",to.x,to.y,to.z,yaw,age));});continue;}
                     if(what.equals("FAKEG")){if(age==at)server(p->{boolean ok=fakePlayer!=null&&dev.sangwoo.celestialfall.isosang.IsosangAttack.ultimate(fakePlayer);log.append("  fake G ").append(ok?"at ":"refused at ").append(age).append('\n');});continue;}
+                    // (2.176.0) "FAKEDG@n": the fake Crazy Diamond user turns to the player and presses G by the real rules
+                    // (CrazyDiamondBeatdown.request: it glows, then its stand's opening punch flies at them): the player is
+                    // the one struck (its cutscene from their side, the rock round them; the server keeps a stand-in's beatdown)
+                    if(what.equals("FAKEDG")){if(age==at)server(p->{var fake=fakePlayer;boolean ok=false;
+                            if(fake!=null){var d=p.getPos().subtract(fake.getPos());float yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z));
+                                fake.refreshPositionAndAngles(fake.getX(),fake.getY(),fake.getZ(),yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);
+                                ok=dev.sangwoo.celestialfall.stand.CrazyDiamondBeatdown.request(fake,-1);}
+                            log.append("  fake diamond G ").append(ok?"at ":"refused at ").append(age).append(String.format(Locale.ROOT," (the player's health %.1f)%n",p.getHealth()));});continue;}
                     // (2.99.1) "FAKEFORM@n": the fake Lee So-sang user turns the way the player faces and casts H by the real
                     // rules (IsosangAttack.formation): the player is someone else, outside it or walking into it (H's night is
                     // its caster's and whoever stands in it). The server forgets a fake's swing the next tick (as its G), so

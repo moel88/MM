@@ -168,6 +168,10 @@ public final class BossThreats {
         long[] open=dev.sangwoo.celestialfall.stand.GoldExperienceBeatdown.coming(p);
         if(open!=null)out.add(new Threat(p,"gold_beatdown",open[0],open[1],open[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)open[2]),StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
             false,true,true,dev.sangwoo.celestialfall.stand.GoldExperienceRules.BEAT_DAMAGE,false,false));
+        // (2.176.0) Crazy Diamond's beatdown's opening punch: as Gold Experience's
+        long[] beat=dev.sangwoo.celestialfall.stand.CrazyDiamondBeatdown.coming(p);
+        if(beat!=null)out.add(new Threat(p,"diamond_beatdown",beat[0],beat[1],beat[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)beat[2]),StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
+            false,true,true,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BEAT_DAMAGE,false,false));
         // (2.152.0) its H: the ground bursts up round where its user stands, which a guard takes
         long[] tree=dev.sangwoo.celestialfall.stand.GoldExperienceTree.coming(p);
         if(tree!=null){
@@ -196,6 +200,7 @@ public final class BossThreats {
             case CutsceneGlow.KAGENO_H->out.add(new Threat(p,"glow_h",start,cast,cast,Zone.ring(at,KagenoRules.HIGHEST_RADIUS,-2,4),false,false,true,30,false,false));
             case CutsceneGlow.BEATDOWN->out.add(new Threat(p,"glow_beatdown",start,cast,cast,Zone.lane(at,yaw,StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),false,true,true,60,false,false));
             case CutsceneGlow.GOLD_BEATDOWN->out.add(new Threat(p,"glow_gold_beatdown",start,cast,cast,Zone.lane(at,yaw,StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),false,true,true,dev.sangwoo.celestialfall.stand.GoldExperienceRules.BEAT_DAMAGE,false,false));
+            case CutsceneGlow.DIAMOND_BEATDOWN->out.add(new Threat(p,"glow_diamond_beatdown",start,cast,cast,Zone.lane(at,yaw,StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),false,true,true,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BEAT_DAMAGE,false,false));
             case CutsceneGlow.ISOSANG_G->out.add(new Threat(p,"glow_g",start,cast,cast,Zone.ring(at,4,-2,4),true,false,false,0,false,false));
             default->{}
         }

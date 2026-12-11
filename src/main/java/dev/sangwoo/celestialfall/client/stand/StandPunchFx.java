@@ -740,6 +740,8 @@ public final class StandPunchFx {
             if(dev.sangwoo.celestialfall.client.xchara.CloneClient.carries(e)){DAZED_SINCE.remove(e.getId());continue;}
             // (2.151.0) nor over one lying on their back, their own fly swatted
             if(GoldLife.down(e)){DAZED_SINCE.remove(e.getId());continue;}
+            // (2.176.0) nor over one Crazy Diamond's beatdown holds in its rock: the rock holds them
+            if(DiamondBeatdown.encased(e)){DAZED_SINCE.remove(e.getId());continue;}
             if(e instanceof net.minecraft.entity.player.PlayerEntity p){
                 if(p==mc.getCameraEntity()&&!mc.gameRenderer.getCamera().isThirdPerson())continue;
                 var c=dev.sangwoo.celestialfall.client.CombatClient.snapshot(p.getUuid());

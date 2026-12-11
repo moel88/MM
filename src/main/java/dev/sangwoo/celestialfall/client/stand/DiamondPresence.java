@@ -145,6 +145,20 @@ public final class DiamondPresence {
                     dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
                 }
             }
+            // (2.176.0) its beatdown's rush: the afterimages of its flying arms, pink, as its rush's
+            else if(s.beat!=null){
+                for(int i=0;i<DiamondRush.PHANTOMS.length;i++){
+                    if(s.arms[i]==null)s.arms[i]=new DiamondPuppet(mc.world);
+                    var arm=s.arms[i];
+                    float a=DiamondBeatdown.phantom(s.beat,i,delta,arm.look)*look.alpha;if(a<.02f)continue;
+                    arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=look.lean;arm.look.roll=0;
+                    arm.look.red=DiamondRush.RED;arm.look.green=DiamondRush.GREEN;arm.look.blue=DiamondRush.BLUE;
+                    arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
+                    arm.age=s.puppet.age;
+                    var b=DiamondRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
+                    dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                }
+            }
             // coming out or going back: faint pink afterimages where it was a moment ago (the same pose: GeckoLib poses a
             // body once a frame)
             float main=look.out;ghost.set(look);
@@ -193,6 +207,8 @@ public final class DiamondPresence {
         final GoldRush.Shape shape=new GoldRush.Shape(),shape2=new GoldRush.Shape();
         /** Whether it stands in front of its user this frame (its rush's place: {@code shape}). */
         boolean front;
+        /** (2.176.0) Its beatdown this frame, if its stances are on it (its rush's flying arms through it). */
+        DiamondBeatdown.Beat beat;
         final float[] scratch=new float[CrazyDiamondStance.NAMES.size()];
         /** Its look, place and facing on the last frame drawn and that frame's moment: how it stands while its user is stopped in a time stop. */
         final CrazyDiamondLook held=new CrazyDiamondLook();Vec3d heldAt;float heldYaw,heldDelta=1;
@@ -227,10 +243,12 @@ public final class DiamondPresence {
             var rush=out?StandRush.of(owner):null;if(rush!=null&&!rush.diamond())rush=null;
             var punch=out?DiamondPunch.of(owner):null;
             var call=out?DiamondPunch.callOf(owner):null;
-            // (2.173.0) and its T's act (the bottle smashed: DiamondBlood; 2.174.0: the throws are its user's own)
+            // (2.173.0) and its T's act (the bottle smashed: DiamondBlood; 2.174.0: the throws are its user's own); (2.176.0)
+            // and its G, the beatdown (DiamondBeatdown)
+            var beat=out?DiamondBeatdown.of(owner):null;
             float[] ages={punch==null?Float.NaN:punch.age(delta),rush==null?Float.NaN:rush.age(delta),call==null?Float.NaN:call.age(delta)+DiamondPunch.REACH,
-                out?DiamondBlood.actAge(owner,delta):Float.NaN};
-            boolean punching=false,rushing=false,calling=false,blooding=false;
+                out?DiamondBlood.actAge(owner,delta):Float.NaN,beat==null?Float.NaN:beat.age(delta)};
+            boolean punching=false,rushing=false,calling=false,blooding=false,beating=false;
             boolean[] done=new boolean[ages.length];
             for(int n=0;n<ages.length;n++){
                 // the oldest left first (the one begun longest ago: its age the greatest)
@@ -238,11 +256,12 @@ public final class DiamondPresence {
                 if(k<0)break;done[k]=true;
                 var into=front?shape2:shape;if(front)shape2.clear();
                 boolean shown=k==0?DiamondPunch.pose(punch,delta,look,into,scratch):k==1?DiamondRush.pose(rush,delta,look,into,scratch)
-                    :k==2?DiamondPunch.pose(call,delta,look,into,scratch):DiamondBlood.pose(owner,delta,look,into,scratch);
+                    :k==2?DiamondPunch.pose(call,delta,look,into,scratch):k==3?DiamondBlood.pose(owner,delta,look,into,scratch)
+                    :DiamondBeatdown.pose(beat,delta,look,into,scratch);
                 if(!shown)continue;
                 if(front)shape.over(shape2);
                 front=true;
-                if(k==0)punching=true;else if(k==1)rushing=true;else if(k==2)calling=true;else blooding=true;
+                if(k==0)punching=true;else if(k==1)rushing=true;else if(k==2)calling=true;else if(k==3)blooding=true;else beating=true;
             }
             if(!rushing)rush=null;
             float calm=front?1-shape.engage:1;
@@ -261,6 +280,9 @@ public final class DiamondPresence {
             // (2.172.0) and as it calls a piece of the floor back, and as its mode turns
             if(calling)look.glow=Math.max(look.glow,look.out*(1+.6f*DiamondPunch.callLight(call,call.age(delta))));
             look.glow=Math.max(look.glow,look.out*(1+.8f*DiamondMode.flare(p,delta)));
+            // (2.176.0) its beatdown: leaning into its last blow over them, burning brighter through it
+            this.beat=beating?beat:null;
+            if(beating){float bt=beat.age(delta);look.lean+=DiamondBeatdown.lean(beat,bt)*look.out;look.glow=Math.max(look.glow,look.out*(1+DiamondBeatdown.glow(beat,bt)));}
             put(p,delta,look,front?shape:null);
             return rush;
         }

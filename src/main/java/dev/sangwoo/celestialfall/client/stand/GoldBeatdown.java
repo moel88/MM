@@ -317,7 +317,8 @@ public final class GoldBeatdown {
      * fall, show it).
      */
     public static boolean unhurt(Entity e){
-        var b=struck(e);if(b==null)return false;
+        // (2.176.0) Crazy Diamond's beatdown's the same way
+        var b=struck(e);if(b==null)return DiamondBeatdown.unhurt(e);
         float t=b.age(MinecraftClient.getInstance().getTickDelta());return t>=CUT&&t<FINAL;
     }
     /** Whether this one is held where they are by a cutscene now. */
@@ -449,7 +450,8 @@ public final class GoldBeatdown {
     }
     /** (2.161.2) How white the one struck flashes this frame if a cutscene has them (0 if none does). */
     public static float flash(Entity e,float delta){
-        var b=struck(e);if(b==null)return 0;
+        // (2.176.0) Crazy Diamond's beatdown's the same way
+        var b=struck(e);if(b==null)return DiamondBeatdown.flash(e,delta);
         float t=b.age(delta);if(t<CUT-.05f||t>FINAL+.4f||b.cut&&!Float.isNaN(b.ended)&&t>b.ended)return 0;
         return flash(t);
     }
@@ -558,7 +560,8 @@ public final class GoldBeatdown {
     static boolean killed(Entity e,float t){return t>=LAND-.05f&&e instanceof net.minecraft.entity.LivingEntity l&&l.isDead();}
     /** Where the one struck is shown this frame, if a cutscene has them (null if none does): StandBeatdown.shown's ways. */
     public static Body shown(Entity e,float delta){
-        var b=struck(e);if(b==null)return null;
+        // (2.176.0) Crazy Diamond's beatdown shows the one it struck the same way (and the rock that holds them after)
+        var b=struck(e);if(b==null)return DiamondBeatdown.shown(e,delta);
         float t=b.age(delta),over=b.over();
         if(killed(e,t))return flight(b,Math.min(t,GETUP));
         // (2.161.2) held still a moment on each heavy fist, as the stand is

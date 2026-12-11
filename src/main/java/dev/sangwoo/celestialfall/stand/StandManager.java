@@ -37,7 +37,7 @@ public final class StandManager {
         ((StandHolder)p).botand$setStandSkin(Math.max(0,StandSkins.number(stand,ProgressManager.skin(p))));
     }
     public static void initialize(){
-        KagenoManager.initialize();StandSummon.initialize();StarPlatinumAttack.initialize();StarPlatinumRush.initialize();GoldExperienceOverdrive.initialize();GoldExperienceHeal.initialize();GoldExperienceBeatdown.initialize();GoldExperienceLife.initialize();GoldExperienceTree.initialize();GoldExperienceAttack.initialize();CrazyDiamondPunch.initialize();CrazyDiamondMode.initialize();CrazyDiamondBlood.initialize();StarPlatinumInhale.initialize();StarPlatinumBeatdown.initialize();StarPlatinumTimeStop.initialize();StandArrow.initialize();
+        KagenoManager.initialize();StandSummon.initialize();StarPlatinumAttack.initialize();StarPlatinumRush.initialize();GoldExperienceOverdrive.initialize();GoldExperienceHeal.initialize();GoldExperienceBeatdown.initialize();GoldExperienceLife.initialize();GoldExperienceTree.initialize();GoldExperienceAttack.initialize();CrazyDiamondPunch.initialize();CrazyDiamondBeatdown.initialize();CrazyDiamondMode.initialize();CrazyDiamondBlood.initialize();StarPlatinumInhale.initialize();StarPlatinumBeatdown.initialize();StarPlatinumTimeStop.initialize();StandArrow.initialize();
         // (after the stands' own ticks, which may set a cooldown as a move they cut off ends)
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(StandManager::forgetOthers);
         ServerPlayNetworking.registerGlobalReceiver(SKILL,(server,player,handler,buf,response)->{
@@ -71,7 +71,7 @@ public final class StandManager {
             if(!"gold_experience".equals(ProgressManager.profile(p).stand())){GoldExperienceOverdrive.forget(p);GoldExperienceHeal.forget(p);GoldExperienceBeatdown.forget(p);GoldExperienceLife.forget(p);GoldExperienceTree.forget(p);GoldExperienceAttack.forget(p);}
             // (2.171.0) Crazy Diamond's punch's cooldown
             // ((2.173.0) and its T's, the splash's and the bottle's)
-            if(!"crazy_diamond".equals(ProgressManager.profile(p).stand())){CrazyDiamondPunch.forget(p);CrazyDiamondBlood.forget(p);}
+            if(!"crazy_diamond".equals(ProgressManager.profile(p).stand())){CrazyDiamondPunch.forget(p);CrazyDiamondBlood.forget(p);CrazyDiamondBeatdown.forget(p);}
             // (2.77.0) Lee So-sang's sword's rest after a combo, as Star Platinum's punches'
             if(!"isosang".equals(ProgressManager.profile(p).stand()))dev.sangwoo.celestialfall.isosang.IsosangAttack.forget(p);
             // (2.112.0) X Chara's G's cooldown

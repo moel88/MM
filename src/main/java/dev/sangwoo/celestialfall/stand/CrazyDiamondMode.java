@@ -53,7 +53,7 @@ public final class CrazyDiamondMode {
     /** Whether their Y goes nowhere now: they can do nothing, or a skill of the stand's whose kind was set as it began is under way. */
     public static boolean held(ServerPlayerEntity p){
         return CombatManager.incapacitated(p)||CutsceneGlow.glowing(p)||StarPlatinumBeatdown.involved(p)||KagenoManager.frozen(p)
-            ||dev.sangwoo.celestialfall.xchara.XCharaUltimate.involved(p)||StarPlatinumRush.rushing(p)||CrazyDiamondPunch.winding(p)||CrazyDiamondPunch.restoring(p);
+            ||dev.sangwoo.celestialfall.xchara.XCharaUltimate.involved(p)||StarPlatinumRush.rushing(p)||CrazyDiamondPunch.winding(p)||CrazyDiamondPunch.restoring(p)||CrazyDiamondBeatdown.opening(p);
     }
     /** The mode on the combat engine (engine.Attacks.Skill): Y pressed, taken as it comes. */
     public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILL=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){

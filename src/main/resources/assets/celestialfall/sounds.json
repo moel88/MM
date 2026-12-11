@@ -1653,5 +1653,41 @@
         "preload": true
       }
     ]
+  },
+  "crazy_diamond_beatdown_glare": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_beatdown_glare",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "crazy_diamond_beatdown_slam": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_beatdown_slam",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "crazy_diamond_beatdown_mend": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_beatdown_mend",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "crazy_diamond_beatdown_crumble": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_beatdown_crumble",
+        "stream": false,
+        "preload": true
+      }
+    ]
   }
 }
