@@ -567,8 +567,9 @@ final class DiamondBeatdownFx {
         var b=s.b;float t=s.t,FINAL=DiamondBeatdown.FINAL,from=FINAL-DiamondBeatdown.STRIKE;
         double sc=s.body==null?1:s.body.scale();int seed=s.seed()+601;
         Vec3d end=finalAt(s);if(end==null)return;
-        // the smear: from where it was drawn back to where it lands, worn away from its tail once it has
-        if(t>=from&&t<FINAL+.2f){
+        // the smear: from where it was drawn back to where it lands, worn away from its tail once it has (2.177.0: not while
+        // the stand is not drawn on its cutscene's camera: its arms come in from the edges there)
+        if(t>=from&&t<FINAL+.2f&&!DiamondBeatdown.standHidden(b.user)){
             Vec3d start=fistAt(b,from,sc),head=fistAt(b,Math.min(t,FINAL),sc);
             if(start!=null&&head!=null&&head.subtract(start).lengthSquared()>1e-4){
                 float a=Ease.smooth(t,from,from+.03f),wear=Ease.smooth(t,FINAL-.005f,FINAL+.18f);

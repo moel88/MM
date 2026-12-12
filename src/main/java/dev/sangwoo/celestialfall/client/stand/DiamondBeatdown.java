@@ -91,11 +91,6 @@ public final class DiamondBeatdown {
      * its blast); the last blow thrown over its last STRIKE seconds, fastest as it lands.
      */
     static final float DRAW=WIND-.1f,STRIKE=.16f;
-    /**
-     * (2.177.0) When the one struck goes limp under it, as its last blow is thrown (and all its arms come in at once on
-     * the cutscene's camera, RING_ALL): until then upright under its fists, their face to the lens, as the clip's.
-     */
-    static final float SLUMP=DRAW+.14f;
     /** The ground mended round them: the restoring light, the chunks flying back, the rock whole (the clip's boom, its shards); the cutscene's end. */
     static final float MEND=CrazyDiamondRules.BEAT_MEND/20f,FUSE=CrazyDiamondRules.BEAT_FUSE/20f,FUSED=CrazyDiamondRules.BEAT_FUSED/20f,END=CrazyDiamondRules.BEAT_END/20f;
     /** The stand goes back to its user's shoulder from LEAVE. */
@@ -517,9 +512,7 @@ public final class DiamondBeatdown {
             }
         }
         lean+=rushing*2.5f*(float)Math.sin(t*61);roll+=rushing*1.6f*(float)Math.sin(t*47+1);
-        // slumped as it draws back
-        float hang=smooth((t-SLUMP)/.12f)*(1-smooth((t-FINAL)/.05f));
-        lean-=9*hang;up-=.08*hang;
+        // (2.177.0) upright under its fists to the last blow, their face to the lens, as the clip's: not slumped as it draws back
         // driven down by the last blow (its hit-stop first), bent back, then held sunk where the rock closes
         if(t>=FINAL){
             lean+=24*kick(t,FINAL+STOP*.5f,.3f)+8*smooth((t-FINAL)/.3f);
@@ -813,16 +806,15 @@ public final class DiamondBeatdown {
     static final R6.Pose STRUCK=R6.pose().rArm(-26,44).lArm(-26,-44).head(0,-14,0);
     static final R6.Pose COWER_POSE=R6.pose().rArm(-6,-26).lArm(-6,26).head(0,16,0);
     static final R6.Pose RUSHED=R6.pose().rArm(-22,92).lArm(-22,-92).head(0,-10,0);
-    static final R6.Pose LIMP=R6.pose().rArm(-80,18).lArm(-80,-18).head(0,26,0);
     static final R6.Pose SLAMMED=R6.pose().rArm(30,110).lArm(30,-110).head(0,-22,0);
     /** In the rock: the right arm stuck out to the side, the left down in it, the head thrown back. */
     static final R6.Pose ENCASED=R6.pose().rArm(8,96).lArm(-82,-10).head(0,-24,0);
     static final Anim STRUCK_BODY=Anim.of(
         Anim.k(LANDS,STAND),Anim.k(LANDS+STOP+.08,STRUCK,Anim.Ease.OUT),Anim.k(COWER,STRUCK),Anim.k(COWER+.25,COWER_POSE),Anim.k(BARRAGE_FROM,COWER_POSE),
-        Anim.k(BARRAGE_FROM+.2,RUSHED),Anim.k(SLUMP,RUSHED),Anim.k(FINAL-.04,LIMP),Anim.k(FINAL+.15,SLAMMED,Anim.Ease.OUT),
+        Anim.k(BARRAGE_FROM+.2,RUSHED),Anim.k(FINAL,RUSHED),Anim.k(FINAL+.15,SLAMMED,Anim.Ease.OUT),
         Anim.k(FUSE,SLAMMED),Anim.k(FUSED,ENCASED));
-    static final float[][] STRUCK_ELBOW={{COWER,0},{COWER+.25f,-110},{BARRAGE_FROM,-110},{BARRAGE_FROM+.2f,-18},{SLUMP,-18},{FINAL-.04f,-6},{FINAL+.1f,-14},{FUSED,-4}};
-    static final float[][] STRUCK_KNEE={{SLUMP,0},{FINAL-.04f,14},{FINAL,14},{FINAL+.1f,48},{FUSE,40},{FUSED,0}};
+    static final float[][] STRUCK_ELBOW={{COWER,0},{COWER+.25f,-110},{BARRAGE_FROM,-110},{BARRAGE_FROM+.2f,-18},{FINAL,-18},{FINAL+.1f,-14},{FUSED,-4}};
+    static final float[][] STRUCK_KNEE={{FINAL,0},{FINAL+.1f,48},{FUSE,40},{FUSED,0}};
 
     static float keyed(float[][] keys,float t){
         if(t<=keys[0][0])return keys[0][1];
