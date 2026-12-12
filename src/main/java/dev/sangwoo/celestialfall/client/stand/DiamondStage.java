@@ -24,7 +24,7 @@ import net.minecraft.util.math.BlockPos;
  * <ol>
  * <li>the lunge: dark red speed lines bursting out from behind it, a white ring sweeping round on the left, teal on the right;</li>
  * <li>their face from beside them: brown, olive and dark streaks rushing past on a slant, gold dust, the fists' yellow light from the left;</li>
- * <li>them from in front: chunks of the ground's blocks (their colour: "둘 다 땅의 블록") flying out from behind them, purple glints, the yellow light gathering;</li>
+ * <li>them from in front: on the clip's bright green, light green chunks (the ground's blocks' colour in them) flying out from behind them, purple glints, the white-yellow light of the blows round them, gathering for the last;</li>
  * <li>the blast of its last blow over everything, burning out to white;</li>
  * <li>the boom: shards of light flying apart over everything, the rock closed under them.</li>
  * </ol>
@@ -66,8 +66,10 @@ public final class DiamondStage {
         for(int k=Math.max(0,n-3);k<n;k++)w+=(DiamondRushHits.heavy(k,b.seed)?1f:.55f)*FxLib.kick(t,DiamondBeatdown.fistAt(b,k),.07f);
         return Math.min(1,w);
     }
-    /** How far the yellow light has gathered behind them at {@code t} (the front shot's, from GOLD to the last blow). */
-    static float gathered(float t){return DiamondBeatdown.smooth((t-DiamondBeatdown.GOLD)/(DiamondBeatdown.FINAL-DiamondBeatdown.GOLD))*.85f;}
+    /** How far the light has gathered round them at {@code t} (the front shot's: some from its first frame, as the clip's, more from GOLD to the last blow). */
+    static float gathered(float t){return LIT+(.85f-LIT)*DiamondBeatdown.smooth((t-DiamondBeatdown.GOLD)/(DiamondBeatdown.FINAL-DiamondBeatdown.GOLD));}
+    /** (2.177.0) The front shot's light round them from its first frame (the clip's blows light it white and yellow throughout). */
+    static final float LIT=.3f;
     /** How far the blast has burnt out to white at {@code t}: as the light breaks, more and more, white by the boom. */
     static float burnt(float t){
         return Math.min(1,.25f+.45f*DiamondBeatdown.smooth((t-DiamondBeatdown.FINAL)/1.3f)+.5f*DiamondBeatdown.smooth((t-(DiamondBeatdown.FUSED-.3f))/.3f));

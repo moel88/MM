@@ -433,8 +433,8 @@ final class DiamondBeatdownFx {
         int now=(int)Math.floor(u/half),seed=b.seed;
         for(int k=Math.max(0,now-2);k<=now;k++){
             float begins=k*half,impact=DiamondRushHits.impact(k,seed),lands=begins+impact*half;if(begins>=end)break;
-            float[] from=DiamondRush.grown(k==0?DiamondBeatdown.GUARD:DiamondRush.fist(k-1,seed),k&1,arms);
-            float[] stop=DiamondRush.grown(DiamondRush.fist(k,seed),k&1,arms*(1+DiamondRush.STRETCH));
+            float[] from=DiamondRush.grown(k==0?DiamondBeatdown.GUARD:DiamondBeatdown.fistStance(b,k-1),k&1,arms);
+            float[] stop=DiamondRush.grown(DiamondBeatdown.fistStance(b,k),k&1,arms*(1+DiamondRush.STRETCH));
             Vec3d f0=on(from,s.body),f1=on(stop,s.body),along=f1.subtract(f0);
             if(along.lengthSquared()<1e-4)continue;
             float struck=Math.min(u,Math.min(lands,end)),strike=(struck-begins)/half;

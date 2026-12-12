@@ -3,7 +3,8 @@
 // Angelo beating), drawn anew here, none of the clip's pictures. Screen space, drawn before anyone in the cutscene is.
 //  1 the lunge: dark red speed lines bursting out from behind it, a white ring sweeping round on the left, teal on the right
 //  2 the side: streaks of brown, olive and dark rushing past on a slant, gold dust glinting, the fists' yellow light from the left
-//  3 the front: chunks of the ground's blocks flying out from behind them on the dark, purple glints, the yellow light gathering
+//  3 the front: on the clip's bright green, light green chunks (the ground's blocks' colour in them) flying out from behind
+//    them, purple glints, the white-yellow light of the blows round them, gathering for the last
 //  4 the blast: yellow-white rays and a core burning out to white (over everything)
 //  5 the shards: crystal facets of warm light and the ground's colour, flying apart (over everything)
 in vec2 uv;
@@ -27,6 +28,8 @@ float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1)),f.x),f.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vnoise(p);p=p*2.03+vec2(17.7,9.2);a*=.5;}return s/.9375;}
 float aa(float d,float w){return 1.-smoothstep(-w,w,d);}
+// fbm round a centre without a seam where the angle wraps: the angle's two ends faded into each other
+float afbm(float a,float k,float y){return mix(fbm(vec2(a*k,y)),fbm(vec2((a-TAU)*k,y)),a/TAU+.5);}
 
 // Speed lines round a centre: N wedges, each its own width, shade and dashes streaming outward.
 // Returns (how much a line covers here, its shade 0..1, its id).
@@ -96,8 +99,8 @@ vec4 side(vec2 q){
 }
 
 // 3: the front. Chunks laid out in log-polar cells, so each grows as it flies out (as near things do): each a
-// jagged convex stone (a few edges round its own point), lit on the side toward the light (up and to the left), dark
-// on the other, inked round, the dark of the space between them showing.
+// jagged convex stone (a few edges round its own point), lit on one side, shaded on the other, inked in dark green round,
+// the clip's green of the space between them showing, mottled light and deep.
 float stone(vec2 p,vec2 id,out float lit){
  // its edges: 6 half-planes round its point, each its own way and distance
  float rot=h2(id+31.)*TAU,R=mix(.34,.5,h2(id+33.)),d=-9.;
@@ -117,9 +120,10 @@ vec4 front(vec2 q){
  vec2 g=vec2((a/TAU+.5)*N,log(r)*2.8-Age*1.3);
  vec2 ip=floor(g),fp=fract(g);
  float far=smoothstep(.16,.5,r);
- vec3 col=mix(vec3(.022,.028,.034),vec3(.06,.068,.08),smoothstep(0.,1.6,r));
- // a faint mottling of the dark (dust)
- col*=.8+.4*fbm(vec2(a*3.,log(r)*4.-Age*1.3));
+ // (2.177.0, as the clip's) bright green, mottled deep and light, streaming out with the chunks
+ float m=afbm(a,2.2,log(r)*2.6-Age*1.3);
+ vec3 col=mix(vec3(.11,.27,.09),vec3(.47,.72,.30),smoothstep(.28,.78,m));
+ col=mix(col,vec3(.62,.84,.42),smoothstep(.72,.95,afbm(a,5.,log(r)*6.-Age*2.1))*.45);
  float best=9.;vec3 rock=vec3(0);float ink=0.;
  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
   vec2 c=vec2(i,j),id=ip+c;id.x=mod(id.x,N);
@@ -128,24 +132,26 @@ vec4 front(vec2 q){
   float lit;float d=stone(fp-c-o,id,lit);
   if(d<.02&&d<best){
    best=d;
-   float shade=mix(.7,1.15,h2(id+5.));
-   vec3 g0=Ground*shade;
-   rock=mix(g0*.72,g0*1.32+vec3(.05),lit);
+   float shade=mix(.78,1.12,h2(id+5.));
+   // light green, a little of the ground's blocks' colour in it (on grass, the clip's green)
+   vec3 g0=mix(vec3(.55,.80,.38),Ground,.3)*shade;
+   rock=mix(g0*.6,g0*1.18+vec3(.04),lit);
    // a lighter lip along its lit edges
-   rock=mix(rock,g0*1.55+vec3(.08),lit*smoothstep(-.08,-.04,d)*(1.-smoothstep(-.03,-.014,d))*.55);
+   rock=mix(rock,g0*1.4+vec3(.08),lit*smoothstep(-.08,-.04,d)*(1.-smoothstep(-.03,-.014,d))*.55);
    ink=smoothstep(-.024,-.007,d);
   }
  }
  float on=(1.-smoothstep(-.004,.004,best))*far;
  col=mix(col,rock,on);
- col=mix(col,vec3(.012),ink*on*.85);
+ col=mix(col,vec3(.04,.10,.03),ink*on*.85);
  // purple glints flashing on a few, as the blows land
  vec2 gc=floor(vec2(g.x*1.,g.y*1.));
  float gl=step(.93,h2(gc+vec2(floor(Age*14.),9.)))*far;
  col+=vec3(.78,.32,1.)*gl*smoothstep(.45,.0,length(fp-.5))*(.5+.8*Glow);
- // the yellow light gathering from behind them: a core and slow rays
+ // the white-yellow light of the blows round them, gathering for the last: a core and slow rays
  float rays=pow(max(0.,.5+.5*sin(a*23.+Age*.8)*sin(a*17.-Age*.5)),3.);
- col=mix(col,vec3(1.,.88,.40),clamp(Glow*(exp(-r*1.5)*1.1+rays*exp(-r*.55)*.55),0.,.95));
+ col=mix(col,vec3(1.,.93,.55),clamp(Glow*(exp(-r*1.5)*1.1+rays*exp(-r*.55)*.55),0.,.95));
+ col=mix(col,vec3(1.,1.,.92),clamp(Glow*exp(-r*3.2)*.8,0.,.9));
  return vec4(col,1.);
 }
 

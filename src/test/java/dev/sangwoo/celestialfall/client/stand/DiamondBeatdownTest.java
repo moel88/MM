@@ -119,6 +119,26 @@ class DiamondBeatdownTest {
             assertTrue(up>.6&&up<1.9,"fist "+k+" "+up+" up their body");
         }
     }
+    /**
+     * (2.177.0) The third shot, close on their face, punches it as the clip's does: none of its fists to the belly (one
+     * doubled them up over it, the top of their head into the lens), the face or the chest instead; the rest as the rush's.
+     */
+    @Test void theThirdShotsFistsGoToTheFaceNotTheBelly(){
+        int face=0,chest=0;
+        for(long start:new long[]{1000,1003,2471,50000,77777}){
+            var b=scene(25,start);
+            for(int k=0;k<DiamondBeatdown.FISTS;k++){
+                float at=DiamondBeatdown.fistAt(b,k);int stance=DiamondBeatdown.fistStance(b,k),h=DiamondRushHits.height(stance);
+                boolean left=stance==RUSH_L||stance==RUSH_L_HI||stance==RUSH_L_LO;
+                assertEquals((k&1)==0,left,"fist "+k+" on its side");
+                if(at>=DiamondBeatdown.SIDE&&at<DiamondBeatdown.FRONT){
+                    assertTrue(h!=2,"fist "+k+" at "+at+" to the belly in the third shot");
+                    if(h==1)face++;else chest++;
+                }else assertEquals(DiamondRush.fist(k,b.seed),stance,"fist "+k+" at "+at+" as the rush's");
+            }
+        }
+        assertTrue(face>20&&chest>20,"the face "+face+" and the chest "+chest+" both struck in the third shot");
+    }
     @Test void itsLastBlowLandsOnThemAsItsBoomComes(){
         var b=scene(-120,1000);
         Vec3d fist=DiamondBeatdownFx.fistAt(b,FINAL,1);assertNotNull(fist);
@@ -329,7 +349,7 @@ class DiamondBeatdownTest {
                     last[i]=a;
                 }
                 // all of them in at once as its last blow comes, held so as the blast covers it
-                if(t>DiamondBeatdown.DRAW+.17f&&t<FINAL+DiamondBeatdown.RING_GONE)
+                if(t>DiamondBeatdown.RING_ALL+DiamondBeatdown.RING_ALL_TIME+.005f&&t<FINAL+DiamondBeatdown.RING_GONE)
                     for(int i=0;i<DiamondBeatdown.RING;i++)assertEquals(1,DiamondBeatdown.ringArm(b,i,t,s.eye(),s.look(),s.fov(),16/9.).in(),1e-4,"arm "+i+" not in for its last blow at "+t);
             }
             assertTrue(landed>DiamondBeatdown.RING*2,"its arms' fists hardly land: "+landed+" frames");

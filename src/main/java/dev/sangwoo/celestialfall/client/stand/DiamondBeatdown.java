@@ -86,11 +86,16 @@ public final class DiamondBeatdown {
     /** It draws back for its last blow, and drives it down into them (the clip's blast). */
     static final float WIND=CrazyDiamondRules.BEAT_WIND/20f,FINAL=CrazyDiamondRules.BEAT_FINAL/20f;
     /**
-     * Its drawn fists end and it draws back for its last blow (a little before all its fists come in at once on the
-     * server, WIND: for the cutscene's camera they do, ringArm); the last blow thrown over its last STRIKE seconds,
-     * fastest as it lands.
+     * Its drawn fists end and it draws back for its last blow (2.177.0: with the server's last blow of the rush, a little
+     * before all its fists come in at once, WIND: for the cutscene's camera they do, ringArm, as the clip's do just before
+     * its blast); the last blow thrown over its last STRIKE seconds, fastest as it lands.
      */
-    static final float DRAW=WIND-.2f,STRIKE=.16f;
+    static final float DRAW=WIND-.1f,STRIKE=.16f;
+    /**
+     * (2.177.0) When the one struck goes limp under it, as its last blow is thrown (and all its arms come in at once on
+     * the cutscene's camera, RING_ALL): until then upright under its fists, their face to the lens, as the clip's.
+     */
+    static final float SLUMP=DRAW+.14f;
     /** The ground mended round them: the restoring light, the chunks flying back, the rock whole (the clip's boom, its shards); the cutscene's end. */
     static final float MEND=CrazyDiamondRules.BEAT_MEND/20f,FUSE=CrazyDiamondRules.BEAT_FUSE/20f,FUSED=CrazyDiamondRules.BEAT_FUSED/20f,END=CrazyDiamondRules.BEAT_END/20f;
     /** The stand goes back to its user's shoulder from LEAVE. */
@@ -444,8 +449,17 @@ public final class DiamondBeatdown {
     }
     /** (without a seed: the latest fists by their time alone, for the flash's count; it checks each against its own landing) */
     static int fists(float t){return t<BARRAGE_FROM?0:Math.min(FISTS,(int)Math.floor((t-BARRAGE_FROM)/DiamondRush.HALF)+1);}
-    /** The stance fist {@code k} strikes in (DiamondRush.fist: left and right in turn, at the middle, high or low). */
-    static int fistStance(Beat b,int k){return DiamondRush.fist(k,b.seed);}
+    /**
+     * The stance fist {@code k} strikes in (DiamondRush.fist: left and right in turn, at the middle, high or low). (2.177.0)
+     * Those landing in the third shot, close on their face, go to the face or the chest, never the belly: the clip's third
+     * shot punches their face, and a blow to the belly doubled them up over it, their head into the lens (its top to it).
+     */
+    static int fistStance(Beat b,int k){
+        int s=DiamondRush.fist(k,b.seed);
+        float at=fistAt(b,k);if(at<SIDE||at>=FRONT)return s;
+        int[] side=(k&1)==0?DiamondRush.LEFT:DiamondRush.RIGHT;
+        return s==side[2]?side[1]:s;
+    }
     /** How much the barrage is on (0 to 1). */
     static float barrage(float t){return smooth((t-BARRAGE_FROM)/.1f)*(1-smooth((t-DRAW)/.12f));}
 
@@ -504,7 +518,7 @@ public final class DiamondBeatdown {
         }
         lean+=rushing*2.5f*(float)Math.sin(t*61);roll+=rushing*1.6f*(float)Math.sin(t*47+1);
         // slumped as it draws back
-        float hang=smooth((t-(DRAW+.04f))/.2f)*(1-smooth((t-FINAL)/.05f));
+        float hang=smooth((t-SLUMP)/.12f)*(1-smooth((t-FINAL)/.05f));
         lean-=9*hang;up-=.08*hang;
         // driven down by the last blow (its hit-stop first), bent back, then held sunk where the rock closes
         if(t>=FINAL){
@@ -647,8 +661,8 @@ public final class DiamondBeatdown {
         }
         // (2.177.0) its fists swung at them as it glares, falling short (the clip's first shot), into its guard for the lunge
         if(t<BARRAGE_FROM){swing(t,w);return;}
-        if(t<DRAW){DiamondRush.barrage(t-BARRAGE_FROM,b.seed,w,1);return;}
-        if(t<FINAL-STRIKE){s=smooth((t-DRAW)/(FINAL-STRIKE-DRAW));DiamondRush.barrage(DRAW-BARRAGE_FROM,b.seed,w,1-s);w[DORA_WIND]+=s;return;}
+        if(t<DRAW){DiamondRush.barrage(t-BARRAGE_FROM,b.seed,w,1,k->fistStance(b,k));return;}
+        if(t<FINAL-STRIKE){s=smooth((t-DRAW)/(FINAL-STRIKE-DRAW));DiamondRush.barrage(DRAW-BARRAGE_FROM,b.seed,w,1-s,k->fistStance(b,k));w[DORA_WIND]+=s;return;}
         if(t<FINAL){s=(float)Math.pow((t-(FINAL-STRIKE))/STRIKE,1.6);w[DORA_WIND]+=1-s;w[DORA]+=s;return;}
         if(t<FINAL+.45f){w[DORA]+=1;return;}
         // as it mends the ground: its fist held out over them, opened a little to its guard, then its guard
@@ -705,7 +719,7 @@ public final class DiamondBeatdown {
         double rush=DiamondRush.fistReach();
         float[] f=DiamondRush.grown(DORA,1,DiamondPunch.ARMS);
         double l=Math.toRadians(lean(b,t)),waist=CrazyDiamondRenderer.WAIST,dora=f[0]*Math.cos(l)+(f[2]-waist)*Math.sin(l);
-        float k=smooth((t-DRAW)/.4f);
+        float k=smooth((t-DRAW)/.3f);
         return rush+(dora-rush)*k;
     }
     /** How far ahead of its user it stands in the cutscene at {@code t}: so that its fists land BITE into the one struck. */
@@ -805,10 +819,10 @@ public final class DiamondBeatdown {
     static final R6.Pose ENCASED=R6.pose().rArm(8,96).lArm(-82,-10).head(0,-24,0);
     static final Anim STRUCK_BODY=Anim.of(
         Anim.k(LANDS,STAND),Anim.k(LANDS+STOP+.08,STRUCK,Anim.Ease.OUT),Anim.k(COWER,STRUCK),Anim.k(COWER+.25,COWER_POSE),Anim.k(BARRAGE_FROM,COWER_POSE),
-        Anim.k(BARRAGE_FROM+.2,RUSHED),Anim.k(DRAW,RUSHED),Anim.k(DRAW+.15,LIMP),Anim.k(FINAL,LIMP),Anim.k(FINAL+.15,SLAMMED,Anim.Ease.OUT),
+        Anim.k(BARRAGE_FROM+.2,RUSHED),Anim.k(SLUMP,RUSHED),Anim.k(FINAL-.04,LIMP),Anim.k(FINAL+.15,SLAMMED,Anim.Ease.OUT),
         Anim.k(FUSE,SLAMMED),Anim.k(FUSED,ENCASED));
-    static final float[][] STRUCK_ELBOW={{COWER,0},{COWER+.25f,-110},{BARRAGE_FROM,-110},{BARRAGE_FROM+.2f,-18},{DRAW,-18},{DRAW+.15f,-6},{FINAL+.1f,-14},{FUSED,-4}};
-    static final float[][] STRUCK_KNEE={{DRAW,0},{DRAW+.15f,14},{FINAL,14},{FINAL+.1f,48},{FUSE,40},{FUSED,0}};
+    static final float[][] STRUCK_ELBOW={{COWER,0},{COWER+.25f,-110},{BARRAGE_FROM,-110},{BARRAGE_FROM+.2f,-18},{SLUMP,-18},{FINAL-.04f,-6},{FINAL+.1f,-14},{FUSED,-4}};
+    static final float[][] STRUCK_KNEE={{SLUMP,0},{FINAL-.04f,14},{FINAL,14},{FINAL+.1f,48},{FUSE,40},{FUSED,0}};
 
     static float keyed(float[][] keys,float t){
         if(t<=keys[0][0])return keys[0][1];
@@ -984,7 +998,7 @@ public final class DiamondBeatdown {
      * thrown in along the line to where each of the rush's fists it takes lands on them (fist k by arm k mod RING, round
      * their outline: ringHit, where DiamondBeatdownFx bursts on them in this shot), snapping in as fast as the fists land and drawn back between (going over
      * from one fist's place to its next's while it is back); all of them in at once at their chest as its last blow comes
-     * (from DRAW), there until the blast has covered the frame.
+     * (from RING_ALL, as its last blow is thrown), there until the blast has covered the frame.
      */
     static Arm ringArm(Beat b,int i,float t,Vec3d eye,Vec3d look,double fov,double aspect){
         if(!b.scene||t<FRONT||t>=FINAL+RING_GONE||i>=RING||i>=FISTS)return null;
@@ -1007,14 +1021,16 @@ public final class DiamondBeatdown {
             target=ringHit(b,v,prev).lerp(ringHit(b,v,next),to>from?smooth((t-from)/(to-from)):t>=c-RING_IN?1:0);
             in=Math.max(thrust(t,a),thrust(t,c));
         }
-        // all of them in at once as it draws back for its last blow, at their chest, held there as the blast covers it
-        float all=smooth((t-(DRAW+.02f))/.14f);
+        // all of them in at once as its last blow is thrown (the clip's, just before its blast), at their chest, held there as the blast covers it
+        float all=smooth((t-RING_ALL)/RING_ALL_TIME);
         if(all>0){target=target.lerp(chest(b,v).add(b.f.multiply(-.3)),all);in=Math.max(in,all);}
         Vec3d back=target.subtract(shoulder).multiply(-RING_BACK*(1-in));
         return new Arm(shoulder.add(back),target.add(back),Ease.hash(b.seed+i*29)<.5?0:1,in);
     }
     /** How long after its last blow lands its arms are still drawn (seconds: the blast has covered the frame by then). */
     static final float RING_GONE=.12f;
+    /** (2.177.0) When all its arms come in at once at their chest and how long they take (the clip's: 6.05 to 6.15 s into it, just before its blast). */
+    static final float RING_ALL=FINAL-STRIKE,RING_ALL_TIME=.1f;
     /** How far in an arm is for a fist landing at {@code at} (0 drawn back, 1 in): snapping in, held, drawn back. */
     static float thrust(float t,float at){
         if(t<at-RING_IN||t>at+RING_HOLD+RING_OUT_TIME)return 0;

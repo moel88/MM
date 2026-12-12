@@ -275,7 +275,8 @@ public final class CrazyDiamondRules {
     // "영상 소리, 대사 끝만 빼고"): the one struck knocked back to where they are held, the stand glares at them swinging
     // its fists (BEAT_GLARE, to 1.46 s), lunges at them (BEAT_LUNGE) and rushes them where they stand, driving them back
     // BEAT_DRIFT along the blow, a blow every BEAT_RUSH_EVERY ticks from the clip's first at 1.6 s through its "도라라라…"
-    // to 6.1 s, all its fists coming in at once (BEAT_WIND) and its last blow as the white light breaks (6.2 s,
+    // to 5.9 s (its fists on the cutscene's camera beat on a little longer), all its fists coming in at once (BEAT_WIND)
+    // and its last blow as the white light breaks (6.2 s,
     // BEAT_FINAL: what is left of its damage, killing them there if it was more than they had; it drives them into the
     // ground). Then Crazy Diamond mends the ground it smashed them into, in that light: the restoring light (BEAT_MEND),
     // the pieces flying back (BEAT_FUSE), and on the clip's boom (7.9 s) the ground is whole again round them, a rock with
@@ -293,7 +294,7 @@ public final class CrazyDiamondRules {
     public static final int BEAT_SOUND=BEAT_CUT+18;
     /** The stand glares at whom it struck, swinging its fists (the clip's first shot, its swings from 0.1 s), and lunges at them (1.46 s). */
     public static final int BEAT_GLARE=BEAT_CUT+2,BEAT_LUNGE=BEAT_CUT+29;
-    /** The rush's blows: one every BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST (the clip's first, 1.6 s), BEAT_RUSH_HITS in all (to 6.1 s). */
+    /** The rush's blows: one every BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST (the clip's first, 1.6 s), BEAT_RUSH_HITS in all (to 5.9 s). */
     public static final int BEAT_RUSH_FIRST=BEAT_CUT+32,BEAT_RUSH_EVERY=2,BEAT_RUSH_HITS=44,BEAT_RUSH_LAST=BEAT_RUSH_FIRST+BEAT_RUSH_EVERY*(BEAT_RUSH_HITS-1);
     /** All its fists come in at once (6.0 s), and its last blow as the white light breaks (6.2 s). */
     public static final int BEAT_WIND=BEAT_CUT+120,BEAT_FINAL=BEAT_CUT+124;

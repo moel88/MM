@@ -54,12 +54,14 @@ public final class DiamondRush {
      * Adds the barrage's stances {@code t} seconds into it into {@code w} ({@code share} of them): from the guard the
      * first fist goes out, then each next fist goes out as the one before comes back, eased to a dead stop at each end.
      */
-    public static void barrage(float t,int seed,float[] w,float share){
+    public static void barrage(float t,int seed,float[] w,float share){barrage(t,seed,w,share,k->fist(k,seed));}
+    /** The barrage with each fist's stance picked by {@code stance} (2.177.0: the beatdown's, its third shot's fists at the face). */
+    static void barrage(float t,int seed,float[] w,float share,java.util.function.IntUnaryOperator stance){
         if(t<=0){w[GUARD]+=share;return;}
         // (2.170.1) each fist snaps out, quicker and quicker, and stops dead as it lands, held there the rest of its time
         // (DiamondRushHits.out: in 2.170.0 it eased to a stop at full stretch and went straight on into the next)
         float u=t/HALF;int k=(int)Math.floor(u);float s=DiamondRushHits.out(u-k,DiamondRushHits.impact(k,seed));
-        int from=k==0?GUARD:fist(k-1,seed),to=fist(k,seed);
+        int from=k==0?GUARD:stance.applyAsInt(k-1),to=stance.applyAsInt(k);
         w[from]+=share*(1-s);w[to]+=share*s;
     }
     /** How big its arms are {@code t} seconds into rush {@code r} before either stretches out. */
