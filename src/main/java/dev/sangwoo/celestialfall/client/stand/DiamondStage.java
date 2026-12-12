@@ -92,6 +92,7 @@ public final class DiamondStage {
 
     /** The backdrop, laid over the cleared frame before anyone is drawn (no depth: everyone drawn after is in front of it). */
     private static void backdrop(WorldRenderContext c){
+        if(program!=null&&warmed!=program){warm();warmed=program;}
         float delta=c.tickDelta();var b=painting(delta);if(b==null||program==null)return;
         float t=b.age(delta);int mode=backdrop(t);if(mode==0)return;
         float age=t-(mode==LUNGE?DiamondBeatdown.LUNGE:mode==SIDE?DiamondBeatdown.SIDE:DiamondBeatdown.FRONT);
@@ -105,6 +106,29 @@ public final class DiamondStage {
         float blast=blast(b,t),shards=shards(b,t);
         if(blast>.003f)draw(BLAST,t-DiamondBeatdown.FINAL,burnt(t),blast,b,t,.5f,.5f);
         if(shards>.003f)draw(SHARDS,t-DiamondBeatdown.FUSED,FxLib.kick(t,DiamondBeatdown.FUSED,.06f)*.8f,shards,b,t,.5f,.5f);
+    }
+    /**
+     * (2.177.0) The program drawn once on the first frame of a world after it is (re)loaded, on one pixel and unseen: the
+     * driver builds its code then, not on the lunge's first frame (where the capture saw the client stop for 0.12 s).
+     */
+    private static ShaderProgram warmed;
+    private static void warm(){
+        var window=MinecraftClient.getInstance().getWindow();
+        float px=2f/Math.max(1,window.getFramebufferWidth()),py=2f/Math.max(1,window.getFramebufferHeight());
+        set("ScreenSize",window.getFramebufferWidth(),window.getFramebufferHeight());
+        var mu=program.getUniform("Mode");if(mu!=null)mu.set(FRONT);
+        set("Alpha",0);
+        RenderSystem.disableDepthTest();RenderSystem.depthMask(false);RenderSystem.disableCull();
+        RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(()->program);
+        var buf=Tessellator.getInstance().getBuffer();
+        buf.begin(VertexFormat.DrawMode.QUADS,VertexFormats.POSITION_TEXTURE_COLOR);
+        buf.vertex(-1,-1,0).texture(0,0).color(1f,1f,1f,0f).next();
+        buf.vertex(-1+px,-1,0).texture(1,0).color(1f,1f,1f,0f).next();
+        buf.vertex(-1+px,-1+py,0).texture(1,1).color(1f,1f,1f,0f).next();
+        buf.vertex(-1,-1+py,0).texture(0,1).color(1f,1f,1f,0f).next();
+        BufferRenderer.drawWithGlobalProgram(buf.end());
+        RenderSystem.enableCull();RenderSystem.depthMask(true);RenderSystem.enableDepthTest();
     }
     private static void draw(int mode,float age,float glow,float alpha,DiamondBeatdown.Beat b,float t,float cx,float cy){
         var mc=MinecraftClient.getInstance();var window=mc.getWindow();
