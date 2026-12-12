@@ -317,8 +317,11 @@ final class DiamondBeatdownFx {
             if(t<DiamondBeatdown.LANDS+OPEN_BURST+.4f){charge(m,s);strike(m,s);opened(m,s);}
             if(!s.scene())continue;
             glare(m,s);
-            if(t>=DiamondBeatdown.BARRAGE_FROM&&t<DiamondBeatdown.WIND+1f){rush(m,s);blows(m,s);}
-            if(t>=DiamondBeatdown.WIND&&t<DiamondBeatdown.FINAL+.05f)load(m,s);
+            // (2.177.0) not the stand's own (its fists' trails, its last blow's charge) while its beatdown's camera is where its
+            // eyes are (it is not drawn: its arms come in from the edges)
+            boolean unseen=DiamondBeatdown.standHidden(s.b.user);
+            if(t>=DiamondBeatdown.BARRAGE_FROM&&t<DiamondBeatdown.WIND+1f){if(!unseen)rush(m,s);blows(m,s);}
+            if(!unseen&&t>=DiamondBeatdown.DRAW&&t<DiamondBeatdown.FINAL+.05f)load(m,s);
             if(t>=DiamondBeatdown.FINAL-.2f&&t<DiamondBeatdown.FINAL+1.2f)last(m,s);
             if(!m.light())dust(m,s);
             if(t>=DiamondBeatdown.MEND-.05f&&t<DiamondBeatdown.FUSED+.9f)mend(m,s);
@@ -423,7 +426,7 @@ final class DiamondBeatdownFx {
     }
     /** The rush: its fists' smears (the body's, inked), a faint cone of air ahead of it. Their bursts are on whom they land ({@link #blows}). */
     static void rush(FxTex.Mesh m,Shown s){
-        var b=s.b;float t=s.t,u=t-DiamondBeatdown.BARRAGE_FROM,end=DiamondBeatdown.WIND-DiamondBeatdown.BARRAGE_FROM;
+        var b=s.b;float t=s.t,u=t-DiamondBeatdown.BARRAGE_FROM,end=DiamondBeatdown.DRAW-DiamondBeatdown.BARRAGE_FROM;
         if(s.body==null||u<0)return;
         float arms=DiamondBeatdown.armSize(b,t),half=DiamondRush.HALF;double sc=s.body.scale(),sz=DiamondRushFx.SIZE*arms*sc;
         int now=(int)Math.floor(u/half),seed=b.seed;
@@ -457,9 +460,11 @@ final class DiamondBeatdownFx {
         var out=new ArrayList<Hit>();var b=s.b;float t=s.t;
         int n=DiamondBeatdown.fists(b,t);if(n<=0)return out;
         Body v=DiamondBeatdown.victim(b,t);
+        // (2.177.0) where its arms from the edges throw them (its stand not drawn on this camera): round their outline
+        boolean ring=DiamondBeatdown.standHidden(b.user);
         for(int k=n-1;k>=0;k--){
             float at=DiamondBeatdown.fistAt(b,k),age=t-at;if(age>=within)break;if(age<0)continue;
-            out.add(new Hit(hitOn(b,v,k),age,k,DiamondRushHits.heavy(k,b.seed),b.seed+k*131));
+            out.add(new Hit(ring&&at>=DiamondBeatdown.FRONT?DiamondBeatdown.ringHit(b,v,k):hitOn(b,v,k),age,k,DiamondRushHits.heavy(k,b.seed),b.seed+k*131));
         }
         return out;
     }
@@ -506,7 +511,7 @@ final class DiamondBeatdownFx {
     }
     /** Loading its last blow: light gathered in its drawn-back fist (a swirl, motes, rings closing on it), stronger and stronger. */
     static void load(FxTex.Mesh m,Shown s){
-        float t=s.t,WIND=DiamondBeatdown.WIND,FINAL=DiamondBeatdown.FINAL;
+        float t=s.t,WIND=DiamondBeatdown.DRAW,FINAL=DiamondBeatdown.FINAL;
         float a=Ease.smooth(t,WIND+.05f,WIND+.3f)*(1-Ease.smooth(t,FINAL-.01f,FINAL+.03f));if(a<=.002f)return;
         Vec3d p=fistOn(s,t);if(p==null)return;
         double sc=s.body.scale();int seed=s.seed()+501;
@@ -773,12 +778,14 @@ final class DiamondBeatdownFx {
             }
             if(!b.scene)continue;
             for(var h:hits(s,BLOW))f.light(h.at,0xffb6e2,h.heavy?7:5,(h.heavy?2.2f:1.4f)*Ease.smooth(h.age,0,.015f)*(1-h.age/BLOW));
-            float load=Ease.smooth(t,DiamondBeatdown.WIND+.05f,DiamondBeatdown.WIND+.3f)*(1-Ease.smooth(t,FINAL-.01f,FINAL+.03f));
-            if(load>.01f){Vec3d p=fistOn(s,t);if(p!=null)f.light(p,0xff8ad0,4+4*load,1.8f*load);}
+            float load=Ease.smooth(t,DiamondBeatdown.DRAW+.05f,DiamondBeatdown.DRAW+.3f)*(1-Ease.smooth(t,FINAL-.01f,FINAL+.03f));
+            // (not on the cutscene's camera from where its own eyes are: its fist is right at the lens, not drawn)
+            if(load>.01f&&!DiamondBeatdown.standHidden(b.user)){Vec3d p=fistOn(s,t);if(p!=null)f.light(p,0xff8ad0,4+4*load,1.8f*load);}
             Vec3d end=t>=FINAL-.02f&&t<FINAL+1f?finalAt(s):null;
             if(end!=null)f.light(end,0xffd6ef,12,3.0f*FxLib.kick(t,FINAL,.22f));
-            // the last blow's impact frame, in pink: in over two frames as it lands, held three, out over two
-            if(end!=null&&t<FINAL+.15f){
+            // the last blow's impact frame, in pink: in over two frames as it lands, held three, out over two (2.177.0: not on
+            // the cutscene's own camera, whose painted blast is the clip's yellow light growing out of the middle: DiamondStage)
+            if(end!=null&&t<FINAL+.15f&&DiamondBeatdown.onCamera()!=b){
                 float near=DiamondBeatdown.cinematic()==b?1:(float)Math.max(0,1-end.distanceTo(camera)/24)*.6f;
                 float k=Ease.smooth(t,FINAL-.01f,FINAL+.02f)*(1-Ease.smooth(t,FINAL+.085f,FINAL+.125f));
                 if(near*k>0)f.impact(near*k,0,DIAMOND_FRAME);

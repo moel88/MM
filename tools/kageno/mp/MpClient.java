@@ -1360,13 +1360,13 @@ public final class MpClient implements ClientModInitializer {
      * the punch's start; each client's camera, sound and where it draws the watcher.
      */
     /**
-     * Crazy Diamond's beatdown (2.176.0, MP_ONLY=diamondg): the caster takes Crazy Diamond, its cooldowns on, the watcher
+     * Crazy Diamond's beatdown (2.176.0; 2.177.0 its clip's timings, MP_ONLY=diamondg): the caster takes Crazy Diamond, its cooldowns on, the watcher
      * 2.5 blocks in front. G with the stand in: nothing. Q, then G on the watcher's guard ("GUARD+"): the glow, the opening
      * punch 16 ticks after it, the guard broken, no cutscene, its 2.5 minutes on from the punch's end. G again: refused.
      * The cooldowns off: G and the watcher strikes as it glows ("JAB+"): cut short. G with the watcher out of reach
      * ("AWAY"): the punch on no one. G and the caster struck as its punch flies ("HITME"): stopped short. G on the
-     * watcher: the cutscene (169 ticks from the punch's start), both held, the watcher's health going down through it,
-     * the rock closing round them 149 ticks on and holding them 60 ticks (they can do nothing and their client holds them
+     * watcher: the cutscene (194 ticks from the punch's start: 2.177.0), both held, the watcher's health going down through it
+     * (46 blows), the rock closing round them 174 ticks on and holding them 60 ticks (they can do nothing and their client holds them
      * still), then crumbling on both clients. Again, the watcher's evasive the moment its camera is its own again
      * ("ROCKEVADE+": C as this client has them in the rock and no cutscene): the rock crumbles at once on its screen and
      * on the server, the watcher out of it with the evasive's dash. Again with 300 ms more lag on both connections.
@@ -1380,9 +1380,9 @@ public final class MpClient implements ClientModInitializer {
         "235 AWAY","245 G",
         "290 HOME","295 HEAL","300 G","317 HITME",
         "345 HOME","350 HEAL","360 G",
-        "600 HOME","605 HEAL","610 ROCKEVADE+","615 G","850 ROCKEVADE-",
-        "860 LAG","861 WLAG","870 HOME","875 HEAL","885 G",
-        "1120 LAGOFF","1130 NOCDOFF","1140 END"};
+        "640 HOME","645 HEAL","650 ROCKEVADE+","655 G","930 ROCKEVADE-",
+        "940 LAG","941 WLAG","950 HOME","955 HEAL","965 G",
+        "1240 LAGOFF","1250 NOCDOFF","1260 END"};
     private static final String[] GOLDBEAT_SCRIPT={
         "5 GOLD","8 NOCDOFF","30 HOME","35 HEAL",
         "45 G",

@@ -1,14 +1,15 @@
-"""Lays the game's own sound under a film of Crazy Diamond's beatdown (G, 2.176.0), each sound where the game plays it.
-usage: python3 -I tools/stand/shots/mux_diamond_beatdown.py AUDIO_DIR FILM_DIR ENTRY START END FILM.mp4 OUT.mp4 [rush|opener]
+"""Lays the game's own sound under a film of Crazy Diamond's beatdown (G, 2.176.0; 2.177.0), each sound where the game plays it.
+usage: python3 -I tools/stand/shots/mux_diamond_beatdown.py AUDIO_DIR FILM_DIR ENTRY START END FILM.mp4 OUT.mp4 [scene|opener]
 
 As tools/stand/shots/mux_gold_beatdown.py, for Crazy Diamond's: all of its sounds (the opening punch's "도라!", the
-glare, the rush's "도라라라…", the slam, the mending, the rock crumbling: client/stand/DiamondBeatdown) go by its own
-clock, which starts as the opening punch is thrown. The recording is laid at one of them, found in the recording by its
-own waveform and laid where the film run's beatdown started: the rush's voice (CrazyDiamondRules.BEAT_RUSH_SOUND, 46
-ticks in: "rush", the default) or, for a punch with no cutscene after it (a guard broken, no one there), the opening
-punch's shout (BEAT_OPENER_SOUND, 8 ticks in: "opener"). Each run's log.txt says, in the entry's part of it, on which
-tick of the shot's clock the beatdown's punch began on the client ("diamond G at T (...): AGE,...": T less AGE ticks,
-up to the whole tick; for the player as the one struck, "their diamond G at T (age): AGE,...").
+cutscene's sound (2.177.0: the user's clip's, from its "도라라라…" to the rock), the rock crumbling:
+client/stand/DiamondBeatdown) go by its own clock, which starts as the opening punch is thrown. The recording is laid
+at one of them, found in the recording by its own waveform and laid where the film run's beatdown started: the
+cutscene's sound (CrazyDiamondRules.BEAT_SOUND, 34 ticks in: "scene", the default) or, for a punch with no cutscene
+after it (a guard broken, no one there), the opening punch's shout (BEAT_OPENER_SOUND, 8 ticks in: "opener"). Each
+run's log.txt says, in the entry's part of it, on which tick of the shot's clock the beatdown's punch began on the
+client ("diamond G at T (...): AGE,...": T less AGE ticks, up to the whole tick; for the player as the one struck,
+"their diamond G at T (age): AGE,...").
 """
 import math
 import os
@@ -19,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mux_heavy import main  # noqa: E402
 
 ANCHORS = {
-    'rush': {'lead': 46, 'file': 'crazy_diamond_dora.ogg', 'sound': 'celestialfall:crazy_diamond_dora', 'name': "diamond beatdown's rush"},
+    'scene': {'lead': 34, 'file': 'crazy_diamond_beatdown.ogg', 'sound': 'celestialfall:crazy_diamond_beatdown', 'name': "diamond beatdown's cutscene"},
     'opener': {'lead': 8, 'file': 'crazy_diamond_punch.ogg', 'sound': 'celestialfall:crazy_diamond_punch', 'name': "diamond beatdown's opening punch"},
 }
 
@@ -38,7 +39,7 @@ def begun(path, entry):
 
 
 if __name__ == '__main__':
-    anchor = dict(ANCHORS[sys.argv[8] if len(sys.argv) > 8 else 'rush'])
+    anchor = dict(ANCHORS[sys.argv[8] if len(sys.argv) > 8 else 'scene'])
     # (mux_heavy asks for the sound run's start first, then the film run's)
     logs = [os.path.join(sys.argv[1], 'log.txt'), os.path.join(sys.argv[2], 'log.txt')]
     anchor['start'] = lambda stand: begun(logs.pop(0), sys.argv[3])

@@ -269,30 +269,39 @@ public final class CrazyDiamondRules {
     // then mended with it, fused into it for good, "Angelo Rock"): G makes its user glow first (CutsceneGlow), and as the
     // glow ends the stand throws its opening "도라!" (R's recording, BEAT_OPENER_SOUND, its crack on the blow), landing
     // BEAT_CUT ticks on on the first one in its way; a guard up breaks and nothing more comes of it; no one there,
-    // nothing. Landing on one with no guard up, the cutscene: they are knocked back to where they are held, the stand
-    // glares at them (BEAT_GLARE), then on E's "도라라라…" recording (from BEAT_RUSH_SOUND) it rushes them where they
-    // stand, driving them back BEAT_DRIFT along the blow, a blow every BEAT_RUSH_EVERY ticks, until the recording's long
-    // last shout, when it draws back (BEAT_WIND) and on its boom drives its last blow down into them, into the ground
-    // (BEAT_FINAL: what is left of its damage, killing them there if it was more than they had). Then Crazy Diamond mends
-    // the ground it smashed them into: the restoring light (BEAT_MEND), the pieces flying back (BEAT_FUSE), and the
-    // ground is whole again round them, a rock with them in it (BEAT_FUSED); the cutscene ends at BEAT_END and the rock
-    // holds them, unable to do anything, until ROCK_HOLD ticks after it closed, when it crumbles (sooner if they get out
-    // of it: their evasive, or something moving them off: ROCK_SLIP). Killed by the last blow, the ground is only mended.
+    // nothing. Landing on one with no guard up, the cutscene. (2.177.0, user request: "이걸로 만들어줘 배경도 저거랑 똑같이
+    // 타격감을 잘 만들어줘야해" with a clip of the anime's beating of Angelo, 8.4 s) It is that clip, shot for shot and on
+    // its sound (the clip's tau seconds are BEAT_CUT + CLIP tau ticks in; its sound from BEAT_SOUND, the clip's from 0.9 s:
+    // "영상 소리, 대사 끝만 빼고"): the one struck knocked back to where they are held, the stand glares at them swinging
+    // its fists (BEAT_GLARE, to 1.46 s), lunges at them (BEAT_LUNGE) and rushes them where they stand, driving them back
+    // BEAT_DRIFT along the blow, a blow every BEAT_RUSH_EVERY ticks from the clip's first at 1.6 s through its "도라라라…"
+    // to 6.1 s, all its fists coming in at once (BEAT_WIND) and its last blow as the white light breaks (6.2 s,
+    // BEAT_FINAL: what is left of its damage, killing them there if it was more than they had; it drives them into the
+    // ground). Then Crazy Diamond mends the ground it smashed them into, in that light: the restoring light (BEAT_MEND),
+    // the pieces flying back (BEAT_FUSE), and on the clip's boom (7.9 s) the ground is whole again round them, a rock with
+    // them in it (BEAT_FUSED); a moment on the rock and the cutscene ends (BEAT_END), and the rock holds them, unable to
+    // do anything, until ROCK_HOLD ticks after it closed, when it crumbles (sooner if they get out of it: their evasive,
+    // or something moving them off: ROCK_SLIP). Killed by the last blow, the ground is only mended.
 
     /** The opening punch lands BEAT_CUT ticks in (Star Platinum's and Gold Experience's), and is over BEAT_OPENER_LENGTH in. */
     public static final int BEAT_CUT=16,BEAT_OPENER_LENGTH=30;
     /** The opening "도라!" starts here: R's recording, its crack 0.4 s in (CrazyDiamondPunch's), on the blow. */
     public static final int BEAT_OPENER_SOUND=BEAT_CUT-8;
-    /** The stand glares at whom it struck, both fists drawn back. */
-    public static final int BEAT_GLARE=30;
-    /** The "도라라라…" recording (E's) starts here: its first syllable a tenth of a second in, on the rush's first blow. */
-    public static final int BEAT_RUSH_SOUND=46;
-    /** The rush's blows: one every BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST, BEAT_RUSH_HITS in all (until the recording's last shout). */
-    public static final int BEAT_RUSH_FIRST=BEAT_RUSH_SOUND+2,BEAT_RUSH_EVERY=2,BEAT_RUSH_HITS=33,BEAT_RUSH_LAST=BEAT_RUSH_FIRST+BEAT_RUSH_EVERY*(BEAT_RUSH_HITS-1);
-    /** The recording's long last shout (3.40 s in) and the boom as it ends (3.95 s): the stand draws back, and drives its last blow down into them. */
-    public static final int BEAT_WIND=BEAT_RUSH_SOUND+68,BEAT_FINAL=BEAT_RUSH_SOUND+79;
-    /** The ground mended round them: the restoring light, the pieces flying back, the rock whole; the cutscene's end. */
-    public static final int BEAT_MEND=BEAT_FINAL+8,BEAT_FUSE=BEAT_FINAL+12,BEAT_FUSED=BEAT_FINAL+24,BEAT_END=BEAT_FINAL+44;
+    /** (2.177.0) The clip's seconds: its tau seconds are BEAT_CUT + CLIP tau ticks in (it begins as the opening punch lands). */
+    public static final int CLIP=20;
+    /** (2.177.0) The cutscene's sound (the clip's from 0.9 s, tools/stand/cut_diamond_beatdown.py) starts here. */
+    public static final int BEAT_SOUND=BEAT_CUT+18;
+    /** The stand glares at whom it struck, swinging its fists (the clip's first shot, its swings from 0.1 s), and lunges at them (1.46 s). */
+    public static final int BEAT_GLARE=BEAT_CUT+2,BEAT_LUNGE=BEAT_CUT+29;
+    /** The rush's blows: one every BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST (the clip's first, 1.6 s), BEAT_RUSH_HITS in all (to 6.1 s). */
+    public static final int BEAT_RUSH_FIRST=BEAT_CUT+32,BEAT_RUSH_EVERY=2,BEAT_RUSH_HITS=44,BEAT_RUSH_LAST=BEAT_RUSH_FIRST+BEAT_RUSH_EVERY*(BEAT_RUSH_HITS-1);
+    /** All its fists come in at once (6.0 s), and its last blow as the white light breaks (6.2 s). */
+    public static final int BEAT_WIND=BEAT_CUT+120,BEAT_FINAL=BEAT_CUT+124;
+    /**
+     * The ground mended round them in that light: the restoring light, the pieces flying back, and the rock whole on the
+     * clip's boom (7.9 s); the cutscene's end, a moment on the rock (the clip's last shot, from 8.07 s).
+     */
+    public static final int BEAT_MEND=BEAT_CUT+134,BEAT_FUSE=BEAT_CUT+146,BEAT_FUSED=BEAT_CUT+158,BEAT_END=BEAT_CUT+178;
     /** How long the rock holds them once whole (ticks): two seconds past the cutscene. */
     public static final int ROCK_HOLD=60;
     /** How far from where the rock closed round them they may be moved before it breaks (blocks). */

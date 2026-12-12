@@ -32,7 +32,8 @@ import net.minecraft.world.RaycastContext;
 import static dev.sangwoo.celestialfall.stand.CrazyDiamondRules.*;
 
 /**
- * Crazy Diamond's G, the beatdown (2.176.0; CrazyDiamondRules has the user's words and every tick). With the stand out,
+ * Crazy Diamond's G, the beatdown (2.176.0; 2.177.0 on the user's clip of the anime's beating of Angelo, its blows on
+ * the clip's: CrazyDiamondRules has the user's words and every tick). With the stand out,
  * G (the engine's input: Attacks.Skill, its presser's time with it) makes its user glow first as every skill with a
  * cutscene does (CutsceneGlow), and as the glow ends the stand throws its opening punch, which lands BEAT_CUT ticks on on
  * the first one in its way, the way its user faced (judged where its presser saw them, GoldRewind): a guard up breaks
@@ -43,8 +44,9 @@ import static dev.sangwoo.celestialfall.stand.CrazyDiamondRules.*;
  * there if it was more than they had (they are driven into the ground where they stand: put there, BEAT_FINAL). Alive,
  * the ground mended round them closes into a rock with them in it at BEAT_FUSED: they are incapacitated, their legs
  * stopped, until ROCK_HOLD ticks after, when it crumbles; sooner if they are not held there any more (their evasive got
- * them out of it, or something moved them ROCK_SLIP off). Where everyone is shown in between, the stand, the camera and
- * the sound are the clients' (client/stand/DiamondBeatdown), from the beatdown's clock and what its start told them. Its
+ * them out of it, or something moved them ROCK_SLIP off). Where everyone is shown in between, the stand, the camera, its
+ * painted shots and the sound (the clip's) are the clients' (client/stand/DiamondBeatdown, DiamondStage), from the
+ * beatdown's clock and what its start told them. Its
  * cooldown runs from its end (the punch's, if no cutscene came of it; cut short, from then). Gold Experience's beatdown's
  * ways, with this one's script.
  */

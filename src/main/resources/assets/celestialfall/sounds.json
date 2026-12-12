@@ -1654,30 +1654,11 @@
       }
     ]
   },
-  "crazy_diamond_beatdown_glare": {
+  "crazy_diamond_beatdown": {
     "sounds": [
       {
-        "name": "celestialfall:crazy_diamond_beatdown_glare",
-        "stream": false,
-        "preload": true
-      }
-    ]
-  },
-  "crazy_diamond_beatdown_slam": {
-    "sounds": [
-      {
-        "name": "celestialfall:crazy_diamond_beatdown_slam",
-        "stream": false,
-        "preload": true
-      }
-    ]
-  },
-  "crazy_diamond_beatdown_mend": {
-    "sounds": [
-      {
-        "name": "celestialfall:crazy_diamond_beatdown_mend",
-        "stream": false,
-        "preload": true
+        "name": "celestialfall:crazy_diamond_beatdown",
+        "stream": true
       }
     ]
   },

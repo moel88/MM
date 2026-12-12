@@ -163,11 +163,13 @@ public final class StandPresence {
         var mc=MinecraftClient.getInstance();if(mc.world==null||c.consumers()==null)return;
         // (2.112.0) none in X Chara's G's strange space: only its two are there
         boolean hidden=dev.sangwoo.celestialfall.client.xchara.XCharaClient.spaceHidden()||dev.sangwoo.celestialfall.client.samurai.SamuraiClient.flat();
+        // (2.177.0) Crazy Diamond's beatdown's painted shots: only its own stand is in them (DiamondPresence), no aura round anyone
+        boolean painted=DiamondStage.hidden();
         // (2.146.0) every Gold Experience that is out, before the auras are laid
-        GoldPresence.render(mc,c,hidden,DRAWN);
+        GoldPresence.render(mc,c,hidden||painted,DRAWN);
         // (2.170.0) and every Crazy Diamond
         DiamondPresence.render(mc,c,hidden,DRAWN);
-        if(ALL.isEmpty()||hidden){glow(mc,c,new ArrayList<>(),0);return;}
+        if(ALL.isEmpty()||hidden||painted){glow(mc,c,new ArrayList<>(),0);return;}
         float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();frames++;
         for(var s:ALL.values()){
             s.drawn=false;

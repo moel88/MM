@@ -259,25 +259,28 @@ class CrazyDiamondRulesTest {
         }
     }
 
-    // ---- G, the beatdown (2.176.0) ----
+    // ---- G, the beatdown (2.176.0; 2.177.0: on the user's clip) ----
     @Test void theBeatdownGoesInTheOrderOfItsScriptOnItsRecordings()throws Exception{
-        int[] order={BEAT_OPENER_SOUND,BEAT_CUT,BEAT_GLARE,BEAT_RUSH_SOUND,BEAT_RUSH_FIRST,BEAT_RUSH_LAST,BEAT_WIND,BEAT_FINAL,BEAT_MEND,BEAT_FUSE,BEAT_FUSED,BEAT_END};
+        int[] order={BEAT_OPENER_SOUND,BEAT_CUT,BEAT_GLARE,BEAT_SOUND,BEAT_LUNGE,BEAT_RUSH_FIRST,BEAT_RUSH_LAST,BEAT_WIND,BEAT_FINAL,BEAT_MEND,BEAT_FUSE,BEAT_FUSED,BEAT_END};
         for(int i=1;i<order.length;i++)assertTrue(order[i-1]<order[i],"step "+i);
         // the opening "도라!" (R's recording) cracks on the blow: its crack .4 s in, eight ticks
         assertEquals(BEAT_CUT,BEAT_OPENER_SOUND+8);
-        // on E's "도라라라…": its last shout 3.40 s in as it draws back, its boom 3.95 s in on the last blow
-        assertEquals(68,BEAT_WIND-BEAT_RUSH_SOUND);assertEquals(79,BEAT_FINAL-BEAT_RUSH_SOUND);
-        assertTrue(StarPlatinumRulesTest.seconds("crazy_diamond_dora")>(BEAT_FINAL-BEAT_RUSH_SOUND)/20.0+.4,"the recording goes on past its boom");
-        // the rush's blows all before it draws back, the same as E's in number of a second's
-        assertTrue(BEAT_RUSH_LAST<BEAT_WIND);assertEquals(33,BEAT_RUSH_HITS);
-        // the ground closing (its sound's close .6 s in) as the rock is whole
-        assertEquals(12,BEAT_FUSED-BEAT_FUSE);
-        assertTrue(StarPlatinumRulesTest.seconds("crazy_diamond_beatdown_mend")>=(BEAT_FUSED-BEAT_FUSE)/20.0+.2);
-        for(String name:new String[]{"crazy_diamond_beatdown_glare","crazy_diamond_beatdown_slam","crazy_diamond_beatdown_mend","crazy_diamond_beatdown_crumble"}){
-            double sec=StarPlatinumRulesTest.seconds(name);assertTrue(sec>.5&&sec<2,name+" "+sec);
-        }
+        // (2.177.0) the clip's seconds: its tau at BEAT_CUT + CLIP tau ticks; its sound from its 0.9 s (the line before it left out)
+        assertEquals(20,CLIP);assertEquals(BEAT_CUT+18,BEAT_SOUND);
+        // its swings from 0.1 s, its lunge at 1.46 s, its first blow on its rush's first at 1.6 s, its last blow as the
+        // white light breaks (6.2 s), the rock closing on its boom (7.92 s), its last shot from 8.07 s
+        assertEquals(BEAT_CUT+2,BEAT_GLARE);assertEquals(BEAT_CUT+Math.round(1.46f*CLIP),BEAT_LUNGE+0,1);
+        assertEquals(BEAT_CUT+32,BEAT_RUSH_FIRST);assertEquals(BEAT_CUT+124,BEAT_FINAL);assertEquals(BEAT_CUT+158,BEAT_FUSED);
+        assertTrue(BEAT_END>BEAT_CUT+Math.round(8.07f*CLIP),"its last shot before it ends");
+        // the clip's sound covers the cutscene from its start to its boom and past it
+        double sound=StarPlatinumRulesTest.seconds("crazy_diamond_beatdown");
+        assertTrue(sound>(BEAT_FUSED-BEAT_SOUND)/20.0+.3,"the clip's sound goes on past its boom: "+sound);
+        assertTrue(sound<(BEAT_END-BEAT_SOUND)/20.0+1,"and is over by the cutscene's end: "+sound);
+        // the rush's blows all before it draws back: one every two ticks through the clip's "도라라라…"
+        assertTrue(BEAT_RUSH_LAST<BEAT_WIND);assertEquals(44,BEAT_RUSH_HITS);assertEquals(2,BEAT_RUSH_EVERY);
+        double sec=StarPlatinumRulesTest.seconds("crazy_diamond_beatdown_crumble");assertTrue(sec>.5&&sec<2,"crumble "+sec);
         // the rock holds them two seconds past the cutscene
-        assertEquals(40,BEAT_FUSED+ROCK_HOLD-BEAT_END);assertEquals(1060,rockUntil(1000));
+        assertEquals(40,BEAT_FUSED+ROCK_HOLD-BEAT_END);assertEquals(1000+ROCK_HOLD,rockUntil(1000));
     }
     @Test void theBeatdownDealsBetweenGoldExperiencesAndStarPlatinumsAllInItsBlows(){
         float sum=0;int blows=0;

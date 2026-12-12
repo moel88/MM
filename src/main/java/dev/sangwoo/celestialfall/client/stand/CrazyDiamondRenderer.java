@@ -47,6 +47,13 @@ public final class CrazyDiamondRenderer extends GeoEntityRenderer<CrazyDiamondEn
         if(look==null){shadowOpacity=1;super.render(e,yaw,delta,matrices,buffers,light);return;}
         shadowOpacity=look.alpha*look.shadow;
         matrices.push();
+        // (2.177.0) one of its beatdown's arms from the edges of the frame: the whole body taken about its feet (turned, and
+        // stretched along the arm alone: its normals by the inverse's transpose, of the determinant MatrixStack.scale keeps)
+        if(look.frame!=null){
+            var top=matrices.peek();top.getPositionMatrix().mul(new org.joml.Matrix4f(look.frame));
+            var n=new org.joml.Matrix3f(look.frame).invert().transpose();
+            n.scale((float)Math.cbrt(Math.abs(look.frame.determinant())));top.getNormalMatrix().mul(n);
+        }
         if(look.lean!=0||look.roll!=0){
             // forward is (-sin yaw, cos yaw): a turn about (up x forward) tips its head forward, one about forward tips it to its right
             double r=Math.toRadians(yaw);float fx=(float)-Math.sin(r),fz=(float)Math.cos(r);
@@ -71,7 +78,9 @@ public final class CrazyDiamondRenderer extends GeoEntityRenderer<CrazyDiamondEn
         super.actuallyRender(matrices,e,model,layer,buffers,buffer,reRender,delta,light,overlay,red,green,blue,alpha);
         var look=e.look(delta);boolean armsOnly=look!=null&&look.armsOnly;
         m.skin(poses,normals,seen,armsOnly);
-        if(armsOnly)m.drawAdded(buffer,light,overlay,red,green,blue,true,look.showL,look.showR);
+        // (2.177.0) its beatdown's arms from the edges of the frame: its arms alone, solid
+        if(armsOnly&&look.solid)m.draw(buffer,light,overlay,red,green,blue,alpha,true,look.showL,look.showR);
+        else if(armsOnly)m.drawAdded(buffer,light,overlay,red,green,blue,true,look.showL,look.showR);
         else m.draw(buffer,light,overlay,red,green,blue,alpha,false,1,1);
     }
     private void places(GoldExperienceMesh m){
@@ -85,7 +94,7 @@ public final class CrazyDiamondRenderer extends GeoEntityRenderer<CrazyDiamondEn
      */
     @Override public RenderLayer getRenderType(CrazyDiamondEntity e,Identifier texture,VertexConsumerProvider buffers,float delta){
         var look=e.look(delta);
-        if(look!=null&&look.armsOnly)return RenderLayer.getEyes(texture);
+        if(look!=null&&look.armsOnly&&!look.solid)return RenderLayer.getEyes(texture);
         if(look!=null&&look.alpha<.999f)return RenderLayer.getEntityTranslucent(texture);
         return super.getRenderType(e,texture,buffers,delta);
     }
@@ -93,7 +102,7 @@ public final class CrazyDiamondRenderer extends GeoEntityRenderer<CrazyDiamondEn
         var look=e.look(delta);
         if(look==null)return super.getRenderColor(e,delta,light);
         // added light: how strongly it shows is in its colour
-        if(look.armsOnly)return Color.ofRGBA(look.red*look.alpha,look.green*look.alpha,look.blue*look.alpha,1f);
+        if(look.armsOnly&&!look.solid)return Color.ofRGBA(look.red*look.alpha,look.green*look.alpha,look.blue*look.alpha,1f);
         return Color.ofRGBA(look.red,look.green,look.blue,look.alpha);
     }
 }

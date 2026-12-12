@@ -1937,12 +1937,16 @@ public final class SkillShots implements ClientModInitializer {
                     if(what.equals("FAKE")){if(age==at)server(p->{
                             var w=p.getServerWorld();var profile=new com.mojang.authlib.GameProfile(UUID.randomUUID(),opts.getOrDefault("fname","SP_User"));
                             String fstand=opts.getOrDefault("fstand","star_platinum");
-                            var fake=net.fabricmc.fabric.api.entity.FakePlayer.get(w,profile);
+                            // (2.177.0) one given health ("fhp") is there to be struck: Fabric's fake players take no damage, this one does
+                            var fake=opts.containsKey("fhp")?new net.fabricmc.fabric.api.entity.FakePlayer(w,profile){@Override public boolean isInvulnerableTo(net.minecraft.entity.damage.DamageSource source){return false;}}
+                                    :net.fabricmc.fabric.api.entity.FakePlayer.get(w,profile);
                             var f=net.minecraft.util.math.Vec3d.fromPolar(0,p.getYaw());var right=new net.minecraft.util.math.Vec3d(-f.z,0,f.x);
                             var to=p.getPos().add(f.multiply(opt("cfw",6))).add(right.multiply(opt("crt",0)));float yaw=p.getYaw()+180;
                             fake.refreshPositionAndAngles(to.x,p.getY(),to.z,yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);
                             // (2.173.0) a stand that comes out by Q is out (Star Platinum's, Gold Experience's, Crazy Diamond's)
                             ((StandHolder)fake).botand$setStand(fstand);((StandHolder)fake).botand$setStandOut(fstand.equals("star_platinum")||fstand.equals("gold_experience")||fstand.equals("crazy_diamond"));
+                            // (2.177.0) "fhp": its health (a fake player has 20: Crazy Diamond's beatdown would kill it, not lock it in the rock), and it can be struck
+                            if(opts.containsKey("fhp")){float hp=(float)opt("fhp",20);fake.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(hp);fake.setHealth(hp);}
                             p.networkHandler.sendPacket(net.minecraft.network.packet.s2c.play.PlayerListS2CPacket.entryFromPlayer(List.of(fake)));
                             boolean in=w.spawnEntity(fake);fakePlayer=fake;
                             log.append("  fake ").append(fstand).append(" user ").append(in?"in":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f, tick %d%n",to.x,to.y,to.z,yaw,age));});continue;}
