@@ -895,8 +895,8 @@ public final class DiamondBeatdown {
     static final double FRONT_BACK=1.95,FRONT_UP=1.62,FRONT_AT=1.2;
     /** The third shot's eye: beside their head and in front of it (their face three-quarters on, as the clip's: blocks to the left of its user's way and back toward it) and its lens. */
     static final double SIDE_OUT=1.2,SIDE_FRONT=.7,SIDE_FOV=48;
-    /** The last shot's eye: in front of their hand out of the rock (blocks back toward its user, to the right of its way, up) and its lens. */
-    static final double HAND_BACK=1.25,HAND_RIGHT=.3,HAND_UP=.6,HAND_FOV=46;
+    /** The last shot's eye: out on the side of their hand out of the rock, looking back at it and the rock (blocks back toward its user, out its way, up) and its lens. */
+    static final double HAND_BACK=.95,HAND_OUT=.85,HAND_UP=.7,HAND_FOV=50;
     /**
      * The shot at {@code t} (its user's and the one struck's), the clip's shot for shot; what it looks at goes with the
      * bodies (the one struck without each fist's jolt, the stand where it stands).
@@ -934,7 +934,9 @@ public final class DiamondBeatdown {
         }
         float k=u(t,CUTS[6],END);
         Vec3d hand=hand(b);
-        return new Shot(hand.add(b.f.multiply(-HAND_BACK+.1*k)).add(b.r.multiply(HAND_RIGHT)).add(0,HAND_UP+.05*k,0),hand.add(0,-.08,0),HAND_FOV-2*k);
+        // three-quarters on their hand reaching out of the side of the rock (as the clip's hand reaches out at it), the rock behind it, coming in a little
+        Vec3d off=b.f.multiply(-HAND_BACK).add(b.r.multiply(-HAND_OUT)).add(0,HAND_UP,0).multiply(1-.12*k);
+        return new Shot(hand.add(off),hand.add(0,-.05,0),HAND_FOV-3*k);
     }
     /** Where the one struck's right hand is held out of the rock (as it closed, ENCASED: out to their side, they facing its user). */
     static Vec3d hand(Beat b){return b.rock.add(b.r.multiply(-.78)).add(0,1.08-SUNK,0);}
@@ -943,11 +945,12 @@ public final class DiamondBeatdown {
     /** Whether the shot at {@code t} paints its own backdrop (the world not drawn: DiamondStage), from its lunge until out of the rock. */
     static boolean painted(Beat b,float t){return b.scene&&t>=LUNGE&&t<Math.min(ROCK_SHOT,b.over());}
     /**
-     * Whether its stand is not drawn on the cutscene's camera at {@code t}: from the fourth shot its eyes are where the
-     * camera is (its arms come in from the edges instead), and the clip's last shot has their hand alone in the rock (the
+     * Whether its stand is not drawn on the cutscene's camera at {@code t}: from the third shot, the clip's having only
+     * its fists as light (from beside their face it was at the lens: its arms filled the frame), then its eyes where the
+     * camera is (its arms come in from the edges instead), and the clip's last shot their hand alone in the rock (the
      * stand standing by it then would be right at the lens).
      */
-    static boolean standUnseen(Beat b,float t){return b.scene&&t>=FRONT&&t<b.over();}
+    static boolean standUnseen(Beat b,float t){return b.scene&&t>=SIDE&&t<b.over();}
     /** Whether its user is not drawn on the cutscene's camera at {@code t} (not in any of the clip's shots until the rock's). */
     static boolean userUnseen(Beat b,float t){return b.scene&&t>=LANDS&&t<Math.min(ROCK_SHOT,b.over());}
 
@@ -956,10 +959,10 @@ public final class DiamondBeatdown {
     /** (2.177.0) How many of its arms come in from the edges of the fourth shot, how far from the lens their shoulders are (blocks, along it), and how far out past the frame's edge. */
     static final int RING=11;
     static final double RING_NEAR=1.0,RING_FAR=1.35,RING_OUT=1.06;
-    /** How thick its arms from the edges are (of the stand's own: they are stretched along themselves alone to reach). */
-    static final float RING_THICK=.82f;
-    /** How far from the middle of them its arms' fists land, across and up (blocks): round their outline, their middle left clear (the clip's). */
-    static final double RING_ACROSS=.27,RING_UP=.5;
+    /** How thick its arms from the edges are (of the stand's own: they are stretched along themselves alone to reach; .82 covered them). */
+    static final float RING_THICK=.7f;
+    /** How far from the middle of them its arms' fists land, across and up (blocks), and how far in front of them: round their outline, their middle left clear (the clip's). */
+    static final double RING_ACROSS=.36,RING_UP=.62,RING_FRONT=.2;
     /** The way arm {@code i} comes in from round the frame (radians: 0 from the right, a quarter turn from the top). */
     static double ringAngle(Beat b,int i){return (i+.5)*Math.PI*2/RING+.35*(Ease.hash(b.seed+i*13)-.5);}
     /**
@@ -969,7 +972,7 @@ public final class DiamondBeatdown {
      */
     static Vec3d ringHit(Beat b,Body v,int k){
         double a=ringAngle(b,Math.floorMod(k,RING));
-        return point(b,v,-.3,1.15).add(b.r.multiply(Math.cos(a)*RING_ACROSS)).add(0,Math.sin(a)*RING_UP,0);
+        return point(b,v,-RING_FRONT,1.15).add(b.r.multiply(Math.cos(a)*RING_ACROSS)).add(0,Math.sin(a)*RING_UP,0);
     }
     /** How far back along itself an arm draws between its blows (of its reach), and how long it takes to snap in, holds, and draws back (seconds). */
     static final float RING_BACK=.5f,RING_IN=.055f,RING_HOLD=.03f,RING_OUT_TIME=.22f;
@@ -1111,11 +1114,6 @@ public final class DiamondBeatdown {
     public static boolean standHidden(java.util.UUID owner){
         var b=onCamera();if(b==null||!b.user.equals(owner))return false;
         return standUnseen(b,b.age(MinecraftClient.getInstance().getTickDelta()));
-    }
-    /** Whether its rush's afterimages are the clip's third shot's yellow light this frame (its beatdown on this client's camera, from beside them). */
-    static boolean yellowFists(Beat b,float delta){
-        if(b==null||onCamera()!=b)return false;
-        float t=b.age(delta);return t>=SIDE&&t<FRONT;
     }
     /** The lens this client's cutscene camera has this frame (degrees: its shot's, closed in by its jolts). */
     static double lens(Beat b,float delta){float at=Math.min(b.age(delta),b.over());return at(b,at).fov()-jolt(b,at).lens();}

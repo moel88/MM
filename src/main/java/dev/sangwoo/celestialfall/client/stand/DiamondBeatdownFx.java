@@ -321,6 +321,7 @@ final class DiamondBeatdownFx {
             // eyes are (it is not drawn: its arms come in from the edges)
             boolean unseen=DiamondBeatdown.standHidden(s.b.user);
             if(t>=DiamondBeatdown.BARRAGE_FROM&&t<DiamondBeatdown.WIND+1f){if(!unseen)rush(m,s);blows(m,s);}
+            if(unseen&&t>=DiamondBeatdown.SIDE-.1f&&t<DiamondBeatdown.FRONT+.12f)fistsOfLight(m,s);
             if(!unseen&&t>=DiamondBeatdown.DRAW&&t<DiamondBeatdown.FINAL+.05f)load(m,s);
             if(t>=DiamondBeatdown.FINAL-.2f&&t<DiamondBeatdown.FINAL+1.2f)last(m,s);
             if(!m.light())dust(m,s);
@@ -452,6 +453,39 @@ final class DiamondBeatdownFx {
             float flicker=.78f+.22f*(float)Math.sin(t*Math.PI/half);
             FxMeshes.cone(m,c.subtract(w.multiply(.15*sc)),w,1.8*sc,.16*sc,.62*sc,t*7f,.18f*on*flicker,Paint.flow(PINK,1,1.0f).seed(seed+91),12,24);
         }
+    }
+    /** (2.177.0) How long a fist of light in the clip's third shot takes to come in to its blow, and how long it shows after (seconds), how long it is and how thick (blocks). */
+    static final float LIGHT_IN=.06f,LIGHT_OUT=.1f;
+    static final double LIGHT_LONG=.95,LIGHT_THICK=.16;
+    /**
+     * (2.177.0) The clip's third shot: its stand not drawn (from beside their face it was at the lens), each fist of its
+     * rush comes in at them as a streak of yellow light, along its blow (a little off it either way), landing as the blow
+     * does and gone at once after, a glow at its head.
+     */
+    static void fistsOfLight(FxTex.Mesh m,Shown s){
+        var b=s.b;float t=s.t;int n=DiamondBeatdown.fists(b,t);Body v=DiamondBeatdown.victim(b,t);
+        for(int k=Math.max(0,n-3);k<Math.min(DiamondBeatdown.FISTS,n+2);k++){
+            var l=fistLight(b,v,k,t);if(l==null)continue;
+            float a=l.alpha()*near(m,l.head());if(a<=.003f)continue;int seed=b.seed+k*173;
+            m.stretch(l.tail(),l.head(),LIGHT_THICK,Shape.STREAK,light(RESTORE,.9f*a,1.35f).seed(seed+2));
+            m.stretch(l.tail().lerp(l.head(),.4),l.head(),LIGHT_THICK*.45,Shape.STREAK,light(RESTORE,a,1.7f).seed(seed+3));
+            m.sprite(l.head(),.32,hash(seed+4)*6,Shape.GLOW,light(RESTORE,.45f*a,1.1f));
+        }
+    }
+    /** One fist of light: its head and tail and how strong it is (0 to 1). */
+    record FistLight(Vec3d head,Vec3d tail,float alpha){}
+    /** Fist {@code k} of the rush as light in the third shot at {@code t}, or null (not one of that shot's, or not showing). */
+    static FistLight fistLight(Beat b,Body v,int k,float t){
+        float at=DiamondBeatdown.fistAt(b,k),age=t-at;
+        if(at<DiamondBeatdown.SIDE||at>=DiamondBeatdown.FRONT||age<=-LIGHT_IN||age>=LIGHT_OUT)return null;
+        Vec3d go=b.f,side=b.r,upv=up(go,side),hit=hitOn(b,v,k);int seed=b.seed+k*173;
+        Vec3d dir=go.add(side.multiply((hash(seed)-.5)*.7)).add(upv.multiply((hash(seed+1)-.5)*.5)).normalize();
+        Vec3d from=hit.subtract(dir.multiply(1.6+LIGHT_LONG));
+        // coming in (fastest as it lands), then its tail drawn in after it
+        float in=age<0?(float)Math.pow(1+age/LIGHT_IN,1.6):1,after=age>0?age/LIGHT_OUT:0;
+        Vec3d head=from.lerp(hit,in),tail=head.subtract(dir.multiply(LIGHT_LONG*(1-after)));
+        float a=(1-after)*(age<0?Ease.smooth(1+age/LIGHT_IN,0,.25f):1);
+        return new FistLight(head,tail,a);
     }
     /** A rush fist landed on them, on them now: where, how long ago (seconds), which, how hard. */
     record Hit(Vec3d at,float age,int k,boolean heavy,int seed){}

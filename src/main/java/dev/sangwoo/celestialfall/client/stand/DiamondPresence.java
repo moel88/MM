@@ -161,8 +161,6 @@ public final class DiamondPresence {
                     float a=DiamondBeatdown.phantom(s.beat,i,delta,arm.look)*look.alpha;if(a<.02f)continue;
                     arm.look.armsOnly=true;arm.look.solid=false;arm.look.frame=null;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=look.lean;arm.look.roll=0;
                     arm.look.red=DiamondRush.RED;arm.look.green=DiamondRush.GREEN;arm.look.blue=DiamondRush.BLUE;
-                    // (2.177.0) the clip's third shot: its fists coming in at their face as yellow light, brighter
-                    if(DiamondBeatdown.yellowFists(s.beat,delta)){arm.look.red=1;arm.look.green=.93f;arm.look.blue=.5f;arm.look.alpha=Math.min(1,a*1.7f);}
                     arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
                     arm.age=s.puppet.age;
                     var b=DiamondRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());

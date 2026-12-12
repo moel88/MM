@@ -241,7 +241,7 @@ class DiamondBeatdownTest {
                 Vec3d sf=DiamondBeatdown.standFeet(b,t);float[] top=DiamondBeatdownFx.leaned(new float[]{0,0,1.95f},DiamondBeatdown.lean(b,t));
                 Vec3d sTop=StandPunchFx.on(top,new StandPresence.Body(sf,b.yaw,1,null));
                 if(!DiamondBeatdown.standUnseen(b,t))assertTrue(off(s.eye(),sf.add(0,.4,0),sTop)>.7,"in the stand at "+t+": "+off(s.eye(),sf.add(0,.4,0),sTop));
-                else assertTrue(cut>=3,"its stand not drawn in shot "+(cut+1));
+                else assertTrue(cut>=2,"its stand not drawn in shot "+(cut+1));
                 // out of its user while it is drawn (only in the last: the clip's shots have only the two)
                 if(!DiamondBeatdown.userUnseen(b,t)){assertEquals(6,cut);assertTrue(off(s.eye(),b.from.add(0,.1,0),b.from.add(0,1.8,0))>.5,"in its user at "+t);}
                 // what each is about, the clip's: the stand glaring down at them and lunging (its face high), their face from
@@ -337,6 +337,36 @@ class DiamondBeatdownTest {
         // not in the cutscene: none
         var b=punch(0,500,2.7f);var s=new DiamondBeatdown.Shot(new Vec3d(0,66,0),new Vec3d(0,66,3),60);
         assertNull(DiamondBeatdown.ringArm(b,0,DiamondBeatdown.FRONT+.5f,s.eye(),s.look(),s.fov(),16/9.));
+    }
+
+    @Test void itsFistsComeInAsLightInTheThirdShotLandingAsItsBlowsDo(){
+        var b=scene(0,1000);Body v0=DiamondBeatdown.victim(b,DiamondBeatdown.SIDE);
+        int shown=0;
+        for(int k=0;k<DiamondBeatdown.FISTS;k++){
+            float at=DiamondBeatdown.fistAt(b,k);
+            boolean third=at>=DiamondBeatdown.SIDE&&at<DiamondBeatdown.FRONT;
+            Body v=DiamondBeatdown.victim(b,at);
+            var landed=DiamondBeatdownFx.fistLight(b,v,k,at);
+            if(!third){assertNull(landed,"fist "+k+" as light outside the third shot");continue;}
+            // on its blow as it lands, whole
+            assertNotNull(landed,"fist "+k+" not shown as it lands");shown++;
+            assertTrue(landed.head().distanceTo(DiamondBeatdownFx.hitOn(b,v,k))<1e-6,"fist "+k+"'s light off its blow");
+            assertEquals(1,landed.alpha(),1e-6);
+            // coming in to it ever nearer, fastest as it lands, then gone (on them as they are when it lands: they shake under the blows)
+            double last=Double.MAX_VALUE,step=0;Vec3d prev=null;
+            for(float t=at-DiamondBeatdownFx.LIGHT_IN+.002f;t<at;t+=.002f){
+                var l=DiamondBeatdownFx.fistLight(b,v,k,t);assertNotNull(l);
+                double d=l.head().distanceTo(DiamondBeatdownFx.hitOn(b,v,k));
+                assertTrue(d<=last+1e-3,"fist "+k+"'s light going back at "+t);last=d;
+                if(prev!=null){double st=l.head().distanceTo(prev);assertTrue(st>=step-1e-3,"fist "+k+"'s light slowing before it lands");step=st;}
+                prev=l.head();
+            }
+            var after=DiamondBeatdownFx.fistLight(b,v,k,at+DiamondBeatdownFx.LIGHT_OUT*.5f);
+            assertTrue(after!=null&&after.alpha()<.6f&&after.tail().distanceTo(after.head())<DiamondBeatdownFx.LIGHT_LONG*.6,"fist "+k+"'s light not drawn in after its blow");
+            assertNull(DiamondBeatdownFx.fistLight(b,v,k,at+DiamondBeatdownFx.LIGHT_OUT+.001f),"fist "+k+"'s light still there");
+        }
+        assertTrue(shown>10,"hardly any fists of light: "+shown);
+        assertNotNull(v0);
     }
 
     // ───────────────────────────── the broken ground ─────────────────────────────
