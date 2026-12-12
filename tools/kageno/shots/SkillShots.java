@@ -922,7 +922,7 @@ public final class SkillShots implements ClientModInitializer {
         }
         // (2.176.0) Crazy Diamond's beatdown (G): what this client heard of it (as the gold one's) whenever that changes, and
         // every ten ticks while it shows: whether its camera has this player, where the dummy struck is drawn (blocks off
-        // where it stands: ahead along the beatdown's way, up; its lean) and the rock round it ("since,freed,crumbled")
+        // where it stands: ahead along the beatdown's way, up; its lean) and (2.179.0) where it really is off where it comes down
         {
             var cd=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.describe(mc.player,mc.getTickDelta());
             String key=cd==null?"":cd.substring(cd.indexOf(',')+1);
@@ -931,11 +931,7 @@ public final class SkillShots implements ClientModInitializer {
                 diamondBeatLogged=key;
                 if(cd!=null){
                     log.append("  diamond G at ").append(age).append(" (age,scene,ended,cut,landed,met,broke,stopped,killed): ").append(cd);
-                    if(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.cinematic()!=null){
-                        log.append(", its camera");
-                        String hand=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.handDescribe(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.cinematic(),mc.getTickDelta());
-                        if(!hand.equals("-"))log.append(", last shot ").append(hand);
-                    }
+                    if(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.cinematic()!=null)log.append(", its camera");
                     if(dummy!=null){
                         var body=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.shown(dummy,mc.getTickDelta());
                         var b=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.of(mc.player.getUuid());
@@ -943,24 +939,21 @@ public final class SkillShots implements ClientModInitializer {
                             var d=body.feet().subtract(dummy.getPos());
                             log.append(String.format(Locale.ROOT,", dummy drawn %.2f ahead %.2f up, lean %.1f",d.dotProduct(b.f),d.y,body.lean()));
                         }
-                        log.append(", rock ").append(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.rockDescribe(dummy,mc.getTickDelta()));
+                        if(b!=null&&b.scene()&&b.land!=null){var r=dummy.getPos().subtract(b.land);log.append(String.format(Locale.ROOT,", dummy %.2f %.2f %.2f off where it comes down",r.x,r.y,r.z));}
                     }
                     log.append('\n');
                 }
             }
             // the player as the one struck (FAKEDG): every ten ticks while it has them, its clock (seconds, as its user's
-            // line: the sound's laid by it), whether its camera has them, where they are drawn off where they stand, the
-            // rock round them and whether it holds them, their health
+            // line: the sound's laid by it), whether its camera has them, where they are drawn off where they stand, their health
             var me=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.cinematic();
             var drawn=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.shown(mc.player,mc.getTickDelta());
-            String rock=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.rockDescribe(mc.player,mc.getTickDelta());
             boolean struck=me!=null&&!me.user.equals(mc.player.getUuid());
-            if((struck||drawn!=null||!rock.equals("none"))&&age%5==0){
+            if((struck||drawn!=null)&&age%5==0){
                 log.append("  their diamond G at ").append(age).append(" (age): ").append(struck?String.format(Locale.ROOT,"%.3f",me.age(0)):"-")
                     .append(struck?", its camera":"");
                 if(drawn!=null){var d=drawn.feet().subtract(mc.player.getPos());log.append(String.format(Locale.ROOT,", me drawn %.2f %.2f %.2f off, lean %.1f",d.x,d.y,d.z,drawn.lean()));}
-                log.append(", rock ").append(rock).append(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.encased(mc.player)?", held":"")
-                    .append(String.format(Locale.ROOT,", health %.1f%n",mc.player.getHealth()));
+                log.append(String.format(Locale.ROOT,", health %.1f%n",mc.player.getHealth()));
             }
         }
         // (2.148.0) Gold Experience's overdrive punch and the soul out of the local player's body
@@ -1543,13 +1536,6 @@ public final class SkillShots implements ClientModInitializer {
                     // (2.116.1) "panelfit=TILT/OUT/DOWN/AHEAD[/WIDE/DEEP]": X Chara's hack panel placed so by their hand in this entry (HackPanel.tuned), to try a placing before it goes in
                     {float[] fit=null;if(opts.containsKey("panelfit")){String[] v=opts.get("panelfit").split("/");fit=new float[6];for(int i=0;i<6;i++)fit[i]=i<v.length?Float.parseFloat(v[i].trim()):1;log.append("  hack panel placed ").append(opts.get("panelfit")).append('\n');}
                      var tunedPanel=Class.forName("dev.sangwoo.celestialfall.client.xchara.HackPanel").getDeclaredField("tuned");tunedPanel.setAccessible(true);tunedPanel.set(null,fit);}
-                    // (2.178.0) "cdfit=EDGE/DEPTH/BIG/SIDE_REACH": Crazy Diamond's beatdown's own fists in the third and fourth shots placed so (DiamondBarrage.tuned); "cdcam=BACK/UP/AT/FOV": its fourth shot's eye (DiamondBeatdown.tunedFront); "cdhand=OFF/FOV/EL/AZ": its last shot's eye off their hand out of the rock (DiamondBeatdown.tunedHand: blocks, lens, degrees up and round from their front to their right)
-                    {float[] fit=null;if(opts.containsKey("cdfit")){String[] v=opts.get("cdfit").split("/");fit=new float[v.length];for(int i=0;i<v.length;i++)fit[i]=Float.parseFloat(v[i].trim());log.append("  diamond fists placed ").append(opts.get("cdfit")).append('\n');}
-                     var tunedFists=Class.forName("dev.sangwoo.celestialfall.client.stand.DiamondBarrage").getDeclaredField("tuned");tunedFists.setAccessible(true);tunedFists.set(null,fit);}
-                    {double[] hand=null;if(opts.containsKey("cdhand")){String[] v=opts.get("cdhand").split("/");hand=new double[v.length];for(int i=0;i<v.length;i++)hand[i]=Double.parseDouble(v[i].trim());log.append("  diamond hand shot (off/fov/el/az) at ").append(opts.get("cdhand")).append('\n');}
-                     dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.tunedHand=hand;}
-                    {float[] cam=null;if(opts.containsKey("cdcam")){String[] v=opts.get("cdcam").split("/");cam=new float[v.length];for(int i=0;i<v.length;i++)cam[i]=Float.parseFloat(v[i].trim());log.append("  diamond front eye at ").append(opts.get("cdcam")).append('\n');}
-                     var tunedFront=Class.forName("dev.sangwoo.celestialfall.client.stand.DiamondBeatdown").getDeclaredField("tunedFront");tunedFront.setAccessible(true);tunedFront.set(null,cam);}
                     // (2.146.2) "goldfit=BULK/HEAD[/SIZE]": Gold Experience drawn with its body BULK times as wide and its head HEAD times its size in this entry (GoldExperienceModel.tuned), to try a build before it goes in; (2.155.1) SIZE grows all of it from its soles
                     {float[] fit=null;if(opts.containsKey("goldfit")){String[] v=opts.get("goldfit").split("/");fit=new float[]{Float.parseFloat(v[0].trim()),v.length>1?Float.parseFloat(v[1].trim()):1,v.length>2?Float.parseFloat(v[2].trim()):1};log.append("  gold experience fitted ").append(opts.get("goldfit")).append('\n');}
                      var tunedGold=Class.forName("dev.sangwoo.celestialfall.client.stand.GoldExperienceModel").getDeclaredField("tuned");tunedGold.setAccessible(true);tunedGold.set(null,fit);}

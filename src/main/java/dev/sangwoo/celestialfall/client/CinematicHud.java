@@ -28,9 +28,8 @@ public final class CinematicHud {
         // (2.150.0) Gold Experience's beatdown: the same bars (2.161.0: none, as the user's video has none; the video's
         // lines down the eyes' sides, the black after them, the lines into the last blow and through their flight)
         else if(dev.sangwoo.celestialfall.client.stand.GoldBeatdown.cinematic()!=null)dev.sangwoo.celestialfall.client.stand.GoldBeatdown.overlay(c,delta);
-        // (2.176.0) Crazy Diamond's beatdown (2.177.0: no bars, as the user's clip has none; its blast and its shards over
-        // the whole frame, DiamondStage)
-        else if(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.cinematic()!=null)dev.sangwoo.celestialfall.client.stand.DiamondStage.overlay(delta);
+        // (2.176.0) Crazy Diamond's beatdown (2.179.0: nothing over it: its shots are of the world, as they are)
+        else if(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.cinematic()!=null){}
         // (Kageno's: nothing over it but its hit count, below as every cutscene's)
         else if(StandClient.cinematic()!=null){}
         // (the samurai's G, 2.143.0: its own frames are drawn above)

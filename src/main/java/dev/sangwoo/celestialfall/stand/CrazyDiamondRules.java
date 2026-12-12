@@ -263,60 +263,53 @@ public final class CrazyDiamondRules {
     }
 
     // ---- G, the beatdown (2.176.0, user request: "G스킬 비트다운을 만들어줘 도라라라 소리나 비트다운 소리는 너가 알아서
-    // 다운받고 나 자러갈거니까 질문하지 말고 만들어놔 그냥": nothing asked, all of it mine to change). Star Platinum's and
-    // Gold Experience's beatdowns' ways (StarPlatinumBeatdown, GoldExperienceBeatdown), with this one's script, from the
-    // original's best known beating (Angelo, chapters 272-273: smashed to pieces by Crazy Diamond's fists with a rock,
-    // then mended with it, fused into it for good, "Angelo Rock"): G makes its user glow first (CutsceneGlow), and as the
-    // glow ends the stand throws its opening "도라!" (R's recording, BEAT_OPENER_SOUND, its crack on the blow), landing
-    // BEAT_CUT ticks on on the first one in its way; a guard up breaks and nothing more comes of it; no one there,
-    // nothing. Landing on one with no guard up, the cutscene. (2.177.0, user request: "이걸로 만들어줘 배경도 저거랑 똑같이
-    // 타격감을 잘 만들어줘야해" with a clip of the anime's beating of Angelo, 8.4 s) It is that clip, shot for shot and on
-    // its sound (the clip's tau seconds are BEAT_CUT + CLIP tau ticks in; its sound from BEAT_SOUND, the clip's from 0.9 s:
-    // "영상 소리, 대사 끝만 빼고"): the one struck knocked back to where they are held, the stand glares at them swinging
-    // its fists (BEAT_GLARE, to 1.46 s), lunges at them (BEAT_LUNGE) and rushes them where they stand, driving them back
-    // BEAT_DRIFT along the blow, a blow every BEAT_RUSH_EVERY ticks from the clip's first at 1.6 s through its "도라라라…"
-    // to 5.9 s (its fists on the cutscene's camera beat on a little longer), all its fists coming in at once (BEAT_WIND)
-    // and its last blow as the white light breaks (6.2 s,
-    // BEAT_FINAL: what is left of its damage, killing them there if it was more than they had; it drives them into the
-    // ground). Then Crazy Diamond mends the ground it smashed them into, in that light: the restoring light (BEAT_MEND),
-    // the pieces flying back (BEAT_FUSE), and on the clip's boom (7.9 s) the ground is whole again round them, a rock with
-    // them in it (BEAT_FUSED); a moment on the rock and the cutscene ends (BEAT_END), and the rock holds them, unable to
-    // do anything, until ROCK_HOLD ticks after it closed, when it crumbles (sooner if they get out of it: their evasive,
-    // or something moving them off: ROCK_SLIP). Killed by the last blow, the ground is only mended.
+    // 다운받고 나 자러갈거니까 질문하지 말고 만들어놔 그냥"). Star Platinum's and Gold Experience's beatdowns' ways
+    // (StarPlatinumBeatdown, GoldExperienceBeatdown), with this one's script: G makes its user glow first (CutsceneGlow), and
+    // as the glow ends the stand throws its opening "도라!" (R's recording, BEAT_OPENER_SOUND, its crack on the blow),
+    // landing BEAT_CUT ticks on on the first one in its way; a guard up breaks and nothing more comes of it; no one there,
+    // nothing. Landing on one with no guard up, the cutscene. (2.179.0, made anew on the sound of the user's clip alone:
+    // "아니면 소리만 이용하고 비트다운을 새로 만드는 방법도 있어 여전히 너가 만든건 기괴해", "진짜 찰지고 멋있게 만들어야함
+    // 비트다운으로 처형한다는 느낌으로 대충 만들지말고"; asked and answered: its end "날아가 처박힘", its rush shot
+    // "바깥에서만".) An execution on the clip's sound (BEAT_SOUND, the clip's from 0.9 s): the one struck knocked back to
+    // where they are held, the stand seizes them by the collar and hauls them up off the ground, cocks its fist, and its
+    // first blow comes in on the sound's first (BEAT_RUSH_FIRST); its rush holds them up in the air (BEAT_LIFT, as far as
+    // there is room) and drives them back (BEAT_DRIFT) through its "도라라라…", a blow every BEAT_RUSH_EVERY ticks; its last
+    // blow (BEAT_FINAL) sends them flying (BEAT_FLY on along the blow, down to the ground there, BEAT_ARC over the way at
+    // most), and on the sound's boom they crash into the ground there (BEAT_LAND): what is left of its damage, killing them
+    // if it was more than they had. None of its blows before takes them below one health. A moment of them lying there and
+    // the cutscene ends (BEAT_END).
 
     /** The opening punch lands BEAT_CUT ticks in (Star Platinum's and Gold Experience's), and is over BEAT_OPENER_LENGTH in. */
     public static final int BEAT_CUT=16,BEAT_OPENER_LENGTH=30;
     /** The opening "도라!" starts here: R's recording, its crack 0.4 s in (CrazyDiamondPunch's), on the blow. */
     public static final int BEAT_OPENER_SOUND=BEAT_CUT-8;
-    /** (2.177.0) The clip's seconds: its tau seconds are BEAT_CUT + CLIP tau ticks in (it begins as the opening punch lands). */
-    public static final int CLIP=20;
-    /** (2.177.0) The cutscene's sound (the clip's from 0.9 s, tools/stand/cut_diamond_beatdown.py) starts here. */
+    /** The cutscene's sound (the clip's from 0.9 s, tools/stand/cut_diamond_beatdown.py) starts here (1.7 s). */
     public static final int BEAT_SOUND=BEAT_CUT+18;
-    /** The stand glares at whom it struck, swinging its fists (the clip's first shot, its swings from 0.1 s), and lunges at them (1.46 s). */
-    public static final int BEAT_GLARE=BEAT_CUT+2,BEAT_LUNGE=BEAT_CUT+29;
-    /** The rush's blows: one every BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST (the clip's first, 1.6 s), BEAT_RUSH_HITS in all (to 5.9 s). */
-    public static final int BEAT_RUSH_FIRST=BEAT_CUT+32,BEAT_RUSH_EVERY=2,BEAT_RUSH_HITS=44,BEAT_RUSH_LAST=BEAT_RUSH_FIRST+BEAT_RUSH_EVERY*(BEAT_RUSH_HITS-1);
-    /** All its fists come in at once (6.0 s), and its last blow as the white light breaks (6.2 s). */
-    public static final int BEAT_WIND=BEAT_CUT+120,BEAT_FINAL=BEAT_CUT+124;
     /**
-     * The ground mended round them in that light: the restoring light, the pieces flying back, and the rock whole on the
-     * clip's boom (7.9 s); the cutscene's end, a moment on the rock (the clip's last shot, from 8.07 s).
+     * The rush's blows: one every BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST (2.4 s: the first blow, on the sound's first
+     * crack), BEAT_RUSH_HITS in all (to 6.7 s, as its "도라라라…" ends).
      */
-    public static final int BEAT_MEND=BEAT_CUT+134,BEAT_FUSE=BEAT_CUT+146,BEAT_FUSED=BEAT_CUT+158,BEAT_END=BEAT_CUT+178;
-    /** How long the rock holds them once whole (ticks): two seconds past the cutscene. */
-    public static final int ROCK_HOLD=60;
-    /** How far from where the rock closed round them they may be moved before it breaks (blocks). */
-    public static final double ROCK_SLIP=.75;
+    public static final int BEAT_RUSH_FIRST=BEAT_CUT+32,BEAT_RUSH_EVERY=2,BEAT_RUSH_HITS=44,BEAT_RUSH_LAST=BEAT_RUSH_FIRST+BEAT_RUSH_EVERY*(BEAT_RUSH_HITS-1);
+    /** Its last blow, sending them flying (7.0 s, as the sound's roar rises). */
+    public static final int BEAT_FINAL=BEAT_CUT+124;
+    /** They crash into the ground where they were sent, on the sound's boom (8.65 s); the cutscene's end (9.7 s). */
+    public static final int BEAT_LAND=BEAT_CUT+157,BEAT_END=BEAT_CUT+178;
     /** Its damage at full health, more the lower it is (beatdownDamage: between Star Platinum's 60 and Gold Experience's 45, as its rush is between theirs). */
     public static final float BEAT_DAMAGE=55;
-    /** The rush's share of it (its blows' together), and the last blow's (all that is left). */
+    /** The rush's share of it (its blows' together), and the last blow's (what is left: what cannot be dealt yet, the fall's). */
     public static final float BEAT_RUSH_SHARE=.6f,BEAT_FINAL_SHARE=1-BEAT_RUSH_SHARE;
     /** Ticks from its end until it is ready again (2.5 minutes: between Star Platinum's 2 and Gold Experience's 3). */
     public static final int BEAT_COOLDOWN=3000;
     /** Where the one struck is held: knocked BEAT_BACK past where they stood, BEAT_HOLD_MIN to BEAT_HOLD_MAX ahead of its user. */
     public static final double BEAT_BACK=.4,BEAT_HOLD_MIN=2.8,BEAT_HOLD_MAX=4.4;
-    /** How far the rush drives them back along the blow (blocks, as far as there is room). */
+    /** How far its first blow and the rush drive them back along the blow (blocks, as far as there is room). */
     public static final double BEAT_DRIFT=1.2;
+    /** How high its rush holds them up off the ground at most (blocks, as far as there is room: in steps of BEAT_LIFT_STEP). */
+    public static final double BEAT_LIFT=.9,BEAT_LIFT_STEP=.3;
+    /** How far its last blow sends them on along the blow at most (blocks, as far as there is room). */
+    public static final double BEAT_FLY=16;
+    /** How high their flight rises over the line from where they were sent to where they come down, at most (blocks, as far as there is room: whole blocks). */
+    public static final double BEAT_ARC=3;
     public static float beatdownDamage(float health,float max){
         float lost=max<=0?0:Math.max(0,Math.min(1,1-health/max));
         return BEAT_DAMAGE*(1+lost);
@@ -330,6 +323,4 @@ public final class CrazyDiamondRules {
     public static double beatHold(double ahead){return Math.max(BEAT_HOLD_MIN,Math.min(BEAT_HOLD_MAX,ahead+BEAT_BACK));}
     /** The tick it is ready again after ending at {@code end}. */
     public static long beatReady(long end){return end+BEAT_COOLDOWN;}
-    /** The tick the rock that closed at {@code fused} crumbles. */
-    public static long rockUntil(long fused){return fused+ROCK_HOLD;}
 }

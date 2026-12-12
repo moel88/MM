@@ -207,6 +207,31 @@ FIGHTS = {
         'left_leg': {'rot': (-58, 0, -4)}, 'left_shin': {'rot': (46, 0, 0)}, 'left_foot': {'rot': (0, 0, 0)},
         'right_leg': {'rot': (60, 0, 6)}, 'right_shin': {'rot': (0, 0, 0)}, 'right_foot': {'rot': (50, 0, 0)},
     },
+    # (2.179.0) Its G, the beatdown made anew (user request: "진짜 찰지고 멋있게 만들어야함 비트다운으로 처형한다는 느낌으로
+    # 대충 만들지말고"): it seizes whom it struck by the collar and hauls them up off the ground before it rushes them
+    # (client/stand/DiamondBeatdown goes guard -> grab -> grab_cock -> dora -> the rush). Grabbing: leaning in over them
+    # to glare into their face from under the helmet, the left arm out at their collar (its fist there: the grip's place
+    # is the collar's, the stand placed so that it lands there), the right fist low at its side. Cocked: still holding
+    # them up, the hips and chest wound round to the right, the right fist drawn far back by its head with the elbow out
+    # behind it, the head kept on them.
+    'grab': {
+        'root': {'pos': (0, .6 + LIFT, -1.4)},
+        'hips': {'rot': (16, 8, 0)}, 'torso': {'rot': (12, 6, 0)}, 'chest': {'rot': (8, 6, 0)},
+        'neck': {'rot': (-10, -6, 0)}, 'head': {'rot': (-14, -8, 0)},
+        'left_arm': {'reach': ((2.0, SY + 1.5, -13.9), (1, -.6, .2))},
+        'right_arm': {'reach': ((-6.6, SY - 5.0, -.6), (-1, -.3, .5))},
+        'left_leg': {'rot': (-30, 0, -4)}, 'left_shin': {'rot': (40, 0, 0)}, 'left_foot': {'rot': (18, 0, 0)},
+        'right_leg': {'rot': (20, 0, 6)}, 'right_shin': {'rot': (44, 0, 0)}, 'right_foot': {'rot': (32, 0, 0)},
+    },
+    'grab_cock': {
+        'root': {'pos': (0, .4 + LIFT, -.9)},
+        'hips': {'rot': (10, 38, 0)}, 'torso': {'rot': (6, 16, 0)}, 'chest': {'rot': (4, 14, 0)},
+        'neck': {'rot': (-6, -26, 0)}, 'head': {'rot': (-10, -32, 0)},
+        'left_arm': {'reach': ((2.0, SY + 1.5, -13.9), (1, -.6, .2))},
+        'right_arm': {'reach': ((-8.0, SY + 4.6, 6.2), (-.5, -.4, 1))},
+        'left_leg': {'rot': (-40, 0, -6)}, 'left_shin': {'rot': (54, 0, 0)}, 'left_foot': {'rot': (16, 0, 0)},
+        'right_leg': {'rot': (16, 0, 8)}, 'right_shin': {'rot': (58, 0, 0)}, 'right_foot': {'rot': (30, 0, 0)},
+    },
 }
 
 

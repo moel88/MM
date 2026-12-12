@@ -15,8 +15,6 @@ public final class MotionRig {
         segment(r,"right_pants",0,32,-1.9f,12,4,-2,0,6,"knee",new Dilation(.25f),false);
         segment(r,"left_pants",0,48,1.9f,12,4,-2,0,6,"knee",new Dilation(.25f),false);
         dev.sangwoo.celestialfall.client.isosang.GGesture.build(r,slim);
-        // (2.178.0) the one struck's hand out of Crazy Diamond's rock, its fingers spread
-        dev.sangwoo.celestialfall.client.stand.DiamondHand.build(r,slim);
         var root=TexturedModelData.of(data,64,64).createModel();fixCaps(root,64,true);
         dev.sangwoo.celestialfall.client.isosang.GGesture.reset(root.getChild("left_arm"));
         return root;
@@ -31,8 +29,6 @@ public final class MotionRig {
         for(String name:parts) {
             var part=root.getChild(name);var lower=part.getChild(part.hasChild("elbow")?"elbow":"knee");
             lower.forEachCuboid(new net.minecraft.client.util.math.MatrixStack(),(entry,path,index,cube)->{
-                // (2.178.0) not the fingers of the hand out of Crazy Diamond's rock: their ends are their own (the hand's rows)
-                if(dev.sangwoo.celestialfall.client.stand.DiamondHand.owns(path))return;
                 for(var face:cube.sides)if(face.direction.y>0)for(int i=0;i<face.vertices.length;i++) {
                     var vertex=face.vertices[i];face.vertices[i]=vertex.remap(vertex.u,vertex.v-6f/textureHeight);
                 }
@@ -86,7 +82,6 @@ public final class MotionRig {
         // the G hand (GGesture) hidden again, the sleeve's forearm shown
         dev.sangwoo.celestialfall.client.isosang.GGesture.resetRight(m);
         dev.sangwoo.celestialfall.client.isosang.GGesture.reset(m.leftArm);
-        dev.sangwoo.celestialfall.client.stand.DiamondHand.reset(m);
         if(m instanceof net.minecraft.client.render.entity.model.PlayerEntityModel<?> player)player.leftSleeve.getChild("elbow").visible=true;
         for(var part:new ModelPart[]{m.head,m.hat,m.body,m.rightArm,m.leftArm,m.rightLeg,m.leftLeg})part.resetTransform();
         for(var part:new ModelPart[]{m.rightArm,m.leftArm})part.getChild("elbow").resetTransform();

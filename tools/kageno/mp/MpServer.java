@@ -454,13 +454,12 @@ public final class MpServer implements ModInitializer {
     /** Only Crazy Diamond's beatdown's script (2.176.0, MP_ONLY=diamondg). */
     static final boolean DIAMONDG_ONLY="diamondg".equals(System.getProperty("botand.mp.only"));
     private int dBeatMode;private long dBeatSince,dBeatReady;private float dBeatWatcher=-1,dBeatLost,dBeatLowest;private int dBeatBlows;private net.minecraft.util.math.Vec3d dBeatAt;
-    private boolean dRock,dRockLocked;private long dRockSince;private net.minecraft.util.math.Vec3d dRockAt;
+    private boolean dBeatHeld;private net.minecraft.util.math.Vec3d dBeatLast;
     /**
      * Crazy Diamond's beatdown as the server runs it (2.176.0, MP_ONLY=diamondg): as Gold Experience's (the caster's
      * opening punch, the cutscene: how long, how many blows took how much of the watcher's health, its lowest, how far it
-     * was moved, when G is ready again), and the rock round the watcher: when it closes and frees them (how long it held
-     * them, whether they were incapacitated in it and are no more, how far they are from where it closed), every second
-     * in it whether they are held still (moved off it) and incapacitated.
+     * was moved, when G is ready again), and (2.179.0) whether the watcher is held and when the server moves it (where it
+     * comes down: how far, how many ticks into the beatdown), every second of the cutscene whether it is evading.
      */
     private void diamondBeat(MinecraftServer server){
         ServerPlayerEntity caster=null,watcher=null;
@@ -480,12 +479,12 @@ public final class MpServer implements ModInitializer {
         }else if(ready!=dBeatReady)note(server,String.format(java.util.Locale.ROOT,"diamond beatdown ready again in %d ticks (told at tick %d)",ready-now,now));
         dBeatMode=mode;dBeatReady=ready;
         if(watcher==null)return;
-        boolean rock=dev.sangwoo.celestialfall.stand.CrazyDiamondBeatdown.encased(watcher),locked=dev.sangwoo.celestialfall.combat.CombatManager.incapacitated(watcher);
-        if(rock!=dRock){
-            if(rock){dRockSince=now;dRockAt=watcher.getPos();dRockLocked=locked;note(server,String.format(java.util.Locale.ROOT,"the rock closed round the watcher at tick %d, %d ticks after the punch began (incapacitated %s, at %.2f %.2f %.2f)",now,now-dBeatSince,locked,watcher.getX(),watcher.getY(),watcher.getZ()));}
-            else note(server,String.format(java.util.Locale.ROOT,"the rock let the watcher go at tick %d after %d ticks (%d ticks after the punch began): incapacitated %s, %.2f blocks from where it closed",now,now-dRockSince,now-dBeatSince,locked,dRockAt==null?0:watcher.getPos().distanceTo(dRockAt)));
-            dRock=rock;
-        }else if(rock&&(now-dRockSince)%20==0)note(server,String.format(java.util.Locale.ROOT,"in the rock %d ticks: incapacitated %s, %.2f blocks off where it closed, the caster's cutscene %s",now-dRockSince,locked,dRockAt==null?0:watcher.getPos().distanceTo(dRockAt),mode==2?"going on":"over"));
+        boolean held=dev.sangwoo.celestialfall.stand.KagenoManager.frozen(watcher);
+        if(held!=dBeatHeld){dBeatHeld=held;note(server,String.format(java.util.Locale.ROOT,"the watcher held %s at tick %d, %d ticks after the punch began (at %.2f %.2f %.2f)",held,now,now-dBeatSince,watcher.getX(),watcher.getY(),watcher.getZ()));}
+        var at=watcher.getPos();
+        if(dBeatLast!=null&&at.distanceTo(dBeatLast)>2)note(server,String.format(java.util.Locale.ROOT,"the watcher moved %.2f blocks in a tick at tick %d, %d ticks after the punch began: to %.2f %.2f %.2f (the beatdown %s)",at.distanceTo(dBeatLast),now,now-dBeatSince,at.x,at.y,at.z,mode==2?"going on":"over"));
+        dBeatLast=at;
+        if(mode==2&&(now-dBeatSince)%20==0&&dev.sangwoo.celestialfall.combat.CombatManager.untouchable(watcher))note(server,String.format(java.util.Locale.ROOT,"the watcher is evading at tick %d, %d ticks after the punch began (held %s)",now,now-dBeatSince,held));
         float w=watcher.getHealth();
         if(dBeatWatcher>=0&&Math.abs(w-dBeatWatcher)>1e-3f){
             if(mode==2){

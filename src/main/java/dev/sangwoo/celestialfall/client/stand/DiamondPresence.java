@@ -8,9 +8,6 @@ import dev.sangwoo.celestialfall.stand.StandManager;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import org.joml.Matrix3f;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -109,11 +106,8 @@ public final class DiamondPresence {
         for(var s:ALL.values())s.drawn=false;
         if(hidden||ALL.isEmpty())return;
         float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();
-        // (2.177.0) a painted shot of a beatdown on this client's camera: only its stand is in it
-        var painting=DiamondStage.painting(delta);
         for(var s:ALL.values()){
             if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible())continue;
-            if(painting!=null&&!painting.user.equals(s.owner))continue;
             var look=s.puppet.look;
             // its user stopped in a time stop: as it stood on the last frame drawn before, nothing of it stirring
             if(StandTimeStop.stopped(p)&&s.heldAt!=null){
@@ -126,8 +120,6 @@ public final class DiamondPresence {
             }
             var rush=s.place(p,delta,look);
             s.held.set(look);s.heldAt=s.puppet.getPos();s.heldYaw=s.puppet.getYaw();s.heldDelta=delta;
-            // (2.177.0) its beatdown's fourth shot is from where its own eyes are: not it, its arms from the edges of the frame
-            if(DiamondBeatdown.standHidden(s.owner)){s.body=new StandPresence.Body(s.puppet.getPos(),s.puppet.getYaw(),look.scale);s.bodyFrame=frames;barrage(mc,c,s,delta);continue;}
             if(look.alpha<.003f)continue;
             if(c.frustum()!=null&&!c.frustum().isVisible(s.puppet.getBoundingBox().expand(1.2)))continue;
             s.drawn=true;
@@ -153,17 +145,17 @@ public final class DiamondPresence {
                     dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
                 }
             }
-            // (2.176.0) its beatdown's rush: the afterimages of its flying arms, pink, as its rush's
+            // (2.176.0) its beatdown's rush: the afterimages of its flying arms, pink, as its rush's (2.179.0: drawn in close by its shoulders, DiamondBeatdown.phantomBody)
             else if(s.beat!=null){
                 for(int i=0;i<DiamondRush.PHANTOMS.length;i++){
                     if(s.arms[i]==null)s.arms[i]=new DiamondPuppet(mc.world);
                     var arm=s.arms[i];
                     float a=DiamondBeatdown.phantom(s.beat,i,delta,arm.look)*look.alpha;if(a<.02f)continue;
-                    arm.look.armsOnly=true;arm.look.solid=false;arm.look.frame=null;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=look.lean;arm.look.roll=0;
+                    arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=look.lean;arm.look.roll=0;
                     arm.look.red=DiamondRush.RED;arm.look.green=DiamondRush.GREEN;arm.look.blue=DiamondRush.BLUE;
                     arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
                     arm.age=s.puppet.age;
-                    var b=DiamondRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
+                    var b=DiamondBeatdown.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
                     dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
                 }
             }
@@ -185,62 +177,11 @@ public final class DiamondPresence {
         }
     }
     /**
-     * (2.178.0) Its beatdown's fists as its cutscene's camera sees them in the third and fourth shots (DiamondBarrage): each
-     * the stand's arm alone, solid, lit full, turned onto its line, as big as it must be to reach (between
-     * DiamondBarrage.SMALL and BIG times its own) and stretched along itself alone the rest of the way.
-     */
-    private static void barrage(MinecraftClient mc,WorldRenderContext c,Presence s,float delta){
-        var b=s.beat;if(b==null)return;
-        float t=b.age(delta);var cam=c.camera();Vec3d eye=cam.getPos();
-        var f=cam.getHorizontalPlane();Vec3d look=eye.add(f.x(),f.y(),f.z());
-        var window=mc.getWindow();double aspect=window.getFramebufferWidth()/(double)Math.max(1,window.getFramebufferHeight());
-        double fov=DiamondBeatdown.lens(b,delta);
-        var arms=DiamondBarrage.arms(b,t,DiamondBeatdown.victim(b,t),eye,look,fov,aspect);
-        var dispatcher=mc.getEntityRenderDispatcher();float big=DiamondBarrage.big();
-        int i=0;
-        for(var arm:arms){
-            if(i>=s.ring.length)break;
-            // the third shot's fists are the clip's yellow light alone (DiamondBeatdownFx.trails), not arms
-            if(arm.k()<DiamondBarrage.SIDE_COUNT)continue;
-            if(s.ring[i]==null)s.ring[i]=new DiamondPuppet(mc.world);
-            var puppet=s.ring[i++];var l=puppet.look;
-            int stance=arm.side()==1?CrazyDiamondStance.RUSH_R:CrazyDiamondStance.RUSH_L;
-            float[] fist=DiamondRush.fists()[stance][arm.side()],shoulder=DiamondRush.shoulders()[stance][arm.side()];
-            // its arm at rest (its frame facing south): from its shoulder to its fist
-            var sh=new Vector3f(-shoulder[1],shoulder[2],shoulder[0]);
-            var along=new Vector3f(-fist[1],fist[2],fist[0]).sub(sh);
-            float rest=along.length();if(rest<1e-4f)continue;
-            Vec3d line=arm.fist().subtract(arm.shoulder());double len=line.length();if(len<1e-4)continue;
-            var to=new Vector3f((float)(line.x/len),(float)(line.y/len),(float)(line.z/len));
-            // turned onto its line, as big as it must be to reach (so far as SMALL and BIG let), stretched along itself the rest of the way
-            var a=new Vector3f(along).normalize();
-            var turn=new Quaternionf().rotationTo(a,to);
-            float size=(float)MathHelper.clamp(len/rest,DiamondBarrage.SMALL,big);
-            float stretch=(float)MathHelper.clamp(len/(rest*size),.7,3.4);
-            var frame=new Matrix3f().set(turn).mul(new Matrix3f(
-                1+(stretch-1)*a.x*a.x,(stretch-1)*a.x*a.y,(stretch-1)*a.x*a.z,
-                (stretch-1)*a.y*a.x,1+(stretch-1)*a.y*a.y,(stretch-1)*a.y*a.z,
-                (stretch-1)*a.z*a.x,(stretch-1)*a.z*a.y,1+(stretch-1)*a.z*a.z).scale(size));
-            l.only(stance);l.armL=l.armR=1;l.showL=arm.side()==0?1:0;l.showR=arm.side()==1?1:0;
-            l.armsOnly=true;l.solid=true;l.frame=frame;l.alpha=1;l.out=1;l.scale=1;l.shadow=0;l.glow=0;l.lean=l.roll=0;
-            l.red=l.green=l.blue=1;
-            l.trailF=l.trailS=l.lagF=l.lagS=l.swingF=l.swingS=l.lead=0;
-            puppet.age=s.puppet.age;
-            // its feet where its shoulder, so taken, is on the line
-            var off=frame.transform(new Vector3f(sh));
-            Vec3d at=arm.shoulder().subtract(off.x,off.y,off.z);
-            puppet.place(at,0);
-            dispatcher.render(puppet,at.x-eye.x,at.y-eye.y,at.z-eye.z,0,delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
-        }
-    }
-    /**
      * The pink aura's bearers this frame: each stand that shows and its user, as strong as its glow (none round one
      * stopped in a time stop: its flames would stir). Returns how much brighter it burns as one opens into its pose.
      */
     static float bearers(MinecraftClient mc,WorldRenderContext c,List<StandAuraLayer.Bearer> into){
         float flare=0;
-        // (2.177.0) none in its beatdown's painted shots (the clip's have none)
-        if(DiamondStage.hidden())return 0;
         for(var s:ALL.values()){
             if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible()||StandTimeStop.stopped(p))continue;
             var look=s.puppet.look;float k=MathHelper.clamp(look.glow,0,1);
@@ -263,8 +204,6 @@ public final class DiamondPresence {
         final GoldFollow follow=new GoldFollow();
         /** Where it was last drawn and the frame it was drawn in; the bodies of its rush's flying arms; the rush's place for it this frame. */
         StandPresence.Body body;long bodyFrame=-1;final DiamondPuppet[] arms=new DiamondPuppet[DiamondRush.PHANTOMS.length];
-        /** (2.178.0) Its beatdown's fists in the third and fourth shots, as its cutscene's camera sees them (DiamondBarrage), and their afterimages. */
-        final DiamondPuppet[] ring=new DiamondPuppet[36];
         final GoldRush.Shape shape=new GoldRush.Shape(),shape2=new GoldRush.Shape();
         /** Whether it stands in front of its user this frame (its rush's place: {@code shape}). */
         boolean front;

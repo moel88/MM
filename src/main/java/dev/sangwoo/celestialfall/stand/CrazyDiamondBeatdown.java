@@ -32,34 +32,32 @@ import net.minecraft.world.RaycastContext;
 import static dev.sangwoo.celestialfall.stand.CrazyDiamondRules.*;
 
 /**
- * Crazy Diamond's G, the beatdown (2.176.0; 2.177.0 on the user's clip of the anime's beating of Angelo, its blows on
- * the clip's: CrazyDiamondRules has the user's words and every tick). With the stand out,
- * G (the engine's input: Attacks.Skill, its presser's time with it) makes its user glow first as every skill with a
- * cutscene does (CutsceneGlow), and as the glow ends the stand throws its opening punch, which lands BEAT_CUT ticks on on
- * the first one in its way, the way its user faced (judged where its presser saw them, GoldRewind): a guard up breaks
- * (StarPlatinumRules.HEAVY_BREAK) and nothing more comes of it; no one there, nothing. Landing on one with no guard up
- * it begins the cutscene: its user and the one struck are held where they are all through it (KagenoManager.frozen, by
- * StarPlatinumBeatdown.involved, which asks {@link #involved}) and nothing harms them but its own blows; the rush's blows
- * deal their share of its damage, none taking them below one health, and the last blow all that is left, killing them
- * there if it was more than they had (they are driven into the ground where they stand: put there, BEAT_FINAL). Alive,
- * the ground mended round them closes into a rock with them in it at BEAT_FUSED: they are incapacitated, their legs
- * stopped, until ROCK_HOLD ticks after, when it crumbles; sooner if they are not held there any more (their evasive got
- * them out of it, or something moved them ROCK_SLIP off). Where everyone is shown in between, the stand, the camera, its
- * painted shots and the sound (the clip's) are the clients' (client/stand/DiamondBeatdown, DiamondStage), from the
- * beatdown's clock and what its start told them. Its
- * cooldown runs from its end (the punch's, if no cutscene came of it; cut short, from then). Gold Experience's beatdown's
- * ways, with this one's script.
+ * Crazy Diamond's G, the beatdown (2.176.0; 2.179.0 made anew on the sound of the user's clip: CrazyDiamondRules has the
+ * user's words and every tick). With the stand out, G (the engine's input: Attacks.Skill, its presser's time with it)
+ * makes its user glow first as every skill with a cutscene does (CutsceneGlow), and as the glow ends the stand throws its
+ * opening punch, which lands BEAT_CUT ticks on on the first one in its way, the way its user faced (judged where its
+ * presser saw them, GoldRewind): a guard up breaks (StarPlatinumRules.HEAVY_BREAK) and nothing more comes of it; no one
+ * there, nothing. Landing on one with no guard up it begins the cutscene: its user and the one struck are held where they
+ * are all through it (KagenoManager.frozen, by StarPlatinumBeatdown.involved, which asks {@link #involved}) and nothing
+ * harms them but its own blows; the rush's blows and its last deal their shares of its damage, none taking them below one
+ * health; its last blow sends them flying (where they come down is decided as it begins, with how high its rush holds
+ * them and how far it drives them, as far as there is room), and where they crash into the ground (BEAT_LAND) they are
+ * put there and what is left of its damage is dealt, killing them if it was more than they had. Where everyone is shown
+ * in between, the stand, the camera and the sound (the clip's) are the clients' (client/stand/DiamondBeatdown), from the
+ * beatdown's clock and what its start told them. Its cooldown runs from its end (the punch's, if no cutscene came of it;
+ * cut short, from then). Gold Experience's beatdown's ways, with this one's script.
  */
 public final class CrazyDiamondBeatdown {
-    public static final Identifier EVENT=CelestialFall.id("crazy_diamond_beatdown_event_v1");
+    /** (2.179.0: v2, its cutscene's word carries where they come down, not a rock) */
+    public static final Identifier EVENT=CelestialFall.id("crazy_diamond_beatdown_event_v2");
     /** Said by a server that takes Crazy Diamond's G (a receiver of nothing, as CrazyDiamondPunch.ENGINE): a client predicts it only with one that does. */
     public static final Identifier ENGINE=CelestialFall.id("crazy_diamond_g_v1");
     /**
      * The event's kinds: the opening punch begins; it lands (on no one, or on a guard it breaks); it is stopped short (or
      * only its cooldown is told); the cutscene starts; it ends (done, or cut short); the glow began (its presser alone,
-     * for the prediction's binding, as GoldExperienceBeatdown.GLOW); the rock closed round the one struck; it crumbled.
+     * for the prediction's binding, as GoldExperienceBeatdown.GLOW).
      */
-    public static final int OPEN=0,LANDED=1,STOPPED=2,START=3,END=4,GLOW=5,ROCK=6,FREED=7;
+    public static final int OPEN=0,LANDED=1,STOPPED=2,START=3,END=4,GLOW=5;
     private static final int RATE=20;
     /** A player's opening punch and G's cooldown. */
     private static final class Open {
@@ -71,25 +69,22 @@ public final class CrazyDiamondBeatdown {
         Open(ServerPlayerEntity p){world=p.getServerWorld();player=p;}
         boolean flying(long now){return now-start<BEAT_OPENER_LENGTH;}
     }
-    /** A cutscene: its user and the one struck, when the punch began, its way, where everyone is, where the rush drives them and where the rock closes, its damage and what it has dealt. */
+    /**
+     * A cutscene: its user and the one struck, when the punch began, its way, where everyone is, how high the rush holds
+     * them and how far it drives them, how high their flight rises and where they come down, its damage and what it has dealt.
+     */
     private static final class Beat {
         final ServerPlayerEntity user;final LivingEntity victim;final ServerWorld world;final long start;final float yaw;
-        final Vec3d from,victimFrom,hold,rock;final double drift;final float damage;float dealt;
-        boolean down,killed,fused;
-        Beat(ServerPlayerEntity user,LivingEntity victim,long start,float yaw,Vec3d hold,double drift,Vec3d rock,float damage){
+        final Vec3d from,victimFrom,hold,land;final double drift,lift,arc;final float damage;float dealt;
+        /** Whether they have come down where they land, and whether the fall (or a blow) killed them. */
+        boolean down,killed;
+        Beat(ServerPlayerEntity user,LivingEntity victim,long start,float yaw,Vec3d hold,double drift,double lift,double arc,Vec3d land,float damage){
             this.user=user;this.victim=victim;world=user.getServerWorld();this.start=start;this.yaw=yaw;from=user.getPos();victimFrom=victim.getPos();
-            this.hold=hold;this.drift=drift;this.rock=rock;this.damage=damage;
+            this.hold=hold;this.drift=drift;this.lift=lift;this.arc=arc;this.land=land;this.damage=damage;
         }
-    }
-    /** A rock with someone in it: who, where it closed, when it closed and when it crumbles, whose stand closed it. */
-    private static final class Rock {
-        final UUID user;final LivingEntity victim;final ServerWorld world;final Vec3d at;final long fused,until;final float yaw;
-        Rock(UUID user,LivingEntity victim,ServerWorld world,Vec3d at,long fused,float yaw){this.user=user;this.victim=victim;this.world=world;this.at=at;this.fused=fused;until=rockUntil(fused);this.yaw=yaw;}
     }
     private static final Map<UUID,Open> OPENS=new HashMap<>();
     private static final Map<UUID,Beat> BY_USER=new HashMap<>(),BY_VICTIM=new HashMap<>();
-    /** The rocks with someone in them, by whom. */
-    private static final Map<UUID,Rock> ROCKS=new HashMap<>();
     /** Set while a cutscene's own blow is dealt (to its victim): the only harm that reaches them. */
     private static final ThreadLocal<LivingEntity> BLOW=new ThreadLocal<>();
     private CrazyDiamondBeatdown(){}
@@ -101,10 +96,9 @@ public final class CrazyDiamondBeatdown {
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
             var p=handler.player;var b=BY_USER.get(p.getUuid());if(b==null)b=BY_VICTIM.get(p.getUuid());
             if(b!=null)end(b,b.world.getTime(),true);
-            var r=ROCKS.remove(p.getUuid());if(r!=null)free(server,r,r.world.getTime(),true);
             OPENS.remove(p.getUuid());
         });
-        ServerLifecycleEvents.SERVER_STOPPED.register(server->{OPENS.clear();BY_USER.clear();BY_VICTIM.clear();ROCKS.clear();});
+        ServerLifecycleEvents.SERVER_STOPPED.register(server->{OPENS.clear();BY_USER.clear();BY_VICTIM.clear();});
     }
     private static Open state(ServerPlayerEntity p){
         var s=OPENS.get(p.getUuid());
@@ -118,11 +112,6 @@ public final class CrazyDiamondBeatdown {
     /** Whether harm from {@code source} is kept from {@code e}: it is in a cutscene and this is not its own blow (what bypasses invulnerability still reaches them). */
     public static boolean shielded(LivingEntity e,DamageSource source){
         return involved(e)&&BLOW.get()!=e&&!source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY);
-    }
-    /** Whether {@code e} is held in a rock its beatdown mended round them now. */
-    public static boolean encased(LivingEntity e){
-        if(e==null||e.getWorld().isClient||ROCKS.isEmpty())return false;
-        var r=ROCKS.get(e.getUuid());return r!=null&&r.victim==e;
     }
     /** Whether this player's stand is throwing the opening punch now. */
     public static boolean opening(PlayerEntity p){var s=p==null?null:OPENS.get(p.getUuid());return s!=null&&s.world==p.getWorld()&&s.flying(p.getWorld().getTime());}
@@ -221,26 +210,9 @@ public final class CrazyDiamondBeatdown {
             if(userGone||victimGone){end(b,now,true);continue;}
             KagenoManager.freeze(u);if(!b.killed){KagenoManager.freeze(v);v.fallDistance=0;}
             float share=beatShare(age);
-            if(share>0&&!b.down)blow(b,age,share);
-            if(age>=BEAT_FUSED&&!b.fused)fuse(b,now);
+            if(share>0)blow(b,age,share);
+            if(age>=BEAT_LAND&&!b.down)land(b);
             if(age>=BEAT_END)end(b,now,false);
-        }
-        if(!ROCKS.isEmpty())for(var e:new ArrayList<>(ROCKS.entrySet())){
-            var r=e.getValue();var v=r.victim;long now=r.world.getTime();
-            if(BY_VICTIM.containsKey(e.getKey()))continue;
-            boolean gone=v.isRemoved()||!v.isAlive()||v.getWorld()!=r.world||v.isSpectator()||!MapGate.enabled(v.getWorld())
-                ||v instanceof PlayerEntity q&&dev.sangwoo.celestialfall.map.VanillaMode.on(q);
-            // out of it by their evasive (their incapacitation lifted), or moved off by something
-            boolean out=v.getPos().squaredDistanceTo(r.at)>ROCK_SLIP*ROCK_SLIP||v instanceof ServerPlayerEntity sp&&!CombatManager.incapacitated(sp);
-            if(gone||out||now>=r.until){
-                ROCKS.remove(e.getKey());
-                boolean early=now<r.until;
-                if(early&&!gone)CombatManager.cut(v,r.until,now);
-                free(server,r,now,early);
-                continue;
-            }
-            v.fallDistance=0;
-            if(!(v instanceof ServerPlayerEntity)){v.setVelocity(Vec3d.ZERO);v.velocityModified=true;if(v instanceof MobEntity mob)mob.getNavigation().stop();}
         }
     }
     /** The first one in the punch's way (the nearest, to its near side), in sight, in no cutscene and not stopped in a time stop; or null: by where they stood at {@code then} (GoldRewind). */
@@ -268,7 +240,7 @@ public final class CrazyDiamondBeatdown {
         p.onAttacking(e);
         // it lands without harm (the cutscene's blows deal it): a hit all the same, and the count is held open to the last blow
         dev.sangwoo.celestialfall.combat.HitCounter.struck(p,e);
-        dev.sangwoo.celestialfall.combat.HitCounter.hold(p,BEAT_FINAL-BEAT_CUT);
+        dev.sangwoo.celestialfall.combat.HitCounter.hold(p,BEAT_LAND-BEAT_CUT);
         world.playSound(null,e.getX(),e.getY(),e.getZ(),net.minecraft.sound.SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK,net.minecraft.sound.SoundCategory.PLAYERS,.9f,.8f);
     }
 
@@ -277,8 +249,6 @@ public final class CrazyDiamondBeatdown {
         if(StarPlatinumBeatdown.involved(user)||StarPlatinumBeatdown.involved(victim))return false;
         dev.sangwoo.celestialfall.boss.Bosses.provoke(victim,user);
         var world=user.getServerWorld();long now=world.getTime();
-        // out of a rock it had closed round them before, if it had
-        var old=ROCKS.remove(victim.getUuid());if(old!=null)free(world.getServer(),old,now,true);
         Vec3d f=Vec3d.fromPolar(0,yaw),at=user.getPos();
         // held on the blow's line, knocked back a little from where they stood (room for the stand between)
         Vec3d to=at.add(f.multiply(beatHold(victim.getPos().subtract(at).dotProduct(f)))).withAxis(net.minecraft.util.math.Direction.Axis.Y,victim.getY());
@@ -286,12 +256,28 @@ public final class CrazyDiamondBeatdown {
         for(int k=8;k>=0;k--){Vec3d p=victim.getPos().lerp(to,k/8.0);if(fits(world,victim,p)){hold=p;break;}}
         // on the ground where they are held (as far down as there is ground, four blocks)
         hold=ground(world,victim,hold);
-        // driven back along the line by the rush, as far as there is room
+        // held up off the ground by the rush (as high as there is room for them), and driven back along the line at that
+        // height (as far as there is room)
+        double lift=0;
+        for(double h=BEAT_LIFT;h>1e-6;h-=BEAT_LIFT_STEP){if(fits(world,victim,hold.add(0,h,0))){lift=h;break;}}
+        Vec3d up=hold.add(0,lift,0);
         double drift=0;
-        for(double d=.25;d<=BEAT_DRIFT+1e-6;d+=.25){if(!fits(world,victim,hold.add(f.multiply(d))))break;drift=d;}
-        Vec3d rock=ground(world,victim,hold.add(f.multiply(drift)));
+        for(double d=.25;d<=BEAT_DRIFT+1e-6;d+=.25){if(!fits(world,victim,up.add(f.multiply(d))))break;drift=d;}
+        // sent flying from there by its last blow: on along the line as far as there is room for them, down to the ground
+        // there (as far as 24 blocks down: further, they fall the rest once it is over)
+        Vec3d launch=up.add(f.multiply(drift));
+        double reach=0;
+        for(double d=.25;d<=BEAT_FLY+1e-6;d+=.25){if(!fits(world,victim,launch.add(f.multiply(d))))break;reach=d;}
+        Vec3d over=launch.add(f.multiply(Math.max(0,reach-.3)));
+        var below=world.raycast(new RaycastContext(over,over.add(0,-24,0),RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,victim));
+        Vec3d land=below.getType()==HitResult.Type.MISS?over.add(0,-24,0):below.getPos();
+        if(!fits(world,victim,land))land=over;
+        // how high their flight may rise over its way (as high as there is room over its middle and its start)
+        double arc=0;
+        Vec3d mid=launch.lerp(over,.45);
+        for(double h=BEAT_ARC;h>.5;h-=1){if(fits(world,victim,mid.add(0,h,0))&&fits(world,victim,launch.add(0,h*.6,0))){arc=h;break;}}
         float damage=beatdownDamage(victim.getHealth(),victim.getMaxHealth());
-        var b=new Beat(user,victim,start,yaw,hold,drift,rock,damage);
+        var b=new Beat(user,victim,start,yaw,hold,drift,lift,arc,land,damage);
         BY_USER.put(user.getUuid(),b);BY_VICTIM.put(victim.getUuid(),b);
         // whatever either was doing stops: they are held (KagenoManager.frozen) and the one struck faces its user
         CombatManager.interrupt(victim);HitStun.release(victim.getUuid());
@@ -319,27 +305,24 @@ public final class CrazyDiamondBeatdown {
         Vec3d g=hit.getPos();return fits(world,e,g)?g:p;
     }
     /**
-     * One of the cutscene's blows: its share of the damage (the last, all that is left), none but the last taking the one
-     * struck below one health. The rush's land quietly (the recording carries them), the last with a cry. A blow that
-     * finds them at one health still shows as one. The last drives them into the ground where they stand (put there).
+     * One of the cutscene's blows: its share of the damage (the last, all that is left of it), none taking the one struck
+     * below one health: what is more than they had is the fall's (land). The rush's land quietly (the recording carries
+     * them), the last with a cry. A blow that finds them at one health still shows as one.
      */
     private static void blow(Beat b,long age,float share){
         var v=b.victim;boolean last=age==BEAT_FINAL;
-        if(last){
-            b.down=true;put(b);
-            float rest=b.damage-b.dealt;
-            if(rest>.001f)deal(b,rest,false);
-            b.user.onAttacking(v);
-            if(ServerPlayNetworking.canSend(b.user,KagenoManager.DAMAGE)){var buf=PacketByteBufs.create();buf.writeVarInt(v.getId());buf.writeFloat(b.damage);buf.writeFloat(b.yaw);ServerPlayNetworking.send(b.user,KagenoManager.DAMAGE,buf);}
-            if(!v.isAlive()){b.killed=true;BY_VICTIM.remove(v.getUuid());}
-            return;
-        }
+        // (2.126.0: one weakened by X Chara takes more of every blow; what the blow may deal is counted before that)
         float factor=Math.max(.01f,dev.sangwoo.celestialfall.xchara.XCharaWeaken.factor(b.user,v));
-        float amount=Math.min(b.damage*share,(v.getHealth()-1)/factor);
-        if(amount>0)deal(b,amount,true);
+        float amount=Math.min(last?b.damage-b.dealt:b.damage*share,(v.getHealth()-1)/factor);
+        if(amount>0)deal(b,amount,!last);
         else if(v.isAlive()){
             b.world.sendEntityDamage(v,b.world.getDamageSources().playerAttack(b.user));
             dev.sangwoo.celestialfall.combat.HitCounter.struck(b.user,v);
+        }
+        if(last){
+            b.user.onAttacking(v);
+            // its user's own hit feedback: the whole beatdown's damage, once
+            if(ServerPlayNetworking.canSend(b.user,KagenoManager.DAMAGE)){var buf=PacketByteBufs.create();buf.writeVarInt(v.getId());buf.writeFloat(b.damage);buf.writeFloat(b.yaw);ServerPlayNetworking.send(b.user,KagenoManager.DAMAGE,buf);}
         }
     }
     private static void deal(Beat b,float amount,boolean quietly){
@@ -351,33 +334,30 @@ public final class CrazyDiamondBeatdown {
             if(landed)b.dealt+=amount;
         }finally{if(previous==null)BLOW.remove();else BLOW.set(previous);}
     }
-    /** The one struck put where the last blow drove them (the rock's place), facing its user. */
+    /**
+     * The one struck crashes into the ground where its last blow sent them: they are put there (where every client shows
+     * them already), and the fall deals what is left of its damage, killing them if it was more than they had (there,
+     * where their body lies). Killed, they are no longer held: its user's cutscene runs on to its end.
+     */
+    private static void land(Beat b){
+        b.down=true;put(b);
+        float rest=b.damage-b.dealt;
+        if(rest>.001f)deal(b,rest,false);
+        if(!b.victim.isAlive()){b.killed=true;BY_VICTIM.remove(b.victim.getUuid());}
+    }
+    /** The one struck put where they come down, facing its user. */
     private static void put(Beat b){
         var v=b.victim;float back=b.yaw+180;
-        if(v instanceof ServerPlayerEntity sp)sp.networkHandler.requestTeleport(b.rock.x,b.rock.y,b.rock.z,back,0);
-        else{v.refreshPositionAndAngles(b.rock.x,b.rock.y,b.rock.z,back,0);v.setHeadYaw(back);v.setBodyYaw(back);}
+        if(v instanceof ServerPlayerEntity sp)sp.networkHandler.requestTeleport(b.land.x,b.land.y,b.land.z,back,0);
+        else{v.refreshPositionAndAngles(b.land.x,b.land.y,b.land.z,back,0);v.setHeadYaw(back);v.setBodyYaw(back);}
         v.setVelocity(Vec3d.ZERO);v.fallDistance=0;v.velocityModified=true;
     }
-    /** The ground mended round them: alive, a rock with them in it, incapacitated and their legs stopped until it crumbles. */
-    private static void fuse(Beat b,long now){
-        b.fused=true;
-        var v=b.victim;
-        if(b.killed||!v.isAlive()||v.isRemoved())return;
-        var r=new Rock(b.user.getUuid(),v,b.world,b.rock,now,b.yaw);
-        ROCKS.put(v.getUuid(),r);
-        int hold=(int)(r.until-now);
-        CombatManager.incapacitate(v,hold,hold,1);
-        tellRock(r,ROCK,now,false);
-    }
-    /** The rock crumbles (at its time, or {@code early}: they got out of it, or are gone). */
-    private static void free(MinecraftServer server,Rock r,long now,boolean early){tellRock(r,FREED,now,early);}
-    /** The cutscene ends: done or cut short. Its cooldown runs from now; the rock, if one closed, holds on. */
+    /** The cutscene ends: done (the one struck down where they came down) or cut short. Its cooldown runs from now. */
     private static void end(Beat b,long now,boolean cut){
         BY_USER.remove(b.user.getUuid());if(BY_VICTIM.get(b.victim.getUuid())==b)BY_VICTIM.remove(b.victim.getUuid());
         if(cut)dev.sangwoo.celestialfall.combat.HitCounter.release(b.user);
         var v=b.victim;
-        if(cut){var r=ROCKS.remove(v.getUuid());if(r!=null){CombatManager.cut(v,r.until,now);free(b.world.getServer(),r,now,true);}}
-        else if(!b.down&&v.isAlive()&&!v.isRemoved()&&v.getWorld()==b.world)put(b);
+        if(!cut&&!b.down&&v.isAlive()&&!v.isRemoved()&&v.getWorld()==b.world)land(b);
         var s=OPENS.get(b.user.getUuid());
         if(s!=null){s.start=Long.MIN_VALUE/4;s.landed=true;s.ready=NoCooldownState.enabled(b.user)?now:beatReady(now);}
         tell(b,END,now,cut);
@@ -410,20 +390,8 @@ public final class CrazyDiamondBeatdown {
             var buf=PacketByteBufs.create();
             head(buf,type,u.getUuid(),b.world,b.start,now,b.yaw,s==null?0:s.ready);
             buf.writeInt(b.victim.getId());buf.writeUuid(b.victim.getUuid());
-            vec(buf,b.from);vec(buf,b.victimFrom);vec(buf,b.hold);buf.writeDouble(b.drift);vec(buf,b.rock);
+            vec(buf,b.from);vec(buf,b.victimFrom);vec(buf,b.hold);buf.writeDouble(b.drift);buf.writeDouble(b.lift);buf.writeDouble(b.arc);vec(buf,b.land);
             buf.writeFloat(b.damage);buf.writeBoolean(cut);buf.writeBoolean(b.killed);
-            ServerPlayNetworking.send(viewer,EVENT,buf);
-        }
-    }
-    /** Tells every player near the rock (and its user, and whom it holds) that it closed, or crumbled. */
-    private static void tellRock(Rock r,int type,long now,boolean early){
-        var server=r.world.getServer();var u=server==null?null:server.getPlayerManager().getPlayer(r.user);
-        for(var viewer:r.world.getPlayers()){
-            if(viewer!=u&&viewer!=r.victim&&viewer.squaredDistanceTo(r.at)>128*128)continue;
-            if(!ServerPlayNetworking.canSend(viewer,EVENT))continue;
-            var buf=PacketByteBufs.create();
-            head(buf,type,r.user,r.world,r.fused,now,r.yaw,0);
-            buf.writeInt(r.victim.getId());buf.writeUuid(r.victim.getUuid());vec(buf,r.at);buf.writeLong(r.until);buf.writeBoolean(early);
             ServerPlayNetworking.send(viewer,EVENT,buf);
         }
     }

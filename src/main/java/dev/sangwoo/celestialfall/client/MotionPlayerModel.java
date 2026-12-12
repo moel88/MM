@@ -157,8 +157,6 @@ public final class MotionPlayerModel extends PlayerEntityModel<AbstractClientPla
         overlays();
         // Lee So-sang's G (the user's 2.87.0 preview): the sword-fingers hand over the clip's arms
         dev.sangwoo.celestialfall.client.isosang.GGesture.apply(this,player,animationProgress-player.age);
-        // (2.178.0) and Crazy Diamond's rock holding them: their hand out of it, its fingers spread
-        dev.sangwoo.celestialfall.client.stand.DiamondHand.apply(this,player,animationProgress-player.age);
         // (2.151.0) and the parts of the body that are flies now are not there (nor their outer layers)
         if(MapClient.enabled())dev.sangwoo.celestialfall.client.stand.GoldLife.hide(this,player);
     }

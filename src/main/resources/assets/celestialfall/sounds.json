@@ -1661,14 +1661,5 @@
         "stream": true
       }
     ]
-  },
-  "crazy_diamond_beatdown_crumble": {
-    "sounds": [
-      {
-        "name": "celestialfall:crazy_diamond_beatdown_crumble",
-        "stream": false,
-        "preload": true
-      }
-    ]
   }
 }

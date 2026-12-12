@@ -37,6 +37,9 @@ public final class HitFeedback {
         amount*=dev.sangwoo.celestialfall.client.stand.SoulClient.taken(e);
         n.total+=amount;n.last=now;n.pop++;
         if(!blood)return;
+        // (2.179.0) none on one Crazy Diamond's beatdown draws elsewhere (held up, flying): drawn where the game has them,
+        // it was a red streak along the ground under them; its blows have their own
+        if(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.offset(e,0)!=null)return;
         if(BLOOD.size()>64)BLOOD.remove(0);
         BLOOD.add(new Blood(entity,e.getPos().add(0,e.getHeight()*.62,0),Vec3d.fromPolar(0,yaw),now,(int)(now*31+entity)));
     }
@@ -75,8 +78,8 @@ public final class HitFeedback {
             // On the chest, but in front of the body as seen from the camera so the model never hides it.
             // (2.171.0) on one dragged home by Crazy Diamond's piece of the floor as they are drawn (on its way, ahead of where the game has them)
             Vec3d feet=e.getLerpedPos(delta),dragged=dev.sangwoo.celestialfall.client.stand.DiamondPunch.offset(e,delta);double out=0;if(dragged!=null)feet=feet.add(dragged);
-            // (2.176.0) on one Crazy Diamond's beatdown draws elsewhere (driven into the ground ahead, closed in its rock) as they are drawn, and out of the rock
-            else{var shown=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.offset(e,delta);if(shown!=null){feet=feet.add(shown);out=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.clearance(e,delta);}}
+            // (2.176.0) on one Crazy Diamond's beatdown draws elsewhere (2.179.0: held up through its rush, flying, crashed down) as they are drawn
+            else{var shown=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.offset(e,delta);if(shown!=null)feet=feet.add(shown);}
             Vec3d chest=feet.add(0,e.getHeight()*.62,0),toCam=mc.gameRenderer.getCamera().getPos().subtract(chest);
             Vec3d at=toCam.lengthSquared()<1e-4?chest:chest.add(toCam.normalize().multiply(e.getWidth()*.5+.35+out));
             matrices.push();matrices.translate(at.x,at.y,at.z);matrices.multiply(mc.gameRenderer.getCamera().getRotation());
