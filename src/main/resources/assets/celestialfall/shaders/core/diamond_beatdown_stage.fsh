@@ -169,7 +169,9 @@ vec4 blast(vec2 q){
  // the core, growing, and everything burning out to white
  col=mix(col,vec3(1.,1.,.97),exp(-r*mix(2.6,.55,Glow))*.9);
  col=mix(col,vec3(1.),smoothstep(.55,1.,Glow));
- return vec4(col,Alpha);
+ // (2.177.0) coming out of the middle as Alpha grows (the clip's light: the middle first, the corners last, 2.05 out)
+ float reach=Alpha*2.75;
+ return vec4(col,1.-smoothstep(reach-.7,reach,r));
 }
 
 // 5: the shards: crystal facets filling the screen, flying apart from the middle (log-polar cells again), each a face

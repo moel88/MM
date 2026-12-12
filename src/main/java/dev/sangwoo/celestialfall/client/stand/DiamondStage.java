@@ -74,11 +74,16 @@ public final class DiamondStage {
     static float burnt(float t){
         return Math.min(1,.25f+.45f*DiamondBeatdown.smooth((t-DiamondBeatdown.FINAL)/1.3f)+.5f*DiamondBeatdown.smooth((t-(DiamondBeatdown.FUSED-.3f))/.3f));
     }
-    /** How much of the frame the blast has (0 to 1): growing out of the middle as its last blow lands (the clip's light, over six frames), out at the boom. */
+    /**
+     * How much of the frame the blast has (0 to 1; the shader grows it out of the middle, the edges last), out at the boom:
+     * (2.177.0) from BLAST_FROM, as all its arms are in, over BLAST_TIME, as the clip's light whites it out from the middle
+     * (6.11 to 6.27 s), over the last blow's number and the ground flung up at the lens as it lands.
+     */
     static float blast(DiamondBeatdown.Beat b,float t){
         if(b.killed&&t>DiamondBeatdown.FINAL+.6f)return 1-DiamondBeatdown.smooth((t-(DiamondBeatdown.FINAL+.6f))/.2f);
-        return DiamondBeatdown.smooth((t-(DiamondBeatdown.FINAL-.03f))/.1f)*(t<DiamondBeatdown.FUSED?1:0);
+        return DiamondBeatdown.smooth((t-BLAST_FROM)/BLAST_TIME)*(t<DiamondBeatdown.FUSED?1:0);
     }
+    static final float BLAST_FROM=DiamondBeatdown.FINAL-.08f,BLAST_TIME=.15f;
     /** How much of the frame the shards have: from the boom until the cut to the rock (out over two frames). */
     static float shards(DiamondBeatdown.Beat b,float t){
         if(b.killed||t<DiamondBeatdown.FUSED)return 0;

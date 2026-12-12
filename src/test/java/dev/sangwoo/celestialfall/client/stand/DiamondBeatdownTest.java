@@ -250,7 +250,7 @@ class DiamondBeatdownTest {
             for(float t=LANDS;t<END;t+=FRAME){
                 clock(t);var s=DiamondBeatdown.at(b,t);
                 int cut=0;while(cut+1<DiamondBeatdown.CUTS.length&&t>=DiamondBeatdown.CUTS[cut+1])cut++;
-                assertTrue(s.fov()>=44&&s.fov()<=72,"its lens "+s.fov()+" at "+t);
+                assertTrue(s.fov()>=36&&s.fov()<=72,"its lens "+s.fov()+" at "+t);
                 Body v=DiamondBeatdown.victim(b,t,false);
                 Vec3d feet=v.feet(),head=DiamondBeatdown.point(b,v,0,1.9);
                 // the first two from their own eyes (they are not drawn then); every other out of them

@@ -4,7 +4,9 @@ A look at Crazy Diamond's beatdown's painted backgrounds outside the game (2.177
 capture. What it draws is NOT a game screen: never send it as a check of the game (CLAUDE.md).
 
     pip install moderngl
-    xvfb-run -a python3 tools/stand/preview_diamond_stage.py OUT.png [mode:age:glow,...] [width x height]
+    xvfb-run -a python3 tools/stand/preview_diamond_stage.py OUT.png [mode:age:glow[:alpha],...] [width x height]
+
+alpha (default 1) is the overlay's share (the blast, 4, grows out of the middle with it), drawn over grey.
 
 Modes: 1 the lunge, 2 the side, 3 the front, 4 the blast, 5 the shards. Each picture is one tile of OUT.png.
 """
@@ -26,12 +28,13 @@ def main():
     fbo=ctx.simple_framebuffer((w,h));fbo.use()
     tiles=[]
     for s in shots:
-        mode,age,glow=s.split(':')
+        mode,age,glow,*rest=s.split(':');alpha=float(rest[0]) if rest else 1.0
         def put(n,v):
             if n in prog:prog[n].value=v
         put('ScreenSize',(float(w),float(h)));put('Mode',int(mode));put('Age',float(age));put('Seed',3.0)
-        put('Center',(.5,.55));put("Ground",(.50,.70,.22));put('Glow',float(glow));put('Alpha',1.0);put('Jolt',(0.0,0.0))
+        put('Center',(.5,.55));put("Ground",(.50,.70,.22));put('Glow',float(glow));put('Alpha',alpha);put('Jolt',(0.0,0.0))
         fbo.clear(.2,.2,.2,1.)
+        ctx.enable(moderngl.BLEND);ctx.blend_func=moderngl.SRC_ALPHA,moderngl.ONE_MINUS_SRC_ALPHA
         vao.render(moderngl.TRIANGLE_STRIP)
         img=Image.frombytes('RGB',(w,h),fbo.read(components=3)).transpose(Image.FLIP_TOP_BOTTOM)
         tiles.append(img)

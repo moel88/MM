@@ -897,12 +897,14 @@ public final class DiamondBeatdown {
     static float u(float t,float a,float b){return smooth((t-a)/(b-a));}
     /** How far behind their face the eyes of the first two shots are (blocks into their head: its fists land in front of the lens, not on it), and how high. */
     static final double EYE_IN=.42,GLARE_EYE=1.4;
+    /** (2.177.0) The first shot's lens: close on the stand glaring down, its head and shoulders filling the frame as the clip's. */
+    static final float GLARE_FOV=42;
     /** The fourth shot's eye: where the stand's eyes are (blocks back toward its user from them, up), and what it looks at on them. */
     static final double FRONT_BACK=1.95,FRONT_UP=1.62,FRONT_AT=1.2;
     /** The third shot's eye: beside their head and in front of it (their face three-quarters on, as the clip's: blocks to the left of its user's way and back toward it) and its lens. */
     static final double SIDE_OUT=1.2,SIDE_FRONT=.7,SIDE_FOV=48;
     /** The last shot's eye: out on the side of their hand out of the rock, looking back at it and the rock (blocks back toward its user, out its way, up) and its lens. */
-    static final double HAND_BACK=.85,HAND_OUT=1.0,HAND_UP=.38,HAND_FOV=50;
+    static final double HAND_BACK=.7,HAND_OUT=.82,HAND_UP=.32,HAND_FOV=46;
     /**
      * The shot at {@code t} (its user's and the one struck's), the clip's shot for shot; what it looks at goes with the
      * bodies (the one struck without each fist's jolt, the stand where it stands).
@@ -926,7 +928,7 @@ public final class DiamondBeatdown {
             // (their eyes, upright: the blows bending them are the jolts', not a swing of the shot)
             Vec3d eye=b.at(base(b,Math.min(t,SIDE)),EYE_IN,GLARE_EYE,0);
             if(t<CUTS[1]){float k=u(t,CUTS[0],CUTS[1]);
-                return new Shot(eye,b.at(s,0,1.55+h,0),62-6*k);}
+                return new Shot(eye,b.at(s,0,1.55+h,0),GLARE_FOV-3*k);}
             float k=u(t,CUTS[1],CUTS[2]);
             return new Shot(eye,b.at(s,0,1.45+h,0),60+10*k);
         }
@@ -944,8 +946,13 @@ public final class DiamondBeatdown {
         Vec3d off=b.f.multiply(-HAND_BACK).add(b.r.multiply(-HAND_OUT)).add(0,HAND_UP,0).multiply(1-.12*k);
         return new Shot(hand.add(off),hand.add(0,-.05,0),HAND_FOV-3*k);
     }
-    /** Where the one struck's right hand is held out of the rock (as it closed, ENCASED: out to their side, they facing its user). */
-    static Vec3d hand(Beat b){return b.rock.add(b.r.multiply(-.78)).add(0,1.08-SUNK,0);}
+    /**
+     * Where the one struck's right hand is held out of the rock (as it closed, ENCASED: out to their side, they facing its
+     * user): the end of their arm out of its shoulder (1.375 blocks up, 0.31 out of their middle; the arm 0.63 long, rolled
+     * 96 degrees), the player's 15/16.
+     */
+    static Vec3d hand(Beat b){return b.rock.add(b.r.multiply(-HAND_SIDE)).add(0,HAND_HIGH-SUNK,0);}
+    static final double HAND_SIDE=.87,HAND_HIGH=1.41;
     /** Whether the shot at {@code t} is from inside the one struck (the first two, from their own eyes): they are not drawn while it is this client's camera. */
     static boolean inside(float t){return t>=CUTS[0]&&t<CUTS[2];}
     /** Whether the shot at {@code t} paints its own backdrop (the world not drawn: DiamondStage), from its lunge until out of the rock. */
