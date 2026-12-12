@@ -456,7 +456,7 @@ final class DiamondBeatdownFx {
     }
     /** (2.177.0) How long a fist of light in the clip's third shot takes to come in to its blow, and how long it shows after (seconds), how long it is and how thick (blocks). */
     static final float LIGHT_IN=.06f,LIGHT_OUT=.1f;
-    static final double LIGHT_LONG=.95,LIGHT_THICK=.16;
+    static final double LIGHT_LONG=1.1,LIGHT_THICK=.26;
     /**
      * (2.177.0) The clip's third shot: its stand not drawn (from beside their face it was at the lens), each fist of its
      * rush comes in at them as a streak of yellow light, along its blow (a little off it either way), landing as the blow
@@ -466,7 +466,8 @@ final class DiamondBeatdownFx {
         var b=s.b;float t=s.t;int n=DiamondBeatdown.fists(b,t);Body v=DiamondBeatdown.victim(b,t);
         for(int k=Math.max(0,n-3);k<Math.min(DiamondBeatdown.FISTS,n+2);k++){
             var l=fistLight(b,v,k,t);if(l==null)continue;
-            float a=l.alpha()*near(m,l.head());if(a<=.003f)continue;int seed=b.seed+k*173;
+            // (their face is not far from the lens in this shot: only what is right at it fades)
+            float a=l.alpha()*Ease.smooth((float)l.head().distanceTo(m.camera()),.35f,.8f);if(a<=.003f)continue;int seed=b.seed+k*173;
             m.stretch(l.tail(),l.head(),LIGHT_THICK,Shape.STREAK,light(RESTORE,.9f*a,1.35f).seed(seed+2));
             m.stretch(l.tail().lerp(l.head(),.4),l.head(),LIGHT_THICK*.45,Shape.STREAK,light(RESTORE,a,1.7f).seed(seed+3));
             m.sprite(l.head(),.32,hash(seed+4)*6,Shape.GLOW,light(RESTORE,.45f*a,1.1f));

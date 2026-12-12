@@ -1946,7 +1946,10 @@ public final class SkillShots implements ClientModInitializer {
                             // (2.173.0) a stand that comes out by Q is out (Star Platinum's, Gold Experience's, Crazy Diamond's)
                             ((StandHolder)fake).botand$setStand(fstand);((StandHolder)fake).botand$setStandOut(fstand.equals("star_platinum")||fstand.equals("gold_experience")||fstand.equals("crazy_diamond"));
                             // (2.177.0) "fhp": its health (a fake player has 20: Crazy Diamond's beatdown would kill it, not lock it in the rock), and it can be struck
-                            if(opts.containsKey("fhp")){float hp=(float)opt("fhp",20);fake.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(hp);fake.setHealth(hp);}
+                            // (a fake player never ticks: its three seconds of invulnerability on joining would never run out, every blow refused)
+                            if(opts.containsKey("fhp")){float hp=(float)opt("fhp",20);fake.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(hp);fake.setHealth(hp);
+                                try{var join=net.minecraft.server.network.ServerPlayerEntity.class.getDeclaredField("joinInvulnerabilityTicks");join.setAccessible(true);join.setInt(fake,0);}
+                                catch(ReflectiveOperationException e){log.append("  the stand-in's invulnerability on joining could not be cleared: ").append(e).append('\n');}}
                             p.networkHandler.sendPacket(net.minecraft.network.packet.s2c.play.PlayerListS2CPacket.entryFromPlayer(List.of(fake)));
                             boolean in=w.spawnEntity(fake);fakePlayer=fake;
                             log.append("  fake ").append(fstand).append(" user ").append(in?"in":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f, tick %d%n",to.x,to.y,to.z,yaw,age));});continue;}

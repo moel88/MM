@@ -896,7 +896,7 @@ public final class DiamondBeatdown {
     /** The third shot's eye: beside their head and in front of it (their face three-quarters on, as the clip's: blocks to the left of its user's way and back toward it) and its lens. */
     static final double SIDE_OUT=1.2,SIDE_FRONT=.7,SIDE_FOV=48;
     /** The last shot's eye: out on the side of their hand out of the rock, looking back at it and the rock (blocks back toward its user, out its way, up) and its lens. */
-    static final double HAND_BACK=.95,HAND_OUT=.85,HAND_UP=.7,HAND_FOV=50;
+    static final double HAND_BACK=.85,HAND_OUT=1.0,HAND_UP=.38,HAND_FOV=50;
     /**
      * The shot at {@code t} (its user's and the one struck's), the clip's shot for shot; what it looks at goes with the
      * bodies (the one struck without each fist's jolt, the stand where it stands).
