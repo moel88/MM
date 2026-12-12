@@ -265,6 +265,8 @@ final class DiamondBeatdownFx {
     static Paint ink(FxTex.Palette pal,float alpha){return Paint.ink(pal,alpha);}
     /** 0 within a block of the camera, 1 from 2.6 blocks: what is at the lens is not laid over the screen. */
     static float near(FxTex.Mesh m,Vec3d p){return Ease.smooth((float)p.distanceTo(m.camera()),1f,2.6f);}
+    /** (2.178.0) Faded only right at the lens (within 0.45 blocks of it, gone at 0.2). */
+    static float lens(FxTex.Mesh m,Vec3d p){return Ease.smooth((float)p.distanceTo(m.camera()),.2f,.45f);}
 
     // ───────────────────────────── where things are ─────────────────────────────
 
@@ -321,11 +323,13 @@ final class DiamondBeatdownFx {
             // eyes are (it is not drawn: its arms come in from the edges)
             boolean unseen=DiamondBeatdown.standHidden(s.b.user);
             if(t>=DiamondBeatdown.BARRAGE_FROM&&t<DiamondBeatdown.WIND+1f){if(!unseen)rush(m,s);blows(m,s);}
-            if(unseen&&t>=DiamondBeatdown.SIDE-.1f&&t<DiamondBeatdown.FRONT+.12f)fistsOfLight(m,s);
+            // (2.178.0) the cutscene's own fists' light trails in its third and fourth shots
+            if(unseen&&DiamondBeatdown.barraged(s.b,t))trails(m,s);
             if(!unseen&&t>=DiamondBeatdown.DRAW&&t<DiamondBeatdown.FINAL+.05f)load(m,s);
             if(t>=DiamondBeatdown.FINAL-.2f&&t<DiamondBeatdown.FINAL+1.2f)last(m,s);
             if(!m.light())dust(m,s);
             if(t>=DiamondBeatdown.MEND-.05f&&t<DiamondBeatdown.FUSED+.9f)mend(m,s);
+            if(s.rock()&&t>=DiamondBeatdown.ROCK_SHOT-.05f&&t<DiamondBeatdown.END+.1f)handLight(m,s);
         }
         for(var h:HELD)crumbleDust(m,h);
     }
@@ -444,6 +448,8 @@ final class DiamondBeatdownFx {
             Vec3d head=f0.lerp(f1,DiamondRushHits.out(strike,impact)),tail=f0.add(along.multiply(.12));
             if(head.subtract(tail).lengthSquared()<1e-4)continue;
             int sd=seed+k*7;
+            // (2.178.0) none right at the lens (the lunge's eye is just behind the one struck's face)
+            a*=lens(m,head);if(a<=.003f)continue;
             m.stretch(tail,head,.24*sz,Shape.SMEAR,ink(PINK,.42f*a).worn(wear,.25f).seed(sd));
             m.stretch(tail,head,.24*sz,Shape.SMEAR,light(PINK,.75f*a,1.15f).worn(wear,.25f).seed(sd));
         }
@@ -451,55 +457,31 @@ final class DiamondBeatdownFx {
         if(on>0){
             Vec3d w=b.f,c=DiamondRushFx.front(s.body,arms);
             float flicker=.78f+.22f*(float)Math.sin(t*Math.PI/half);
-            FxMeshes.cone(m,c.subtract(w.multiply(.15*sc)),w,1.8*sc,.16*sc,.62*sc,t*7f,.18f*on*flicker,Paint.flow(PINK,1,1.0f).seed(seed+91),12,24);
+            FxMeshes.cone(m,c.subtract(w.multiply(.15*sc)),w,1.8*sc,.16*sc,.62*sc,t*7f,.18f*on*flicker*lens(m,c.add(w.multiply(.9*sc))),Paint.flow(PINK,1,1.0f).seed(seed+91),12,24);
         }
     }
-    /** (2.177.0) How long a fist of light in the clip's third shot takes to come in to its blow, and how long it shows after (seconds), how long it is and how thick (blocks). */
-    static final float LIGHT_IN=.06f,LIGHT_OUT=.1f;
-    static final double LIGHT_LONG=1.1,LIGHT_THICK=.26;
     /**
-     * (2.177.0) The clip's third shot: its stand not drawn (from beside their face it was at the lens), each fist of its
-     * rush comes in at them as a streak of yellow light, along its blow (a little off it either way), landing as the blow
-     * does and gone at once after, a glow at its head.
+     * A rush fist landed on them, on them now: where, how long ago (seconds), which, how hard; (2.178.0) whether it is one
+     * of the cutscene's own rush's (DiamondBarrage: its camera's third and fourth shots), and the way it went.
      */
-    static void fistsOfLight(FxTex.Mesh m,Shown s){
-        var b=s.b;float t=s.t;int n=DiamondBeatdown.fists(b,t);Body v=DiamondBeatdown.victim(b,t);
-        for(int k=Math.max(0,n-3);k<Math.min(DiamondBeatdown.FISTS,n+2);k++){
-            var l=fistLight(b,v,k,t);if(l==null)continue;
-            // (their face is not far from the lens in this shot: only what is right at it fades)
-            float a=l.alpha()*Ease.smooth((float)l.head().distanceTo(m.camera()),.35f,.8f);if(a<=.003f)continue;int seed=b.seed+k*173;
-            m.stretch(l.tail(),l.head(),LIGHT_THICK,Shape.STREAK,light(RESTORE,.9f*a,1.35f).seed(seed+2));
-            m.stretch(l.tail().lerp(l.head(),.4),l.head(),LIGHT_THICK*.45,Shape.STREAK,light(RESTORE,a,1.7f).seed(seed+3));
-            m.sprite(l.head(),.32,hash(seed+4)*6,Shape.GLOW,light(RESTORE,.45f*a,1.1f));
-        }
-    }
-    /** One fist of light: its head and tail and how strong it is (0 to 1). */
-    record FistLight(Vec3d head,Vec3d tail,float alpha){}
-    /** Fist {@code k} of the rush as light in the third shot at {@code t}, or null (not one of that shot's, or not showing). */
-    static FistLight fistLight(Beat b,Body v,int k,float t){
-        float at=DiamondBeatdown.fistAt(b,k),age=t-at;
-        if(at<DiamondBeatdown.SIDE||at>=DiamondBeatdown.FRONT||age<=-LIGHT_IN||age>=LIGHT_OUT)return null;
-        Vec3d go=b.f,side=b.r,upv=up(go,side),hit=hitOn(b,v,k);int seed=b.seed+k*173;
-        Vec3d dir=go.add(side.multiply((hash(seed)-.5)*.7)).add(upv.multiply((hash(seed+1)-.5)*.5)).normalize();
-        Vec3d from=hit.subtract(dir.multiply(1.6+LIGHT_LONG));
-        // coming in (fastest as it lands), then its tail drawn in after it
-        float in=age<0?(float)Math.pow(1+age/LIGHT_IN,1.6):1,after=age>0?age/LIGHT_OUT:0;
-        Vec3d head=from.lerp(hit,in),tail=head.subtract(dir.multiply(LIGHT_LONG*(1-after)));
-        float a=(1-after)*(age<0?Ease.smooth(1+age/LIGHT_IN,0,.25f):1);
-        return new FistLight(head,tail,a);
-    }
-    /** A rush fist landed on them, on them now: where, how long ago (seconds), which, how hard. */
-    record Hit(Vec3d at,float age,int k,boolean heavy,int seed){}
-    /** The rush's fists that landed on them within {@code within} seconds of now. */
+    record Hit(Vec3d at,float age,int k,boolean heavy,int seed,boolean own,Vec3d way){}
+    /** The rush's fists that landed on them within {@code within} seconds of now (as this client sees them: the cutscene's own on its camera). */
     static List<Hit> hits(Shown s,float within){
         var out=new ArrayList<Hit>();var b=s.b;float t=s.t;
+        if(DiamondBeatdown.standHidden(b.user)&&DiamondBeatdown.barraged(b,t)){
+            Body v=DiamondBeatdown.victim(b,t);
+            for(var w:DiamondBarrage.blows(b,t,40)){
+                if(w.k()>=DiamondBarrage.COUNT)continue;
+                float age=t-w.at();if(age>=within)break;if(age<0)continue;
+                out.add(new Hit(DiamondBarrage.hit(b,v,w.k()),age,w.k(),w.heavy(),w.seed(),true,w.way()));
+            }
+            return out;
+        }
         int n=DiamondBeatdown.fists(b,t);if(n<=0)return out;
         Body v=DiamondBeatdown.victim(b,t);
-        // (2.177.0) where its arms from the edges throw them (its stand not drawn on this camera): round their outline
-        boolean ring=DiamondBeatdown.standHidden(b.user);
         for(int k=n-1;k>=0;k--){
             float at=DiamondBeatdown.fistAt(b,k),age=t-at;if(age>=within)break;if(age<0)continue;
-            out.add(new Hit(ring&&at>=DiamondBeatdown.FRONT?DiamondBeatdown.ringHit(b,v,k):hitOn(b,v,k),age,k,DiamondRushHits.heavy(k,b.seed),b.seed+k*131));
+            out.add(new Hit(hitOn(b,v,k),age,k,DiamondRushHits.heavy(k,b.seed),b.seed+k*131,false,b.f));
         }
         return out;
     }
@@ -507,6 +489,7 @@ final class DiamondBeatdownFx {
     static void blows(FxTex.Mesh m,Shown s){
         Vec3d go=s.b.f,side=s.b.r,upv=up(go,side);
         for(var h:hits(s,DiamondRushFx.SPARKS)){
+            if(h.own){own(m,s,h);continue;}
             float life=h.age/BLOW,a=Ease.smooth(h.age,0,.015f)*(float)Math.pow(1-Math.min(1,life),.8)*near(m,h.at);
             double size=BLOW_SIZE*(.85+.3*hash(h.seed+5))*(h.heavy?HEAVY_SIZE:1),half=size/.81*1.05;
             double turn=hash(h.seed)*Math.PI*2;
@@ -542,6 +525,112 @@ final class DiamondBeatdownFx {
                 Vec3d d=go.multiply(Math.cos(el)*Math.cos(az)).add(side.multiply(Math.cos(el)*Math.sin(az))).add(upv.multiply(Math.sin(el))).normalize();
                 HeavyPunchFx.spark(m,FxToss.over(h.at.add(go.multiply(.3)),d.multiply(speed),3.0,17,ground,.36,.6),h.age,sl,PINK,Ease.smooth(h.age,0,.01f),sd,.035);
             }
+        }
+    }
+    /** (2.178.0) How long one of the cutscene's own fists' burst lasts (a heavy one's), and how big it is (blocks: small, as many land so close together). */
+    static final float OWN_LIFE=.16f,OWN_HEAVY_LIFE=.26f;
+    static final double OWN_SIZE=.2,OWN_HEAVY_SIZE=.42;
+    /**
+     * (2.178.0) The light of the cutscene's own fists in its third and fourth shots (DiamondBarrage). The third shot's are
+     * the clip's: no arm, each fist a blast of yellow light in from out of the frame on the stand's side onto their face
+     * (white at its heart, brown at its edges, a glow where it lands), gone soon after; the fourth's a pink smear behind
+     * each arm as it snaps in, gone as it lands.
+     */
+    static void trails(FxTex.Mesh m,Shown s){
+        var b=s.b;float t=s.t;boolean side=t<DiamondBeatdown.FRONT;
+        var pal=side?FxTex.Palette.RESTORE:PINK;
+        for(var arm:DiamondBarrage.seen(b,t,MinecraftClient.getInstance().getTickDelta())){
+            if(arm.k()>=DiamondBarrage.COUNT)continue;
+            float since=t-DiamondBarrage.lands(b,arm.k());
+            // coming in, and a moment after it lands
+            float after=side?BLAST_AFTER:TRAIL_AFTER;
+            float a=since<0?Ease.smooth(arm.in(),side?.05f:.15f,side?.45f:.6f):1-Ease.smooth(since,0,after);
+            if(a<=.003f)continue;
+            Vec3d line=arm.fist().subtract(arm.shoulder());double len=line.length();if(len<1e-4)continue;
+            Vec3d d=line.multiply(1/len);
+            int seed=b.seed+arm.k()*97;
+            if(side){
+                boolean heavy=DiamondBarrage.heavy(b,arm.k());double k=heavy?1.3:1;
+                Vec3d head=arm.fist().add(d.multiply(.04)),tail=arm.shoulder().subtract(d.multiply(.1));
+                // drawn out of the frame from where it comes, shortening behind it as it goes
+                if(since>0)tail=tail.lerp(head,.55*Ease.smooth(since,0,after));
+                a*=lens(m,head);if(a<=.003f)continue;
+                m.stretch(tail,head,BLAST*1.12*k,Shape.SMEAR,ink(pal,.28f*a).seed(seed+3));
+                m.stretch(tail,head,BLAST*k,Shape.SMEAR,light(pal,.8f*a,1.3f).seed(seed));
+                m.stretch(tail.lerp(head,.2),head,BLAST*.62*k,Shape.SMEAR_B,light(pal,.6f*a,1.7f).seed(seed+2));
+                m.stretch(tail.lerp(head,.45),head,BLAST*.24*k,Shape.STREAK,light(pal,.85f*a,2.1f).seed(seed+1));
+                float land=since<0?Ease.smooth(arm.in(),.6f,1):1-Ease.smooth(since,0,after);
+                if(land>.003f)m.sprite(head.subtract(d.multiply(.05)),BLAST*.85*k,hash(seed+4)*Math.PI*2,Shape.GLOW,light(pal,.75f*land*a,1.9f).seed(seed+4));
+                continue;
+            }
+            double long_=.5*len*(since<0?1:1-.6*Ease.smooth(since,0,TRAIL_AFTER));
+            Vec3d head=arm.fist().subtract(d.multiply(.06)),tail=head.subtract(d.multiply(long_));
+            a*=lens(m,tail);if(a<=.003f)continue;
+            double w=.28;
+            m.stretch(tail,head,w,Shape.SMEAR,light(pal,.5f*a,1.2f).seed(seed));
+            m.stretch(tail.lerp(head,.4),head,w*.45,Shape.STREAK,light(pal,.8f*a,1.6f).seed(seed+1));
+        }
+    }
+    /** How long a fist's trail lasts after it lands in the fourth shot, and a fist's blast in the third (seconds). */
+    static final float TRAIL_AFTER=.06f,BLAST_AFTER=.11f;
+    /** How wide (half, blocks) the third shot's blasts of light are. */
+    static final double BLAST=.3;
+    /**
+     * (2.178.0) One of the cutscene's own fists landing on them (DiamondBarrage), as its camera sees it close: a small burst
+     * just out of them toward the lens (inked), a white star snapping out and gone, a ring square to the fist's way, light
+     * thrown out past them along it; a heavy one's bigger, with a ring of speed lines and crackles of pink lightning out of
+     * it. Only what is right at the lens fades.
+     */
+    static void own(FxTex.Mesh m,Shown s,Hit h){
+        float life=h.age/(h.heavy?OWN_HEAVY_LIFE:OWN_LIFE);
+        Vec3d cam=m.camera(),to=cam.subtract(h.at);double dist=to.length();if(dist<1e-4)return;
+        Vec3d at=h.at.add(to.multiply(Math.min(.14,dist*.2)/dist));
+        float shown=Ease.smooth((float)dist,.3f,.7f);
+        float a=Ease.smooth(h.age,0,.012f)*(float)Math.pow(1-Math.min(1,life),.7)*shown;
+        Vec3d go=h.way,sd=go.crossProduct(new Vec3d(0,1,0));if(sd.lengthSquared()<1e-6)sd=s.b.r;sd=sd.normalize();Vec3d upv=sd.crossProduct(go).normalize();
+        double size=(h.heavy?OWN_HEAVY_SIZE:OWN_SIZE)*(.85+.3*hash(h.seed+5)),half=size/.81*1.05,turn=hash(h.seed)*Math.PI*2;
+        if(life<1&&a>0){
+            float kick=a*(1-life)*(1-life);
+            m.sprite(at,half,turn,Book.BURST,life,ink(PINK,.55f*a).seed(h.seed));
+            m.sprite(at,half,turn,Book.BURST,life,light(PINK,.9f*a,1.2f).seed(h.seed));
+            m.sprite(at,size*.9,turn*.3,Shape.FLARE,light(PINK,kick,1.7f).seed(h.seed+1));
+            double R=(.08+.42*Ease.out(life,0,1))*(h.heavy?1.5:1)/RING_B_FRONT;
+            m.plane(h.at.subtract(go.multiply(.08)),sd.multiply(R),upv.multiply(R),Shape.RING_B,light(PINK,.5f*a*(1-life),1.1f).worn(Ease.smooth(life,.3f,1),.2f).seed(h.seed+2));
+            if(h.heavy){
+                m.sprite(at,size*(1.4+.9*Ease.out(life,0,.5f)),turn,Shape.RING_LINES,light(PINK,.65f*a*(1-life),1.3f).worn(Ease.smooth(life,.25f,.8f),.2f).seed(h.seed+12));
+                m.sprite(at,size*1.2,turn*.7+.8,Shape.FLARE,light(PINK,.75f*kick,1.8f).seed(h.seed+10));
+            }
+            // light thrown out past them along its way
+            float sp=a*(1-Ease.smooth(life,.3f,1));int rays=h.heavy?9:4;
+            if(sp>0)for(int k=0;k<rays;k++){
+                double ang=hash(h.seed+k*5+3)*Math.PI*2,spread=.2+.5*hash(h.seed+k*7);
+                Vec3d d=go.add(sd.multiply(Math.cos(ang)*spread)).add(upv.multiply(Math.sin(ang)*spread)).normalize();
+                double len=(.3+.6*hash(h.seed+k*11))*(h.heavy?1.4:1)*Ease.out(life,0,.6f);
+                Vec3d q=h.at.add(go.multiply(.3)).add(d.multiply(.1+len*.5));
+                m.stretch(q,q.add(d.multiply(len*.6+.05)),.035,Shape.STREAK,light(PINK,sp,k%3==0?1.6f:1.2f).worn(Ease.smooth(life,.4f,1),.2f).seed(h.seed+k*3));
+            }
+        }
+        // a heavy one's crackles of pink lightning out of it (a new shape every 1/30 s), gone in a moment
+        if(h.heavy&&h.age<.12f){
+            float c=(1-h.age/.12f)*shown;int flick=(int)Math.floor(h.age*30);
+            for(int k=0;k<4;k++){
+                double az=hash(h.seed*7+k*13+flick*31)*Math.PI*2;
+                Vec3d d=sd.multiply(Math.cos(az)).add(upv.multiply(Math.sin(az))).add(go.multiply(-.2)).normalize();
+                crackle(m,at,d,.35+.35*hash(h.seed+k*17+flick),h.seed*3+k*11+flick*7,.85f*c);
+            }
+        }
+    }
+    /** A crackle of pink lightning from {@code p} out along {@code d}, {@code len} blocks: a jagged line of light, white at its heart. */
+    static void crackle(FxTex.Mesh m,Vec3d p,Vec3d d,double len,int seed,float a){
+        if(a<=.01f)return;
+        Vec3d sd=d.crossProduct(new Vec3d(0,1,0));if(sd.lengthSquared()<1e-6)sd=new Vec3d(1,0,0);sd=sd.normalize();Vec3d upv=sd.crossProduct(d).normalize();
+        Vec3d prev=p;int n=5;
+        for(int i=1;i<=n;i++){
+            double u=i/(double)n;
+            Vec3d q=p.add(d.multiply(len*u));
+            if(i<n)q=q.add(sd.multiply((hash(seed+i*7)-.5)*len*.32)).add(upv.multiply((hash(seed+i*11)-.5)*len*.32));
+            m.stretch(prev,q,.03,Shape.STREAK,light(PINK,a,1.75f).seed(seed+i));
+            prev=q;
         }
     }
     /** Loading its last blow: light gathered in its drawn-back fist (a swirl, motes, rings closing on it), stronger and stronger. */
@@ -693,6 +782,9 @@ final class DiamondBeatdownFx {
         m.sprite(at,1.15*big,hash(seed)*6,Shape.FLARE,light(RESTORE,kick*shown,1.75f).seed(seed+21));
         m.sprite(at,.62*big,hash(seed+1)*6+.4,Shape.FLARE_B,light(RESTORE,kick*shown,1.9f).seed(seed+22));
         m.sprite(at,1.5*big,0,Shape.GLOW,light(RESTORE,.42f*la*(1-life)*shown,1.1f));
+        // (2.178.0) not on its cutscene's own camera once it is close on their hand (the rings sweep across it as a white arc)
+        float rings=DiamondBeatdown.cinematic()==b?1-Ease.smooth(t,DiamondBeatdown.ROCK_SHOT-.03f,DiamondBeatdown.ROCK_SHOT):1;
+        la*=rings;
         double R=(.4+2.5*big*Ease.out(life,0,.7f))/RING_B_FRONT;
         m.plane(g,new Vec3d(R,0,0),new Vec3d(0,0,R),Shape.RING_B,light(RESTORE,.6f*la*(1-life),.8f).worn(Ease.smooth(life,.35f,1),.2f).seed(seed+23));
         float ll=Math.min(1,life*2.4f);double RL=(.9+1.4*Ease.out(ll,0,1))*big;
@@ -704,6 +796,32 @@ final class DiamondBeatdownFx {
             double az=hash(seed+k*5)*Math.PI*2,r=.3+.8*hash(seed+k*7);
             Vec3d q=g.add(Math.cos(az)*r,.1+1.9*Ease.out(u,0,1),Math.sin(az)*r);
             m.sprite(q,.1+.05*(1-u),u*3+k,Shape.FLARE_B,light(RESTORE,(1-u)*(1-u)*la*near(m,q),1.6f).seed(seed+k*11));
+        }
+    }
+    /**
+     * (2.178.0) The restoring light on their hand clawing out of the rock as the last shot opens on it (the clip's: white
+     * behind its fingers a moment, then gone): a glow under the palm, their fingers dark against it, fading at once to a
+     * faint warmth; glints twinkling about the fingertips through the shot.
+     */
+    static void handLight(FxTex.Mesh m,Shown s){
+        var b=s.b;float t=s.t,from=DiamondBeatdown.ROCK_SHOT,age=t-from;
+        float in=Ease.smooth(age,-.05f,0),out=1-Ease.smooth(t,DiamondBeatdown.END-.35f,DiamondBeatdown.END+.1f);
+        float flash=in*(float)Math.exp(-Math.max(0,age)/.09f),warm=in*out*.16f;
+        if(flash+warm<=.003f)return;
+        Vec3d hand=DiamondBeatdown.hand(b),palm=DiamondBeatdown.palm(b),arm=DiamondBeatdown.arm(b);
+        Vec3d across=palm.crossProduct(arm).normalize();
+        int seed=s.seed()+907;
+        // under the palm (behind it from over it): their fingers dark against it
+        Vec3d under=hand.subtract(palm.multiply(.2));
+        m.sprite(under,.36+.1*flash,0,Shape.GLOW,light(RESTORE,(.85f*flash+warm)*lens(m,under),1.35f));
+        if(flash>.01f)m.sprite(under,.26,hash(seed)*6,Shape.FLARE_B,light(RESTORE,.7f*flash*lens(m,under),1.7f).seed(seed));
+        // glints about the fingertips, each now and then
+        for(int k=0;k<6;k++){
+            double fan=Math.toRadians(-44+17.6*k);
+            Vec3d tip=hand.add(arm.multiply(.1*Math.cos(fan))).add(across.multiply(.2*Math.sin(fan))).add(palm.multiply(.03+.05*hash(seed+k)));
+            float tw=(float)Math.max(0,Math.sin(t*(7+2.3*k)+k*1.9));
+            float a=(.55f*flash+.9f*out*in)*tw*tw*lens(m,tip);if(a<=.003f)continue;
+            m.sprite(tip,.045+.03*tw,t*2.2+k,Shape.FLARE_B,light(RESTORE,a,1.65f).seed(seed+k*13));
         }
     }
     /** As a rock crumbles: dust out round its foot (matte). */
@@ -813,7 +931,11 @@ final class DiamondBeatdownFx {
                 if(p!=null)f.light(p,!b.scene&&b.broke?0xb8c8ff:0xffa0dc,7,2.4f*FxLib.kick(t,landed,.12f));
             }
             if(!b.scene)continue;
-            for(var h:hits(s,BLOW))f.light(h.at,0xffb6e2,h.heavy?7:5,(h.heavy?2.2f:1.4f)*Ease.smooth(h.age,0,.015f)*(1-h.age/BLOW));
+            // (2.178.0) not on the cutscene's own camera while its background is painted (its two drawn in full light, the
+            // painting's own flashes its light: DiamondStage.fistsLight): lit by a blow every .084 s (the fourth shot's forty a
+            // second), its stand in the lunge and its arms in the fourth shot were washed out a pale pink-white
+            boolean painting=DiamondBeatdown.onCamera()==b&&DiamondBeatdown.painted(b,t);
+            if(!painting)for(var h:hits(s,BLOW))f.light(h.at,0xffb6e2,h.heavy?7:5,(h.heavy?2.2f:1.4f)*Ease.smooth(h.age,0,.015f)*(1-h.age/BLOW));
             float load=Ease.smooth(t,DiamondBeatdown.DRAW+.05f,DiamondBeatdown.DRAW+.3f)*(1-Ease.smooth(t,FINAL-.01f,FINAL+.03f));
             // (not on the cutscene's camera from where its own eyes are: its fist is right at the lens, not drawn)
             if(load>.01f&&!DiamondBeatdown.standHidden(b.user)){Vec3d p=fistOn(s,t);if(p!=null)f.light(p,0xff8ad0,4+4*load,1.8f*load);}

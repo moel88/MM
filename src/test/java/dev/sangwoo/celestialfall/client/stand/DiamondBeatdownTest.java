@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * its opening punch (met, no one there, stopped short) and its cutscene (to its end, cut short at any moment, its
  * cutscene's word heard late), its fists landing in the one struck, the one struck jolted and driven into the ground
  * without a jump and left as the rock has them, its user's and their limbs, its camera's shots (the clip's, out of every
- * body drawn, what each is about in its frame, steady within each), its arms coming in from the fourth shot's edges, the
+ * body drawn, what each is about in its frame, steady within each), its rush's fists in the third and fourth shots (light onto their face from the stand's side, arms from out of the frame onto them, never past the lens), the
  * broken ground's pieces (thrown, caught, drawn back into the rock or the ground, crumbling), all without a jump.
  */
 class DiamondBeatdownTest {
@@ -250,12 +250,13 @@ class DiamondBeatdownTest {
             for(float t=LANDS;t<END;t+=FRAME){
                 clock(t);var s=DiamondBeatdown.at(b,t);
                 int cut=0;while(cut+1<DiamondBeatdown.CUTS.length&&t>=DiamondBeatdown.CUTS[cut+1])cut++;
-                assertTrue(s.fov()>=36&&s.fov()<=72,"its lens "+s.fov()+" at "+t);
+                assertTrue(s.fov()>=32&&s.fov()<=72,"its lens "+s.fov()+" at "+t);
                 Body v=DiamondBeatdown.victim(b,t,false);
                 Vec3d feet=v.feet(),head=DiamondBeatdown.point(b,v,0,1.9);
                 // the first two from their own eyes (they are not drawn then); every other out of them
                 double inThem=off(s.eye(),feet.add(0,.1,0),head);
-                if(DiamondBeatdown.inside(t))assertTrue(inThem<.5,"the glare not from their eyes at "+t+": "+inThem);
+                // (the lunge's a little behind them: its fists land in front of the lens, not on it)
+                if(DiamondBeatdown.inside(t))assertTrue(inThem<(cut==0?.5:1.1),"the glare not from their eyes at "+t+": "+inThem);
                 else assertTrue(inThem>.55,"in the one struck at "+t+": "+inThem);
                 // out of the stand while it is drawn on this camera (from the fourth shot its eyes are the camera's, and the last is their hand alone)
                 Vec3d sf=DiamondBeatdown.standFeet(b,t);float[] top=DiamondBeatdownFx.leaned(new float[]{0,0,1.95f},DiamondBeatdown.lean(b,t));
@@ -278,7 +279,7 @@ class DiamondBeatdownTest {
                         assertTrue(framed(s,face,s.fov()),"their face out of the third shot at "+t);
                         assertTrue(Math.hypot(screen(s,face)[0],screen(s,face)[1])<.5,"their face off the middle of the third shot at "+t);
                         // (the stand's head and shoulders not over their face)
-                        for(int side=-1;side<2;side++){
+                        for(int side=-1;side<2&&!DiamondBeatdown.standUnseen(b,t);side++){
                             Vec3d near=standPoint(b,t,w,side);
                             if(near.distanceTo(s.eye())<face.distanceTo(s.eye())-.3)assertTrue(apart(s,near,face)>.42,"their face behind the stand at "+t);
                         }
@@ -318,75 +319,103 @@ class DiamondBeatdownTest {
     }
     /** Where {@code p} is in the frame of {@code s} as a fraction of its half height and width (beyond 1 out of a 16:9 frame). */
     static double edge(DiamondBeatdown.Shot s,Vec3d p){double[] q=screen(s,p);return Math.max(Math.abs(q[0])/(16/9.),Math.abs(q[1]));}
-    @Test void itsArmsComeInFromTheEdgesOfTheFourthShotOntoThem(){
+    /** The camera of shot {@code s} as DiamondBarrage takes it: its eye, what it looks at, its lens, a 16:9 frame. */
+    static java.util.List<DiamondBarrage.Arm> arms(DiamondBeatdown.Beat b,float t,DiamondBeatdown.Shot s){
+        return DiamondBarrage.arms(b,t,DiamondBeatdown.victim(b,t),s.eye(),s.look(),s.fov(),16/9.);
+    }
+    @Test void itsRushsFistsInTheThirdAndFourthShotsLandInTurnEachShotItsOwn(){
+        var b=scene(0,1000);
+        float last=-1;
+        for(int k=0;k<DiamondBarrage.COUNT;k++){
+            float at=DiamondBarrage.lands(b,k);
+            assertTrue(at>last,"fist "+k+" lands before the last");last=at;
+            if(k<DiamondBarrage.SIDE_COUNT)assertTrue(at>=DiamondBeatdown.SIDE&&at<DiamondBeatdown.FRONT,"the third shot's fist "+k+" out of it: "+at);
+            else assertTrue(at>=DiamondBeatdown.FRONT&&at<DiamondBarrage.ALL,"the fourth shot's fist "+k+" out of it: "+at);
+            assertTrue(DiamondBarrage.landed(b,at+1e-4f)>=k+1&&DiamondBarrage.landed(b,at-1e-4f)<=k,"fist "+k+" not counted as it lands");
+            double[] spot=DiamondBarrage.spot(b,k);
+            // the third shot's at their face, the fourth's round their outline
+            if(k<DiamondBarrage.SIDE_COUNT)assertTrue(spot[1]>=1.4&&spot[1]<=1.76&&Math.abs(spot[0])<=.1,"the third shot's fist "+k+" off their face");
+            else assertTrue(spot[1]>=.75&&spot[1]<=1.9&&Math.abs(spot[0])<=.34,"the fourth shot's fist "+k+" off them");
+        }
+        assertFalse(DiamondBarrage.heavy(b,0));
+        for(int k=DiamondBarrage.SIDE_COUNT;k<DiamondBarrage.SIDE_COUNT+4;k++)assertFalse(DiamondBarrage.heavy(b,k),"the fourth shot's first fists heavy");
+        // fast: forty a second in the fourth
+        assertTrue(DiamondBarrage.FRONT_COUNT>=(DiamondBarrage.ALL-DiamondBarrage.FRONT_FROM)*36,"the fourth shot's fists too few: "+DiamondBarrage.FRONT_COUNT);
+    }
+    @Test void theFourthShotsArmsComeInFromOutOfTheFrameOntoThemNeverPastTheLens(){
         for(long start:new long[]{1000,1290}){
             var b=scene(start==1000?0:137,start);
-            DiamondBeatdown.Arm[] last=new DiamondBeatdown.Arm[DiamondBeatdown.RING];
-            int landed=0;
-            for(float t=DiamondBeatdown.FRONT-.1f;t<FINAL+.3f;t+=FRAME){
-                clock(t);var s=DiamondBeatdown.at(b,t);Body v=DiamondBeatdown.victim(b,Math.min(t,DiamondBeatdown.DRAW),false);
-                for(int i=0;i<DiamondBeatdown.RING;i++){
-                    var a=DiamondBeatdown.ringArm(b,i,t,s.eye(),s.look(),s.fov(),16/9.);
-                    if(t<DiamondBeatdown.FRONT||t>=FINAL+DiamondBeatdown.RING_GONE){assertNull(a,"arm "+i+" at "+t);last[i]=null;continue;}
-                    assertNotNull(a,"arm "+i+" missing at "+t);
-                    // its shoulder past the frame's edge, its fist in it
-                    assertTrue(edge(s,a.shoulder())>.99,"arm "+i+"'s shoulder in the frame at "+t+": "+edge(s,a.shoulder()));
-                    assertTrue(edge(s,a.fist())<1,"arm "+i+"'s fist out of the frame at "+t);
-                    // in, its fist on them: on the fist's place round their outline (the rush's) or at their chest (its last blow)
-                    if(a.in()>.999f){
-                        Vec3d chest=DiamondBeatdown.chest(b,v).add(b.f.multiply(-.3));
-                        double on=a.fist().distanceTo(chest);
-                        for(int k=0;k<DiamondBeatdown.FISTS;k++)on=Math.min(on,a.fist().distanceTo(DiamondBeatdown.ringHit(b,v,k)));
-                        assertTrue(on<.02,"arm "+i+"'s fist "+on+" off them at "+t);
-                        if(t<DiamondBeatdown.DRAW)landed++;
+            int landed=0,most=0;java.util.Map<Integer,DiamondBarrage.Arm> last=new java.util.HashMap<>();
+            for(float t=DiamondBeatdown.FRONT;t<FINAL;t+=1/960f){
+                clock(t);var s=DiamondBeatdown.at(b,t);Body v=DiamondBeatdown.victim(b,t);
+                var arms=arms(b,t,s);var now=new java.util.HashMap<Integer,DiamondBarrage.Arm>();
+                int converging=0;
+                for(var a:arms){
+                    assertTrue(a.k()>=DiamondBarrage.SIDE_COUNT,"the third shot's fist "+a.k()+" in the fourth at "+t);
+                    // its shoulder out of the frame (the arm comes in from just out of it), its line never past the lens
+                    assertTrue(edge(s,a.shoulder())>.99,"fist "+a.k()+"'s shoulder in the frame at "+t+": "+edge(s,a.shoulder()));
+                    assertTrue(off(s.eye(),a.shoulder(),a.fist())>.6,"fist "+a.k()+"'s arm "+off(s.eye(),a.shoulder(),a.fist())+" from the lens at "+t);
+                    if(a.k()==DiamondBarrage.COUNT){converging++;continue;}
+                    // in, on its place on them
+                    // in (driving a little further in along its line as it lands), on its place on them
+                    if(a.in()>=.999f){
+                        double drive=(a.in()-1)*a.fist().distanceTo(a.shoulder())+.02;
+                        assertTrue(a.fist().distanceTo(DiamondBarrage.hit(b,v,a.k()))<drive,"fist "+a.k()+" off its place at "+t);
+                        landed++;
                     }
-                    // no jumps: snapping in as fast as a fist, its shoulder and fist never further a frame
-                    if(last[i]!=null){
-                        assertTrue(a.shoulder().distanceTo(last[i].shoulder())<.5,"arm "+i+"'s shoulder jumps "+a.shoulder().distanceTo(last[i].shoulder())+" at "+t);
-                        assertTrue(a.fist().distanceTo(last[i].fist())<.5,"arm "+i+"'s fist jumps "+a.fist().distanceTo(last[i].fist())+" at "+t);
-                        assertTrue(a.side()==last[i].side(),"arm "+i+" changes hands");
+                    // without a jump between two moments a 960th apart
+                    var was=last.get(a.k());
+                    if(was!=null){
+                        // (fast: it snaps in from out of the frame, onto them as they are knocked about; never a jump)
+                        assertTrue(a.fist().distanceTo(was.fist())<.2&&a.shoulder().distanceTo(was.shoulder())<.2,"fist "+a.k()+" jumps at "+t+": fist "+a.fist().distanceTo(was.fist())+" shoulder "+a.shoulder().distanceTo(was.shoulder())+" in "+was.in()+" to "+a.in()+" lands "+DiamondBarrage.lands(b,a.k()));
+                        assertEquals(was.side(),a.side(),"fist "+a.k()+" changes hands at "+t);
                     }
-                    last[i]=a;
+                    now.put(a.k(),a);
                 }
-                // all of them in at once as its last blow comes, held so as the blast covers it
-                if(t>DiamondBeatdown.RING_ALL+DiamondBeatdown.RING_ALL_TIME+.005f&&t<FINAL+DiamondBeatdown.RING_GONE)
-                    for(int i=0;i<DiamondBeatdown.RING;i++)assertEquals(1,DiamondBeatdown.ringArm(b,i,t,s.eye(),s.look(),s.fov(),16/9.).in(),1e-4,"arm "+i+" not in for its last blow at "+t);
+                last=now;most=Math.max(most,now.size());
+                // all of them in at once as its last blow comes
+                if(t>DiamondBarrage.ALL+DiamondBarrage.ALL_TIME+.005f)assertEquals(DiamondBarrage.CONVERGE,converging,"not all in at the last at "+t);
+                else if(t<DiamondBarrage.ALL)assertEquals(0,converging,"in at once too soon at "+t);
             }
-            assertTrue(landed>DiamondBeatdown.RING*2,"its arms' fists hardly land: "+landed+" frames");
+            assertTrue(landed>DiamondBarrage.FRONT_COUNT*5,"its fists hardly land: "+landed);
+            assertTrue(most>=4&&most<=14,"how many at once: "+most);
         }
         // not in the cutscene: none
-        var b=punch(0,500,2.7f);var s=new DiamondBeatdown.Shot(new Vec3d(0,66,0),new Vec3d(0,66,3),60);
-        assertNull(DiamondBeatdown.ringArm(b,0,DiamondBeatdown.FRONT+.5f,s.eye(),s.look(),s.fov(),16/9.));
+        var b=scene(0,1000);Body v=DiamondBeatdown.victim(b,DiamondBeatdown.FRONT+.5f);b.scene=false;
+        var s=new DiamondBeatdown.Shot(new Vec3d(0,66,0),new Vec3d(0,66,3),60);
+        assertTrue(DiamondBarrage.arms(b,DiamondBeatdown.FRONT+.5f,v,s.eye(),s.look(),s.fov(),16/9.).isEmpty());
     }
-
-    @Test void itsFistsComeInAsLightInTheThirdShotLandingAsItsBlowsDo(){
-        var b=scene(0,1000);Body v0=DiamondBeatdown.victim(b,DiamondBeatdown.SIDE);
-        int shown=0;
-        for(int k=0;k<DiamondBeatdown.FISTS;k++){
-            float at=DiamondBeatdown.fistAt(b,k);
-            boolean third=at>=DiamondBeatdown.SIDE&&at<DiamondBeatdown.FRONT;
-            Body v=DiamondBeatdown.victim(b,at);
-            var landed=DiamondBeatdownFx.fistLight(b,v,k,at);
-            if(!third){assertNull(landed,"fist "+k+" as light outside the third shot");continue;}
-            // on its blow as it lands, whole
-            assertNotNull(landed,"fist "+k+" not shown as it lands");shown++;
-            assertTrue(landed.head().distanceTo(DiamondBeatdownFx.hitOn(b,v,k))<1e-6,"fist "+k+"'s light off its blow");
-            assertEquals(1,landed.alpha(),1e-6);
-            // coming in to it ever nearer, fastest as it lands, then gone (on them as they are when it lands: they shake under the blows)
-            double last=Double.MAX_VALUE,step=0;Vec3d prev=null;
-            for(float t=at-DiamondBeatdownFx.LIGHT_IN+.002f;t<at;t+=.002f){
-                var l=DiamondBeatdownFx.fistLight(b,v,k,t);assertNotNull(l);
-                double d=l.head().distanceTo(DiamondBeatdownFx.hitOn(b,v,k));
-                assertTrue(d<=last+1e-3,"fist "+k+"'s light going back at "+t);last=d;
-                if(prev!=null){double st=l.head().distanceTo(prev);assertTrue(st>=step-1e-3,"fist "+k+"'s light slowing before it lands");step=st;}
-                prev=l.head();
+    @Test void theThirdShotsFistsComeFromTheStandsSideOntoTheirFace(){
+        var b=scene(0,1000);int landed=0;
+        for(float t=DiamondBeatdown.SIDE;t<DiamondBeatdown.FRONT;t+=FRAME){
+            clock(t);var s=DiamondBeatdown.at(b,t);Body v=DiamondBeatdown.victim(b,t);
+            for(var a:arms(b,t,s)){
+                assertTrue(a.k()<DiamondBarrage.SIDE_COUNT,"the fourth shot's fist in the third at "+t);
+                // from out of the frame on one side: the stand's (toward its user)
+                assertTrue(screen(s,a.shoulder())[0]>screen(s,a.fist())[0]+.3,"fist "+a.k()+" not from the frame's right at "+t);
+                assertTrue(off(s.eye(),a.shoulder(),a.fist())>.5,"fist "+a.k()+" at the lens at "+t);
+                if(a.in()>=.999f){
+                    double drive=(a.in()-1)*DiamondBarrage.RETRACT*a.fist().distanceTo(a.shoulder())+.02;
+                    assertTrue(a.fist().distanceTo(DiamondBarrage.hit(b,v,a.k()))<drive,"fist "+a.k()+" off their face");landed++;
+                }
             }
-            var after=DiamondBeatdownFx.fistLight(b,v,k,at+DiamondBeatdownFx.LIGHT_OUT*.5f);
-            assertTrue(after!=null&&after.alpha()<.6f&&after.tail().distanceTo(after.head())<DiamondBeatdownFx.LIGHT_LONG*.6,"fist "+k+"'s light not drawn in after its blow");
-            assertNull(DiamondBeatdownFx.fistLight(b,v,k,at+DiamondBeatdownFx.LIGHT_OUT+.001f),"fist "+k+"'s light still there");
         }
-        assertTrue(shown>10,"hardly any fists of light: "+shown);
-        assertNotNull(v0);
+        assertTrue(landed>DiamondBarrage.SIDE_COUNT,"its fists hardly land in the third shot: "+landed);
+        assertTrue(screen(DiamondBeatdown.at(b,DiamondBeatdown.SIDE+.5f),DiamondBeatdown.point(b,DiamondBeatdown.victim(b,DiamondBeatdown.SIDE+.5f),-1,1.5))[0]>0,"the stand's side not the frame's right");
+    }
+    @Test void underItsOwnRushTheyAreKnockedAboutWithoutAJumpAndKeepTheirFaceToTheLens(){
+        var b=scene(0,1000);Body last=null;double spinMost=0;
+        for(float t=DiamondBeatdown.SIDE;t<FINAL-.05f;t+=FRAME){
+            Body v=DiamondBeatdown.victim(b,t,true,true);
+            if(last!=null){
+                assertTrue(Math.abs(v.lean()-last.lean())<18&&Math.abs(v.roll()-last.roll())<18&&Math.abs(v.spin()-last.spin())<18,"they jump at "+t);
+                assertTrue(v.feet().distanceTo(last.feet())<.2,"they jump "+v.feet().distanceTo(last.feet())+" at "+t);
+            }
+            if(t>=DiamondBeatdown.FRONT)spinMost=Math.max(spinMost,Math.abs(v.spin()));
+            last=v;
+        }
+        assertTrue(spinMost<16,"turned from the lens in the fourth shot: "+spinMost);
+        assertTrue(spinMost>.5,"not knocked about at all in the fourth shot");
     }
 
     // ───────────────────────────── the broken ground ─────────────────────────────
@@ -463,6 +492,54 @@ class DiamondBeatdownTest {
         }
         for(int a=0;a<12;a++)assertTrue(round[a],"open low at "+a*30+" degrees");
     }
+    /** A point of the player model's (blocks off its feet, its own frame) in the one struck's body's terms: right, up, front. */
+    static Vec3d body(org.joml.Vector3f v){return new Vec3d(-v.x*.9375,(1.5-v.y)*.9375,-v.z*.9375);}
+    /** Where a point of the one struck's body (right, up, front: they face its user) is in the world, off the rock's foot (they sunk in it). */
+    static Vec3d world(DiamondBeatdown.Beat b,Vec3d p){return b.rock.add(DiamondBeatdown.world(b,new dev.sangwoo.celestialfall.client.kageno.R6.Dir(p.x,0,p.z)).multiply(Math.hypot(p.x,p.z))).add(0,p.y-DiamondBeatdown.SUNK,0);}
+    /**
+     * (2.178.0) Their hand out of the rock (DiamondHand on the player model, as the rock holds them): thrust up out of its
+     * top beside their head, clear of it, every fingertip over the rock's top pieces; the middle of its claw (straining or not)
+     * where the last shot looks for it (DiamondBeatdown.hand); spread as the rock closes, its fingers moving without a jump.
+     */
+    @Test void theirHandClawsUpOutOfTheRocksTopWhereTheLastShotLooks(){
+        var b=scene(0,0);
+        // the rock's top pieces' tops (over the ground, its foot)
+        double top=0;
+        for(int k=0;k<DiamondBeatdownFx.ROCK_PIECES;k++){var p=DiamondBeatdownFx.slot(Vec3d.ZERO,new Vec3d(0,0,1),new Vec3d(-1,0,0),b.seed,k);top=Math.max(top,p.at().y+p.size()/2);}
+        var model=new dev.sangwoo.celestialfall.client.MotionPlayerModel(false);
+        org.joml.Vector3f[] last=null;
+        for(float since=0;since<2.5f;since+=FRAME){
+            var pose=DiamondBeatdown.encasedPose(since,Float.NaN);
+            dev.sangwoo.celestialfall.client.MotionRig.reset(model);dev.sangwoo.celestialfall.client.MotionRig.apply(model,pose,0,0);
+            var elbow=model.rightArm.getChild("elbow");var hand=elbow.getChild(DiamondHand.NAME);
+            float open=Math.min(1,DiamondBeatdown.smooth((since+.04f)/.16f)),strain=(float)Math.max(0,Math.sin(since*2.3))*.6f;
+            DiamondHand.pose(hand,open,strain,since);
+            var m=new net.minecraft.client.util.math.MatrixStack();model.rightArm.rotate(m);elbow.rotate(m);hand.rotate(m);
+            var tips=new org.joml.Vector3f[5];Vec3d claw=body(new org.joml.Vector3f().mulPosition(m.peek().getPositionMatrix()));
+            for(int i=0;i<5;i++){
+                m.push();var f=hand.getChild(i<4?"finger"+i:"thumb");f.rotate(m);f.getChild("tip").rotate(m);
+                tips[i]=new org.joml.Vector3f(0,(i<4?1.8f:1.5f)/16,0).mulPosition(m.peek().getPositionMatrix());m.pop();
+            }
+            if(since>=.25f){
+                for(int i=0;i<4;i++){
+                    Vec3d tip=body(tips[i]);
+                    assertTrue(tip.y-DiamondBeatdown.SUNK>top+.15,"finger "+i+" not up out of the rock's top ("+(tip.y-DiamondBeatdown.SUNK)+" against "+top+") at "+since);
+                    // clear of their head (its side, half a head wide), thrown back as it is
+                    assertTrue(Math.abs(tip.x)>.3,"finger "+i+" over their head at "+since);
+                    claw=claw.add(tip);
+                }
+                claw=claw.multiply(1/5.0);
+                Vec3d aimed=DiamondBeatdown.hand(b).subtract(b.rock).add(0,DiamondBeatdown.SUNK,0);
+                Vec3d mine=world(b,claw).subtract(b.rock).add(0,DiamondBeatdown.SUNK,0);
+                assertTrue(aimed.distanceTo(mine)<.08,"the last shot looks "+aimed.distanceTo(mine)+" off the middle of their claw at "+since);
+            }
+            // (bursting open over its first 0.16 s as the rock closes, before the last shot is on it; steady after)
+            if(last!=null)for(int i=0;i<5;i++)
+                assertTrue(new Vec3d(tips[i].x,tips[i].y,tips[i].z).distanceTo(new Vec3d(last[i].x,last[i].y,last[i].z))<(since<.22f?.14:.05),"finger "+i+" jumps at "+since);
+            last=tips;
+        }
+    }
+
     @Test void itsCameraSwingsBackRoundItsUserClearOfItsStand(){
         // its user's view: from its last shot back to a gameplay camera behind them, round them, never into its stand at their side
         for(float yaw:new float[]{0,90,213}){

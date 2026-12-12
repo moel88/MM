@@ -22,12 +22,14 @@ import net.minecraft.util.math.BlockPos;
  * its cutscene's camera are not the world's but painted, as the clip's, drawn anew here (none of the clip's pictures:
  * shaders/core/diamond_beatdown_stage, its modes):
  * <ol>
- * <li>the lunge: dark red speed lines bursting out from behind it, a white ring sweeping round on the left, teal on the right;</li>
- * <li>their face from beside them: brown, olive and dark streaks rushing past on a slant, gold dust, the fists' yellow light from the left;</li>
- * <li>them from in front: on the clip's bright green, light green chunks (the ground's blocks' colour in them) flying out from behind them, purple glints, the white-yellow light of the blows round them, gathering for the last;</li>
- * <li>the blast of its last blow over everything, burning out to white;</li>
- * <li>the boom: shards of light flying apart over everything, the rock closed under them.</li>
+ * <li>the lunge: deep red and black, speed lines bursting out at the lens, thin white slashes flashing across;</li>
+ * <li>their face from beside them: violet to pale mauve, streaks rushing past from the stand's side (the right), haze, the fists' light pulsing there;</li>
+ * <li>them from in front (the stand's own eyes): a green crystal space bright behind them and deep at the edges, streaming out, speed lines, sharp crystal shards flying out past the lens, pink lightning behind them, the light of the blows gathering round them, golden fire rising round the frame for the last;</li>
+ * <li>the blast of its last blow over everything: a white-hot core, rays turning and flickering, shock rings, dark shards flung at the lens, burning out to white;</li>
+ * <li>the boom: the light broken like glass round the centre, sharp shards rushing in, the rock closed under them.</li>
  * </ol>
+ * (2.178.0, all of them made anew: "그리고 내가 말한거 빼도 전부 다 이상하니까 멋있게 바꿔") The first shot (the world,
+ * from the one struck's eyes up at the stand) is not painted, only sunk in the glare's shadow round its edges.
  * The world is left out of the frame through them (its blocks, sky, weather, particles, shadows, and everyone but the one
  * struck: the mixins ask {@link #hidden}), the backdrop laid before anyone is drawn and the two drawn in full light (it
  * has no sun nor shade); the blast and the shards are laid over the whole frame as the HUD's first thing (CinematicHud).
@@ -36,7 +38,7 @@ import net.minecraft.util.math.BlockPos;
 public final class DiamondStage {
     private static ShaderProgram program;
     private DiamondStage(){}
-    public static final int LUNGE=1,SIDE=2,FRONT=3,BLAST=4,SHARDS=5;
+    public static final int LUNGE=1,SIDE=2,FRONT=3,BLAST=4,SHARDS=5,GLARE=6;
 
     public static void initialize(){
         CoreShaderRegistrationCallback.EVENT.register(c->c.register(CelestialFall.id("diamond_beatdown_stage"),VertexFormats.POSITION_TEXTURE_COLOR,p->program=p));
@@ -60,10 +62,14 @@ public final class DiamondStage {
         if(t<DiamondBeatdown.FRONT)return SIDE;
         return FRONT;
     }
-    /** How strongly the fists' light pulses at {@code t} (the side shot's yellow from the left: each fist as it lands). */
+    /**
+     * How strongly the fists' light pulses at {@code t}: (2.178.0) the cutscene's own fists (DiamondBarrage), each as it
+     * lands, a heavy one most; the fourth shot's forty a second each a flicker (all of them together a steady light).
+     */
     static float fistsLight(DiamondBeatdown.Beat b,float t){
-        float w=0;int n=DiamondBeatdown.fists(b,t);
-        for(int k=Math.max(0,n-3);k<n;k++)w+=(DiamondRushHits.heavy(k,b.seed)?1f:.55f)*FxLib.kick(t,DiamondBeatdown.fistAt(b,k),.07f);
+        float w=0;boolean front=t>=DiamondBeatdown.FRONT;
+        for(var blow:DiamondBarrage.blows(b,t,4))
+            w+=(blow.heavy()?1f:front?.16f:.6f)*FxLib.kick(t,blow.at(),front?.045f:.07f);
         return Math.min(1,w);
     }
     /** How far the light has gathered round them at {@code t} (the front shot's: some from its first frame, as the clip's, more from GOLD to the last blow). */
@@ -96,13 +102,25 @@ public final class DiamondStage {
         float delta=c.tickDelta();var b=painting(delta);if(b==null||program==null)return;
         float t=b.age(delta);int mode=backdrop(t);if(mode==0)return;
         float age=t-(mode==LUNGE?DiamondBeatdown.LUNGE:mode==SIDE?DiamondBeatdown.SIDE:DiamondBeatdown.FRONT);
-        float glow=mode==SIDE?fistsLight(b,t):mode==FRONT?Math.max(gathered(t),.35f*fistsLight(b,t)):0;
-        draw(mode,age,glow,1,b,t,mode==LUNGE?.5f:mode==SIDE?.62f:.5f,mode==LUNGE?.6f:mode==SIDE?.5f:.56f);
+        float glow=mode==SIDE?fistsLight(b,t):mode==FRONT?Math.min(1,gathered(t)+.3f*fistsLight(b,t)):0;
+        draw(mode,age,glow,1,b,t,.5f,mode==LUNGE?.6f:mode==FRONT?FRONT_CENTRE:.5f);
     }
-    /** The blast and the shards over the whole frame (CinematicHud: its user's and the one struck's, as the HUD's first thing). */
+    /** (2.178.0) How high on the frame the fourth shot's light bursts from (their chest, as its eye looks: 0 to 1 up it). */
+    static final float FRONT_CENTRE=.5f;
+    /**
+     * (2.178.0) How much of the glare's shadow is over the first shot at {@code t} (the world under the stand's glare, its
+     * edges sunk in a moving mauve shadow): in as it lands, until the lunge's painted shot has the frame.
+     */
+    static float glare(DiamondBeatdown.Beat b,float t){
+        if(!b.scene||t<DiamondBeatdown.LANDS||t>=DiamondBeatdown.LUNGE)return 0;
+        return DiamondBeatdown.smooth((t-DiamondBeatdown.LANDS)/.18f);
+    }
+    /** The glare, the blast and the shards over the whole frame (CinematicHud: its user's and the one struck's, as the HUD's first thing). */
     public static void overlay(float delta){
         var b=DiamondBeatdown.onCamera();if(b==null||program==null)return;
         float t=b.age(delta);if(t>=b.over())return;
+        float glare=glare(b,t);
+        if(glare>.003f)draw(GLARE,t-DiamondBeatdown.LANDS,0,glare,b,t,.5f,.5f);
         float blast=blast(b,t),shards=shards(b,t);
         if(blast>.003f)draw(BLAST,t-DiamondBeatdown.FINAL,burnt(t),blast,b,t,.5f,.5f);
         if(shards>.003f)draw(SHARDS,t-DiamondBeatdown.FUSED,FxLib.kick(t,DiamondBeatdown.FUSED,.06f)*.8f,shards,b,t,.5f,.5f);

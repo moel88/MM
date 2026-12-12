@@ -15,7 +15,7 @@ public final class CrazyDiamondLook {
     public float armL=1,armR=1,showL=1,showR=1;
     public boolean armsOnly;
     /**
-     * (2.177.0) Its beatdown's arms coming in from the edges of a frame (client/stand/DiamondBeatdown.ringArm): only its
+     * (2.177.0, 2.178.0) Its beatdown's own fists in the cutscene camera's frame (client/stand/DiamondBarrage): only its
      * arms drawn as they are, solid ({@code solid}: not the glowing afterimage's added light), the whole body taken about
      * its feet by {@code frame} (null: not; a turn, and a stretch along the arm only, so that an arm points where it is
      * thrown and reaches it without growing thick).

@@ -127,7 +127,7 @@ public final class DiamondPresence {
             var rush=s.place(p,delta,look);
             s.held.set(look);s.heldAt=s.puppet.getPos();s.heldYaw=s.puppet.getYaw();s.heldDelta=delta;
             // (2.177.0) its beatdown's fourth shot is from where its own eyes are: not it, its arms from the edges of the frame
-            if(DiamondBeatdown.standHidden(s.owner)){s.body=new StandPresence.Body(s.puppet.getPos(),s.puppet.getYaw(),look.scale);s.bodyFrame=frames;ring(mc,c,s,delta);continue;}
+            if(DiamondBeatdown.standHidden(s.owner)){s.body=new StandPresence.Body(s.puppet.getPos(),s.puppet.getYaw(),look.scale);s.bodyFrame=frames;barrage(mc,c,s,delta);continue;}
             if(look.alpha<.003f)continue;
             if(c.frustum()!=null&&!c.frustum().isVisible(s.puppet.getBoundingBox().expand(1.2)))continue;
             s.drawn=true;
@@ -185,20 +185,25 @@ public final class DiamondPresence {
         }
     }
     /**
-     * (2.177.0) Its beatdown's arms coming in from the edges of the fourth shot (DiamondBeatdown.ringArm): each the
-     * stand's arm alone, solid and lit full, turned so that it is thrown along its line, as big as that line is long.
+     * (2.178.0) Its beatdown's fists as its cutscene's camera sees them in the third and fourth shots (DiamondBarrage): each
+     * the stand's arm alone, solid, lit full, turned onto its line, as big as it must be to reach (between
+     * DiamondBarrage.SMALL and BIG times its own) and stretched along itself alone the rest of the way.
      */
-    private static void ring(MinecraftClient mc,WorldRenderContext c,Presence s,float delta){
+    private static void barrage(MinecraftClient mc,WorldRenderContext c,Presence s,float delta){
         var b=s.beat;if(b==null)return;
         float t=b.age(delta);var cam=c.camera();Vec3d eye=cam.getPos();
         var f=cam.getHorizontalPlane();Vec3d look=eye.add(f.x(),f.y(),f.z());
         var window=mc.getWindow();double aspect=window.getFramebufferWidth()/(double)Math.max(1,window.getFramebufferHeight());
         double fov=DiamondBeatdown.lens(b,delta);
-        var dispatcher=mc.getEntityRenderDispatcher();
-        for(int i=0;i<DiamondBeatdown.RING;i++){
-            var arm=DiamondBeatdown.ringArm(b,i,t,eye,look,fov,aspect);if(arm==null)continue;
+        var arms=DiamondBarrage.arms(b,t,DiamondBeatdown.victim(b,t),eye,look,fov,aspect);
+        var dispatcher=mc.getEntityRenderDispatcher();float big=DiamondBarrage.big();
+        int i=0;
+        for(var arm:arms){
+            if(i>=s.ring.length)break;
+            // the third shot's fists are the clip's yellow light alone (DiamondBeatdownFx.trails), not arms
+            if(arm.k()<DiamondBarrage.SIDE_COUNT)continue;
             if(s.ring[i]==null)s.ring[i]=new DiamondPuppet(mc.world);
-            var puppet=s.ring[i];var l=puppet.look;
+            var puppet=s.ring[i++];var l=puppet.look;
             int stance=arm.side()==1?CrazyDiamondStance.RUSH_R:CrazyDiamondStance.RUSH_L;
             float[] fist=DiamondRush.fists()[stance][arm.side()],shoulder=DiamondRush.shoulders()[stance][arm.side()];
             // its arm at rest (its frame facing south): from its shoulder to its fist
@@ -207,16 +212,18 @@ public final class DiamondPresence {
             float rest=along.length();if(rest<1e-4f)continue;
             Vec3d line=arm.fist().subtract(arm.shoulder());double len=line.length();if(len<1e-4)continue;
             var to=new Vector3f((float)(line.x/len),(float)(line.y/len),(float)(line.z/len));
-            // turned onto its line, as thick as RING_THICK has it and stretched along itself alone to reach (thicker, it filled the frame)
+            // turned onto its line, as big as it must be to reach (so far as SMALL and BIG let), stretched along itself the rest of the way
             var a=new Vector3f(along).normalize();
             var turn=new Quaternionf().rotationTo(a,to);
-            float thick=DiamondBeatdown.RING_THICK,stretch=(float)MathHelper.clamp(len/(rest*thick),.5,6);
+            float size=(float)MathHelper.clamp(len/rest,DiamondBarrage.SMALL,big);
+            float stretch=(float)MathHelper.clamp(len/(rest*size),.7,3.4);
             var frame=new Matrix3f().set(turn).mul(new Matrix3f(
                 1+(stretch-1)*a.x*a.x,(stretch-1)*a.x*a.y,(stretch-1)*a.x*a.z,
                 (stretch-1)*a.y*a.x,1+(stretch-1)*a.y*a.y,(stretch-1)*a.y*a.z,
-                (stretch-1)*a.z*a.x,(stretch-1)*a.z*a.y,1+(stretch-1)*a.z*a.z).scale(thick));
+                (stretch-1)*a.z*a.x,(stretch-1)*a.z*a.y,1+(stretch-1)*a.z*a.z).scale(size));
             l.only(stance);l.armL=l.armR=1;l.showL=arm.side()==0?1:0;l.showR=arm.side()==1?1:0;
-            l.armsOnly=true;l.solid=true;l.frame=frame;l.alpha=1;l.out=1;l.scale=1;l.shadow=0;l.glow=0;l.lean=l.roll=0;l.red=l.green=l.blue=1;
+            l.armsOnly=true;l.solid=true;l.frame=frame;l.alpha=1;l.out=1;l.scale=1;l.shadow=0;l.glow=0;l.lean=l.roll=0;
+            l.red=l.green=l.blue=1;
             l.trailF=l.trailS=l.lagF=l.lagS=l.swingF=l.swingS=l.lead=0;
             puppet.age=s.puppet.age;
             // its feet where its shoulder, so taken, is on the line
@@ -256,8 +263,8 @@ public final class DiamondPresence {
         final GoldFollow follow=new GoldFollow();
         /** Where it was last drawn and the frame it was drawn in; the bodies of its rush's flying arms; the rush's place for it this frame. */
         StandPresence.Body body;long bodyFrame=-1;final DiamondPuppet[] arms=new DiamondPuppet[DiamondRush.PHANTOMS.length];
-        /** (2.177.0) Its beatdown's arms coming in from the edges of the fourth shot (DiamondBeatdown.ringArm). */
-        final DiamondPuppet[] ring=new DiamondPuppet[DiamondBeatdown.RING];
+        /** (2.178.0) Its beatdown's fists in the third and fourth shots, as its cutscene's camera sees them (DiamondBarrage), and their afterimages. */
+        final DiamondPuppet[] ring=new DiamondPuppet[36];
         final GoldRush.Shape shape=new GoldRush.Shape(),shape2=new GoldRush.Shape();
         /** Whether it stands in front of its user this frame (its rush's place: {@code shape}). */
         boolean front;
