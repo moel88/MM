@@ -306,7 +306,9 @@ public final class CrazyDiamondBreak {
             b.writeByte(type);b.writeUuid(user);b.writeIdentifier(world.getRegistryKey().getValue());
             b.writeLong(s.start);b.writeLong(now);b.writeFloat(s.yaw);
             b.writeDouble(s.center.x);b.writeDouble(s.center.y);b.writeDouble(s.center.z);
-            b.writeLong(s.ready);
+            // (its ready tick: none under /botand nocooldown, as Gold Experience's tree tells it, so the cooldown list shows no
+            // box for it; the server still holds it to the one under way)
+            b.writeLong(p!=null&&NoCooldownState.enabled(p)?0:s.ready);
             b.writeVarInt(n);
             for(int i=0;i<n;i++){b.writeVarInt(whom.get(i).getId());b.writeByte(did==null?STRUCK:did.get(i));}
             ServerPlayNetworking.send(viewer,EVENT,b);

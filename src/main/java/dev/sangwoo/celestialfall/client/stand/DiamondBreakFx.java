@@ -414,8 +414,22 @@ final class DiamondBreakFx {
             float life=age/.6f,la=Ease.smooth(age,0,.015f),kick=la*(1-life)*(1-life);
             if(guard){
                 Vec3d mid=feet.add(0,e.getHeight()*.55,0).add(sh.c().subtract(feet).multiply(1,0,1).normalize().multiply(.3));
-                m.sprite(mid,.6,Ease.hash(seed)*6,Shape.FLARE,light(pal,kick*near(m,mid),1.6f).seed(seed));
-                m.sprite(mid,.7,0,Shape.GLOW,light(pal,.35f*kick*near(m,mid),1.05f));
+                // (the guard's blue burst where the blow met it, the size of the struck's and sparks off to the sides: at the
+                // first film the flare alone, 0.6 across under the break's pink, all but vanished)
+                float n=near(m,mid);
+                m.sprite(mid,1.0,Ease.hash(seed+2)*6,Book.BURST,life,light(pal,.85f*la*n,1.2f).seed(seed+2));
+                m.sprite(mid,.85,Ease.hash(seed)*6,Shape.FLARE,light(pal,kick*n,1.6f).seed(seed));
+                m.sprite(mid,1.0,0,Shape.GLOW,light(pal,.45f*kick*n,1.05f));
+                if(m.light()){
+                    Vec3d out=mid.subtract(sh.c()).multiply(1,0,1);out=out.lengthSquared()<1e-6?new Vec3d(1,0,0):out.normalize();
+                    Vec3d side=new Vec3d(-out.z,0,out.x);double floor=FxSolids.groundY(mc.world,feet.add(0,.3,0));
+                    for(int k=0;k<8;k++){
+                        int sd=seed+k*23;float sl=.3f+.25f*(float)Ease.hash(sd+5);if(age>=sl)continue;
+                        double sign=k%2==0?1:-1,up=.15+.45*Ease.hash(sd+7),speed=3+3*Ease.hash(sd+9);
+                        Vec3d d=side.multiply(sign).add(out.multiply(.35*(Ease.hash(sd+11)-.3))).add(0,up,0).normalize();
+                        HeavyPunchFx.spark(m,FxToss.over(mid,d.multiply(speed),3.0,17,floor+.03,.36,.6),age,sl,pal,la,sd,.04);
+                    }
+                }
                 continue;
             }
             double floor=FxSolids.groundY(mc.world,feet.add(0,.3,0));
