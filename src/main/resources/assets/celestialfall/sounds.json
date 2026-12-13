@@ -1680,6 +1680,24 @@
       }
     ]
   },
+  "crazy_diamond_break_lift": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_break_lift",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "crazy_diamond_break_hover": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_break_hover",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
   "crazy_diamond_break_gather": {
     "sounds": [
       {

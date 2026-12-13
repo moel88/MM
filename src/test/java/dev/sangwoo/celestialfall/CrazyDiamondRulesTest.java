@@ -299,42 +299,81 @@ class CrazyDiamondRulesTest {
         // held a little past where they stood, never too near or too far
         assertEquals(3.4,beatHold(3),1e-9);assertEquals(BEAT_HOLD_MIN,beatHold(.5),1e-9);assertEquals(BEAT_HOLD_MAX,beatHold(9),1e-9);
     }
-    // ---- H, break and restore (2.182.0: "1번으로 해줘", "합 30 · 반경 6 · 45초", "가드로 막힘", "같은 공격") ----
-    @Test void theBreakThrowsUpWhomItReachesAndTheMendingSlamsThemDown(){
-        // its fists land, the ground is mended 0.8 s after (as it was told), whom it threw strike the ground, it ends: in that order
-        int[] order={0,BREAK_AT,RESTORE_AT,SLAM_AT,BREAK_LENGTH};
+    // ---- H, break and restore (2.182.0: "1번으로 해줘", "합 30 · 반경 6 · 45초", "가드로 막힘", "같은 공격";
+    //      2.183.0, the Full-Grown Fallingstar Beast's Reverse Gravity: "원작처럼 약 3초 붙잡음", "맞는 범위도 넓힘 (약 10블록)") ----
+    @Test void theBreakLiftsWhomItReachesHangsThemAboutThreeSecondsAndTheMendingSlamsThemDown(){
+        // its fists land, the ground is mended, whom it lifted strike the ground, it ends: in that order
+        int[] order={0,BREAK_AT,BREAK_AT+LIFT_TICKS,RESTORE_AT,SLAM_AT,BREAK_LENGTH};
         for(int i=1;i<order.length;i++)assertTrue(order[i-1]<order[i],"step "+i);
-        assertEquals(16,RESTORE_AFTER);assertEquals(RESTORE_AT,BREAK_AT+RESTORE_AFTER);assertEquals(SLAM_AT,RESTORE_AT+SLAM_LAG);
-        // its user held where they stand from the press until the slam
-        assertEquals(SLAM_AT,HOLD);
-        // the user's numbers: 30 in all (18 the blow, 12 the slam), radius 6, 45 s from its end
+        assertEquals(RESTORE_AT,BREAK_AT+RESTORE_AFTER);assertEquals(SLAM_AT,RESTORE_AT+SLAM_LAG);
+        // "about three seconds" held up: from the blow to the mending 2.9 s, of it hanging (risen) 2.4 s
+        assertEquals(2.9,RESTORE_AFTER/20.0,1e-9);assertTrue((RESTORE_AFTER-LIFT_TICKS)/20.0>=2.3);
+        // its user held where they stand from the press until the slam; it ends 4 s in
+        assertEquals(SLAM_AT,HOLD);assertEquals(80,BREAK_LENGTH);
+        // the user's numbers: 30 in all (18 the blow, 12 the slam), radius 10 ("약 10블록"), 45 s from its end
         assertEquals(18,BREAK_DAMAGE,1e-6);assertEquals(12,SLAM_DAMAGE,1e-6);assertEquals(30,BREAK_TOTAL,1e-6);
-        assertEquals(6,BREAK_RADIUS,1e-9);assertEquals(900,BREAK_COOLDOWN);assertEquals(45*20,BREAK_COOLDOWN);
-        assertEquals(1000+36+900,breakReady(1000+BREAK_LENGTH));
+        assertEquals(10,BREAK_RADIUS,1e-9);assertEquals(900,BREAK_COOLDOWN);assertEquals(45*20,BREAK_COOLDOWN);
+        assertEquals(1000+80+900,breakReady(1000+BREAK_LENGTH));
         // where the ground breaks: 1.7 in front of its user (the game's yaw: 0 faces south, +z; 90 west, -x)
         double[] c=breakCenter(10,64,20,0);assertArrayEquals(new double[]{10,64,21.7},c,1e-9);
         c=breakCenter(10,64,20,90);assertArrayEquals(new double[]{8.3,64,20},c,1e-9);
         c=breakCenter(10,64,20,180);assertArrayEquals(new double[]{10,64,18.3},c,1e-9);
-        // its reach: within 6 of it by their near side, from 1.5 under its ground to 3 over it
-        assertTrue(breakArea(5.9,0,0,0));assertTrue(breakArea(6.2,0,0,.3));assertFalse(breakArea(6.4,0,0,.3));
-        assertTrue(breakArea(3.6,0,4.4,.3),"5.69 off flat, their near side 5.39");assertFalse(breakArea(4.5,0,4.5,.3),"6.36 off, their near side 6.06");
+        // its reach: within 10 of it by their near side, from 1.5 under its ground to 3 over it
+        assertTrue(breakArea(9.9,0,0,0));assertTrue(breakArea(10.2,0,0,.3));assertFalse(breakArea(10.4,0,0,.3));
+        assertTrue(breakArea(6.5,0,7.5,.3),"9.92 off flat, their near side 9.62");assertFalse(breakArea(7.5,0,7.5,.3),"10.6 off, their near side 10.3");
         assertTrue(breakArea(0,-1.5,0,.3));assertFalse(breakArea(0,-1.6,0,.3));
         assertTrue(breakArea(0,3,0,.3));assertFalse(breakArea(0,3.1,0,.3));
-        // thrown some five blocks up (its peak about half a second on), still well up as the ground is mended
-        double peak=0;int peakAt=0;
-        for(int k=1;k<40;k++){double h=thrownHeight(k);if(h>peak){peak=h;peakAt=k;}}
-        assertEquals(4.9,peak,.25,"how high the blow throws them");assertTrue(peakAt>=9&&peakAt<=13,"its peak "+peakAt+" ticks on");
-        assertTrue(thrownHeight(RESTORE_AFTER)>3,"still over 3 blocks up as it is mended: "+thrownHeight(RESTORE_AFTER));
-        // slammed, they strike the ground as the pieces come home (within the slam's lag), never the moment the mending comes
-        int fall=slamFall(thrownHeight(RESTORE_AFTER));
-        assertTrue(fall>=1&&fall<=SLAM_LAG,"they fall "+fall+" ticks");
-        // from anywhere the blow could have thrown them (up to 3 over its ground, a jump on that) the slam brings them down at once
-        assertTrue(slamFall(thrownHeight(RESTORE_AFTER)+3)<=4);
-        // nothing thrown sinks under the ground it stood on
-        assertEquals(0,thrownHeight(0),1e-12);for(int k=0;k<RESTORE_AFTER;k++)assertTrue(thrownHeight(k)>=0);
-        // the mending reaches farther than the blow (whom it threw drift a little as they fly) and spares them the fall long enough
+        // the mending reaches farther than the blow (whom it lifted drift a little) and spares them the fall long enough
         assertTrue(SLAM_REACH>BREAK_RADIUS);assertTrue(SPARED>=BREAK_LENGTH);
-        // a moment's stagger on the ground after the slam, no more
-        assertTrue(SLAM_STAGGER>0&&SLAM_STAGGER<=10);
+        // a moment's stagger on the ground after the slam, no more; held by a stagger renewed before it runs out
+        assertTrue(SLAM_STAGGER>0&&SLAM_STAGGER<=10);assertTrue(HELD_EVERY<HELD_FOR);
+    }
+    @Test void eachHangsAtItsOwnHeightAsMuchAsTheSpaceOverItLets(){
+        double lo=9,hi=0;java.util.Set<Long> seen=new java.util.HashSet<>();
+        for(int e=0;e<400;e++){
+            double h=liftTop(e,99);lo=Math.min(lo,h);hi=Math.max(hi,h);seen.add(Math.round(h*100));
+            assertTrue(h>=FLOAT-FLOAT_SPREAD-1e-9&&h<=FLOAT+FLOAT_SPREAD+1e-9,"entity "+e+": "+h);
+            // the same on the server and every client
+            assertEquals(h,liftTop(e,99),0);
+        }
+        assertTrue(hi-lo>.6,"spread out: "+lo+".."+hi);assertTrue(seen.size()>40,"no two alike, mostly");
+        // under a low ceiling only as high as leaves room to drift and bob; under none, not at all
+        for(int e=0;e<50;e++){
+            assertEquals(Math.min(liftTop(e,99),2-DRIFT-BOB),liftTop(e,2),1e-9);
+            assertEquals(0,liftTop(e,DRIFT+BOB),1e-9);assertEquals(0,liftTop(e,0),1e-9);
+        }
+        assertTrue(ROOM>=FLOAT+FLOAT_SPREAD+DRIFT+BOB);
+        for(long s=-5;s<500;s++){double u=unit(s);assertTrue(u>=0&&u<1);}
+    }
+    @Test void theLiftRisesFastThenHangsDriftingAndBobbingWithoutAJump(){
+        for(int e:new int[]{0,7,123,98765}){
+            double top=liftTop(e,99);
+            assertEquals(0,lifted(0,top,e),1e-12);assertEquals(0,lifted(-3,top,e),1e-12);
+            // rising: fast at first, slowing to a stop at its top
+            assertEquals(top,lifted(LIFT_TICKS,top,e),1e-9);
+            double half=lifted(LIFT_TICKS/2.0,top,e);assertTrue(half>.8*top,"most of the way up halfway: "+half);
+            double prev=0;
+            for(double t=1/3.0;t<=LIFT_TICKS;t+=1/3.0){double h=lifted(t,top,e);assertTrue(h>=prev-1e-9,"rising at "+t);prev=h;}
+            // hanging: within the drift and bob of its top, never under the ground, and no jump in a 60 fps frame
+            double last=lifted(0,top,e);
+            for(double t=0;t<=RESTORE_AFTER+5;t+=1/3.0){
+                double h=lifted(t,top,e);
+                assertTrue(h>=0,"under the ground at "+t);
+                if(t>=LIFT_TICKS)assertTrue(h>=top-BOB-1e-9&&h<=top+DRIFT+BOB+1e-9,"hanging off its height at "+t+": "+h);
+                assertTrue(Math.abs(h-last)<(t<=LIFT_TICKS+.5?.5:.05),"a jump at "+t+": "+(h-last));
+                last=h;
+            }
+        }
+        // none lifted with no room
+        assertEquals(0,lifted(20,0,3),1e-12);
+    }
+    @Test void theSlamBringsTheHighestDownWithinItsLag(){
+        // from as high as anyone hangs, they strike the ground as the pieces come home (within the slam's lag)
+        double highest=FLOAT+FLOAT_SPREAD+DRIFT+BOB;
+        int fall=slamFall(highest);
+        assertTrue(fall>=1&&fall<=SLAM_LAG,"they fall "+fall+" ticks");
+        for(int e=0;e<200;e++){double h=lifted(RESTORE_AFTER,liftTop(e,99),e);assertTrue(slamFall(h)<=SLAM_LAG,"entity "+e+" from "+h);}
+        // and from a jump over that, not much later
+        assertTrue(slamFall(highest+3)<=4);
     }
 }

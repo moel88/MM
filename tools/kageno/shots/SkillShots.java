@@ -453,13 +453,13 @@ public final class SkillShots implements ClientModInitializer {
             }
         }
         // (2.182.0) Crazy Diamond's H, break and restore: every tick while it plays, the player's smash as drawn here
-        // ("age,reached,thrown,slammed,stopped,lost,sounds" and how it was drawn here: here/bound/word, its prediction's
-        // counters) and the dummy's height (blocks over where it stood), lean (degrees, back away from where the ground
-        // broke) and health; and someone else's H on this player (the stand-in's, FAKEDH): its smash, this player's height,
-        // lean and health
+        // ("age,reached,lifted,slammed,stopped,lost,sounds,freed" since 2.183.0, and how it was drawn here: here/bound/word,
+        // its prediction's counters) and the dummy's height (blocks over where it stood), lean (degrees, back away from where
+        // the ground broke) and health; and someone else's H on this player (the stand-in's, FAKEDH): its smash, this
+        // player's height, lean and health. (2.183.0) The H is 4 s, the slam at 3.45 s: logged to 5 s
         if(mc.player!=null&&mc.world!=null){
             var u=mc.player.getUuid();var hs=dev.sangwoo.celestialfall.client.stand.DiamondBreak.of(u);
-            if(hs!=null&&hs.age(0)<3.2f){
+            if(hs!=null&&hs.age(0)<5f){
                 log.append(String.format(Locale.ROOT,"  diamond H at %d: %s, %s",age,dev.sangwoo.celestialfall.client.stand.DiamondBreak.describe(u,0),
                     dev.sangwoo.celestialfall.client.stand.DiamondBreak.predictedDescribe(u)));
                 var hd=mc.world.getEntityById(dummyId) instanceof net.minecraft.entity.LivingEntity l?l:null;
@@ -470,7 +470,7 @@ public final class SkillShots implements ClientModInitializer {
                 log.append('\n');
             }
             var fs=fakePlayer==null?null:dev.sangwoo.celestialfall.client.stand.DiamondBreak.of(fakePlayer.getUuid());
-            if(fs!=null&&fs.age(0)<3.2f){
+            if(fs!=null&&fs.age(0)<5f){
                 if(Double.isNaN(myGround))myGround=mc.player.getY();
                 log.append(String.format(Locale.ROOT,"  their H on me at %d: %s, me %.2f up, lean %.1f, health %.1f%n",age,dev.sangwoo.celestialfall.client.stand.DiamondBreak.describe(fakePlayer.getUuid(),0),
                     mc.player.getY()-myGround,dev.sangwoo.celestialfall.client.stand.DiamondBreak.leanOf(mc.player.getId(),0),mc.player.getHealth()));

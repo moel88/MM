@@ -786,7 +786,7 @@ public final class MpServer implements ModInitializer {
      * The caster's H as the server runs it (2.182.0, MP_ONLY=diamondh): whether it is under way and holds its user, when
      * it is ready again, the restoration mode, as they change; the watcher's health as it drops (its guard then and how
      * far it stands from where the ground breaks), its height over where it stood as the smash began, every other tick
-     * from the press to 50 ticks on, and whether its fall is spared.
+     * from the press to 10 ticks past its end, and whether its fall is spared.
      */
     private void diamondBreak(MinecraftServer server){
         ServerPlayerEntity caster=null,watcher=null;
@@ -803,14 +803,16 @@ public final class MpServer implements ModInitializer {
             if(c!=null)note(server,String.format(java.util.Locale.ROOT,"diamond H began at tick %d: the ground to break at tick %d, the watcher %.2f flat from where it breaks",now,c[1],
                 Math.hypot(watcher.getX()-Double.longBitsToDouble(c[2]),watcher.getZ()-Double.longBitsToDouble(c[4]))));}
         dhOn=on;
-        // (MP_STALL) the tick before the slam's 12 (it comes at the end of dhStart+26, after this hook): the server copy
+        // (MP_STALL) the tick before the slam's 12 (it comes at the end of dhStart+SLAM_AT-1, after this hook): the server copy
         // set down as landed (velocity 0, as the game's own landing leaves it); and at the 12's tick, its velocity before it
-        if(STALL&&dhStart!=Long.MIN_VALUE&&now-dhStart==25&&!watcher.isOnGround()){watcher.setVelocity(0,0,0);
+        int slamTick=dev.sangwoo.celestialfall.stand.CrazyDiamondRules.SLAM_AT-1;
+        if(STALL&&dhStart!=Long.MIN_VALUE&&now-dhStart==slamTick-1&&!watcher.isOnGround()){watcher.setVelocity(0,0,0);
             note(server,String.format(java.util.Locale.ROOT,"the watcher's server copy set down at tick %d (%d into the H), %.2f up",now,now-dhStart,watcher.getY()-dhGround));}
-        if(STALL&&dhStart!=Long.MIN_VALUE&&now-dhStart==26)
+        if(STALL&&dhStart!=Long.MIN_VALUE&&now-dhStart==slamTick)
             note(server,String.format(java.util.Locale.ROOT,"the watcher's server copy before the 12 at tick %d: falling %.4f, %.2f up",now,watcher.getVelocity().y,watcher.getY()-dhGround));
-        if(dhStart!=Long.MIN_VALUE&&now-dhStart<=50&&(now-dhStart)%2==0)
-            note(server,String.format(java.util.Locale.ROOT,"the watcher %d ticks into the H: %.2f up from where it stood, on the ground %s",now-dhStart,watcher.getY()-dhGround,watcher.isOnGround()));
+        if(dhStart!=Long.MIN_VALUE&&now-dhStart<=dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BREAK_LENGTH+10&&(now-dhStart)%2==0)
+            note(server,String.format(java.util.Locale.ROOT,"the watcher %d ticks into the H: %.2f up from where it stood, on the ground %s, lifted %s, staggered %s, evading %s",now-dhStart,watcher.getY()-dhGround,watcher.isOnGround(),
+                dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.lifted(watcher),dev.sangwoo.celestialfall.combat.CombatManager.staggered(watcher),dev.sangwoo.celestialfall.combat.CombatManager.untouchable(watcher)));
         float h=watcher.getHealth();boolean guard=dev.sangwoo.celestialfall.combat.CombatManager.guarding(watcher);
         if(dhHealth>=0&&Math.abs(h-dhHealth)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"the watcher's health %.1f -> %.1f at tick %d (%d into the H), its guard %s, %.2f blocks from the caster",
             dhHealth,h,now,dhStart==Long.MIN_VALUE?-1:now-dhStart,guard?"up":"down",watcher.distanceTo(caster)));
@@ -824,7 +826,7 @@ public final class MpServer implements ModInitializer {
     /** (MP_STALL) At the start of the tick after the slam's 12: the velocity the game tells the watcher then. */
     private void diamondBreakTold(MinecraftServer server){
         if(dhStart==Long.MIN_VALUE)return;
-        long now=server.getOverworld().getTime();if(now-dhStart!=26)return;
+        long now=server.getOverworld().getTime();if(now-dhStart!=dev.sangwoo.celestialfall.stand.CrazyDiamondRules.SLAM_AT-1)return;
         for(var p:server.getPlayerManager().getPlayerList())if(!caster(p))
             note(server,String.format(java.util.Locale.ROOT,"the watcher's velocity told at the start of the next tick: falling %.4f (to be told %s), %.2f up",p.getVelocity().y,p.velocityModified,p.getY()-dhGround));
     }

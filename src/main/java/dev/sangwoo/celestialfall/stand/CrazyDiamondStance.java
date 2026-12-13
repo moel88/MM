@@ -13,11 +13,13 @@ public final class CrazyDiamondStance {
      * right front. (2.179.0) Its G's: seizing whom it struck by the collar, and still holding them up with its right fist
      * drawn back.
      * (2.182.0) Its H's: both fists raised high over its head, floating up; crouched on its knee with both fists hammered
-     * down on the ground; still down, its right fist cocked by its shoulder; and that fist driven down again to mend it.
+     * down on the ground. (2.183.0, the Fallingstar Beast's Reverse Gravity) Reared up high over the broken ground with its
+     * arms flung up and out as it lifts everyone off it; and straining, its arms higher and wider, its back arched further
+     * (it heaves between the two as they hang). Its right fist's mending of 2.182.0 is gone: it mends with both, as it broke.
      */
-    public static final List<String> NAMES=List.of("idle","hero","stand","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","dora_wind","dora","cut_wind","cut","grab","grab_cock","smash_wind","smash","mend_wind","mend");
+    public static final List<String> NAMES=List.of("idle","hero","stand","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","dora_wind","dora","cut_wind","cut","grab","grab_cock","smash_wind","smash","lift","lift_strain");
     public static final int IDLE=0,HERO=1,STAND=2,SUMMON=3,GUARD=4,RUSH_L=5,RUSH_L_HI=6,RUSH_L_LO=7,RUSH_R=8,RUSH_R_HI=9,RUSH_R_LO=10,DORA_WIND=11,DORA=12,CUT_WIND=13,CUT=14,GRAB=15,GRAB_COCK=16,
-        SMASH_WIND=17,SMASH=18,MEND_WIND=19,MEND=20;
+        SMASH_WIND=17,SMASH=18,LIFT=19,LIFT_STRAIN=20;
     /** The stances the figure ("/botand diamond") can be summoned in: the first four (the rush's are a stand's). */
     public static final int FIGURES=4;
     /** Whether a stance is one it fights in (the guard, the rush's): its own movement at rest stills as it takes one. */

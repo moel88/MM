@@ -96,6 +96,50 @@ public final class FxSolids {
         draw(state,BlockPos.ofFloored(p));
         matrices.pop();
     }
+    /**
+     * (2.183.0) A chunk seen through, as solid as {@code alpha} (all of it from .995): drawn after every solid, its front
+     * faces only, writing no depth, so whatever is behind it still shows (Crazy Diamond's H: a boulder hanging between the
+     * camera and the body it follows, as Gold Experience's tree is).
+     */
+    public void chunk(BlockState state,Vec3d p,double size,float yaw,float pitch,float roll,float alpha){
+        if(!(alpha<.995f)){chunk(state,p,size,yaw,pitch,roll);return;}
+        if(state==null||!(size>.01)||!(alpha>.004f)||p.squaredDistanceTo(camera)>64*64)return;
+        seen.add(new Seen(state,p,size,yaw,pitch,roll,alpha));
+    }
+    private record Seen(BlockState state,Vec3d p,double size,float yaw,float pitch,float roll,float alpha){}
+    private final java.util.List<Seen> seen=new java.util.ArrayList<>();
+    /** A chunk seen through, its block's model quad by quad with its alpha (the game's own drawing of a block as an entity has none). */
+    private void seen(net.minecraft.client.render.VertexConsumer vc,Seen x){
+        var model=mc.getBlockRenderManager().getModel(x.state);
+        BlockPos at=BlockPos.ofFloored(x.p);
+        int light=WorldRenderer.getLightmapCoordinates(mc.world,at.up());
+        // as the game tints a block drawn as an entity (BlockRenderManager.renderBlockAsEntity): its colour with no world
+        int tint=mc.getBlockColors().getColor(x.state,null,null,0);
+        float tr=tint==-1?1:(tint>>16&255)/255f,tg=tint==-1?1:(tint>>8&255)/255f,tb=tint==-1?1:(tint&255)/255f;
+        matrices.push();
+        matrices.translate(x.p.x-camera.x,x.p.y-camera.y,x.p.z-camera.z);
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(x.yaw));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(x.pitch));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(x.roll));
+        matrices.scale((float)x.size,(float)x.size,(float)x.size);
+        matrices.translate(-.5,-.5,-.5);
+        var entry=matrices.peek();var pos=entry.getPositionMatrix();var nor=entry.getNormalMatrix();
+        net.minecraft.util.math.Direction[] sides=net.minecraft.util.math.Direction.values();
+        for(int i=0;i<=sides.length;i++){
+            random.setSeed(42);
+            for(var q:model.getQuads(x.state,i<sides.length?sides[i]:null,random)){
+                float r=q.hasColor()?tr:1,g=q.hasColor()?tg:1,b=q.hasColor()?tb:1;
+                int[] d=q.getVertexData();var n=q.getFace().getVector();
+                for(int v=0;v<4;v++){
+                    int o=v*8;
+                    vc.vertex(pos,Float.intBitsToFloat(d[o]),Float.intBitsToFloat(d[o+1]),Float.intBitsToFloat(d[o+2]))
+                        .color(r,g,b,x.alpha).texture(Float.intBitsToFloat(d[o+4]),Float.intBitsToFloat(d[o+5]))
+                        .overlay(OverlayTexture.DEFAULT_UV).light(light).normal(nor,n.getX(),n.getY(),n.getZ()).next();
+                }
+            }
+        }
+        matrices.pop();
+    }
     /** The block at {@code pos} drawn {@code lift} blocks higher, tilted {@code tilt} degrees about {@code axis} (horizontal). */
     public void lifted(BlockPos pos,BlockState state,double lift,float tilt,Vec3d axis){
         if(state==null||!(lift>.02)||Vec3d.ofCenter(pos).squaredDistanceTo(camera)>64*64)return;
@@ -245,7 +289,7 @@ public final class FxSolids {
      * showed its inside, its far walls drawn over its near ones. Left as the passes after these expect it.
      */
     void finish(){
-        if(drawn<=0&&rims.isEmpty())return;
+        if(drawn<=0&&rims.isEmpty()&&seen.isEmpty())return;
         com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();com.mojang.blaze3d.systems.RenderSystem.depthMask(true);com.mojang.blaze3d.systems.RenderSystem.enableCull();
         var consumers=mc.getBufferBuilders().getEntityVertexConsumers();
         consumers.draw();
@@ -254,7 +298,29 @@ public final class FxSolids {
             rims(consumers.getBuffer(net.minecraft.client.render.RenderLayer.getEntityTranslucentEmissive(dev.sangwoo.celestialfall.client.CutsceneFlash.WHITE)));
             consumers.draw();rims.clear();
         }
+        // (2.183.0) the chunks seen through after every solid (they write no depth: drawn before a solid behind them, it
+        // would cover them) and after the rims: a chunk seen through hides nothing of its own rim's far shells, which
+        // showed through it whole, a wash of the light the size of the chunk (Crazy Diamond's H: one by a lifted one's
+        // lens filled a third of their screen with yellow); drawn over them it dims them as much as it is solid
+        if(!seen.isEmpty()){
+            var vc=consumers.getBuffer(SeeThrough.BLOCKS);
+            for(var x:seen)seen(vc,x);
+            consumers.draw();drawn+=seen.size();seen.clear();
+        }
         com.mojang.blaze3d.systems.RenderSystem.depthMask(false);com.mojang.blaze3d.systems.RenderSystem.disableCull();
+    }
+    /**
+     * The see-through layer for blocks: the game's translucent entity shading over the block atlas, its back faces culled,
+     * writing colour only (no depth), as Gold Experience's tree's (GoldTreeRenderer). A subclass only to reach the game's
+     * layer parts.
+     */
+    private static final class SeeThrough extends net.minecraft.client.render.RenderLayer {
+        private SeeThrough(){super("celestialfall_unused",net.minecraft.client.render.VertexFormats.POSITION,net.minecraft.client.render.VertexFormat.DrawMode.QUADS,0,false,false,()->{},()->{});}
+        static final net.minecraft.client.render.RenderLayer BLOCKS=net.minecraft.client.render.RenderLayer.of("celestialfall_fx_solids_see_through",
+            net.minecraft.client.render.VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL,net.minecraft.client.render.VertexFormat.DrawMode.QUADS,256,true,true,
+            MultiPhaseParameters.builder().program(ENTITY_TRANSLUCENT_CULL_PROGRAM)
+                .texture(new Texture(net.minecraft.client.texture.SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE,false,false)).transparency(TRANSLUCENT_TRANSPARENCY)
+                .lightmap(ENABLE_LIGHTMAP).overlay(ENABLE_OVERLAY_COLOR).writeMaskState(COLOR_MASK).build(true));
     }
     /** How many rims are waiting to be drawn (for the checks). */
     public int rims(){return rims.size();}

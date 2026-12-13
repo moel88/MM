@@ -236,16 +236,20 @@ FIGHTS = {
 
 
 # (2.182.0) Its H, break and restore (user request: "H스킬 추천 해줘", then "1번으로 해줘"): both fists raised high over
-# its head and hammered down on the ground before its user, and the ground mended after with its right fist driven down
-# again (client/stand/DiamondBreak goes guard -> smash_wind -> smash, holds it, then mend_wind -> mend -> guard). Raised:
-# floating up, the trunk drawn up and a little back, both fists together high over its head with the elbows out, the
-# knees drawn up under it, its head bowed onto where they will land. Down: crouched deep on its left knee, its right foot
-# planted out before it with that knee up, bowed far over, both fists together on the ground ahead. Cocked: still down,
-# the left fist on the ground, its trunk wound round to the right and the right fist drawn up by its right shoulder.
-# Mending: the trunk whipped round the other way and bowed over, the right fist driven down onto the ground beside the
-# left. Written from its soles on the ground (the stand is let down onto its user's ground for these, DiamondBreak); the
-# kneeling legs aimed where they lie (the left shin flat on the ground behind its knee, the instep on the ground; the
-# right shin upright over its flat foot), so they do not turn about their own length as they come and go.
+# its head and hammered down on the ground before its user. (2.183.0, user request: the Full-Grown Fallingstar Beast's
+# Reverse Gravity, "엘든링에 내리는 별의 짐승 성체가 2페이즈가 되면 하는 패턴"): as the ground breaks it rears up over it
+# and everyone in it is lifted off it, held up the three seconds they hang, and then it brings both fists down again to
+# mend the ground and slam them down with its boulders, as the beast rears on its hind legs and brings its forelegs down
+# (client/stand/DiamondBreak goes guard -> smash_wind -> smash -> lift, heaving between lift and lift_strain, ->
+# smash_wind -> smash -> guard). Raised: floating up, the trunk drawn up and a little back, both fists together high over
+# its head with the elbows out, the knees drawn up under it, its head bowed onto where they will land. Down: crouched deep
+# on its left knee, its right foot planted out before it with that knee up, bowed far over, both fists together on the
+# ground ahead. Reared (2.183.0): up off the ground, its back arched, its head thrown back, both arms flung up and out in
+# a V over its head as it lifts them all, its legs hanging; straining: its arms higher and wider still, its back arched
+# further, its knees drawn up a little. Written from its soles on the ground (the stand is let down onto its user's ground
+# for these, DiamondBreak); the kneeling legs aimed where they lie (the left shin flat on the ground behind its knee, the
+# instep on the ground; the right shin upright over its flat foot), so they do not turn about their own length as they
+# come and go.
 KNEEL_LEGS = {
     'left_leg': {'aim': ((0, -.5, -.866), (0, 0, -1))},
     'left_shin': {'aim': ((0, -.04, 1), (0, -1, 0))},
@@ -273,21 +277,27 @@ FIGHTS.update({
         'left_arm': {'reach': ((2.0, 2.0, -9.6), (1, .5, .3))},
         **KNEEL_LEGS,
     },
-    'mend_wind': {
-        'root': {'pos': KNEEL_ROOT},
-        'hips': {'rot': (28, 10, 0)}, 'torso': {'rot': (14, 12, 0)}, 'chest': {'rot': (8, 16, 0)},
-        'neck': {'rot': (-16, -12, 0)}, 'head': {'rot': (-10, -16, 0)},
-        'right_arm': {'reach': ((-8.0, 19.0, 1.5), (-1, .2, .6))},
-        'left_arm': {'reach': ((2.4, 2.0, -10.0), (1, .5, .3))},
-        **KNEEL_LEGS,
+    # (2.183.0) reared up over the broken ground, its arms flung up and out in a V (where each grip is from its shoulder in
+    # arm lengths and which way its elbow points, in its chest's frame: "hold"), lifting them all
+    'lift': {
+        'root': {'pos': (0, 6.0, 1.5)},
+        'hips': {'rot': (-5, 0, 0)}, 'torso': {'rot': (-9, 0, 0)}, 'chest': {'rot': (-11, 0, 0)},
+        'neck': {'rot': (-6, 0, 0)}, 'head': {'rot': (-16, 0, 0)},
+        'left_arm': {'hold': ((.47, .69, -.41), (1, -.4, .2))},
+        'right_arm': {'hold': ((-.47, .69, -.41), (-1, -.4, .2))},
+        'left_leg': {'rot': (-14, 0, -6)}, 'left_shin': {'rot': (26, 0, 0)}, 'left_foot': {'rot': (20, 0, 0)},
+        'right_leg': {'rot': (6, 0, 7)}, 'right_shin': {'rot': (20, 0, 0)}, 'right_foot': {'rot': (28, 0, 0)},
     },
-    'mend': {
-        'root': {'pos': KNEEL_ROOT},
-        'hips': {'rot': (36, -8, 0)}, 'torso': {'rot': (20, -8, 0)}, 'chest': {'rot': (14, -10, 0)},
-        'neck': {'rot': (-22, 8, 0)}, 'head': {'rot': (-12, 10, 0)},
-        'right_arm': {'reach': ((-2.6, 1.6, -11.0), (-1, .4, .2))},
-        'left_arm': {'reach': ((2.4, 2.0, -10.0), (1, .5, .3))},
-        **KNEEL_LEGS,
+    # straining to hold them up: the arms higher and wider still, the back arched further, the head further back, the
+    # knees drawn up a little
+    'lift_strain': {
+        'root': {'pos': (0, 6.6, 2.0)},
+        'hips': {'rot': (-7, 0, 0)}, 'torso': {'rot': (-12, 0, 0)}, 'chest': {'rot': (-15, 0, 0)},
+        'neck': {'rot': (-8, 0, 0)}, 'head': {'rot': (-22, 0, 0)},
+        'left_arm': {'hold': ((.58, .61, -.47), (1, -.45, .2))},
+        'right_arm': {'hold': ((-.58, .61, -.47), (-1, -.45, .2))},
+        'left_leg': {'rot': (-26, 0, -7)}, 'left_shin': {'rot': (40, 0, 0)}, 'left_foot': {'rot': (22, 0, 0)},
+        'right_leg': {'rot': (-6, 0, 8)}, 'right_shin': {'rot': (32, 0, 0)}, 'right_foot': {'rot': (28, 0, 0)},
     },
 })
 

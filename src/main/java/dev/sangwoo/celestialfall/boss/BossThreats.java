@@ -180,7 +180,7 @@ public final class BossThreats {
                 true,false,false,dev.sangwoo.celestialfall.stand.GoldExperienceRules.TREE_DAMAGE,false,false));
         }
         // (2.182.0) Crazy Diamond's H: the ground breaks round where its two fists come down, which a guard takes
-        // (open, they are thrown up and slammed down after)
+        // (open, they are lifted, held up about three seconds and slammed down after: 2.183.0)
         long[] smash=dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.coming(p);
         if(smash!=null){
             Vec3d spot=new Vec3d(Double.longBitsToDouble(smash[2]),Double.longBitsToDouble(smash[3]),Double.longBitsToDouble(smash[4]));

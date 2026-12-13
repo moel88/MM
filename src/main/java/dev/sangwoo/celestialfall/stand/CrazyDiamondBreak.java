@@ -30,35 +30,46 @@ import net.minecraft.world.RaycastContext;
 import static dev.sangwoo.celestialfall.stand.CrazyDiamondRules.*;
 
 /**
- * Crazy Diamond's H, break and restore (2.182.0; CrazyDiamondRules has the user's words and the numbers). Its user on the
- * ground with the stand out, H (the engine's input: Attacks.Skill, its presser's time with it) holds them where they
- * stand while the stand comes round to the front, raises both fists over its head and hammers them down on the ground
- * BREAK_AHEAD in front of them, BREAK_AT ticks in (the way they faced as it began). The ground there breaks: everyone in
- * reach of it (CrazyDiamondRules.breakArea; judged where its presser saw them, GoldRewind; in its sight) is struck. A
- * guard up against it takes it whole, as a guard takes every blow (CombatManager.block: a perfect one turns its user
- * back, one worn down may break); no guard up, BREAK_DAMAGE, thrown straight up (BREAK_UP) and staggered until they are
- * slammed down. RESTORE_AFTER ticks after the blow its right fist mends the ground: the pieces fly back into their places
- * and everyone it threw up is slammed down with them ({@link #restore}: SLAM_DOWN, all they were moving with taken off),
- * striking the ground SLAM_LAG ticks on for SLAM_DAMAGE and a moment's stagger. Thrown, they take no harm from the fall
- * ({@link #spared}) until they have stood on the ground again after the slam. Its restoration mode changes nothing of it
- * (the user's "같은 공격": no healing ground, "원작 파괴니까 아직은 넣지마").
+ * Crazy Diamond's H, break and restore (2.182.0; 2.183.0 the Full-Grown Fallingstar Beast's Reverse Gravity:
+ * CrazyDiamondRules has the user's words and the numbers). Its user on the ground with the stand out, H (the engine's
+ * input: Attacks.Skill, its presser's time with it) holds them where they stand while the stand comes round to the
+ * front, raises both fists over its head and hammers them down on the ground BREAK_AHEAD in front of them, BREAK_AT ticks
+ * in (the way they faced as it began). The ground there breaks: everyone in reach of it (CrazyDiamondRules.breakArea;
+ * judged where its presser saw them, GoldRewind; in its sight) is struck. A guard up against it takes it whole, as a guard
+ * takes every blow (CombatManager.block: a perfect one turns its user back, one worn down may break); no guard up,
+ * BREAK_DAMAGE, and they are lifted off the ground ({@link Lift}: CrazyDiamondRules.lifted, up FLOAT blocks and hanging
+ * there, staggered a little at a time while they hang). A player's own client lifts them (client/stand/DiamondBreak.drive:
+ * the server tells it where they were and how high they go); anything else is lifted here. Let go of, they fall, spared
+ * the fall: out of it by their evasive (CombatManager.untouchable), held by something else (XCharaPull.caught: a grab, a
+ * cutscene, stopped time), moved off where they hang (OFF_PLAN: a teleport), riding, gone ({@link #FREED}).
+ * RESTORE_AFTER ticks after the blow both its fists mend the ground: the boulders fly back into their places and everyone
+ * still hanging is slammed down with them ({@link #restore}: SLAM_DOWN), striking the ground SLAM_LAG ticks on for
+ * SLAM_DAMAGE and a moment's stagger. Lifted, they take no harm from the fall ({@link #spared}) until they have stood on
+ * the ground again after the slam. Its restoration mode changes nothing of it (the user's "같은 공격": no healing ground,
+ * "원작 파괴니까 아직은 넣지마").
  * <p>
  * Stopped short before the blow if its user is struck, staggered, incapacitated or held by something else, or the stand
  * goes in. Once the ground is broken nothing but the stand's going stops its mending: its user gone, dead, away in another
- * world, or no longer Crazy Diamond's with it out ({@link #LOST}: the pieces fall where they are, nobody is slammed). Its
- * cooldown runs from its end (BREAK_LENGTH), or from where it was stopped or lost. Everyone near hears of it
- * (crazy_diamond_break_event_v1): its start, the blow and what it did to whom, the mending and whom it slams, its end.
+ * world, or no longer Crazy Diamond's with it out ({@link #LOST}: whom it lifted fall where they hang, nobody is slammed).
+ * Its cooldown runs from its end (BREAK_LENGTH), or from where it was stopped or lost. Everyone near hears of it
+ * (crazy_diamond_break_event_v2): its start, the blow and what it did to whom (where each it lifted stood and how high they
+ * go), whom it let go of, the mending and whom it slams, its end.
  */
 public final class CrazyDiamondBreak {
-    public static final Identifier EVENT=CelestialFall.id("crazy_diamond_break_event_v1");
-    /** Said by a server that takes Crazy Diamond's H (a receiver of nothing, as CrazyDiamondPunch.ENGINE): a client predicts it only with one that does. */
-    public static final Identifier ENGINE=CelestialFall.id("crazy_diamond_h_v1");
+    /** (2.183.0: v2, where each it lifted stood and how high they go told with the blow, and whom it let go of) */
+    public static final Identifier EVENT=CelestialFall.id("crazy_diamond_break_event_v2");
     /**
-     * The event's kinds: it begins; the two fists land and the ground breaks (whom the blow reached and what it did); the
-     * ground is mended (whom it slams down); stopped short before the blow; the stand gone before the ground is mended;
-     * only its ready tick told again.
+     * Said by a server that takes Crazy Diamond's H (a receiver of nothing, as CrazyDiamondPunch.ENGINE): a client predicts
+     * it only with one that does (2.183.0: v2, its new timeline: a 2.182 client neither predicts nor sends it).
      */
-    public static final int START=0,BROKE=1,RESTORED=2,STOPPED=3,LOST=4,READY=5;
+    public static final Identifier ENGINE=CelestialFall.id("crazy_diamond_h_v2");
+    /**
+     * The event's kinds: it begins; the two fists land and the ground breaks (whom the blow reached and what it did, and for
+     * each it lifted where they stood and how high they go); the ground is mended (whom it slams down); stopped short
+     * before the blow; the stand gone before the ground is mended; only its ready tick told again; (2.183.0) some it lifted
+     * let go of.
+     */
+    public static final int START=0,BROKE=1,RESTORED=2,STOPPED=3,LOST=4,READY=5,FREED=6;
     /** What the blow did to one it reached: threw them up, a guard took it, a perfect guard took it. */
     public static final int STRUCK=0,GUARDED=1,PERFECT=2;
     private static final int RATE=20;
@@ -70,22 +81,34 @@ public final class CrazyDiamondBreak {
         /** The press's delta (engine.Rewind.delta; negative: untimed): whom the blow reaches is judged where its presser saw them. */
         long delta=-1;
         int window,presses;
-        /** Whom the blow threw up, to be slammed down. */
-        final List<LivingEntity> thrown=new ArrayList<>();
+        /** Whom the blow lifted and who hang still, to be slammed down; (after the mending) whom it slams. */
+        final List<Lift> lifted=new ArrayList<>();
         /** Its player as it began (one the player list does not hold, a boss's or a stand-in's, is still theirs while it is there). */
         ServerPlayerEntity player;
         Smash(ServerPlayerEntity p){world=p.getServerWorld();player=p;}
         boolean holding(long now){return !over&&now-start<HOLD;}
         boolean active(long now){return !over&&now-start<BREAK_LENGTH;}
     }
-    /** One thrown up, spared the fall's harm until {@code until} or until they have stood on the ground again after the slam. */
+    /**
+     * (2.183.0) One the blow lifted: where they stood (the plan's foot: they hang over it), how high they go
+     * (CrazyDiamondRules.liftTop: within the space over them), and, for one lifted here (not a player's own client's),
+     * where it was put last.
+     */
+    private static final class Lift{
+        final LivingEntity e;final Vec3d base;final double top;Vec3d put;
+        Lift(LivingEntity e,Vec3d base,double top){this.e=e;this.base=base;this.top=top;this.put=base;}
+        /** Whether its own client lifts it (a player's; a boss's is lifted here). */
+        boolean own(){return e instanceof ServerPlayerEntity&&!(e instanceof dev.sangwoo.celestialfall.boss.BossPlayer);}
+        /** Where it hangs {@code ticks} after the blow. */
+        Vec3d at(double ticks){return base.add(0,CrazyDiamondRules.lifted(ticks,top,e.getId()),0);}
+    }
+    /** One lifted, spared the fall's harm until {@code until} or until they have stood on the ground again after the slam. */
     private static final class Spare{final long until;long slammed=Long.MAX_VALUE;int grounded;Spare(long until){this.until=until;}}
     private static final Map<UUID,Smash> SMASHES=new HashMap<>();
     private static final Map<LivingEntity,Spare> SPARES=new IdentityHashMap<>();
     private CrazyDiamondBreak(){}
 
     public static void initialize(){
-        dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
         ServerPlayNetworking.registerGlobalReceiver(ENGINE,(server,player,handler,buf,response)->{});
         ServerTickEvents.END_SERVER_TICK.register(CrazyDiamondBreak::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
@@ -93,6 +116,7 @@ public final class CrazyDiamondBreak {
             if(s!=null&&s.broke&&!s.restored)lost(server,handler.player.getUuid(),s,s.world.getTime());
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server->{SMASHES.clear();SPARES.clear();});
+        dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
     }
     private static Smash state(ServerPlayerEntity p){
         var s=SMASHES.get(p.getUuid());
@@ -116,7 +140,16 @@ public final class CrazyDiamondBreak {
         if(s==null||s.world!=p.getWorld()||s.over||s.broke)return null;
         return new long[]{s.start,s.start+BREAK_AT,Double.doubleToLongBits(s.center.x),Double.doubleToLongBits(s.center.y),Double.doubleToLongBits(s.center.z)};
     }
-    /** Whether {@code e}'s fall does it no harm now: the blow threw it up, and it has not stood on the ground again since the slam. */
+    /**
+     * (2.183.0) Whether the blow holds {@code e} up in the air now (lifted, not yet slammed down nor let go of): a player
+     * hangs there with nothing under them, and is not taken for flying (mixin.FormationFloatMixin).
+     */
+    public static boolean lifted(LivingEntity e){
+        if(e==null||SMASHES.isEmpty()||e.getWorld().isClient)return false;
+        for(var s:SMASHES.values())if(!s.over&&s.broke&&!s.restored&&s.world==e.getWorld())for(var l:s.lifted)if(l.e==e)return true;
+        return false;
+    }
+    /** Whether {@code e}'s fall does it no harm now: the blow lifted it, and it has not stood on the ground again since the slam. */
     public static boolean spared(LivingEntity e){
         if(e==null||SPARES.isEmpty()||e.getWorld().isClient)return false;
         var s=SPARES.get(e);return s!=null&&e.getWorld().getTime()<=s.until;
@@ -146,11 +179,11 @@ public final class CrazyDiamondBreak {
         if(s.active(now)||now<s.ready&&!free)return false;
         s.start=now;s.player=p;s.yaw=MathHelper.wrapDegrees(p.getYaw());
         double[] c=breakCenter(p.getX(),p.getY(),p.getZ(),s.yaw);s.center=new Vec3d(c[0],c[1],c[2]);
-        s.broke=s.restored=s.slammed=false;s.over=false;s.thrown.clear();
+        s.broke=s.restored=s.slammed=false;s.over=false;s.lifted.clear();
         s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
         s.ready=free?now+BREAK_LENGTH:breakReady(now+BREAK_LENGTH);
         p.setSprinting(false);p.clearActiveItem();KagenoManager.freeze(p);
-        send(p.getServerWorld(),p.getUuid(),p,s,START,now,null,null);
+        send(p.getServerWorld(),p.getUuid(),p,s,START,now,null,null,null);
         return true;
     }
     /** A blow landed on this player (HitStun.attackerDamaged): their H, its fists not yet down, is stopped short. */
@@ -162,25 +195,24 @@ public final class CrazyDiamondBreak {
     /** Stopped short before the blow: nothing breaks, its cooldown runs from now. */
     private static void stop(ServerPlayerEntity p,Smash s,long now){
         s.over=true;s.ready=NoCooldownState.enabled(p)?now:breakReady(now);
-        send(s.world,p.getUuid(),p,s,STOPPED,now,null,null);
+        send(s.world,p.getUuid(),p,s,STOPPED,now,null,null,null);
     }
     /** The stand is gone before the ground is mended: nothing slams anyone down; its cooldown runs from now. */
     private static void lost(MinecraftServer server,UUID user,Smash s,long now){
         unslammed(s,now);
-        s.over=true;s.restored=s.slammed=true;s.thrown.clear();
+        s.over=true;s.restored=s.slammed=true;s.lifted.clear();
         var p=server.getPlayerManager().getPlayer(user);if(p==null&&s.player!=null&&!s.player.isRemoved())p=s.player;
         s.ready=p!=null&&NoCooldownState.enabled(p)?now:breakReady(now);
-        send(s.world,user,p,s,LOST,now,null,null);
+        send(s.world,user,p,s,LOST,now,null,null,null);
     }
     /**
-     * (2.182.0) Whom the blow threw and no slam will bring down fall on their own: their fall is spared until they have
-     * stood on the ground again from when the slam would have struck (they are in the air by then, whatever the lag),
-     * not the whole SPARED (the first multiplayer check: spared still 4 s after landing).
+     * (2.182.0) Whom the blow lifted and no slam will bring down fall on their own: their fall is spared until they have
+     * stood on the ground again from now (2.183.0: from when they are let go of, in the air; 2.182.0 from when the slam
+     * would have struck), not the whole SPARED (the first multiplayer check: spared still 4 s after landing).
      */
-    private static void unslammed(Smash s,long now){
-        long from=Math.max(now,s.start+SLAM_AT);
-        for(var e:s.thrown){var sp=SPARES.get(e);if(sp!=null&&sp.slammed==Long.MAX_VALUE)sp.slammed=from;}
-    }
+    private static void unslammed(Smash s,long now){for(var l:s.lifted)letFall(l.e,now);}
+    /** One let go of falls on their own: spared the fall until they have stood on the ground again from {@code now} on. */
+    private static void letFall(LivingEntity e,long now){var sp=SPARES.get(e);if(sp!=null&&sp.slammed==Long.MAX_VALUE)sp.slammed=now;}
 
     private static void tick(MinecraftServer server){
         for(var e:new ArrayList<>(SMASHES.entrySet())){
@@ -202,12 +234,13 @@ public final class CrazyDiamondBreak {
                 // only the stand's going stops its mending: its user gone, dead, away, or with no Crazy Diamond out
                 if(!here||!CrazyDiamondPunch.punches(p)){lost(server,e.getKey(),s,now);continue;}
                 if(s.holding(now))KagenoManager.freeze(p);
-                if(now-s.start>=RESTORE_AT)restore(p,s,now);
+                if(now-s.start>=RESTORE_AT){restore(p,s,now);continue;}
+                hang(p,s,now);
                 continue;
             }
             if(here&&s.holding(now))KagenoManager.freeze(p);
             if(!s.slammed&&now-s.start>=SLAM_AT){
-                if(here)slam(p,s,now);else{unslammed(s,now);s.slammed=true;s.thrown.clear();}
+                if(here)slam(p,s,now);else{unslammed(s,now);s.slammed=true;s.lifted.clear();}
             }
             if(now-s.start>=BREAK_LENGTH)s.over=true;
         }
@@ -220,15 +253,60 @@ public final class CrazyDiamondBreak {
         }
     }
     /**
+     * (2.183.0) Whom the blow lifted, this tick: held where they hang (one lifted here put there, a player's own client
+     * lifting them), staggered a little at a time; let go of (falling, spared the fall: {@link #FREED}) once their evasive
+     * takes them out of it, something else holds them or moves them off where they hang, they ride, or they are gone.
+     */
+    private static void hang(ServerPlayerEntity p,Smash s,long now){
+        List<LivingEntity> freed=null;
+        double ticks=now-(s.start+BREAK_AT);
+        for(var it=s.lifted.iterator();it.hasNext();){
+            var l=it.next();var e=l.e;
+            if(off(l,s,now,ticks)){
+                it.remove();letFall(e,now);
+                if(freed==null)freed=new ArrayList<>();freed.add(e);
+                continue;
+            }
+            e.fallDistance=0;
+            if((now-(s.start+BREAK_AT))%HELD_EVERY==0)CombatManager.stagger(e,now+HELD_FOR);
+            if(l.own())continue;
+            // lifted here: where it is due as this tick ends, moved there as a body moves (blocks in the way stop it), its own way stilled
+            if(StarPlatinumTimeStop.stopped(e))continue;
+            Vec3d to=l.at(ticks);
+            e.move(net.minecraft.entity.MovementType.SELF,to.subtract(e.getPos()));
+            e.setVelocity(Vec3d.ZERO);e.velocityModified=true;
+            if(e instanceof net.minecraft.entity.mob.MobEntity mob)mob.getNavigation().stop();
+            l.put=e.getPos();
+        }
+        if(freed!=null){
+            List<Integer> did=new ArrayList<>();for(int i=0;i<freed.size();i++)did.add(STRUCK);
+            send(s.world,p.getUuid(),p,s,FREED,now,freed,did,null);
+        }
+    }
+    /** Whether one the blow lifted is let go of now (see {@link #hang}). */
+    private static boolean off(Lift l,Smash s,long now,double ticks){
+        var e=l.e;
+        if(!e.isAlive()||e.isRemoved()||e.getWorld()!=s.world||e.hasVehicle()||e.isSpectator()||!MapGate.enabled(e.getWorld())
+            ||e instanceof PlayerEntity q&&dev.sangwoo.celestialfall.map.VanillaMode.on(q))return true;
+        // out of it by their evasive; held by something else (a grab, a cutscene, stopped time); pulled home by a piece of the floor
+        if(CombatManager.untouchable(e)||dev.sangwoo.celestialfall.xchara.XCharaPull.caught(e)||CrazyDiamondPunch.held(e))return true;
+        // lifted here: moved off where this put it as the last tick ended (a launch, a pull) by more than OFF_DRIVEN
+        if(!l.own())return e.getPos().distanceTo(l.put)>OFF_DRIVEN;
+        // a player: their own client lifts them, the server sees where late: off flat from where they stood, or (once they
+        // hang, well past the time the word and their moves take) off up or down from where they should hang
+        if(Math.hypot(e.getX()-l.base.x,e.getZ()-l.base.z)>OFF_PLAN)return true;
+        return ticks>=LIFT_TICKS+20&&Math.abs(e.getY()-l.at(ticks).y)>OFF_PLAN;
+    }
+    /**
      * The two fists land: the ground breaks round where they land, and everyone in its reach is struck: a guard up takes
-     * it (the guard's own way: CombatManager.block); no guard up, BREAK_DAMAGE and thrown straight up, staggered until the
-     * slam is over.
+     * it (the guard's own way: CombatManager.block); no guard up, BREAK_DAMAGE and lifted (2.183.0: CrazyDiamondRules.lifted,
+     * as high as the space over them lets them), staggered while they hang.
      */
     private static void smash(ServerPlayerEntity p,Smash s,long now){
         s.broke=true;
         var world=p.getServerWorld();Vec3d c=s.center;
         var blow=world.getDamageSources().playerAttack(p);
-        List<LivingEntity> reached=new ArrayList<>();List<Integer> did=new ArrayList<>();
+        List<LivingEntity> reached=new ArrayList<>();List<Integer> did=new ArrayList<>();List<Lift> plans=new ArrayList<>();
         Vec3d from=c.add(0,1,0);
         // whom it reaches judged where its presser saw them as the fists landed (GoldRewind; its sight of them as they stand)
         long then=GoldRewind.then(now,s.delta);double grow=GoldRewind.grow(then,now);
@@ -252,36 +330,42 @@ public final class CrazyDiamondBreak {
             e.timeUntilRegen=0;
             if(!CombatManager.damageWithoutKnockback(e,blow,BREAK_DAMAGE))continue;
             p.onAttacking(e);feedback(p,e,BREAK_DAMAGE,toward(c,e));
-            // thrown straight up (one stopped in a time stop, as time moves again), and staggered until the slam is over
-            dev.sangwoo.celestialfall.engine.Launch.at(e,new Vec3d(0,BREAK_UP,0));e.fallDistance=0;
-            CombatManager.stagger(e,now+RESTORE_AFTER+SLAM_LAG+SLAM_STAGGER);
-            s.thrown.add(e);SPARES.put(e,new Spare(now+SPARED));
             reached.add(e);did.add(STRUCK);
+            // (2.183.0) lifted where they stand (one stopped in a time stop hangs on once time moves again), staggered while they hang
+            if(!e.isAlive())continue;
+            var l=new Lift(e,e.getPos(),liftTop(e.getId(),room(world,e)));
+            e.setVelocity(Vec3d.ZERO);e.velocityModified=true;e.fallDistance=0;
+            CombatManager.stagger(e,now+HELD_FOR);
+            s.lifted.add(l);plans.add(l);SPARES.put(e,new Spare(now+SPARED));
         }
-        send(world,p.getUuid(),p,s,BROKE,now,reached,did);
+        send(world,p.getUuid(),p,s,BROKE,now,reached,did,plans);
     }
     /**
-     * Its right fist mends the ground: the pieces fly back into their places, and everyone the blow threw up (still in
-     * reach of them, out of nobody's evasive) is slammed down with them, all they were moving with taken off.
+     * Both its fists mend the ground (2.183.0; 2.182.0 its right fist): the boulders fly back into their places, and
+     * everyone still hanging (in reach of them, out of nobody's evasive) is slammed down with them, all they were moving
+     * with taken off; staggered until a moment after they strike the ground.
      */
     private static void restore(ServerPlayerEntity p,Smash s,long now){
         s.restored=true;
-        List<LivingEntity> slammed=new ArrayList<>();
-        for(var e:s.thrown){
-            if(!e.isAlive()||e.isRemoved()||e.getWorld()!=s.world||CombatManager.untouchable(e))continue;
-            if(Math.hypot(e.getX()-s.center.x,e.getZ()-s.center.z)>SLAM_REACH)continue;
+        List<Lift> slammed=new ArrayList<>();List<LivingEntity> whom=new ArrayList<>();
+        for(var l:s.lifted){
+            var e=l.e;
+            if(!e.isAlive()||e.isRemoved()||e.getWorld()!=s.world||CombatManager.untouchable(e)){letFall(e,now);continue;}
+            if(Math.hypot(e.getX()-s.center.x,e.getZ()-s.center.z)>SLAM_REACH){letFall(e,now);continue;}
             dev.sangwoo.celestialfall.engine.Launch.at(e,new Vec3d(0,-SLAM_DOWN,0));e.fallDistance=0;
-            slammed.add(e);
+            CombatManager.stagger(e,s.start+SLAM_AT+SLAM_STAGGER);
+            slammed.add(l);whom.add(e);
         }
-        s.thrown.clear();s.thrown.addAll(slammed);
-        List<Integer> did=new ArrayList<>();for(int i=0;i<slammed.size();i++)did.add(STRUCK);
-        send(s.world,p.getUuid(),p,s,RESTORED,now,slammed,did);
+        s.lifted.clear();s.lifted.addAll(slammed);
+        List<Integer> did=new ArrayList<>();for(int i=0;i<whom.size();i++)did.add(STRUCK);
+        send(s.world,p.getUuid(),p,s,RESTORED,now,whom,did,null);
     }
     /** Whom it slammed down strike the ground: SLAM_DAMAGE, a moment's stagger; spared the fall until they have stood on it again. */
     private static void slam(ServerPlayerEntity p,Smash s,long now){
         s.slammed=true;
         var blow=s.world.getDamageSources().playerAttack(p);
-        for(var e:s.thrown){
+        for(var l:s.lifted){
+            var e=l.e;
             var sp=SPARES.get(e);if(sp!=null)sp.slammed=now;
             if(!e.isAlive()||e.isRemoved()||e.getWorld()!=s.world||CombatManager.untouchable(e))continue;
             e.fallDistance=0;e.timeUntilRegen=0;
@@ -294,7 +378,18 @@ public final class CrazyDiamondBreak {
             p.onAttacking(e);feedback(p,e,SLAM_DAMAGE,toward(s.center,e));
             CombatManager.stagger(e,now+SLAM_STAGGER);
         }
-        s.thrown.clear();
+        s.lifted.clear();
+    }
+    /**
+     * (2.183.0) How far up the space over {@code e} lets it be lifted (blocks, up to CrazyDiamondRules.ROOM): its body's
+     * box raised as far as it goes clear of blocks.
+     */
+    private static double room(ServerWorld world,LivingEntity e){
+        var box=e.getBoundingBox();
+        if(world.isSpaceEmpty(e,box.stretch(0,ROOM,0)))return ROOM;
+        double lo=0,hi=ROOM;
+        for(int i=0;i<10;i++){double mid=(lo+hi)*.5;if(world.isSpaceEmpty(e,box.stretch(0,mid,0)))lo=mid;else hi=mid;}
+        return lo;
     }
     /** The way from where the ground broke to {@code e} (degrees, the game's: its damage number flies along it). */
     private static float toward(Vec3d c,LivingEntity e){
@@ -309,10 +404,11 @@ public final class CrazyDiamondBreak {
     }
     /**
      * Tells every player near its user or where the ground breaks (and its user, and whom it reached) of it: {@code whom}
-     * the ones the blow reached or the mending slams down, {@code did} what it did to each.
+     * the ones the blow reached, the mending slams down or it let go of, {@code did} what it did to each; (2.183.0) with the
+     * blow, {@code plans}: where each it lifted stood and how high they go.
      */
-    private static void send(ServerWorld world,UUID user,ServerPlayerEntity p,Smash s,int type,long now,List<LivingEntity> whom,List<Integer> did){
-        int n=whom==null?0:whom.size();
+    private static void send(ServerWorld world,UUID user,ServerPlayerEntity p,Smash s,int type,long now,List<LivingEntity> whom,List<Integer> did,List<Lift> plans){
+        int n=whom==null?0:whom.size(),m=plans==null?0:plans.size();
         for(var viewer:world.getPlayers()){
             boolean near=viewer==p||viewer.squaredDistanceTo(s.center)<128*128||p!=null&&viewer.squaredDistanceTo(p)<128*128;
             if(!near&&whom!=null)for(var e:whom)if(e==viewer){near=true;break;}
@@ -326,6 +422,8 @@ public final class CrazyDiamondBreak {
             b.writeLong(p!=null&&NoCooldownState.enabled(p)?0:s.ready);
             b.writeVarInt(n);
             for(int i=0;i<n;i++){b.writeVarInt(whom.get(i).getId());b.writeByte(did==null?STRUCK:did.get(i));}
+            b.writeVarInt(m);
+            for(int i=0;i<m;i++){var l=plans.get(i);b.writeVarInt(l.e.getId());b.writeDouble(l.base.x);b.writeDouble(l.base.y);b.writeDouble(l.base.z);b.writeFloat((float)l.top);}
             ServerPlayNetworking.send(viewer,EVENT,b);
         }
     }

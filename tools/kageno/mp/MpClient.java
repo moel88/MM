@@ -1282,33 +1282,37 @@ public final class MpClient implements ClientModInitializer {
         "760 Q","780 T",
         "835 NOCDOFF","845 END"};
     /**
-     * Crazy Diamond's H, break and restore (2.182.0, MP_ONLY=diamondh): the caster takes Crazy Diamond, its cooldowns
-     * on, the watcher 2.5 blocks in front (0.8 from where the ground breaks, 1.7 before the caster). H with the stand in:
-     * nothing. Q, H: the ground breaks 9 ticks on, the watcher takes 18 and is thrown up some 4.9 blocks; the ground is
-     * mended 25 ticks on and the pieces slam it down (27 ticks on: 12, down within two ticks), its fall spared. H again:
-     * refused (45 s from its end). The cooldowns off: H on the watcher's guard ("GUARD+"): taken on it, not thrown; a
+     * Crazy Diamond's H, break and restore (2.182.0; 2.183.0 the beast's reverse gravity, MP_ONLY=diamondh): the caster
+     * takes Crazy Diamond, its cooldowns on, the watcher 2.5 blocks in front (0.8 from where the ground breaks, 1.7 before
+     * the caster). H with the stand in: nothing. Q, H: the ground breaks 9 ticks on, the watcher takes 18 and is lifted
+     * some 3.4 blocks (its own client lifting it, the server not taking it for flying) and hangs there; the ground is
+     * mended 67 ticks on and the boulders slam it down (69 ticks on: 12, down within two ticks), its fall spared. H again:
+     * refused (45 s from its end). The cooldowns off: H on the watcher's guard ("GUARD+"): taken on it, not lifted; a
      * perfect guard ("PGUARD+": F as the caster's smash drawn here is 0.3 s in) the same, the caster staggered. The
-     * watcher 9 blocks off: H reaches no one; 7 blocks off (5.3 from the break, inside its six): thrown. H and the caster
-     * struck before the ground breaks ("HITME"): stopped short, no one thrown. H and the caster's stand changed after the
-     * break ("GOLD": Q cannot put it in, the H holding its user until the slam): the mending lost, the watcher thrown and
-     * not slammed, falling on its own, spared; Crazy Diamond again ("DIAMOND", its stand still out). Y (the restoration
-     * mode): H the same attack. With 300 ms more each way ("LAG", "WLAG"): H on the watcher, thrown and slammed.
+     * watcher 13 blocks off (11.3 from the break): H reaches no one; 11 blocks off (9.3 from the break, inside its ten):
+     * lifted and slammed. Lifted, the watcher's evasive ("EVADE+": C as the caster's smash drawn here is 1.5 s in and it
+     * hangs): out of it, falling where it hangs, spared, not slammed. H and the caster struck before the ground breaks
+     * ("HITME"): stopped short, no one lifted. H and the caster's stand changed as the watcher hangs ("GOLD": Q cannot put
+     * it in, the H holding its user until the slam): the mending lost, the watcher let go of where it hangs and not
+     * slammed, falling on its own, spared; Crazy Diamond again ("DIAMOND", its stand still out). Y (the restoration
+     * mode): H the same attack. With 300 ms more each way ("LAG", "WLAG"): H on the watcher, lifted and slammed.
      */
     private static final String[] DIAMONDH_SCRIPT={
         "5 DIAMOND","8 NOCDOFF","30 HOME","35 HEAL",
         "45 H",
         "60 Q","80 HOME","82 HEAL","85 H",
-        "130 H",
-        "140 NOCDON","145 HOME","150 HEAL",
-        "155 GUARD+","165 H","200 GUARD-",
-        "215 HOME","218 HEAL","220 PGUARD+","230 H","265 PGUARD-",
-        "280 DIST9","285 HEAL","290 H",
-        "330 DIST7","335 HEAL","340 H",
-        "390 HOME","395 HEAL","400 H","403 HITME",
-        "430 HOME","435 HEAL","440 H","455 GOLD",
-        "475 DIAMOND","500 HOME","505 HEAL","510 Y","520 H","560 Y",
-        "580 LAG","581 WLAG","590 HOME","595 HEAL","605 H",
-        "660 LAGOFF","670 NOCDOFF","680 END"};
+        "180 H",
+        "190 NOCDON","195 HOME","200 HEAL",
+        "205 GUARD+","215 H","300 GUARD-",
+        "315 HOME","318 HEAL","320 PGUARD+","330 H","415 PGUARD-",
+        "430 DIST13","435 HEAL","440 H",
+        "530 DIST11","535 HEAL","540 H",
+        "640 HOME","645 HEAL","650 EVADE+","655 H","760 EVADE-",
+        "775 HOME","780 HEAL","785 H","788 HITME",
+        "810 HOME","815 HEAL","820 H","850 GOLD",
+        "875 DIAMOND","900 HOME","905 HEAL","910 Y","920 H","1010 Y",
+        "1030 LAG","1031 WLAG","1040 HOME","1045 HEAL","1055 H",
+        "1160 LAGOFF","1170 NOCDOFF","1180 END"};
     /**
      * Gold Experience's overdrive punch (2.148.0, MP_ONLY=goldover): the caster takes Gold Experience, its cooldowns
      * on, the watcher 2.5 blocks in front. R with the stand in: nothing. Q, then R: the punch lands 12 ticks on: 10 on
@@ -1641,7 +1645,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("glow"))glowWatch();
                     if(ONLY.equals("vanilla"))vanillaWatch();
                     if(ONLY.equals("isosanggauge")||ONLY.equals("isosang")||ONLY.equals("isosange")||ONLY.equals("isosangr")||ONLY.equals("isosangh")||ONLY.equals("isosangg")||ONLY.equals("isosangz")||ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh"))watcherStill();
-                    if(age>(SKILLS2160?3700:ONLY.equals("engine")?1500:ONLY.equals("standskin")?1700:ONLY.equals("goldm1")?900:ONLY.equals("goldtree")?1300:ONLY.equals("goldlife")?1400:ONLY.equals("goldbeat")?1400:ONLY.equals("diamondg")?1650:ONLY.equals("goldheal")?720:ONLY.equals("goldover")?700:ONLY.equals("diamondrush")?1100:ONLY.equals("diamondpunch")?1000:ONLY.equals("diamondmode")?1200:ONLY.equals("diamondt")?1100:ONLY.equals("diamondh")?800:ONLY.equals("goldrush")?900:ONLY.equals("xcharax")?900:ONLY.equals("xcharaerase")?1700:ONLY.equals("xcharacut")?760:ONLY.equals("xcharaslam")?1000:ONLY.equals("xcharay")?700:ONLY.equals("xcharaz")?900:ONLY.equals("xcharat")?1500:ONLY.equals("xcharae")?2400:ONLY.equals("xcharaplain")?1000:ONLY.equals("xcharaq")?900:ONLY.equals("xcharam1")?1200:ONLY.equals("isosanggauge")?1000:ONLY.equals("xchara")?760:ONLY.equals("vanilla")?800:ONLY.equals("glow")?1500:ONLY.equals("isosangg")?700:ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh")?600:ONLY.equals("isosangh")||ONLY.equals("isosangz")?1300:ONLY.equals("isosangr")?1800:ONLY.equals("isosang")||ONLY.equals("isosange")?900:ONLY.equals("beatdown")?1600:ONLY.equals("timestop")||ONLY.equals("resist")?1000:ONLY.equals("stagger")?1400:ONLY.equals("boss")?2600:ONLY.equals("arrow")?1100:ONLY.equals("call")?900:ONLY.equals("cooldowns")?3400:ONLY.equals("swap")?1300:ONLY.equals("fresh")?1700:ONLY.equals("death")?1200:4400)){note("ERROR watcher timeout");phase=3;age=0;}
+                    if(age>(SKILLS2160?3700:ONLY.equals("engine")?1500:ONLY.equals("standskin")?1700:ONLY.equals("goldm1")?900:ONLY.equals("goldtree")?1300:ONLY.equals("goldlife")?1400:ONLY.equals("goldbeat")?1400:ONLY.equals("diamondg")?1650:ONLY.equals("goldheal")?720:ONLY.equals("goldover")?700:ONLY.equals("diamondrush")?1100:ONLY.equals("diamondpunch")?1000:ONLY.equals("diamondmode")?1200:ONLY.equals("diamondt")?1100:ONLY.equals("diamondh")?1400:ONLY.equals("goldrush")?900:ONLY.equals("xcharax")?900:ONLY.equals("xcharaerase")?1700:ONLY.equals("xcharacut")?760:ONLY.equals("xcharaslam")?1000:ONLY.equals("xcharay")?700:ONLY.equals("xcharaz")?900:ONLY.equals("xcharat")?1500:ONLY.equals("xcharae")?2400:ONLY.equals("xcharaplain")?1000:ONLY.equals("xcharaq")?900:ONLY.equals("xcharam1")?1200:ONLY.equals("isosanggauge")?1000:ONLY.equals("xchara")?760:ONLY.equals("vanilla")?800:ONLY.equals("glow")?1500:ONLY.equals("isosangg")?700:ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh")?600:ONLY.equals("isosangh")||ONLY.equals("isosangz")?1300:ONLY.equals("isosangr")?1800:ONLY.equals("isosang")||ONLY.equals("isosange")?900:ONLY.equals("beatdown")?1600:ONLY.equals("timestop")||ONLY.equals("resist")?1000:ONLY.equals("stagger")?1400:ONLY.equals("boss")?2600:ONLY.equals("arrow")?1100:ONLY.equals("call")?900:ONLY.equals("cooldowns")?3400:ONLY.equals("swap")?1300:ONLY.equals("fresh")?1700:ONLY.equals("death")?1200:4400)){note("ERROR watcher timeout");phase=3;age=0;}
                 }
                 if(phase==2&&(mc.world==null||mc.player==null)){note("ERROR lost connection");phase=3;age=0;}
             }
@@ -1918,7 +1922,7 @@ public final class MpClient implements ClientModInitializer {
     }
     /** (2.159.0) When QOUT last pressed Q (the script's age). */
     private long qoutAt=-1000;
-    private final java.util.Map<java.util.UUID,String> dhSeen=new java.util.HashMap<>();private boolean dhListening;private float dhShake;private double dhGround=Double.NaN;private long dhpguardSeen=Long.MIN_VALUE;private int dhpguardUntil;private long dhStalled=Long.MIN_VALUE;
+    private final java.util.Map<java.util.UUID,String> dhSeen=new java.util.HashMap<>();private boolean dhListening;private float dhShake;private double dhGround=Double.NaN;private long dhpguardSeen=Long.MIN_VALUE;private int dhpguardUntil;private long dhEvadeSeen=Long.MIN_VALUE;private int dhEvadeUntil;private long dhStalled=Long.MIN_VALUE;
     /**
      * Crazy Diamond's H as this client has it (2.182.0, MP_ONLY=diamondh): each player's smash as drawn here as it
      * changes (whom its blow reached, threw and the mending slammed, stopped short, lost, its sounds heard), with the
@@ -1936,7 +1940,7 @@ public final class MpClient implements ClientModInitializer {
         for(var p:mc.world.getPlayers()){
             String d=dev.sangwoo.celestialfall.client.stand.DiamondBreak.describe(p.getUuid(),0);if(d==null)continue;
             String shape=d.substring(d.indexOf(',')+1);
-            if(!shape.equals(dhSeen.put(p.getUuid(),shape)))note(String.format(Locale.ROOT,"%s H (age,reached,thrown,slammed,stopped,lost,sounds): %s, ready in %d%s",p==mc.player?"my":name(p.getUuid())+"'s",d,
+            if(!shape.equals(dhSeen.put(p.getUuid(),shape)))note(String.format(Locale.ROOT,"%s H (age,reached,lifted,slammed,stopped,lost,sounds,freed): %s, ready in %d%s",p==mc.player?"my":name(p.getUuid())+"'s",d,
                 dev.sangwoo.celestialfall.client.stand.DiamondBreak.ready(p.getUuid())-now,p==mc.player?", "+dev.sangwoo.celestialfall.client.stand.DiamondBreak.predictedDescribe(p.getUuid()):""));
         }
         float lean=dev.sangwoo.celestialfall.client.stand.DiamondBreak.leanOf(mc.player.getId(),0);
@@ -1958,6 +1962,13 @@ public final class MpClient implements ClientModInitializer {
             if(cs!=null&&cs.start!=dhpguardSeen&&dhpguardUntil==0&&cs.age(0)>=.3f&&cs.age(0)<.45f){dhpguardSeen=cs.start;face();key(GLFW_KEY_F,true);dhpguardUntil=age+14;
                 note(String.format(Locale.ROOT,"press F (a perfect guard): the caster's smash from server tick %d, %.2f s in here",cs.start,cs.age(0)));}}
         if(dhpguardUntil>0&&age>=dhpguardUntil){key(GLFW_KEY_F,false);dhpguardUntil=0;note("release F");}
+        // (2.183.0) the evasive out of the hang: the dash key as the caster's smash drawn here is 1.5 s in and this client
+        // hangs in it ("EVADE+": OUT/evade): let go of, falling where it hangs, its fall spared, not slammed
+        if(Files.exists(OUT.resolve("evade"))&&c!=null){var cs=dev.sangwoo.celestialfall.client.stand.DiamondBreak.of(c.getUuid());
+            if(cs!=null&&cs.start!=dhEvadeSeen&&dhEvadeUntil==0&&cs.age(0)>=1.5f&&dev.sangwoo.celestialfall.client.stand.DiamondBreak.localLifted()){dhEvadeSeen=cs.start;key(GLFW_KEY_C,true);dhEvadeUntil=age+1;
+                note(String.format(Locale.ROOT,"press C (the evasive) hanging: the caster's smash from server tick %d, %.2f s in here, %.2f up, it goes: %s",cs.start,cs.age(0),
+                    mc.player.getY()-(Double.isNaN(dhGround)?mc.player.getY():dhGround),dev.sangwoo.celestialfall.client.engine.EngineClient.evades()));}}
+        if(dhEvadeUntil>0&&age>=dhEvadeUntil){key(GLFW_KEY_C,false);dhEvadeUntil=0;}
     }
     private final java.util.Map<java.util.UUID,String> dpunchSeen=new java.util.HashMap<>();private String dpunchDrag="none";private float dpunchShake;private long dpguardSeen=Long.MIN_VALUE;private int dpguardUntil;
     /**

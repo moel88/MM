@@ -23,5 +23,7 @@ public abstract class FormationFloatMixin {
         if(IsosangAttack.raised(player)){floating=false;floatingTicks=0;}
         // (2.133.0) nor one standing on X Chara's delete slash's cube of ground for its 15 s (no block under them: it is the cube's shape)
         else if(dev.sangwoo.celestialfall.xchara.XCharaErase.carried(player)){floating=false;floatingTicks=0;}
+        // (2.183.0) nor one Crazy Diamond's H holds up in the air for its three seconds (their own client lifts them)
+        else if(dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.lifted(player)){floating=false;floatingTicks=0;}
     }
 }
