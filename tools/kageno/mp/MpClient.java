@@ -1285,11 +1285,12 @@ public final class MpClient implements ClientModInitializer {
      * nothing. Q, H: the ground breaks 9 ticks on, the watcher takes 18 and is thrown up some 4.9 blocks; the ground is
      * mended 25 ticks on and the pieces slam it down (27 ticks on: 12, down within two ticks), its fall spared. H again:
      * refused (45 s from its end). The cooldowns off: H on the watcher's guard ("GUARD+"): taken on it, not thrown; a
-     * perfect guard ("PGUARD+": F as the caster's smash drawn here is 0.2 s in) the same, the caster staggered. The
+     * perfect guard ("PGUARD+": F as the caster's smash drawn here is 0.3 s in) the same, the caster staggered. The
      * watcher 9 blocks off: H reaches no one; 7 blocks off (5.3 from the break, inside its six): thrown. H and the caster
-     * struck before the ground breaks ("HITME"): stopped short, no one thrown. H and the stand gone in after the break
-     * (Q): the watcher thrown and not slammed, falling on its own, spared. Q (out), Y (the restoration mode): H the same
-     * attack. With 300 ms more each way ("LAG", "WLAG"): H on the watcher, thrown and slammed.
+     * struck before the ground breaks ("HITME"): stopped short, no one thrown. H and the caster's stand changed after the
+     * break ("GOLD": Q cannot put it in, the H holding its user until the slam): the mending lost, the watcher thrown and
+     * not slammed, falling on its own, spared; Crazy Diamond again ("DIAMOND", its stand still out). Y (the restoration
+     * mode): H the same attack. With 300 ms more each way ("LAG", "WLAG"): H on the watcher, thrown and slammed.
      */
     private static final String[] DIAMONDH_SCRIPT={
         "5 DIAMOND","8 NOCDOFF","30 HOME","35 HEAL",
@@ -1302,8 +1303,8 @@ public final class MpClient implements ClientModInitializer {
         "280 DIST9","285 HEAL","290 H",
         "330 DIST7","335 HEAL","340 H",
         "390 HOME","395 HEAL","400 H","403 HITME",
-        "430 HOME","435 HEAL","440 H","455 Q",
-        "480 Q","500 HOME","505 HEAL","510 Y","520 H","560 Y",
+        "430 HOME","435 HEAL","440 H","455 GOLD",
+        "475 DIAMOND","500 HOME","505 HEAL","510 Y","520 H","560 Y",
         "580 LAG","581 WLAG","590 HOME","595 HEAL","605 H",
         "660 LAGOFF","670 NOCDOFF","680 END"};
     /**
@@ -1921,7 +1922,9 @@ public final class MpClient implements ClientModInitializer {
      * changes (whom its blow reached, threw and the mending slammed, stopped short, lost, its sounds heard), with the
      * caster's prediction's counters; this client's own height over where it last stood and how far its body leans,
      * every other tick while a smash holds it; each of its sounds as it starts here (how loud, how far); the camera's
-     * shake as it starts. The watcher raises a perfect guard ("PGUARD+") as the caster's smash drawn here is 0.2 s in.
+     * shake as it starts. The watcher raises a perfect guard ("PGUARD+") as the caster's smash drawn here is 0.3 s in,
+     * three ticks before the ground breaks (its window is the 5 ticks after the guard goes up: the first check pressed at
+     * 0.2 s, the guard up on the server 5 ticks before the blow and not taken perfectly, as R's first check was).
      */
     private void diamondBreakWatch(){
         if(!dhListening&&mc.getSoundManager()!=null){dhListening=true;mc.getSoundManager().registerListener((sound,set)->{
@@ -1943,7 +1946,7 @@ public final class MpClient implements ClientModInitializer {
         if(caster)return;
         var c=mc.world.getPlayers().stream().filter(q->q!=mc.player).findFirst().orElse(null);
         if(Files.exists(OUT.resolve("pguard"))&&c!=null){var cs=dev.sangwoo.celestialfall.client.stand.DiamondBreak.of(c.getUuid());
-            if(cs!=null&&cs.start!=dhpguardSeen&&dhpguardUntil==0&&cs.age(0)>=.2f&&cs.age(0)<.35f){dhpguardSeen=cs.start;face();key(GLFW_KEY_F,true);dhpguardUntil=age+14;
+            if(cs!=null&&cs.start!=dhpguardSeen&&dhpguardUntil==0&&cs.age(0)>=.3f&&cs.age(0)<.45f){dhpguardSeen=cs.start;face();key(GLFW_KEY_F,true);dhpguardUntil=age+14;
                 note(String.format(Locale.ROOT,"press F (a perfect guard): the caster's smash from server tick %d, %.2f s in here",cs.start,cs.age(0)));}}
         if(dhpguardUntil>0&&age>=dhpguardUntil){key(GLFW_KEY_F,false);dhpguardUntil=0;note("release F");}
     }
