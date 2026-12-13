@@ -197,6 +197,8 @@ public final class CombatManager {
         if(dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.held(p))return true;
         // (2.173.0) Crazy Diamond's T under way: its user's flick of blood, the bottle taken out and smashed, a shard's flick
         if(dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.busy(p))return true;
+        // (2.182.0) its H, from the press until the slam: held where they stand
+        if(dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.holding(p))return true;
         // (2.109.0) glowing before a skill with a cutscene is cast (CutsceneGlow): they may only walk
         if(CutsceneGlow.glowing(p))return true;
         var e=STATES.get(p.getUuid());if(e==null)return false;
@@ -210,7 +212,7 @@ public final class CombatManager {
         if(HitStun.stunned(p)||dev.sangwoo.celestialfall.stand.KagenoManager.busy(p)||dev.sangwoo.celestialfall.isosang.IsosangAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaHeal.busy(p)||dev.sangwoo.celestialfall.stand.StarPlatinumRush.rushing(p)
             ||dev.sangwoo.celestialfall.stand.StarPlatinumInhale.inhaling(p)||dev.sangwoo.celestialfall.stand.GoldExperienceHeal.selfing(p)||dev.sangwoo.celestialfall.stand.StarPlatinumBeatdown.involved(p)||dev.sangwoo.celestialfall.stand.StandArrow.stabbing(p)
             ||CutsceneGlow.glowing(p)||dev.sangwoo.celestialfall.xchara.XCharaUltimate.involved(p)||dev.sangwoo.celestialfall.samurai.SamuraiUltimate.involved(p)
-            ||dev.sangwoo.celestialfall.stand.GoldExperienceTree.holding(p)||dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.held(p))return true;
+            ||dev.sangwoo.celestialfall.stand.GoldExperienceTree.holding(p)||dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.held(p)||dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.holding(p))return true;
         var e=STATES.get(p.getUuid());return e!=null&&e.entityId==p.getId()&&e.dimension.equals(p.getWorld().getRegistryKey().getValue())&&e.state.locked(p.getWorld().getTime());
     }
     /**

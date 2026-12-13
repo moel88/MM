@@ -12,9 +12,12 @@ public final class CrazyDiamondStance {
      * (2.175.0) Its T's slash of its user's blood, swung with them: wound up by the left shoulder, and thrown out to the
      * right front. (2.179.0) Its G's: seizing whom it struck by the collar, and still holding them up with its right fist
      * drawn back.
+     * (2.182.0) Its H's: both fists raised high over its head, floating up; crouched on its knee with both fists hammered
+     * down on the ground; still down, its right fist cocked by its shoulder; and that fist driven down again to mend it.
      */
-    public static final List<String> NAMES=List.of("idle","hero","stand","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","dora_wind","dora","cut_wind","cut","grab","grab_cock");
-    public static final int IDLE=0,HERO=1,STAND=2,SUMMON=3,GUARD=4,RUSH_L=5,RUSH_L_HI=6,RUSH_L_LO=7,RUSH_R=8,RUSH_R_HI=9,RUSH_R_LO=10,DORA_WIND=11,DORA=12,CUT_WIND=13,CUT=14,GRAB=15,GRAB_COCK=16;
+    public static final List<String> NAMES=List.of("idle","hero","stand","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","dora_wind","dora","cut_wind","cut","grab","grab_cock","smash_wind","smash","mend_wind","mend");
+    public static final int IDLE=0,HERO=1,STAND=2,SUMMON=3,GUARD=4,RUSH_L=5,RUSH_L_HI=6,RUSH_L_LO=7,RUSH_R=8,RUSH_R_HI=9,RUSH_R_LO=10,DORA_WIND=11,DORA=12,CUT_WIND=13,CUT=14,GRAB=15,GRAB_COCK=16,
+        SMASH_WIND=17,SMASH=18,MEND_WIND=19,MEND=20;
     /** The stances the figure ("/botand diamond") can be summoned in: the first four (the rush's are a stand's). */
     public static final int FIGURES=4;
     /** Whether a stance is one it fights in (the guard, the rush's): its own movement at rest stills as it takes one. */

@@ -326,4 +326,66 @@ public final class CrazyDiamondRules {
     public static long beatReady(long end){return end+BEAT_COOLDOWN;}
     /** The tick the rock round them crumbles: ROCK_HOLD past the end of the cutscene its punch began at {@code start}. */
     public static long rockUntil(long start){return start+BEAT_END+ROCK_HOLD;}
+
+    // ---- H, break and restore (2.182.0, user request: "H스킬 추천 해줘", then of the four ideas "1번으로 해줘 그리고 광역
+    // 회복은 원작 파괴니까 아직은 넣지마"; asked and answered: "합 30 · 반경 6 · 45초", "가드로 막힘", "같은 공격" in the
+    // restoration mode, its sound cut from downloaded real recordings). Its user on the ground with the stand out, H makes it
+    // come round to the front, raise both fists high over its head and hammer them down on the ground BREAK_AHEAD in front of
+    // its user, BREAK_AT ticks in: the ground round where they land breaks into pieces that burst up, and everyone within
+    // BREAK_RADIUS of it (their near side; from BREAK_LOW under its ground to BREAK_HIGH over it; in its sight) takes
+    // BREAK_DAMAGE and is thrown straight up (BREAK_UP, some five blocks high), staggered until they are slammed down.
+    // RESTORE_AFTER ticks after the blow Crazy Diamond mends the ground with its right fist: the pieces fly back down into
+    // their places, and everyone the blow threw up is slammed down with them (SLAM_DOWN), striking the ground SLAM_LAG ticks
+    // on for SLAM_DAMAGE. A guard up against it takes it whole (the guard's own way, CombatManager.block: a perfect one turns
+    // its user back, a worn one may break): nothing through, not thrown, nothing slams them down. Its user is held where they
+    // stand from the press until the slam (HOLD); its cooldown runs from its end (BREAK_LENGTH; stopped short, from then).
+
+    /** Ticks into it the two fists land and the ground breaks; the restoring fist lands RESTORE_AFTER after (0.8 s); the thrown strike the ground SLAM_LAG after that. */
+    public static final int BREAK_AT=9,RESTORE_AFTER=16,RESTORE_AT=BREAK_AT+RESTORE_AFTER,SLAM_LAG=2,SLAM_AT=RESTORE_AT+SLAM_LAG;
+    /** How long its user is held where they stand (ticks: until the slam), and its length (its end, the stand back in its guard). */
+    public static final int HOLD=SLAM_AT,BREAK_LENGTH=36;
+    /** What the breaking blow deals and what the slam does after it (the user's 30 in all). */
+    public static final float BREAK_DAMAGE=18,SLAM_DAMAGE=12,BREAK_TOTAL=BREAK_DAMAGE+SLAM_DAMAGE;
+    /** Ticks from its end until it is ready again (45 s). */
+    public static final int BREAK_COOLDOWN=900;
+    /** The ground breaks round the point BREAK_AHEAD in front of its user's feet (where the two fists land), out to BREAK_RADIUS. */
+    public static final double BREAK_AHEAD=1.7,BREAK_RADIUS=6;
+    /** How far under and over that ground one's feet may be for it to reach them (blocks). */
+    public static final double BREAK_LOW=1.5,BREAK_HIGH=3;
+    /**
+     * How fast the blow throws them up and the slam brings them down (blocks a tick): thrown, they rise to some 4.9 blocks
+     * in 11 ticks and are still 3.8 up as the ground is mended; slammed, they strike it within SLAM_LAG ticks.
+     */
+    public static final double BREAK_UP=.9,SLAM_DOWN=2.0;
+    /** How far from where the ground broke one thrown may be (blocks, flat) and still be slammed down with the pieces. */
+    public static final double SLAM_REACH=12;
+    /** How long the slam staggers them after it (ticks: a moment on the ground). */
+    public static final int SLAM_STAGGER=6;
+    /** The longest one thrown is spared the fall's harm (ticks: until they have stood on the ground again after the slam). */
+    public static final int SPARED=200;
+    /** The tick it is ready again after ending at {@code end}. */
+    public static long breakReady(long end){return end+BREAK_COOLDOWN;}
+    /** Where the ground breaks for a user at ({@code x},{@code y},{@code z}) facing {@code yaw} (degrees, the game's: 0 south). */
+    public static double[] breakCenter(double x,double y,double z,float yaw){
+        double r=Math.toRadians(yaw);return new double[]{x-Math.sin(r)*BREAK_AHEAD,y,z+Math.cos(r)*BREAK_AHEAD};
+    }
+    /** Whether one standing ({@code dx},{@code dy},{@code dz}) off where the ground breaks, {@code halfWidth} wide each way, is in its reach. */
+    public static boolean breakArea(double dx,double dy,double dz,double halfWidth){
+        return dy>=-BREAK_LOW&&dy<=BREAK_HIGH&&Math.hypot(dx,dz)-halfWidth<=BREAK_RADIUS;
+    }
+    /**
+     * How high a body thrown by the blow is {@code ticks} after it (blocks over where it stood, nothing over it): the game's
+     * own fall (each tick it moves by its speed, then gravity's .08 comes off and the air keeps .98 of what is left).
+     */
+    public static double thrownHeight(int ticks){
+        double y=0,v=BREAK_UP;
+        for(int i=0;i<ticks;i++){y+=v;v=(v-.08)*.98;if(y<0)return 0;}
+        return y;
+    }
+    /** How many ticks a body {@code height} up takes to strike the ground once slammed (SLAM_DOWN, then as it falls). */
+    public static int slamFall(double height){
+        double y=height,v=-SLAM_DOWN;int n=0;
+        while(y>0&&n<40){y+=v;v=(v-.08)*.98;n++;}
+        return n;
+    }
 }

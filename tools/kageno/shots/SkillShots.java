@@ -452,6 +452,30 @@ public final class SkillShots implements ClientModInitializer {
                     speed.getValue()/speed.getBaseValue(),mc.player.getHealth(),mine));
             }
         }
+        // (2.182.0) Crazy Diamond's H, break and restore: every tick while it plays, the player's smash as drawn here
+        // ("age,reached,thrown,slammed,stopped,lost,sounds" and how it was drawn here: here/bound/word, its prediction's
+        // counters) and the dummy's height (blocks over where it stood), lean (degrees, back away from where the ground
+        // broke) and health; and someone else's H on this player (the stand-in's, FAKEDH): its smash, this player's height,
+        // lean and health
+        if(mc.player!=null&&mc.world!=null){
+            var u=mc.player.getUuid();var hs=dev.sangwoo.celestialfall.client.stand.DiamondBreak.of(u);
+            if(hs!=null&&hs.age(0)<3.2f){
+                log.append(String.format(Locale.ROOT,"  diamond H at %d: %s, %s",age,dev.sangwoo.celestialfall.client.stand.DiamondBreak.describe(u,0),
+                    dev.sangwoo.celestialfall.client.stand.DiamondBreak.predictedDescribe(u)));
+                var hd=mc.world.getEntityById(dummyId) instanceof net.minecraft.entity.LivingEntity l?l:null;
+                if(hd!=null){
+                    if(Double.isNaN(dummyGround))dummyGround=hd.getY();
+                    log.append(String.format(Locale.ROOT,", dummy %.2f up, lean %.1f, health %.1f",hd.getY()-dummyGround,dev.sangwoo.celestialfall.client.stand.DiamondBreak.leanOf(hd.getId(),0),hd.getHealth()));
+                }
+                log.append('\n');
+            }
+            var fs=fakePlayer==null?null:dev.sangwoo.celestialfall.client.stand.DiamondBreak.of(fakePlayer.getUuid());
+            if(fs!=null&&fs.age(0)<3.2f){
+                if(Double.isNaN(myGround))myGround=mc.player.getY();
+                log.append(String.format(Locale.ROOT,"  their H on me at %d: %s, me %.2f up, lean %.1f, health %.1f%n",age,dev.sangwoo.celestialfall.client.stand.DiamondBreak.describe(fakePlayer.getUuid(),0),
+                    mc.player.getY()-myGround,dev.sangwoo.celestialfall.client.stand.DiamondBreak.leanOf(mc.player.getId(),0),mc.player.getHealth()));
+            }
+        }
         // (2.142.1) "sightlog=1": tick by tick, where the crosshair is (the camera's centre line on the blocks), where the
         // server's sight for this player lands (from their eye the way the server has them looking), and Lee So-sang's
         // thrown swords' ends: the skills the server aims by the player's sight go where the shift lock's crosshair is
@@ -1104,6 +1128,8 @@ public final class SkillShots implements ClientModInitializer {
     private String punchLogged="";private boolean rushOn;private int rushBlows;private final StringBuilder cameraLog=new StringBuilder();private String worldPass=",,,,,,,";
     private boolean beatOn,beatEnded;
     private String goldBeatLogged="",diamondBeatLogged="";private float dummyHealth=-1;
+    /** (2.182.0) Where the dummy and the player stood as Crazy Diamond's H began (their heights are logged off these). */
+    private double dummyGround=Double.NaN,myGround=Double.NaN;
     /** 2.67.0: the fake Star Platinum user of the shot (server side), and what the log has said of the time stop and the player's health. */
     private volatile UUID fakeId;
     private net.minecraft.server.network.ServerPlayerEntity fakePlayer;private String stopLogged="";private boolean stillLogged;private int keptLogged;private float playerHealth=-1;private float fakeRunYaw;
@@ -1965,6 +1991,15 @@ public final class SkillShots implements ClientModInitializer {
                                 fake.refreshPositionAndAngles(fake.getX(),fake.getY(),fake.getZ(),yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);
                                 ok=dev.sangwoo.celestialfall.stand.CrazyDiamondBeatdown.request(fake,-1);}
                             log.append("  fake diamond G ").append(ok?"at ":"refused at ").append(age).append(String.format(Locale.ROOT," (the player's health %.1f)%n",p.getHealth()));});continue;}
+                    // (2.182.0) "FAKEDH@n": the fake Crazy Diamond user turns to the player and presses H by the real rules
+                    // (CrazyDiamondBreak.request: its stand hammers the ground before it): the player, within its reach, is thrown
+                    // up and slammed down with the pieces. A stand-in never ticks, so it is set on the ground (H wants it there);
+                    // the server keeps a stand-in's H as it keeps a boss's
+                    if(what.equals("FAKEDH")){if(age==at)server(p->{var fake=fakePlayer;boolean ok=false;
+                            if(fake!=null){var d=p.getPos().subtract(fake.getPos());float yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z));
+                                fake.refreshPositionAndAngles(fake.getX(),fake.getY(),fake.getZ(),yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);fake.setOnGround(true);
+                                ok=dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.request(fake,-1);}
+                            log.append("  fake diamond H ").append(ok?"at ":"refused at ").append(age).append(String.format(Locale.ROOT," (the player's health %.1f)%n",p.getHealth()));});continue;}
                     // (2.99.1) "FAKEFORM@n": the fake Lee So-sang user turns the way the player faces and casts H by the real
                     // rules (IsosangAttack.formation): the player is someone else, outside it or walking into it (H's night is
                     // its caster's and whoever stands in it). The server forgets a fake's swing the next tick (as its G), so

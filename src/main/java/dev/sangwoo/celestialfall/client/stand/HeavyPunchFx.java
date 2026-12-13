@@ -339,12 +339,14 @@ final class HeavyPunchFx {
     }
     static int grey(float v){int g=Math.max(0,Math.min(255,Math.round(v*255)));return g<<16|g<<8|g;}
     /** A puff of dust {@code half} blocks across each way, {@code u} through its life, on three upright planes turned by its seed (the same puff on each, as fire and smoke are drawn). */
-    static void puff(FxTex.Mesh m,Vec3d c,double half,float alpha,float u,int seed,int tint,float lit){
+    static void puff(FxTex.Mesh m,Vec3d c,double half,float alpha,float u,int seed,int tint,float lit){puff(m,c,half,alpha,u,seed,tint,lit,MIST);}
+    /** The same in {@code palette}'s tones (2.182.0: Crazy Diamond's H, the dust of broken stone in DUST's warm greys). */
+    static void puff(FxTex.Mesh m,Vec3d c,double half,float alpha,float u,int seed,int tint,float lit,FxTex.Palette palette){
         if(alpha<=.002f||half<=0)return;
         double yaw=Ease.hash(seed)*Math.PI;
         Vec3d v=new Vec3d(0,half,0);
         Book book=Math.floorMod(seed,2)==0?Book.SMOKE_A:Book.SMOKE_B;
-        Paint paint=Paint.matte(MIST,alpha).tint(tint).heat(lit).seed(seed);
+        Paint paint=Paint.matte(palette,alpha).tint(tint).heat(lit).seed(seed);
         for(int i=0;i<3;i++){
             double a=yaw+i*Math.PI/3;
             m.plane(c,new Vec3d(Math.cos(a)*half,0,Math.sin(a)*half),v,book,u,paint);

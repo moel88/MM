@@ -82,6 +82,16 @@ final class GoldSounds {
         void cut(){cut=true;for(var s:playing)s.fade();}
         /** Whether it was cut short. */
         boolean wasCut(){return cut;}
+        /**
+         * (2.182.0) The cues from {@code from} seconds on will not play (what they are the sound of is not coming), and
+         * what plays of them fades out; the earlier ones go on.
+         */
+        void drop(float from){
+            for(int i=0;i<cues.length;i++)if(cues[i].at()>=from){
+                if(!played.get(i)){played.set(i);continue;}
+                for(var s:playing)if(s.getId().getPath().equals(cues[i].sound()))s.fade();
+            }
+        }
         /** Hushes now what is playing of the cues whose sound is {@code id} (the rest go on). */
         void hush(String id){for(var s:playing)if(s.getId().getPath().equals(id))s.fade();}
         /** Gone (the world left): stopped at once. */

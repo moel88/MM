@@ -26,6 +26,9 @@ of the same entry (the frog's return, the fly's, the tree's withering) is laid b
          SPLASH_SOUND at RELEASE-0.073 s, 0.127 s: played on the tick that reaches it, the third; 2.173.0's was at 0.1 s,
          the second), from the shots' 'diamond T at' lines: the entry's first splash
   bled   (2.173.0) the same flick of someone else's splash on the filmed player (the shots' FAKET: 'their T on me at')
+  smash  (2.182.0) Crazy Diamond's H, break and restore: the ground's smash (its loudest sound), 8 ticks in
+         (client/stand/DiamondBreak.SOUND at BREAK-0.05 s, 0.4 s), from the shots' 'diamond H at' lines
+  smashed (2.182.0) the same smash of someone else's H on the filmed player (the shots' FAKEDH: 'their H on me at')
 """
 import math
 import os
@@ -59,6 +62,10 @@ KINDS = {
     'blood': ('crazy_diamond_blood_flick', 3, r'diamond T at (\d+): splash=\w+@([0-9.]+),'),
     # and the filmed player struck by the fake's splash (FAKET): the same flick heard from it
     'bled': ('crazy_diamond_blood_flick', 3, r'their T on me at (\d+): splash=\w+@([0-9.]+),'),
+    # (2.182.0) Crazy Diamond's H: the ground's smash, 8 ticks in (DiamondBreak's cue at BREAK-0.05 s), the smash's age
+    # the first field of the shots' line ('age,reached,thrown,...'); and the filmed player's own fall under a stand-in's H
+    'smash': ('crazy_diamond_break_smash', 8, r'diamond H at (\d+): ([0-9.]+),'),
+    'smashed': ('crazy_diamond_break_smash', 8, r'their H on me at (\d+): ([0-9.]+),'),
 }
 
 

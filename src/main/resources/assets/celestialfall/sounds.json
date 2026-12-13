@@ -1661,5 +1661,41 @@
         "stream": true
       }
     ]
+  },
+  "crazy_diamond_break_swing": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_break_swing",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "crazy_diamond_break_smash": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_break_smash",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "crazy_diamond_break_gather": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_break_gather",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "crazy_diamond_break_restore": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_break_restore",
+        "stream": false,
+        "preload": true
+      }
+    ]
   }
 }

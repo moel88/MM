@@ -71,6 +71,8 @@ public final class TrainingDummyRenderer extends software.bernie.geckolib.render
         dev.sangwoo.celestialfall.client.stand.DiamondRushHits.turn(d,delta,yaw,matrices);
         // (2.171.0) Crazy Diamond's R: thrown back with its blow, dragged home chest first
         dev.sangwoo.celestialfall.client.stand.DiamondPunch.turn(d,delta,yaw,matrices);
+        // (2.182.0) Crazy Diamond's H: tipped back as the ground throws it up, crumpled as it is slammed down
+        dev.sangwoo.celestialfall.client.stand.DiamondBreak.turn(d,delta,yaw,matrices);
     }
     @Override public boolean hasLabel(TrainingDummyEntity d){return dispatcher.getSquaredDistanceToCamera(d)<32*32;}
     @Override protected void renderLabelIfPresent(TrainingDummyEntity d,Text text,MatrixStack matrices,VertexConsumerProvider vertices,int light) {

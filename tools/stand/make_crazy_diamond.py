@@ -235,6 +235,63 @@ FIGHTS = {
 }
 
 
+# (2.182.0) Its H, break and restore (user request: "H스킬 추천 해줘", then "1번으로 해줘"): both fists raised high over
+# its head and hammered down on the ground before its user, and the ground mended after with its right fist driven down
+# again (client/stand/DiamondBreak goes guard -> smash_wind -> smash, holds it, then mend_wind -> mend -> guard). Raised:
+# floating up, the trunk drawn up and a little back, both fists together high over its head with the elbows out, the
+# knees drawn up under it, its head bowed onto where they will land. Down: crouched deep on its left knee, its right foot
+# planted out before it with that knee up, bowed far over, both fists together on the ground ahead. Cocked: still down,
+# the left fist on the ground, its trunk wound round to the right and the right fist drawn up by its right shoulder.
+# Mending: the trunk whipped round the other way and bowed over, the right fist driven down onto the ground beside the
+# left. Written from its soles on the ground (the stand is let down onto its user's ground for these, DiamondBreak); the
+# kneeling legs aimed where they lie (the left shin flat on the ground behind its knee, the instep on the ground; the
+# right shin upright over its flat foot), so they do not turn about their own length as they come and go.
+KNEEL_LEGS = {
+    'left_leg': {'aim': ((0, -.5, -.866), (0, 0, -1))},
+    'left_shin': {'aim': ((0, -.04, 1), (0, -1, 0))},
+    'left_foot': {'aim': ((0, 1, .05), (0, .05, 1))},
+    'right_leg': {'aim': ((-.42, .17, -.89), (0, 1, 0))},
+    'right_shin': {'aim': ((-.05, -1, -.08), (0, 0, -1))},
+    'right_foot': {'aim': ((0, -1, 0), (-.2, 0, -1))},
+}
+KNEEL_ROOT = (0, -6.6, 2.0)
+FIGHTS.update({
+    'smash_wind': {
+        'root': {'pos': (0, 5.5, 2.5)},
+        'hips': {'rot': (-4, 0, 0)}, 'torso': {'rot': (-7, 0, 0)}, 'chest': {'rot': (-9, 0, 0)},
+        'neck': {'rot': (10, 0, 0)}, 'head': {'rot': (14, 0, 0)},
+        'right_arm': {'reach': ((-2.0, 35.5, 4.0), (-1, .1, -.4))},
+        'left_arm': {'reach': ((2.0, 35.5, 4.0), (1, .1, -.4))},
+        'left_leg': {'rot': (-52, 0, -6)}, 'left_shin': {'rot': (78, 0, 0)}, 'left_foot': {'rot': (24, 0, 0)},
+        'right_leg': {'rot': (-24, 0, 8)}, 'right_shin': {'rot': (70, 0, 0)}, 'right_foot': {'rot': (30, 0, 0)},
+    },
+    'smash': {
+        'root': {'pos': KNEEL_ROOT},
+        'hips': {'rot': (40, 0, 0)}, 'torso': {'rot': (20, 0, 0)}, 'chest': {'rot': (16, 0, 0)},
+        'neck': {'rot': (-24, 0, 0)}, 'head': {'rot': (-14, 0, 0)},
+        'right_arm': {'reach': ((-2.0, 2.0, -9.6), (-1, .5, .3))},
+        'left_arm': {'reach': ((2.0, 2.0, -9.6), (1, .5, .3))},
+        **KNEEL_LEGS,
+    },
+    'mend_wind': {
+        'root': {'pos': KNEEL_ROOT},
+        'hips': {'rot': (28, 10, 0)}, 'torso': {'rot': (14, 12, 0)}, 'chest': {'rot': (8, 16, 0)},
+        'neck': {'rot': (-16, -12, 0)}, 'head': {'rot': (-10, -16, 0)},
+        'right_arm': {'reach': ((-8.0, 19.0, 1.5), (-1, .2, .6))},
+        'left_arm': {'reach': ((2.4, 2.0, -10.0), (1, .5, .3))},
+        **KNEEL_LEGS,
+    },
+    'mend': {
+        'root': {'pos': KNEEL_ROOT},
+        'hips': {'rot': (36, -8, 0)}, 'torso': {'rot': (20, -8, 0)}, 'chest': {'rot': (14, -10, 0)},
+        'neck': {'rot': (-22, 8, 0)}, 'head': {'rot': (-12, 10, 0)},
+        'right_arm': {'reach': ((-2.6, 1.6, -11.0), (-1, .4, .2))},
+        'left_arm': {'reach': ((2.4, 2.0, -10.0), (1, .5, .3))},
+        **KNEEL_LEGS,
+    },
+})
+
+
 def rush_stance(side, where):
     """The barrage with the {side} fist thrown out straight {where} (mid, hi or lo), the other one back in the guard."""
     dip = RUSH_DIP[where]

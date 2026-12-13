@@ -179,6 +179,14 @@ public final class BossThreats {
             out.add(new Threat(p,"gold_tree",tree[0],tree[1],tree[1],Zone.ring(spot,dev.sangwoo.celestialfall.stand.GoldExperienceRules.TREE_RADIUS,-dev.sangwoo.celestialfall.stand.GoldExperienceRules.TREE_BELOW,dev.sangwoo.celestialfall.stand.GoldExperienceRules.TREE_ABOVE),
                 true,false,false,dev.sangwoo.celestialfall.stand.GoldExperienceRules.TREE_DAMAGE,false,false));
         }
+        // (2.182.0) Crazy Diamond's H: the ground breaks round where its two fists come down, which a guard takes
+        // (open, they are thrown up and slammed down after)
+        long[] smash=dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.coming(p);
+        if(smash!=null){
+            Vec3d spot=new Vec3d(Double.longBitsToDouble(smash[2]),Double.longBitsToDouble(smash[3]),Double.longBitsToDouble(smash[4]));
+            out.add(new Threat(p,"diamond_break",smash[0],smash[1],smash[1],Zone.ring(spot,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BREAK_RADIUS,-dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BREAK_LOW,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BREAK_HIGH),
+                true,false,true,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BREAK_TOTAL,false,false));
+        }
         long inhale=StarPlatinumInhale.startedAt(p);
         if(inhale!=Long.MIN_VALUE){
             long next=Math.max(now,inhale+StarPlatinumRules.INHALE_CATCH);

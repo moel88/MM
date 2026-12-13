@@ -41,7 +41,9 @@ public final class HitFeedback {
         // it was a red streak along the ground under them; its blows have their own
         if(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.offset(e,0)!=null)return;
         if(BLOOD.size()>64)BLOOD.remove(0);
-        BLOOD.add(new Blood(entity,e.getPos().add(0,e.getHeight()*.62,0),Vec3d.fromPolar(0,yaw),now,(int)(now*31+entity)));
+        // (2.182.0) and one Crazy Diamond's H throws and slams bleeds where its body is drawn (the game has it some ticks
+        // behind: the slam's blood was a red streak up in the sky where it had been)
+        BLOOD.add(new Blood(entity,dev.sangwoo.celestialfall.client.stand.DiamondBreak.drawn(e,1).add(0,e.getHeight()*.62,0),Vec3d.fromPolar(0,yaw),now,(int)(now*31+entity)));
     }
     public static void clear(){NUMBERS.clear();BLOOD.clear();}
     /** Alpha pass: blood streaks and droplets. */
@@ -79,7 +81,10 @@ public final class HitFeedback {
             float pop=1+.35f*(1-Ease.smooth(since,0,.12f));
             // On the chest, but in front of the body as seen from the camera so the model never hides it.
             // (2.171.0) on one dragged home by Crazy Diamond's piece of the floor as they are drawn (on its way, ahead of where the game has them)
-            Vec3d feet=e.getLerpedPos(delta),dragged=dev.sangwoo.celestialfall.client.stand.DiamondPunch.offset(e,delta);double out=0;if(dragged!=null)feet=feet.add(dragged);
+            Vec3d feet=e.getLerpedPos(delta),dragged=dev.sangwoo.celestialfall.client.stand.DiamondPunch.offset(e,delta);double out=0;
+            // (2.182.0) or on one Crazy Diamond's H threw, as they are drawn up and down their flight
+            if(dragged==null)dragged=dev.sangwoo.celestialfall.client.stand.DiamondBreak.offset(e,delta);
+            if(dragged!=null)feet=feet.add(dragged);
             // (2.176.0) on one Crazy Diamond's beatdown draws elsewhere (2.180.0: knocked back, pinned against the rock, in it) as they are drawn, and out of the rock
             else{var shown=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.offset(e,delta);if(shown!=null){feet=feet.add(shown);out=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.clearance(e,delta);}}
             Vec3d chest=feet.add(0,e.getHeight()*.62,0),toCam=mc.gameRenderer.getCamera().getPos().subtract(chest);

@@ -32,6 +32,8 @@ public abstract class KeyboardMixin {
         if(dev.sangwoo.celestialfall.client.stand.StandAttack.beatdownKey(window,key,action,modifiers)){ci.cancel();return;}
         // (2.176.0) Crazy Diamond's G, its beatdown
         if(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.key(window,key,action,modifiers)){ci.cancel();return;}
+        // (2.182.0) Crazy Diamond's H, break and restore
+        if(dev.sangwoo.celestialfall.client.stand.DiamondBreak.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.150.0) Gold Experience's G, its beatdown
         if(dev.sangwoo.celestialfall.client.stand.GoldBeatdown.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.152.0) Gold Experience's H, the tree of life

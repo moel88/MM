@@ -166,6 +166,7 @@ public final class MpServer implements ModInitializer {
         if(DIAMONDPUNCH_ONLY||DIAMONDMODE_ONLY)diamondPunch(server);
         if(DIAMONDMODE_ONLY){goldRush(server);diamondMode(server);}
         if(DIAMONDT_ONLY)diamondBlood(server);
+        if(DIAMONDH_ONLY)diamondBreak(server);
         if(GOLDOVER_ONLY)goldOver(server);
         if(GOLDHEAL_ONLY)goldHeal(server);
         if(GOLDBEAT_ONLY)goldBeat(server);
@@ -201,7 +202,7 @@ public final class MpServer implements ModInitializer {
             var last=logged.get(p.getUuid());
             if(last==null||last.squaredDistanceTo(p.getPos())>1){logged.put(p.getUuid(),p.getPos());note(server,String.format(java.util.Locale.ROOT,"pos %s %.2f %.2f %.2f",p.getGameProfile().getName(),p.getX(),p.getY(),p.getZ()));}
             // (the beatdown's own check, 2.64.0: its damage is the point, so nobody is healed but by the script's HEAL)
-            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
+            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
         }
         idle=!busy;
     }
@@ -769,6 +770,42 @@ public final class MpServer implements ModInitializer {
         var speed=watcher.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED);float x=(float)(speed.getValue()/speed.getBaseValue());
         if(dtSpeed>=0&&Math.abs(x-dtSpeed)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"the watcher's speed x%.2f -> x%.2f at tick %d",dtSpeed,x,now));
         dtSpeed=x;
+    }
+    /** Only Crazy Diamond's H, break and restore (2.182.0, MP_ONLY=diamondh). */
+    static final boolean DIAMONDH_ONLY="diamondh".equals(System.getProperty("botand.mp.only"));
+    private String dhState="";private float dhHealth=-1;private boolean dhGuard,dhSpared,dhOn;private long dhStart=Long.MIN_VALUE;private double dhGround=Double.NaN;
+    /**
+     * The caster's H as the server runs it (2.182.0, MP_ONLY=diamondh): whether it is under way and holds its user, when
+     * it is ready again, the restoration mode, as they change; the watcher's health as it drops (its guard then and how
+     * far it stands from where the ground breaks), its height over where it stood as the smash began, every other tick
+     * from the press to 50 ticks on, and whether its fall is spared.
+     */
+    private void diamondBreak(MinecraftServer server){
+        ServerPlayerEntity caster=null,watcher=null;
+        for(var p:server.getPlayerManager().getPlayerList())if(caster(p))caster=p;else watcher=p;
+        if(caster==null)return;
+        long now=server.getOverworld().getTime();
+        boolean on=dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.active(caster);
+        String st=String.format(java.util.Locale.ROOT,"active %s, holding %s, ready in %d, mode %s",on,dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.holding(caster),
+            Math.max(0,dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.ready(caster)-now),dev.sangwoo.celestialfall.stand.CrazyDiamondMode.on(caster)?"on":"off");
+        if(!st.equals(dhState)){dhState=st;note(server,"diamond H at tick "+now+": "+st);}
+        if(watcher==null)return;
+        if(on&&!dhOn){dhStart=now;dhGround=watcher.getY();
+            var c=dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.coming(caster);
+            if(c!=null)note(server,String.format(java.util.Locale.ROOT,"diamond H began at tick %d: the ground to break at tick %d, the watcher %.2f flat from where it breaks",now,c[1],
+                Math.hypot(watcher.getX()-Double.longBitsToDouble(c[2]),watcher.getZ()-Double.longBitsToDouble(c[4]))));}
+        dhOn=on;
+        if(dhStart!=Long.MIN_VALUE&&now-dhStart<=50&&(now-dhStart)%2==0)
+            note(server,String.format(java.util.Locale.ROOT,"the watcher %d ticks into the H: %.2f up from where it stood, on the ground %s",now-dhStart,watcher.getY()-dhGround,watcher.isOnGround()));
+        float h=watcher.getHealth();boolean guard=dev.sangwoo.celestialfall.combat.CombatManager.guarding(watcher);
+        if(dhHealth>=0&&Math.abs(h-dhHealth)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"the watcher's health %.1f -> %.1f at tick %d (%d into the H), its guard %s, %.2f blocks from the caster",
+            dhHealth,h,now,dhStart==Long.MIN_VALUE?-1:now-dhStart,guard?"up":"down",watcher.distanceTo(caster)));
+        dhHealth=h;
+        if(guard!=dhGuard)note(server,"the watcher's guard "+(guard?"up":"down")+" at tick "+now);
+        dhGuard=guard;
+        boolean spared=dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.spared(watcher);
+        if(spared!=dhSpared)note(server,"the watcher's fall "+(spared?"spared":"no longer spared")+" at tick "+now);
+        dhSpared=spared;
     }
     /** Only Gold Experience's muda rush's script (2.147.0, MP_ONLY=goldrush). */
     static final boolean GOLDRUSH_ONLY="goldrush".equals(System.getProperty("botand.mp.only"));

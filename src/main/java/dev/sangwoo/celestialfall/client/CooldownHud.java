@@ -231,9 +231,12 @@ public final class CooldownHud {
         // (2.152.0) the time stop's box is Gold Experience's tree of life's (H) too: from when the tree is back in the ground,
         // or it was stopped short (its own name and length; not kept in the ledger)
         if(!gold)dev.sangwoo.celestialfall.client.stand.GoldTree.forget(p.getUuid());
-        long timeStop=gold?dev.sangwoo.celestialfall.client.stand.GoldTree.ready(p.getUuid()):!star?0:ledger?LongCooldownsClient.ready(LongCooldowns.Skill.TIME_STOP):dev.sangwoo.celestialfall.client.stand.StandTimeStop.ready(p.getUuid());
-        int timeStopLength=gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.TREE_COOLDOWN:ledger?LongCooldownsClient.length(LongCooldowns.Skill.TIME_STOP):dev.sangwoo.celestialfall.stand.StarPlatinumRules.TS_COOLDOWN;
-        if(timeStop!=timeStopSeen){show(TIME_STOP,gold?TREE:timeStopName(),timeStop-time,timeStopLength,now);timeStopSeen=timeStop;}
+        // (2.182.0) and Crazy Diamond's H's, break and restore: from when it is over (the stand back in its guard), or it was
+        // stopped short (its own name and length; not kept in the ledger)
+        if(!diamond)dev.sangwoo.celestialfall.client.stand.DiamondBreak.forget(p.getUuid());
+        long timeStop=gold?dev.sangwoo.celestialfall.client.stand.GoldTree.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondBreak.ready(p.getUuid()):!star?0:ledger?LongCooldownsClient.ready(LongCooldowns.Skill.TIME_STOP):dev.sangwoo.celestialfall.client.stand.StandTimeStop.ready(p.getUuid());
+        int timeStopLength=gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.TREE_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BREAK_COOLDOWN:ledger?LongCooldownsClient.length(LongCooldowns.Skill.TIME_STOP):dev.sangwoo.celestialfall.stand.StarPlatinumRules.TS_COOLDOWN;
+        if(timeStop!=timeStopSeen){show(TIME_STOP,gold?TREE:diamond?BREAK_RESTORE:timeStopName(),timeStop-time,timeStopLength,now);timeStopSeen=timeStop;}
         // Lee So-sang's attack (2.77.0): only its rest after a combo, as the others' (the server's ready tick, told with each hit's news)
         boolean isosang=shows(ISOSANG,stand);if(!isosang)dev.sangwoo.celestialfall.client.isosang.IsosangClient.forget(p.getUuid());
         long sword=isosang?dev.sangwoo.celestialfall.client.isosang.IsosangClient.ready(p.getUuid()):0;
@@ -333,8 +336,8 @@ public final class CooldownHud {
         if((slot==BARRAGE||slot==HEAVY)&&"crazy_diamond".equals(stand))return true;
         // (2.173.0) the Star Finger's box its splash's (T), and its bottle's and shards' own
         if(slot==FINGER&&"crazy_diamond".equals(stand))return true;
-        // (2.176.0) and the beatdown's box its G's
-        if(slot==BEATDOWN&&"crazy_diamond".equals(stand))return true;
+        // (2.176.0) and the beatdown's box its G's; (2.182.0) the time stop's its H's
+        if((slot==BEATDOWN||slot==TIME_STOP)&&"crazy_diamond".equals(stand))return true;
         if(slot==DIAMOND_BOTTLE||slot==DIAMOND_SHARD)return "crazy_diamond".equals(stand);
         return (slot<DASH?"kageno":"star_platinum").equals(stand);
     }
@@ -374,6 +377,8 @@ public final class CooldownHud {
     static final String LIFE="생명 부여";
     /** Gold Experience's tree of life in the list (2.152.0): the time stop's box, named for its own. */
     static final String TREE="생명의 나무";
+    /** Crazy Diamond's H in the list (2.182.0): the time stop's box, named for its own (my name for it, as I put it to the user). */
+    static final String BREAK_RESTORE="부수고 되돌리기";
     /** Its heavy punch's name in the list (the user's word for it). */
     private static String heavyName(){return "강펀치";}
     /** Its Star Finger's name in the list (the user's word for it). */
