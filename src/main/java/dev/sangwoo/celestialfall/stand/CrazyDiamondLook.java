@@ -15,6 +15,24 @@ public final class CrazyDiamondLook {
     public float armL=1,armR=1,showL=1,showR=1;
     public boolean armsOnly;
     /**
+     * (2.181.0) Its arms alone drawn solid, as the rest of it is (not added light): its beatdown's rush seen from its own
+     * eyes, its body round the lens left out.
+     */
+    public boolean solid;
+    /** (2.181.0) With its arms alone: its forearms and hands alone (from its own eyes its upper arms and their pads are round the lens). */
+    public boolean forearms;
+    /**
+     * (2.181.0) One of the fists its beatdown's rush shoots out of the screen from its own eyes (client/stand/DiamondFlurry):
+     * the whole body taken about its feet by {@code frame} (null: not; turned and made smaller, so that its arm runs along
+     * the fist's flight), its arm alone drawn.
+     */
+    public org.joml.Matrix3f frame;
+    /**
+     * (2.181.0) Drawn in the clip's yellow light: its own shading (its texture's light and dark) in the khaki the clip's
+     * arms are in, not its pink (client/stand/CrazyDiamondModel.khaki).
+     */
+    public boolean khaki;
+    /**
      * What trails and swings on it as it follows its user (client/stand/GoldFollow): how fast it goes forward and to its
      * right in its own frame (blocks a second), the same followed slowly (its legs' follow-through), the swing of what
      * hangs from it (degrees) and how far round its head looks ahead of its body (degrees). All 0 on a body that stands
@@ -27,7 +45,7 @@ public final class CrazyDiamondLook {
     public CrazyDiamondLook set(CrazyDiamondLook o){
         System.arraycopy(o.weights,0,weights,0,weights.length);
         out=o.out;alpha=o.alpha;scale=o.scale;glow=o.glow;red=o.red;green=o.green;blue=o.blue;shadow=o.shadow;lean=o.lean;roll=o.roll;
-        armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;
+        armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;solid=o.solid;forearms=o.forearms;frame=o.frame;khaki=o.khaki;
         trailF=o.trailF;trailS=o.trailS;lagF=o.lagF;lagS=o.lagS;swingF=o.swingF;swingS=o.swingS;lead=o.lead;
         return this;
     }
@@ -37,7 +55,7 @@ public final class CrazyDiamondLook {
         out=a.out+(b.out-a.out)*k;alpha=a.alpha+(b.alpha-a.alpha)*k;scale=a.scale+(b.scale-a.scale)*k;glow=a.glow+(b.glow-a.glow)*k;
         red=a.red+(b.red-a.red)*k;green=a.green+(b.green-a.green)*k;blue=a.blue+(b.blue-a.blue)*k;shadow=a.shadow+(b.shadow-a.shadow)*k;
         lean=a.lean+(b.lean-a.lean)*k;roll=a.roll+(b.roll-a.roll)*k;
-        armL=a.armL+(b.armL-a.armL)*k;armR=a.armR+(b.armR-a.armR)*k;showL=1;showR=1;armsOnly=false;
+        armL=a.armL+(b.armL-a.armL)*k;armR=a.armR+(b.armR-a.armR)*k;showL=1;showR=1;armsOnly=false;solid=false;forearms=false;frame=null;khaki=false;
         trailF=a.trailF+(b.trailF-a.trailF)*k;trailS=a.trailS+(b.trailS-a.trailS)*k;lagF=a.lagF+(b.lagF-a.lagF)*k;lagS=a.lagS+(b.lagS-a.lagS)*k;
         swingF=a.swingF+(b.swingF-a.swingF)*k;swingS=a.swingS+(b.swingS-a.swingS)*k;lead=a.lead+(b.lead-a.lead)*k;
         return this;

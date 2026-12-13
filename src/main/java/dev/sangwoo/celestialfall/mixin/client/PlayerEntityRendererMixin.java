@@ -40,6 +40,8 @@ public abstract class PlayerEntityRendererMixin extends LivingEntityRenderer<Abs
         botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.StandArrowFeature((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this));
         // (2.173.0) Crazy Diamond's blood on whom its splash struck
         botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.DiamondBloodFeature((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this));
+        // (2.181.0) where the hand out of its rock is drawn (the last shot of its beatdown looks at it)
+        botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.DiamondHandFeature((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this));
         // Gold Experience's T (2.151.0): the frog on its user's shoulder (and the item held up that becomes it)
         botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.GoldFrog((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this,context.getPart(net.minecraft.client.render.entity.model.EntityModelLayers.FROG)));
     }

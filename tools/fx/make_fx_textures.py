@@ -273,6 +273,36 @@ def smear(w, h, seed):
     return np.clip(R, 0, 1), G, ink
 
 
+def limb(w, h, seed):
+    """
+    (2.181.0) An arm thrown in a rush as anime draws it (Crazy Diamond's beatdown from its own eyes: the clip's arms from
+    the frame's edges onto them), u along it from its shoulder's side (the tail, cut off) to its wrist (the head,
+    rounded): as wide all along (a little narrower to the wrist), three cel tones lit from its one side (+v: its lit
+    half, a pale line along it; its middle; a dark band along its other edge), faint streaks along it. Drawn matte: its
+    ink (a little outside it) is its outline. It wears away from its tail.
+    """
+    rng = np.random.default_rng(seed)
+    x, y = grid(w * SS, h * SS)
+    u = (x + 1) / 2
+    v = y / (h / w)
+    aa = 2.2 / (h * SS) * 2
+    base = (.7 - .12 * smooth(.2, .9, u)) * smooth(0, .05, u) ** .5 * (u > .01)
+    cap = np.where(u > .9, np.sqrt(np.clip(1 - ((u - .9) / .08) ** 2, 0, 1)), 1)
+    cap_ink = np.where(u > .9, np.sqrt(np.clip(1 - ((u - .9) / .095) ** 2, 0, 1)), 1)
+    width = base * .86 * cap
+    av = np.abs(v)
+    body = below(av, width, aa)
+    across = np.clip(v / (width + 1e-3), -1, 1)
+    streak = sample(STREAK, (u * 1.1 + rng.uniform()) * N % N, (v * .7 + rng.uniform()) * N % N)
+    # three cel tones (the ramp's bands: lit at .95, the middle at .7, the shadow at .42), a pale line along the lit side
+    tone = np.where(across > .1, .95, np.where(across > -.5, .7, .42))
+    tone = tone + .1 * np.exp(-((across - .62) / .09) ** 2)
+    R = body * np.clip(tone + .06 * (streak - .5), .3, .98)
+    ink = below(av, (base * .86 + .085) * cap_ink, aa) * (u > .008)
+    G = np.clip(.15 + .8 * u - .18 * (1 - streak) + .06 * (at(FINE, x, y, 2) - .5), 0, 1) * ink
+    return np.clip(R, 0, 1), G, ink
+
+
 def streak(w, h, seed):
     """A thin streak of air or light (u along): tapered to points at both ends, a hot core; wears from its tail."""
     rng = np.random.default_rng(seed)
@@ -586,6 +616,8 @@ SHAPES = [
     ('flare_b', 256, 256, lambda: flare(256, 402)),
     ('smear', 512, 128, lambda: smear(512, 128, 501)),
     ('smear_b', 512, 128, lambda: smear(512, 128, 502)),
+    # (2.181.0) Crazy Diamond's beatdown from its own eyes: an arm thrown in its rush (matte)
+    ('limb', 512, 128, lambda: limb(512, 128, 503)),
     ('bolt_a', 512, 128, lambda: bolt(512, 128, 601)),
     ('bolt_b', 512, 128, lambda: bolt(512, 128, 602)),
     ('bolt_c', 512, 128, lambda: bolt(512, 128, 603)),
@@ -676,6 +708,11 @@ PALETTES = [
     ('blood', [(0, 0x140003), (.16, 0x3c050a), (.32, 0x6a0911), (.5, 0x9a121c), (.7, 0xc4303a), (.88, 0xf2a0a0), (.96, 0xfff0f0)]),
     # 14 (2.173.0) the glass of its bottle (matte tones): slate at its edge, a pale sea glass, white where it catches the light
     ('glass', [(0, 0x0a1820), (.16, 0x2c4d5e), (.38, 0x80b8cc), (.6, 0xc8eef8), (.8, 0xf0fcff), (.92, 0xffffff)]),
+    # 15 (2.181.0) Crazy Diamond's arms thrown in its rush from its own eyes (matte tones, the clip's anime arms in its
+    # yellow light): its ink, a dark olive shadow, an olive green middle, a pale yellow where the light falls, a pale cream
+    # glint at the very top (sampled from the clip: the limb shape's three tones .42, .7, .95 land on the shadow, the
+    # middle and the light; its lit band on the glint)
+    ('arm', [(0, 0x241f0c), (.3, 0x66612a), (.6, 0x8c9a50), (.85, 0xf3e985), (.97, 0xfff8cc)]),
 ]
 
 

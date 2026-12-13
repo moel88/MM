@@ -112,22 +112,22 @@ class DiamondBeatdownTest {
 
     // ───────────────────────────── its hands on them ─────────────────────────────
 
-    @Test void itsHandHoldsTheirCollarAsItSlamsThemBackAgainstTheRock(){
+    /**
+     * (2.181.0: no grip on them any more, the clip's own) Its great blow throws them back from where they stood dazed
+     * against the rock: held through its hit-stop where they stood, then thrown back, fast and slowing, pinned at SLAMMED.
+     */
+    @Test void itsGreatBlowThrowsThemBackAgainstTheRock(){
         for(long start:new long[]{1000,1333}){
             var b=scene(start==1000?20:-75,start);
-            for(float t=DiamondBeatdown.GRAB+.02f;t<DiamondBeatdown.COCK;t+=.01f){
-                Vec3d hand=DiamondBeatdownFx.fistAt(b,t,0,1);assertNotNull(hand);
-                Body v=DiamondBeatdown.victim(b,t,false);
-                Vec3d collar=DiamondBeatdown.point(b,v,-DiamondBeatdown.SURFACE,DiamondBeatdown.COLLAR);
-                assertTrue(hand.distanceTo(collar)<.45,"its hand "+hand.distanceTo(collar)+" from their collar at "+t);
-            }
-            // from where they were knocked back against the rock, faster and faster, hitting it as the sound cracks
-            assertEquals(0,DiamondBeatdown.base(b,DiamondBeatdown.SLAM_FROM).distanceTo(b.hold),1e-9);
+            assertEquals(0,DiamondBeatdown.base(b,FIRST).distanceTo(b.hold),1e-9,"where they stood as it lands");
+            assertEquals(0,DiamondBeatdown.base(b,DiamondBeatdown.SLAM_FROM).distanceTo(b.hold),1e-9,"held through its hit-stop");
             assertEquals(0,DiamondBeatdown.base(b,DiamondBeatdown.SLAMMED).distanceTo(b.pin),1e-9,"pinned against it");
-            double before=0;
+            double before=Double.MAX_VALUE,left=b.hold.distanceTo(b.pin);
             for(float t=DiamondBeatdown.SLAM_FROM+FRAME;t<=DiamondBeatdown.SLAMMED+1e-4f;t+=FRAME){
                 double step=DiamondBeatdown.base(b,t).distanceTo(DiamondBeatdown.base(b,t-FRAME));
-                assertTrue(step>=before-1e-6,"slowing at "+t);before=step;
+                double to=DiamondBeatdown.base(b,t).distanceTo(b.pin);
+                assertTrue(to<=left+1e-9,"back away from the rock at "+t);left=to;
+                assertTrue(step<=before+1e-6,"thrown faster after it leaves the fist at "+t);before=step;
             }
             // their back on its face: the face just behind where they are pinned (a body's half thickness)
             assertEquals(.36,DiamondBeatdown.FACE_AT,.06);
@@ -147,9 +147,9 @@ class DiamondBeatdownTest {
             assertTrue(step>=before-.02,"its fist slows at "+t+": "+step+" after "+before);before=step;
         }
         assertTrue(before>.15,"thrown fast: "+before+" a frame as it lands");
-        // driven into the rock by it (held a moment as it lands), still pinned there through the rush
+        // held a moment as it lands, then thrown back against the rock and pinned there through the rush
         assertTrue(DiamondBeatdown.victim(b,FIRST+.01f,false).feet().distanceTo(DiamondBeatdown.victim(b,FIRST+DiamondBeatdown.FIRST_STOP-.01f,false).feet())<.05,"held as it lands");
-        for(float t=FIRST;t<DRAW;t+=.05f)assertEquals(0,DiamondBeatdown.base(b,t).distanceTo(b.pin),1e-9,"pinned at "+t);
+        for(float t=DiamondBeatdown.SLAMMED;t<DRAW;t+=.05f)assertEquals(0,DiamondBeatdown.base(b,t).distanceTo(b.pin),1e-9,"pinned at "+t);
     }
     @Test void itsRushsFistsLandInTheOneStruck(){
         for(long start:new long[]{1000,1290,40021}){
@@ -361,9 +361,10 @@ class DiamondBeatdownTest {
     }
     @Test void itsCracksRunInItsFaceAndGrowWithTheBlows(){
         var b=scene(-40,1000);
-        assertEquals(0,DiamondBeatdownFx.damage(b,DiamondBeatdown.SLAMMED-.05f),1e-6,"none before the slam");
+        // (2.181.0) its great blow first, then the slam as they are thrown back against it
+        assertEquals(0,DiamondBeatdownFx.damage(b,FIRST-.05f),1e-6,"none before the great blow");
         float d=0;
-        for(float t=DiamondBeatdown.SLAMMED-.05f;t<DiamondBeatdown.BREAK;t+=FRAME){
+        for(float t=FIRST-.05f;t<DiamondBeatdown.BREAK;t+=FRAME){
             float e=DiamondBeatdownFx.damage(b,t);assertTrue(e>=d-1e-6,"its cracks never close: at "+t);d=e;
         }
         assertEquals(1,d,.02,"all of them by its last blow");
@@ -424,35 +425,69 @@ class DiamondBeatdownTest {
         Vec3d ab=b.subtract(a);double u=Math.max(0,Math.min(1,p.subtract(a).dotProduct(ab)/ab.lengthSquared()));
         return p.distanceTo(a.add(ab.multiply(u)));
     }
-    @Test void itsShotsKeepWellClearOfTheBodiesFrameTheTwoAndAreSteadyWithin(){
+    /**
+     * (2.181.0) Its shots are the clip's: over its shoulder at the rock mended (kept from 2.180.0), clear of every body,
+     * framing them and it; their own eyes up at it (its glare, its lunge: in their head, they not drawn), it in the
+     * frame; four close shots of their face, clear of their head; its own eyes at them; their hand out of the rock.
+     * Steady within each.
+     */
+    @Test void itsShotsAreTheClipsFrameTheirSubjectsAndAreSteadyWithin(){
         float[] cuts=DiamondBeatdown.CUTS;
         assertEquals(LANDS,cuts[0],1e-6);assertEquals(END,cuts[cuts.length-1],1e-6);
-        for(int i=1;i<cuts.length;i++)assertTrue(cuts[i]>cuts[i-1]+.4f,"shot "+i+" lasts "+(cuts[i]-cuts[i-1]));
+        assertEquals(10,cuts.length);
+        for(int i=1;i<cuts.length;i++)assertTrue(cuts[i]>cuts[i-1]+.3f,"shot "+i+" lasts "+(cuts[i]-cuts[i-1]));
         for(long start:new long[]{1000,1290,30307}){
             var b=scene(start==1000?0:start==1290?137:-70,start);
             DiamondBeatdown.Shot last=null;int lastCut=-1;
             for(float t=LANDS;t<END;t+=FRAME){
                 clock(t);var s=DiamondBeatdown.at(b,t);
                 int cut=0;while(cut+1<cuts.length&&t>=cuts[cut+1])cut++;
-                assertTrue(s.fov()>=18&&s.fov()<=60,"its lens "+s.fov()+" at "+t);
-                // none so close a body fills it: well out of the one struck and its stand
+                String at=" at "+t+" (shot "+(cut+1)+")";
+                boolean pov=DiamondBeatdown.pov(b,t);
+                assertEquals(cut==7,pov,"its own eyes"+at);
+                if(pov)assertTrue(s.fov()>=60&&s.fov()<=DiamondBeatdown.POV_FOV,"its own eyes' lens "+s.fov()+at);
+                else assertTrue(s.fov()>=18&&s.fov()<=60,"its lens "+s.fov()+at);
                 Body v=DiamondBeatdown.victim(b,t,false);
                 double inThem=off(s.eye(),DiamondBeatdown.point(b,v,0,.1),DiamondBeatdown.point(b,v,0,1.85));
-                assertTrue(inThem>1.6,"only "+inThem+" from the one struck at "+t+" (shot "+(cut+1)+")");
                 Vec3d sf=DiamondBeatdown.standFeet(b,t);float[] top=DiamondBeatdownFx.leaned(new float[]{0,0,1.95f},DiamondBeatdown.lean(b,t));
-                Vec3d sTop=StandPunchFx.on(top,new StandPresence.Body(sf,b.yaw,1,null));
-                double inIt=off(s.eye(),sf.add(0,.4,0),sTop);
-                assertTrue(inIt>1.55,"only "+inIt+" from its stand at "+t+" (shot "+(cut+1)+")");
-                assertTrue(off(s.eye(),b.from.add(0,.1,0),b.from.add(0,1.8,0))>1.6,"in its user at "+t);
-                // the one struck in every shot; the stand in each of them with it and the burst, and in the last (over the rock)
-                assertTrue(framed(s,DiamondBeatdown.middle(b,v)),"them out of shot "+(cut+1)+" at "+t);
-                if(cut!=4&&cut!=6&&cut!=7)assertTrue(framed(s,DiamondBeatdown.standChest(b,t)),"its stand out of shot "+(cut+1)+" at "+t);
-                // steady within each shot: moving slowly (following them thrown, caught and drawn home)
+                double inIt=off(s.eye(),sf.add(0,.4,0),StandPunchFx.on(top,new StandPresence.Body(sf,b.yaw,1,null)));
+                Vec3d head=DiamondBeatdown.head(b,v);
+                assertTrue(off(s.eye(),b.from.add(0,.1,0),b.from.add(0,1.8,0))>1.6,"in its user"+at);
+                assertEquals(cut==1||cut==2,DiamondBeatdown.inside(t),"their own eyes"+at);
+                switch(cut){
+                    case 0->{
+                        assertTrue(inThem>1.6,"only "+inThem+" from the one struck"+at);
+                        assertTrue(inIt>1.55,"only "+inIt+" from its stand"+at);
+                        assertTrue(framed(s,DiamondBeatdown.middle(b,v)),"them out of it"+at);
+                        assertTrue(framed(s,DiamondBeatdown.standChest(b,t)),"its stand out of it"+at);
+                    }
+                    case 1,2->{
+                        // in their head (they are not drawn): it before them, up at it
+                        assertTrue(s.eye().distanceTo(head)<(cut==1?.6:.9),"their eyes "+s.eye().distanceTo(head)+" off their head"+at);
+                        assertTrue(inIt>.9,"only "+inIt+" from its stand"+at);
+                        assertTrue(framed(s,DiamondBeatdown.standChest(b,t).add(0,.3,0)),"its stand out of it"+at);
+                    }
+                    case 3,4,5,6->{
+                        assertTrue(s.eye().distanceTo(head)>.45,"in their face"+at);
+                        assertTrue(framed(s,head),"their face out of it"+at);
+                    }
+                    case 7->{
+                        // held on where they were as its last blow throws them (the burst over it)
+                        Body w=DiamondBeatdown.victim(b,Math.min(t,FINAL-.01f),false);
+                        Vec3d d=s.look().subtract(s.eye()).normalize(),c=DiamondBeatdown.chest(b,w).subtract(s.eye()).normalize();
+                        assertTrue(Math.toDegrees(Math.acos(MathHelper.clamp(d.dotProduct(c),-1,1)))<8,"its own eyes off them"+at);
+                    }
+                    default->{
+                        Vec3d hand=DiamondBeatdown.hand(b);
+                        assertTrue(framed(s,hand)&&s.eye().distanceTo(hand)>.4,"their hand"+at);
+                    }
+                }
+                // steady within each shot: moving slowly (from its own eyes, as it leans)
                 if(last!=null&&cut==lastCut){
-                    boolean follows=cut==5||cut==6||cut==7;
-                    assertTrue(s.eye().distanceTo(last.eye())<.12,"its eye jumps "+s.eye().distanceTo(last.eye())+" at "+t);
-                    assertTrue(s.look().distanceTo(last.look())<(follows?.36:.2),"what it looks at jumps "+s.look().distanceTo(last.look())+" at "+t);
-                    assertTrue(Math.abs(s.fov()-last.fov())<.7,"its lens at "+t+": "+(s.fov()-last.fov()));
+                    boolean follows=cut==7;
+                    assertTrue(s.eye().distanceTo(last.eye())<.12,"its eye jumps "+s.eye().distanceTo(last.eye())+at);
+                    assertTrue(s.look().distanceTo(last.look())<(follows?.36:.2),"what it looks at jumps "+s.look().distanceTo(last.look())+at);
+                    assertTrue(Math.abs(s.fov()-last.fov())<.7,"its lens"+at+": "+(s.fov()-last.fov()));
                 }
                 last=s;lastCut=cut;
             }
@@ -490,6 +525,9 @@ class DiamondBeatdownTest {
                 Vec3d p=DiamondBeatdownFx.landsOn(b,at==FINAL?FINAL-.01f:at);
                 for(float t=at;t<at+life0+stop;t+=FRAME){
                     clock(t);Vec3d cam=DiamondBeatdown.at(b,t).eye();
+                    // (2.181.0) both are seen close from the cutscene's camera (their eyes, its own eyes): most are seen
+                    // from beside them
+                    Vec3d aside=p.add(b.r.multiply(6)).add(0,.4,0);
                     float age=DiamondBeatdown.held(t,at,stop)-at,life=Math.max(0,age)/life0;if(life>=1)break;
                     int shown=0;
                     for(int k=0;k<rays;k++){
@@ -499,53 +537,62 @@ class DiamondBeatdownTest {
                             assertTrue(DiamondBeatdownFx.passes(cam,r[0],r[1])>DiamondBeatdownFx.RAY_GONE,"a ray shown "+a+" at the lens at "+t);
                             assertTrue(DiamondBeatdownFx.span(cam,r[0],r[1])<DiamondBeatdownFx.RAY_WIDE,"a ray shown "+a+" over "+DiamondBeatdownFx.span(cam,r[0],r[1])+" degrees at "+t);
                         }
-                        if(a>.5f)shown++;else faded++;
+                        float beside=DiamondBeatdownFx.ray(aside,r[0],r[1]);
+                        if(beside<=.5f)faded++;else shown++;
                     }
                     // the splash at its fullest still there
                     if(life>.25f&&life<.5f)assertTrue(shown>=rays/2,"only "+shown+" of "+rays+" rays shown at "+t+" (yaw "+b.yaw+")");
                 }
             }
-            // the rush's heavy fists
+            // the rush's heavy fists beside the rock (from its own eyes they are the flurry's: below)
             for(int k=0;k<DiamondBeatdown.FISTS;k++){
                 if(!DiamondRushHits.heavy(k,b.seed))continue;
-                float at=DiamondBeatdown.fistAt(b,k);int seed=b.seed+k*131;
+                float at=DiamondBeatdown.fistAt(b,k);int seed=b.seed+k*131;if(at>=DiamondBeatdown.POV_FROM)break;
                 for(float t=at;t<at+DiamondBeatdownFx.BLOW;t+=FRAME){
                     clock(t);Vec3d cam=DiamondBeatdown.at(b,t).eye();
                     Body v=DiamondBeatdown.victim(b,Math.min(t,FINAL-.01f));
                     Vec3d hit=DiamondBeatdownFx.hitOn(b,v,k);float life=(t-at)/DiamondBeatdownFx.BLOW;
+                    Vec3d aside=hit.add(b.r.multiply(6)).add(0,.4,0);
                     for(int i=0;i<12;i++){
                         var r=DiamondBeatdownFx.blowRay(b,hit,b.f,(.4+.8*DiamondBeatdownFx.hash(seed+i*11))*1.5*Ease.out(life,0,.6f),seed,i);
-                        float a=DiamondBeatdownFx.ray(cam,r[0],r[1]);all++;if(a<=.5f)faded++;
+                        float a=DiamondBeatdownFx.ray(cam,r[0],r[1]);all++;if(DiamondBeatdownFx.ray(aside,r[0],r[1])<=.5f)faded++;
                         if(a>.01f)assertTrue(DiamondBeatdownFx.passes(cam,r[0],r[1])>DiamondBeatdownFx.RAY_GONE&&DiamondBeatdownFx.span(cam,r[0],r[1])<DiamondBeatdownFx.RAY_WIDE,"a rush ray across the screen at "+t);
                     }
                 }
             }
+            // (2.181.0) the flurry's heavy fists, from its own eyes
+            for(int p=0;p<DiamondFlurry.COUNT;p++){
+                if(!DiamondFlurry.heavy(b,p))continue;
+                float at=DiamondFlurry.lands(b,p);int seed=b.seed+p*131+7;
+                for(float t=at;t<at+DiamondBeatdownFx.BLOW&&t<DiamondBeatdown.POV_TO;t+=FRAME){
+                    clock(t);Vec3d cam=DiamondBeatdown.at(b,t).eye();
+                    Body v=DiamondBeatdown.victim(b,Math.min(t,FINAL-.01f));
+                    Vec3d hit=DiamondFlurry.hit(b,v,p);float life=(t-at)/DiamondBeatdownFx.BLOW;
+                    Vec3d aside=hit.add(b.r.multiply(6)).add(0,.4,0);
+                    for(int i=0;i<8;i++){
+                        var r=DiamondBeatdownFx.blowRay(b,hit,b.f,(.4+.8*DiamondBeatdownFx.hash(seed+i*11))*1.5*Ease.out(life,0,.6f),seed,i);
+                        float a=DiamondBeatdownFx.ray(cam,r[0],r[1]);all++;if(DiamondBeatdownFx.ray(aside,r[0],r[1])<=.5f)faded++;
+                        if(a>.01f)assertTrue(DiamondBeatdownFx.passes(cam,r[0],r[1])>DiamondBeatdownFx.RAY_GONE&&DiamondBeatdownFx.span(cam,r[0],r[1])<DiamondBeatdownFx.RAY_WIDE,"a flurry ray across the screen at "+t);
+                    }
+                }
+            }
         }
-        // the fade takes some (those coming at the lens), not most
-        assertTrue(faded<all*.35,faded+" of "+all+" rays faded");
+        // (2.181.0) the fade takes some (those coming at a lens beside them), not most: the cutscene's camera is in their
+        // eyes, its own eyes, close on their face (no rays there: DiamondBeatdownFx.faceBlow), so it fades most
+        assertTrue(faded<all*.35,faded+" of "+all+" rays faded beside them");
     }
     /** How near the segment {@code a}–{@code b} comes to {@code p}. */
     static double passes(Vec3d p,Vec3d a,Vec3d b){return off(p,a,b);}
     /**
-     * (2.180.0) Its face in the rush seen from low on their other side (from over the rock, as first drawn, it showed its
-     * helmet's top and the rock hid them): the camera below its head, before its face, them not in between. Them among
-     * the hanging pieces (from their side the pieces hid them): their head or their chest clear of every piece and of its
-     * stand.
+     * (2.180.0) Them among the hanging pieces (from their side the pieces hid them): their head or their chest clear of
+     * every piece and of its stand.
      */
-    @Test void itsFaceInTheRushAndThemAmongTheHangingPiecesAreSeen(){
+    @Test void themAmongTheHangingPiecesAreSeen(){
         float[] cuts=DiamondBeatdown.CUTS;
         for(long start:new long[]{1000,1290,30307}){
             var b=scene(start==1000?0:start==1290?137:-70,start);
-            for(float t=cuts[4];t<cuts[5];t+=FRAME){
-                clock(t);var s=DiamondBeatdown.at(b,t);Vec3d sh=DiamondBeatdown.standHead(b,t);
-                assertTrue(s.eye().y<sh.y-.6,"not well below its head at "+t);
-                assertTrue(s.eye().subtract(sh).dotProduct(b.f)>.3,"not before its face at "+t);
-                Body v=DiamondBeatdown.victim(b,t,false);
-                double through=Math.min(passes(DiamondBeatdown.point(b,v,0,1.2),s.eye(),sh),passes(DiamondBeatdown.head(b,v),s.eye(),sh));
-                assertTrue(through>.42,"them over its face ("+through+") at "+t);
-            }
             int seed=DiamondBeatdown.rockSeed(b.victim,b.fusedTick());int hidden=0,frames=0;
-            for(float t=cuts[6];t<cuts[7];t+=FRAME){
+            for(float t=cuts[5];t<cuts[6];t+=FRAME){
                 clock(t);var s=DiamondBeatdown.at(b,t);Body v=DiamondBeatdown.victim(b,t,false);
                 boolean seen=false;Vec3d sf=DiamondBeatdown.standFeet(b,t);
                 for(Vec3d q:new Vec3d[]{DiamondBeatdown.head(b,v),DiamondBeatdown.chest(b,v)}){

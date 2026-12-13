@@ -249,6 +249,9 @@ public final class KagenoRenderer {
         if(status){dev.sangwoo.celestialfall.client.stand.StandPunchFx.solids(solids);dev.sangwoo.celestialfall.client.stand.StandBeatdownFx.solids(solids);dev.sangwoo.celestialfall.client.stand.GoldBeatdownFx.solids(solids);dev.sangwoo.celestialfall.client.stand.GoldTreeFx.solids(solids);dev.sangwoo.celestialfall.client.stand.StandTimeStopFx.solids(solids);dev.sangwoo.celestialfall.client.stand.StandRushFx.solids(solids);}
         dev.sangwoo.celestialfall.client.vfx.FxLayer.finishSolids(solids);
         for(var x:casts)KagenoSkills.of(x.cast.skill()).blocks(x);
+        // (2.181.0) what is solid and drawn like the effects (Crazy Diamond's arms thrown from its own eyes): on the screen
+        // before the layer, so it is the scene the layer's light is added over, not light of its own (no bloom, no afterglow)
+        if(status)dev.sangwoo.celestialfall.client.stand.StandRushFx.under(matrix,camera,mc.world.getTime()+delta);
         var d=dev.sangwoo.celestialfall.client.vfx.FxLayer.begin(view,matrix,camera);
         if(d==null){effects(mc,casts,status,view,matrix,camera,delta,false);return;}
         for(var x:casts)KagenoSkills.of(x.cast.skill()).distort(x,d);

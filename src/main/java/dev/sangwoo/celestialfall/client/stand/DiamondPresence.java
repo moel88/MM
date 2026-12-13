@@ -11,6 +11,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
@@ -106,8 +109,15 @@ public final class DiamondPresence {
         for(var s:ALL.values())s.drawn=false;
         if(hidden||ALL.isEmpty())return;
         float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();
+        // (2.177.0; 2.181.0) a painted shot of a beatdown on this client's camera: only its stand is in it; the shot of their
+        // hand out of its rock: none
+        var painting=DiamondStage.painting(delta);
+        if(DiamondStage.handing(delta)!=null)return;
+        // (2.181.0) the shots of their face beaten: its stand not drawn (the clip's: only its fists' light), but placed (its effects go by it)
+        var standless=DiamondStage.standless(delta);
         for(var s:ALL.values()){
             if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible())continue;
+            if(painting!=null&&!painting.user.equals(s.owner))continue;
             var look=s.puppet.look;
             // its user stopped in a time stop: as it stood on the last frame drawn before, nothing of it stirring
             if(StandTimeStop.stopped(p)&&s.heldAt!=null){
@@ -121,6 +131,14 @@ public final class DiamondPresence {
             var rush=s.place(p,delta,look);
             s.held.set(look);s.heldAt=s.puppet.getPos();s.heldYaw=s.puppet.getYaw();s.heldDelta=delta;
             if(look.alpha<.003f)continue;
+            // (2.181.0) its beatdown's rush from its own eyes on this client's cutscene camera: not it (it is round the
+            // lens) but the flurry of its fists shot out of the screen (DiamondFlurry)
+            if(s.beat!=null&&DiamondBeatdown.povOnCamera(s.beat,delta)){
+                s.body=new StandPresence.Body(s.puppet.getPos(),s.puppet.getYaw(),look.scale);s.bodyFrame=frames;
+                flurry(mc,c,s,delta);
+                continue;
+            }
+            if(standless!=null&&s.beat==standless){s.body=new StandPresence.Body(s.puppet.getPos(),s.puppet.getYaw(),look.scale);s.bodyFrame=frames;continue;}
             if(c.frustum()!=null&&!c.frustum().isVisible(s.puppet.getBoundingBox().expand(1.2)))continue;
             s.drawn=true;
             var at=s.puppet.getPos();float yaw=s.puppet.getYaw();
@@ -177,6 +195,56 @@ public final class DiamondPresence {
         }
     }
     /**
+     * (2.181.0) Its beatdown's rush from its own eyes on this client's cutscene camera (DiamondFlurry): each fist its
+     * forearm alone, smaller than its own, solid, lit full and khaki in the clip's light (its own shading in the clip's
+     * khaki), turned onto its flight; a warm yellow afterimage or two behind it as it flies (added light).
+     */
+    private static void flurry(MinecraftClient mc,WorldRenderContext c,Presence s,float delta){
+        var b=s.beat;float t=b.age(delta);var cam=c.camera();Vec3d eye=cam.getPos();
+        var f=cam.getHorizontalPlane();Vec3d look=eye.add(f.x(),f.y(),f.z());
+        var window=mc.getWindow();double aspect=window.getFramebufferWidth()/(double)Math.max(1,window.getFramebufferHeight());
+        double lens=DiamondBeatdown.lens(b,delta),tan=Math.tan(Math.toRadians(lens)/2);Vec3d z=new Vec3d(f.x(),f.y(),f.z());
+        var fists=DiamondFlurry.fists(b,t,DiamondBeatdown.victim(b,t,false),eye,look,lens,aspect);
+        var dispatcher=mc.getEntityRenderDispatcher();int i=0;
+        for(var fist:fists){
+            int stance=fist.side()>0?CrazyDiamondStance.RUSH_R:CrazyDiamondStance.RUSH_L,arm=fist.side()>0?1:0;
+            float[] fr=DiamondRush.fists()[stance][arm],sr=DiamondRush.shoulders()[stance][arm];
+            // its arm at rest (its frame facing south): from its shoulder to its fist, turned onto the fist's flight
+            var fistRest=new Vector3f(-fr[1],fr[2],fr[0]);var along=new Vector3f(fistRest).sub(-sr[1],sr[2],sr[0]);
+            if(along.lengthSquared()<1e-8f)continue;along.normalize();
+            Vec3d line=fist.to().subtract(fist.from());double len=line.length();if(len<1e-4)continue;
+            var to=new Vector3f((float)(line.x/len),(float)(line.y/len),(float)(line.z/len));
+            var turn=new Quaternionf().rotationTo(along,to);
+            for(int g=0;g<=FLURRY_GHOSTS;g++){
+                // the fist itself, then its afterimages behind it as it flies
+                float in=fist.in()-g*FLURRY_GAP;
+                if(g>0&&(fist.in()>=1||in<=.08f))continue;
+                // no bigger than its share of the frame where it is (close to the lens, not a slab across it)
+                Vec3d p=fist.at(in);
+                var frame=new Matrix3f().set(turn).scale(DiamondFlurry.capped(fist,p.subtract(eye).dotProduct(z),tan));
+                if(i>=s.flurry.length)return;
+                if(s.flurry[i]==null)s.flurry[i]=new DiamondPuppet(mc.world);
+                var puppet=s.flurry[i++];var l=puppet.look;
+                l.only(stance);l.armL=l.armR=1;l.showL=arm==0?1:0;l.showR=arm==1?1:0;
+                l.armsOnly=true;l.forearms=true;l.solid=g==0;l.frame=frame;l.scale=1;l.out=1;l.shadow=0;l.glow=0;l.lean=l.roll=0;
+                l.alpha=g==0?fist.alpha():fist.alpha()*(g==1?FLURRY_GHOST:FLURRY_GHOST*.45f);
+                // (2.181.0) in the clip's light: khaki (its own texture's shading in the clip's khaki), its afterimages warm yellow
+                l.khaki=true;
+                if(g==0){l.red=FLURRY_RED;l.green=FLURRY_GREEN;l.blue=FLURRY_BLUE;}else{l.red=1;l.green=.9f;l.blue=.5f;}
+                l.trailF=l.trailS=l.lagF=l.lagS=l.swingF=l.swingS=l.lead=0;
+                puppet.age=s.puppet.age;
+                var off=frame.transform(new Vector3f(fistRest));
+                Vec3d at=p.subtract(off.x,off.y,off.z);
+                puppet.place(at,0);
+                dispatcher.render(puppet,at.x-eye.x,at.y-eye.y,at.z-eye.z,0,delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
+            }
+        }
+    }
+    /** How many afterimages follow each flying fist, how far behind each the next is (of its flight), how strongly the first shows. */
+    static final int FLURRY_GHOSTS=2;static final float FLURRY_GAP=.16f,FLURRY_GHOST=.3f;
+    /** (2.181.0) Its flying arms' tint over their khaki (CrazyDiamondModel.khaki): a little warmer in the clip's yellow light. */
+    static final float FLURRY_RED=1f,FLURRY_GREEN=.98f,FLURRY_BLUE=.9f;
+    /**
      * The pink aura's bearers this frame: each stand that shows and its user, as strong as its glow (none round one
      * stopped in a time stop: its flames would stir). Returns how much brighter it burns as one opens into its pose.
      */
@@ -188,7 +256,8 @@ public final class DiamondPresence {
             if(k<.01f)continue;
             // (2.172.0) yellow as far as its restoration mode has turned it
             float yellow=DiamondMode.amount(p,c.tickDelta());
-            if(s.drawn)into.add(new StandAuraLayer.Bearer(s.puppet,StandAuraLayer.STAND,k,false,false,true,yellow));
+            // (2.181.0) none round its arms seen from its own eyes (round the lens it would wash the frame)
+            if(s.drawn&&!(s.beat!=null&&DiamondBeatdown.povOnCamera(s.beat,c.tickDelta())))into.add(new StandAuraLayer.Bearer(s.puppet,StandAuraLayer.STAND,k,false,false,true,yellow));
             if(StandPresence.shows(c,p))into.add(new StandAuraLayer.Bearer(p,StandAuraLayer.USER,k,false,false,true,yellow));
             flare=Math.max(flare,look.glow-1);
         }
@@ -204,6 +273,8 @@ public final class DiamondPresence {
         final GoldFollow follow=new GoldFollow();
         /** Where it was last drawn and the frame it was drawn in; the bodies of its rush's flying arms; the rush's place for it this frame. */
         StandPresence.Body body;long bodyFrame=-1;final DiamondPuppet[] arms=new DiamondPuppet[DiamondRush.PHANTOMS.length];
+        /** (2.181.0) The fists of its beatdown's rush from its own eyes and their afterimages (DiamondFlurry). */
+        final DiamondPuppet[] flurry=new DiamondPuppet[72];
         final GoldRush.Shape shape=new GoldRush.Shape(),shape2=new GoldRush.Shape();
         /** Whether it stands in front of its user this frame (its rush's place: {@code shape}). */
         boolean front;
@@ -236,7 +307,7 @@ public final class DiamondPresence {
         StandRush.Rush place(PlayerEntity p,float delta,CrazyDiamondLook look){
             if(!follow.started)follow(p);
             look(ticks-1d+delta,look);
-            look.armL=look.armR=1;look.showL=look.showR=1;look.armsOnly=false;
+            look.armL=look.armR=1;look.showL=look.showR=1;look.armsOnly=false;look.solid=false;look.forearms=false;
             shape.clear();shape.lean=0;shape2.clear();front=false;
             // (2.171.0) its R and its rush, laid in the order they began, the newer taking over from the older (its rush can
             // begin once its punch is over while the stand still holds whom it struck or goes back); (2.172.0) and its call

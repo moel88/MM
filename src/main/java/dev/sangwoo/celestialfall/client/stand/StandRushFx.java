@@ -264,6 +264,11 @@ public final class StandRushFx {
     }
     /** (2.171.0) The solid pieces of the world (FxSolids, drawn before the effect layer): Crazy Diamond's R's broken floor and the piece of it in whom it struck (DiamondPunchFx). */
     public static void solids(dev.sangwoo.celestialfall.client.vfx.FxSolids s){DiamondPunchFx.solids(s);DiamondBeatdownFx.solids(s);}
+    /**
+     * (2.181.0) The textured effects that are solid things (FxTex, drawn on the screen before the effect layer, so the
+     * layer's light is added over them, not taken for light): Crazy Diamond's arms thrown in its rush from its own eyes.
+     */
+    public static void under(Matrix4f matrix,Vec3d camera,double ticks){DiamondBeatdownFx.under(matrix,camera,ticks);}
     /** (2.170.0) The textured effects' passes (FxTex): Crazy Diamond's rush (DiamondRushFx), its ink and dust in the blended pass, its light in the added one. */
     public static void tex(dev.sangwoo.celestialfall.client.vfx.FxTex.Mesh m){DiamondRushFx.tex(m);DiamondPunchFx.tex(m);DiamondModeFx.tex(m);DiamondBloodFx.tex(m);DiamondBeatdownFx.tex(m);}
     /** A little dust kicked up round the feet of whom the rush strikes, now and then (the effect layer's anime dust). */

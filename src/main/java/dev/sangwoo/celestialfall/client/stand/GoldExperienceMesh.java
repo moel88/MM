@@ -49,6 +49,8 @@ final class GoldExperienceMesh {
     final byte[] quadPart;
     /** (2.166.0) Per quad of a part that shows only while its bone does (FINGER): that bone (-1 for the others). */
     final int[] quadBone;
+    /** (2.181.0) Whether each quad is its arm's upper arm's (to the shoulder, its pad), drawn without from its own eyes. */
+    final boolean[] quadUpper;
     /**
      * (2.165.0) Per vertex: the light baked into it (tools/stand/skin_ao.py: ambient occlusion, 1 where the sky is all
      * open), which its colour is multiplied by as it is drawn; 1 for a body that has none (GEM1).
@@ -115,8 +117,10 @@ final class GoldExperienceMesh {
         for(int i=0;i<bones.length;i++)index.put(bones[i],i);
         int[] side=new int[bones.length];
         for(int i=0;i<bones.length;i++)side[i]=arm(bones[i]);
+        boolean[] upper=new boolean[bones.length];
+        for(int i=0;i<bones.length;i++)upper[i]=upper(bones[i]);
         int count=quad.length/4;
-        quadPart=new byte[count];quadBone=new int[count];
+        quadPart=new byte[count];quadBone=new int[count];quadUpper=new boolean[count];
         for(int q=0;q<count;q++){
             // the side that carries most of its corners; a finger's (or an eyelid's) if any of them goes with one, shown
             // by the bone that carries most of it
@@ -124,6 +128,10 @@ final class GoldExperienceMesh {
             for(int c=0;c<(quads?4:3);c++){int v=quad[q*4+c];for(int k=0;k<4;k++){int b=bone[v*4+k];if(b>=0){share[side[b]]+=weight[v*4+k];if(side[b]==FINGER&&weight[v*4+k]>most){most=weight[v*4+k];shownBy=b;}}}}
             quadPart[q]=(byte)(share[FINGER]>0?FINGER:share[LEFT_ARM]>share[BODY]&&share[LEFT_ARM]>=share[RIGHT_ARM]?LEFT_ARM:share[RIGHT_ARM]>share[BODY]?RIGHT_ARM:BODY);
             quadBone[q]=quadPart[q]==FINGER?shownBy:-1;
+            // (2.181.0) its upper arm's (to the shoulder, its pad), more than its forearm's and hand's
+            float up=0,down=0;
+            for(int c=0;c<(quads?4:3);c++){int v=quad[q*4+c];for(int k=0;k<4;k++){int b=bone[v*4+k];if(b>=0&&side[b]!=BODY&&side[b]!=FINGER){if(upper[b])up+=weight[v*4+k];else down+=weight[v*4+k];}}}
+            quadUpper[q]=up>down;
         }
         // the triangles (each quad's two), and their parts
         int per=quads?2:1;
@@ -143,6 +151,13 @@ final class GoldExperienceMesh {
         bq=new float[bones.length*4];bd=new float[bones.length*4];bs=new float[bones.length];
     }
 
+    /** (2.181.0) Whether a bone of an arm is its upper arm (the shoulder, its pad, the wing), not its forearm or hand. */
+    static boolean upper(String bone){
+        boolean left=bone.startsWith("left_"),right=bone.startsWith("right_");
+        if(!left&&!right)return false;
+        String rest=bone.substring(left?5:6);
+        return rest.equals("arm")||rest.equals("wing");
+    }
     /** The arm a bone is part of, from the shoulder (its pad, 2.162.0: the wing) down to the fingertips, or the body. */
     static int arm(String bone){
         boolean left=bone.startsWith("left_"),right=bone.startsWith("right_");
@@ -289,11 +304,14 @@ final class GoldExperienceMesh {
      * The same, a finger's (or an eyelid's) quads only while its bone shows ({@code shows}, per bone: null all of them;
      * 2.164.0; never with an arm's afterimage).
      */
-    void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,float showL,float showR,boolean[] shows){
+    void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,float showL,float showR,boolean[] shows){draw(out,light,overlay,red,green,blue,alpha,armsOnly,false,showL,showR,shows);}
+    /** The same, (2.181.0) only the arms' forearms and hands if {@code forearms} (with {@code armsOnly}: from its own eyes, its upper arms and their pads are round the lens). */
+    void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,boolean forearms,float showL,float showR,boolean[] shows){
         int count=quadPart.length;
         for(int q=0;q<count;q++){
             int p=quadPart[q];
             if(p==FINGER?armsOnly||shows!=null&&(quadBone[q]<0||!shows[quadBone[q]]):armsOnly&&p==BODY)continue;
+            if(armsOnly&&forearms&&quadUpper[q])continue;
             float a=alpha*(!armsOnly?1:p==LEFT_ARM?showL:showR);
             if(a<=.004f)continue;
             for(int c=0;c<4;c++){
@@ -307,11 +325,14 @@ final class GoldExperienceMesh {
      * scaled by how strongly it shows, each arm's scaled again by how far it shows ({@code showL}, {@code showR}), its
      * alpha whole (added light has none).
      */
-    void drawAdded(VertexConsumer out,int light,int overlay,float red,float green,float blue,boolean armsOnly,float showL,float showR){
+    void drawAdded(VertexConsumer out,int light,int overlay,float red,float green,float blue,boolean armsOnly,float showL,float showR){drawAdded(out,light,overlay,red,green,blue,armsOnly,false,showL,showR);}
+    /** The same, (2.181.0) only the arms' forearms and hands if {@code forearms}. */
+    void drawAdded(VertexConsumer out,int light,int overlay,float red,float green,float blue,boolean armsOnly,boolean forearms,float showL,float showR){
         int count=quadPart.length;
         for(int q=0;q<count;q++){
             int p=quadPart[q];
             if(p==FINGER||armsOnly&&p==BODY)continue;
+            if(armsOnly&&forearms&&quadUpper[q])continue;
             float s=!armsOnly?1:p==LEFT_ARM?showL:showR;if(s<=.004f)continue;
             for(int c=0;c<4;c++){
                 int v=quad[q*4+c];float k=shade[v]*s;

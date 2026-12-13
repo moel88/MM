@@ -86,7 +86,13 @@ public final class FxTex {
         /** (2.173.0) A splinter of its bottle's glass (matte, the glass palette, its tip up: along a plane's v), and the blood it is wetted with (the blood palette, drawn over it). */
         SHARD("shard"),SHARD_BLOOD("shard_blood"),
         /** (2.175.0, Crazy Diamond's T) A crescent blade of blood seen square on (matte, the blood palette): its chord along u, its keen edge bowed out toward +v, its inner side torn and beading. */
-        BLADE("blade");
+        BLADE("blade"),
+        /**
+         * (2.181.0, Crazy Diamond's G) An arm thrown in a rush, seen from the shoulder to the fist (matte): one width
+         * along it (narrowing a little to the wrist), cel-shaded in three tones across it with a lit band, a dark ink
+         * outline round it, its tail at the left (u 0, cut off at the frame's edge) and its head (the wrist) at the right.
+         */
+        LIMB("limb");
         final String key;
         float u0,v0,u1,v1;
         /** Height over width. */
@@ -140,7 +146,13 @@ public final class FxTex {
         /** (2.173.0) Crazy Diamond's T, its user's blood (matte tones): black red, dark red, its red, a wet gloss pale at the top. */
         BLOOD("blood"),
         /** (2.173.0) The glass of its bottle (matte tones): slate, a pale sea glass, white where it catches the light. */
-        GLASS("glass");
+        GLASS("glass"),
+        /**
+         * (2.181.0) Crazy Diamond's arms thrown in its rush from its own eyes (matte tones, the clip's anime arms in its
+         * yellow light): its ink, a dark olive shadow, an olive green middle, a pale yellow where the light falls, a pale
+         * cream glint at the very top.
+         */
+        ARM("arm");
         final String key;
         Palette(String key){this.key=key;}
         public String key(){return key;}

@@ -42,21 +42,22 @@ import org.lwjgl.glfw.GLFW;
  * punch's start), every part of it on the clip's sound.
  * <p>
  * Crazy Diamond's own: its opening punch ("도라!", R's recording) knocks them back, dazed, and the ground behind them
- * breaks and is mended in its yellow light into a rock. It surges in, seizes them by the collar and slams them back
- * against the rock (the sound's first cracks), draws its right fist back by its head and drives it into them: the great
- * blow the sound breaks on, the rock cracking behind them. The rush pounds them pinned to it, every fist jerking them,
- * the heavy ones cracking the rock further, pebbles falling. It draws back, loads its last blow with light and drives it
- * into them: the screen flashes, and they and the rock burst apart together; its yellow light catches every piece and
- * them in the air (the sound's whine rising), and the pieces come back and close round them on its boom: Angelo's rock.
- * They are held in it, a moment past the cutscene's end; it crumbles.
+ * breaks and is mended in its yellow light into a rock. (2.181.0, the user's clip shot for shot, the rock kept: "벽
+ * 소환하는 건 유지하되 그냥 컷씬 전체를 이거랑 똑같이") It surges in and glares down at them from over them, draws its
+ * right fist back by its head and drives it into them: the great blow the sound breaks on, throwing them back against
+ * the rock, cracking behind them. The rush pounds them pinned to it, every fist jerking them, the heavy ones cracking the
+ * rock further, pebbles falling. It draws back, loads its last blow with light and drives it into them: the screen
+ * flashes, and they and the rock burst apart together; its yellow light catches every piece and them in the air (the
+ * sound's whine rising), and the pieces come back and close round them on its boom: Angelo's rock, their right hand
+ * reaching up out of it. They are held in it, a moment past the cutscene's end; it crumbles.
  * <p>
- * Its camera, shot by shot (StandBeatdownCamera's way: each a steady eye moving slowly, shaken only by the blows, never
- * turned by them but the last and the rock closing; none so close a body fills it): from in front of them as the rock is
- * mended behind them; low from the side as it seizes them, slams them back and draws back; the rush from beside the rock,
- * its face three-quarters on past them; side on; from over the rock, past their head, down at its face; low from the side
- * as it loads and lands its last blow and the rock bursts; round them hanging in the light among the pieces; from in
- * front as the pieces close round them; up at the rock with them in it, it standing over it. DiamondBeatdownFx draws its
- * light and the rock.
+ * Its camera, shot by shot (each a steady eye moving slowly, shaken only by the blows, never turned by them but the last
+ * and the rock closing), the clip's cuts at the clip's times (CUTS): over its shoulder at the rock mended behind them
+ * (the real world); then the clip's painted shots (DiamondStage paints their backgrounds, the world not drawn): up at it
+ * glaring from their eyes; its lunge and the great blow at the lens; their face from in front in four cuts, each fist a
+ * smear of yellow light; the rush from its own eyes (DiamondFlurry: its fists shot out of the screen); the burst over
+ * the whole screen breaking into shards of glass; their hand up out of the rock. DiamondBeatdownFx draws its light and
+ * the rock.
  */
 public final class DiamondBeatdown {
     // ───────────────────────────── its moments (seconds from the punch's start) ─────────────────────────────
@@ -74,15 +75,26 @@ public final class DiamondBeatdown {
     /** The clip's sound begins (its 0.9 s: the end of the line before it left out). */
     static final float SOUND=CrazyDiamondRules.BEAT_SOUND/20f;
     /**
-     * On the sound's first cracks: it surges in at them and seizes their collar with its left hand; slams them back
-     * against the rock (from SLAM_FROM, their back hitting its face at SLAMMED); draws its right fist back by its head
-     * (from COCK, loaded by COCKED).
+     * (2.181.0, user request: "벽 소환하는 건 유지하되 그냥 컷씬 전체를 이거랑 똑같이 만들면 안되나?" with the clip of the
+     * anime's beating of Angelo) Its shots are the clip's own, each at the clip's moment on this clock (the clip's time
+     * plus 0.8 s: its sound, from the clip's 0.9 s, at SOUND): it surges in at them from SURGE_FROM (the rock whole
+     * behind them), before them as the clip's first shot begins (SURGE): it glares down at them; it lunges, its fists at
+     * the lens (LUNGE); their face beaten, four cuts (FACE1 to FACE4); from its own eyes (POV_FROM); its last blow's burst
+     * over everything (FINAL), broken into shards (SHARDS, gone by CLEAR) over their hand out of the rock.
      */
-    static final float SURGE=1.71f,GRAB=2.01f,SLAM_FROM=2.03f,SLAMMED=2.11f,COCK=2.14f,COCKED=2.3f;
-    /** Their hands come up at its wrist by SEIZE (after their arms are flung back against the rock, before its great blow). */
-    static final float SEIZE=COCK+.19f;
+    static final float SURGE_FROM=1.45f,SURGE=1.71f,LUNGE=2.24f,FACE1=2.77f,FACE2=3.14f,FACE3=3.50f,FACE4=3.87f,POV_FROM=4.24f,SHARDS=8.67f,CLEAR=9.04f;
+    /**
+     * It draws its right fist back as it glares (from COCK, loaded by COCKED as the shot cuts to its lunge); the great blow
+     * lands at FIRST, thrown from COCKED (as long as R's: not snapped from a standstill in a few frames).
+     */
+    static final float COCK=2.1f,COCKED=2.25f;
     /** Its first great blow lands (the sound breaks on it; the server's first blow of the rush), held a moment (its hit-stop). */
     static final float FIRST=CrazyDiamondRules.BEAT_RUSH_FIRST/20f,FIRST_STOP=.06f;
+    /**
+     * The great blow drives them back from where they stood dazed against the rock: held through its hit-stop, then from
+     * SLAM_FROM thrown back, fast and slowing (their back hitting its face at SLAMMED).
+     */
+    static final float SLAM_FROM=FIRST+FIRST_STOP,SLAMMED=SLAM_FROM+.1f;
     /**
      * Off its great blow's hit-stop from here: it comes up out of its lunge into the rush's stance over RECOVER (its body
      * back over its feet, its right fist still out at them), and from FISTS_FROM the rush's fists (each snaps out and
@@ -131,6 +143,11 @@ public final class DiamondBeatdown {
     static final float AHEAD=1.05f,NEAR=.75f,FAR=2.1f;
     /** How far forward it leans into its great blows (degrees about its waist). */
     static final float LEAN=12;
+    /**
+     * (2.181.0) Its glare (the clip's first shot): how far from them it stands (blocks from their feet to its, along its
+     * way) and how much higher than theirs its feet float (blocks: it towers over them, the lens looking up at it).
+     */
+    static final double GLARE_GAP=1.35,GLARE_LIFT=.3;
     /** Its stances (CrazyDiamondStance). */
     static final int GUARD=CrazyDiamondStance.GUARD,HERO=CrazyDiamondStance.HERO,DORA_WIND=CrazyDiamondStance.DORA_WIND,DORA=CrazyDiamondStance.DORA,
         GRIP=CrazyDiamondStance.GRAB,GRIP_COCK=CrazyDiamondStance.GRAB_COCK,RUSH_L=CrazyDiamondStance.RUSH_L,RUSH_R=CrazyDiamondStance.RUSH_R;
@@ -239,8 +256,9 @@ public final class DiamondBeatdown {
     static final GoldSounds.Cue[] OPENER_SOUND={new GoldSounds.Cue(CrazyDiamondRules.BEAT_OPENER_SOUND/20f,"crazy_diamond_punch",1)};
     /**
      * The cutscene's: the user's clip's own sound (crazy_diamond_beatdown: from its 0.9 s, the end of the line before it
-     * left out, tools/stand/cut_diamond_beatdown.py): its cracks as it seizes them, the great blow, "도라라라…" through the
-     * rush, the last shout and the whine rising as the pieces hang in the light, the boom as the rock closes.
+     * left out, tools/stand/cut_diamond_beatdown.py): its first cracks as it surges in and glares, the great blow,
+     * "도라라라…" through the rush, the last shout and the whine rising as the pieces hang in the light, the boom as the
+     * rock closes.
      */
     static final GoldSounds.Cue[] SCENE_SOUNDS={new GoldSounds.Cue(SOUND,"crazy_diamond_beatdown",1)};
 
@@ -358,7 +376,7 @@ public final class DiamondBeatdown {
     static void clear(){
         var mc=MinecraftClient.getInstance();
         for(var b:BEATS.values()){b.opener.stop(mc);b.sounds.stop(mc);}
-        BEATS.clear();ROCKS.clear();world=null;glowAt=Long.MIN_VALUE;
+        BEATS.clear();ROCKS.clear();world=null;glowAt=Long.MIN_VALUE;DiamondHand.forget();
     }
     private static void tick(MinecraftClient mc){
         if(mc.world==null||!MapClient.enabled()){if(!BEATS.isEmpty()||!ROCKS.isEmpty()||world!=null)clear();return;}
@@ -513,15 +531,16 @@ public final class DiamondBeatdown {
     static float firstStrike(float t){return (float)Math.pow(Ease.unit(t,COCKED,FIRST),1.6);}
     /** How far through its last blow it is (0 loaded, 1 landed): the same. */
     static float lastStrike(float t){return (float)Math.pow(Ease.unit(t,LOADED,FINAL),1.6);}
-    /** How far they are slammed back from where they were knocked to where they are pinned (0 to 1): faster and faster, hitting the rock at SLAMMED. */
-    static float slam(float t){return (float)Math.pow(Ease.unit(t,SLAM_FROM,SLAMMED),1.8);}
+    /** (2.181.0) How far the great blow drives them back from where they stood dazed to where they are pinned (0 to 1): off its fist at once, hitting the rock at SLAMMED. */
+    static float slam(float t){return (float)Math.pow(Ease.unit(t,SLAM_FROM,SLAMMED),.75);}
     /** How far they are knocked back from where they stood to where they are knocked (0 to 1). */
     static float knock(float t){return Ease.out(t,LANDS+STOP,KNOCKED);}
     /** How far down their knees let them sag against the rock as it draws back (blocks). */
     static final double SAG=.07;
     /**
      * Where the one struck's feet are at {@code t} before its last blow (without the fists' jolts): knocked back to where
-     * they are knocked first, slammed back against the rock to where they are pinned, sagging as it draws back.
+     * they are knocked first, standing there dazed as it glares and lunges, driven back against the rock by its great blow
+     * to where they are pinned, sagging as it draws back.
      */
     static Vec3d base(Beat b,float t){
         if(t<KNOCKED)return b.victimFrom.lerp(b.hold,knock(t));
@@ -552,11 +571,12 @@ public final class DiamondBeatdown {
     public static Body victim(Beat b,float t){return victim(b,t,true);}
     /**
      * Where the one struck is shown at {@code t}, with the fists' jolts or without them: held still through the punch's
-     * hit-stop, turned to face its user; knocked back, bent back over the blow; dazed, swaying (the rock mended behind
-     * them unseen); jerked forward as it seizes their collar, then slammed back against the rock, their head snapping
-     * back into it; leaning back against it, flinching from the fist drawn back; driven into it by the great blow; pounded
-     * against it through the rush, wrenched by every fist (the face snapped back, the chest knocked back, doubled up over
-     * one to the belly, twisted away from the side it comes in on); sagging as it draws back; then the last blow.
+     * hit-stop, turned to face its user; knocked back, bent back over the blow; dazed, swaying as it glares down at them
+     * (the rock mended behind them unseen); cowering from the fist drawn back; driven back off the great blow against the
+     * rock, their head snapping back into it, leaning back against it after; pounded against it through the rush,
+     * wrenched by every fist (the face snapped back, the chest knocked back, doubled up over one to the belly, twisted
+     * away from the side it comes in on; from its own eyes by the flurry's); sagging as it draws back; then the last
+     * blow.
      */
     static Body victim(Beat b,float t,boolean jolted){
         float face=smooth((t-LANDS)/FACE);
@@ -565,24 +585,34 @@ public final class DiamondBeatdown {
         double fw=0,up=0,rt=0;float lean=0,roll=0,spin=0,side=(b.seed&1)==0?1:-1;
         // bent back over the opening blow
         lean+=26*kick(t,LANDS+STOP,.35f);roll+=7*side*kick(t,LANDS+STOP,.3f);spin+=9*side*kick(t,LANDS+STOP,.4f);
-        // dazed: swaying slowly, about to drop
-        float daze=Ease.smooth(t,KNOCKED-.15f,KNOCKED+.1f)*(1-Ease.smooth(t,GRAB,GRAB+.06f));
+        // dazed: swaying slowly, about to drop, as it glares down at them (2.181.0: no grip on their collar, the clip's)
+        float daze=Ease.smooth(t,KNOCKED-.15f,KNOCKED+.1f)*(1-Ease.smooth(t,FIRST-.04f,FIRST));
         lean+=daze*(3.5f*(float)Math.sin(t*5.3)-2);roll+=daze*4.5f*(float)Math.sin(t*3.7+1);spin+=daze*5*(float)Math.sin(t*2.3);
-        // seized: jerked forward by its hand on their collar; slammed back (their shoulders first), hitting the rock, the
-        // head snapping back into it; leaning back against it after
-        lean-=10*kick(t,GRAB,.1f);
-        float slam=slam(t);
-        lean+=11*slam*(1-Ease.smooth(t,SLAMMED,SLAMMED+.12f))+15*kick(t,SLAMMED,.14f);
-        spin+=6*side*kick(t,SLAMMED,.2f);roll-=4*side*kick(t,SLAMMED,.18f);
-        lean+=PINNED*Ease.smooth(t,SLAMMED-.03f,SLAMMED+.06f);
+        // cowering from the fist drawn back
         float flinch=Ease.smooth(t,COCK,COCKED)*(1-Ease.smooth(t,FIRST-.02f,FIRST));
-        spin-=8*side*flinch;roll-=4*side*flinch;
-        // the great blow: driven back into the rock (held as it lands: its hit-stop)
+        spin-=8*side*flinch;roll-=4*side*flinch;lean-=3*flinch;
+        // the great blow: driven back off its fist (held as it lands: its hit-stop), against the rock (their shoulders
+        // first), the head snapping back into it; leaning back against it after
         float great=kick(held(t,FIRST,FIRST_STOP),FIRST,.2f);
-        fw+=.11*great;lean+=10*great;spin+=9*side*great;roll+=5*side*great;
+        fw+=.06*great;lean+=16*great;spin+=9*side*great;roll+=5*side*great;
+        lean+=12*kick(t,SLAMMED,.14f);spin+=6*side*kick(t,SLAMMED,.2f);roll-=4*side*kick(t,SLAMMED,.18f);
+        lean+=PINNED*Ease.smooth(t,SLAMMED-.03f,SLAMMED+.06f);
         // through the rush: pressed into the rock, wrenched by every fist
         float rushing=barrage(t);
-        if(jolted&&t>=BARRAGE_FROM){
+        // (2.181.0) from its own eyes on this client's camera: wrenched by every fist of the flurry shot at them (DiamondFlurry)
+        if(jolted&&pov(b,t)&&onCamera()==b){
+            for(var w:DiamondFlurry.blows(b,t,5)){
+                float j=w.heavy()?1.9f*kick(held(t,w.at(),HEAVY_HOLD),w.at(),.09f):.75f*kick(t,w.at(),.05f);if(j<=0)continue;
+                int s=b.seed+w.k()*7919,h=w.height(),in=w.side();
+                float x=(float)Ease.hash(s);
+                fw+=(h==0?.035:h==1?.025:.03)*j;
+                up+=(h==2?.03:.01)*j;
+                lean+=(h==0?4.5f+2*x:h==1?5.5f+2.5f*x:-(8+4*x))*j;
+                spin+=in*(h==1?6:8.5f)*(.75f+.5f*(float)Ease.hash(s+2))*j;
+                roll-=in*(3+3*(float)Ease.hash(s+1))*j;
+            }
+        }
+        else if(jolted&&t>=BARRAGE_FROM){
             int n=fists(b,t);
             for(int k=Math.max(0,n-4);k<n;k++){
                 // a heavy one holds them where it drove them a moment (its hit-stop), harder
@@ -708,7 +738,8 @@ public final class DiamondBeatdown {
      */
     public static boolean numberHidden(Entity e,float delta){
         var b=struck(e);if(b==null||b.cut||cinematic()!=b)return false;
-        float t=b.age(delta);return t>=CUTS[6]&&t<b.over();
+        // (2.181.0) the clip's shots have none: from its glare (their face close, its own eyes, the burst, their hand)
+        float t=b.age(delta);return t>=SURGE&&t<b.over();
     }
     /** How far from where the game has {@code e} this beatdown draws them this frame (null: as they are). */
     public static Vec3d offset(Entity e,float delta){
@@ -768,18 +799,32 @@ public final class DiamondBeatdown {
     }
     /** (How long a cutscene's word heard late takes to take over its stand's stances: seconds.) */
     static final float LATE=.25f;
+    /**
+     * (2.181.0) Its glare (the clip's first shot, its last half: its big swings are under the rock's shot): from its guard
+     * as it surges in, into its "도라!" stance (HERO) before them, crouched over them glaring (swaying: standAlong), its
+     * right drawn back by its head as it lunges (DORA_WIND, loaded by COCKED: the clip's wind-up as it cuts to the lunge).
+     * {time, stance} each, eased between. (Its fists thrown at them in the glare came at the lens from so close: none.)
+     */
+    static final float[][] GLARE={{SURGE_FROM,GUARD},{SURGE-.04f,HERO},{COCK,HERO},{COCKED,DORA_WIND}};
+    /** (2.181.0) When a fist thrown in its glare is out (the camera jolted by its wind): none now. */
+    static final float[] GLARE_THROWS={};
+    static void glare(float t,float[] w){
+        if(t<=GLARE[0][0]){w[(int)GLARE[0][1]]+=1;return;}
+        for(int i=1;i<GLARE.length;i++)if(t<=GLARE[i][0]){
+            float s=smooth((t-GLARE[i-1][0])/(GLARE[i][0]-GLARE[i-1][0]));
+            w[(int)GLARE[i-1][1]]+=1-s;w[(int)GLARE[i][1]]+=s;return;
+        }
+        w[(int)GLARE[GLARE.length-1][1]]+=1;
+    }
     /** The cutscene's stances at {@code t} (from LANDS+STOP), added into {@code w}. */
     private static void scene(Beat b,float t,float[] w){
         float s;
         // its punch held as it lands, back to its guard
-        if(t<SURGE){s=smooth((t-(LANDS+STOP+.05f))/.4f);w[DORA]+=1-s;w[GUARD]+=s;return;}
-        // surging in, its left hand out at them, closing on their collar as it arrives
-        if(t<GRAB){s=Ease.smooth(t,SURGE+.05f,GRAB);w[GUARD]+=1-s;w[GRIP]+=s;return;}
-        if(t<COCK){w[GRIP]+=1;return;}
-        // its right fist drawn back by its head, loaded
-        if(t<COCKED){s=Ease.smooth(t,COCK,COCKED);w[GRIP]+=1-s;w[GRIP_COCK]+=s;return;}
+        if(t<SURGE_FROM){s=smooth((t-(LANDS+STOP+.05f))/.4f);w[DORA]+=1-s;w[GUARD]+=s;return;}
+        // (2.181.0) surging in at them, glaring down at them, throwing fists at them short, its right drawn back to lunge
+        if(t<COCKED){glare(t,w);return;}
         // the great blow, quicker and quicker, fastest as it lands; held as it lands
-        if(t<FIRST){s=firstStrike(t);w[GRIP_COCK]+=1-s;w[DORA]+=s;return;}
+        if(t<FIRST){s=firstStrike(t);w[DORA_WIND]+=1-s;w[DORA]+=s;return;}
         if(t<DRAW){barrage(b,t,w,1);return;}
         // drawn back, loaded; its last blow, fastest as it lands; held out
         if(t<LOADED){s=Ease.smooth(t,DRAW,LOADED-.04f);barrage(b,DRAW,w,1-s);w[DORA_WIND]+=s;return;}
@@ -825,14 +870,14 @@ public final class DiamondBeatdown {
      */
     static double standAlong(Beat b,float t){
         double held=b.holdAlong(),pinned=b.pinAlong(),opener=place(b);
-        if(t<SURGE)return opener-.12*Ease.smooth(t,LANDS+STOP,LANDS+.5f);
-        double grip=held-gripGap();
-        if(t<GRAB)return opener-.12+(grip-(opener-.12))*Ease.smooth(t,SURGE,GRAB-.02f);
-        // with them as it slams them back (its hand on their collar the while)
-        double shoved=pinned-gripGap();
-        if(t<SLAMMED+.02f)return grip+(shoved-grip)*slam(t);
-        double strike=pinned-firstGap(),cock=Math.min(shoved,strike-STEP_IN);
-        if(t<COCKED)return shoved+(cock-shoved)*Ease.smooth(t,COCK,COCKED);
+        if(t<SURGE_FROM)return opener-.12*Ease.smooth(t,LANDS+STOP,LANDS+.5f);
+        // (2.181.0) surging in to glare down at them (swaying a little), rearing back as it draws its fist, lunging into
+        // its great blow where they stand dazed (it drives them back against the rock)
+        double glare=held-GLARE_GAP,sway=.05*Math.sin((t-SURGE)*8.5)*Ease.smooth(t,SURGE-.1f,SURGE+.08f)*(1-Ease.smooth(t,COCK-.08f,COCK+.04f));
+        if(t<SURGE)return opener-.12+(glare-(opener-.12))*Ease.smooth(t,SURGE_FROM,SURGE)+sway;
+        double strike=held-firstGap(),cock=Math.min(glare,strike)-STEP_IN;
+        if(t<COCK)return glare+sway;
+        if(t<COCKED)return glare+(cock-glare)*Ease.smooth(t,COCK,COCKED)+sway;
         if(t<BARRAGE_FROM)return cock+(strike-cock)*Ease.in(t,COCKED,FIRST);
         double rush=pinned-rushGap();
         if(t<DRAW)return strike+(rush-strike)*Ease.smooth(t,BARRAGE_FROM,SETTLED);
@@ -848,11 +893,12 @@ public final class DiamondBeatdown {
      */
     static double standUp(Beat b,float t){
         double usual=DiamondRush.RAISE;
-        if(t<SURGE)return usual;
-        double ground=b.pin.y-b.from.y-StandPresence.UP;
-        double grip=ground+COLLAR-gripUp(),first=ground+CHEST-doraUp(FIRST_ARMS),rush=ground+CHEST-rushUp(),last=ground+CHEST-SAG-doraUp(FINAL_ARMS);
-        double h=usual+(grip-usual)*Ease.smooth(t,SURGE,GRAB-.02f);
-        h+=(first-grip)*Ease.smooth(t,COCKED,FIRST);
+        if(t<SURGE_FROM)return usual;
+        double ground=b.pin.y-b.from.y-StandPresence.UP,dazed=b.hold.y-b.from.y-StandPresence.UP;
+        // (2.181.0) towering over them as it glares, down to their chest for its great blow
+        double glare=dazed+GLARE_LIFT,first=dazed+CHEST-doraUp(FIRST_ARMS),rush=ground+CHEST-rushUp(),last=ground+CHEST-SAG-doraUp(FINAL_ARMS);
+        double h=usual+(glare-usual)*Ease.smooth(t,SURGE_FROM,SURGE);
+        h+=(first-glare)*Ease.smooth(t,COCK,FIRST);
         h+=(rush-first)*Ease.smooth(t,BARRAGE_FROM,SETTLED);
         h+=(last-rush)*Ease.smooth(t,DRAW,LOADED);
         h+=(usual-last)*Ease.smooth(t,FINAL+.6f,FINAL+1.4f);
@@ -903,13 +949,13 @@ public final class DiamondBeatdown {
         shape.ahead=ahead;shape.raise=raise;
         return true;
     }
-    /** How much brighter its aura burns at {@code t}: as it winds up its punch, as it seizes them, through the rush, loading its last blow, as its light holds the pieces. */
+    /** How much brighter its aura burns at {@code t}: as it winds up its punch, as it surges in, through the rush, loading its last blow, as its light holds the pieces. */
     static float glow(Beat b,float t){
         float open=.5f*wind(t)*(1-smooth((t-LANDS)/.3f));
         if(!b.scene)return open;
         // (the cutscene's own from when its word came: heard late, it comes in from there, not with a jump)
         float heard=smooth((t-b.sceneAt)/.15f);
-        return (open+heard*(.35f*Ease.smooth(t,SURGE,GRAB)*(1-Ease.smooth(t,FIRST,FIRST+.3f))+.7f*FxLib.kick(t,FIRST,.25f)+.5f*barrage(t)
+        return (open+heard*(.35f*Ease.smooth(t,SURGE_FROM,SURGE)*(1-Ease.smooth(t,FIRST,FIRST+.3f))+.7f*FxLib.kick(t,FIRST,.25f)+.5f*barrage(t)
             +.9f*Ease.smooth(t,DRAW,LOADED)*(1-Ease.smooth(t,FINAL,FINAL+.4f))+.6f*Ease.smooth(t,MEND,MEND+.2f)*(1-Ease.smooth(t,CLOSED,CLOSED+.4f))
             +.25f*Ease.smooth(t,CLOSED-.2f,POSED)))*(1-smooth((t-leaves(b))/RETURN));
     }
@@ -955,22 +1001,21 @@ public final class DiamondBeatdown {
     /** It is over: the arms let fall, the chin up a little. */
     static final R6.Pose DONE=R6.pose().rArm(-84,8).lArm(-84,-8).head(0,10,0);
     static final Anim USER=Anim.of(
-        Anim.k(LANDS+.05,STAND),Anim.k(LANDS+.35,POINT,Anim.Ease.OUT),Anim.k(GRAB-.05,POINT),Anim.k(SLAMMED+.04,SQUARED),
+        Anim.k(LANDS+.05,STAND),Anim.k(LANDS+.35,POINT,Anim.Ease.OUT),Anim.k(FIRST-.05,POINT),Anim.k(SLAMMED+.04,SQUARED),
         Anim.k(DRAW,SQUARED),Anim.k(LOADED,WINDING),Anim.k(FINAL+.03,THRUST,Anim.Ease.OUT),Anim.k(GATHER,THRUST),
         Anim.k(GATHER+YANK,YANKED,Anim.Ease.OUT),Anim.k(CLOSED,YANKED),Anim.k(CLOSED+.4,DONE),Anim.k(END,STAND));
     /** Its user's elbows (degrees: their right, their left) at the keys: straight pointing, fists bent up squared, drawn back, straight thrusting, yanked back. */
-    static final float[][] USER_ELBOW={{LANDS+.05f,0},{LANDS+.35f,-6},{GRAB-.05f,-6},{SLAMMED+.04f,-72},{DRAW,-72},{LOADED,-110},{FINAL+.03f,-6},{GATHER,-6},{GATHER+YANK,-96},{CLOSED,-96},{CLOSED+.4f,-10},{END,0}};
-    static final float[][] USER_LEFT_ELBOW={{GRAB-.05f,0},{SLAMMED+.04f,-72},{DRAW,-72},{FINAL+.03f,-40},{CLOSED+.4f,-8},{END,0}};
+    static final float[][] USER_ELBOW={{LANDS+.05f,0},{LANDS+.35f,-6},{FIRST-.05f,-6},{SLAMMED+.04f,-72},{DRAW,-72},{LOADED,-110},{FINAL+.03f,-6},{GATHER,-6},{GATHER+YANK,-96},{CLOSED,-96},{CLOSED+.4f,-10},{END,0}};
+    static final float[][] USER_LEFT_ELBOW={{FIRST-.05f,0},{SLAMMED+.04f,-72},{DRAW,-72},{FINAL+.03f,-40},{CLOSED+.4f,-8},{END,0}};
     // the one struck
     /** Thrown out by the opening blow, swaying dazed. */
     static final R6.Pose STRUCK=R6.pose().rArm(-26,44).lArm(-26,-44).head(0,-14,0);
     static final R6.Pose DAZED=R6.pose().rArm(-70,16).lArm(-74,-12).head(4,20,5);
-    /** Shoved back by the collar: arms thrown forward, head forward; hitting the rock: arms flung back against it, head thrown back. */
+    /** (2.181.0) Cowering from the fist drawn back: arms half up before them, the head turned away. */
+    static final R6.Pose COWER=R6.pose().rArm(-34,26).lArm(-30,-26).head(-24,6,6);
+    /** Doubled over the great blow: arms thrown forward, head forward; hitting the rock: arms flung back against it, head thrown back. */
     static final R6.Pose SHOVED=R6.pose().rArm(-28,30).lArm(-32,-30).head(0,14,0);
     static final R6.Pose BACKED=R6.pose().rArm(-6,86).lArm(-10,-84).head(0,-24,0);
-    /** Pinned by its hand on their collar: their hands up at its wrist; flinching from the fist drawn back, the head turned away. */
-    static final R6.Pose PINNED_SEIZED=R6.pose().rArm(16,-26).lArm(20,24).head(0,-10,0);
-    static final R6.Pose FLINCH=PINNED_SEIZED.head(-26,4,6);
     /** Driven into the rock by its great blow: arms flung flat against it, head back. */
     static final R6.Pose CRUCIFIED=R6.pose().rArm(-14,100).lArm(-14,-100).head(0,-22,0);
     /** Through the rush: arms splayed on the rock. */
@@ -983,16 +1028,19 @@ public final class DiamondBeatdown {
     static final R6.Pose CAUGHT=R6.pose().rArm(18,70).lArm(14,-74).head(0,-30,0).rLeg(-70,18).lLeg(-74,-16);
     /** Drawn back home: arms and legs trailing. */
     static final R6.Pose DRAWN=R6.pose().rArm(-50,48).lArm(-54,-46).head(0,-14,0).rLeg(-96,8).lLeg(-100,-8);
-    /** In the rock: the right arm stuck out to the side, the left down in it, the head thrown back. */
-    static final R6.Pose ENCASED=R6.pose().rArm(8,96).lArm(-82,-10).head(0,-24,0);
+    /**
+     * In the rock: (2.181.0, the clip's last shot) the right arm thrust up out of its top beside their head, its hand
+     * clawing (DiamondHand) and its palm turned to its user; the left down in it, the head thrown back.
+     */
+    static final R6.Pose ENCASED=R6.pose().rArm(68,70).blade(0,0).lArm(-82,-10).head(0,-24,0);
     static final Anim STRUCK_BODY=Anim.of(
-        Anim.k(LANDS,STAND),Anim.k(LANDS+STOP+.08,STRUCK,Anim.Ease.OUT),Anim.k(KNOCKED+.1,DAZED),Anim.k(GRAB,DAZED),
-        Anim.k(SLAMMED-.02,SHOVED),Anim.k(SLAMMED+.11,BACKED,Anim.Ease.OUT),Anim.k(SEIZE,PINNED_SEIZED),Anim.k(FIRST-.035,FLINCH),
-        Anim.k(FIRST+.08,CRUCIFIED),Anim.k(BARRAGE_FROM+.14,RUSHED),Anim.k(DRAW,RUSHED),Anim.k(DRAW+.18,LIMP),Anim.k(FINAL-.035,LIMP),Anim.k(FINAL+.04,BLASTED),
-        Anim.k(BREAK+.25,SPREAD_OUT),Anim.k(MEND+.1,CAUGHT),Anim.k(PULLED,CAUGHT),Anim.k(PULLED+.35,DRAWN),Anim.k(CLOSED-.04,DRAWN),Anim.k(CLOSED+.04,ENCASED,Anim.Ease.OUT));
-    static final float[][] STRUCK_ELBOW={{KNOCKED,0},{GRAB,-8},{SLAMMED-.02f,-30},{SLAMMED+.11f,-12},{SEIZE,-104},{FIRST-.035f,-104},{FIRST+.08f,-14},{BARRAGE_FROM+.14f,-18},
+        Anim.k(LANDS,STAND),Anim.k(LANDS+STOP+.08,STRUCK,Anim.Ease.OUT),Anim.k(KNOCKED+.1,DAZED),Anim.k(COCK,DAZED),Anim.k(FIRST-.035,COWER),
+        Anim.k(FIRST+.04,SHOVED,Anim.Ease.OUT),Anim.k(SLAMMED+.06,BACKED,Anim.Ease.OUT),Anim.k(SLAMMED+.16,CRUCIFIED),Anim.k(BARRAGE_FROM+.34,RUSHED),
+        Anim.k(DRAW,RUSHED),Anim.k(DRAW+.18,LIMP),Anim.k(FINAL-.035,LIMP),Anim.k(FINAL+.04,BLASTED),
+        Anim.k(BREAK+.25,SPREAD_OUT),Anim.k(MEND+.1,CAUGHT),Anim.k(PULLED,CAUGHT),Anim.k(PULLED+.35,DRAWN),Anim.k(CLOSED-.2,DRAWN),Anim.k(CLOSED+.06,ENCASED,Anim.Ease.OUT));
+    static final float[][] STRUCK_ELBOW={{KNOCKED,0},{COCK,-8},{FIRST-.035f,-56},{FIRST+.04f,-30},{SLAMMED+.06f,-12},{SLAMMED+.16f,-14},{BARRAGE_FROM+.34f,-18},
         {DRAW+.18f,-24},{FINAL+.03f,-8},{BREAK+.25f,-20},{MEND+.1f,-14},{PULLED+.35f,-26},{CLOSED,-4}};
-    static final float[][] STRUCK_KNEE={{GRAB,0},{SLAMMED+.11f,16},{SEIZE,10},{FIRST-.035f,10},{FIRST+.08f,30},{BARRAGE_FROM+.14f,18},{DRAW+.18f,34},{FINAL+.03f,60},
+    static final float[][] STRUCK_KNEE={{COCK,0},{FIRST-.035f,8},{FIRST+.04f,14},{SLAMMED+.06f,16},{SLAMMED+.16f,30},{BARRAGE_FROM+.34f,18},{DRAW+.18f,34},{FINAL+.03f,60},
         {BREAK+.25f,36},{MEND+.1f,30},{PULLED+.35f,20},{CLOSED,6}};
 
     static float keyed(float[][] keys,float t){
@@ -1037,11 +1085,16 @@ public final class DiamondBeatdown {
         float shiver=Ease.smooth(t,MEND,MEND+.15f)*(1-Ease.smooth(t,PULLED,PULLED+.15f));
         jr+=shiver*3*(float)Math.sin(t*43);jl+=shiver*3*(float)Math.sin(t*39+1);pitch+=shiver*2*(float)Math.sin(t*37);
         float closed=kick(t,CLOSED,.1f);jr+=10*closed;pitch-=8*closed;
+        // (2.181.0) their arms kept to the rock while their face is beaten (the clip's: their face snaps, their arms lie)
+        float calm=1-FACE_CALM*Ease.smooth(t,FACE1-.06f,FACE1)*(1-Ease.smooth(t,POV_FROM-.06f,POV_FROM));
+        jr*=calm;jl*=calm;
         p.joint[MotionPose.RIGHT_ARM][0]+=jr;p.joint[MotionPose.LEFT_ARM][0]+=jl;
         p.joint[MotionPose.RIGHT_LEG][0]+=lr;p.joint[MotionPose.LEFT_LEG][0]+=ll;
         p.joint[MotionPose.HEAD][0]+=pitch;p.joint[MotionPose.HEAD][1]+=yaw;p.joint[MotionPose.HEAD][2]+=roll;
         return p;
     }
+    /** How much of their arms' jolts is held off while their face is beaten. */
+    static final float FACE_CALM=.65f;
     /** The one struck's limbs held in the rock ({@code since} seconds after it closed, {@code freed} when it crumbled or NaN): its pose, straining against it now and then, eased back to standing as they come out of it. */
     static MotionPose encasedPose(float since,float freed){
         var p=STRUCK_BODY.frame(CLOSED+1).joints();
@@ -1054,6 +1107,25 @@ public final class DiamondBeatdown {
         for(int i=0;i<p.joint.length;i++)for(int j=0;j<3;j++)p.joint[i][j]+=MathHelper.wrapDegrees(stand.joint[i][j]-p.joint[i][j])*u;
         p.elbow[0]*=1-u;p.elbow[1]*=1-u;p.knee[0]*=1-u;p.knee[1]*=1-u;
         return p;
+    }
+    /**
+     * (2.181.0, as 2.178.0's) The hand of the one struck out of the rock this frame (DiamondHand): {how open, how hard it
+     * strains, seconds since the rock closed}, or null: bursting open as the rock closes round them, straining now and
+     * then, closing as it crumbles.
+     */
+    static float[] handOut(Entity e,float delta){
+        var s=struck(e);float since=Float.NaN,freed=Float.NaN;
+        var r=rockOf(e);
+        if(r!=null){since=r.age(delta);if(r.crumbled(delta))freed=r.freed();}
+        else if(s!=null&&!s.cut){float t=s.age(delta);if(t>=CLOSED-.04f&&t<s.over()+.6f)since=t-CLOSED;}
+        if(Float.isNaN(since)||since<-.04f)return null;
+        // killed as it closed: open until the rock falls apart
+        if(s!=null&&(s.killed||dead(e))&&!s.cut&&r==null)freed=s.crumbles()-CLOSED;
+        float open=smooth((since+.04f)/.16f);
+        if(!Float.isNaN(freed))open*=1-smooth((since-freed)/.3f);
+        if(open<.01f)return null;
+        float strain=(float)Math.max(0,Math.sin(since*2.3))*.6f;
+        return new float[]{open,strain,since};
     }
     /** The body of {@code player} this frame if a beatdown has them (its user, or the one struck; null if none does). */
     public static MotionPose of(PlayerEntity player,float delta){
@@ -1085,108 +1157,202 @@ public final class DiamondBeatdown {
     /** A shot: where the eye is, what it looks at, its lens (degrees). */
     record Shot(Vec3d eye,Vec3d look,double fov){}
     /**
-     * When each shot begins (and the last ends: the cutscene's end): the rock mended behind them; seizing them and
-     * slamming them back; the rush beside the rock; side on; over the rock; its last blow and the burst; them hanging in
-     * the light; the rock closing; the rock.
+     * (2.181.0) When each shot begins (and the last ends: the cutscene's end), the clip's own (its time plus 0.8 s): the
+     * rock mended behind them (2.180.0's, kept); its glare down at them, from their eyes; its lunge, its fists at the
+     * lens, from their eyes; their face beaten, four cuts; from its own eyes (its last blow too, the burst over it from
+     * FINAL until it is all white: HAND_FROM); their hand out of the rock (under the burst, then the shards from SHARDS).
      */
-    static final float[] CUTS={LANDS,SURGE,BARRAGE_FROM,3.85f,5.3f,DRAW,BREAK+.16f,PULLED,POSED,END};
+    static final float HAND_FROM=FINAL+.2f;
+    static final float[] CUTS={LANDS,SURGE,LUNGE,FACE1,FACE2,FACE3,FACE4,POV_FROM,HAND_FROM,END};
     static float u(float t,float a,float b){return smooth((t-a)/(b-a));}
     /** The side its camera looks from (blocks of its right: its user's right, its punching arm toward the lens). */
     static final double SIDE=1;
+    /** ① The glare's eye (their eyes: how far behind their middle along its way, how high over their feet) and its lens. */
+    static final double EYE_IN=.42,GLARE_EYE=1.4,GLARE_FOV=44;
+    /** ② The lunge's eye (further back behind their face: its fists coming at the lens stop short of it) and its lens. */
+    static final double LUNGE_IN=.3,LUNGE_EYE=1.45,LUNGE_FOV=52;
     /**
-     * The shot at {@code t} (its user's and the one struck's); what it looks at goes with the bodies (the one struck
-     * without each fist's jolt, the stand where it stands).
+     * ③ The face cuts' eyes (the clip's third shot: their face three-quarters on from its user's left, close, so that the
+     * stand's fists come in on it from the frame's right; in front of them where the stand is, not drawn in these shots, so
+     * that their arm spread on the rock stays behind the lens): {blocks to its user's left of their head, toward the stand, up;
+     * where it looks off their head: toward the stand, up; its lens}. Level; from under the chin; from over them; level
+     * and more in front, their face and chest (their head not cut by the frame's top).
+     */
+    static final double[][] FACES={
+        {.6,.86,.05,.08,-.05,40},
+        {.5,.85,-.45,.05,-.02,42},
+        {.48,.88,.5,.06,-.12,44},
+        {.5,.92,.04,.08,-.1,50}};
+    /**
+     * ⑦ The hand shot's eye: off their hand (blocks), its lens, the way it looks from (degrees up, round from their front
+     * toward their right: from behind their left, high, looking forward, out and down onto the back of their clawing
+     * hand, their head behind and under the frame; the clip's hand in the middle of the frame, half of it).
+     */
+    static final double HAND_OFF=1.0,HAND_FOV=32,HAND_EL=66,HAND_AZ=240;
+    /**
+     * The shot at {@code t} (its user's and the one struck's), the clip's shot for shot; what it looks at goes with the
+     * bodies (the one struck without each fist's jolt, the stand where it stands).
      * <ol>
-     * <li>From in front of them, to the side (its user's right): they are knocked back and stand dazed, and the ground
-     * behind them breaks and is mended into the rock in its yellow light; slowly pulling back.</li>
-     * <li>Low from the side, a little in front of it, as it surges in, seizes them by the collar, slams them back against
-     * the rock and draws back its fist: its great blow and its hit-stop.</li>
-     * <li>The rush from beside the rock (its user's side), its face three-quarters on past them pinned to it, a little
-     * closer through it.</li>
-     * <li>Side on, them and the rock and it, a little closer through it.</li>
-     * <li>Low on their other side, up past their shoulder at its face looming over them: its fists pouring into them.</li>
-     * <li>Low from the side as it draws back, loads and lands its last blow: they and the rock burst; pulling back with
-     * the burst.</li>
-     * <li>Round them hanging in the light among the pieces, slowly, from in front of them (the pieces thrown up and back
-     * behind them).</li>
-     * <li>From in front, a little to the left, as the pieces come home and close round them.</li>
-     * <li>Low in front, up at the rock with them in it, it standing over it; then swung round its user back to the
-     * gameplay camera ({@link #orbit}).</li>
+     * <li>(2.180.0's) Over its shoulder: they are knocked back and stand dazed, the ground behind them breaking and
+     * mended into the rock in its yellow light; it surges in at them.</li>
+     * <li>From their own eyes (they are not drawn), up at it glaring down at them, its fists thrown at them short.</li>
+     * <li>Further back behind their eyes as it lunges, its great blow and the rush's fists at the lens.</li>
+     * <li>Their face beaten, four cuts from its user's left: the stand's fists come in on it from the frame's right.</li>
+     * <li>From its own eyes (povShot): the flurry, and its last blow (the burst laid over it: DiamondStage).</li>
+     * <li>Over their hand clawing up out of the rock's top, looking down onto it (the shards laid over it at first);
+     * closing in a little; then swung round its user back to the gameplay camera ({@link #orbit}).</li>
      * </ol>
      */
-    /** Shot 5's eye: out on their other side, back toward its stand, up (blocks). */
-    static final double SHOT5_OUT=2.05,SHOT5_BACK=.45,SHOT5_UP=.55;
-    /** Shot 7's swing round them (degrees from their side toward their front, and how far it goes) and how far out (blocks). */
-    static final double SHOT7_FROM=66,SHOT7_TURN=4,SHOT7_OUT=3.8;
     static Shot at(Beat b,float t){
         Vec3d side=b.r.multiply(SIDE);
         if(t<CUTS[1]){
-            float k=u(t,CUTS[0],CUTS[1]);
             // over its shoulder (its user's right): its fist with the light in it, the one struck knocked back before it, the
             // ground behind them broken and coming up into the rock; pushing in a little
+            float k=u(t,CUTS[0],CUTS[1]);
             double at=standAlong(b,CUTS[0]);
             Vec3d eye=b.from.add(b.f.multiply(at-1.4+.25*k)).add(side.multiply(1.95-.1*k)).add(0,1.75,0);
             Vec3d look=b.hold.lerp(b.wall,.35).add(0,1.2,0);
             return new Shot(eye,look,54-3*k);
         }
         if(t<CUTS[2]){
+            // ① their eyes: up at it glaring down at them; easing in a little
             float k=u(t,CUTS[1],CUTS[2]);
-            // framed on where it slams them (their heads as they will be: it surges in to them), held there through its
-            // great blow
-            Vec3d vh=head(b,victim(b,Math.min(Math.max(t,SLAMMED),COCKED),false)),sh=standHead(b,Math.min(Math.max(t,SLAMMED),COCKED));
-            Vec3d mid=sh.lerp(vh,.5);
-            return new Shot(mid.add(side.multiply(3.6-.25*k)).add(b.f.multiply(.25)).add(0,-.35,0),mid.add(0,-.04,0),50-4*k);
+            Vec3d eye=b.at(b.hold,EYE_IN-.06*k,GLARE_EYE,0);
+            return new Shot(eye,standFeet(b,t).add(0,1.6,0),GLARE_FOV-3*k);
         }
         if(t<CUTS[3]){
+            // ② further back as it lunges in, its fists at the lens (the great blow driving them, and the eye, back against
+            // the rock); the lens opening
             float k=u(t,CUTS[2],CUTS[3]);
-            // beside the rock, its face three-quarters on past them pinned to it
-            Vec3d vc=chest(b,victim(b,t,false)),sc=standChest(b,t);
-            Vec3d eye=b.pin.add(side.multiply(2.4-.2*k)).add(b.f.multiply(.15)).add(0,.6+.6,0);
-            return new Shot(eye,sc.lerp(vc,.35).add(0,-.05,0),52-3*k);
+            // thrown back against the rock with them, but eased (not each frame of their slam)
+            Vec3d eye=b.at(b.hold.lerp(b.pin,Ease.smooth(t,SLAM_FROM,SLAMMED+.12f)),LUNGE_IN,LUNGE_EYE,0);
+            return new Shot(eye,standFeet(b,Math.min(t,FIRST)).add(0,1.5,0),LUNGE_FOV+8*k);
         }
-        if(t<CUTS[4]){
-            float k=u(t,CUTS[3],CUTS[4]);
-            Vec3d vc=chest(b,victim(b,t,false)),sc=standChest(b,t),mid=sc.lerp(vc,.5);
-            return new Shot(mid.add(side.multiply(4.6-.5*k)).add(0,.15,0),mid,46-2*k);
-        }
-        if(t<CUTS[5]){
-            float k=u(t,CUTS[4],CUTS[5]);
-            // (2.180.0) low on their other side, up past their shoulder at its face looming over them: its fists pouring
-            // into them (from over the rock, as first drawn, it showed the top of its helmet, and the rock hid them)
-            Vec3d sh=standHead(b,t),vh=head(b,victim(b,t,false));
-            Vec3d eye=b.pin.subtract(side.multiply(SHOT5_OUT-.15*k)).subtract(b.f.multiply(SHOT5_BACK)).add(0,SHOT5_UP,0);
-            return new Shot(eye,sh.lerp(vh,.38).add(0,-.25,0),52-2*k);
-        }
-        if(t<CUTS[6]){
-            float k=u(t,CUTS[5],CUTS[6]);
-            // low from the side: its last blow, and the burst (pulling back with it)
-            Vec3d vc=chest(b,victim(b,Math.min(t,FINAL),false)),sc=standChest(b,Math.min(t,FINAL+.1f)),mid=sc.lerp(vc,.55);
-            double out=3.2+1.2*u(t,BREAK-.02f,CUTS[6]+.2f);
-            Vec3d look=mid.add(0,.1+.25*u(t,BREAK,CUTS[6]),0).add(b.f.multiply(.35*u(t,BREAK,CUTS[6])));
-            return new Shot(mid.add(side.multiply(out)).add(0,-.45,0).subtract(b.f.multiply(.2)),look,52+2*k);
-        }
-        Vec3d hang=middle(b,victim(b,Math.min(t,PULLED),false));
         if(t<CUTS[7]){
-            // round them hanging in the light among the pieces, slowly, from in front of them (2.180.0: from their side
-            // the pieces hid them; thrown up and back, they are behind them seen from in front)
-            float k=u(t,CUTS[6],CUTS[7]);
-            double a=Math.toRadians(SHOT7_FROM-SHOT7_TURN*k);
-            Vec3d out=side.multiply(Math.cos(a)).add(b.f.multiply(-Math.sin(a)));
-            return new Shot(hang.add(out.multiply(SHOT7_OUT)).add(0,.55,0),hang.add(0,.1,0),56-2*k);
+            // ③ their face beaten, four cuts: from its user's left, the stand's fists coming in on it from the frame's right
+            int c=t<CUTS[4]?0:t<CUTS[5]?1:t<CUTS[6]?2:3;
+            float k=u(t,CUTS[3+c],CUTS[4+c]);
+            double[] q=FACES[c];
+            Vec3d head=head(b,victim(b,t,false));
+            // closing in a little through each
+            Vec3d eye=head.add(side.multiply(-q[0])).add(b.f.multiply(-q[1])).add(0,q[2],0);
+            eye=eye.lerp(head,.06*k);
+            return new Shot(eye,head.add(b.f.multiply(-q[3])).add(0,q[4],0),q[5]-2*k);
         }
-        Vec3d home=homeAt(b.pin).add(0,1.0,0);
-        if(t<CUTS[8]){
-            // from in front, a little to the left, as the pieces close round them
-            float k=u(t,CUTS[7],CUTS[8]);
-            Vec3d eye=b.pin.subtract(b.f.multiply(3.0-.2*k)).subtract(side.multiply(2.2)).add(0,1.15,0);
-            return new Shot(eye,hang.lerp(home,u(t,PULLED,CLOSED-.05f)),50-2*k);
-        }
-        // low in front, up at the rock with them in it, it standing over it
-        float k=u(t,CUTS[8],END);
-        Vec3d eye=b.pin.subtract(b.f.multiply(2.2+.3*k)).add(side.multiply(2.0)).add(0,.5,0);
-        Vec3d look=home.lerp(standChest(b,t),.35).add(0,.15,0);
-        return new Shot(eye,look,48-2*k);
+        // ④ from its own eyes (its last blow too, the burst over it)
+        if(t<CUTS[8])return povShot(b,t);
+        // ⑦ over their hand clawing up out of the rock's top, in the middle of the frame (the middle of its claw where it is
+        // drawn, once it is: DiamondHandFeature), looking down onto its back from behind their left (their head behind and
+        // under the frame); closing in
+        float k=u(t,SHARDS,END);
+        Vec3d hand=drawnHand(b,t);
+        double[] q=tunedHand;
+        double off=q!=null?q[0]:HAND_OFF,fov=q!=null?q[1]:HAND_FOV,el=q!=null?q[2]:HAND_EL,az=q!=null?q[3]:HAND_AZ;
+        return new Shot(hand.add(world(b,R6.dir(el,az)).multiply(off*(1-.12*k))),hand,fov-3*k);
     }
+    /**
+     * (2.181.0, the shooting tool's "handcam=OFF/FOV/EL/AZ[/AIM]") The hand shot's eye tried so (HAND_OFF, HAND_FOV,
+     * HAND_EL, HAND_AZ, and how far from the claw's middle toward its fingers' ends it looks, pixels: DiamondHandFeature)
+     * before it goes in; null as it is.
+     */
+    static volatile double[] tunedHand;
+    /**
+     * (2.181.0, as 2.178.0's) Where the middle of the one struck's claw is, held up out of the rock's top (ENCASED, they
+     * facing its user): blocks to their right, up and to their front off where they are pinned (sunk SUNK in the rock).
+     */
+    static Vec3d hand(Beat b){return b.pin.add(b.r.multiply(-CLAW_RT)).add(b.f.multiply(-CLAW_FW)).add(0,CLAW_UP-SUNK,0);}
+    /** (2.181.0) {@code t} on {@code b}'s clock as seconds of this client's own clock (its ticks: {@link #clientSeconds(float)}). */
+    static double clientSeconds(Beat b,float t){return t-(b.serverAge-b.received)/20.0;}
+    /** (2.181.0) This client's own clock now (seconds of its ticks and the frame between them). */
+    static double clientSeconds(float delta){return (ticks+Math.max(0,Math.min(1,delta)))/20.0;}
+    /**
+     * (2.181.0) Where the last shot looks: their hand where it was last drawn on this client (DiamondHand.held: smoothed,
+     * eased in over its first moments: the frame is white then), else where it should be ({@link #hand}).
+     */
+    static Vec3d drawnHand(Beat b,float t){
+        Vec3d at=hand(b);
+        var held=DiamondHand.held(b.victim,clientSeconds(b,t));
+        return held==null?at:at.lerp(held.at(),Ease.smooth(held.trust(),0,1));
+    }
+    static final double CLAW_RT=.46,CLAW_UP=1.90,CLAW_FW=.30;
+    /** A way in the one struck's body's own terms (right, up, front: they face its user) in the world's. */
+    static Vec3d world(Beat b,R6.Dir d){var n=d.norm();return b.r.multiply(-n.rt()).add(0,n.up(),0).add(b.f.multiply(-n.fw()));}
+    /** Whether the shot at {@code t} is from inside the one struck (their own eyes: the glare and the lunge): they are not drawn while it is this client's camera. */
+    static boolean inside(float t){return t>=SURGE&&t<FACE1;}
+    /** Whether the shot at {@code t} is their hand out of the rock (from under the burst): no one else is in it, its stand neither. */
+    static boolean handShot(Beat b,float t){return b.scene&&t>=HAND_FROM&&t<b.over();}
+
+    // ───────────────────────────── (2.181.0) the rush from its own eyes ─────────────────────────────
+
+    /**
+     * (2.181.0, user requests: "처음에는 3인칭으로 꽂다가 1인칭으로 패게 그리고 1인칭으로 패는 연출 기존꺼 ㅈㄴ 기괴하니까 아예
+     * 새로 만들어서", "팔을 더 작게하고 주먹이 2개 밖에 없잖아 러시 날린다는 느낌으로 엄청 빠르게 많은 주먹이 나가야해
+     * 1인칭으로", "화면에서 쏜다는 느낌으로", "다 각도에서 쏘게 바꿔봐", then "이대로 다듬기"; the clip's fourth shot, its
+     * time) From POV_FROM until the burst is all white its cutscene's camera is its own eyes: the flurry of its fists shot
+     * out of the screen at them pinned to the rock (DiamondFlurry), then its last blow from the bottom of the frame.
+     */
+    static final float POV_TO=HAND_FROM;
+    /**
+     * Its eyes: how high over its feet (blocks, as it stands upright in its rush) and how far back of its middle; the
+     * lens (degrees).
+     */
+    static final double POV_UP=1.84,POV_BACK=.04,POV_FOV=70;
+    /** Whether its rush is seen from its own eyes at {@code t}. */
+    static boolean pov(Beat b,float t){return b.scene&&t>=POV_FROM&&t<POV_TO;}
+    /** Whether this client's cutscene camera is its own eyes this frame. */
+    static boolean povOnCamera(Beat b,float delta){return b!=null&&onCamera()==b&&pov(b,b.age(delta));}
+    /** Where its eyes are at {@code t}: over its feet, leaned as it leans about its waist. */
+    static Vec3d eyes(Beat b,float t){
+        double l=Math.toRadians(lean(b,t)),w=CrazyDiamondRenderer.WAIST,h=POV_UP-w;
+        return standFeet(b,t).add(0,w+h*Math.cos(l),0).add(b.f.multiply(h*Math.sin(l)-POV_BACK));
+    }
+    /**
+     * The shot from its own eyes: at them (their chest), pressing in a little through it, and in further as it loads its
+     * last blow and throws it (the clip's: its arms close in on them), smoothly (not with it as it rears back to load: a
+     * jerk of the whole frame); held on where they were as its last blow throws them.
+     */
+    static Shot povShot(Beat b,float t){
+        float k=u(t,POV_FROM,DRAW);
+        Body v=victim(b,Math.min(t,FINAL-.01f),false);
+        double in=.08*k+POV_PRESS*Ease.smooth(t,DRAW,FINAL);
+        return new Shot(eyes(b,Math.min(t,DRAW)).add(b.f.multiply(in)),point(b,v,0,1.2),POV_FOV-3*k);
+    }
+    /** How much further in its eyes press as it loads and throws its last blow (blocks). */
+    static final double POV_PRESS=.2;
+    /** How much more its fists jolt the camera from its own eyes (each fist's recoil is its own); heavy ones close together jolt it at the most this much (of one). */
+    static final float POV_JOLT=1.6f,POV_HEAVIES=1.3f;
+    /** Over its cutscene's screen (CinematicHud): from its own eyes, lines rushing in from the screen's edges at them, a new set every frame of the lines' own clock; a heavy fist's burst of them. */
+    public static void overlay(net.minecraft.client.gui.DrawContext c,float delta){
+        var b=onCamera();if(b==null)return;
+        // (2.181.0) its last blow's burst over everything, broken into shards (DiamondStage)
+        DiamondStage.overlay(b,delta);
+        float t=b.age(delta);if(!pov(b,t))return;
+        float in=Ease.smooth(t,POV_FROM,POV_FROM+.05f)*(1-Ease.smooth(t,FINAL-.08f,FINAL));if(in<=.003f)return;
+        var mc=MinecraftClient.getInstance();int w=mc.getWindow().getScaledWidth(),h=mc.getWindow().getScaledHeight();
+        float heavy=0;
+        for(var x:DiamondFlurry.blows(b,t,4))if(x.heavy())heavy=Math.max(heavy,kick(t,x.at(),.07f));
+        lines(c,w,h,t,in,heavy,b.seed);
+    }
+    /** How often the lines change (a second). */
+    static final float LINES_RATE=24;
+    static void lines(net.minecraft.client.gui.DrawContext c,int w,int h,float t,float in,float heavy,int seed){
+        int frame=(int)Math.floor(t*LINES_RATE),count=34+Math.round(22*heavy);
+        var m=c.getMatrices();float cx=w*.5f,cy=h*.5f,reach=(float)Math.hypot(cx,cy);
+        for(int k=0;k<count;k++){
+            int s=seed*17+frame*613+k*41;
+            float ang=(float)(Ease.hash(s)*Math.PI*2),inner=reach*(float)(.5+.32*Ease.hash(s+1)-.12*heavy),thick=(float)(1+2.2*Ease.hash(s+2));
+            boolean pink=Ease.hash(s+3)<.35;int rgb=pink?0xff8fd8:0xffffff;float a=in*(.42f+.3f*(float)Ease.hash(s+4)+.25f*heavy);
+            m.push();m.translate(cx,cy,0);m.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Z.rotation(ang));
+            float len=reach*1.05f-inner;
+            // tapered toward the middle: three pieces, thinner and fainter inward
+            for(int q=0;q<3;q++){
+                float x0=inner+len*q/3f,x1=inner+len*(q+1)/3f,th=thick*(.45f+.28f*q);
+                c.fill(Math.round(x0),-Math.max(1,Math.round(th*.5f)),Math.round(x1),Math.max(1,Math.round(th*.5f)),argb(rgb,a*(.45f+.28f*q)));
+            }
+            m.pop();
+        }
+    }
+    static int argb(int rgb,float a){return Math.round(Math.max(0,Math.min(1,a))*255)<<24|(rgb&0xffffff);}
 
     /** A blow's jolt on the camera: the eye shaken (blocks, to the right and up of the view), its roll (degrees) and the lens closing in (degrees). */
     record Jolt(double right,double up,float roll,double lens){static final Jolt NONE=new Jolt(0,0,0,0);}
@@ -1197,12 +1363,26 @@ public final class DiamondBeatdown {
      * Experience's dizzying once); only the last blow and the rock closing roll it.
      */
     static Jolt jolt(Beat b,float t){
-        float open=kick(t,LANDS,.12f),grip=kick(t,GRAB,.08f),slam=kick(t,SLAMMED,.1f),first=kick(held(t,FIRST,FIRST_STOP),FIRST,.16f),
+        float open=kick(t,LANDS,.12f),grip=0,slam=kick(t,SLAMMED,.1f),first=kick(held(t,FIRST,FIRST_STOP),FIRST,.16f),
             last=kick(held(t,FINAL,FINAL_STOP),FINAL,.24f),burst=kick(t,BREAK,.14f),close=kick(t,CLOSED,.16f),rush=0,heavy=0;
-        int n=fists(b,t);
-        for(int k=Math.max(0,n-3);k<n;k++){
-            float at=fistAt(b,k);
-            if(DiamondRushHits.heavy(k,b.seed))heavy+=kick(held(t,at,HEAVY_HOLD),at,.07f);else rush+=kick(t,at,.045f);
+        // (2.181.0) its fists thrown at them short as it glares: their wind on the lens
+        for(float at:GLARE_THROWS)grip+=.8f*kick(t,at,.09f);
+        // (2.181.0) from its own eyes, the flurry's fists, each recoiling into the lens
+        if(pov(b,t)){
+            // (each of the last four a little; a heavy one of the last two dozen: its kick is still felt after four more have landed)
+            int i=0;
+            for(var x:DiamondFlurry.blows(b,t,24)){
+                if(x.heavy())heavy+=kick(held(t,x.at(),HEAVY_HOLD),x.at(),.07f);else if(i<4)rush+=kick(t,x.at(),.04f);
+                i++;
+            }
+            // (heavy ones close together felt as one harder kick, not piled up)
+            rush*=POV_JOLT;heavy=Math.min(heavy,POV_HEAVIES)*POV_JOLT;
+        }else{
+            int n=fists(b,t);
+            for(int k=Math.max(0,n-3);k<n;k++){
+                float at=fistAt(b,k);
+                if(DiamondRushHits.heavy(k,b.seed))heavy+=kick(held(t,at,HEAVY_HOLD),at,.07f);else rush+=kick(t,at,.045f);
+            }
         }
         if(open+grip+slam+first+last+burst+close+rush+heavy<.001f)return Jolt.NONE;
         double ph=t*71;
@@ -1265,13 +1445,37 @@ public final class DiamondBeatdown {
         if(mc.gameRenderer.getCamera().getPos().squaredDistanceTo(shotEye)>.05*.05)return null;
         return b;
     }
-    /** Whether {@code e} is not drawn this frame, its cutscene on this client's camera: one the eye is within (never one of the two or its stand, the shots keep clear of them). */
+    /**
+     * Whether {@code e} is not drawn this frame, its cutscene on this client's camera: one the eye is within (never one
+     * of the two or its stand, the shots keep clear of them), and (2.181.0) everyone but the one struck through its
+     * painted shots (only they and its stand are in them: DiamondStage).
+     */
     public static boolean hidden(Entity e){
         var b=onCamera();if(b==null)return false;
-        return e.getBoundingBox().expand(.1).contains(MinecraftClient.getInstance().gameRenderer.getCamera().getPos());
+        var mc=MinecraftClient.getInstance();
+        if(e.getBoundingBox().expand(.1).contains(mc.gameRenderer.getCamera().getPos()))return true;
+        float t=b.age(mc.getTickDelta());
+        // (2.181.0) the one struck: not from their own eyes (the glare, the lunge); everyone else: not in its painted shots
+        // nor in the one of their hand out of the rock
+        if(b.victim==e.getId()&&b.victimId!=null&&b.victimId.equals(e.getUuid()))return inside(t);
+        return painted(b,t)||handShot(b,t);
     }
-    /** Whether {@code owner}'s stand is not drawn this frame (never: every shot has it). */
-    public static boolean standHidden(java.util.UUID owner){return false;}
+    /**
+     * (2.181.0, user requests: "이제 여기서 초기처럼 배경을 넣고", then with the clip "그냥 컷씬 전체를 이거랑 똑같이 만들면
+     * 안되나?") Whether the shot at {@code t} paints its own backdrop, the clip's (the world not drawn: DiamondStage): from
+     * its glare until the burst over everything is whole.
+     */
+    static boolean painted(Beat b,float t){return b.scene&&t>=SURGE&&t<Math.min(HAND_FROM,b.over());}
+    /**
+     * (2.181.0) Whether {@code b}'s stand is not drawn on this client's camera this frame: in the shots of their face
+     * beaten (the clip's: no fist to be seen, only their light: DiamondBeatdownFx.faceSmear) and of their hand out of the rock.
+     */
+    static boolean standHidden(Beat b,float delta){
+        if(b==null||onCamera()!=b)return false;
+        float t=b.age(delta);return handShot(b,t)||faceShot(b,t);
+    }
+    /** (2.181.0) Whether the shot at {@code t} is of their face beaten (the clip's third). */
+    static boolean faceShot(Beat b,float t){return b.scene&&t>=FACE1&&t<POV_FROM&&!(b.cut&&!Float.isNaN(b.ended)&&t>=b.ended);}
     /** The lens this client's cutscene camera has this frame (degrees: its shot's, closed in by its jolts). */
     static double lens(Beat b,float delta){float at=Math.min(b.age(delta),b.over());return at(b,at).fov()-jolt(b,at).lens();}
     static float handback(Beat b,float t){return smooth((t-b.over())/HANDBACK);}
