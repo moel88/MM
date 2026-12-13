@@ -50,6 +50,7 @@ public final class MpServer implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(this::tick);
         // Marks are restored before the network tick so vanilla's movement check sees the new spot.
         ServerTickEvents.START_SERVER_TICK.register(this::restore);
+        if(DIAMONDH_ONLY&&STALL)ServerTickEvents.START_SERVER_TICK.register(this::diamondBreakTold);
     }
     private void note(MinecraftServer server,String line){
         try{Files.createDirectories(OUT);Files.writeString(OUT.resolve("server.txt"),server.getOverworld().getTime()+" "+line+"\n",StandardOpenOption.CREATE,StandardOpenOption.APPEND);}catch(Exception ignored){}
@@ -773,6 +774,13 @@ public final class MpServer implements ModInitializer {
     }
     /** Only Crazy Diamond's H, break and restore (2.182.0, MP_ONLY=diamondh). */
     static final boolean DIAMONDH_ONLY="diamondh".equals(System.getProperty("botand.mp.only"));
+    /**
+     * (2.182.0, MP_STALL) The first multiplayer check's float made sure of: its watcher stalls a frame as the slam brings
+     * it down (MpClient.STALL), and here, the tick before the slam's 12, its server copy is set down as one landed from the
+     * client's last report is (its velocity 0): the 12's velocity update then tells the server's velocity while the
+     * client is still in the air. Before the fix that stopped it there; the fix tells the slam again.
+     */
+    static final boolean STALL=System.getProperty("botand.mp.stall")!=null;
     private String dhState="";private float dhHealth=-1;private boolean dhGuard,dhSpared,dhOn;private long dhStart=Long.MIN_VALUE;private double dhGround=Double.NaN;
     /**
      * The caster's H as the server runs it (2.182.0, MP_ONLY=diamondh): whether it is under way and holds its user, when
@@ -795,6 +803,12 @@ public final class MpServer implements ModInitializer {
             if(c!=null)note(server,String.format(java.util.Locale.ROOT,"diamond H began at tick %d: the ground to break at tick %d, the watcher %.2f flat from where it breaks",now,c[1],
                 Math.hypot(watcher.getX()-Double.longBitsToDouble(c[2]),watcher.getZ()-Double.longBitsToDouble(c[4]))));}
         dhOn=on;
+        // (MP_STALL) the tick before the slam's 12 (it comes at the end of dhStart+26, after this hook): the server copy
+        // set down as landed (velocity 0, as the game's own landing leaves it); and at the 12's tick, its velocity before it
+        if(STALL&&dhStart!=Long.MIN_VALUE&&now-dhStart==25&&!watcher.isOnGround()){watcher.setVelocity(0,0,0);
+            note(server,String.format(java.util.Locale.ROOT,"the watcher's server copy set down at tick %d (%d into the H), %.2f up",now,now-dhStart,watcher.getY()-dhGround));}
+        if(STALL&&dhStart!=Long.MIN_VALUE&&now-dhStart==26)
+            note(server,String.format(java.util.Locale.ROOT,"the watcher's server copy before the 12 at tick %d: falling %.4f, %.2f up",now,watcher.getVelocity().y,watcher.getY()-dhGround));
         if(dhStart!=Long.MIN_VALUE&&now-dhStart<=50&&(now-dhStart)%2==0)
             note(server,String.format(java.util.Locale.ROOT,"the watcher %d ticks into the H: %.2f up from where it stood, on the ground %s",now-dhStart,watcher.getY()-dhGround,watcher.isOnGround()));
         float h=watcher.getHealth();boolean guard=dev.sangwoo.celestialfall.combat.CombatManager.guarding(watcher);
@@ -806,6 +820,13 @@ public final class MpServer implements ModInitializer {
         boolean spared=dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.spared(watcher);
         if(spared!=dhSpared)note(server,"the watcher's fall "+(spared?"spared":"no longer spared")+" at tick "+now);
         dhSpared=spared;
+    }
+    /** (MP_STALL) At the start of the tick after the slam's 12: the velocity the game tells the watcher then. */
+    private void diamondBreakTold(MinecraftServer server){
+        if(dhStart==Long.MIN_VALUE)return;
+        long now=server.getOverworld().getTime();if(now-dhStart!=26)return;
+        for(var p:server.getPlayerManager().getPlayerList())if(!caster(p))
+            note(server,String.format(java.util.Locale.ROOT,"the watcher's velocity told at the start of the next tick: falling %.4f (to be told %s), %.2f up",p.getVelocity().y,p.velocityModified,p.getY()-dhGround));
     }
     /** Only Gold Experience's muda rush's script (2.147.0, MP_ONLY=goldrush). */
     static final boolean GOLDRUSH_ONLY="goldrush".equals(System.getProperty("botand.mp.only"));

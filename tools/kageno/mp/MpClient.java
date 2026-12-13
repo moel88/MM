@@ -1952,8 +1952,8 @@ public final class MpClient implements ClientModInitializer {
         // in the air (the float of the first check, on a slow software-rendered client); once a smash
         if(STALL&&c!=null){var cs=dev.sangwoo.celestialfall.client.stand.DiamondBreak.of(c.getUuid());double up=Double.isNaN(dhGround)?0:mc.player.getY()-dhGround;
             if(cs!=null&&cs.start!=dhStalled&&!mc.player.isOnGround()&&mc.player.getVelocity().y<-1.2&&up>.3&&up<2.04){dhStalled=cs.start;
-                note(String.format(Locale.ROOT,"stall 200 ms at %.2f up, falling %.2f (the caster's smash from server tick %d)",up,mc.player.getVelocity().y,cs.start));
-                try{Thread.sleep(200);}catch(InterruptedException e){Thread.currentThread().interrupt();}}}
+                note(String.format(Locale.ROOT,"stall 400 ms at %.2f up, falling %.2f (the caster's smash from server tick %d)",up,mc.player.getVelocity().y,cs.start));
+                try{Thread.sleep(400);}catch(InterruptedException e){Thread.currentThread().interrupt();}}}
         if(Files.exists(OUT.resolve("pguard"))&&c!=null){var cs=dev.sangwoo.celestialfall.client.stand.DiamondBreak.of(c.getUuid());
             if(cs!=null&&cs.start!=dhpguardSeen&&dhpguardUntil==0&&cs.age(0)>=.3f&&cs.age(0)<.45f){dhpguardSeen=cs.start;face();key(GLFW_KEY_F,true);dhpguardUntil=age+14;
                 note(String.format(Locale.ROOT,"press F (a perfect guard): the caster's smash from server tick %d, %.2f s in here",cs.start,cs.age(0)));}}
