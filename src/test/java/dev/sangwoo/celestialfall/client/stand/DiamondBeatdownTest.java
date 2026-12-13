@@ -1,5 +1,6 @@
 package dev.sangwoo.celestialfall.client.stand;
 
+import dev.sangwoo.celestialfall.client.kageno.Ease;
 import dev.sangwoo.celestialfall.client.stand.StandBeatdown.Body;
 import dev.sangwoo.celestialfall.combat.MotionPose;
 import dev.sangwoo.celestialfall.stand.CrazyDiamondLook;
@@ -12,36 +13,37 @@ import static dev.sangwoo.celestialfall.stand.CrazyDiamondStance.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Crazy Diamond's beatdown as it is drawn (G, 2.176.0; 2.179.0 made anew on its clip's sound: seized by the collar, a
- * great blow, the rush, the last blow sending them flying to crash into the ground): its stand smooth at 60 fps through
- * its opening punch (met, no one there, stopped short) and its cutscene (to its end, cut short at any moment, its
- * cutscene's word heard late); its seizing hand at their collar, its great blow and its last landing in them, fastest as
- * they land, the rush's fists landing in them; the one struck held up, beaten, sent flying, turning over all the way,
- * crashing in on their back where they come down and getting up (or not), never through the ground and never with a
+ * Crazy Diamond's beatdown as it is drawn (G, 2.176.0; 2.179.0 on its clip's sound; 2.180.0 Crazy Diamond's own: the
+ * ground behind them mended into a rock, slammed back against it and beaten there, they and the rock burst by the last
+ * blow and mended back together into Angelo's rock round them): its stand smooth at 60 fps through its opening punch
+ * (met, no one there, stopped short) and its cutscene (to its end, cut short at any moment, its cutscene's word heard
+ * late); its seizing hand at their collar as it slams them back, its great blow and its last landing in them, fastest
+ * as they land, the rush's fists landing in them; the one struck slammed back, pinned against the rock, thrown with its
+ * pieces, held in the light and drawn back home into it, never with a jump; killed by it closing, up out of it as it
+ * falls apart; the rock's pieces coming up out of the ground, bursting, caught, home round them, crumbling, never with a
  * jump; its user's and their limbs; its camera's shots (out of every body by a long way, the two framed, steady within
- * each, shaken but never turned but by the last two blows); its camera swung back to its user.
+ * each, shaken but never turned but by the last blow and the rock closing); its camera swung back to its user.
  */
 class DiamondBeatdownTest {
     static final float FRAME=1/60f;
     static final UUID USER=new UUID(11,12),VICTIM=new UUID(13,14);
     static final float LANDS=DiamondBeatdown.LANDS,FIRST=DiamondBeatdown.FIRST,DRAW=DiamondBeatdown.DRAW,FINAL=DiamondBeatdown.FINAL,
-        LAUNCH=DiamondBeatdown.LAUNCH,CRASH=DiamondBeatdown.CRASH,STILL=DiamondBeatdown.STILL,END=DiamondBeatdown.END;
+        BREAK=DiamondBeatdown.BREAK,MEND=DiamondBeatdown.MEND,PULLED=DiamondBeatdown.PULLED,CLOSED=DiamondBeatdown.CLOSED,END=DiamondBeatdown.END;
 
     /** Sets this client's clock to {@code t} seconds on a beatdown heard at its start; returns the frame's part of a tick. */
     static float clock(float t){long whole=(long)Math.floor(t*20+1e-4);DiamondBeatdown.ticks=whole;return Math.max(0,t*20-whole);}
     /** An opening punch begun at {@code start}, heard at once, its user at the origin facing {@code yaw}, the first one in its way {@code aim} blocks ahead. */
     static DiamondBeatdown.Beat punch(float yaw,long start,float aim){DiamondBeatdown.ticks=0;return new DiamondBeatdown.Beat(USER,start,0,yaw,aim);}
     /**
-     * One that struck someone standing three blocks ahead on flat ground: its cutscene as the server tells it (held a
-     * little further back, lifted and driven along the rush, sent flying its whole way on to come down on the ground).
+     * One that struck someone standing three blocks ahead on flat ground: its cutscene as the server tells it (knocked a
+     * little further back, pinned a little behind that, the rock's middle behind them).
      */
     static DiamondBeatdown.Beat scene(float yaw,long start){
         var b=punch(yaw,start,2.7f);
         b.scene=true;b.sceneAt=LANDS;b.landedAt=LANDS;b.victim=20;b.victimId=VICTIM;b.met=20;
         b.from=new Vec3d(4,64,-7);b.victimFrom=b.at(b.from,3,0,0);
-        b.hold=b.at(b.from,CrazyDiamondRules.beatHold(3),0,0);b.drift=CrazyDiamondRules.BEAT_DRIFT;
-        b.lift=CrazyDiamondRules.BEAT_LIFT;b.arc=CrazyDiamondRules.BEAT_ARC;
-        b.land=b.at(b.hold,b.drift+CrazyDiamondRules.BEAT_FLY,0,0);b.damage=60;
+        b.hold=b.at(b.from,CrazyDiamondRules.beatHold(3),0,0);
+        b.pin=b.at(b.hold,CrazyDiamondRules.BEAT_SLAM,0,0);b.wall=b.at(b.pin,CrazyDiamondRules.BEAT_WALL,0,0);b.damage=60;
         return b;
     }
 
@@ -92,7 +94,7 @@ class DiamondBeatdownTest {
         var b=scene(30,1000);b.killed=true;watch(b,END+.6f,Float.NaN,"killed by its last blow");
     }
     @Test void cutShortAtAnyMomentItGoesBackWithoutAJump()throws Exception{
-        for(float end:new float[]{.95f,1.6f,1.9f,2.1f,2.35f,2.45f,3.9f,5.75f,6.75f,6.95f,7.05f,7.6f,8.4f,8.7f,9.2f}){
+        for(float end:new float[]{.95f,1.6f,1.9f,2.06f,2.1f,2.35f,2.45f,3.9f,5.75f,6.75f,6.95f,7.05f,7.2f,7.6f,7.95f,8.4f,8.7f,9.2f}){
             var b=scene(-40,1000);b.ended=end;b.cut=true;
             watch(b,end+1.2f,Float.NaN,"cut short at "+end);
         }
@@ -110,17 +112,26 @@ class DiamondBeatdownTest {
 
     // ───────────────────────────── its hands on them ─────────────────────────────
 
-    @Test void itsHandHoldsTheirCollarAsItYanksThemUp(){
+    @Test void itsHandHoldsTheirCollarAsItSlamsThemBackAgainstTheRock(){
         for(long start:new long[]{1000,1333}){
             var b=scene(start==1000?20:-75,start);
-            for(float t=DiamondBeatdown.YANK+.08f;t<DiamondBeatdown.COCKED;t+=.02f){
+            for(float t=DiamondBeatdown.GRAB+.02f;t<DiamondBeatdown.COCK;t+=.01f){
                 Vec3d hand=DiamondBeatdownFx.fistAt(b,t,0,1);assertNotNull(hand);
                 Body v=DiamondBeatdown.victim(b,t,false);
                 Vec3d collar=DiamondBeatdown.point(b,v,-DiamondBeatdown.SURFACE,DiamondBeatdown.COLLAR);
-                assertTrue(hand.distanceTo(collar)<.42,"its hand "+hand.distanceTo(collar)+" from their collar at "+t);
+                assertTrue(hand.distanceTo(collar)<.45,"its hand "+hand.distanceTo(collar)+" from their collar at "+t);
             }
-            // off their feet: lifted as it yanks them up
-            assertTrue(DiamondBeatdown.victim(b,DiamondBeatdown.COCK,false).feet().y>b.hold.y+.3,"yanked off their feet");
+            // from where they were knocked back against the rock, faster and faster, hitting it as the sound cracks
+            assertEquals(0,DiamondBeatdown.base(b,DiamondBeatdown.SLAM_FROM).distanceTo(b.hold),1e-9);
+            assertEquals(0,DiamondBeatdown.base(b,DiamondBeatdown.SLAMMED).distanceTo(b.pin),1e-9,"pinned against it");
+            double before=0;
+            for(float t=DiamondBeatdown.SLAM_FROM+FRAME;t<=DiamondBeatdown.SLAMMED+1e-4f;t+=FRAME){
+                double step=DiamondBeatdown.base(b,t).distanceTo(DiamondBeatdown.base(b,t-FRAME));
+                assertTrue(step>=before-1e-6,"slowing at "+t);before=step;
+            }
+            // their back on its face: the face just behind where they are pinned (a body's half thickness)
+            assertEquals(.36,DiamondBeatdown.FACE_AT,.06);
+            assertEquals(b.pin.y,b.wall.y,1e-9);
         }
     }
     @Test void itsGreatBlowLandsInThemFastestAsTheSoundBreaks(){
@@ -136,9 +147,9 @@ class DiamondBeatdownTest {
             assertTrue(step>=before-.02,"its fist slows at "+t+": "+step+" after "+before);before=step;
         }
         assertTrue(before>.15,"thrown fast: "+before+" a frame as it lands");
-        // they are hurled back by it (held a moment as it lands), up into the rush's reach
+        // driven into the rock by it (held a moment as it lands), still pinned there through the rush
         assertTrue(DiamondBeatdown.victim(b,FIRST+.01f,false).feet().distanceTo(DiamondBeatdown.victim(b,FIRST+DiamondBeatdown.FIRST_STOP-.01f,false).feet())<.05,"held as it lands");
-        assertTrue(DiamondBeatdown.base(b,DiamondBeatdown.SETTLED).subtract(b.hold).dotProduct(b.f)>DiamondBeatdown.base(b,FIRST).subtract(b.hold).dotProduct(b.f),"knocked on");
+        for(float t=FIRST;t<DRAW;t+=.05f)assertEquals(0,DiamondBeatdown.base(b,t).distanceTo(b.pin),1e-9,"pinned at "+t);
     }
     @Test void itsRushsFistsLandInTheOneStruck(){
         for(long start:new long[]{1000,1290,40021}){
@@ -164,7 +175,7 @@ class DiamondBeatdownTest {
             assertTrue(n>30,"its rush's fists: "+n);
         }
     }
-    @Test void itsLastBlowLandsInThemFastestAndSendsThemFlying(){
+    @Test void itsLastBlowLandsInThemFastestAndBurstsThemWithTheRock(){
         for(long start:new long[]{1000,2222}){
             var b=scene(start==1000?-120:15,start);
             Vec3d fist=DiamondBeatdownFx.fistAt(b,FINAL,1,1);assertNotNull(fist);
@@ -177,90 +188,210 @@ class DiamondBeatdownTest {
             }
             assertTrue(before>.15,"thrown fast: "+before);
             assertTrue(DiamondBeatdown.lean(b,FINAL)>DiamondBeatdown.LEAN-2,"leaning into it: "+DiamondBeatdown.lean(b,FINAL));
-            // held on its fist through its hit-stop; then flying off along the blow, high
-            Vec3d held=DiamondBeatdown.victim(b,FINAL+.01f,false).feet(),go=DiamondBeatdown.victim(b,LAUNCH-.005f,false).feet();
-            assertTrue(held.distanceTo(go)<.02,"held on its fist");
-            Vec3d off=DiamondBeatdown.victim(b,LAUNCH+.3f,false).feet();
-            assertTrue(off.subtract(go).dotProduct(b.f)>2,"sent flying along the blow: "+off.subtract(go).dotProduct(b.f));
-            assertTrue(off.y>go.y+.5,"up off its fist");
+            // driven into the rock as it gives (over its snap), held on its fist through its hit-stop; then thrown back
+            // with its pieces as it bursts, back along the blow and up
+            Vec3d held=DiamondBeatdown.victim(b,FINAL+.06f,false).feet(),go=DiamondBeatdown.victim(b,BREAK-.005f,false).feet();
+            assertTrue(held.distanceTo(go)<.01,"held on its fist");
+            Vec3d off=DiamondBeatdown.victim(b,BREAK+.3f,false).feet();
+            assertTrue(off.subtract(go).dotProduct(b.f)>.5,"thrown back along the blow: "+off.subtract(go).dotProduct(b.f));
+            assertTrue(off.y>go.y+.2,"up with the pieces");
         }
     }
 
     // ───────────────────────────── the one struck ─────────────────────────────
 
-    /** How far over the ground their middle line is as they lie on their back (their back's half thickness). */
-    static final double BACK=.25;
-    /** The lowest of their feet and their head as they are drawn (about their middle, tipped as they lean): their middle line. */
-    static double lowest(DiamondBeatdown.Beat b,Body v){
-        return Math.min(DiamondBeatdown.point(b,v,0,0).y,DiamondBeatdown.point(b,v,0,1.85).y);
-    }
-    @Test void theyAreBeatenSentFlyingAndCrashInWithoutAJumpOrGoingThroughTheGround(){
+    @Test void theyArePinnedThrownCaughtAndClosedInTheRockWithoutAJump(){
         for(long start:new long[]{1000,1011,1503,77777}){
             var b=scene(start%360,start);
-            Body last=null;float turned=0;
+            Body last=null;
             for(float t=LANDS-.04f;t<END;t+=FRAME){
                 clock(t);Body v=DiamondBeatdown.victim(b,t);
                 if(last!=null){
                     double moved=v.feet().distanceTo(last.feet());
-                    assertTrue(moved<(t>LAUNCH&&t<CRASH?.42:.3),"their feet jump "+moved+" at "+t);
+                    assertTrue(moved<.25,"their feet jump "+moved+" at "+t);
                     float dl=Math.abs(MathHelper.wrapDegrees(v.lean()-last.lean()));
                     // (a blow snaps them back over a frame or two)
                     assertTrue(dl<30&&Math.abs(v.roll()-last.roll())<25&&Math.abs(v.spin()-last.spin())<25,"they jerk too far in a frame at "+t+": "+dl);
-                    if(t>LAUNCH+.02f&&t<CRASH-.02f){
-                        // turning over all the way: never hanging still in the air
-                        assertTrue(dl>2.2f,"they hang in the air at "+t+": "+dl+" degrees a frame");
-                        turned+=dl;
-                    }
                 }
-                // never through the ground (it is flat here: where they are held, where they come down)
-                if(t>=LAUNCH&&t<END)assertTrue(lowest(b,v)>b.land.y-.12,"through the ground at "+t+": "+(lowest(b,v)-b.land.y));
+                // never through the ground till the rock has them (it is flat here)
+                if(t<CLOSED-.1f)assertTrue(v.feet().y>b.pin.y-DiamondBeatdown.SAG-.02,"through the ground at "+t+": "+(v.feet().y-b.pin.y));
                 last=v;
             }
-            assertTrue(turned>300,"over and over: "+turned);
             assertEquals(0,b.victimFrom.distanceTo(DiamondBeatdown.victim(b,LANDS).feet()),1e-6,"where they stood as it lands");
-            // held up off the ground through the rush, driven back along it
-            Body rushed=DiamondBeatdown.victim(b,4.5f,false);
-            assertTrue(rushed.feet().y>b.hold.y+.5,"held up through the rush");
-            assertTrue(DiamondBeatdown.base(b,DRAW).subtract(b.hold).dotProduct(b.f)>b.drift-.05,"driven back along it");
-            // crashing in on their back where they come down: on the ground as they slam in (before their shoulders bounce
-            // up off it) and again as they come down from the bounce, lying where they come to rest
-            for(float at:new float[]{CRASH+.04f,DiamondBeatdown.BOUNCED+.01f}){
-                Body crashed=DiamondBeatdown.victim(b,at,false);
-                assertEquals(b.land.y+BACK,lowest(b,crashed),.15,"on the ground as they crash, at "+at);
-                assertEquals(90,MathHelper.wrapDegrees(crashed.lean()),12,"in on their back, at "+at);
+            // pinned against the rock through the rush: their feet where they are pinned, within its fists' jolts
+            for(float t=DiamondBeatdown.SLAMMED+.05f;t<DRAW;t+=.05f){
+                Body v=DiamondBeatdown.victim(b,t);
+                assertTrue(Math.hypot(v.feet().x-b.pin.x,v.feet().z-b.pin.z)<.2,"pinned at "+t);
             }
-            Body lying=DiamondBeatdown.victim(b,STILL+.05f,false);
-            assertTrue(Math.hypot(lying.feet().x-b.land.x,lying.feet().z-b.land.z)<.05,"lying where they come down");
-            assertEquals(b.land.y+BACK,lowest(b,lying),.06,"lying on the ground");
-            assertEquals(90,MathHelper.wrapDegrees(lying.lean()),2);
-            // up again by the end, where the server has them
-            Body up=DiamondBeatdown.victim(b,END-.001f,false);
-            assertTrue(up.feet().distanceTo(b.land)<.02,"standing where they came to rest");
-            assertEquals(0,MathHelper.wrapDegrees(up.lean()),2,"standing");
+            // thrown with the pieces and caught in the light: stopped in the air (trembling a little) as they are drawn back
+            assertEquals(DiamondBeatdown.thrown(PULLED),DiamondBeatdown.thrown(PULLED-.06f),.002,"stopped by the light");
+            Body caught=DiamondBeatdown.victim(b,PULLED-.06f,false),hang=DiamondBeatdown.victim(b,PULLED,false);
+            assertTrue(caught.feet().distanceTo(hang.feet())<.07,"hanging in the light");
+            assertTrue(hang.feet().subtract(b.pin).dotProduct(b.f)>.6&&hang.feet().y>b.pin.y+.15,"thrown back and up");
+            // home in the rock as it closes: sunk where they were pinned, upright; held there to the end, as the rock's own
+            // word has them after it
+            for(float t=CLOSED;t<END;t+=.1f){
+                Body home=DiamondBeatdown.victim(b,t,false);
+                assertEquals(0,home.feet().distanceTo(b.pin.add(0,-DiamondBeatdown.SUNK,0)),1e-6,"in the rock at "+t);
+            }
+            Body done=DiamondBeatdown.victim(b,END-.001f,false),word=DiamondBeatdown.inRock(b.pin,END-CLOSED,Float.NaN);
+            assertEquals(0,done.feet().distanceTo(word.feet()),1e-6);assertEquals(word.lean(),done.lean(),.5);
         }
     }
-    @Test void killedTheyLieWhereTheyCameDown(){
+    @Test void outOfTheRockAsItCrumblesWithoutAJump(){
+        Vec3d pin=new Vec3d(3,64,9);float freed=4;
+        Body last=DiamondBeatdown.inRock(pin,0,Float.NaN);
+        assertEquals(1,last.hold(),1e-6);
+        for(float since=FRAME;since<freed+1;since+=FRAME){
+            Body b=DiamondBeatdown.inRock(pin,since,freed);
+            assertTrue(b.feet().distanceTo(last.feet())<.05&&Math.abs(b.hold()-last.hold())<.1,"jumps at "+since);
+            if(since<freed)assertEquals(1,b.hold(),1e-6,"held till it crumbles");
+            last=b;
+        }
+        assertEquals(0,last.hold(),1e-6,"let go");assertEquals(pin.y,last.feet().y,1e-6,"up out of it");
+    }
+    /** Whether {@code q} is inside piece {@code p} as it is drawn (a cube {@code size} across, turned by yaw, pitch, roll about its middle: FxSolids.chunk). */
+    static boolean inside(DiamondBeatdownFx.Piece p,Vec3d q){
+        var r=new org.joml.Quaternionf().rotateY((float)Math.toRadians(p.yaw())).rotateX((float)Math.toRadians(p.pitch())).rotateZ((float)Math.toRadians(p.roll())).conjugate();
+        var v=r.transform(new org.joml.Vector3f((float)(q.x-p.at().x),(float)(q.y-p.at().y),(float)(q.z-p.at().z)));
+        double h=p.size()*.5;
+        return Math.abs(v.x)<=h&&Math.abs(v.y)<=h&&Math.abs(v.z)<=h;
+    }
+    /**
+     * Angelo's rock (the user's "마지막에 안잴로 바위 만들기"): their face looks out of its front (nothing of it before their
+     * face toward its user), their body is in it to the chest, and behind their head it rises higher than their eyes.
+     */
+    @Test void angelosRockHasTheirFaceLookingOutOfIt(){
+        for(float yaw:new float[]{0,70,-133,180}){
+            var b=scene(yaw,1000);
+            for(long fused:new long[]{1173,1307,4242}){
+                int seed=DiamondBeatdown.rockSeed(b.victim,fused);
+                var pieces=new java.util.ArrayList<DiamondBeatdownFx.Piece>();
+                for(int k=0;k<DiamondBeatdownFx.ROCK_PIECES;k++)pieces.add(DiamondBeatdownFx.rockPiece(b.pin,b.f,b.r,seed,k,1,Float.NaN));
+                Vec3d feet=DiamondBeatdown.homeAt(b.pin);
+                Vec3d eyes=feet.add(0,DiamondBeatdown.EYES-.05,0);
+                // their face, and the way out from it toward its user: clear of every piece
+                for(double out=.28;out<=1.6;out+=.04)for(double side=-.14;side<=.14;side+=.07)for(double up=-.12;up<=.12;up+=.06){
+                    Vec3d q=eyes.subtract(b.f.multiply(out)).add(b.r.multiply(side)).add(0,up,0);
+                    for(int k=0;k<pieces.size();k++)assertFalse(inside(pieces.get(k),q),"piece "+k+" before their face ("+out+" out, "+side+" across, "+up+" up; yaw "+yaw+", seed "+seed+")");
+                }
+                // in it to the chest: its front at their belly and at their knees is rock
+                for(double h:new double[]{.35,.8}){
+                    Vec3d q=feet.subtract(b.f.multiply(.45)).add(0,h,0);
+                    assertTrue(pieces.stream().anyMatch(p->inside(p,q)),"no rock before them at "+h+" (yaw "+yaw+")");
+                }
+                // rising behind their head
+                double top=pieces.stream().filter(p->p.at().subtract(b.pin).dotProduct(b.f)>.15).mapToDouble(p->p.at().y+p.size()*.5-feet.y).max().orElse(0);
+                assertTrue(top>DiamondBeatdown.EYES-.1,"its back no higher than "+top);
+            }
+        }
+    }
+    @Test void killedByItClosingTheyAreHeldTillItFallsApart(){
         var b=scene(70,1000);b.killed=true;
-        Body last=null;
-        for(float t=CRASH-.2f;t<=END;t+=FRAME){
-            clock(t);Body v=DiamondBeatdown.victim(b,t);
-            if(last!=null){assertTrue(v.feet().distanceTo(last.feet())<.42,"at "+t);assertTrue(Math.abs(MathHelper.wrapDegrees(v.lean()-last.lean()))<25,"at "+t);}
-            last=v;
+        // learned of as it closes: it holds together KILLED_HOLD on, then falls apart
+        assertEquals(CLOSED+DiamondBeatdown.KILLED_HOLD,b.crumbles(),1e-6);
+        // learned of later (the server's word as it ends): never before then
+        var late=scene(70,1000);late.killedAt=9.4f;late.killed=true;
+        assertEquals(9.4f+DiamondBeatdown.KILLED_HOLD,late.crumbles(),1e-6);
+        // the rock round them falls apart from then, piece by piece, without a jump
+        int seed=DiamondBeatdown.rockSeed(b.victim,b.fusedTick());
+        for(int k=0;k<DiamondBeatdownFx.ROCK_PIECES;k++){
+            DiamondBeatdownFx.Piece last=null;float freed=b.crumbles()-CLOSED;
+            for(float since=0;since<freed+DiamondBeatdownFx.CRUMBLE+.1f;since+=FRAME){
+                var p=DiamondBeatdownFx.rockPiece(b.pin,b.f,b.r,seed,k,since,freed);
+                if(p==null){assertTrue(since>=freed+DiamondBeatdownFx.CRUMBLE-.02f,"piece "+k+" gone early at "+since);last=null;break;}
+                if(last!=null)assertTrue(p.at().distanceTo(last.at())<.2,"piece "+k+" jumps at "+since);
+                last=p;
+            }
+            assertNull(last,"piece "+k+" gone once it has fallen apart");
         }
-        assertEquals(90,MathHelper.wrapDegrees(last.lean()),2,"on their back");
-        assertTrue(Math.hypot(last.feet().x-b.land.x,last.feet().z-b.land.z)<.05,"where they came down");
-        assertEquals(b.land.y+BACK,lowest(b,last),.06,"on the ground");
     }
+
+    // ───────────────────────────── the rock ─────────────────────────────
+
+    static final float[] CUT_AT={Float.NaN,1.0f,1.5f,2.05f,4f,7.05f,7.2f,7.6f,8.0f,8.4f};
+    /** Every piece of the rock frame by frame from before it comes up to past the end: none jumps, any way it goes. */
+    @Test void itsPiecesComeUpBurstAreCaughtAndGoHomeWithoutAJump(){
+        for(long start:new long[]{1000,4321}){
+            for(float cut:CUT_AT){
+                var b=scene(start==1000?0:-133,start);
+                if(!Float.isNaN(cut)){b.cut=true;b.ended=cut;}
+                int seed=DiamondBeatdown.rockSeed(b.victim,b.fusedTick());
+                for(int k=0;k<DiamondBeatdownFx.ROCK_PIECES;k++){
+                    DiamondBeatdownFx.Piece last=null;float lastT=0;
+                    for(float t=DiamondBeatdown.WALL_FROM-.05f;t<END+1.5f;t+=FRAME){
+                        DiamondBeatdownFx.Piece p;
+                        // (as drawn: home in the rock from its own place, from then on)
+                        if(Float.isNaN(cut)||cut>=CLOSED)p=t>=DiamondBeatdownFx.home(seed,k)?DiamondBeatdownFx.rockPiece(b.pin,b.f,b.r,seed,k,t-CLOSED,Float.NaN):DiamondBeatdownFx.piece(b,seed,k,t,cut);
+                        else p=DiamondBeatdownFx.piece(b,seed,k,t,cut);
+                        if(p!=null&&last!=null){
+                            // (fastest as they come up out of the ground, about fifteen blocks a second, and as they are drawn home)
+                            double moved=p.at().distanceTo(last.at());
+                            boolean rising=t<DiamondBeatdownFx.risenAt(seed,k)+.01f;
+                            assertTrue(moved<(rising?.45:.3),"piece "+k+" jumps "+moved+" at "+t+" (cut "+cut+")");
+                            assertTrue(Math.abs(p.size()-last.size())<.1,"piece "+k+" grows in a frame at "+t);
+                            float turn=Math.abs(MathHelper.wrapDegrees(p.yaw()-last.yaw()))+Math.abs(MathHelper.wrapDegrees(p.pitch()-last.pitch()));
+                            assertTrue(turn<40,"piece "+k+" turns "+turn+" in a frame at "+t+" (cut "+cut+")");
+                        }
+                        // never under the ground but as it comes up out of it, or as it crumbles away
+                        last=p;lastT=t;
+                    }
+                }
+            }
+        }
+    }
+    @Test void itsWallStandsBehindThemFlatWhereTheirBackIs(){
+        var b=scene(20,1000);
+        int seed=DiamondBeatdown.rockSeed(b.victim,b.fusedTick());
+        double tallest=0;
+        for(int k=0;k<DiamondBeatdownFx.ROCK_PIECES;k++){
+            var p=DiamondBeatdownFx.wallPiece(b,seed,k,DiamondBeatdown.WALLED+.3f);assertNotNull(p,"piece "+k+" up by then");
+            double behind=p.at().subtract(b.pin).dotProduct(b.f);
+            // behind where their back is: its face's pieces' fronts on the face, the rest further back
+            assertTrue(behind-p.size()*.5>DiamondBeatdown.FACE_AT-.06,"piece "+k+" in front of the face: "+(behind-p.size()*.5));
+            if(DiamondBeatdownFx.inFace(k))assertEquals(DiamondBeatdown.FACE_AT,behind-p.size()*.5,.06,"piece "+k+" on the face");
+            tallest=Math.max(tallest,p.at().y+p.size()*.5-b.wall.y);
+            // nothing up before it begins to come up
+            assertNull(DiamondBeatdownFx.wallPiece(b,seed,k,DiamondBeatdownFx.risesAt(seed,k)-.01f));
+            assertTrue(DiamondBeatdownFx.risenAt(seed,k)<DiamondBeatdown.WALLED,"piece "+k+" in place by the time it is whole");
+        }
+        assertTrue(tallest>2.05&&tallest<3.4,"a rock a little taller than they are: "+tallest);
+        // as wide as they are and more
+        assertTrue(DiamondBeatdownFx.faceHalf(1)>.9);
+    }
+    @Test void itsCracksRunInItsFaceAndGrowWithTheBlows(){
+        var b=scene(-40,1000);
+        assertEquals(0,DiamondBeatdownFx.damage(b,DiamondBeatdown.SLAMMED-.05f),1e-6,"none before the slam");
+        float d=0;
+        for(float t=DiamondBeatdown.SLAMMED-.05f;t<DiamondBeatdown.BREAK;t+=FRAME){
+            float e=DiamondBeatdownFx.damage(b,t);assertTrue(e>=d-1e-6,"its cracks never close: at "+t);d=e;
+        }
+        assertEquals(1,d,.02,"all of them by its last blow");
+        for(int k=0;k<DiamondBeatdownFx.CRACKS;k++)for(boolean branch:new boolean[]{false,true})
+            for(double[] q:DiamondBeatdownFx.crack(b,k,branch)){
+                assertTrue(q[1]>=-.01&&Math.abs(q[0])<=DiamondBeatdownFx.faceHalf(Math.max(0,q[1]))+.12,"crack "+k+" off its face: "+q[0]+","+q[1]);
+            }
+    }
+
     @Test void itsUserAndTheOneStrucksLimbsMoveWithoutAJump(){
+        var bad=new java.util.ArrayList<String>();
         for(long start:new long[]{1000,1299}){
             var b=scene(0,start);
             MotionPose user=null,struck=null;
             for(float t=LANDS;t<END;t+=FRAME){
                 clock(t);var u=DiamondBeatdown.user(t);var s=DiamondBeatdown.struck(b,t);
-                if(user!=null){limbs(user,u,30,"its user",t);limbs(struck,s,40,"the one struck",t);}
+                if(user!=null){limbs(user,u,30,"its user",t,bad);limbs(struck,s,40,"the one struck",t,bad);}
                 user=u;struck=s;
             }
+            // held in the rock, and let out of it as it crumbles
+            MotionPose last=null;
+            for(float since=0;since<5;since+=FRAME){
+                var p=DiamondBeatdown.encasedPose(since,4);
+                if(last!=null)limbs(last,p,30,"the one in the rock",since,bad);
+                last=p;
+            }
         }
+        assertTrue(bad.isEmpty(),String.join("\n",bad.subList(0,Math.min(12,bad.size()))));
     }
     /** How far apart two of a body's joints' turns are (degrees: the turn between them, as the model part turns, z then y then x). */
     static double apart(float[] a,float[] b){
@@ -268,12 +399,15 @@ class DiamondBeatdownTest {
         var q=new org.joml.Quaternionf().rotationZYX((float)Math.toRadians(b[2]),(float)Math.toRadians(b[1]),(float)Math.toRadians(b[0]));
         return Math.toDegrees(2*Math.acos(Math.min(1,Math.abs(p.dot(q)))));
     }
-    private static void limbs(MotionPose a,MotionPose b,float most,String who,float t){
+    private static void limbs(MotionPose a,MotionPose b,float most,String who,float t,java.util.List<String> bad){
         for(int i=0;i<a.joint.length;i++){
             double d=apart(a.joint[i],b.joint[i]);
-            assertTrue(d<most,who+"'s joint "+i+" turns "+d+" in a frame at "+t);
+            if(d>=most)bad.add(who+"'s joint "+i+" turns "+d+" in a frame at "+t);
         }
-        for(int i=0;i<2;i++){assertTrue(Math.abs(b.elbow[i]-a.elbow[i])<most,who+"'s elbow at "+t);assertTrue(Math.abs(b.knee[i]-a.knee[i])<most,who+"'s knee at "+t);}
+        for(int i=0;i<2;i++){
+            if(Math.abs(b.elbow[i]-a.elbow[i])>=most)bad.add(who+"'s elbow "+i+" at "+t+": "+(b.elbow[i]-a.elbow[i]));
+            if(Math.abs(b.knee[i]-a.knee[i])>=most)bad.add(who+"'s knee "+i+" at "+t+": "+(b.knee[i]-a.knee[i]));
+        }
     }
 
     // ───────────────────────────── its camera ─────────────────────────────
@@ -310,12 +444,12 @@ class DiamondBeatdownTest {
                 double inIt=off(s.eye(),sf.add(0,.4,0),sTop);
                 assertTrue(inIt>1.55,"only "+inIt+" from its stand at "+t+" (shot "+(cut+1)+")");
                 assertTrue(off(s.eye(),b.from.add(0,.1,0),b.from.add(0,1.8,0))>1.6,"in its user at "+t);
-                // the one struck in every shot; the stand in each until they fly, and in the last (beyond them)
+                // the one struck in every shot; the stand in each of them with it and the burst, and in the last (over the rock)
                 assertTrue(framed(s,DiamondBeatdown.middle(b,v)),"them out of shot "+(cut+1)+" at "+t);
-                if(cut<6||cut==8)assertTrue(framed(s,DiamondBeatdown.standChest(b,t)),"its stand out of shot "+(cut+1)+" at "+t);
-                // steady within each shot: moving slowly (the flight's and the crash's following them as they go)
+                if(cut!=4&&cut!=6&&cut!=7)assertTrue(framed(s,DiamondBeatdown.standChest(b,t)),"its stand out of shot "+(cut+1)+" at "+t);
+                // steady within each shot: moving slowly (following them thrown, caught and drawn home)
                 if(last!=null&&cut==lastCut){
-                    boolean follows=cut==6||cut==7;
+                    boolean follows=cut==5||cut==6||cut==7;
                     assertTrue(s.eye().distanceTo(last.eye())<.12,"its eye jumps "+s.eye().distanceTo(last.eye())+" at "+t);
                     assertTrue(s.look().distanceTo(last.look())<(follows?.36:.2),"what it looks at jumps "+s.look().distanceTo(last.look())+" at "+t);
                     assertTrue(Math.abs(s.fov()-last.fov())<.7,"its lens at "+t+": "+(s.fov()-last.fov()));
@@ -324,7 +458,7 @@ class DiamondBeatdownTest {
             }
         }
         // its jolts: the blows, the rush's fists (a heavy one held a moment), the last blow the hardest; never far; turned
-        // only by the last blow and the crash
+        // only by the last blow and the rock closing
         var b=scene(0,1000);
         for(float t=LANDS;t<END;t+=FRAME){
             var j=DiamondBeatdown.jolt(b,t);
@@ -337,6 +471,97 @@ class DiamondBeatdownTest {
             float at=DiamondBeatdown.fistAt(b,k);
             assertEquals(DiamondBeatdown.jolt(b,at+.02f).lens(),DiamondBeatdown.jolt(b,at+.02f+DiamondBeatdown.HEAVY_HOLD*.5f).lens(),.25,"a heavy fist's jolt not held at "+at);
             break;
+        }
+    }
+    /**
+     * (2.180.0) The light splashed off the rock behind them never crosses its cutscene's screen: a ray coming past the
+     * lens of its camera beside the rock was drawn as a beam from their chest to the edge of the screen. None of its
+     * bursts' rays is shown where it passes near the camera or spans much of the view; most of each splash still is.
+     */
+    @Test void theLightSplashedOffTheRockNeverCrossesTheScreen(){
+        int faded=0,all=0;
+        for(long start:new long[]{1000,1290,30307,5555}){
+            var b=scene(start==1000?0:start==1290?137:start==5555?211:-70,start);
+            // the great blow and the last
+            float[][] bursts={{FIRST,DiamondBeatdownFx.FIRST_BURST,DiamondBeatdown.FIRST_STOP,b.seed+401+5,14,1.5f},
+                {FINAL,DiamondBeatdownFx.FINAL_BURST,DiamondBeatdown.FINAL_STOP,b.seed+601+5,10,1.2f}};
+            for(float[] u:bursts){
+                float at=u[0],life0=u[1],stop=u[2];int seed=(int)u[3],rays=(int)u[4];double far=u[5];
+                Vec3d p=DiamondBeatdownFx.landsOn(b,at==FINAL?FINAL-.01f:at);
+                for(float t=at;t<at+life0+stop;t+=FRAME){
+                    clock(t);Vec3d cam=DiamondBeatdown.at(b,t).eye();
+                    float age=DiamondBeatdown.held(t,at,stop)-at,life=Math.max(0,age)/life0;if(life>=1)break;
+                    int shown=0;
+                    for(int k=0;k<rays;k++){
+                        var r=DiamondBeatdownFx.burstRay(b,p,b.f,(.5+.9*DiamondBeatdownFx.hash(seed+k*11))*far*Ease.out(life,0,.6f),seed,k,true);
+                        float a=DiamondBeatdownFx.ray(cam,r[0],r[1]);all++;
+                        if(a>.01f){
+                            assertTrue(DiamondBeatdownFx.passes(cam,r[0],r[1])>DiamondBeatdownFx.RAY_GONE,"a ray shown "+a+" at the lens at "+t);
+                            assertTrue(DiamondBeatdownFx.span(cam,r[0],r[1])<DiamondBeatdownFx.RAY_WIDE,"a ray shown "+a+" over "+DiamondBeatdownFx.span(cam,r[0],r[1])+" degrees at "+t);
+                        }
+                        if(a>.5f)shown++;else faded++;
+                    }
+                    // the splash at its fullest still there
+                    if(life>.25f&&life<.5f)assertTrue(shown>=rays/2,"only "+shown+" of "+rays+" rays shown at "+t+" (yaw "+b.yaw+")");
+                }
+            }
+            // the rush's heavy fists
+            for(int k=0;k<DiamondBeatdown.FISTS;k++){
+                if(!DiamondRushHits.heavy(k,b.seed))continue;
+                float at=DiamondBeatdown.fistAt(b,k);int seed=b.seed+k*131;
+                for(float t=at;t<at+DiamondBeatdownFx.BLOW;t+=FRAME){
+                    clock(t);Vec3d cam=DiamondBeatdown.at(b,t).eye();
+                    Body v=DiamondBeatdown.victim(b,Math.min(t,FINAL-.01f));
+                    Vec3d hit=DiamondBeatdownFx.hitOn(b,v,k);float life=(t-at)/DiamondBeatdownFx.BLOW;
+                    for(int i=0;i<12;i++){
+                        var r=DiamondBeatdownFx.blowRay(b,hit,b.f,(.4+.8*DiamondBeatdownFx.hash(seed+i*11))*1.5*Ease.out(life,0,.6f),seed,i);
+                        float a=DiamondBeatdownFx.ray(cam,r[0],r[1]);all++;if(a<=.5f)faded++;
+                        if(a>.01f)assertTrue(DiamondBeatdownFx.passes(cam,r[0],r[1])>DiamondBeatdownFx.RAY_GONE&&DiamondBeatdownFx.span(cam,r[0],r[1])<DiamondBeatdownFx.RAY_WIDE,"a rush ray across the screen at "+t);
+                    }
+                }
+            }
+        }
+        // the fade takes some (those coming at the lens), not most
+        assertTrue(faded<all*.35,faded+" of "+all+" rays faded");
+    }
+    /** How near the segment {@code a}–{@code b} comes to {@code p}. */
+    static double passes(Vec3d p,Vec3d a,Vec3d b){return off(p,a,b);}
+    /**
+     * (2.180.0) Its face in the rush seen from low on their other side (from over the rock, as first drawn, it showed its
+     * helmet's top and the rock hid them): the camera below its head, before its face, them not in between. Them among
+     * the hanging pieces (from their side the pieces hid them): their head or their chest clear of every piece and of its
+     * stand.
+     */
+    @Test void itsFaceInTheRushAndThemAmongTheHangingPiecesAreSeen(){
+        float[] cuts=DiamondBeatdown.CUTS;
+        for(long start:new long[]{1000,1290,30307}){
+            var b=scene(start==1000?0:start==1290?137:-70,start);
+            for(float t=cuts[4];t<cuts[5];t+=FRAME){
+                clock(t);var s=DiamondBeatdown.at(b,t);Vec3d sh=DiamondBeatdown.standHead(b,t);
+                assertTrue(s.eye().y<sh.y-.6,"not well below its head at "+t);
+                assertTrue(s.eye().subtract(sh).dotProduct(b.f)>.3,"not before its face at "+t);
+                Body v=DiamondBeatdown.victim(b,t,false);
+                double through=Math.min(passes(DiamondBeatdown.point(b,v,0,1.2),s.eye(),sh),passes(DiamondBeatdown.head(b,v),s.eye(),sh));
+                assertTrue(through>.42,"them over its face ("+through+") at "+t);
+            }
+            int seed=DiamondBeatdown.rockSeed(b.victim,b.fusedTick());int hidden=0,frames=0;
+            for(float t=cuts[6];t<cuts[7];t+=FRAME){
+                clock(t);var s=DiamondBeatdown.at(b,t);Body v=DiamondBeatdown.victim(b,t,false);
+                boolean seen=false;Vec3d sf=DiamondBeatdown.standFeet(b,t);
+                for(Vec3d q:new Vec3d[]{DiamondBeatdown.head(b,v),DiamondBeatdown.chest(b,v)}){
+                    // (the face of their body toward the camera; a piece behind them hides nothing)
+                    Vec3d front=q.add(s.eye().subtract(q).normalize().multiply(.3));boolean clear=true;
+                    for(int k=0;k<DiamondBeatdownFx.ROCK_PIECES;k++){
+                        var p=DiamondBeatdownFx.piece(b,seed,k,t,Float.NaN);
+                        if(p!=null&&passes(p.at(),s.eye(),front)<p.size()*.5)clear=false;
+                    }
+                    // nor its stand between
+                    for(double h=.4;h<=1.8;h+=.2)if(passes(sf.add(0,h,0),s.eye(),front)<.42)clear=false;
+                    seen|=clear;
+                }
+                frames++;if(!seen)hidden++;
+            }
+            assertEquals(0,hidden,"them hidden among the pieces in "+hidden+" of "+frames+" frames (yaw "+b.yaw+")");
         }
     }
     @Test void itsCameraSwingsBackRoundItsUserClearOfItsStand(){

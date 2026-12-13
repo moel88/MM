@@ -259,26 +259,29 @@ class CrazyDiamondRulesTest {
         }
     }
 
-    // ---- G, the beatdown (2.176.0; 2.179.0: an execution on the user's clip's sound) ----
+    // ---- G, the beatdown (2.176.0; 2.179.0: on the user's clip's sound; 2.180.0: beaten against a rock, Angelo's rock) ----
     @Test void theBeatdownGoesInTheOrderOfItsScriptOnItsRecordings()throws Exception{
-        int[] order={BEAT_OPENER_SOUND,BEAT_CUT,BEAT_SOUND,BEAT_RUSH_FIRST,BEAT_RUSH_LAST,BEAT_FINAL,BEAT_LAND,BEAT_END};
+        int[] order={BEAT_OPENER_SOUND,BEAT_CUT,BEAT_SOUND,BEAT_RUSH_FIRST,BEAT_RUSH_LAST,BEAT_FINAL,BEAT_FUSED,BEAT_END};
         for(int i=1;i<order.length;i++)assertTrue(order[i-1]<order[i],"step "+i);
         // the opening "도라!" (R's recording) cracks on the blow: its crack .4 s in, eight ticks
         assertEquals(BEAT_CUT,BEAT_OPENER_SOUND+8);
         // the clip's sound from its 0.9 s (the line before it left out), from 1.7 s; its first crack at 2.4 s the first blow
-        // of the rush, its "도라라라…" over by 6.7 s, the last blow at 7 s, its boom at 8.62 s (measured in it) the crash
+        // of the rush, its "도라라라…" over by 6.7 s, the last blow at 7 s, its boom at 8.62 s (measured in it) the rock closing round them
         assertEquals(BEAT_CUT+18,BEAT_SOUND);assertEquals(48,BEAT_RUSH_FIRST);assertEquals(134,BEAT_RUSH_LAST);
-        assertEquals(140,BEAT_FINAL);assertEquals(8.62,BEAT_LAND/20.0,.05,"the crash on the clip's boom");
+        assertEquals(140,BEAT_FINAL);assertEquals(8.62,BEAT_FUSED/20.0,.05,"the rock closing on the clip's boom");
         // its sound covers the cutscene from its start to past its boom, and is over by its end
         double sound=StarPlatinumRulesTest.seconds("crazy_diamond_beatdown");
-        assertTrue(sound>(BEAT_LAND-BEAT_SOUND)/20.0+.3,"the clip's sound goes on past its boom: "+sound);
+        assertTrue(sound>(BEAT_FUSED-BEAT_SOUND)/20.0+.3,"the clip's sound goes on past its boom: "+sound);
         assertTrue(sound<(BEAT_END-BEAT_SOUND)/20.0+1,"and is over by the cutscene's end: "+sound);
         // the rush's blows all before the last: one every two ticks through the clip's "도라라라…"
         assertEquals(44,BEAT_RUSH_HITS);assertEquals(2,BEAT_RUSH_EVERY);assertTrue(BEAT_RUSH_LAST<BEAT_FINAL-4);
-        // they come to rest a second before it is over (to get up), and nothing is left of the rock
-        assertTrue(BEAT_END-BEAT_LAND>=20,"a second on the ground before its end");
-        assertTrue(BEAT_LIFT>0&&BEAT_LIFT<=1&&Math.abs(BEAT_LIFT/BEAT_LIFT_STEP-Math.round(BEAT_LIFT/BEAT_LIFT_STEP))<1e-9,"lifted in whole steps");
-        assertTrue(BEAT_FLY>=10&&BEAT_FLY<=20&&BEAT_ARC>0&&BEAT_ARC<=4);
+        // the rock closes round them a second before it is over, and holds them four seconds past its end (the user's 4 s)
+        assertTrue(BEAT_END-BEAT_FUSED>=20,"a second in the rock before its end");
+        assertEquals(80,ROCK_HOLD);assertEquals(1000+BEAT_END+80,rockUntil(1000));
+        // slammed back against the rock behind them: pinned a little behind where they were knocked, the rock's middle behind that
+        assertTrue(BEAT_SLAM>.3&&BEAT_SLAM<1,"pinned "+BEAT_SLAM+" behind");assertTrue(BEAT_WALL>BEAT_SLAM&&BEAT_WALL<2,"its rock's middle "+BEAT_WALL+" behind them");
+        // nudged off its place by more than ROCK_SLIP, the rock lets them go
+        assertTrue(ROCK_SLIP>.3&&ROCK_SLIP<1.5);
     }
     @Test void theBeatdownDealsBetweenGoldExperiencesAndStarPlatinumsAllInItsBlows(){
         float sum=0;int blows=0;

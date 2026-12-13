@@ -158,7 +158,10 @@ public final class CombatClient {
         if(dev.sangwoo.celestialfall.client.integration.CinematicsBridge.active())return false;
         var mc=MinecraftClient.getInstance();
         return mc.player!=null&&mc.world!=null&&connected()&&mc.currentScreen==null&&!CinematicDirector.isActive()&&mc.player.isAlive()&&!mc.player.isSpectator()
-            &&!DeathView.active()&&dev.sangwoo.celestialfall.client.engine.EngineClient.evades();
+            &&!DeathView.active()&&dev.sangwoo.celestialfall.client.engine.EngineClient.evades()
+            // (2.180.0) not while Crazy Diamond's beatdown cutscene has them, though its rock is closed round them before it
+            // ends (the server lets none out of a cutscene: CombatManager.evadeValid); out of the rock once it has ended
+            &&dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.running(mc.player)==null;
     }
     public static boolean punch() {
         var mc=MinecraftClient.getInstance();
@@ -246,7 +249,8 @@ public final class CombatClient {
         if(reaction!=null)return "hit"+reaction.hitAt();
         if(s.broken(now))return "broken";
         // (2.124.0: one held by X Chara's jab stands as they are under its X, not dazed)
-        if(s.disabled(now)&&!dev.sangwoo.celestialfall.client.xchara.CorruptionJab.marked(p.getId()))return "dazed"+s.disabledAt();
+        // (2.180.0) nor one held in Crazy Diamond's rock: the rock is their state, their limbs its own (DiamondBeatdown.encasedPose)
+        if(s.disabled(now)&&!dev.sangwoo.celestialfall.client.xchara.CorruptionJab.marked(p.getId())&&!dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.encased(p))return "dazed"+s.disabledAt();
         // (2.157.0) the evasive's dash
         if(s.evading(now))return "evade"+s.evadeStart();
         if(s.dashAge(now)>=0&&s.dashAge(now)<CombatState.DASH_TICKS)return "dash"+s.dashStart();
@@ -296,7 +300,7 @@ public final class CombatClient {
             for(int i=0;i<2;i++)broken.knee[i]=MathHelper.lerp(m.amount,broken.knee[i],base.knee[i]);
             return broken;
         }
-        if(s.disabled(now)&&!dev.sangwoo.celestialfall.client.xchara.CorruptionJab.marked(p.getId())) {
+        if(s.disabled(now)&&!dev.sangwoo.celestialfall.client.xchara.CorruptionJab.marked(p.getId())&&!dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.encased(p)) {
             // incapacitated (2.60.0): dazed, the head and arms hanging, swaying, while the feet still walk
             MotionPose dazed=MotionClips.dazed((float)(now-s.disabledAt()),(float)(s.disabledUntil()-now));
             for(int i=4;i<6;i++)for(int j=0;j<3;j++)dazed.joint[i][j]=MathHelper.lerp(m.amount,dazed.joint[i][j],base.joint[i][j]);

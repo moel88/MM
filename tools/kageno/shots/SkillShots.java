@@ -922,7 +922,8 @@ public final class SkillShots implements ClientModInitializer {
         }
         // (2.176.0) Crazy Diamond's beatdown (G): what this client heard of it (as the gold one's) whenever that changes, and
         // every ten ticks while it shows: whether its camera has this player, where the dummy struck is drawn (blocks off
-        // where it stands: ahead along the beatdown's way, up; its lean) and (2.179.0) where it really is off where it comes down
+        // where it stands: ahead along the beatdown's way, up; its lean) and (2.180.0) where it really is off where it is
+        // pinned, and its rock
         {
             var cd=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.describe(mc.player,mc.getTickDelta());
             String key=cd==null?"":cd.substring(cd.indexOf(',')+1);
@@ -939,7 +940,9 @@ public final class SkillShots implements ClientModInitializer {
                             var d=body.feet().subtract(dummy.getPos());
                             log.append(String.format(Locale.ROOT,", dummy drawn %.2f ahead %.2f up, lean %.1f",d.dotProduct(b.f),d.y,body.lean()));
                         }
-                        if(b!=null&&b.scene()&&b.land!=null){var r=dummy.getPos().subtract(b.land);log.append(String.format(Locale.ROOT,", dummy %.2f %.2f %.2f off where it comes down",r.x,r.y,r.z));}
+                        // (2.180.0) where it really is off where it is pinned against the rock, and the rock round it (since it closed, when it crumbles, held)
+                        if(b!=null&&b.scene()&&b.pin!=null){var r=dummy.getPos().subtract(b.pin);log.append(String.format(Locale.ROOT,", dummy %.2f %.2f %.2f off where it is pinned",r.x,r.y,r.z));}
+                        log.append(", rock ").append(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.rockDescribe(dummy,mc.getTickDelta()));
                     }
                     log.append('\n');
                 }

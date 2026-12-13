@@ -267,17 +267,18 @@ public final class CrazyDiamondRules {
     // (StarPlatinumBeatdown, GoldExperienceBeatdown), with this one's script: G makes its user glow first (CutsceneGlow), and
     // as the glow ends the stand throws its opening "도라!" (R's recording, BEAT_OPENER_SOUND, its crack on the blow),
     // landing BEAT_CUT ticks on on the first one in its way; a guard up breaks and nothing more comes of it; no one there,
-    // nothing. Landing on one with no guard up, the cutscene. (2.179.0, made anew on the sound of the user's clip alone:
-    // "아니면 소리만 이용하고 비트다운을 새로 만드는 방법도 있어 여전히 너가 만든건 기괴해", "진짜 찰지고 멋있게 만들어야함
-    // 비트다운으로 처형한다는 느낌으로 대충 만들지말고"; asked and answered: its end "날아가 처박힘", its rush shot
-    // "바깥에서만".) An execution on the clip's sound (BEAT_SOUND, the clip's from 0.9 s): the one struck knocked back to
-    // where they are held, the stand seizes them by the collar and hauls them up off the ground, cocks its fist, and its
-    // first blow comes in on the sound's first (BEAT_RUSH_FIRST); its rush holds them up in the air (BEAT_LIFT, as far as
-    // there is room) and drives them back (BEAT_DRIFT) through its "도라라라…", a blow every BEAT_RUSH_EVERY ticks; its last
-    // blow (BEAT_FINAL) sends them flying (BEAT_FLY on along the blow, down to the ground there, BEAT_ARC over the way at
-    // most), and on the sound's boom they crash into the ground there (BEAT_LAND): what is left of its damage, killing them
-    // if it was more than they had. None of its blows before takes them below one health. A moment of them lying there and
-    // the cutscene ends (BEAT_END).
+    // nothing. Landing on one with no guard up, the cutscene, on the sound of the user's clip alone (BEAT_SOUND, the clip's
+    // from 0.9 s: 2.179.0, "아니면 소리만 이용하고 비트다운을 새로 만드는 방법도 있어"). (2.180.0, user request: "뭔가 크레이지
+    // 다이아몬드만에 특색이 없어"; asked and answered: "마지막타 말고 비트다운에도 만들고 싶은데", "적 뒤에 바위를 소환하고
+    // 벽에 몰아놓고 패고 마지막에 안잴로 바위 만들기", my reading of it "맞음, 이대로", and after it "4초 갇힘".) Crazy
+    // Diamond's own: the one struck knocked back (BEAT_BACK), the ground behind them broken and mended into a rock (BEAT_WALL
+    // behind where they are pinned, drawn by every client); the stand seizes them and slams them back against it (BEAT_SLAM,
+    // as far as there is room), its first great blow on the sound's first crack (BEAT_RUSH_FIRST) and its rush pounding
+    // them pinned there through its "도라라라…", a blow every BEAT_RUSH_EVERY ticks; its last blow (BEAT_FINAL) breaks them and
+    // the rock together, and the pieces come back on the sound's rising whine and close round them on its boom (BEAT_FUSED):
+    // Angelo's rock in the original. What is left of its damage is dealt then, killing them if it was more than they had;
+    // none of its blows before takes them below one health. Alive, the rock holds them ROCK_HOLD ticks past the cutscene's
+    // end (BEAT_END) unless they evade out of it (or something moves them ROCK_SLIP off).
 
     /** The opening punch lands BEAT_CUT ticks in (Star Platinum's and Gold Experience's), and is over BEAT_OPENER_LENGTH in. */
     public static final int BEAT_CUT=16,BEAT_OPENER_LENGTH=30;
@@ -286,30 +287,30 @@ public final class CrazyDiamondRules {
     /** The cutscene's sound (the clip's from 0.9 s, tools/stand/cut_diamond_beatdown.py) starts here (1.7 s). */
     public static final int BEAT_SOUND=BEAT_CUT+18;
     /**
-     * The rush's blows: one every BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST (2.4 s: the first blow, on the sound's first
-     * crack), BEAT_RUSH_HITS in all (to 6.7 s, as its "도라라라…" ends).
+     * The rush's blows: one every BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST (2.4 s: the first great blow, on the sound's
+     * first crack), BEAT_RUSH_HITS in all (to 6.7 s, as its "도라라라…" ends).
      */
     public static final int BEAT_RUSH_FIRST=BEAT_CUT+32,BEAT_RUSH_EVERY=2,BEAT_RUSH_HITS=44,BEAT_RUSH_LAST=BEAT_RUSH_FIRST+BEAT_RUSH_EVERY*(BEAT_RUSH_HITS-1);
-    /** Its last blow, sending them flying (7.0 s, as the sound's roar rises). */
+    /** Its last blow, breaking them and the rock together (7.0 s, as the sound's roar rises). */
     public static final int BEAT_FINAL=BEAT_CUT+124;
-    /** They crash into the ground where they were sent, on the sound's boom (8.65 s); the cutscene's end (9.7 s). */
-    public static final int BEAT_LAND=BEAT_CUT+157,BEAT_END=BEAT_CUT+178;
+    /** The rock closes round them on the sound's boom (8.65 s): the rest of its damage; the cutscene's end (9.7 s). */
+    public static final int BEAT_FUSED=BEAT_CUT+157,BEAT_END=BEAT_CUT+178;
+    /** How long the rock holds them past the cutscene's end (ticks: "4초 갇힘"). */
+    public static final int ROCK_HOLD=80;
+    /** How far off where the rock closed they must be moved to be out of it (blocks: something moved them, not its evasive). */
+    public static final double ROCK_SLIP=.75;
     /** Its damage at full health, more the lower it is (beatdownDamage: between Star Platinum's 60 and Gold Experience's 45, as its rush is between theirs). */
     public static final float BEAT_DAMAGE=55;
-    /** The rush's share of it (its blows' together), and the last blow's (what is left: what cannot be dealt yet, the fall's). */
+    /** The rush's share of it (its blows' together), and the last blow's (what is left: what cannot be dealt yet, the rock's as it closes). */
     public static final float BEAT_RUSH_SHARE=.6f,BEAT_FINAL_SHARE=1-BEAT_RUSH_SHARE;
     /** Ticks from its end until it is ready again (2.5 minutes: between Star Platinum's 2 and Gold Experience's 3). */
     public static final int BEAT_COOLDOWN=3000;
-    /** Where the one struck is held: knocked BEAT_BACK past where they stood, BEAT_HOLD_MIN to BEAT_HOLD_MAX ahead of its user. */
+    /** Where the one struck is knocked to: BEAT_BACK past where they stood, BEAT_HOLD_MIN to BEAT_HOLD_MAX ahead of its user. */
     public static final double BEAT_BACK=.4,BEAT_HOLD_MIN=2.8,BEAT_HOLD_MAX=4.4;
-    /** How far its first blow and the rush drive them back along the blow (blocks, as far as there is room). */
-    public static final double BEAT_DRIFT=1.2;
-    /** How high its rush holds them up off the ground at most (blocks, as far as there is room: in steps of BEAT_LIFT_STEP). */
-    public static final double BEAT_LIFT=.9,BEAT_LIFT_STEP=.3;
-    /** How far its last blow sends them on along the blow at most (blocks, as far as there is room). */
-    public static final double BEAT_FLY=16;
-    /** How high their flight rises over the line from where they were sent to where they come down, at most (blocks, as far as there is room: whole blocks). */
-    public static final double BEAT_ARC=3;
+    /** How far it slams them on back from there against the rock (blocks, as far as there is room: where they are pinned, in steps of .05). */
+    public static final double BEAT_SLAM=.55;
+    /** The rock's middle behind where they are pinned (blocks along the blow, on the ground): their back against its face. */
+    public static final double BEAT_WALL=1.35;
     public static float beatdownDamage(float health,float max){
         float lost=max<=0?0:Math.max(0,Math.min(1,1-health/max));
         return BEAT_DAMAGE*(1+lost);
@@ -319,8 +320,10 @@ public final class CrazyDiamondRules {
         if(age>=BEAT_RUSH_FIRST&&age<=BEAT_RUSH_LAST&&(age-BEAT_RUSH_FIRST)%BEAT_RUSH_EVERY==0)return BEAT_RUSH_SHARE/BEAT_RUSH_HITS;
         return age==BEAT_FINAL?BEAT_FINAL_SHARE:0;
     }
-    /** How far ahead of its user the one struck is held, from how far ahead they stood. */
+    /** How far ahead of its user the one struck is knocked, from how far ahead they stood. */
     public static double beatHold(double ahead){return Math.max(BEAT_HOLD_MIN,Math.min(BEAT_HOLD_MAX,ahead+BEAT_BACK));}
     /** The tick it is ready again after ending at {@code end}. */
     public static long beatReady(long end){return end+BEAT_COOLDOWN;}
+    /** The tick the rock round them crumbles: ROCK_HOLD past the end of the cutscene its punch began at {@code start}. */
+    public static long rockUntil(long start){return start+BEAT_END+ROCK_HOLD;}
 }

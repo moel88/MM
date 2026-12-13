@@ -73,13 +73,15 @@ public final class HitFeedback {
             if(dev.sangwoo.celestialfall.client.StandClient.cutsceneHidden(e))continue;
             // (2.175.0) Crazy Diamond's T: up as its blade (a shard) is drawn landing on them, not as the server's word comes
             if(dev.sangwoo.celestialfall.client.stand.DiamondBloodHits.held(e,delta))continue;
+            // (2.180.0) Crazy Diamond's beatdown: off its user's cutscene screen as they hang among the pieces and the rock closes
+            if(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.numberHidden(e,delta))continue;
             float since=(now-n.last+delta)/20f,a=1-Ease.smooth(since,COMBO,COMBO+.3f);if(a<=0)continue;
             float pop=1+.35f*(1-Ease.smooth(since,0,.12f));
             // On the chest, but in front of the body as seen from the camera so the model never hides it.
             // (2.171.0) on one dragged home by Crazy Diamond's piece of the floor as they are drawn (on its way, ahead of where the game has them)
             Vec3d feet=e.getLerpedPos(delta),dragged=dev.sangwoo.celestialfall.client.stand.DiamondPunch.offset(e,delta);double out=0;if(dragged!=null)feet=feet.add(dragged);
-            // (2.176.0) on one Crazy Diamond's beatdown draws elsewhere (2.179.0: held up through its rush, flying, crashed down) as they are drawn
-            else{var shown=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.offset(e,delta);if(shown!=null)feet=feet.add(shown);}
+            // (2.176.0) on one Crazy Diamond's beatdown draws elsewhere (2.180.0: knocked back, pinned against the rock, in it) as they are drawn, and out of the rock
+            else{var shown=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.offset(e,delta);if(shown!=null){feet=feet.add(shown);out=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.clearance(e,delta);}}
             Vec3d chest=feet.add(0,e.getHeight()*.62,0),toCam=mc.gameRenderer.getCamera().getPos().subtract(chest);
             Vec3d at=toCam.lengthSquared()<1e-4?chest:chest.add(toCam.normalize().multiply(e.getWidth()*.5+.35+out));
             matrices.push();matrices.translate(at.x,at.y,at.z);matrices.multiply(mc.gameRenderer.getCamera().getRotation());

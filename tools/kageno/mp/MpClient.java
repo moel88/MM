@@ -1366,9 +1366,11 @@ public final class MpClient implements ClientModInitializer {
      * The cooldowns off: G and the watcher strikes as it glows ("JAB+"): cut short. G with the watcher out of reach
      * ("AWAY"): the punch on no one. G and the caster struck as its punch flies ("HITME"): stopped short. G on the
      * watcher: the cutscene (194 ticks from the punch's start: 2.177.0), both held, the watcher's health going down through it
-     * (46 blows), the last blow 140 ticks on sending them flying, the server putting them where they come down 173 ticks on
-     * (2.179.0: no rock), both let go at its end. Again, the watcher presses C as the rush holds it ("BEATEVADE+"): the
-     * evasive must not take it out (still held, still struck). Again with 300 ms more lag on both connections.
+     * (44 blows of the rush and the last), (2.180.0) the watcher pinned against the rock the pieces raised behind it, burst
+     * with it 140 ticks on and closed in Angelo's rock 173 ticks on, the caster let go at the cutscene's end, the watcher
+     * held in the rock 80 ticks more (incapacitated) and let out as it crumbles. Again, the watcher presses C as the rush
+     * holds it ("BEATEVADE+"): the evasive must not take it out (still held, still struck); and C again once it is in the
+     * rock: the evasive takes it out of the rock at once. Again with 300 ms more lag on both connections.
      */
     private static final String[] DIAMONDG_SCRIPT={
         "5 DIAMOND","8 NOCDOFF","30 HOME","35 HEAL",
@@ -1379,9 +1381,9 @@ public final class MpClient implements ClientModInitializer {
         "235 AWAY","245 G",
         "290 HOME","295 HEAL","300 G","317 HITME",
         "345 HOME","350 HEAL","360 G",
-        "640 HOME","645 HEAL","650 BEATEVADE+","655 G","930 BEATEVADE-",
-        "940 LAG","941 WLAG","950 HOME","955 HEAL","965 G",
-        "1240 LAGOFF","1250 NOCDOFF","1260 END"};
+        "720 HOME","725 HEAL","730 BEATEVADE+","735 G","1060 BEATEVADE-",
+        "1070 LAG","1071 WLAG","1080 HOME","1085 HEAL","1095 G",
+        "1560 LAGOFF","1570 NOCDOFF","1580 END"};
     private static final String[] GOLDBEAT_SCRIPT={
         "5 GOLD","8 NOCDOFF","30 HOME","35 HEAL",
         "45 G",
@@ -1607,7 +1609,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("glow"))glowWatch();
                     if(ONLY.equals("vanilla"))vanillaWatch();
                     if(ONLY.equals("isosanggauge")||ONLY.equals("isosang")||ONLY.equals("isosange")||ONLY.equals("isosangr")||ONLY.equals("isosangh")||ONLY.equals("isosangg")||ONLY.equals("isosangz")||ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh"))watcherStill();
-                    if(age>(SKILLS2160?3700:ONLY.equals("engine")?1500:ONLY.equals("standskin")?1700:ONLY.equals("goldm1")?900:ONLY.equals("goldtree")?1300:ONLY.equals("goldlife")?1400:ONLY.equals("goldbeat")?1400:ONLY.equals("diamondg")?1500:ONLY.equals("goldheal")?720:ONLY.equals("goldover")?700:ONLY.equals("diamondrush")?1100:ONLY.equals("diamondpunch")?1000:ONLY.equals("diamondmode")?1200:ONLY.equals("diamondt")?1100:ONLY.equals("goldrush")?900:ONLY.equals("xcharax")?900:ONLY.equals("xcharaerase")?1700:ONLY.equals("xcharacut")?760:ONLY.equals("xcharaslam")?1000:ONLY.equals("xcharay")?700:ONLY.equals("xcharaz")?900:ONLY.equals("xcharat")?1500:ONLY.equals("xcharae")?2400:ONLY.equals("xcharaplain")?1000:ONLY.equals("xcharaq")?900:ONLY.equals("xcharam1")?1200:ONLY.equals("isosanggauge")?1000:ONLY.equals("xchara")?760:ONLY.equals("vanilla")?800:ONLY.equals("glow")?1500:ONLY.equals("isosangg")?700:ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh")?600:ONLY.equals("isosangh")||ONLY.equals("isosangz")?1300:ONLY.equals("isosangr")?1800:ONLY.equals("isosang")||ONLY.equals("isosange")?900:ONLY.equals("beatdown")?1600:ONLY.equals("timestop")||ONLY.equals("resist")?1000:ONLY.equals("stagger")?1400:ONLY.equals("boss")?2600:ONLY.equals("arrow")?1100:ONLY.equals("call")?900:ONLY.equals("cooldowns")?3400:ONLY.equals("swap")?1300:ONLY.equals("fresh")?1700:ONLY.equals("death")?1200:4400)){note("ERROR watcher timeout");phase=3;age=0;}
+                    if(age>(SKILLS2160?3700:ONLY.equals("engine")?1500:ONLY.equals("standskin")?1700:ONLY.equals("goldm1")?900:ONLY.equals("goldtree")?1300:ONLY.equals("goldlife")?1400:ONLY.equals("goldbeat")?1400:ONLY.equals("diamondg")?1650:ONLY.equals("goldheal")?720:ONLY.equals("goldover")?700:ONLY.equals("diamondrush")?1100:ONLY.equals("diamondpunch")?1000:ONLY.equals("diamondmode")?1200:ONLY.equals("diamondt")?1100:ONLY.equals("goldrush")?900:ONLY.equals("xcharax")?900:ONLY.equals("xcharaerase")?1700:ONLY.equals("xcharacut")?760:ONLY.equals("xcharaslam")?1000:ONLY.equals("xcharay")?700:ONLY.equals("xcharaz")?900:ONLY.equals("xcharat")?1500:ONLY.equals("xcharae")?2400:ONLY.equals("xcharaplain")?1000:ONLY.equals("xcharaq")?900:ONLY.equals("xcharam1")?1200:ONLY.equals("isosanggauge")?1000:ONLY.equals("xchara")?760:ONLY.equals("vanilla")?800:ONLY.equals("glow")?1500:ONLY.equals("isosangg")?700:ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh")?600:ONLY.equals("isosangh")||ONLY.equals("isosangz")?1300:ONLY.equals("isosangr")?1800:ONLY.equals("isosang")||ONLY.equals("isosange")?900:ONLY.equals("beatdown")?1600:ONLY.equals("timestop")||ONLY.equals("resist")?1000:ONLY.equals("stagger")?1400:ONLY.equals("boss")?2600:ONLY.equals("arrow")?1100:ONLY.equals("call")?900:ONLY.equals("cooldowns")?3400:ONLY.equals("swap")?1300:ONLY.equals("fresh")?1700:ONLY.equals("death")?1200:4400)){note("ERROR watcher timeout");phase=3;age=0;}
                 }
                 if(phase==2&&(mc.world==null||mc.player==null)){note("ERROR lost connection");phase=3;age=0;}
             }
@@ -2012,14 +2014,16 @@ public final class MpClient implements ClientModInitializer {
         if(beatHealth>=0&&h<beatHealth-1e-3f&&(beatHealth-h>2||age-beatHealthAt>=100)){note(String.format(Locale.ROOT,"my health down to %.1f",h));beatHealthAt=age;}
         beatHealth=h;
     }
-    private final java.util.Map<java.util.UUID,String> dBeatsSeen=new java.util.HashMap<>();private boolean dBeatCamera,dBeatDrawn,dBeatHeld,dEvadeTried,dBeatFlying;private float dBeatHealth=-1;private long dBeatHealthAt;private int dEvadeKeyUntil;private net.minecraft.util.math.Vec3d dBeatWhere;
+    private final java.util.Map<java.util.UUID,String> dBeatsSeen=new java.util.HashMap<>();private boolean dBeatCamera,dBeatDrawn,dBeatHeld,dEvadeTried,dBeatFlying,dRockEvadeTried,dRockEarlyTried;private String dRockSeen="none";private float dBeatHealth=-1;private long dBeatHealthAt;private int dEvadeKeyUntil;private net.minecraft.util.math.Vec3d dBeatWhere;
     /**
      * Crazy Diamond's beatdown as this client has it (2.176.0, MP_ONLY=diamondg): each player's beatdown as it changes
      * (age,scene,ended,cut,landed,met,broke,stopped,killed), when it is ready again and how the caster's prediction went
      * ("glow@tick" its glow drawn here, "here" its punch drawn here and not yet bound, "bound", "word" the server's only);
-     * this client's camera (the cutscene's or its own), whether it is held (its movement), where it draws itself (2.179.0:
-     * flying off the last blow, crashing where it comes down), where the server puts it, its health; while the caster asks
-     * (OUT/beatevade), the watcher presses C once as the rush holds it (the evasive must not take it out).
+     * this client's camera (the cutscene's or its own), whether it is held (its movement), where it draws itself (2.180.0:
+     * pinned against the rock, burst with it, closed in Angelo's rock), the rock round it as this client knows it (when it
+     * closed, when it crumbles, whether it holds it), where the server puts it, its health; while the caster asks
+     * (OUT/beatevade), the watcher presses C once as the rush holds it (the evasive must not take it out) and once more a
+     * second into the rock (it takes it out at once).
      */
     private void diamondBeatWatch(){
         for(var p:mc.world.getPlayers()){
@@ -2034,13 +2038,16 @@ public final class MpClient implements ClientModInitializer {
         var shown=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.shown(mc.player,0);
         if((shown!=null)!=dBeatDrawn){dBeatDrawn=shown!=null;note(dBeatDrawn?"I am drawn where the beatdown shows me":String.format(Locale.ROOT,"I am drawn where I am again, at %.2f %.2f %.2f",mc.player.getX(),mc.player.getY(),mc.player.getZ()));}
         if(shown!=null&&age%40==0)note(String.format(Locale.ROOT,"drawn %.2f blocks up and %.2f along from where I am, leaning %.0f",shown.feet().y-mc.player.getY(),Math.hypot(shown.feet().x-mc.player.getX(),shown.feet().z-mc.player.getZ()),shown.lean()));
-        // (2.179.0) flying off the last blow as this client draws it: off, where it crashes, how far from where the server puts it
+        // (2.180.0) burst with the rock off the last blow and closed in Angelo's rock, as this client draws it; the rock round it
         var run=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.running(mc.player);
         float beatAge=run==null?-1:run.age(0);
         boolean flying=shown!=null&&beatAge>=7.14f&&beatAge<8.62f;
         if(flying!=dBeatFlying){dBeatFlying=flying;
-            if(flying)note(String.format(Locale.ROOT,"I am drawn flying off the last blow at %.2f s, %.2f blocks up from where I am",beatAge,shown.feet().y-mc.player.getY()));
-            else if(shown!=null)note(String.format(Locale.ROOT,"I am drawn crashing in at %.2f s, %.2f blocks from where I am (%.2f up), leaning %.0f",beatAge,shown.feet().distanceTo(mc.player.getPos()),shown.feet().y-mc.player.getY(),shown.lean()));}
+            if(flying)note(String.format(Locale.ROOT,"I am drawn burst off the rock with the last blow at %.2f s, %.2f blocks from where I am",beatAge,shown.feet().distanceTo(mc.player.getPos())));
+            else if(shown!=null)note(String.format(Locale.ROOT,"I am drawn closed in the rock at %.2f s, %.2f blocks from where I am (%.2f up), leaning %.0f",beatAge,shown.feet().distanceTo(mc.player.getPos()),shown.feet().y-mc.player.getY(),shown.lean()));}
+        String rock=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.rockDescribe(mc.player,0);
+        String rockShape=rock.indexOf(',')<0?rock:rock.substring(rock.indexOf(',',rock.indexOf(',')+1)+1);
+        if(!rockShape.equals(dRockSeen)){dRockSeen=rockShape;note("the rock round me (since,freed,encased): "+rock+String.format(Locale.ROOT,", held %s, at %.2f %.2f %.2f",dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.holds(mc.player),mc.player.getX(),mc.player.getY(),mc.player.getZ()));}
         if(run!=null&&dBeatWhere!=null&&mc.player.getPos().distanceTo(dBeatWhere)>2)note(String.format(Locale.ROOT,"the server put me %.2f blocks off at %.2f s, at %.2f %.2f %.2f",mc.player.getPos().distanceTo(dBeatWhere),beatAge,mc.player.getX(),mc.player.getY(),mc.player.getZ()));
         dBeatWhere=mc.player.getPos();
         boolean held=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.holds(mc.player);
@@ -2050,7 +2057,15 @@ public final class MpClient implements ClientModInitializer {
             if(!dEvadeTried&&run!=null&&beatAge>3.5f&&beatAge<6f){
                 dEvadeTried=true;key(GLFW_KEY_C,true);dEvadeKeyUntil=age+1;
                 note(String.format(Locale.ROOT,"press C as the rush holds me at %.2f s: ",beatAge)+dev.sangwoo.celestialfall.client.engine.EngineClient.describe()+", it goes: "+dev.sangwoo.celestialfall.client.engine.EngineClient.evades());}
-        }else dEvadeTried=false;
+            // (2.180.0) in the rock: once as the cutscene still has it (the key does nothing: none gets out of a cutscene),
+            // once more after the cutscene has ended (the evasive takes it out of the rock at once)
+            if(!dRockEvadeTried&&dEvadeKeyUntil==0&&rock.indexOf(',')>0&&rock.endsWith(",1")){
+                float since=Float.parseFloat(rock.substring(0,rock.indexOf(',')));
+                boolean early=!dRockEarlyTried&&since>.5f&&run!=null,late=since>1.6f&&run==null;
+                if(early||late){if(early)dRockEarlyTried=true;else dRockEvadeTried=true;key(GLFW_KEY_C,true);dEvadeKeyUntil=age+1;
+                    note(String.format(Locale.ROOT,"press C in the rock %.2f s after it closed, %s: ",since,early?"the cutscene still on":"the cutscene over")+dev.sangwoo.celestialfall.client.engine.EngineClient.describe()+", it goes: "+CombatClient.dashInput());}
+            }
+        }else{dEvadeTried=false;dRockEvadeTried=false;dRockEarlyTried=false;}
         if(dEvadeKeyUntil>0&&age>=dEvadeKeyUntil){key(GLFW_KEY_C,false);dEvadeKeyUntil=0;}
         if(dEvadeKeyUntil==0&&dEvadeTried&&age%5==0&&dev.sangwoo.celestialfall.client.engine.EngineClient.evadingHere())note(String.format(Locale.ROOT,"evading here at %.2f %.2f %.2f (held %s)",mc.player.getX(),mc.player.getY(),mc.player.getZ(),held));
         float h=mc.player.getHealth();
