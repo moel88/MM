@@ -171,6 +171,8 @@ procs, displays = [], []
 try:
     srv_log = (logs / 'server.out').open('w')
     only = [f"-Dbotand.mp.only={os.environ['MP_ONLY']}"] if os.environ.get('MP_ONLY') else []
+    # (2.182.0) MP_STALL: the watcher stalls a frame as Crazy Diamond's H slams it down (MpClient.STALL)
+    if os.environ.get('MP_STALL'): only.append('-Dbotand.mp.stall=1')
     srv = subprocess.Popen(['java', '-Xmx2G', '-Dbotand.mp.server=true', f'-Dbotand.mp.out={out}', *only,
                             f'-Dfabric.gameJarPath={LOOM / MC / "minecraft-extracted_server.jar"}', '-cp', cp,
                             'net.fabricmc.loader.impl.launch.knot.KnotServer', 'nogui'],

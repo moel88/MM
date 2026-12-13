@@ -26,6 +26,8 @@ public final class MpClient implements ClientModInitializer {
     private static final String ADDRESS=System.getProperty("botand.mp.address","127.0.0.1:25565");
     /** "beatdown" (2.64.0, MP_ONLY=beatdown): only the beatdown's script, BEATDOWN_SCRIPT (the check that new rules and packets call for). */
     static final String ONLY=System.getProperty("botand.mp.only","");
+    /** (2.182.0, MP_STALL) whether the watcher stalls a frame as Crazy Diamond's H slams it down (diamondBreakWatch). */
+    static final boolean STALL=System.getProperty("botand.mp.stall")!=null;
     private static final String[] SKILLS={"M1","E","R","T","T+","Y","Q","H","G","P"};
     /** Script tick, then a key: a bare name taps it, "+"/"-" hold and release. */
     /**
@@ -1916,7 +1918,7 @@ public final class MpClient implements ClientModInitializer {
     }
     /** (2.159.0) When QOUT last pressed Q (the script's age). */
     private long qoutAt=-1000;
-    private final java.util.Map<java.util.UUID,String> dhSeen=new java.util.HashMap<>();private boolean dhListening;private float dhShake;private double dhGround=Double.NaN;private long dhpguardSeen=Long.MIN_VALUE;private int dhpguardUntil;
+    private final java.util.Map<java.util.UUID,String> dhSeen=new java.util.HashMap<>();private boolean dhListening;private float dhShake;private double dhGround=Double.NaN;private long dhpguardSeen=Long.MIN_VALUE;private int dhpguardUntil;private long dhStalled=Long.MIN_VALUE;
     /**
      * Crazy Diamond's H as this client has it (2.182.0, MP_ONLY=diamondh): each player's smash as drawn here as it
      * changes (whom its blow reached, threw and the mending slammed, stopped short, lost, its sounds heard), with the
@@ -1939,12 +1941,19 @@ public final class MpClient implements ClientModInitializer {
         }
         float lean=dev.sangwoo.celestialfall.client.stand.DiamondBreak.leanOf(mc.player.getId(),0);
         if(Float.isNaN(lean)){if(mc.player.isOnGround())dhGround=mc.player.getY();}
-        else if(age%2==0)note(String.format(Locale.ROOT,"me in it: %.2f up from where I stood, leaning %.1f, on the ground %s",mc.player.getY()-(Double.isNaN(dhGround)?mc.player.getY():dhGround),lean,mc.player.isOnGround()));
+        else if(age%2==0||STALL)note(String.format(Locale.ROOT,"me in it: %.2f up from where I stood, leaning %.1f, on the ground %s, falling %.2f",mc.player.getY()-(Double.isNaN(dhGround)?mc.player.getY():dhGround),lean,mc.player.isOnGround(),mc.player.getVelocity().y));
         float shake=dev.sangwoo.celestialfall.client.stand.DiamondBreak.shake(0);
         if(shake>0&&dhShake<=0)note(String.format(Locale.ROOT,"camera shake from it %.2f",shake));
         dhShake=shake;
         if(caster)return;
         var c=mc.world.getPlayers().stream().filter(q->q!=mc.player).findFirst().orElse(null);
+        // (2.182.0, MP_STALL) a frame stalled as the mending's slam brings this body down, under 2 blocks up: the server's
+        // copy of it lands from this client's last report and the slam's 12 tells its velocity while this client is still
+        // in the air (the float of the first check, on a slow software-rendered client); once a smash
+        if(STALL&&c!=null){var cs=dev.sangwoo.celestialfall.client.stand.DiamondBreak.of(c.getUuid());double up=Double.isNaN(dhGround)?0:mc.player.getY()-dhGround;
+            if(cs!=null&&cs.start!=dhStalled&&!mc.player.isOnGround()&&mc.player.getVelocity().y<-1.2&&up>.3&&up<2.04){dhStalled=cs.start;
+                note(String.format(Locale.ROOT,"stall 200 ms at %.2f up, falling %.2f (the caster's smash from server tick %d)",up,mc.player.getVelocity().y,cs.start));
+                try{Thread.sleep(200);}catch(InterruptedException e){Thread.currentThread().interrupt();}}}
         if(Files.exists(OUT.resolve("pguard"))&&c!=null){var cs=dev.sangwoo.celestialfall.client.stand.DiamondBreak.of(c.getUuid());
             if(cs!=null&&cs.start!=dhpguardSeen&&dhpguardUntil==0&&cs.age(0)>=.3f&&cs.age(0)<.45f){dhpguardSeen=cs.start;face();key(GLFW_KEY_F,true);dhpguardUntil=age+14;
                 note(String.format(Locale.ROOT,"press F (a perfect guard): the caster's smash from server tick %d, %.2f s in here",cs.start,cs.age(0)));}}
