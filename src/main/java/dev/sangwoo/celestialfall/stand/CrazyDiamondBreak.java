@@ -166,10 +166,20 @@ public final class CrazyDiamondBreak {
     }
     /** The stand is gone before the ground is mended: nothing slams anyone down; its cooldown runs from now. */
     private static void lost(MinecraftServer server,UUID user,Smash s,long now){
+        unslammed(s,now);
         s.over=true;s.restored=s.slammed=true;s.thrown.clear();
         var p=server.getPlayerManager().getPlayer(user);if(p==null&&s.player!=null&&!s.player.isRemoved())p=s.player;
         s.ready=p!=null&&NoCooldownState.enabled(p)?now:breakReady(now);
         send(s.world,user,p,s,LOST,now,null,null);
+    }
+    /**
+     * (2.182.0) Whom the blow threw and no slam will bring down fall on their own: their fall is spared until they have
+     * stood on the ground again from when the slam would have struck (they are in the air by then, whatever the lag),
+     * not the whole SPARED (the first multiplayer check: spared still 4 s after landing).
+     */
+    private static void unslammed(Smash s,long now){
+        long from=Math.max(now,s.start+SLAM_AT);
+        for(var e:s.thrown){var sp=SPARES.get(e);if(sp!=null&&sp.slammed==Long.MAX_VALUE)sp.slammed=from;}
     }
 
     private static void tick(MinecraftServer server){
@@ -197,7 +207,7 @@ public final class CrazyDiamondBreak {
             }
             if(here&&s.holding(now))KagenoManager.freeze(p);
             if(!s.slammed&&now-s.start>=SLAM_AT){
-                if(here)slam(p,s,now);else{s.slammed=true;s.thrown.clear();}
+                if(here)slam(p,s,now);else{unslammed(s,now);s.slammed=true;s.thrown.clear();}
             }
             if(now-s.start>=BREAK_LENGTH)s.over=true;
         }
@@ -276,6 +286,11 @@ public final class CrazyDiamondBreak {
             if(!e.isAlive()||e.isRemoved()||e.getWorld()!=s.world||CombatManager.untouchable(e))continue;
             e.fallDistance=0;e.timeUntilRegen=0;
             if(!CombatManager.damageWithoutKnockback(e,blow,SLAM_DAMAGE))continue;
+            // (2.182.0) the blow's own velocity update (LivingEntity.damage schedules one) sends a player the server's copy of
+            // them, which the slam set down at once and which stands on the ground by now, while their own client, the
+            // slam come to it a tick or two later, may still be coming down: it stopped them in the air and they floated
+            // down (the first multiplayer check, from 1.84 blocks). The slam goes with it again; on the ground it does nothing.
+            if(e instanceof ServerPlayerEntity)dev.sangwoo.celestialfall.engine.Launch.at(e,new Vec3d(0,-SLAM_DOWN,0));
             p.onAttacking(e);feedback(p,e,SLAM_DAMAGE,toward(s.center,e));
             CombatManager.stagger(e,now+SLAM_STAGGER);
         }
