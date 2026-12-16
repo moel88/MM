@@ -18,7 +18,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * far only its looks: as an entity it is a figure that stands where it is summoned ("/botand stonefree [clear]", OP), as
  * the model is built: it came with no animation, so it has no stances and does not move. Its bones, cubes and texture are
  * the model's own, written out by tools/stand/import_stone_free.py as Blockbench exports a Bedrock model; the client's
- * StoneFreeRenderer draws them with GeckoLib.
+ * StoneFreeRenderer draws them with GeckoLib. (2.190.0, user request: "이제 스탠드로 이식하자 화살로 나오게 하고 q로
+ * 소환되게") It is a player's stand too: a client draws a body of its own for each user's (client/stand/StonePuppet,
+ * never added to the world) with the look its presence gives it ({@link #look}); the model itself is the same.
  */
 public class StoneFreeEntity extends MobEntity implements GeoEntity {
     private final AnimatableInstanceCache cache=GeckoLibUtil.createInstanceCache(this);
@@ -27,6 +29,8 @@ public class StoneFreeEntity extends MobEntity implements GeoEntity {
         super(type,world);setNoGravity(true);setInvulnerable(true);setSilent(true);setAiDisabled(true);setPersistent();
     }
     public static DefaultAttributeContainer.Builder attributes(){return MobEntity.createMobAttributes().add(EntityAttributes.GENERIC_MAX_HEALTH,20);}
+    /** (2.190.0) How a stand beside its user looks this frame (null for the figure, drawn as it is built). */
+    public StoneFreeLook look(float delta){return null;}
     /** Only what gets past invulnerability (/kill, the void) removes it; "/botand stonefree clear" is the usual way. */
     @Override public boolean isInvulnerableTo(DamageSource source){return !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY);}
     @Override public boolean isPushable(){return false;}

@@ -21,6 +21,10 @@ class ProgressionTest {
         assertEquals(400,StandStats.get("crazy_diamond").health());assertTrue(StandStats.known("crazy_diamond"));
         assertEquals("크레이지 다이아몬드",StandStats.get("crazy_diamond").korean());assertEquals("stand.botand.crazy_diamond",StandStats.get("crazy_diamond").translation());
         assertTrue(java.util.Arrays.asList(StandStats.ids()).contains("crazy_diamond"));
+        // (2.190.0) Stone Free, a stand a player can have: 375 until the user gives its number (asked with that version)
+        assertEquals(375,StandStats.get("stone_free").health());assertTrue(StandStats.known("stone_free"));
+        assertEquals("스톤 프리",StandStats.get("stone_free").korean());assertEquals("stand.botand.stone_free",StandStats.get("stone_free").translation());
+        assertTrue(java.util.Arrays.asList(StandStats.ids()).contains("stone_free"));
         // one the mod does not know is as one with none
         assertEquals(350,StandStats.get("nobody").health());
         for(String id:StandStats.ids())assertTrue(StandStats.known(id)&&StandStats.get(id).health()>=300,id);

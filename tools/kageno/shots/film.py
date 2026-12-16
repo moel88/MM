@@ -479,7 +479,7 @@ def boss_line(t):
     color = (255, 170, 160) if r.get('angry') == '1' else (255, 255, 255)
     return ' · '.join(parts), color
 
-STANDS = {'star_platinum': '스타플래티나', 'kageno': '카게노', 'none': '없음'}
+STANDS = {'star_platinum': '스타플래티나', 'stone_free': '스톤 프리', 'kageno': '카게노', 'none': '없음'}
 def arrow_line(t):
     """The stand arrow (2.70.0; ten seconds since 2.71.0): its part by the stab's own clock (ArrowStabPose: looked at,
     doubted, the deep breath, raised to the sky, aimed and trembling, driven in at 5.4 s, the gasp, down on the knees,

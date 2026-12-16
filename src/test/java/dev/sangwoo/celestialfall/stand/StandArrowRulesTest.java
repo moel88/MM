@@ -13,14 +13,16 @@ import static org.junit.jupiter.api.Assertions.*;
 class StandArrowRulesTest {
     /**
      * (2.170.0) Crazy Diamond in it too (asked and answered: "스탠드 화살에도 넣기"): one in five still dies, the three
-     * stands share the rest evenly (a table of 300 so that the thirds are whole).
+     * stands share the rest evenly (a table of 300 so that the thirds are whole). (2.190.0) Stone Free in it too (user
+     * request: "화살로 나오게 하고"): one in five still dies, the four stands share the rest evenly, a fifth each.
      */
-    @Test void oneInFiveDiesAndTheThreeStandsShareTheRest(){
+    @Test void oneInFiveDiesAndTheFourStandsShareTheRest(){
         assertTrue(whole(),"the table makes up the whole");
         assertEquals(300,ODDS);assertEquals(60,DEATH);
-        assertEquals(60,share(DIE));assertEquals(80,share("star_platinum"));assertEquals(80,share("gold_experience"));assertEquals(80,share("crazy_diamond"),"2.170.0: a third of the living");
+        assertEquals(60,share(DIE));assertEquals(60,share("star_platinum"));assertEquals(60,share("gold_experience"));assertEquals(60,share("crazy_diamond"));assertEquals(60,share("stone_free"),"2.190.0: a quarter of the living");
+        assertEquals(4,STANDS.size());for(var a:STANDS)assertTrue(dev.sangwoo.celestialfall.progression.StandStats.known(a.stand()),a.stand()+" is a stand the mod knows");
         assertEquals(0,share("kageno"),"Kageno is the gacha's, not the arrow's");
-        for(int r=0;r<ODDS;r++)assertEquals(r<60?DIE:r<140?"star_platinum":r<220?"gold_experience":"crazy_diamond",outcome(r),"roll "+r);
+        for(int r=0;r<ODDS;r++)assertEquals(r<60?DIE:r<120?"star_platinum":r<180?"gold_experience":r<240?"crazy_diamond":"stone_free",outcome(r),"roll "+r);
         assertThrows(IllegalArgumentException.class,()->outcome(-1));
         assertThrows(IllegalArgumentException.class,()->outcome(ODDS));
     }
@@ -28,12 +30,12 @@ class StandArrowRulesTest {
         var random=new Random(70);var seen=new HashMap<String,Integer>();int n=300_000;
         for(int i=0;i<n;i++)seen.merge(roll(()->random.nextInt(ODDS)),1,Integer::sum);
         assertEquals(.20,seen.get(DIE)/(double)n,.005,"death");
-        for(var stand:new String[]{"star_platinum","gold_experience","crazy_diamond"})assertEquals(.8/3,seen.get(stand)/(double)n,.005,stand);
-        assertEquals(4,seen.size(),"nothing else");
+        for(var stand:new String[]{"star_platinum","gold_experience","crazy_diamond","stone_free"})assertEquals(.2,seen.get(stand)/(double)n,.005,stand);
+        assertEquals(5,seen.size(),"nothing else");
     }
     @Test void onlyOneWithNoStandMayUseIt(){
         assertTrue(canUse("none"));
-        assertFalse(canUse("kageno"));assertFalse(canUse("star_platinum"));assertFalse(canUse("gold_experience"));assertFalse(canUse("crazy_diamond"));
+        assertFalse(canUse("kageno"));assertFalse(canUse("star_platinum"));assertFalse(canUse("gold_experience"));assertFalse(canUse("crazy_diamond"));assertFalse(canUse("stone_free"));
     }
     /** About ten seconds from the use to what the arrow does (2.71.0, user request: "화살 꽂는 모션이 10초는 됐으면 좋겠어"). */
     @Test void theArrowGoesInThenItsChoiceShowsThenItIsMade(){

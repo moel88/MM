@@ -173,7 +173,7 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * dummy is staggered (the server's own state) and its blow, and the log each time the player or the dummy is staggered
  * and free again. The stand arrow (2.70.0): "stand=none" starts the entry with no stand, "GIVE_ARROW@n" puts a stand
  * arrow in the player's main hand, "RIG_DEATH@n" and "RIG_STAR@n" decide what the next arrow will do (StandArrow.rigged:
- * the death, or Star Platinum), and "KEY_R@n" uses it (R is the use key on the map); stand.csv gets the stab (its age
+ * the death, or Star Platinum; 2.190.0: "RIG_STONE@n" Stone Free), and "KEY_R@n" uses it (R is the use key on the map); stand.csv gets the stab (its age
  * in seconds, what it chose: 0 not yet, 1 a stand, 2 death, how brightly the arrow shines, how far down the body is, how
  * far the arrow has been drawn in, whether it was cut short), the player's stand and how many arrows they hold, and
  * the log when the stab starts, what it chose and when, when the player dies and when their stand comes out.
@@ -392,6 +392,15 @@ public final class SkillShots implements ClientModInitializer {
             log.append(String.format(Locale.ROOT,"  diamond at %d: %s; %s%n",age,dev.sangwoo.celestialfall.client.stand.DiamondPresence.describe(mc.player,0),
                 l==null?"not drawn":String.format(Locale.ROOT,"out %.2f, alpha %.2f, glow %.2f, fighting %.2f, arms %.2f/%.2f, lean %.1f, %s",l.out,l.alpha,l.glow,l.fighting(),l.armL,l.armR,l.lean,
                     st==null?"no state":String.format(Locale.ROOT,"%.2f s since it %s",st[0],st[1]>0?"came out":"went back"))));
+        }
+        // (2.190.0) Stone Free beside its user ("stand=stone_free", or awakened by the arrow): every half second, where it is
+        // drawn from them and its look (how far out, how solid, its size, its aura, its lean) and how long since Q
+        if(mc.player!=null&&age%10==0&&dev.sangwoo.celestialfall.stand.StandManager.stoneFree(mc.player)){
+            var u=mc.player.getUuid();var l=dev.sangwoo.celestialfall.client.stand.StonePresence.shown(u);float[] st=dev.sangwoo.celestialfall.client.stand.StonePresence.state(u);
+            log.append(String.format(Locale.ROOT,"  stone free at %d: %s; %s; stand out %s%n",age,dev.sangwoo.celestialfall.client.stand.StonePresence.describe(mc.player,0),
+                l==null?"not drawn":String.format(Locale.ROOT,"out %.2f, alpha %.2f, size %.2f, glow %.2f, lean %.1f, %s",l.out,l.alpha,l.scale,l.glow,l.lean,
+                    st==null?"no state":String.format(Locale.ROOT,"%.2f s since it %s",st[0],st[1]>0?"came out":"went back")),
+                ((StandHolder)mc.player).botand$isStandOut()));
         }
         // (2.170.1) Crazy Diamond's rush landing: every tick (at the tick, so as not to decide its fists ahead of what is
         // drawn), how many bodies it knocks about, how far back and how far over the furthest is, how white one flashes and
@@ -1920,8 +1929,9 @@ public final class SkillShots implements ClientModInitializer {
                     if(what.equals("NOSTAND")){if(age==at)server(p->{
                             int n=p.getServer().getCommandManager().executeWithPrefix(p.getCommandSource(),"botand progress stand @s none");
                             log.append("  stand taken off at ").append(age).append(n>0?"":" (refused)").append(" (server: ").append(ProgressManager.profile(p).stand()).append(")\n");});continue;}
-                    if(what.equals("RIG_DEATH")||what.equals("RIG_STAR")){if(age==at)server(p->{
-                            dev.sangwoo.celestialfall.stand.StandArrow.rigged=what.equals("RIG_DEATH")?dev.sangwoo.celestialfall.stand.StandArrowRules.DIE:"star_platinum";
+                    if(what.equals("RIG_DEATH")||what.equals("RIG_STAR")||what.equals("RIG_STONE")){if(age==at)server(p->{
+                            // (2.190.0) "RIG_STONE": Stone Free
+                            dev.sangwoo.celestialfall.stand.StandArrow.rigged=what.equals("RIG_DEATH")?dev.sangwoo.celestialfall.stand.StandArrowRules.DIE:what.equals("RIG_STONE")?"stone_free":"star_platinum";
                             log.append("  next arrow rigged to ").append(dev.sangwoo.celestialfall.stand.StandArrow.rigged).append(" at ").append(age).append('\n');});continue;}
                     if(what.startsWith("GIVE_")){if(age==at)server(p->{
                             var stack=switch(what.substring(5)){case "PICKAXE"->new net.minecraft.item.ItemStack(dev.sangwoo.celestialfall.meteor.MeteorRegistry.PICKAXE);case "FRAGMENTS"->new net.minecraft.item.ItemStack(dev.sangwoo.celestialfall.meteor.MeteorRegistry.FRAGMENT,3);case "STICK"->new net.minecraft.item.ItemStack(net.minecraft.item.Items.STICK);default->throw new IllegalArgumentException(what);};

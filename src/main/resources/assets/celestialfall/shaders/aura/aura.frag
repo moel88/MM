@@ -25,6 +25,7 @@ uniform float GlitchTime;    // seconds
 uniform vec4 GoldBox;        // the screen box (pixels) of those whose aura is golden (2.146.0, Gold Experience and its user); empty if x1<x0
 uniform vec4 PinkBox;        // the screen box (pixels) of those whose aura is pink (2.170.0, Crazy Diamond and its user); empty if x1<x0
 uniform vec4 YellowBox;      // the screen box (pixels) of the pink ones gone yellow (2.172.0, Crazy Diamond's restoration mode); empty if x1<x0
+uniform vec4 BlueBox;        // the screen box (pixels) of those whose aura is blue (2.190.0, Stone Free and its user); empty if x1<x0
 uniform float Yellow;        // how far they have turned yellow (0 to 1: the most turned of them)
 in vec2 texCoord;
 out vec4 fragColor;
@@ -78,6 +79,8 @@ vec4 aura(vec2 px){
     if(GoldBox.z>=GoldBox.x&&px0.x>=GoldBox.x&&px0.x<=GoldBox.z&&px0.y>=GoldBox.y&&px0.y<=GoldBox.w)col=mix(vec3(1.0,0.64,0.07),vec3(1.0,0.87,0.32),heat);
     // Crazy Diamond's and its user's: a deep magenta out in the tongues, a bright pink close to the body (the pink of its body)
     if(PinkBox.z>=PinkBox.x&&px0.x>=PinkBox.x&&px0.x<=PinkBox.z&&px0.y>=PinkBox.y&&px0.y<=PinkBox.w)col=mix(vec3(0.86,0.16,0.62),vec3(1.0,0.52,0.86),heat);
+    // (2.190.0) Stone Free's and its user's: a deep blue out in the tongues, a bright sky blue close to the body (the blue of its body)
+    if(BlueBox.z>=BlueBox.x&&px0.x>=BlueBox.x&&px0.x<=BlueBox.z&&px0.y>=BlueBox.y&&px0.y<=BlueBox.w)col=mix(vec3(0.10,0.36,0.95),vec3(0.45,0.82,1.0),heat);
     // (2.172.0) in its restoration mode: the restoring light's yellow, a deep lemon out in the tongues, a pale one close to the body
     if(YellowBox.z>=YellowBox.x&&px0.x>=YellowBox.x&&px0.x<=YellowBox.z&&px0.y>=YellowBox.y&&px0.y<=YellowBox.w)col=mix(col,mix(vec3(0.95,0.78,0.06),vec3(1.0,0.95,0.42),heat),Yellow);
     // a thrown band's light is split: pink one way, cyan the other

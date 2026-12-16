@@ -7,7 +7,7 @@ import java.util.function.IntSupplier;
  * The stand arrow's rules (2.70.0, user request: "일단 스탠드 화살 시스템 만들자 화살을 몸에 꽂는 이펙트와 모션 만들어주고
  * 20% 확률로 사망 할 확률이 있어 80%확률로 스타플래티나 추후에 스탠드가 추가되면 스타플래티나의 확률은 조정 할거야"). One
  * with no stand drives the arrow into their own chest; it kills one in five, and awakens a stand in the rest (Star
- * Platinum, Gold Experience since 2.146.0 and Crazy Diamond since 2.170.0, evenly). The odds are a table out of ODDS: death first, then each stand the arrow can awaken, so a stand
+ * Platinum, Gold Experience since 2.146.0, Crazy Diamond since 2.170.0 and Stone Free since 2.190.0, evenly). The odds are a table out of ODDS: death first, then each stand the arrow can awaken, so a stand
  * added later takes its share from Star Platinum's here.
  * <p>
  * The server rolls as the arrow is raised and tells nobody: the arrow's choice shows, and is made (the arrow spent,
@@ -19,15 +19,17 @@ public final class StandArrowRules {
     public record Awakening(String stand,int weight){}
     /**
      * The table's whole, and the share of it that dies: one in five. (2.170.0) Out of 300, not 100, so that the three stands
-     * share the rest evenly (80 each, 26.7% each); a fifth dies as before.
+     * share the rest evenly (80 each, 26.7% each); a fifth dies as before. (2.190.0) Four stands: 60 each, a fifth each.
      */
     public static final int ODDS=300,DEATH=60;
     /**
      * The stands the arrow awakens and their shares (with DEATH they make up ODDS; adjusted as stands are added). 2.146.0:
      * Gold Experience takes half of Star Platinum's 80 (the user's answer when asked: "스탠드 화살에도 넣기", 40 each).
      * 2.170.0: Crazy Diamond too (the user's answer when asked: "스탠드 화살에도 넣기"), the three even (80 of 300 each).
+     * 2.190.0: Stone Free too (user request: "화살로 나오게 하고"), the four even (60 of 300 each: a fifth each, as the
+     * rule for a stand added says, rules/stands/arrow.md).
      */
-    public static final List<Awakening> STANDS=List.of(new Awakening("star_platinum",80),new Awakening("gold_experience",80),new Awakening("crazy_diamond",80));
+    public static final List<Awakening> STANDS=List.of(new Awakening("star_platinum",60),new Awakening("gold_experience",60),new Awakening("crazy_diamond",60),new Awakening("stone_free",60));
     /** The death's word in the events and the captures' rig (a stand's word is its id). */
     public static final String DIE="death";
 

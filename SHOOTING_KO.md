@@ -631,6 +631,14 @@
 - 가까운 사진(2.189.1에 쓴 값. 2.189.0 때의 값은 적어 두지 못했다): 같은 `$B`에 얼굴 `orbit=1.5/1.85/0/10/3/0/1.72`, 상체 `2.0/1.5/0/20/3/0/1.4`, 손과 허리 `1.6/1.0/0/15/3/0/0.95`, 다리와 발 `1.8/0.6/0/20/3/0/0.45`, 등 `1.9/1.6/0/180/3/0/1.45`.
 - 2.189.1(사용자의 새 파일 V4로 교체): 몸 전체 여덟과 가까운 다섯을 한 번에 찍었다(1280x720 4, 열셋).
 - 볼 것: 선글라스·왕관·어깨의 돌기 같은 작은 조각이 제자리에 있는지, 무늬가 뒤집히거나 밀리지 않았는지(가슴과 등의 무늬, 팔의 주황 점), 좌우가 바뀌지 않았는지.
+- **Q 소환과 화살(2.190.0, 플레이어의 스탠드):** 다섯 항목을 한 번에(960x540 배율 8, 약 9분, 60fps 편집에서 반복 프레임 0). `B="SUMMON;stand=stone_free;face=180;time=6000"`, `A="SUMMON;stand=none;face=180;time=6000;dummy=0;clearchat=1;dist=3.5;pitch=12"`.
+  - 예열 `$B;dummy=0;len=60;slows=0:2;save=0-1;then=KEY_Q@4`.
+  - 꺼내고 넣기 `$B;dummy=0;len=110;hud=0;fov=50;orbit=5.0/1.5/0/160/0/0/1.1;then=KEY_Q@6/KEY_Q@76`.
+  - 함께 걷기(게임 카메라) `$B;dummy=0;len=150;hud=1;pitch=14;dist=4.2;then=KEY_Q@6/KEYDOWN_W@40/KEYUP_W@90/KEY_Q@120`.
+  - 화살 예열 `$A;len=240;slows=0:2;save=0-1;then=GIVE_ARROW@4/RIG_STONE@5/KEY_R@12`, 화살 `$A;len=300;hud=1;turn=30:0/90:150/200:185;then=GIVE_ARROW@4/RIG_STONE@5/KEY_R@20`.
+  - 로그: 'stone free at N: stand drawn … ahead, … to the right, … up; out, alpha, size, glow, lean, … s since it came out/went back; stand out'(10틱마다), 화살은 'next arrow rigged to stone_free', 'stand arrow chose stone_free at N', 'stand out at N', 'player health 350.0 -> 375.0'.
+  - 편집: 꺼내고 넣기와 걷기는 `FILM_SKILL=- FILM_CLOCK="장면 시작 후" FILM_CAPTION=below FILM_FPS=60 python3 tools/kageno/shots/film.py 폴더/SUMMON.2 결과.mp4 0 5.5 "제목" 폴더/SUMMON.2/stand.csv - call`(소리가 없어 자막은 '스탠드 나와 있음/들어가 있음'만 나온다), 화살은 `FILM_SKILL=ARROW FILM_CAPTION=below FILM_FPS=60 … 폴더/SUMMON.5 결과.mp4 0.5 15 "제목" 폴더/SUMMON.5/stand.csv - arrow`.
+  - 볼 것: 몸에서 나와 오른쪽 뒤에 뜨는지, 다 나온 뒤 모양이 조각상과 같은지, 아우라와 잔상이 파란지, 걸을 때 따라오는지, 넣으면 몸으로 들어가 사라지는지, 화살의 각성 직후 곁에 나와 있는지.
 
 ### 스타플래티나
 - **모델(전시용):** `python3 tools/kageno/shots/run_shots.py OUT "STAND;stance=idle;len=…;orbit=R/UP/DEGPS/START/3/0/CY;fov=50" 1280x730 8`
@@ -736,7 +744,7 @@
 - SUMMON 단계:
   - `stand=none`: 스탠드 없이 시작합니다.
   - `GIVE_ARROW@n`: 주로 쓰는 손에 화살을 줍니다.
-  - `RIG_STAR@n`·`RIG_DEATH@n`: 다음 화살의 결과를 정합니다(`StandArrow.rigged`).
+  - `RIG_STAR@n`·`RIG_DEATH@n`·`RIG_STONE@n`(스톤 프리, 2.190.0): 다음 화살의 결과를 정합니다(`StandArrow.rigged`).
   - `KEY_R@n`: 실제 키보드 경로로 누릅니다.
   - `clearchat=1`.
 - 같은 세션에서 화살을 한 번 먼저 써서 셰이더를 데웁니다.

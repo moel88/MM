@@ -52,7 +52,10 @@ import org.lwjgl.opengl.GL30;
 public final class StandAuraLayer {
     private StandAuraLayer(){}
     /** Something wrapped in the aura this frame (a stand's body or its user's) or glowing sky blue, and how strongly (0 to 1). */
-    record Bearer(Entity body,int kind,float strength,boolean glitch,boolean gold,boolean pink,float yellow){
+    record Bearer(Entity body,int kind,float strength,boolean glitch,boolean gold,boolean pink,float yellow,boolean blue){
+        Bearer(Entity body,int kind,float strength,boolean glitch,boolean gold,boolean pink,float yellow){this(body,kind,strength,glitch,gold,pink,yellow,false);}
+        /** (2.190.0) One wrapped in blue: Stone Free or its user. */
+        static Bearer blue(Entity body,int kind,float strength){return new Bearer(body,kind,strength,false,false,false,0,true);}
         Bearer(Entity body,int kind,float strength){this(body,kind,strength,false,false,false,0);}
         Bearer(Entity body,int kind,float strength,boolean glitch){this(body,kind,strength,glitch,false,false,0);}
         Bearer(Entity body,int kind,float strength,boolean glitch,boolean gold){this(body,kind,strength,glitch,gold,false,0);}
@@ -125,6 +128,8 @@ public final class StandAuraLayer {
         float kx0=Float.MAX_VALUE,ky0=Float.MAX_VALUE,kx1=-Float.MAX_VALUE,ky1=-Float.MAX_VALUE;boolean pink=false;
         // (2.172.0) and the pink ones gone yellow (Crazy Diamond's restoration mode): within it the aura is yellow as far as the most turned of them
         float rx0=Float.MAX_VALUE,ry0=Float.MAX_VALUE,rx1=-Float.MAX_VALUE,ry1=-Float.MAX_VALUE;boolean yellow=false;float turned=0;
+        // (2.190.0) and the blue ones: within it the aura is blue (Stone Free and its user)
+        float bx0=Float.MAX_VALUE,by0=Float.MAX_VALUE,bx1=-Float.MAX_VALUE,by1=-Float.MAX_VALUE;boolean blue=false;
         for(var b:bearers){
             var e=b.body();var box=e.getBoundingBox().offset(e.getLerpedPos(delta).subtract(e.getPos()));
             box=b.kind()==GLOW?box.expand(GLOW_REACH+.2):box.expand(REACH+.2).stretch(0,LICK,0);
@@ -138,11 +143,13 @@ public final class StandAuraLayer {
                 if(b.gold()){ax0=Math.min(ax0,px);ay0=Math.min(ay0,py);ax1=Math.max(ax1,px);ay1=Math.max(ay1,py);gold=true;}
                 if(b.pink()){kx0=Math.min(kx0,px);ky0=Math.min(ky0,py);kx1=Math.max(kx1,px);ky1=Math.max(ky1,py);pink=true;}
                 if(b.pink()&&b.yellow()>.002f){rx0=Math.min(rx0,px);ry0=Math.min(ry0,py);rx1=Math.max(rx1,px);ry1=Math.max(ry1,py);yellow=true;}
+                if(b.blue()){bx0=Math.min(bx0,px);by0=Math.min(by0,py);bx1=Math.max(bx1,px);by1=Math.max(by1,py);blue=true;}
             }
             if(b.pink()&&b.yellow()>.002f){turned=Math.max(turned,b.yellow());if(whole){rx0=0;ry0=0;rx1=w;ry1=h;yellow=true;}}
             if(b.glitch()&&whole){gx0=0;gy0=0;gx1=w;gy1=h;}
             if(b.gold()&&whole){ax0=0;ay0=0;ax1=w;ay1=h;gold=true;}
             if(b.pink()&&whole){kx0=0;ky0=0;kx1=w;ky1=h;pink=true;}
+            if(b.blue()&&whole){bx0=0;by0=0;bx1=w;by1=h;blue=true;}
             double away=e.getLerpedPos(delta).add(0,e.getHeight()*.5,0).distanceTo(cam);
             if(b.kind()==STAND){stands+=away;standCount++;}else if(b.kind()==USER){users+=away;userCount++;}
             double d=away-(b.stand()?1000:0);
@@ -205,6 +212,7 @@ public final class StandAuraLayer {
             GL20.glUniform4f(GL20.glGetUniformLocation(auraProg,"GoldBox"),gold?ax0:0,gold?ay0:0,gold?ax1:-1,gold?ay1:-1);
             GL20.glUniform4f(GL20.glGetUniformLocation(auraProg,"PinkBox"),pink?kx0:0,pink?ky0:0,pink?kx1:-1,pink?ky1:-1);
             GL20.glUniform4f(GL20.glGetUniformLocation(auraProg,"YellowBox"),yellow?rx0:0,yellow?ry0:0,yellow?rx1:-1,yellow?ry1:-1);f(auraProg,"Yellow",turned);
+            GL20.glUniform4f(GL20.glGetUniformLocation(auraProg,"BlueBox"),blue?bx0:0,blue?by0:0,blue?bx1:-1,blue?by1:-1);
             f2(auraProg,"Gain",1f,USER_GAIN);f(auraProg,"Flare",MathHelper.clamp(flare,0,1));
             // which kind is nearer the camera (on average): the one behind keeps its glow off the other
             f(auraProg,"Front",userCount>0&&standCount>0&&users/userCount<stands/standCount?1f:0f);
