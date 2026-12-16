@@ -48,6 +48,14 @@ import org.lwjgl.opengl.GL30;
  * While a time stop shows (2.75.1) the auras are drawn once more on their own, into a texture of their own: the
  * stopped world takes its look under them and lays them back over it in their own colours (TimeStopView), as it keeps
  * the colours of the bodies they wrap, which move in it (none wraps one stopped).
+ * <p>
+ * (2.191.0, user request: "지금 스탠드들 아우라가 솔직히 말하면 짜치거든 이걸 전부 개선하자") The aura is now flames drawn
+ * as an animator would: three flat tones, each inside the last (deep at the tips, the stand's colour, a bright core along
+ * the body), cut crisp, a dark line of the same colour round them and a soft light beyond; and in each stand's flames its
+ * own mark (Star Platinum's rising streaks, Gold Experience's motes, Crazy Diamond's four-pointed glints, Stone Free's
+ * threads). The flames rise out of a second, wider glow of the bodies (WIDE blocks, at quarter size), read below each
+ * point; they are still only round the bodies, never on one, never white, and belong to the bodies on screen. The
+ * glitching one (X Chara the boss) keeps the glow it had (aura.frag).
  */
 public final class StandAuraLayer {
     private StandAuraLayer(){}
@@ -66,8 +74,11 @@ public final class StandAuraLayer {
     static final int STAND=0,USER=1,GLOW=2;
     /** The users' aura beside the stands' (a little fainter). */
     static final float USER_GAIN=.8f;
-    /** How far the glow reaches beyond a body (blocks), and how high its tongues of flame can lick above it. */
-    static final float REACH=.17f,LICK=.45f;
+    /** How far the close glow reaches beyond a body (blocks: the flames' bright core, and the glitching one's glow). */
+    static final float REACH=.17f;
+    /** (2.191.0) How far the wide glow the flames rise out of reaches beyond a body (blocks), and how high their
+     * tongues can lick above it (aura.frag: the tallest are 0.74 of a block, half as tall again in a flare). */
+    static final float WIDE=.33f,LICK=1.15f;
     /** How far the sky-blue glow's wide light reaches beyond a body (blocks; its close light reaches as far as the aura). */
     static final float GLOW_REACH=.8f;
     /** How fast the three layers of flame flow upwards, in texture units a second: their patterns are about 3, 1.4 and
@@ -75,7 +86,7 @@ public final class StandAuraLayer {
     static final double[] FLOW={.32,.85,1.9};
     private static boolean failed;
     private static int packProg,blurProg,auraProg,vao,noiseTex,width,height;
-    private static final int[] maskTex=new int[3],maskFbo=new int[3],haloTex=new int[2],haloFbo=new int[2];
+    private static final int[] maskTex=new int[3],maskFbo=new int[3],haloTex=new int[2],haloFbo=new int[2],wideTex=new int[2],wideFbo=new int[2];
     private static int drawnLast,glowedLast;
     private static Masks masks;
     /** The auras alone (premultiplied), and whether they were drawn there this frame (2.75.1, TimeStopView). */
@@ -103,6 +114,10 @@ public final class StandAuraLayer {
         for(int k=0;k<FLOW.length;k++){double v=seconds*FLOW[k];out[k]=(float)(v-Math.floor(v));}
         return out;
     }
+    /** (2.191.0) The wide glow's blur step in quarter-size pixels, where a block is {@code pixels} on screen: its 13 taps
+     * reach 7.5 steps each way and it is blurred twice over (so half as far again), WIDE blocks in all. Far away it
+     * stays as narrow as the bodies are small; close to, it stops at 8 (the taps would show). */
+    static float wideStep(float pixels){return MathHelper.clamp(WIDE*pixels*.25f/7.5f/1.4142f,.15f,8f);}
     /** Screen pixels a block {@code distance} blocks away, for a screen {@code height} tall and a projection's y scale. */
     static float scale(int height,float projY,double distance){return (float)(height*.5*projY/Math.max(.3,distance));}
 
@@ -132,7 +147,7 @@ public final class StandAuraLayer {
         float bx0=Float.MAX_VALUE,by0=Float.MAX_VALUE,bx1=-Float.MAX_VALUE,by1=-Float.MAX_VALUE;boolean blue=false;
         for(var b:bearers){
             var e=b.body();var box=e.getBoundingBox().offset(e.getLerpedPos(delta).subtract(e.getPos()));
-            box=b.kind()==GLOW?box.expand(GLOW_REACH+.2):box.expand(REACH+.2).stretch(0,LICK,0);
+            box=b.kind()==GLOW?box.expand(GLOW_REACH+.2):box.expand(WIDE+.2).stretch(0,LICK,0);
             glows|=b.kind()==GLOW;
             for(int k=0;k<8;k++){
                 var v=new Vector4f((float)(((k&1)==0?box.minX:box.maxX)-cam.x),(float)(((k&2)==0?box.minY:box.maxY)-cam.y),(float)(((k&4)==0?box.minZ:box.maxZ)-cam.z),1).mul(viewProj);
@@ -185,9 +200,12 @@ public final class StandAuraLayer {
             int hw=Math.max(1,w/2),hh=Math.max(1,h/2);
             // both glow targets empty outside this frame's box: the flames and the blur read beyond it, and must not
             // find an earlier frame's glow there
+            int qw=Math.max(1,w/4),qh=Math.max(1,h/4);
             for(int k=0;k<2;k++){
                 target(haloFbo[k],hw,hh);
                 RenderSystem.clearColor(0,0,0,0);RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT,MinecraftClient.IS_SYSTEM_MAC);
+                target(wideFbo[k],qw,qh);
+                RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT,MinecraftClient.IS_SYSTEM_MAC);
             }
             RenderSystem.clearColor(clear[0],clear[1],clear[2],clear[3]);
             RenderSystem.enableScissor(sx/2,sy/2,Math.max(1,(ex-sx+3)/2),Math.max(1,(ey-sy+3)/2));
@@ -201,11 +219,19 @@ public final class StandAuraLayer {
             target(haloFbo[1],hw,hh);bind(0,haloTex[0]);f2(blurProg,"Step",step/hw,0);f2(blurProg,"StepB",far/hw,0);triangle();
             target(haloFbo[0],hw,hh);bind(0,haloTex[1]);f2(blurProg,"Step",0,step/hh);f2(blurProg,"StepB",0,far/hh);triangle();
             RenderSystem.disableScissor();
+            // (2.191.0) the wide glow the flames rise out of: the close one blurred further, at quarter size, twice over
+            RenderSystem.enableScissor(sx/4,sy/4,Math.max(1,(ex-sx+7)/4),Math.max(1,(ey-sy+7)/4));
+            float wide=wideStep(pixels);
+            for(int pass=0;pass<2;pass++){
+                target(wideFbo[0],qw,qh);bind(0,pass==0?haloTex[0]:wideTex[1]);f2(blurProg,"Step",wide/qw,0);f2(blurProg,"StepB",0,0);triangle();
+                target(wideFbo[1],qw,qh);bind(0,wideTex[0]);f2(blurProg,"Step",0,wide/qh);triangle();
+            }
+            RenderSystem.disableScissor();
             // the aura, on the screen
             RenderSystem.enableScissor(sx,sy,ex-sx,ey-sy);
             use(auraProg);target(main.fbo,w,h);
-            bind(0,maskTex[0]);bind(1,maskTex[1]);bind(2,haloTex[0]);bind(3,noiseTex);bind(4,maskTex[2]);
-            i(auraProg,"MaskA",0);i(auraProg,"MaskB",1);i(auraProg,"Halo",2);i(auraProg,"Noise",3);i(auraProg,"MaskC",4);f(auraProg,"Glow",glows?1f:0f);
+            bind(0,maskTex[0]);bind(1,maskTex[1]);bind(2,haloTex[0]);bind(3,noiseTex);bind(4,maskTex[2]);bind(5,wideTex[1]);
+            i(auraProg,"Wide",5);i(auraProg,"MaskA",0);i(auraProg,"MaskB",1);i(auraProg,"Halo",2);i(auraProg,"Noise",3);i(auraProg,"MaskC",4);f(auraProg,"Glow",glows?1f:0f);
             f2(auraProg,"Texel",1f/w,1f/h);f(auraProg,"Scale",pixels);f2(auraProg,"Anchor",px,py);
             float[] phase=flow(seconds);f3(auraProg,"Phase",phase[0],phase[1],phase[2]);
             GL20.glUniform4f(GL20.glGetUniformLocation(auraProg,"GlitchBox"),glitch?gx0:0,glitch?gy0:0,glitch?gx1:-1,glitch?gy1:-1);f(auraProg,"GlitchTime",(float)(seconds%600));
@@ -307,6 +333,8 @@ public final class StandAuraLayer {
         int hw=Math.max(1,w/2),hh=Math.max(1,h/2);
         for(int k=0;k<3;k++){maskTex[k]=texture(w,h);maskFbo[k]=framebuffer(maskTex[k],false);}
         for(int k=0;k<2;k++){haloTex[k]=texture(hw,hh);haloFbo[k]=framebuffer(haloTex[k],true);}
+        int qw=Math.max(1,w/4),qh=Math.max(1,h/4);
+        for(int k=0;k<2;k++){wideTex[k]=texture(qw,qh);wideFbo[k]=framebuffer(wideTex[k],true);}
         layerTex=texture(w,h);layerFbo=framebuffer(layerTex,true);
     }
     private static int noise(){
@@ -359,6 +387,8 @@ public final class StandAuraLayer {
         for(int k=0;k<2;k++){
             if(haloFbo[k]!=0)GlStateManager._glDeleteFramebuffers(haloFbo[k]);if(haloTex[k]!=0)TextureUtil.releaseTextureId(haloTex[k]);
             haloFbo[k]=haloTex[k]=0;
+            if(wideFbo[k]!=0)GlStateManager._glDeleteFramebuffers(wideFbo[k]);if(wideTex[k]!=0)TextureUtil.releaseTextureId(wideTex[k]);
+            wideFbo[k]=wideTex[k]=0;
         }
         if(layerFbo!=0)GlStateManager._glDeleteFramebuffers(layerFbo);if(layerTex!=0)TextureUtil.releaseTextureId(layerTex);
         layerFbo=layerTex=0;layered=false;

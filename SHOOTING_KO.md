@@ -640,6 +640,14 @@
   - 편집: 꺼내고 넣기와 걷기는 `FILM_SKILL=- FILM_CLOCK="장면 시작 후" FILM_CAPTION=below FILM_FPS=60 python3 tools/kageno/shots/film.py 폴더/SUMMON.2 결과.mp4 0 5.5 "제목" 폴더/SUMMON.2/stand.csv - call`(소리가 없어 자막은 '스탠드 나와 있음/들어가 있음'만 나온다), 화살은 `FILM_SKILL=ARROW FILM_CAPTION=below FILM_FPS=60 … 폴더/SUMMON.5 결과.mp4 0.5 15 "제목" 폴더/SUMMON.5/stand.csv - arrow`.
   - 볼 것: 몸에서 나와 오른쪽 뒤에 뜨는지, 다 나온 뒤 모양이 조각상과 같은지, 아우라와 잔상이 파란지, 걸을 때 따라오는지, 넣으면 몸으로 들어가 사라지는지, 화살의 각성 직후 곁에 나와 있는지.
 
+### 스탠드 아우라 (2.191.0: 세 색조의 작화풍 불꽃, 네 스탠드 모두)
+- 고치는 동안에는 `xvfb-run -a python3 tools/stand/preview_aura.py 폴더 [배경.png|-] [초 목록] [블록당 픽셀] [스탠드]`로 셰이더만 그려 볼 수 있다(게임의 셰이더 파일을 그대로 읽는다. moderngl이 있어야 한다. 게임 화면이 아니므로 검증 결과로 보내지 않는다).
+- 게임에서 처음 볼 때는 스탠드마다 몇 틱만(960x540 배율 4, 다섯 항목에 약 9분): `B="SUMMON;face=180;time=6000;dummy=0"`, 예열 `$B;stand=star_platinum;len=60;slows=0:2;save=0-1;then=KEY_Q@4`, 스탠드마다 `$B;stand=이름;len=50;hud=0;fov=50;orbit=5.0/1.5/0/160/0/0/1.1;save=38-42;then=KEY_Q@6`(이름은 `star_platinum`·`gold_experience`·`crazy_diamond`·`stone_free`).
+- 보낸 영상(960x540 배율 4, 열 항목을 한 번에): 예열 뒤 스탠드마다 꺼내고 넣기 `$B;stand=이름;len=110;hud=0;fov=50;orbit=5.0/1.5/0/160/0/0/1.1;then=KEY_Q@6/KEY_Q@76`와 함께 걷기 `$B;stand=이름;len=150;hud=1;pitch=14;dist=4.2;then=KEY_Q@6/KEYDOWN_W@40/KEYUP_W@90/KEY_Q@120`, 끝에 크레이지 다이아몬드 수복 모드 `$B;stand=crazy_diamond;len=130;hud=0;fov=50;orbit=5.0/1.5/0/160/0/0/1.1;then=KEY_Q@6/KEY_Y@50/KEY_Y@100`.
+- 편집(30fps, 소리 없음): `FILM_SKILL=- FILM_CLOCK="장면 시작 후" FILM_CAPTION=below FILM_WIDTH=960 FILM_FPS=30 python3 tools/kageno/shots/film.py 폴더/SUMMON.N 결과.mp4 0 5.5 "제목" 폴더/SUMMON.N/stand.csv - call`(걷기는 0~7.5초, 수복 모드는 0~6.5초). 스탠드마다 두 장면을 `ffmpeg -f concat`으로 이었다.
+- 이전 모습의 사진은 이전 커밋을 다른 폴더에 꺼내(`git worktree add ../폴더 커밋`, 그 폴더에서 `./gradlew classes testClasses`) 같은 항목을 `save=68-72`로 찍었다(비교 영상은 만들지 않고 사진 한 장만).
+- 볼 것: 불꽃이 스탠드와 사용자를 함께 감싸는지, 몸 위와 흰색이 없는지, 색조의 경계와 어두운 선이 또렷한지, 스탠드마다의 무늬(빛줄기·빛 알갱이·반짝임·실 가닥)가 보이는지, 걸을 때 뒤에 남지 않는지, 넣으면 함께 사라지는지, 수복 모드에서 노랗게 바뀌는지.
+
 ### 스타플래티나
 - **모델(전시용):** `python3 tools/kageno/shots/run_shots.py OUT "STAND;stance=idle;len=…;orbit=R/UP/DEGPS/START/3/0/CY;fov=50" 1280x730 8`
   - 배율 8이어야 반복 프레임이 0입니다.

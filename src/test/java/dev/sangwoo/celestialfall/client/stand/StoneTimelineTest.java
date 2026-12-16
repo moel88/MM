@@ -83,9 +83,10 @@ class StoneTimelineTest {
         String frag;
         try(var in=getClass().getResourceAsStream("/assets/celestialfall/shaders/aura/aura.frag")){assertNotNull(in);frag=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);}
         assertTrue(frag.contains("uniform vec4 BlueBox;"),"the shader takes the blue ones' box");
-        var m=java.util.regex.Pattern.compile("BlueBox\\.w\\)col=mix\\(vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\),vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\),heat\\)").matcher(frag);
+        // (2.191.0) its flames' tones: deep at the tips, its colour, bright along the body
+        var m=java.util.regex.Pattern.compile("within\\(BlueBox,px\\)\\)\\{kind=3;deep=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\);main=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\);lite=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)").matcher(frag);
         assertTrue(m.find(),"the blue ones' colours");
-        for(int i=0;i<2;i++){
+        for(int i=0;i<3;i++){
             float r=Float.parseFloat(m.group(1+3*i)),g=Float.parseFloat(m.group(2+3*i)),b=Float.parseFloat(m.group(3+3*i));
             assertTrue(b>g&&g>r,"blue: "+r+", "+g+", "+b);
         }
