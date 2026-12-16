@@ -183,6 +183,7 @@ public final class CrazyDiamondBreak {
         s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
         s.ready=free?now+BREAK_LENGTH:breakReady(now+BREAK_LENGTH);
         p.setSprinting(false);p.clearActiveItem();KagenoManager.freeze(p);
+        CrazyDiamondAttack.yieldTo(p);
         send(p.getServerWorld(),p.getUuid(),p,s,START,now,null,null,null);
         return true;
     }

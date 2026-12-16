@@ -51,6 +51,10 @@ public final class Moves {
     public static final Chain GOLD=lanes("gold",PUNCHES,dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_CONTACT,dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_LENGTH,
         dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_DAMAGE,star(dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH,dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH_BIG),
         dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_BUFFER,dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_GRACE);
+    /** (2.184.0) Crazy Diamond's four punches (CrazyDiamondRules: contact 4·4·10·10, length 10·10·18·24, harm 4.5·4.5·5.5·9; Star Platinum's lanes). */
+    public static final Chain DIAMOND=lanes("diamond",PUNCHES,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.M1_CONTACT,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.M1_LENGTH,
+        dev.sangwoo.celestialfall.stand.CrazyDiamondRules.M1_DAMAGE,star(dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH,dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH_BIG),
+        dev.sangwoo.celestialfall.stand.CrazyDiamondRules.M1_BUFFER,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.M1_GRACE);
 
     /** (2.158.0) X Chara's knife's four (XCharaCombo: blows at 4·4·6·8, length 15·16·19·25, harm 6·6·6·10, their lanes; the hack on or off alike). */
     public static final Chain KNIFE=knife();
@@ -133,7 +137,7 @@ public final class Moves {
     private static final List<Move> ALL=new ArrayList<>();
     private static final Map<String,Integer> NUMBERS=new HashMap<>();
     static{
-        for(var chain:new Chain[]{BARE,STAR,GOLD,KNIFE,SWORD,KAGENO})for(int i=1;i<=chain.size();i++)add(chain.move(i));
+        for(var chain:new Chain[]{BARE,STAR,GOLD,DIAMOND,KNIFE,SWORD,KAGENO})for(int i=1;i<=chain.size();i++)add(chain.move(i));
         add(STAR_HEAVY);add(STAR_FINGER);add(STAR_BEATDOWN);
     }
     private static void add(Move m){if(NUMBERS.putIfAbsent(m.id,ALL.size())!=null)throw new IllegalStateException("two moves named "+m.id);ALL.add(m);}

@@ -154,6 +154,16 @@ HELD = {
     # (written in each stance's chest's frame: its chest turned well round, these are the ways said above as it faces)
     'cut_wind': {'left': ((0.65, -0.54, 0.06), (0.95, -0.2, -0.23)), 'right': ((0.08, 0.25, -0.92), (-0.84, -0.45, -0.29))},
     'cut': {'left': ((-0.4, -0.33, 0.77), (0.17, -0.2, 0.97)), 'right': ((0.22, 0.12, -0.96), (-0.71, 0.6, 0.36))},
+    # (2.184.0) its basic attack's four punches: Gold Experience's (tools/stand/make_gold_experience.py's HELD for its
+    # jab, cross, hook and finish, the same skeleton)
+    'jab_wind': {'left': ((0.246, 0.282, 0.012), (0.23, -0.972, 0.035)), 'right': ((0.334, 0.237, -0.043), (-0.242, -0.701, -0.671))},
+    'jab': {'left': ((0.91, 0.38, -0.159), (0.896, -0.398, -0.197)), 'right': ((0.334, 0.237, -0.043), (-0.242, -0.701, -0.671))},
+    'cross_wind': {'left': ((0.481, 0.434, -0.316), (0.562, -0.819, -0.117)), 'right': ((0.256, 0.218, 0.012), (-0.209, -0.698, -0.685))},
+    'cross': {'left': ((0.179, 0.212, 0.052), (0.053, -0.998, 0.018)), 'right': ((-0.661, 0.548, -0.509), (-0.826, -0.213, -0.522))},
+    'hook_wind': {'left': ((0.52, -0.014, 0.484), (-0.097, -0.994, -0.047)), 'right': ((0.334, 0.237, -0.043), (-0.242, -0.701, -0.671))},
+    'hook': {'left': ((0.244, 0.178, -0.088), (-0.195, -0.491, 0.849)), 'right': ((0.334, 0.237, -0.043), (-0.242, -0.701, -0.671))},
+    'finish_wind': {'left': ((0.546, 0.457, -0.382), (0.63, -0.753, -0.191)), 'right': ((0.162, 0.229, 0.091), (0.036, -0.605, -0.795))},
+    'finish': {'left': ((0.23, 0.17, -0.01), (-0.153, -0.976, 0.155)), 'right': ((-0.703, 0.62, -0.345), (-0.866, -0.128, -0.483))},
 }
 FIGHTS = {
     # the guard it holds before the first fist and after the last: the hips turned to bring its left side forward, the
@@ -298,6 +308,73 @@ FIGHTS.update({
         'right_arm': {'hold': ((-.58, .61, -.47), (-1, -.45, .2))},
         'left_leg': {'rot': (-26, 0, -7)}, 'left_shin': {'rot': (40, 0, 0)}, 'left_foot': {'rot': (22, 0, 0)},
         'right_leg': {'rot': (-6, 0, 8)}, 'right_shin': {'rot': (32, 0, 0)}, 'right_foot': {'rot': (28, 0, 0)},
+    },
+})
+
+
+# (2.184.0) Its basic attack (user request: "그럼 일단은 만들고 있던 크레이지 다이아몬드를 이어서 제작해보자", then "이대로
+# 만들어" to: four punches of the stand, 1 a left jab, 2 a right straight, 3 a left hook, 4 a right with the whole body behind
+# it that sends them flying): Gold Experience's four (tools/stand/make_gold_experience.py's jab ... finish, the same
+# skeleton, its arms held as HELD above), each with its loading stance and its strike (client/stand/DiamondCombo goes
+# guard -> wind -> strike -> guard). Its trunk the brawler's: the loads a little lower and the strikes driven a little
+# further through than that one's, its chin kept down.
+LEGS_LOAD = {'left_leg': {'rot': (-30, 0, -4)}, 'left_shin': {'rot': (50, 0, 0)}, 'left_foot': {'rot': (18, 0, 0)},
+             'right_leg': {'rot': (24, 0, 6)}, 'right_shin': {'rot': (50, 0, 0)}, 'right_foot': {'rot': (34, 0, 0)}}
+FIGHTS.update({
+    'jab_wind': {
+        'root': {'pos': (0, -.2 + LIFT, 1.2)},
+        'hips': {'rot': (14, 34, 0)}, 'torso': {'rot': (10, 8, 0)}, 'chest': {'rot': (8, 8, 0)},
+        'neck': {'rot': (-10, -17, 0)}, 'head': {'rot': (-12, -24, 0)},
+        **LEGS_LOAD,
+    },
+    'jab': {
+        'root': {'pos': (0, .6 + LIFT, -4.6)},
+        'hips': {'rot': (21, 40, 0)}, 'torso': {'rot': (12, 12, 0)}, 'chest': {'rot': (8, 13, 0)},
+        'neck': {'rot': (-12, -21, 0)}, 'head': {'rot': (-15, -32, 0)},
+        'left_leg': {'rot': (-44, 0, -4)}, 'left_shin': {'rot': (28, 0, 0)}, 'left_foot': {'rot': (10, 0, 0)},
+        'right_leg': {'rot': (38, 0, 6)}, 'right_shin': {'rot': (14, 0, 0)}, 'right_foot': {'rot': (46, 0, 0)},
+    },
+    'cross_wind': {
+        'root': {'pos': (0, -.2 + LIFT, 1.6)},
+        'hips': {'rot': (14, 46, 0)}, 'torso': {'rot': (10, 12, 0)}, 'chest': {'rot': (8, 10, 0)},
+        'neck': {'rot': (-10, -21, 0)}, 'head': {'rot': (-12, -32, 0)},
+        'left_leg': {'rot': (-29, 0, -4)}, 'left_shin': {'rot': (50, 0, 0)}, 'left_foot': {'rot': (18, 0, 0)},
+        'right_leg': {'rot': (24, 0, 8)}, 'right_shin': {'rot': (52, 0, 0)}, 'right_foot': {'rot': (34, 0, 0)},
+    },
+    'cross': {
+        'root': {'pos': (0, .4 + LIFT, -5.0)},
+        'hips': {'rot': (21, -24, 0)}, 'torso': {'rot': (12, -10, 0)}, 'chest': {'rot': (8, -10, 0)},
+        'neck': {'rot': (-12, 15, 0)}, 'head': {'rot': (-15, 23, 0)},
+        'left_leg': {'rot': (-42, 0, -4)}, 'left_shin': {'rot': (24, 0, 0)}, 'left_foot': {'rot': (10, 0, 0)},
+        'right_leg': {'rot': (42, 0, 6)}, 'right_shin': {'rot': (12, 0, 0)}, 'right_foot': {'rot': (50, 0, 0)},
+    },
+    'hook_wind': {
+        'root': {'pos': (0, -.9 + LIFT, 1.6)},
+        'hips': {'rot': (15, -22, 7)}, 'torso': {'rot': (12, -15, 7)}, 'chest': {'rot': (8, -9, 5)},
+        'neck': {'rot': (-8, 16, -6)}, 'head': {'rot': (-12, 20, -6)},
+        'left_leg': {'rot': (-25, 0, -9)}, 'left_shin': {'rot': (58, 0, 0)}, 'left_foot': {'rot': (16, 0, 0)},
+        'right_leg': {'rot': (20, 0, 9)}, 'right_shin': {'rot': (50, 0, 0)}, 'right_foot': {'rot': (34, 0, 0)},
+    },
+    'hook': {
+        'root': {'pos': (0, .4 + LIFT, -3.6)},
+        'hips': {'rot': (17, 50, -5)}, 'torso': {'rot': (10, 18, -5)}, 'chest': {'rot': (8, 18, 0)},
+        'neck': {'rot': (-9, -30, 0)}, 'head': {'rot': (-12, -46, 0)},
+        'left_leg': {'rot': (-33, 0, -4)}, 'left_shin': {'rot': (26, 0, 0)}, 'left_foot': {'rot': (10, 0, 0)},
+        'right_leg': {'rot': (29, 0, 13)}, 'right_shin': {'rot': (28, 0, 0)}, 'right_foot': {'rot': (40, 0, 0)},
+    },
+    'finish_wind': {
+        'root': {'pos': (0, 2.6 + LIFT, 3.0)},
+        'hips': {'rot': (-10, 56, 0)}, 'torso': {'rot': (-8, 18, 0)}, 'chest': {'rot': (-6, 14, 0)},
+        'neck': {'rot': (3, -32, 0)}, 'head': {'rot': (6, -44, 0)},
+        'left_leg': {'rot': (-50, 0, -6)}, 'left_shin': {'rot': (70, 0, 0)}, 'left_foot': {'rot': (16, 0, 0)},
+        'right_leg': {'rot': (9, 0, 8)}, 'right_shin': {'rot': (72, 0, 0)}, 'right_foot': {'rot': (34, 0, 0)},
+    },
+    'finish': {
+        'root': {'pos': (0, -.2 + LIFT, -8.4)},
+        'hips': {'rot': (29, -28, 0)}, 'torso': {'rot': (14, -13, 0)}, 'chest': {'rot': (10, -11, 0)},
+        'neck': {'rot': (-15, 21, 0)}, 'head': {'rot': (-20, 27, 0)},
+        'left_leg': {'rot': (-54, 0, -4)}, 'left_shin': {'rot': (42, 0, 0)}, 'left_foot': {'rot': (0, 0, 0)},
+        'right_leg': {'rot': (57, 0, 6)}, 'right_shin': {'rot': (0, 0, 0)}, 'right_foot': {'rot': (48, 0, 0)},
     },
 })
 

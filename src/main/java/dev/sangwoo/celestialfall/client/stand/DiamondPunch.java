@@ -741,13 +741,14 @@ public final class DiamondPunch {
     private static int predict(MinecraftClient mc){
         var pl=mc.player;long now=mc.world.getTime();var old=PUNCHES.get(pl.getUuid());UUID id=pl.getUuid();
         boolean free=StandManager.crazyDiamond(pl)&&DiamondPresence.out(pl)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()
-            &&!dev.sangwoo.celestialfall.client.engine.EngineClient.attacking()&&!StandRush.localRushing()&&!localRestoring()&&!DiamondBlood.localBusy();
+            &&(!dev.sangwoo.celestialfall.client.engine.EngineClient.attacking()||DiamondCombo.mine(mc))&&!StandRush.localRushing()&&!localRestoring()&&!DiamondBlood.localBusy();
         boolean heal=DiamondMode.on(pl);
         // (2.172.0) in the restoration mode with a piece of its strong punch waiting: the call (whatever its cooldown)
         var waiting=heal?ownWaiting(mc):null;
         if(waiting!=null){
             int did=PREDICTION.press(now,free&&!localWinding(),Long.MIN_VALUE);
             if(GoldCasts.started(did)){
+                DiamondCombo.yieldTo(now);
                 long call=waiting.struckWorld==Long.MIN_VALUE?now:CrazyDiamondRules.callAt(now,waiting.struckWorld);
                 var e=mc.world.getEntityById(waiting.target);
                 float yaw=e==null?pl.getYaw():towards(mc,id,e.getPos());
@@ -758,6 +759,7 @@ public final class DiamondPunch {
         }
         int did=PREDICTION.press(now,free&&!localPunching(),GoldCasts.ready(old==null?0:old.ready));
         if(GoldCasts.started(did)){
+                DiamondCombo.yieldTo(now);
             float yaw=MathHelper.wrapDegrees(pl.getYaw());
             if(old!=null)old.sound.cut();
             var p=new Punch(now,0,StandRush.ticks,yaw,GoldCasts.aim(mc,yaw,false),(int)(now*31+id.getLeastSignificantBits()));

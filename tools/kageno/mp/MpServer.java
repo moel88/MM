@@ -174,7 +174,7 @@ public final class MpServer implements ModInitializer {
         if(DIAMONDG_ONLY)diamondBeat(server);
         if(GOLDLIFE_ONLY)goldLife(server);
         if(GOLDTREE_ONLY)goldTree(server);
-        if(GOLDM1_ONLY)goldM1(server);
+        if(GOLDM1_ONLY||DIAMONDM1_ONLY)goldM1(server);
         called(server);
         if(COOLDOWNS_ONLY||SWAP_ONLY||FRESH_ONLY)cooldowns(server);
         if(STAGGER_ONLY||ISOSANG_ONLY)staggers(server);
@@ -622,6 +622,8 @@ public final class MpServer implements ModInitializer {
     }
     /** Only Gold Experience's basic attack's script (2.154.0, MP_ONLY=goldm1). */
     static final boolean GOLDM1_ONLY="goldm1".equals(System.getProperty("botand.mp.only"));
+    /** Only Crazy Diamond's basic attack's script (2.184.0, MP_ONLY=diamondm1): goldM1 reads its punches then. */
+    static final boolean DIAMONDM1_ONLY="diamondm1".equals(System.getProperty("botand.mp.only"));
     private long m1Start=-1,m1Thrown=-1;private int m1Combo=-1;private boolean m1Landed,m1Air,m1Guard,m1Staggered;private float m1Health=-1;private net.minecraft.util.math.Vec3d m1From;
     /**
      * Gold Experience's punches as the server runs them (2.154.0, MP_ONLY=goldm1): the caster's punch as it begins and
@@ -634,7 +636,10 @@ public final class MpServer implements ModInitializer {
         for(var p:server.getPlayerManager().getPlayerList())if(caster(p))caster=p;else watcher=p;
         if(caster==null)return;
         long now=server.getOverworld().getTime();
-        var punch=dev.sangwoo.celestialfall.stand.GoldExperienceAttack.punch(caster);
+        record P(int combo,long start,boolean landed,long ready){}
+        P punch;
+        if(DIAMONDM1_ONLY){var d=dev.sangwoo.celestialfall.stand.CrazyDiamondAttack.punch(caster);punch=d==null?null:new P(d.combo(),d.start(),d.landed(),d.ready());}
+        else{var g=dev.sangwoo.celestialfall.stand.GoldExperienceAttack.punch(caster);punch=g==null?null:new P(g.combo(),g.start(),g.landed(),g.ready());}
         if(punch!=null&&(punch.start()!=m1Start||punch.combo()!=m1Combo||punch.landed()!=m1Landed)){
             note(server,String.format(java.util.Locale.ROOT,"punch %d %s at tick %d (begun at %d: %d ticks in), the caster's stand %s (out %s), its attack ready again in %d ticks",
                 punch.combo(),punch.landed()?"landed":"thrown",now,punch.start(),now-punch.start(),dev.sangwoo.celestialfall.progression.ProgressManager.profile(caster).stand(),
@@ -650,7 +655,7 @@ public final class MpServer implements ModInitializer {
         if(m1Health>=0&&h<m1Health-1e-3f){
             note(server,String.format(java.util.Locale.ROOT,"the watcher lost %.1f at tick %d (health %.1f), its guard %s, leaving at %.3f blocks a tick, %.2f blocks from the caster",
                 m1Health-h,now,h,guard?"up":"down",watcher.getVelocity().horizontalLength(),watcher.distanceTo(caster)));
-            if(punch!=null&&punch.combo()==4&&now-punch.start()<=dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_CONTACT[4]+1){m1From=watcher.getPos();m1Thrown=now;m1Air=true;}
+            if(punch!=null&&punch.combo()==4&&now-punch.start()<=(DIAMONDM1_ONLY?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.M1_CONTACT[4]:dev.sangwoo.celestialfall.stand.GoldExperienceRules.M1_CONTACT[4])+1){m1From=watcher.getPos();m1Thrown=now;m1Air=true;}
         }
         m1Health=h;
         if(m1Air&&now>m1Thrown+3&&watcher.isOnGround()){

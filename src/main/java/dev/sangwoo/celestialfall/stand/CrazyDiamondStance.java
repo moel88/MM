@@ -16,10 +16,14 @@ public final class CrazyDiamondStance {
      * down on the ground. (2.183.0, the Fallingstar Beast's Reverse Gravity) Reared up high over the broken ground with its
      * arms flung up and out as it lifts everyone off it; and straining, its arms higher and wider, its back arched further
      * (it heaves between the two as they hang). Its right fist's mending of 2.182.0 is gone: it mends with both, as it broke.
+     * (2.184.0) Its basic attack's four punches (Gold Experience's): a left jab, a right cross, a left hook and a right with
+     * the whole body behind it, each loaded and thrown.
      */
-    public static final List<String> NAMES=List.of("idle","hero","stand","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","dora_wind","dora","cut_wind","cut","grab","grab_cock","smash_wind","smash","lift","lift_strain");
+    public static final List<String> NAMES=List.of("idle","hero","stand","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","dora_wind","dora","cut_wind","cut","grab","grab_cock","smash_wind","smash","lift","lift_strain",
+        "jab_wind","jab","cross_wind","cross","hook_wind","hook","finish_wind","finish");
     public static final int IDLE=0,HERO=1,STAND=2,SUMMON=3,GUARD=4,RUSH_L=5,RUSH_L_HI=6,RUSH_L_LO=7,RUSH_R=8,RUSH_R_HI=9,RUSH_R_LO=10,DORA_WIND=11,DORA=12,CUT_WIND=13,CUT=14,GRAB=15,GRAB_COCK=16,
-        SMASH_WIND=17,SMASH=18,LIFT=19,LIFT_STRAIN=20;
+        SMASH_WIND=17,SMASH=18,LIFT=19,LIFT_STRAIN=20,
+        JAB_WIND=21,JAB=22,CROSS_WIND=23,CROSS=24,HOOK_WIND=25,HOOK=26,FINISH_WIND=27,FINISH=28;
     /** The stances the figure ("/botand diamond") can be summoned in: the first four (the rush's are a stand's). */
     public static final int FIGURES=4;
     /** Whether a stance is one it fights in (the guard, the rush's): its own movement at rest stills as it takes one. */

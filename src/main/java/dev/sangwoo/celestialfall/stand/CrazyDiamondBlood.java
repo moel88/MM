@@ -196,6 +196,7 @@ public final class CrazyDiamondBlood {
         if(s.splashing(now)||now<s.splashReady&&!free)return false;
         s.splash=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;s.splashOn=null;s.splashLands=Long.MIN_VALUE;s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
         s.splashReady=free?now+SPLASH_LENGTH:CrazyDiamondRules.splashReady(now+SPLASH_LENGTH);
+        CrazyDiamondAttack.yieldTo(p);
         send(p,s,SPLASH,null,NOBODY);
         return true;
     }
@@ -217,6 +218,7 @@ public final class CrazyDiamondBlood {
     private static boolean openBottle(ServerPlayerEntity p,State s,Mark m,long now){
         s.bottle=now;s.open=true;s.target=m.target;s.mark=m;s.thrown=0;s.lastPress=now+BOTTLE_FIRST-THROW_LEAD;s.leaves=now+BOTTLE_FIRST;
         s.yaw=MathHelper.wrapDegrees(p.getYaw());
+        CrazyDiamondAttack.yieldTo(p);
         send(p,s,BOTTLE,s.target,NOBODY);
         return true;
     }

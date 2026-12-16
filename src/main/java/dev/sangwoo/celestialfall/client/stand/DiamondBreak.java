@@ -700,10 +700,11 @@ public final class DiamondBreak {
     private static int predict(MinecraftClient mc){
         var pl=mc.player;long now=mc.world.getTime();var old=SMASHES.get(pl.getUuid());UUID id=pl.getUuid();
         boolean free=StandManager.crazyDiamond(pl)&&DiamondPresence.out(pl)&&pl.isOnGround()&&!pl.hasVehicle()&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()
-            &&!dev.sangwoo.celestialfall.client.engine.EngineClient.attacking()&&!StandRush.localRushing()&&!DiamondPunch.localPunching()
+            &&(!dev.sangwoo.celestialfall.client.engine.EngineClient.attacking()||DiamondCombo.mine(mc))&&!StandRush.localRushing()&&!DiamondPunch.localPunching()
             &&!DiamondPunch.localRestoring()&&!DiamondBlood.localBusy()&&!DiamondBeatdown.localOpening()&&!localActive()&&!localLifted();
         int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
         if(GoldCasts.started(did)){
+                DiamondCombo.yieldTo(now);
             float yaw=MathHelper.wrapDegrees(pl.getYaw());
             double[] c=CrazyDiamondRules.breakCenter(pl.getX(),pl.getY(),pl.getZ(),yaw);
             if(old!=null)old.sound.cut();

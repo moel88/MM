@@ -908,7 +908,7 @@ public final class DiamondBlood {
     private static int predict(MinecraftClient mc){
         var pl=mc.player;long now=mc.world.getTime();UUID id=pl.getUuid();
         boolean free=StandManager.crazyDiamond(pl)&&DiamondPresence.out(pl)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()
-            &&!dev.sangwoo.celestialfall.client.engine.EngineClient.attacking()&&!StandRush.localRushing()
+            &&(!dev.sangwoo.celestialfall.client.engine.EngineClient.attacking()||DiamondCombo.mine(mc))&&!StandRush.localRushing()
             &&!DiamondPunch.localPunching()&&!DiamondPunch.localRestoring()&&!localBusy();
         // the bottle open: a throw (SHARD_EVERY after the last press)
         var open=openBottle(mc);
@@ -916,6 +916,7 @@ public final class DiamondBlood {
             long nextTick=now+Math.round((open.nextThrow()-open.age(0))*20);
             int did=PREDICTION.press(now,free,nextTick);
             if(GoldCasts.started(did)){
+                DiamondCombo.yieldTo(now);
                 int k=open.pressed();
                 var t=new Throw(k,open.age(0));t.here=true;t.pressedTick=now;open.throwsOf[k]=t;
             }
@@ -927,6 +928,7 @@ public final class DiamondBlood {
             if(m!=null){
                 int did=PREDICTION.press(now,free,GoldCasts.ready(ready));
                 if(GoldCasts.started(did)){
+                DiamondCombo.yieldTo(now);
                     var old=BOTTLES.get(id);if(old!=null)old.sound.cut();
                     var b=new Bottle(now,0,StandRush.ticks,MathHelper.wrapDegrees(pl.getYaw()),(int)(now*37+id.getMostSignificantBits()),m.target);
                     b.here=true;b.pressedAt=now;b.prior=ready;BOTTLES.put(id,b);
@@ -938,6 +940,7 @@ public final class DiamondBlood {
         var old=SPLASHES.get(id);long ready=readyOf(id,0);
         int did=PREDICTION.press(now,free,GoldCasts.ready(ready));
         if(GoldCasts.started(did)){
+                DiamondCombo.yieldTo(now);
             if(old!=null)old.sound.cut();
             var s=new Splash(now,0,StandRush.ticks,MathHelper.wrapDegrees(pl.getYaw()),(int)(now*31+id.getLeastSignificantBits()));
             s.here=true;s.pressedAt=now;s.prior=ready;SPLASHES.put(id,s);

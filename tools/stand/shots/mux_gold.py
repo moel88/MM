@@ -16,6 +16,7 @@ of the same entry (the frog's return, the fly's, the tree's withering) is laid b
   punch  the punch's rush (T with the hand empty), 5 ticks in (GoldLife.PUNCH_SOUNDS)
   tree   the tree's burst (H), 10 ticks in (GoldTree.SOUNDS)
   m1     the basic attack's first punch's whoosh (2.154.0), 3 ticks in (GoldCombo.cues)
+  dm1    Crazy Diamond's basic attack's first punch's whoosh (2.184.0), 3 ticks in (DiamondCombo.cues)
   swat   the fly swatted by whom it belongs to (T), on the tick its client hears of it: the dummy's blows are not on the
          same ticks in two runs (nor which of them meets the fly), so a stretch from the swat on is laid by it
   dora   (2.171.0) Crazy Diamond's R, the blow that comes back: its shout (the user's recording), 4 ticks in
@@ -49,6 +50,8 @@ KINDS = {
     'tree': ('gold_tree_burst', 10, r'tree of life at (\d+): \S+ ([0-9.]+),'),
     # (2.154.0) the basic attack: the jab's whoosh, 3 ticks in (client/stand/GoldCombo: its cue at HIT-SWING_PEAK)
     'm1': ('gold_punch_swing_1', 3, r'gold punch at (\d+): \S+ 1,([0-9.]+),'),
+    # (2.184.0) Crazy Diamond's basic attack: the jab's whoosh, 3 ticks in (DiamondCombo.cues, 0.122 s: its third tick)
+    'dm1': ('diamond_punch_swing_1', 3, r'diamond punch at (\d+): \S+ 1,([0-9.]+),'),
     # the fly swatted (T): its owner's blow on it, the tick the client hears of it (the dummy knocked down then)
     'swat': ('gold_life_swat', 0, r'the dummy knocked down at (\d+)'),
     # (2.171.0) Crazy Diamond's R: its shout, 4 ticks in (DiamondPunch.SOUND_AT, 0.2 s), the punch's age on its log line

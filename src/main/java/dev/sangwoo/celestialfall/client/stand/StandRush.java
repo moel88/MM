@@ -458,19 +458,21 @@ public final class StandRush {
     /**
      * (2.170.0) E pressed here by Crazy Diamond's user: its rush begins at once if it may as far as this client knows (the
      * stand out, its user free: not guarding, dashing, held or punching with their bare hands, as the server's busy has it;
-     * no other rush on; it ready again, the cooldown's edge left to the server). It has no punches of its own to turn back
-     * from. What it did.
+     * no other rush on; it ready again, the cooldown's edge left to the server); (2.184.0) a punch of its basic attack in
+     * flight stops short and the rush starts once the stand is back in its guard (DiamondCombo.yieldTo, the server's
+     * CrazyDiamondAttack.guardAt: its punches are the engine's swings, no bar to it). What it did.
      */
     private static int predictDiamond(MinecraftClient mc){
         var p=mc.player;long now=mc.world.getTime();var r=RUSHES.get(p.getUuid());
-        boolean free=StandManager.crazyDiamond(p)&&DiamondPresence.out(p)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()&&!dev.sangwoo.celestialfall.client.engine.EngineClient.attacking()
+        boolean free=StandManager.crazyDiamond(p)&&DiamondPresence.out(p)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()
             &&(r==null||!r.on()&&(!r.predicted||r.endHeard))&&!DiamondPunch.localPunching()&&!DiamondPunch.localRestoring()&&!DiamondBlood.localBusy();
         // (the other stands' rushes' cooldowns are not this one's, as on the server)
         long ready=r==null||r.kind!=StarPlatinumRush.DIAMOND||r.ready<=0?Long.MIN_VALUE:r.ready;
         int did=DIAMOND_PREDICTION.press(now,free,ready);
         if(did==dev.sangwoo.celestialfall.engine.Prediction.STARTED){
+            long start=DiamondCombo.yieldTo(now);
             if(r!=null)stopSounds(mc,r);
-            var rush=new Rush(now,0,ticks,(int)(now*31+p.getUuid().getLeastSignificantBits()));
+            var rush=new Rush(start,now-start,ticks,(int)(start*31+p.getUuid().getLeastSignificantBits()));
             rush.aim=rush.prevAim=net.minecraft.util.math.MathHelper.wrapDegrees(p.getHeadYaw());rush.kind=StarPlatinumRush.DIAMOND;rush.predicted=true;rush.pressedAt=now;
             // (2.172.0) begun in the restoration mode as drawn here: its blows heal
             rush.heal=DiamondMode.on(p);

@@ -1533,10 +1533,11 @@ public final class DiamondBeatdown {
     private static int predict(MinecraftClient mc){
         var pl=mc.player;long now=mc.world.getTime();var old=BEATS.get(pl.getUuid());
         boolean free=StandManager.crazyDiamond(pl)&&DiamondPresence.out(pl)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()
-            &&!dev.sangwoo.celestialfall.client.engine.EngineClient.attacking()&&!StandRush.localRushing()&&!DiamondPunch.localPunching()
+            &&(!dev.sangwoo.celestialfall.client.engine.EngineClient.attacking()||DiamondCombo.mine(mc))&&!StandRush.localRushing()&&!DiamondPunch.localPunching()
             &&!DiamondPunch.localRestoring()&&!DiamondBlood.localBusy()&&glowAt==Long.MIN_VALUE&&(old==null||!old.scene||old.ended())&&!localOpening();
         int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
         if(GoldCasts.started(did)){
+                DiamondCombo.yieldTo(now);
             dev.sangwoo.celestialfall.client.CutsceneFlash.predict(pl.getUuid());
             glowAt=now;glowPrior=old==null?0:old.ready;
         }

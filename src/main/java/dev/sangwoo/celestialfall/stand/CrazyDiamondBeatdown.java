@@ -188,6 +188,7 @@ public final class CrazyDiamondBeatdown {
         var s=state(p);long now=p.getWorld().getTime();
         s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;
         s.ready=NoCooldownState.enabled(p)?now+BEAT_OPENER_LENGTH:beatReady(now+BEAT_OPENER_LENGTH);
+        CrazyDiamondAttack.yieldTo(p);
         send(p,s,OPEN,null,false);
         return true;
     }

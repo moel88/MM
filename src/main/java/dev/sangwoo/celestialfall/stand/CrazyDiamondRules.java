@@ -438,4 +438,38 @@ public final class CrazyDiamondRules {
         while(y>0&&n<40){y+=v;v=(v-.08)*.98;n++;}
         return n;
     }
+
+    // ---- Its basic attack (2.184.0, user request: "그럼 일단은 만들고 있던 크레이지 다이아몬드를 이어서 제작해보자"; to the
+    // proposal "주먹 4타(왼 잽, 오른 스트레이트, 왼 훅, 4타에 상대를 날려 보냄), 세기 스타플래티나보다 조금 약하고 골드
+    // 익스피리언스보다 셈, 소리 주먹 소리만('도라!' 외침 없음)": "이대로 만들어"). With the stand out, the attack key makes it
+    // throw Star Platinum's four punches (StarPlatinumAttack; Gold Experience's are the same four, GoldExperienceAttack),
+    // between the two as its rush is: the punch lands M1_CONTACT ticks in on everyone in its way (Star Platinum's punches'
+    // way, StarPlatinumRules.lane). The first three a guard takes, and they stagger whom they strike; the fourth no guard
+    // takes and it throws them along it (Star Platinum's finisher's throw). The next may start M1_STEP ticks after one
+    // began (a press up to M1_BUFFER ticks before is kept); begun later than M1_GRACE after that, the combo is broken and
+    // rests M1_REST ticks; after the fourth it rests that long once it is over. My own choices (the user may change them):
+    // Star Platinum's CONTACT 4, 4, 9, 10, STEP 6, 6, 13, LENGTH 10, 10, 17, 23, harm 5, 5, 6, 10; Gold Experience's 4, 4,
+    // 10, 11, 7, 7, 14, 11, 11, 19, 25 and 4, 4, 5, 8; these between.
+
+    /** Ticks into each punch (1 to 4) its blow lands. */
+    public static final int[] M1_CONTACT={0,4,4,10,10};
+    /** Ticks from a punch's start until the next may start (none after the fourth: the rest). */
+    public static final int[] M1_STEP={0,7,7,13,0};
+    /** How long each punch is (ticks): its stand back in its guard. */
+    public static final int[] M1_LENGTH={0,10,10,18,24};
+    /** Each punch's damage (23.5 in all; Star Platinum's 26, Gold Experience's 21). */
+    public static final float[] M1_DAMAGE={0,4.5f,4.5f,5.5f,9};
+    /** A press this many ticks before the next punch may start is kept for it; begun no later than M1_GRACE after it may, the combo holds; it rests M1_REST (Star Platinum's). */
+    public static final int M1_BUFFER=StarPlatinumRules.BUFFER,M1_GRACE=StarPlatinumRules.GRACE,M1_REST=StarPlatinumRules.REST;
+    /** The fourth's throw (blocks a tick, along it and up: Star Platinum's finisher's). */
+    public static final double M1_FLY=StarPlatinumRules.FLY,M1_FLY_UP=StarPlatinumRules.FLY_UP;
+    /** Whether a body ahead along a punch (blocks from its user's feet) is in its way: Star Platinum's punches' (the fourth's longer). */
+    public static boolean m1Lane(int combo,double forward,double side,double height,double halfWidth){return StarPlatinumRules.lane(combo>=4?4:combo,forward,side,height,halfWidth);}
+    /**
+     * Until when punch {@code combo} begun at {@code start} and landing {@code now} staggers whom it strikes: until the
+     * next could land if it came as soon as it may, and {@code past} ticks more; the fourth, which throws them, {@code last}.
+     */
+    public static long m1Stagger(int combo,long start,long now,int past,int last){
+        return combo>=1&&combo<4?Math.max(now,start+M1_STEP[combo]+M1_CONTACT[combo+1])+past:now+last;
+    }
 }

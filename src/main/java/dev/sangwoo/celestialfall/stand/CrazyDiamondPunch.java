@@ -182,6 +182,8 @@ public final class CrazyDiamondPunch {
         if(s.flying(now)||now<s.ready&&!free)return false;
         s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;s.heal=heal;s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
         s.ready=free?now+PUNCH_LENGTH:punchReady(now+PUNCH_LENGTH);
+        // (2.184.0) its basic attack's punch in flight gives way to it
+        CrazyDiamondAttack.yieldTo(p);
         send(p,s,PUNCH,null,NOBODY,null);
         return true;
     }
@@ -216,6 +218,7 @@ public final class CrazyDiamondPunch {
         var e=c.target;
         if(!e.isAlive()||e.isRemoved()||e.getWorld()!=c.world||e.hasVehicle()||dev.sangwoo.celestialfall.xchara.XCharaPull.caught(e)||e.getPos().distanceTo(c.home)>PULL_RANGE)return false;
         c.called=callAt(now,c.struck);
+        CrazyDiamondAttack.yieldTo(p);
         tell(p.getServer(),c,CALLED,now);
         return true;
     }

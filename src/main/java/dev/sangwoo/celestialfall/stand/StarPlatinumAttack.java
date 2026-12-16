@@ -328,6 +328,7 @@ public final class StarPlatinumAttack {
         HitStun.releaseStand(p.getUuid());
         var s=STATES.get(p.getUuid());if(s!=null)stop(p,s,p.getWorld().getTime(),STRUCK);
         GoldExperienceAttack.struck(p);
+        CrazyDiamondAttack.struck(p);
     }
     /** The rush starts (2.57.0): the punch in flight, if one is, stops short (and the combo starts again after its rest). */
     public static void yieldTo(ServerPlayerEntity p){var s=STATES.get(p.getUuid());if(s!=null)stop(p,s,p.getWorld().getTime(),GAVE_WAY);}
