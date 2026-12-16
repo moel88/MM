@@ -100,6 +100,7 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * the figure stands "sfw" blocks (3) ahead of where the player faces, facing back ("syaw" turns it that many degrees
  * more), in "stance=idle" or "stance=hero". Its clock is the shot's own (client ticks from its start); film it with
  * "orbit=" centred on it (FW = sfw) and "fov=" for that camera. "STANCE_HERO@n" and "STANCE_IDLE@n" change its stance.
+ * (2.189.0) "figure=stonefree" stands Stone Free's figure instead (no stances).
  * (2.168.0) "figure=diamond" stands Crazy Diamond's figure instead; "figure=three" stands Gold Experience, Crazy
  * Diamond and Star Platinum side by side ("gap" blocks apart) to see their sizes together.
  *
@@ -2238,6 +2239,12 @@ public final class SkillShots implements ClientModInitializer {
                 // 2.168.0: "figure=diamond" stands Crazy Diamond's figure there (stance=idle|hero|stand|summon); "figure=three"
                 // stands Gold Experience, Crazy Diamond and Star Platinum side by side ("gap" blocks apart), in that order from
                 // the camera's left
+                // 2.189.0: "figure=stonefree" stands Stone Free's figure there (the model the user made; it has no stances)
+                if("stonefree".equals(opts.get("figure"))){
+                    var stone=dev.sangwoo.celestialfall.stand.StoneFree.TYPE.create(w);
+                    stone.refreshPositionAndAngles(at.x,at.y,at.z,yaw,0);stone.setHeadYaw(yaw);stone.setBodyYaw(yaw);
+                    log.append("  stone free figure ").append(w.spawnEntity(stone)?"stands":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",at.x,at.y,at.z,yaw));return;
+                }
                 if("diamond".equals(opts.get("figure"))||"three".equals(opts.get("figure"))){
                     boolean three="three".equals(opts.get("figure"));var side=net.minecraft.util.math.Vec3d.fromPolar(0,p.getYaw()+90).multiply(opt("gap",2.4f));
                     var diamond=dev.sangwoo.celestialfall.stand.CrazyDiamond.TYPE.create(w);

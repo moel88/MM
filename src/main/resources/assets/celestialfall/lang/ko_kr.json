@@ -247,5 +247,8 @@
   "message.botand.gold_cleared": "골드 익스피리언스 %s개를 치움",
   "entity.celestialfall.crazy_diamond": "크레이지 다이아몬드",
   "message.botand.diamond_spawned": "%s 소환 완료",
-  "message.botand.diamond_cleared": "크레이지 다이아몬드 %s개를 치움"
+  "message.botand.diamond_cleared": "크레이지 다이아몬드 %s개를 치움",
+  "entity.celestialfall.stone_free": "스톤 프리",
+  "message.botand.stone_free_spawned": "%s 소환 완료",
+  "message.botand.stone_free_cleared": "스톤 프리 %s개를 치움"
 }

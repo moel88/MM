@@ -36,6 +36,7 @@ public final class CelestialFallClient implements ClientModInitializer {
         dev.sangwoo.celestialfall.client.stand.StarPlatinumRenderer.initialize();
         dev.sangwoo.celestialfall.client.stand.GoldExperienceRenderer.initialize();
         dev.sangwoo.celestialfall.client.stand.CrazyDiamondRenderer.initialize();
+        dev.sangwoo.celestialfall.client.stand.StoneFreeRenderer.initialize();
         dev.sangwoo.celestialfall.client.stand.StandPresence.initialize();
         dev.sangwoo.celestialfall.client.stand.GoldPresence.initialize();
         // (2.170.0) Crazy Diamond beside its user

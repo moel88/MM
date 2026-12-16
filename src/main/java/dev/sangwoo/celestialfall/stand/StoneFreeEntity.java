@@ -1,0 +1,38 @@
+package dev.sangwoo.celestialfall.stand;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.attribute.DefaultAttributeContainer;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.registry.tag.DamageTypeTags;
+import net.minecraft.world.World;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * Stone Free's body (2.189.0: the Blockbench model the user made and sent, "StoneFree_V3.bbmodel", put in as it is). So
+ * far only its looks: as an entity it is a figure that stands where it is summoned ("/botand stonefree [clear]", OP), as
+ * the model is built: it came with no animation, so it has no stances and does not move. Its bones, cubes and texture are
+ * the model's own, written out by tools/stand/import_stone_free.py as Blockbench exports a Bedrock model; the client's
+ * StoneFreeRenderer draws them with GeckoLib.
+ */
+public class StoneFreeEntity extends MobEntity implements GeoEntity {
+    private final AnimatableInstanceCache cache=GeckoLibUtil.createInstanceCache(this);
+
+    public StoneFreeEntity(EntityType<? extends StoneFreeEntity> type,World world){
+        super(type,world);setNoGravity(true);setInvulnerable(true);setSilent(true);setAiDisabled(true);setPersistent();
+    }
+    public static DefaultAttributeContainer.Builder attributes(){return MobEntity.createMobAttributes().add(EntityAttributes.GENERIC_MAX_HEALTH,20);}
+    /** Only what gets past invulnerability (/kill, the void) removes it; "/botand stonefree clear" is the usual way. */
+    @Override public boolean isInvulnerableTo(DamageSource source){return !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY);}
+    @Override public boolean isPushable(){return false;}
+    @Override protected void pushAway(Entity entity){}
+    @Override public boolean isCollidable(){return false;}
+    @Override public boolean cannotDespawn(){return true;}
+    @Override public AnimatableInstanceCache getAnimatableInstanceCache(){return cache;}
+    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers){}
+}
