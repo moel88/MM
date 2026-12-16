@@ -186,7 +186,8 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * Star Platinum's time stop is the awakened's) and "UNAWAKEN@n" takes it back; stand.csv gets whether the player is
  * awakened (their client's word, the server's), the call sound playing ("star_platinum_summon" as the stand comes out at
  * Q, "star_platinum_dismiss" as it goes back; 2.187.0: "crazy_diamond_summon" as Crazy Diamond comes out, the same
- * "star_platinum_dismiss" as it goes back) and the ticks since H was tapped; the log when each call sound starts, when
+ * "star_platinum_dismiss" as it goes back; 2.188.0: "gold_experience_summon" and the same going back for Gold
+ * Experience) and the ticks since H was tapped; the log when each call sound starts, when
  * the awakening comes and goes, and the command's answer.
  * The long cooldowns begun again (2.74.0): "LONGCD@n" puts on the player, with "cool=1", the Atomic's, the time stop's
  * and the beatdown's cooldowns as if each had been running a while, "lcd=A/T/B" seconds still to run (240/60/40; 0 for

@@ -34,6 +34,8 @@ of the same entry (the frog's return, the fly's, the tree's withering) is laid b
          (client/stand/StandCall), the tick before the shots' 'call sound crazy_diamond_summon at' line (a tick's line
          is written before the stand's own tick: tools/stand/shots/mux_call.py); the sound of it going back comes
          with it as the sound run played it
+  gcall  (2.188.0) Gold Experience called out (Q): its call (the user's recording), as dcall, from the shots' 'call
+         sound gold_experience_summon at' line; the sound of it going back comes with it
 """
 import math
 import os
@@ -75,6 +77,8 @@ KINDS = {
     'smashed': ('crazy_diamond_break_smash', 8, r'their H on me at (\d+): ([0-9.]+),'),
     # (2.187.0) Crazy Diamond's call as Q brings it out: the entry's first, the tick before its line in the log
     'dcall': ('crazy_diamond_summon', -1, r'call sound crazy_diamond_summon at (\d+)'),
+    # (2.188.0) Gold Experience's call as Q brings it out, the same way
+    'gcall': ('gold_experience_summon', -1, r'call sound gold_experience_summon at (\d+)'),
 }
 
 

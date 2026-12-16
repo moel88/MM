@@ -463,6 +463,7 @@
 ### 골드 익스피리언스 스탠드 (Q 소환, 2.146.0)
 - `B="SUMMON;stand=gold_experience;face=180;dummy=0"`로 `$B;len=44;slows=0:2;save=0-1;then=KEY_Q@4/KEY_Q@34`(예열), `$B;len=150;fov=50;time=6000;orbit=5.0/1.7/0/150/0/0/1.1;then=KEY_Q@20/KEY_Q@125`(앞오른쪽 카메라), `$B;len=175;hud=1;time=6000;pitch=15;dist=5;then=KEY_Q@20/KEYDOWN_W@70/KEYUP_W@105/KEYDOWN_D@108/KEYUP_D@128/KEY_Q@150`(게임 카메라, 걷기), `$B;len=150;fov=50;time=18000;orbit=5.0/1.7/45/60/0/0/1.1;then=KEY_Q@10/KEY_Q@130`(밤, 도는 카메라)를 960x540 배율 8로(약 5분 반).
 - 프레임 이름의 둘째 숫자는 장면 시계(틱)입니다(초가 아님). Q를 누른 다음 틱에 나옵니다(로그 'stand out at').
+- Q 소환·해제 소리(2.188.0): 목록(960x540 배율 8, 약 8분): 예열(위와 같음), 앞 오른쪽에서 `$B;len=115;hud=0;fov=50;time=6000;orbit=5.0/1.7/0/150/0/0/1.1;then=KEY_Q@6/KEY_Q@76`, 게임 카메라 `$B;len=115;hud=1;time=6000;pitch=15;dist=5;then=KEY_Q@6/KEY_Q@76`. 로그의 `call sound gold_experience_summon at 8`·`call sound star_platinum_dismiss at 78`과 `stand.csv`의 `call`을 봅니다. 편집과 소리는 크레이지 다이아몬드의 Q 소리(2.187.0, 아래)와 같고 `mux_gold.py`의 종류만 `gcall`입니다. 소리 파일: `python3 -I tools/stand/cut_gold_summon.py 녹화.mp4`(녹화는 저장소에 없습니다).
 - 볼 것: 웅크린 채 나와 그림의 자세로 펼치고 대기로 내려앉는지, 스탠드와 플레이어 둘 다 금색 아우라인지(흰색 없이), 걸을 때 기울며 따라오는지, 들어갈 때 웅크리며 빨려 드는지.
 
 ### 골드 익스피리언스 치유 (Y, 2.149.0)

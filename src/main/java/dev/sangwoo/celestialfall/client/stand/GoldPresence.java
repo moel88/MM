@@ -26,7 +26,9 @@ import net.minecraft.util.math.Vec3d;
  * when its user comes into sight is simply there. It follows its user once a tick and is drawn between ticks from the
  * tick before and the tick after, its look worked out for the frame's own moment. Coming out and going back, faint
  * golden afterimages trail it. While it is out it and its user are wrapped in a golden aura (StandAuraLayer's gold),
- * which comes and goes with its glow. It has no sound of its own coming out or going back (the user's answer when asked).
+ * which comes and goes with its glow. Called out or back by its user (Q) it is heard as Star Platinum is (2.188.0,
+ * StandCall; it had no sound till then, the user's answer at 2.146.0): its own call as it starts to come out (the
+ * user's recording), the sound Star Platinum goes with as it starts to go back (the user's answer "넣기").
  * <p>
  * (2.147.0) Its muda rush (E; the rush is heard by StandRush, what it does through it is GoldRush): it goes round to
  * the front of its user on an arc past their shoulder (never through them), facing where they face, throws its fists,
@@ -104,10 +106,15 @@ public final class GoldPresence {
                 // out before this body came into sight (a respawned or newly seen player): already at rest
                 s.since=seen.contains(p.getId())?ticks-1:Long.MIN_VALUE/4;
                 ALL.put(p.getUuid(),s);
+                // (2.188.0) called out (Q): its call, as it starts to come out
+                if(seen.contains(p.getId()))StandCall.changed(mc,p,true,StandCall.GOLD_SUMMON);
             }else if(out!=s.out){
                 // the frames to come show the tick before this one to this one: the change starts where they start,
                 // from the look the last one had got to there, so nothing jumps
                 s.look(ticks-1,trail);s.from.set(trail);s.hasFrom=true;s.out=out;s.since=ticks-1;
+                // (2.188.0) called back (Q): the sound Star Platinum goes with, as it starts to go (or out again
+                // before it was gone: its call)
+                StandCall.changed(mc,p,out,StandCall.GOLD_SUMMON);
             }
             // its user stopped in a time stop: it stands as it stood, neither following nor stirring
             if(StandTimeStop.stopped(p))continue;

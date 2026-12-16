@@ -23,12 +23,19 @@ import net.minecraft.entity.player.PlayerEntity;
  * (2.187.0, user request: "이번에는 Q소환 효과음 q해제 효과음은 스타플래티나랑 골익이랑 똑같이", the user's recording
  * "STAND SUMMON (VOICE)" of Crazy Diamond's sounds) Crazy Diamond called out and back is heard the same way
  * (DiamondPresence): its own call as it comes out (tools/stand/cut_diamond_summon.py), and going back the same sound
- * Star Platinum goes with. Gold Experience has neither (the user's choice at 2.146.0: no sound).
+ * Star Platinum goes with.
+ * <p>
+ * (2.188.0, asked whether Gold Experience, which had neither sound by the user's choice at 2.146.0, should go back
+ * with the same sound: "넣기"; then "Q활성화 소리도 아예 없는거야?" and the user's recording "Stand Summon (VOICED)" of
+ * Gold Experience) Gold Experience called out and back is heard the same way too (GoldPresence): its own call as it
+ * comes out (tools/stand/cut_gold_summon.py), and going back the same sound Star Platinum goes with.
  */
 public final class StandCall {
     static final String SUMMON="star_platinum_summon",DISMISS="star_platinum_dismiss";
     /** (2.187.0) Crazy Diamond's own call; going back it sounds as Star Platinum does ({@link #DISMISS}). */
     static final String DIAMOND_SUMMON="crazy_diamond_summon";
+    /** (2.188.0) Gold Experience's own call; going back it sounds as Star Platinum does ({@link #DISMISS}). */
+    static final String GOLD_SUMMON="gold_experience_summon";
     static final float VOLUME=1f,CARRY=40;
     /** Each user's last call heard, while it may still be sounding. */
     private static final Map<UUID,StandAttack.Shout> PLAYING=new HashMap<>();
@@ -48,7 +55,10 @@ public final class StandCall {
 
     /** This user's stand starts to come out ({@code out}) or go back now, as this client draws it. */
     static void changed(MinecraftClient mc,PlayerEntity p,boolean out){changed(mc,p,out,SUMMON);}
-    /** (2.187.0) The same for a stand whose call is {@code summon} (Crazy Diamond's: {@link #DIAMOND_SUMMON}). */
+    /**
+     * (2.187.0) The same for a stand whose call is {@code summon} (Crazy Diamond's: {@link #DIAMOND_SUMMON}; Gold
+     * Experience's: {@link #GOLD_SUMMON}, 2.188.0).
+     */
     static void changed(MinecraftClient mc,PlayerEntity p,boolean out,String summon){
         var last=PLAYING.remove(p.getUuid());
         if(last!=null&&!last.isDone())last.fade();
