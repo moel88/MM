@@ -1319,8 +1319,11 @@ public final class DiamondBeatdown {
     }
     /** How much further in its eyes press as it loads and throws its last blow (blocks). */
     static final double POV_PRESS=.2;
-    /** How much more its fists jolt the camera from its own eyes (each fist's recoil is its own); heavy ones close together jolt it at the most this much (of one). */
-    static final float POV_JOLT=1.6f,POV_HEAVIES=1.3f;
+    /**
+     * How much more its fists jolt the camera from its own eyes (each fist's recoil is its own); heavy ones close together
+     * jolt it at the most this much (of one). (2.185.0) Harder ("이펙트가 너무 약하고").
+     */
+    static final float POV_JOLT=2f,POV_HEAVIES=1.3f;
     /** Over its cutscene's screen (CinematicHud): from its own eyes, lines rushing in from the screen's edges at them, a new set every frame of the lines' own clock; a heavy fist's burst of them. */
     public static void overlay(net.minecraft.client.gui.DrawContext c,float delta){
         var b=onCamera();if(b==null)return;
@@ -1333,14 +1336,14 @@ public final class DiamondBeatdown {
         for(var x:DiamondFlurry.blows(b,t,4))if(x.heavy())heavy=Math.max(heavy,kick(t,x.at(),.07f));
         lines(c,w,h,t,in,heavy,b.seed);
     }
-    /** How often the lines change (a second). */
-    static final float LINES_RATE=24;
+    /** How often the lines change (a second); how many (a heavy fist's this many more). (2.185.0) More: "이펙트가 너무 약하고". */
+    static final float LINES_RATE=24;static final int LINES=46,HEAVY_LINES=30;
     static void lines(net.minecraft.client.gui.DrawContext c,int w,int h,float t,float in,float heavy,int seed){
-        int frame=(int)Math.floor(t*LINES_RATE),count=34+Math.round(22*heavy);
+        int frame=(int)Math.floor(t*LINES_RATE),count=LINES+Math.round(HEAVY_LINES*heavy);
         var m=c.getMatrices();float cx=w*.5f,cy=h*.5f,reach=(float)Math.hypot(cx,cy);
         for(int k=0;k<count;k++){
             int s=seed*17+frame*613+k*41;
-            float ang=(float)(Ease.hash(s)*Math.PI*2),inner=reach*(float)(.5+.32*Ease.hash(s+1)-.12*heavy),thick=(float)(1+2.2*Ease.hash(s+2));
+            float ang=(float)(Ease.hash(s)*Math.PI*2),inner=reach*(float)(.46+.32*Ease.hash(s+1)-.14*heavy),thick=(float)(1.2+2.8*Ease.hash(s+2));
             boolean pink=Ease.hash(s+3)<.35;int rgb=pink?0xff8fd8:0xffffff;float a=in*(.42f+.3f*(float)Ease.hash(s+4)+.25f*heavy);
             m.push();m.translate(cx,cy,0);m.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Z.rotation(ang));
             float len=reach*1.05f-inner;
@@ -1463,9 +1466,10 @@ public final class DiamondBeatdown {
     /**
      * (2.181.0, user requests: "이제 여기서 초기처럼 배경을 넣고", then with the clip "그냥 컷씬 전체를 이거랑 똑같이 만들면
      * 안되나?") Whether the shot at {@code t} paints its own backdrop, the clip's (the world not drawn: DiamondStage): from
-     * its glare until the burst over everything is whole.
+     * its lunge until the burst over everything is whole. (2.185.0, the user: "처음 노려볼때는 실제 배경으로 해") Its
+     * glare (from SURGE) is in the world itself, not painted (2.181.0 to 2.185.0's first build painted it from SURGE).
      */
-    static boolean painted(Beat b,float t){return b.scene&&t>=SURGE&&t<Math.min(HAND_FROM,b.over());}
+    static boolean painted(Beat b,float t){return b.scene&&t>=LUNGE&&t<Math.min(HAND_FROM,b.over());}
     /**
      * (2.181.0) Whether {@code b}'s stand is not drawn on this client's camera this frame: in the shots of their face
      * beaten (the clip's: no fist to be seen, only their light: DiamondBeatdownFx.faceSmear) and of their hand out of the rock.

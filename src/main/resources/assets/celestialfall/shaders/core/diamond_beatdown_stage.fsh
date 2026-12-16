@@ -8,8 +8,9 @@
 //  2 the lunge: dark brown, speed lines in maroon and brown bursting out of its face at the lens, white shafts of light
 //  3 the face: dark olive streaks rushing past slantwise (Dir), lighter ones among them, the fists' yellow light on the
 //    side they come from (Glow), purple motes
-//  4 the rush from its eyes: green crystal chunks outlined dark round a white-yellow light behind them, speed lines
-//    streaming out of it, the yellow light filling round them toward the last blow (Light), each blow brightening it (Glow)
+//  4 the rush from its eyes: a glowing green space (white-yellow behind them, motes streaming out) and green crystal chunks
+//    only behind them (Rock), cracking and breaking off (Broken), wrapped in its ability's yellow light toward the last
+//    blow (Light)
 //  5 the burst of its last blow (over everything): rays of yellow and white turning out of the middle, shards of light
 //    flung out, whiter and whiter (Glow) until white
 //  6 the shards (over everything): the white broken into shards of yellow, orange, olive and white, flying out and gone
@@ -22,10 +23,13 @@ uniform float Age;     // seconds into its shot
 uniform float Seed;
 uniform vec2 Center;   // what it bursts from (0 to 1 of the screen)
 uniform float Glow;    // the blows' light this frame (1-4), the burst's white (5), the shards gone (6): 0 to 1
-uniform float Light;   // (4) how far the yellow light has filled round them: 0 to 1
+uniform float Light;   // (4) how far its ability's yellow light has wrapped round the rock: 0 to 1
 uniform vec2 Dir;      // (3) the way the streaks rush (screen, unit)
 uniform float Alpha;
 uniform vec2 Jolt;     // the blows' shake (share of the screen's height)
+uniform vec4 Rock;     // (4) the rock behind them: its middle (the frame's height 2, from Center) and its half width and height
+uniform float Broken;  // (4) how far the rush has broken it: 0 to 1
+uniform vec4 Hit;      // (4) seconds since the rush's last fist landed and since its last heavy one; their numbers
 out vec4 fragColor;
 
 const float TAU=6.2831853,PI=3.14159265;
@@ -160,72 +164,171 @@ vec4 face(vec2 q){
  return vec4(col,1.);
 }
 
-// 4: the rush from its eyes (the clip's fourth shot). A thicket of green crystal chunks packed round them, every one cut in
-// facets (a lit one toward the light in the middle, a mid one, a dark one), outlined dark, a pale rim on its edge toward
-// the light; between and behind them in the middle a white-yellow light (where they are); dark brown streaks at the
-// frame's edges; the yellow light filling in among the chunks toward its last blow (Light) as clouds of it, no flame;
-// white and yellow speed lines streaming out over everything; each blow brightening the middle (Glow).
+// 4: the rush from its eyes (the clip's fourth shot; 2.185.0, the user: "원본 영상은 배경이 있고 맞는 적 뒤에만 바위가
+// 있는데"). Two things, as the clip has them:
+//  the backdrop: a glowing space, a white-yellow light behind them going out into a bright mint green and a deep green at
+//    the frame's edges, soft clouds of light drifting in it, motes and four-pointed glints streaming out of it at the
+//    lens, thin speed lines; each blow lighting it from behind them (Glow). No gold clouds filling it (2.185.0, the user:
+//    "연타꽂을때 마지막 한 방에 가까울수록 금빛 구름이 차오르는건 잘못 만든거야").
+//  the rock: green crystal chunks packed only behind them (Rock: its middle and half sizes on the screen, round them),
+//    ragged at its rim, light glaring through its gaps, cracking as the rush goes on (Broken), its rim's chunks breaking
+//    off and flying out at the lens; and toward the last blow Crazy Diamond's ability on its pieces (the user: "원본은
+//    크레이지 다이아몬드의 능력으로 바위조각에 능력을 사용해서 노란빛 이펙트가 바위에 둘러지는거야"): a yellow-orange light
+//    wrapped round it, hugging its outline, glowing in its gaps and round each chunk and each piece broken off, glints
+//    drifting round it (Light). Broken violently (the user: "러시를 날릴때 바위도 격하게 부숴지면 좋을 거 같아"): each heavy
+//    fist (Hit) shoves its chunks out from its middle and tears its gaps open a moment, its cracks flashing white and a ring
+//    of force running out through it, grit sprayed out of it; chunks torn out of it all through the rush, from its rim and
+//    from within, some flying past the lens; more and more of it gone as the rush goes on (holes to the light behind).
+vec3 crystal(float lit,float shade){return lit>.5?vec3(.58,.84,.38):shade<.5?vec3(.33,.62,.23):vec3(.19,.43,.15);}
+// its ability's yellow light at p: orange at its depths, yellow, pale yellow where it is brightest, shimmering
+vec3 ability(vec2 p){
+ float a=fbm(p*4.2+vec2(Age*.9,-Age*.7)+5.),b=fbm(p*9.-vec2(Age*1.6,Age*1.2)+17.);
+ vec3 c=mix(vec3(.93,.48,.07),vec3(1.,.80,.22),smoothstep(.35,.62,a));
+ return mix(c,vec3(1.,.97,.70),smoothstep(.58,.8,b));
+}
+// how far out of the rock's outline p is (<0 inside): an ellipse with a ragged, lumpy edge
+float rockEdge(vec2 p){
+ vec2 d=(p-Rock.xy)/max(Rock.zw,vec2(.05));
+ float a=atan(d.y,d.x);
+ float lump=.14*sin(a*3.+Seed)+.1*sin(a*5.+Seed*1.7)+.08*sin(a*9.+Seed*2.9);
+ return length(d)-1.+lump+.12*(fbm(p*3.1+Seed)-.5);
+}
 vec4 rush(vec2 q){
- float r=length(q),covered=0.;
- vec3 col=mix(vec3(1.,.98,.84),vec3(.70,.86,.45),smoothstep(.06,.5,r));
- col=mix(col,vec3(.20,.36,.12),smoothstep(.45,1.3,r));
- // the yellow light filling round them: soft clouds of it, from the edges in
- float cl=fbm(q*1.6+vec2(Age*.22,-Age*.17));
- float fill=Light*smoothstep(.3,.7,cl+.3*Light);
- vec3 gold=mix(vec3(.96,.66,.16),vec3(1.,.92,.52),cl);
- // the chunks: a far layer of small ones and a near layer of big ones, packed (Voronoi cells), drifting out of the middle
- for(int L=0;L<2;L++){
-  float fl=float(L);
-  if(L==0)col=mix(col,gold,fill*smoothstep(.15,.5,r)*.9);
-  float g=fl<.5?.15:.27,grow=1.+Age*(fl<.5?.05:.1),hole=fl<.5?.3:.42;
-  vec2 p=q/grow/g+vec2(fl*13.7,fl*7.9);
-  vec2 cell=floor(p);
-  float best=1e3,second=1e3;vec2 bc=vec2(0.),bo=vec2(0.);
-  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
-   vec2 cc=cell+vec2(i,j),o=cc+.15+.7*h22(cc+fl*31.);
-   float d=length(p-o);
-   if(d<best){second=best;best=d;bc=cc;bo=o;}else if(d<second)second=d;
+ float r=length(q-Rock.xy*.5);
+ // the glowing space: white-yellow at its heart, mint, green, deep green at the edges
+ float neb=fbm(q*.9+vec2(Age*.06,-Age*.04)),neb2=fbm(q*2.2-vec2(Age*.15,Age*.1)+7.);
+ vec3 col=mix(vec3(1.,.99,.86),vec3(.72,.95,.52),smoothstep(.05,.55,r));
+ col=mix(col,vec3(.30,.70,.25),smoothstep(.45,1.15,r));
+ col=mix(col,vec3(.07,.25,.08),smoothstep(1.05,2.1,r));
+ // soft clouds of light drifting in it (brighter and darker greens)
+ col*=.82+.36*neb;
+ col=mix(col,vec3(.80,1.,.62),smoothstep(.55,.85,neb2)*.35*(1.-smoothstep(.6,1.8,r)));
+ // thin speed lines streaming out of it, pale
+ vec2 w=rays(q,70.,.007,4.5,57.);
+ col=mix(col,vec3(1.,1.,.9),w.x*smoothstep(.3,.8,r)*.35);
+ // motes and glints streaming out at the lens (the clip's sparkles)
+ for(int i=0;i<46;i++){
+  float fi=float(i),life=mod(Age*(.55+.5*h1(fi*3.1))+h1(fi*7.7),1.);
+  float ang=h1(fi*1.9)*TAU,dist=.12+life*life*2.3;
+  vec2 c=vec2(cos(ang),sin(ang))*dist;
+  float sz=(.004+.01*h1(fi*5.3))*(.6+2.2*life);
+  float dd=length(q-c);
+  float fade=smoothstep(0.,.15,life)*(1.-smoothstep(.75,1.,life));
+  vec3 mc=h1(fi*9.1)<.6?vec3(1.,1.,.92):vec3(.88,1.,.55);
+  col=mix(col,mc,(1.-smoothstep(sz*.5,sz,dd))*fade*.9);
+  if(h1(fi*4.4)<.3){
+   vec2 e=abs(q-c);float star=max(1.-smoothstep(0.,sz*.35,e.y)-smoothstep(0.,sz*4.,e.x),1.-smoothstep(0.,sz*.35,e.x)-smoothstep(0.,sz*4.,e.y));
+   col=mix(col,vec3(1.),clamp(star,0.,1.)*fade*.8);
   }
-  // where the cell's middle is on the screen; none round them (the light there), fewer the nearer the middle
-  vec2 cm=(bo-vec2(fl*13.7,fl*7.9))*g*grow;
-  float rc=length(cm);
-  // (the yellow light filling in, more of them give way to it: the clip's clusters with the light between them)
-  float keep=step(hole,rc)*step(mix(.08,.5,smoothstep(hole+.4,hole,rc))+.32*Light*(fl<.5?1.:.8),h2(bc*1.7+fl*5.));
-  if(keep<.5)continue;
-  float edge=second-best;
-  // shrunk a little in its cell: the gaps between show what is behind (the light, or the far layer)
-  float in_=smoothstep(.06,.1,edge);
-  if(in_<=0.)continue;
-  // its facets: a line through its middle at its own angle splits it lit/dark; the lit side faces the middle
-  vec2 rel=p-bo,toward=-normalize(cm+1e-4);
-  float ang=h2(bc+3.1+fl)*TAU;
-  float side=dot(rel,vec2(cos(ang),sin(ang)));
-  float facing=dot(normalize(vec2(cos(ang),sin(ang))),toward);
-  float lit=step(0.,side*sign(facing+1e-3));
-  float shade3=h2(bc+9.7+fl);
-  vec3 fc=lit>.5?vec3(.58,.82,.38):shade3<.5?vec3(.33,.60,.23):vec3(.20,.42,.15);
-  // the near layer brighter, the far darker; the yellow light warming them
-  fc*=fl<.5?.82:1.;
-  fc=mix(fc,fc*vec3(1.15,1.1,.8)+vec3(.06,.05,0.),Light*.5);
-  // a pale rim on the edge facing the light
-  float rim=(1.-smoothstep(.1,.18,edge))*smoothstep(-.2,.6,dot(normalize(rel+1e-4),toward));
-  fc=mix(fc,vec3(.86,1.,.68),rim*.6);
-  vec3 c=mix(vec3(.04,.11,.03),fc,in_);
-  col=mix(col,c,smoothstep(.04,.07,edge));
-  covered=max(covered,smoothstep(.04,.07,edge));
-  // the facet line, dark
-  col=mix(col,vec3(.06,.15,.05),line(abs(side),.006)*in_*.7);
  }
- // the yellow light glowing out from among them a little
- col=mix(col,gold,fill*smoothstep(.15,.5,r)*.18*(1.-covered));
- // thin dark brown streaks at the frame's edges
- vec2 bw=rays(q,90.,.014,2.,91.);
- col=mix(col,vec3(.24,.14,.06),bw.x*smoothstep(1.,1.6,r)*.7);
- col*=mix(1.,.55,smoothstep(1.2,2.,r));
- // speed lines streaming out over them
- vec2 w=rays(q,110.,.008,4.5,57.);
- col=mix(col,mix(vec3(1.,1.,.88),vec3(1.,.9,.5),w.y),w.x*smoothstep(.2,.65,r)*.45);
- col+=vec3(1.,.95,.75)*exp(-r*3.)*(.25+.5*Glow);
+ // the rock behind them: the outline, and how far into it (0 at its rim)
+ float edge=rockEdge(q);
+ float hot=Broken;
+ // each heavy fist's shove through it (and a flicker with every fist)
+ float kf=exp(-max(Hit.x,0.)/.03),kh=exp(-max(Hit.y,0.)/.08);
+ vec2 shove=(h22(vec2(Hit.w,Hit.w*.37))-.5)*.05*kh*Rock.zw;
+ vec2 qb=Rock.xy+(q-Rock.xy-shove)/(1.+.09*kh);
+ // its ability's light wrapped round it: filling it behind its chunks and reaching out of its outline in shimmering
+ // tongues of light, further as it wraps it
+ vec3 gold=ability(q);
+ float lick=fbm(vec2(atan(q.y-Rock.y,q.x-Rock.x)*2.2+Age*1.3,edge*3.-Age*.8))-.5;
+ float halo=Light*(1.-smoothstep(-.04,.05+.3*Light,edge-.35*lick*Light));
+ col=mix(col,gold,halo*.95);
+ col+=vec3(1.,.9,.5)*Light*.35*(1.-smoothstep(0.,.6,abs(edge-.05)))*step(0.,edge);
+ if(edge<.25){
+  // its chunks: a far layer of small ones and a near layer of big ones (Voronoi cells, sized by the rock)
+  float scale=max(.05,min(Rock.z,Rock.w));
+  for(int L=0;L<2;L++){
+   float fl=float(L);
+   float g=scale*(fl<.5?.2:.34);
+   vec2 p=(qb-Rock.xy)/g+vec2(fl*13.7,fl*7.9);
+   vec2 cell=floor(p);
+   float best=1e3,second=1e3;vec2 bc=vec2(0.),bo=vec2(0.);
+   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+    vec2 cc=cell+vec2(i,j),o=cc+.15+.7*h22(cc+fl*31.);
+    float d=length(p-o);
+    if(d<best){second=best;best=d;bc=cc;bo=o;}else if(d<second)second=d;
+   }
+   vec2 cm=(bo-vec2(fl*13.7,fl*7.9))*g+Rock.xy;
+   float ce=rockEdge(cm);
+   // only within its outline; fewer toward its rim (ragged), and fewer still as the rush breaks pieces off its rim
+   float keep=step(ce,-.02-.55*hot*h2(bc*3.3+fl))*step(mix(.05,.55,smoothstep(-.35,0.,ce)),h2(bc*1.7+fl*5.));
+   if(keep<.5)continue;
+   float gap=second-best;
+   float open=.14*kh*(.5+h2(bc+4.4+fl));
+   float in_=smoothstep(.06+open,.1+open,gap);
+   if(in_<=0.)continue;
+   // its facets: lit toward the light in the middle
+   vec2 rel=p-bo,toward=-normalize(cm-Rock.xy+1e-4);
+   float ang=h2(bc+3.1+fl)*TAU;
+   float side=dot(rel,vec2(cos(ang),sin(ang)));
+   float facing=dot(vec2(cos(ang),sin(ang)),toward);
+   float lit=step(0.,side*sign(facing+1e-3));
+   vec3 fc=crystal(lit,h2(bc+9.7+fl))*(fl<.5?.78:1.);
+   // its ability's light round each chunk's outline
+   fc=mix(fc,mix(gold,vec3(1.,.95,.62),.35),(1.-smoothstep(.07,.17,gap))*Light*.85);
+   float rim=(1.-smoothstep(.1,.18,gap))*smoothstep(-.2,.6,dot(normalize(rel+1e-4),toward));
+   fc=mix(fc,vec3(.88,1.,.70),rim*.65);
+   // cracks across it, glowing, more as it is beaten
+   float ck=abs(dot(rel,vec2(-sin(ang*1.7),cos(ang*1.7)))-(h2(bc+5.5)-.5)*.5);
+   float crack=(1.-smoothstep(.015,.04+.02*kh,ck))*step(1.-hot*1.5-.4*kh,h2(bc+7.7+fl));
+   fc=mix(fc,mix(vec3(1.,.97,.75),vec3(1.),kh),crack*min(1.,.85+.15*kf+.5*kh));
+   // flashing in the blow's light
+   fc=mix(fc,vec3(.92,1.,.8),kh*.4*h2(bc+2.2+fl));
+   vec3 c=mix(mix(vec3(.03,.10,.03),gold*1.1,Light*.9),fc,in_);
+   float cover=smoothstep(.04+open,.07+open,gap);
+   col=mix(col,c,cover);
+   col=mix(col,vec3(.05,.14,.04),line(abs(side),.006)*in_*.7);
+  }
+  // glints of its ability drifting round its outline
+  for(int i=0;i<26;i++){
+   float fi=float(i),life=mod(Age*(.7+.6*h1(fi*2.3+50.))+h1(fi*4.1+50.),1.);
+   float ang=h1(fi*1.7+50.)*TAU+Age*(h1(fi*3.3+50.)-.5)*1.6;
+   vec2 c=Rock.xy+vec2(cos(ang),sin(ang))*Rock.zw*(.8+.45*h1(fi*6.7+50.)+.15*life);
+   float sz=(.006+.012*h1(fi*5.9+50.))*max(.4,min(Rock.z,Rock.w));
+   vec2 e=abs(q-c);
+   float star=max(1.-smoothstep(0.,sz*.3,e.y)-smoothstep(0.,sz*3.5,e.x),1.-smoothstep(0.,sz*.3,e.x)-smoothstep(0.,sz*3.5,e.y));
+   star=max(star,1.-smoothstep(sz*.2,sz*.7,length(q-c)));
+   col=mix(col,vec3(1.,.98,.8),clamp(star,0.,1.)*Light*sin(life*3.1416));
+  }
+  // the ring of force running out through it from each heavy fist
+  vec2 dr=(q-Rock.xy)/max(Rock.zw,vec2(.05));
+  float rr=.1+Hit.y*7.;
+  col=mix(col,vec3(1.,.98,.86),(1.-smoothstep(0.,.06,abs(length(dr)-rr)))*kh*(1.-smoothstep(-.1,.15,edge))*.8);
+  // light glaring through its gaps and round its rim
+  col+=vec3(1.,.96,.7)*(1.-smoothstep(-.05,.2,abs(edge)))*(.2+.5*Glow);
+ }
+ // pieces of its rim broken off, flying out at the lens: one after another through the rush
+ for(int i=0;i<52;i++){
+  float fi=float(i),big=step(.8,h1(fi*4.7+30.)),win=mix(.13,.09,big),born=h1(fi*2.7+30.)*.96,t=Broken-born;if(t<0.||t>win)continue;
+  float u=t/win;
+  float ang=h1(fi*6.1+30.)*TAU;
+  vec2 start=Rock.xy+vec2(cos(ang),sin(ang))*Rock.zw*(mod(fi,2.)<.5?.95:.3+.55*h1(fi*5.7+30.));
+  vec2 c=start+vec2(cos(ang),sin(ang))*u*u*(1.6+h1(fi*3.9)*1.4+big*1.5);
+  float s=Rock.w*(.1+.12*h1(fi*8.3)+big*.12)*(1.+u*mix(2.5,7.,big)),rot=h1(fi*1.3)*TAU+u*(4.+6.*big);
+  vec2 pp=q-c;pp=vec2(cos(rot)*pp.x-sin(rot)*pp.y,sin(rot)*pp.x+cos(rot)*pp.y)/s;
+  float poly=max(max(abs(pp.x)+.35*pp.y,abs(pp.y)*1.2-.1*pp.x),dot(pp,vec2(.7,.7)))-.5;
+  float on=1.-smoothstep(0.,.06,poly);
+  float lit=step(0.,pp.x+pp.y);
+  vec3 pc=mix(vec3(.04,.12,.04),crystal(lit,h1(fi*5.5)),1.-smoothstep(-.12,-.04,poly));
+  pc=mix(pc,mix(ability(pp*.3+fi),vec3(1.,.95,.62),.35),smoothstep(-.14,-.02,poly)*Light*.85);
+  float wrap=Light*(1.-smoothstep(0.,.45,poly))*(1.-on)*(1.-smoothstep(.75,1.,u));
+  col=mix(col,ability(q+fi),wrap*.9);
+  col=mix(col,pc,on*(1.-smoothstep(.75,1.,u)));
+ }
+ // grit sprayed out of it by each heavy fist
+ for(int i=0;i<20;i++){
+  float fi=float(i)+Hit.w*23.,u=max(Hit.y,0.)/.2;if(u>=1.)break;
+  float ang=h1(fi*2.1+70.)*TAU;vec2 dir=vec2(cos(ang),sin(ang));
+  vec2 c=Rock.xy+dir*Rock.zw*(.3+.6*h1(fi*3.7+70.))+dir*u*(.5+1.3*h1(fi*5.1+70.));
+  float sz=max(.004,Rock.w*(.018+.03*h1(fi*7.3+70.)))*(1.+u*1.5);
+  float ra=h1(fi*1.9+70.)*TAU+u*9.;vec2 e=q-c;e=vec2(cos(ra)*e.x-sin(ra)*e.y,sin(ra)*e.x+cos(ra)*e.y);
+  float on=1.-smoothstep(sz*.5,sz*.75,abs(e.x)*.8+abs(e.y)*1.5);
+  col=mix(col,h1(fi*9.9+70.)<.5?vec3(.08,.22,.07):mix(vec3(.75,.95,.55),vec3(1.,.85,.4),Light),on*(1.-u*u));
+ }
+ col*=mix(1.,.6,smoothstep(1.3,2.2,length(q)));
+ // each blow lighting it from behind them
+ col+=vec3(1.,.97,.8)*exp(-r*2.6)*(.2+.65*Glow);
  return vec4(min(col,vec3(1.)),1.);
 }
 

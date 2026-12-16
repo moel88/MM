@@ -75,8 +75,14 @@ final class DiamondBeatdownFx {
     static final float OPEN_BURST=.42f,BLOW=.26f,FIRST_BURST=.5f,FINAL_BURST=.62f;
     /** How big (blocks): a fist of the rush's burst (a heavy one's this many times), the great blow's half, the last blow's. */
     static final double BLOW_SIZE=.44,HEAVY_SIZE=1.55,FIRST_HALF=.95,FINAL_HALF=1.15;
-    /** (2.181.0) From its own eyes a burst a fist (about sixty a second): smaller and fainter, so that they are seen through. */
-    static final double POV_BLOW_SIZE=.6;static final float POV_BLOW_SHOWN=.55f;
+    /**
+     * (2.181.0) From its own eyes a burst a fist (about sixty a second): smaller and fainter, so that they are seen through.
+     * (2.185.0) The user: "이펙트가 너무 약하고": nearly as big and bright as from outside, and a heavy one's star and
+     * lightning bigger (POV_STAR, POV_ZAPS), more of its sparks (POV_RAYS).
+     */
+    static final double POV_BLOW_SIZE=.88,POV_STAR=.42;static final float POV_BLOW_SHOWN=.86f;static final int POV_ZAPS=5,POV_RAYS=12;
+    /** (2.185.0) How many bolts of purple lightning crackle over them at once through the rush from its own eyes (some off each moment). */
+    static final int POV_CRACKLE=9;
     /** Where the fronts of the ring shapes are, of their halves. */
     static final double RING_B_FRONT=.76,RING_SOFT_FRONT=.66;
     /** The last blow's impact frame, in its pink. */
@@ -878,7 +884,9 @@ final class DiamondBeatdownFx {
      * (2.181.0) A crackle of lightning in {@code pal} from {@code p} out along {@code d}, {@code len} blocks, faded only
      * right at the lens (from its own eyes the hits are a block or two off it: the clip's purple lightning on them).
      */
-    static void zap(FxTex.Mesh m,Vec3d p,Vec3d d,double len,int seed,float a,FxTex.Palette pal){
+    static void zap(FxTex.Mesh m,Vec3d p,Vec3d d,double len,int seed,float a,FxTex.Palette pal){zap(m,p,d,len,seed,a,pal,.022);}
+    /** (2.185.0) The same lightning, of a given width (the crackle over them through the rush is thicker, to read on a phone). */
+    static void zap(FxTex.Mesh m,Vec3d p,Vec3d d,double len,int seed,float a,FxTex.Palette pal,double w){
         if(a<=.01f)return;
         Vec3d sd=d.crossProduct(new Vec3d(0,1,0));if(sd.lengthSquared()<1e-6)sd=new Vec3d(1,0,0);sd=sd.normalize();Vec3d upv=sd.crossProduct(d).normalize();
         Vec3d prev=p;int n=5;
@@ -887,7 +895,7 @@ final class DiamondBeatdownFx {
             Vec3d q=p.add(d.multiply(len*u));
             if(i<n)q=q.add(sd.multiply((hash(seed+i*7)-.5)*len*.38)).add(upv.multiply((hash(seed+i*11)-.5)*len*.38));
             float shown=near(m,q);
-            if(shown>.002f)m.stretch(prev,q,.022,Shape.STREAK,light(pal,a*shown,1.8f).seed(seed+i));
+            if(shown>.002f)m.stretch(prev,q,w,Shape.STREAK,light(pal,a*shown,1.8f).seed(seed+i));
             prev=q;
         }
     }
@@ -1016,6 +1024,7 @@ final class DiamondBeatdownFx {
         // its arms (the clip's: khaki arms from the frame's edges onto them), unless they are on the screen already
         // (drawn before the effect layer, {@link #under}: solid, not light)
         if(m.light()||!armsUnder)arms(m,s);
+        aura(m,s);
         for(var f:DiamondFlurry.seen(b,t,delta)){
             int sd=b.seed+f.k()*131;
             float at=DiamondFlurry.lands(b,f.k());
@@ -1026,6 +1035,41 @@ final class DiamondBeatdownFx {
                 float k=1-fired/.07f;
                 m.sprite(f.at(.06f),.07+.06*(1-k),fired*20,Shape.FLARE,light(RESTORE,.6f*k*k,1.5f).seed(sd+3));
             }
+        }
+    }
+    /**
+     * (2.185.0) From its own eyes, the clip's: a violet aura round them as the flurry lands (behind them, so that it
+     * rims them, brighter on a heavy fist), sparkles of it twinkling round them, a white glare over them flickering with
+     * its fists (a heavy one's a flash). The user: "이펙트가 너무 약하고".
+     */
+    static final float POV_AURA=.75f,POV_GLARE=.4f;
+    static void aura(FxTex.Mesh m,Shown s){
+        if(!m.light())return;
+        var b=s.b;float t=s.t;
+        float in=Ease.smooth(t,DiamondFlurry.FROM,DiamondFlurry.FROM+.12f)*(1-Ease.smooth(t,DiamondBeatdown.FINAL-.06f,DiamondBeatdown.FINAL));
+        if(in<=.003f)return;
+        Body v=DiamondBeatdown.victim(b,Math.min(t,DiamondBeatdown.FINAL-.01f));
+        Vec3d side=b.r;
+        Vec3d back=DiamondBeatdown.point(b,v,.3,1.05),front=DiamondBeatdown.point(b,v,-.4,1.15);
+        float pulse=.85f+.15f*(float)Math.sin(t*38),heavy=0;
+        for(var x:DiamondFlurry.blows(b,t,6))if(x.heavy())heavy=Math.max(heavy,FxLib.kick(t,x.at(),.08f));
+        m.sprite(back,1.4*pulse,t*.6,Shape.GLOW,light(XCHARA,POV_AURA*in,1.1f).seed(b.seed+899));
+        m.sprite(back,.95,-t*.9,Shape.GLOW,light(XCHARA,.5f*in*(.6f+.4f*heavy),1.3f).seed(b.seed+901));
+        m.sprite(front,.7+.35*heavy,t*3,Shape.GLOW,light(WHITE,(POV_GLARE*(.55f+.45f*pulse)+.45f*heavy)*in*near(m,front),1.2f).seed(b.seed+903));
+        for(int k=0;k<16;k++){
+            int sd=b.seed+907+k*37;float life=.35f+.25f*(float)hash(sd),ph=(float)((t+hash(sd+1)*life)/life);
+            int round=(int)Math.floor(ph);float u=ph-round;int rs=sd+round*11;
+            Vec3d p=DiamondBeatdown.point(b,v,-.2+.5*hash(rs+4),.35+1.5*hash(rs+3)).add(side.multiply((hash(rs+2)-.5)*1.4));
+            float a=in*(float)Math.sin(Math.PI*u);a*=a;
+            if(a>.003f)m.sprite(p,.07+.09*hash(rs+5),hash(rs+6)*6,Shape.FLARE,light(k%3==0?WHITE:XCHARA,a,1.7f).seed(rs));
+        }
+        // (2.185.0) purple lightning crackling over them all through the rush (the clip's), each bolt anew every few frames
+        for(int k=0;k<POV_CRACKLE;k++){
+            int sd=b.seed+1931+k*53,round=(int)Math.floor(t/.05f+hash(sd)*3);int rs=sd+round*17;
+            if(hash(rs+9)<.35)continue;
+            Vec3d p=DiamondBeatdown.point(b,v,-.15+.3*hash(rs+1),.3+1.5*hash(rs+2)).add(side.multiply((hash(rs+3)-.5)*.9));
+            Vec3d d=new Vec3d(hash(rs+4)-.5,hash(rs+5)-.35,hash(rs+6)-.5);if(d.lengthSquared()<1e-4)continue;
+            zap(m,p,d.normalize(),.3+.35*hash(rs+7)+.25*heavy,rs,(.75f+.25f*heavy)*in,k%4==0?WHITE:XCHARA,.04+.025*heavy);
         }
     }
     /**
@@ -1156,7 +1200,7 @@ final class DiamondBeatdownFx {
                 // (2.181.0) from its own eyes, the clip's: a crackle of purple lightning off each and a white star on it
                 if(pov){
                     float z=a*(1-Ease.smooth(life,.25f,.9f));
-                    int n=h.heavy?3:1+(int)(hash(h.seed+41)*2);
+                    int n=h.heavy?POV_ZAPS:1+(int)(hash(h.seed+41)*2);
                     for(int k=0;k<n;k++){
                         int sd=h.seed+k*29+(int)(s.t*30)*3;
                         Vec3d d=new Vec3d(hash(sd)-.5,hash(sd+1)-.5,hash(sd+2)-.5);if(d.lengthSquared()<1e-4)continue;
@@ -1165,10 +1209,10 @@ final class DiamondBeatdownFx {
                     float star=a*(float)Math.pow(1-Math.min(1,h.age/.09f),1.5);
                     if(star>.003f){
                         Vec3d off=side.multiply((hash(h.seed+53)-.5)*.3).add(upv.multiply((hash(h.seed+54)-.5)*.3));
-                        m.sprite(h.at.add(off),h.heavy?.24:.14,hash(h.seed+51)*6,Shape.FLARE,light(WHITE,star,1.8f).seed(h.seed+52));
+                        m.sprite(h.at.add(off),h.heavy?POV_STAR:.18,hash(h.seed+51)*6,Shape.FLARE,light(WHITE,star,1.8f).seed(h.seed+52));
                     }
                 }
-                float sp=a*(1-Ease.smooth(life,.3f,1));int rays=pov?(h.heavy?8:3):h.heavy?12:7;double far=h.heavy?1.5:1;
+                float sp=a*(1-Ease.smooth(life,.3f,1));int rays=pov?(h.heavy?POV_RAYS:4):h.heavy?12:7;double far=h.heavy?1.5:1;
                 if(sp>0)for(int k=0;k<rays;k++){
                     Vec3d[] r=blowRay(b,h.at,go,(.4+.8*hash(h.seed+k*11))*far*Ease.out(life,0,.6f),h.seed,k);
                     float shown=ray(m,r[0],r[1]);if(shown<=.002f)continue;

@@ -22,12 +22,15 @@ import net.minecraft.entity.Entity;
  * drawn anew (shaders/core/diamond_beatdown_stage; none of the clip's pictures). No fire, nothing burning (the user, of an
  * earlier draft: "화면에 불타는 효과는 빼라").
  * <ul>
- * <li>Its glare, from their eyes: a mauve-grey wall of scalloped clouds outlined in brown, rain falling, the corners in
- * shadow (mode 1).</li>
+ * <li>Its glare, from their eyes: not painted since 2.185.0 (the user: "처음 노려볼때는 실제 배경으로 해"), the world
+ * itself behind it. Mode 1 (a mauve-grey wall of scalloped clouds outlined in brown, rain falling, the corners in
+ * shadow) is kept in the shader but no longer shown.</li>
  * <li>Its lunge: dark brown, speed lines in maroon and brown bursting out of it at the lens, white shafts (2).</li>
  * <li>Their face beaten: dark olive streaks rushing past slantwise, the fists' yellow light on their side (3).</li>
- * <li>From its own eyes: green crystal chunks round a white-yellow light, speed lines, a yellow light filling in round
- * them toward its last blow (4).</li>
+ * <li>From its own eyes: a glowing green space round a white-yellow light behind them, motes streaming out; the rock
+ * (green crystal chunks) only behind them, cracking and breaking off as the rush goes on, and wrapped in its ability's
+ * yellow light toward its last blow (4; 2.185.0: before, its chunks filled the whole frame and gold clouds filled the
+ * space).</li>
  * <li>Its last blow's burst, over everything: rays of yellow and white, shards of light, white (5); broken into shards of
  * glass flying off their hand out of the rock (6).</li>
  * </ul>
@@ -84,7 +87,7 @@ public final class DiamondStage {
         float w=FxLib.kick(t,DiamondBeatdown.FIRST,.16f)+.5f*FxLib.kick(t,DiamondBeatdown.SLAMMED,.1f)+FxLib.kick(t,DiamondBeatdown.FINAL,.24f);
         if(DiamondBeatdown.pov(b,t)){
             // nearly sixty a second: together a steady swell (each one's own flicker would be a strobe), a heavy one a beat
-            w+=.35f*Ease.smooth(t,DiamondFlurry.FROM-.05f,DiamondFlurry.FROM+.1f)*(1-Ease.smooth(t,DiamondBeatdown.DRAW,DiamondBeatdown.LOADED));
+            w+=.45f*Ease.smooth(t,DiamondFlurry.FROM-.05f,DiamondFlurry.FROM+.1f)*(1-Ease.smooth(t,DiamondBeatdown.DRAW,DiamondBeatdown.LOADED));
             for(var x:DiamondFlurry.blows(b,t,24))if(x.heavy())w+=.45f*FxLib.kick(t,x.at(),.07f);
         }else{
             int n=DiamondBeatdown.fists(b,t);
@@ -93,7 +96,11 @@ public final class DiamondStage {
         }
         return Math.min(1,w);
     }
-    /** The clip's yellow light filling in round the crystals from its own eyes (0 to 1): from the clip's 5.0 s, nearly full as its last blow comes. */
+    /**
+     * Its ability's yellow light wrapping round the rock behind them from its own eyes (0 to 1): from the clip's 5.0 s,
+     * nearly full as its last blow comes. Round the rock only, not filling the space (2.185.0, the user: "원본은 크레이지
+     * 다이아몬드의 능력으로 바위조각에 능력을 사용해서 노란빛 이펙트가 바위에 둘러지는거야").
+     */
     static float light(float t){return Ease.smooth(t,5.8f,6.7f);}
     /**
      * Where each painted shot bursts from (0 to 1 across and up the frame): its glare's light behind its head, its lunge
@@ -123,8 +130,54 @@ public final class DiamondStage {
         set("Glow",swell(b,t));set("Light",light(t));
         float[] d=streaks(t);set("Dir",d[0],d[1]);
         set("Alpha",1);
-        var j=DiamondBeatdown.jolt(b,t);set("Jolt",(float)(j.right()*.35),(float)(j.up()*.35));
+        var j=DiamondBeatdown.jolt(b,t);float jx=(float)(j.right()*.35),jy=(float)(j.up()*.35);set("Jolt",jx,jy);
+        float[] rock=rock(b,t,delta);
+        set("Rock",rock[0]+2*jx,rock[1]+2*jy,rock[2],rock[3]);set("Broken",broken(b,t));
+        float[] h=hits(b,t);set("Hit",h[0],h[1],h[2],h[3]);
         quad(1);
+    }
+    /**
+     * (2.185.0, the user, with the clip again: "원본은 이 영상처럼 1인칭 러시를 꽂을때 배경이 있는데 우리가 만든 1인칭 러시
+     * 꽂을때는 배경 전체가 부숴지는 바위야 원본 영상은 배경이 있고 맞는 적 뒤에만 바위가 있는데") From its own eyes the rock
+     * is only behind them: where it is on this client's screen (its middle ROCK_BEHIND behind their front at ROCK_UP,
+     * in the shader's units: the frame's height 2, from its middle) and how big (ROCK_WIDE, ROCK_HIGH blocks either side).
+     */
+    static final double ROCK_BEHIND=.35,ROCK_UP=1.25,ROCK_WIDE=1.05,ROCK_HIGH=1.25;
+    static float[] rock(DiamondBeatdown.Beat b,float t,float delta){
+        var mc=MinecraftClient.getInstance();var cam=mc.gameRenderer.getCamera();
+        var eye=cam.getPos();var f=cam.getHorizontalPlane();
+        var z=new net.minecraft.util.math.Vec3d(f.x(),f.y(),f.z());
+        var at=DiamondBeatdown.point(b,DiamondBeatdown.victim(b,Math.min(t,DiamondBeatdown.FINAL-.01f),false),ROCK_BEHIND,ROCK_UP);
+        return rock(at.subtract(eye),z,DiamondBeatdown.lens(b,delta));
+    }
+    /** The rock's middle and half sizes on the screen (the shader's units) for it {@code rel} from the eye looking along {@code look}, the lens {@code fov} high. */
+    static float[] rock(net.minecraft.util.math.Vec3d rel,net.minecraft.util.math.Vec3d look,double fov){
+        if(look.lengthSquared()<1e-8)return new float[]{0,0,1,1};
+        var z=look.normalize();var x=z.crossProduct(new net.minecraft.util.math.Vec3d(0,1,0));
+        if(x.lengthSquared()<1e-8)return new float[]{0,0,1,1};
+        x=x.normalize();var y=x.crossProduct(z);
+        double d=Math.max(.3,rel.dotProduct(z)),k=1/(d*Math.tan(Math.toRadians(fov)/2));
+        return new float[]{(float)(rel.dotProduct(x)*k),(float)(rel.dotProduct(y)*k),(float)(ROCK_WIDE*k),(float)(ROCK_HIGH*k)};
+    }
+    /** How far the rush from its own eyes has broken the rock behind them (0 to 1: of its fists landed). */
+    static float broken(DiamondBeatdown.Beat b,float t){
+        return DiamondBeatdown.pov(b,t)?Math.min(1,DiamondFlurry.landed(b,t)/(float)DiamondFlurry.COUNT):0;
+    }
+
+    /**
+     * (2.185.0) The rush's latest blows, for the rock breaking under each (the user: "러시를 날릴때 바위도 격하게 부숴지면 좋을
+     * 거 같아"): seconds since its last fist landed and since its last heavy one, and their numbers (for each one's own
+     * shards). Long ago (99) before any and outside the rush from its own eyes.
+     */
+    static float[] hits(DiamondBeatdown.Beat b,float t){
+        float[] h={99,99,0,0};
+        if(!DiamondBeatdown.pov(b,t))return h;
+        boolean fist=false;
+        for(var x:DiamondFlurry.blows(b,t,48)){
+            if(!fist){h[0]=t-x.at();h[2]=x.k();fist=true;}
+            if(x.heavy()){h[1]=t-x.at();h[3]=x.k();break;}
+        }
+        return h;
     }
 
     /**
@@ -167,6 +220,7 @@ public final class DiamondStage {
     private static void warm(){
         var window=MinecraftClient.getInstance().getWindow();
         set("ScreenSize",window.getFramebufferWidth(),window.getFramebufferHeight());
+        set("Rock",0,0,1,1);set("Broken",0);set("Hit",99,99,0,0);
         for(int m=1;m<=6;m++){seti("Mode",m);quad(0);}
     }
     /** One quad over the whole screen (or, {@code alpha} 0, over one pixel and unseen), no depth. */
@@ -187,7 +241,7 @@ public final class DiamondStage {
     }
     private static void set(String name,float... v){
         var u=program.getUniform(name);if(u==null)return;
-        if(v.length==1)u.set(v[0]);else if(v.length==2)u.set(v[0],v[1]);else u.set(v[0],v[1],v[2]);
+        if(v.length==1)u.set(v[0]);else if(v.length==2)u.set(v[0],v[1]);else if(v.length==3)u.set(v[0],v[1],v[2]);else u.set(v[0],v[1],v[2],v[3]);
     }
     private static void seti(String name,int v){var u=program.getUniform(name);if(u!=null)u.set(v);}
 }

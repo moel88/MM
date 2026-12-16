@@ -205,13 +205,15 @@ class DiamondFlurryTest {
     // ───────────────────────────── its painted backdrop ─────────────────────────────
 
     /**
-     * (2.181.0, with the clip: "그냥 컷씬 전체를 이거랑 똑같이") Painted from its glare (the clip's first shot) until the
+     * (2.181.0, with the clip: "그냥 컷씬 전체를 이거랑 똑같이") Painted from its lunge (the clip's second shot) until the
      * burst over everything is whole, not before nor after; none without a cutscene, none past its end when cut short.
+     * (2.185.0, the user: "처음 노려볼때는 실제 배경으로 해") Its glare is in the world itself.
      */
-    @Test void itsBackdropIsPaintedFromItsGlareUntilTheBurst(){
+    @Test void itsBackdropIsPaintedFromItsLungeUntilTheBurst(){
         var b=scene(0,1000);
-        float from=DiamondBeatdown.SURGE,to=DiamondBeatdown.HAND_FROM;
+        float from=DiamondBeatdown.LUNGE,to=DiamondBeatdown.HAND_FROM;
         assertEquals(DiamondBeatdown.FINAL+.2f,to,1e-6);
+        for(float t=DiamondBeatdown.SURGE;t<from;t+=FRAME)assertFalse(DiamondBeatdown.painted(b,t),"its glare painted at "+t);
         assertFalse(DiamondBeatdown.painted(b,from-.01f));
         assertTrue(DiamondBeatdown.painted(b,from));
         assertTrue(DiamondBeatdown.painted(b,DiamondBeatdown.POV_FROM+1));
@@ -248,5 +250,62 @@ class DiamondFlurryTest {
         assertEquals(4,DiamondStage.mode(DiamondBeatdown.POV_FROM+.1f));
         assertEquals(0,DiamondStage.light(DiamondBeatdown.POV_FROM+.1f),1e-6);
         assertTrue(DiamondStage.light(DiamondBeatdown.FINAL-.2f)>.9f,"the yellow light filled in by its last blow");
+    }
+    /**
+     * (2.185.0) From its own eyes the rock is only behind them, not the whole frame: in the middle of the screen when it is
+     * straight ahead, narrower than the frame, bigger the nearer it is; broken more and more as its fists land, whole
+     * before the rush and wholly broken by its last blow.
+     */
+    @Test void fromItsOwnEyesTheRockIsOnlyBehindThem(){
+        var look=new Vec3d(0,0,1);
+        float[] ahead=DiamondStage.rock(new Vec3d(0,0,1.7),look,67);
+        assertEquals(0,ahead[0],1e-6);assertEquals(0,ahead[1],1e-6);
+        double aspect=16/9.;
+        assertTrue(ahead[2]<aspect*.75,"the rock "+ahead[2]+" wide, of the frame's "+aspect);
+        assertTrue(ahead[3]>.3&&ahead[3]<1.2,"the rock "+ahead[3]+" high");
+        float[] near=DiamondStage.rock(new Vec3d(0,0,1.2),look,67);
+        assertTrue(near[2]>ahead[2]&&near[3]>ahead[3],"bigger nearer");
+        float[] up=DiamondStage.rock(new Vec3d(.3,.2,1.7),look,67);
+        assertTrue(up[1]>0,"higher on the screen when higher");
+        assertTrue(up[0]<0,"to the left on the screen when east of a look south");
+        var b=scene(0,1000);
+        assertEquals(0,DiamondStage.broken(b,DiamondBeatdown.FACE4),1e-6);
+        float last=-1;
+        for(float t=DiamondBeatdown.POV_FROM;t<DiamondBeatdown.FINAL;t+=FRAME){
+            float k=DiamondStage.broken(b,t);
+            assertTrue(k>=last&&k>=0&&k<=1,"broken "+k+" at "+t);last=k;
+        }
+        assertEquals(1,DiamondStage.broken(b,DiamondBeatdown.FINAL-.01f),1e-6);
+    }
+    /** Its ability's yellow light wraps the rock toward its last blow, from the clip's 5.0 s (the user: "노란빛 이펙트가 바위에 둘러지는거야"). */
+    @Test void itsAbilitysLightWrapsTheRockTowardItsLastBlow(){
+        for(float t=DiamondBeatdown.POV_FROM;t<5.8f;t+=FRAME)assertEquals(0,DiamondStage.light(t),1e-6,"none yet at "+t);
+        float last=0;
+        for(float t=5.8f;t<DiamondBeatdown.FINAL;t+=FRAME){
+            float k=DiamondStage.light(t);
+            assertTrue(k>=last&&k<=1,"wrapping at "+t);last=k;
+        }
+        assertEquals(1,DiamondStage.light(DiamondBeatdown.FINAL-.01f),1e-6,"wrapped round it as its last blow comes");
+    }
+    /** The rock breaks under each of its blows (the user: "러시를 날릴때 바위도 격하게 부숴지면 좋을 거 같아"): the latest fist and heavy one, fresh all through the rush. */
+    @Test void theRockKnowsEachBlowItBreaksUnder(){
+        var b=scene(0,1000);
+        for(float t:new float[]{0,DiamondBeatdown.POV_FROM-.01f,DiamondBeatdown.FINAL+.5f}){
+            float[] h=DiamondStage.hits(b,t);
+            if(!DiamondBeatdown.pov(b,t))assertArrayEquals(new float[]{99,99,0,0},h,"no blows outside its own eyes at "+t);
+        }
+        float first=DiamondFlurry.lands(b,0);int heavies=0;float lastHeavy=-1;
+        for(float t=first+FRAME;t<DiamondFlurry.lands(b,DiamondFlurry.COUNT-1);t+=FRAME){
+            if(!DiamondBeatdown.pov(b,t))continue;
+            float[] h=DiamondStage.hits(b,t);
+            assertTrue(h[0]>=0&&h[0]<.1f,"a fist only just landed at "+t+": "+h[0]);
+            assertEquals(DiamondFlurry.landed(b,t)-1,h[2],0,"the latest fist at "+t);
+            if(h[1]<99){
+                assertTrue(h[1]>=h[0],"its heavy one no later than its latest fist at "+t);
+                assertTrue(h[3]>=0&&h[3]<DiamondFlurry.COUNT,"a heavy fist of the rush at "+t);
+                if(h[3]!=lastHeavy){heavies++;lastHeavy=h[3];}
+            }
+        }
+        assertTrue(heavies>=5,"heavy blows break it again and again: "+heavies);
     }
 }
