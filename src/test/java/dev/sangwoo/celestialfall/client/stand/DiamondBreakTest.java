@@ -222,12 +222,13 @@ class DiamondBreakTest {
                 }
                 flight(sh,p,"piece "+k+" (seed "+seed+", yaw "+yaw+")",true);
             }
-            assertTrue(found>=40,"pieces "+found);assertTrue(boulders>=10,"boulders "+boulders);
+            assertTrue(found>=18,"pieces "+found);assertTrue(boulders>=6,"boulders "+boulders);
         }
     }
     /**
      * Piece {@code p} frame by frame: nothing before it went; its middle never under the ground; rising fast out of it,
-     * hanging and drifting slowly, held trembling, flown home (a snap), or falling: never a jump; rimmed only in the light;
+     * hanging and drifting slowly, held trembling, flown home (a snap), or falling: never a jump; wrapped in the yellow
+     * light from the moment it is torn out (2.186.0);
      * home and gone at the slam when it mends.
      */
     static void flight(DiamondBreakFx.Shown sh,DiamondBreakFx.Piece p,String what,boolean mends){
@@ -253,7 +254,12 @@ class DiamondBreakTest {
             if(t>=p.went()+p.rise()&&t<DiamondBreak.CATCH&&(Float.isNaN(fell)||t<fell))
                 assertTrue(pl.at().y-p.home().y>=p.high()-.2,what+" hangs "+(pl.at().y-p.home().y)+" up at "+t);
             if(mends&&t>=DiamondBreak.CATCH+.15f&&t<DiamondBreak.RESTORE)assertTrue(pl.rim()>.8f,what+" rimmed in the light at "+t);
-            if(t<DiamondBreak.CATCH)assertEquals(0,pl.rim(),1e-6,what+" rimmed before the light at "+t);
+            // 2.186.0 ("떠있을때부터 노란색 이펙트가 둘러져있게", "처음부터 끝까지"): wrapped in the yellow from the moment it
+            // is out of the ground, as strongly as it is as it is caught, and its glint with it
+            if((mends||Float.isNaN(fell)||t<fell)&&t>=p.went()+DiamondBreakFx.WRAP_IN&&t<DiamondBreak.RESTORE){
+                assertTrue(pl.rim()>=DiamondBreakFx.WRAP*(1-DiamondBreakFx.WRAP_BREATH)-1e-4,what+" not wrapped in the yellow at "+t+": "+pl.rim());
+                assertTrue(pl.glint()>=DiamondBreakFx.WRAP_GLINT-1e-4,what+" without its glint at "+t+": "+pl.glint());
+            }
         }
         assertTrue(gone,what+" never gone");
     }
@@ -303,7 +309,7 @@ class DiamondBreakTest {
     }
     @Test void theGroundBreaksAsTheCrestPassesIsHeldUpAndIsWholeAgainAsItIsMended(){
         var s=heard();var sh=shown(s,0);
-        for(double d:new double[]{1,3,5.5,9.5}){
+        for(double d:new double[]{1,2.5,3.8,4.9}){
             float reach=DiamondBreakFx.reaches(d);
             assertEquals(0,DiamondBreakFx.broken(sh,d,reach-.01f),1e-6,"whole before the crest at "+d);
             assertEquals(1,DiamondBreakFx.broken(sh,d,reach+.1f),1e-6,"broken behind it at "+d);
@@ -347,7 +353,7 @@ class DiamondBreakTest {
                 assertTrue(sh.clearOf(c.x,c.z,2.2),"column "+k+" before the lens");
                 assertTrue(Math.hypot(c.x-sh.c().x,c.z-sh.c().z)<=DiamondBreakFx.RADIUS,"column "+k+" out of reach");
             }
-            assertTrue(n>=4,"columns "+n);
+            assertTrue(n>=3,"columns "+n);// 2.186.0: 5 round a reach of 5 blocks, those behind its user left out
         }
         var sh=shown(heard(),0);
         assertEquals(1,DiamondBreakFx.columns(sh,DiamondBreak.REARED+.3f),1e-3);

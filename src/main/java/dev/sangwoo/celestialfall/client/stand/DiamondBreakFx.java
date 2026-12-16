@@ -52,15 +52,17 @@ import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.way;
  * and the whole ground flashing; a crest running out through the ground heaving the blocks it passes and leaving them
  * broken (none under its user's feet); cracks torn out glowing pink; streaks of the light shooting up all over the ground;
  * the ground's boulders ({@link #BOULDERS}, big, each a few lumps of the ground's block) and chips torn out as the crest
- * reaches them and rising, bolts of pink lightning from the ground to the boulders; dust thrown out along the crest; under
- * each one it lifts a burst and light streaking up after them (a guard's blue on one a guard took).</li>
+ * reaches them and rising, each wrapped in the restoring light's yellow from the moment it leaves the ground (2.186.0,
+ * {@link #WRAP}: a glowing rim round it, a glint on it), bolts of pink lightning from the ground to the boulders; dust
+ * thrown out along the crest; under each one it lifts a burst and light streaking up after them (a guard's blue on one a
+ * guard took).</li>
  * <li>Held up ({@link DiamondBreak#REARED} on): the boulders and chips hang turning slowly, drifting, bobbing; pink
  * columns of light rising out of the ground ({@link #COLUMNS}), their light running up them; motes of light falling
  * upward; bolts leaping between the boulders; a pale low mist over the ground; rings of the light running out over it
  * again and again; the broken ground itself held a little up; under each one it holds a beam of the light up to their
  * feet, a glow round them.</li>
- * <li>(the restoring light, yellow: {@link DiamondBreak#CATCH}) Everything is caught where it hangs, trembling, a glowing
- * rim round each boulder and chip (FxSolids.rim) and a glint on it; the columns give way, the field and the cracks turn
+ * <li>(the restoring light, yellow: {@link DiamondBreak#CATCH}) Everything is caught where it hangs, trembling, the
+ * glowing rim round each boulder and chip (FxSolids.rim) and the glint on it brighter; the columns give way, the field and the cracks turn
  * yellow; the light gathers in both its fists as they come together over its head, drawn in from the pieces.</li>
  * <li>Mended ({@link DiamondBreak#RESTORE}): streaks of the light pouring down over the whole ground; every piece flying
  * back down into its place faster and faster, set straight as it goes, a streak of the light after it; the broken blocks
@@ -92,10 +94,28 @@ final class DiamondBreakFx {
      * from and to, and to either side): a boulder hanging there was before the lens.
      */
     static final double CLEAR_BACK0=1,CLEAR_BACK1=8.5,CLEAR_SIDE=3.4;
-    /** How many boulders it tears out of the ground and how many chips. */
-    static final int BOULDERS=14,CHIPS=34,PIECES=BOULDERS+CHIPS;
-    /** Their sizes (blocks, a boulder's middle lump; least and most) and how high they hang (blocks over the ground). */
-    static final double BIG0=.95,BIG1=1.45,HIGH0=2.6,HIGH1=5.6,SMALL0=.17,SMALL1=.42,LOW0=.9,LOW1=4.8;
+    /**
+     * How many boulders it tears out of the ground and how many chips (2.186.0, its reach 5 blocks: 9 and 16, as thick over
+     * the smaller ground as 2.183.0's 14 and 34 were over 10 blocks).
+     */
+    static final int BOULDERS=9,CHIPS=16,PIECES=BOULDERS+CHIPS;
+    /**
+     * Their sizes (blocks, a boulder's middle lump; least and most; 2.186.0: .75 to 1.15, 2.183.0's .95 to 1.45 stood
+     * shoulder to shoulder in the smaller reach) and how high they hang (blocks over the ground: as ever, whom it lifts
+     * hang as high as they did).
+     */
+    static final double BIG0=.75,BIG1=1.15,HIGH0=2.6,HIGH1=5.6,SMALL0=.17,SMALL1=.42,LOW0=.9,LOW1=4.8;
+    /** A boulder is torn out this far from where its fists land (blocks, least; most, short of the edge by BIG_EDGE) and no nearer its user's feet than SPARE and BIG_SPARE. */
+    static final double BIG_NEAR=2.5,BIG_EDGE=1.3,BIG_SPARE=1.4;
+    /**
+     * (2.186.0, user request: "공중에 떠 있는 블록은 떠있을때부터 노란색 이펙트가 둘러져있게", then "그냥 처음부터 끝까지
+     * 노란이펙트로", and of the two readings put to the user, "뜬 블록에만") The restoring light's yellow wraps every boulder
+     * and chip from the moment it is torn out of the ground until it is home, as strongly before it is caught (CATCH) as
+     * it is as it is caught: how strong its rim is until then (the rim it is caught with), over how long it comes on as
+     * the piece leaves the ground (seconds), how far it breathes, how strong the glint on it is until then, and how much
+     * of the caught pieces' light they cast on the world until then (the field, the columns and the lightning stay pink).
+     */
+    static final float WRAP=.85f,WRAP_IN=.14f,WRAP_BREATH=.05f,WRAP_GLINT=.8f,WRAP_LIGHT=.4f;
     /** A boulder's lumps round its middle one: {across, up, along, size}, in its sizes, turned with it. */
     static final double[][] LUMPS={{.36,.14,.16,.64},{-.3,.22,-.22,.58},{.06,-.2,-.38,.5}};
     /** How long a piece takes to rise to where it hangs (seconds, least and most). */
@@ -109,9 +129,11 @@ final class DiamondBreakFx {
     /** The cracks out from where its fists land: how many. */
     static final int CRACKS=8;
     /** How many streaks shoot up as it takes hold, motes fall upward as it holds, columns rise, puffs of mist lie, streaks pour down as it is mended. */
-    static final int STREAKS=48,MOTES=44,COLUMNS=6,MISTS=18,POUR=46;
-    /** How high the columns rise (blocks, least and most). */
-    static final double COLUMN_HIGH0=8,COLUMN_HIGH1=11.5;
+    static final int STREAKS=22,MOTES=20,COLUMNS=5,MISTS=8,POUR=20;
+    /** How high the columns rise (blocks, least and most), and how far from where its fists land they stand (least; most, short of the edge by COLUMN_EDGE). */
+    static final double COLUMN_HIGH0=6.5,COLUMN_HIGH1=9,COLUMN_NEAR=2.9,COLUMN_EDGE=1.3;
+    /** Puffs of dust thrown out with the crest, and blown out as everything comes home; glints rising over the mended ground. */
+    static final int DUST=12,HOME_DUST=14,GLINTS=18;
     /** How long its burst plays, its slam's light, the sparks at most, and the cracks take to close (seconds). */
     static final float BURST=.5f,SNAP=.8f,SPARKS=.9f,CLOSE=.3f;
     /** Never mended: how long after the stand was gone the pieces fall on, and the broken ground settles (seconds). */
@@ -221,10 +243,10 @@ final class DiamondBreakFx {
             if(big){
                 // spread round evenly, a little jittered
                 ang=(k+.5+(Ease.hash(h+7)-.5)*.7)*Math.PI*2/BOULDERS+Ease.hash(sh.seed()+3)*Math.PI*2;
-                r=2.4+(RADIUS-1.7-2.4)*Math.sqrt(Ease.hash(h+11));
+                r=BIG_NEAR+(RADIUS-BIG_EDGE-BIG_NEAR)*Math.sqrt(Ease.hash(h+11));
             }else{ang=Ease.hash(h+7)*Math.PI*2;r=PIT+.3+(RADIUS-.4-PIT-.3)*Math.sqrt(Ease.hash(h+11));}
             double x=c.x+Math.cos(ang)*r,z=c.z+Math.sin(ang)*r;
-            if(Math.hypot(x-feet.x,z-feet.z)<SPARE+(big?1.6:.3))continue;
+            if(Math.hypot(x-feet.x,z-feet.z)<SPARE+(big?BIG_SPARE:.3))continue;
             double size=big?BIG0+(BIG1-BIG0)*Ease.hash(h+13):SMALL0+(SMALL1-SMALL0)*Ease.hash(h+13);
             Vec3d away=new Vec3d(Math.cos(ang),0,Math.sin(ang)),side=new Vec3d(-away.z,0,away.x);
             double out=big?.25+.35*Ease.hash(h+19):.4+.7*Ease.hash(h+19);
@@ -285,12 +307,34 @@ final class DiamondBreakFx {
         if(!sh.mends())a*=1-Ease.smooth(t,sh.gone(),sh.gone()+.15f);
         return a;
     }
-    /** Where piece {@code p} hangs at {@code t}: rising, hanging; caught by the restoring light (from CATCH on), trembling, rising a little as its fists come together. */
+    /**
+     * (2.186.0) How strongly the restoring light wraps piece {@code p} {@code t} seconds in, before it is caught: none in
+     * the ground, all of WRAP (the rim it is caught with) within WRAP_IN of leaving it, breathing a little after.
+     */
+    static float wrap(Piece p,float t){
+        float in=Ease.smooth(t,p.went,p.went+WRAP_IN);
+        return WRAP*in*(1-WRAP_BREATH*(.5f+.5f*(float)Math.sin(t*4.4f+Ease.hash(p.seed+67)*6.28)));
+    }
+    /**
+     * How strongly the pieces' yellow lights the world round them {@code t} seconds in (0 to 1): a little (WRAP_LIGHT) as
+     * they are torn out wrapped in it, all of it as they are caught ({@link #holdLight}); gone as the stand is, before the
+     * ground was mended.
+     */
+    static float pieceGlow(Shown sh,float t){
+        if(!sh.s.broke())return 0;
+        float a=WRAP_LIGHT*Ease.smooth(t,BREAK+.05f,BREAK+.4f),gone=sh.gone();
+        if(!sh.mends()&&!Float.isNaN(gone))a*=1-Ease.smooth(t,gone,gone+.15f);
+        return Math.max(a,holdLight(sh,t));
+    }
+    /**
+     * Where piece {@code p} hangs at {@code t}: rising, hanging, wrapped in the restoring light from the moment it is torn
+     * out (2.186.0); caught by it (from CATCH on), its light brighter, trembling, rising a little as its fists come together.
+     */
     static Placed at(Shown sh,Piece p,float t){
         float a=clock(sh,p,t);
         Vec3d pos=hung(p,a);
         float yaw=p.yaw+turned(p.spinY,a),pitch=p.pitch+turned(p.spinX,a),roll=p.roll+turned(p.spinZ,a);
-        float rim=0,glint=0;
+        float rim=wrap(p,t),glint=WRAP_GLINT*Ease.smooth(t,p.went,p.went+WRAP_IN);
         if(caught(sh)&&t>=CATCH){
             float in=Ease.smooth(t,CATCH,CATCH+.12f),wait=Ease.unit(Math.min(t,RESTORE),CATCH,RESTORE);
             float tr=(.01f+.028f*wait)*in*(p.big?1.4f:1);
@@ -299,7 +343,7 @@ final class DiamondBreakFx {
             pos=pos.add(tr*Math.sin(t*61+ph),tr*.8*Math.sin(t*53+ph*1.3)+rise,tr*Math.sin(t*67+ph*.7));
             float jit=tr*150*(float)Math.sin(t*59+ph);
             yaw+=jit;pitch+=jit*.6f;roll-=jit*.4f;
-            rim=in*(.85f+.15f*wait);glint=Ease.smooth(t,CATCH,CATCH+.05f);
+            rim+=(.85f+.15f*wait-rim)*in;glint+=(1-glint)*Ease.smooth(t,CATCH,CATCH+.05f);
         }
         return new Placed(pos,yaw,pitch,roll,p.size,rim,glint);
     }
@@ -333,7 +377,7 @@ final class DiamondBreakFx {
         Vec3d c=sh.c(),feet=sh.feet();int seed=sh.seed()+520;
         for(int tries=0;tries<5;tries++){
             int h=seed+k*37+tries*101;
-            double ang=(k+.5+(Ease.hash(h)-.5)*.6)*Math.PI*2/COLUMNS+Ease.hash(seed)*Math.PI*2,r=3.5+(RADIUS-1.4-3.5)*Ease.hash(h+1);
+            double ang=(k+.5+(Ease.hash(h)-.5)*.6)*Math.PI*2/COLUMNS+Ease.hash(seed)*Math.PI*2,r=COLUMN_NEAR+(RADIUS-COLUMN_EDGE-COLUMN_NEAR)*Ease.hash(h+1);
             double x=c.x+Math.cos(ang)*r,z=c.z+Math.sin(ang)*r;
             if(Math.hypot(x-feet.x,z-feet.z)<3||!sh.clearOf(x,z,2.2))continue;
             return new Vec3d(x,sh.floor+.02,z);
@@ -538,13 +582,13 @@ final class DiamondBreakFx {
      */
     static void dust(FxTex.Mesh m,Shown sh){
         float age=sh.t-BREAK;if(age<0||age>1.6f)return;
-        puffs(m,sh,BREAK,1.2,RADIUS+.4,20,.9,sh.seed()+71,.62f);
+        puffs(m,sh,BREAK,1.2,RADIUS+.4,DUST,.9,sh.seed()+71,.62f);
     }
     /** Home: dust blown out along the ground as everything crashes down into it. */
     static void homeDust(FxTex.Mesh m,Shown sh){
         if(!sh.mends())return;
         float age=sh.t-SLAM;if(age<0||age>1.6f)return;
-        puffs(m,sh,SLAM,1.5,RADIUS+1.2,24,1.1,sh.seed()+83,.72f);
+        puffs(m,sh,SLAM,1.5,RADIUS+1.2,HOME_DUST,1.1,sh.seed()+83,.72f);
     }
     /** A ring of dust out over the ground from {@code at} seconds on its clock, from {@code r0} to {@code r1} blocks out. */
     static void puffs(FxTex.Mesh m,Shown sh,float at0,double r0,double r1,int n,double size,int seed,float alpha){
@@ -581,7 +625,7 @@ final class DiamondBreakFx {
             double ang=Ease.hash(cs+3)*Math.PI*2,rad=1.8+(RADIUS+.2-1.8)*Math.sqrt(Ease.hash(cs+5));
             double x=c.x+Math.cos(ang)*rad,z=c.z+Math.sin(ang)*rad;
             if(Math.hypot(x-feet.x,z-feet.z)<2.2)continue;
-            double half=1.2+.7*Ease.hash(cs+7);
+            double half=1.0+.6*Ease.hash(cs+7);
             Vec3d q=new Vec3d(x,sh.floor+half*.35+.25*u,z);
             float a=.34f*f*in*near(m,q);if(a<=.004f)continue;
             HeavyPunchFx.puff(m,q,half,a,u,cs,tint,1,FxTex.Palette.MIST);
@@ -760,15 +804,19 @@ final class DiamondBreakFx {
             m.stretch(q.add(0,-.25,0),q,.04,Shape.SPARK,light(tn>.5f?RESTORE_LIGHT:PINK,.6f*a*(float)Math.sin(Math.PI*u)*near(m,q),1.45f).seed(seed+j*17));
         }
     }
-    /** The restoring light on the pieces it holds: a glint on each, a glow round the boulders; as each flies home a streak of the light after it. */
+    /**
+     * The restoring light on the pieces: a glint on each and a glow round the boulders from the moment they are torn out
+     * (2.186.0: until then only once they were caught), brighter as they are caught; as each flies home a streak of the
+     * light after it.
+     */
     static void pieceLight(FxTex.Mesh m,Shown sh){
-        float t=sh.t,lit=holdLight(sh,t);if(lit<=.003f||t>=SLAM+.05f)return;
+        float t=sh.t;if(t>=SLAM+.05f)return;
         int seed=sh.seed()+211;
         for(int k=0;k<PIECES;k++){
             if(k>=BOULDERS&&k%2==1)continue;
             var pc=piece(sh,k);var pl=placed(sh,pc,t);if(pl==null)continue;
             // (2.183.0) none as the boulder is seen through, as its rim: a glowing glass box over the screen otherwise
-            float tw=.6f+.4f*(float)Math.sin(t*29+k*1.7f),a=lit*near(m,pl.at())*glowing(seenNow(sh,k));if(a<=.003f)continue;
+            float tw=.6f+.4f*(float)Math.sin(t*29+k*1.7f),a=pl.glint()*near(m,pl.at())*glowing(seenNow(sh,k));if(a<=.003f)continue;
             m.sprite(pl.at(),pl.size()*.9,t*1.6+k,Shape.FLARE_B,light(RESTORE_LIGHT,.55f*a*tw,1.6f).seed(seed+k));
             if(pc.big())m.sprite(pl.at(),pl.size()*1.7,0,Shape.GLOW,light(RESTORE_LIGHT,.2f*a,1.05f));
             if(sh.mends()&&t>=RESTORE){
@@ -818,8 +866,8 @@ final class DiamondBreakFx {
         float cl=Math.min(1,a0/.32f);
         if(cl<1)m.stretch(at,at.add(0,.5+4.2*Ease.out(cl,0,1),0),.34*(1-cl*.6),Shape.STREAK,light(RESTORE_LIGHT,.85f*la*(1-cl)*(1-cl),1.3f).seed(seed+8));
         // glints rising all over the mended ground
-        for(int k=0;k<40;k++){
-            float born=.009f*k,u=(age-born)/(.5f+.22f*(float)Ease.hash(seed+k*3));if(u<0||u>=1)continue;
+        for(int k=0;k<GLINTS;k++){
+            float born=.36f/GLINTS*k,u=(age-born)/(.5f+.22f*(float)Ease.hash(seed+k*3));if(u<0||u>=1)continue;
             double az=Ease.hash(seed+k*5)*Math.PI*2,r=.4+(RADIUS-.6)*Math.sqrt(Ease.hash(seed+k*7));
             Vec3d q=at.add(Math.cos(az)*r,.1+1.8*Ease.out(u,0,1),Math.sin(az)*r);
             m.sprite(q,.11+.05*(1-u),u*3+k,Shape.FLARE_B,light(RESTORE_LIGHT,(1-u)*(1-u)*la*near(m,q),1.6f).seed(seed+k*11));
@@ -862,7 +910,9 @@ final class DiamondBreakFx {
         return new Vec3d(Math.cos(ang),0,Math.sin(ang));
     }
     /** How long crack {@code k} runs (blocks). */
-    static double crackLength(Shown sh,int k){return 3.6+(RADIUS-.8-3.6)*Ease.hash(sh.seed()+k*43);}
+    static double crackLength(Shown sh,int k){return CRACK_SHORT+(RADIUS-.8-CRACK_SHORT)*Ease.hash(sh.seed()+k*43);}
+    /** The shortest a crack runs (blocks; the longest, to .8 short of the edge). */
+    static final double CRACK_SHORT=2.6;
 
     // ───────────────────────────── the solids ─────────────────────────────
 
@@ -1025,8 +1075,7 @@ final class DiamondBreakFx {
                 StandPunchFx.burst(m,sh.ground().add(0,.35,0),1.1,.36,12,sh.seed(),PALE,PINKC,.85f*a,.75f*a);
                 FxLib.ringPlane(m,sh.ground().add(0,.06,0),new Vec3d(1,0,0),new Vec3d(0,0,1),.3+(RADIUS-.3)*Ease.unit(age,0,(float)(RADIUS/CREST)),.12,PINKC,.7f*a);
             }
-            float hl=holdLight(sh,sh.t);
-            if(hl>.01f&&sh.t<SLAM)for(int k=0;k<PIECES;k+=2){var pl=placed(sh,piece(sh,k),sh.t);if(pl!=null)m.softDisc(pl.at(),pl.size()*.7,GOLD,.45f*hl);}
+            if(sh.t<SLAM)for(int k=0;k<PIECES;k+=2){var pl=placed(sh,piece(sh,k),sh.t);if(pl!=null&&pl.glint()>.01f)m.softDisc(pl.at(),pl.size()*.7,GOLD,.45f*pl.glint());}
             float home=sh.t-SLAM;
             if(sh.mends()&&home>=0&&home<SNAP){
                 float k=1-home/SNAP;
@@ -1065,8 +1114,8 @@ final class DiamondBreakFx {
             if(t>=BREAK&&t<BREAK+.6f)f.light(g.add(0,.8,0),0xffa0dc,RADIUS+4,3.2f*Ease.smooth(t,BREAK-.01f,BREAK+.01f)*(float)Math.exp(-(t-BREAK)/.16f));
             float col=columns(sh,t);
             if(col>.01f)for(int k=0;k<COLUMNS;k+=2){Vec3d foot=column(sh,k);if(foot!=null)f.light(foot.add(0,1.5,0),0xff8ad0,5,.5f*col*Ease.smooth(t,columnAt(k),columnAt(k)+.25f));}
-            float hl=holdLight(sh,t);
-            if(hl>.01f&&t<SLAM)f.light(g.add(0,2.6,0),0xffd24a,RADIUS,.7f*hl*(.85f+.15f*(float)Math.sin(t*14)));
+            float hl=pieceGlow(sh,t);
+            if(hl>.01f&&t<SLAM)f.light(g.add(0,2.6,0),0xffd24a,RADIUS+1,.7f*hl*(.85f+.15f*(float)Math.sin(t*14)));
             if(sh.mends()&&t>=SLAM&&t<SLAM+.8f)f.light(g.add(0,.8,0),0xffe070,RADIUS+5,3.4f*Ease.smooth(t,SLAM-.01f,SLAM+.01f)*(float)Math.exp(-(t-SLAM)/.2f));
             // the cracks, torn out from where its fists landed as the crest runs out
             if(t>BREAK&&(sh.mends()?t<SLAM+CLOSE:true)){

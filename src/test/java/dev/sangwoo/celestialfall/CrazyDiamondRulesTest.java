@@ -300,7 +300,8 @@ class CrazyDiamondRulesTest {
         assertEquals(3.4,beatHold(3),1e-9);assertEquals(BEAT_HOLD_MIN,beatHold(.5),1e-9);assertEquals(BEAT_HOLD_MAX,beatHold(9),1e-9);
     }
     // ---- H, break and restore (2.182.0: "1번으로 해줘", "합 30 · 반경 6 · 45초", "가드로 막힘", "같은 공격";
-    //      2.183.0, the Full-Grown Fallingstar Beast's Reverse Gravity: "원작처럼 약 3초 붙잡음", "맞는 범위도 넓힘 (약 10블록)") ----
+    //      2.183.0, the Full-Grown Fallingstar Beast's Reverse Gravity: "원작처럼 약 3초 붙잡음", "맞는 범위도 넓힘 (약 10블록)";
+    //      2.186.0: "범위를 대폭 줄이고", "5블록") ----
     @Test void theBreakLiftsWhomItReachesHangsThemAboutThreeSecondsAndTheMendingSlamsThemDown(){
         // its fists land, the ground is mended, whom it lifted strike the ground, it ends: in that order
         int[] order={0,BREAK_AT,BREAK_AT+LIFT_TICKS,RESTORE_AT,SLAM_AT,BREAK_LENGTH};
@@ -310,17 +311,19 @@ class CrazyDiamondRulesTest {
         assertEquals(2.9,RESTORE_AFTER/20.0,1e-9);assertTrue((RESTORE_AFTER-LIFT_TICKS)/20.0>=2.3);
         // its user held where they stand from the press until the slam; it ends 4 s in
         assertEquals(SLAM_AT,HOLD);assertEquals(80,BREAK_LENGTH);
-        // the user's numbers: 30 in all (18 the blow, 12 the slam), radius 10 ("약 10블록"), 45 s from its end
+        // the user's numbers: 30 in all (18 the blow, 12 the slam), radius 5 (2.186.0: "범위를 대폭 줄이고", "5블록"), 45 s from its end
         assertEquals(18,BREAK_DAMAGE,1e-6);assertEquals(12,SLAM_DAMAGE,1e-6);assertEquals(30,BREAK_TOTAL,1e-6);
-        assertEquals(10,BREAK_RADIUS,1e-9);assertEquals(900,BREAK_COOLDOWN);assertEquals(45*20,BREAK_COOLDOWN);
+        assertEquals(5,BREAK_RADIUS,1e-9);assertEquals(900,BREAK_COOLDOWN);assertEquals(45*20,BREAK_COOLDOWN);
         assertEquals(1000+80+900,breakReady(1000+BREAK_LENGTH));
         // where the ground breaks: 1.7 in front of its user (the game's yaw: 0 faces south, +z; 90 west, -x)
         double[] c=breakCenter(10,64,20,0);assertArrayEquals(new double[]{10,64,21.7},c,1e-9);
         c=breakCenter(10,64,20,90);assertArrayEquals(new double[]{8.3,64,20},c,1e-9);
         c=breakCenter(10,64,20,180);assertArrayEquals(new double[]{10,64,18.3},c,1e-9);
-        // its reach: within 10 of it by their near side, from 1.5 under its ground to 3 over it
-        assertTrue(breakArea(9.9,0,0,0));assertTrue(breakArea(10.2,0,0,.3));assertFalse(breakArea(10.4,0,0,.3));
-        assertTrue(breakArea(6.5,0,7.5,.3),"9.92 off flat, their near side 9.62");assertFalse(breakArea(7.5,0,7.5,.3),"10.6 off, their near side 10.3");
+        // its reach: within 5 of it by their near side, from 1.5 under its ground to 3 over it
+        assertTrue(breakArea(4.9,0,0,0));assertTrue(breakArea(5.2,0,0,.3));assertFalse(breakArea(5.4,0,0,.3));
+        assertTrue(breakArea(3.5,0,3.7,.3),"5.09 off flat, their near side 4.79");assertFalse(breakArea(3.9,0,3.9,.3),"5.52 off, their near side 5.22");
+        // (2.183.0's 10 and 2.182.0's 6 are out of it now)
+        assertFalse(breakArea(6.5,0,0,.3));assertFalse(breakArea(9.9,0,0,.3));
         assertTrue(breakArea(0,-1.5,0,.3));assertFalse(breakArea(0,-1.6,0,.3));
         assertTrue(breakArea(0,3,0,.3));assertFalse(breakArea(0,3.1,0,.3));
         // the mending reaches farther than the blow (whom it lifted drift a little) and spares them the fall long enough

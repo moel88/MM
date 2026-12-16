@@ -1309,8 +1309,8 @@ public final class MpClient implements ClientModInitializer {
      * mended 67 ticks on and the boulders slam it down (69 ticks on: 12, down within two ticks), its fall spared. H again:
      * refused (45 s from its end). The cooldowns off: H on the watcher's guard ("GUARD+"): taken on it, not lifted; a
      * perfect guard ("PGUARD+": F as the caster's smash drawn here is 0.3 s in) the same, the caster staggered. The
-     * watcher 13 blocks off (11.3 from the break): H reaches no one; 11 blocks off (9.3 from the break, inside its ten):
-     * lifted and slammed. Lifted, the watcher's evasive ("EVADE+": C as the caster's smash drawn here is 1.5 s in and it
+     * watcher 8 blocks off (6.3 from the break): H reaches no one; 6 blocks off (4.3 from the break, inside its five,
+     * 2.186.0; it was 13 and 11 blocks off for its ten): lifted and slammed. Lifted, the watcher's evasive ("EVADE+": C as the caster's smash drawn here is 1.5 s in and it
      * hangs): out of it, falling where it hangs, spared, not slammed. H and the caster struck before the ground breaks
      * ("HITME"): stopped short, no one lifted. H and the caster's stand changed as the watcher hangs ("GOLD": Q cannot put
      * it in, the H holding its user until the slam): the mending lost, the watcher let go of where it hangs and not
@@ -1325,8 +1325,8 @@ public final class MpClient implements ClientModInitializer {
         "190 NOCDON","195 HOME","200 HEAL",
         "205 GUARD+","215 H","300 GUARD-",
         "315 HOME","318 HEAL","320 PGUARD+","330 H","415 PGUARD-",
-        "430 DIST13","435 HEAL","440 H",
-        "530 DIST11","535 HEAL","540 H",
+        "430 DIST8","435 HEAL","440 H",
+        "530 DIST6","535 HEAL","540 H",
         "640 HOME","645 HEAL","650 EVADE+","655 H","760 EVADE-",
         "775 HOME","780 HEAL","785 H","788 HITME",
         "810 HOME","815 HEAL","820 H","850 GOLD",

@@ -333,6 +333,8 @@ public final class CrazyDiamondRules {
     // 엘든링에 내리는 별의 짐승 성체가 2페이즈가 되면 하는 패턴이랑 비슷 할 정도로 이펙트를 만들어줘 일단 어떤 패턴인지
     // 파악하고 질문해": the Full-Grown Fallingstar Beast's Reverse Gravity, read from its fight and confirmed ("맞음, 이
     // 패턴"); asked and answered: "원작처럼 약 3초 붙잡음", "맞는 범위도 넓힘 (약 10블록)", "분홍·노랑 그대로 (추천)".)
+    // (2.186.0, user request: "이제 H스킬을 조정하자 범위를 대폭 줄이고 공중에 떠 있는 블록은 떠있을때부터 노란색 이펙트가
+    // 둘러져있게"; asked how far and answered: "5블록". Its reach is 5 again, half of 2.183.0's; the rest of it as it was.)
     // Its user on the ground with the stand out, H makes it come round to the front, raise both fists high over its head
     // and hammer them down on the ground BREAK_AHEAD in front of its user, BREAK_AT ticks in: the ground round where they
     // land breaks, and everyone within BREAK_RADIUS of it (their near side; from BREAK_LOW under its ground to BREAK_HIGH
@@ -358,8 +360,8 @@ public final class CrazyDiamondRules {
     public static final float BREAK_DAMAGE=18,SLAM_DAMAGE=12,BREAK_TOTAL=BREAK_DAMAGE+SLAM_DAMAGE;
     /** Ticks from its end until it is ready again (45 s). */
     public static final int BREAK_COOLDOWN=900;
-    /** The ground breaks round the point BREAK_AHEAD in front of its user's feet (where the two fists land), out to BREAK_RADIUS (2.183.0: 10, "약 10블록"). */
-    public static final double BREAK_AHEAD=1.7,BREAK_RADIUS=10;
+    /** The ground breaks round the point BREAK_AHEAD in front of its user's feet (where the two fists land), out to BREAK_RADIUS (2.186.0: 5, the user's "범위를 대폭 줄이고" and "5블록"; 2.183.0: 10, "약 10블록"; 2.182.0: 6). */
+    public static final double BREAK_AHEAD=1.7,BREAK_RADIUS=5;
     /** How far under and over that ground one's feet may be for it to reach them (blocks). */
     public static final double BREAK_LOW=1.5,BREAK_HIGH=3;
     /**
