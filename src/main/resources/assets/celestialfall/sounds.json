@@ -1179,6 +1179,15 @@
       }
     ]
   },
+  "crazy_diamond_summon": {
+    "sounds": [
+      {
+        "name": "celestialfall:crazy_diamond_summon",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
   "isosang_m1_1": {
     "sounds": [
       {

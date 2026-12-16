@@ -30,6 +30,10 @@ of the same entry (the frog's return, the fly's, the tree's withering) is laid b
   smash  (2.182.0) Crazy Diamond's H, break and restore: the ground's smash (its loudest sound), 8 ticks in
          (client/stand/DiamondBreak.SOUND at BREAK-0.05 s, 0.4 s), from the shots' 'diamond H at' lines
   smashed (2.182.0) the same smash of someone else's H on the filmed player (the shots' FAKEDH: 'their H on me at')
+  dcall  (2.187.0) Crazy Diamond called out (Q): its call (the user's recording) on the tick it starts to come out
+         (client/stand/StandCall), the tick before the shots' 'call sound crazy_diamond_summon at' line (a tick's line
+         is written before the stand's own tick: tools/stand/shots/mux_call.py); the sound of it going back comes
+         with it as the sound run played it
 """
 import math
 import os
@@ -69,6 +73,8 @@ KINDS = {
     # the first field of the shots' line ('age,reached,thrown,...'); and the filmed player's own fall under a stand-in's H
     'smash': ('crazy_diamond_break_smash', 8, r'diamond H at (\d+): ([0-9.]+),'),
     'smashed': ('crazy_diamond_break_smash', 8, r'their H on me at (\d+): ([0-9.]+),'),
+    # (2.187.0) Crazy Diamond's call as Q brings it out: the entry's first, the tick before its line in the log
+    'dcall': ('crazy_diamond_summon', -1, r'call sound crazy_diamond_summon at (\d+)'),
 }
 
 

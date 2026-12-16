@@ -510,7 +510,8 @@ def arrow_line(t):
 
 def call_line(t):
     """Star Platinum called out and back (Q, 2.72.0): the sound playing as it comes out (the call, "Star Platinum!") or
-    goes back (the sound of it going), else whether it is out. With FILM_CALL_AWAKE=1 also its time stop, the
+    goes back (the sound of it going), else whether it is out. Crazy Diamond's own call (2.187.0) reads as the user's
+    recording; it goes with Star Platinum's sound, so that line is the same. With FILM_CALL_AWAKE=1 also its time stop, the
     awakened's: whether the player is awakened, H tapped before (nothing at all) and after (the time stop)."""
     if not rush: return None, None
     i = bisect.bisect_right([a for a, _ in rush], t * 20 + 1e-6) - 1
@@ -519,6 +520,7 @@ def call_line(t):
     call, out = r.get('call') or '', r.get('server_out') == '1'
     color = (255, 255, 255)
     if call == 'star_platinum_summon': parts.append('Q · 스탠드 나옴 · 소리: 부르는 소리 "스타플래티나!"'); color = (200, 180, 255)
+    elif call == 'crazy_diamond_summon': parts.append('Q · 스탠드 나옴 · 소리: 보내 주신 소환 녹음'); color = (255, 170, 215)
     elif call == 'star_platinum_dismiss': parts.append('Q · 스탠드 들어감 · 소리: 사라지는 소리'); color = (170, 200, 255)
     else: parts.append('스탠드 나와 있음' if out else '스탠드 들어가 있음')
     if os.environ.get('FILM_CALL_AWAKE') == '1' and r.get('awake') not in (None, ''):

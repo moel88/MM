@@ -30,7 +30,9 @@ import net.minecraft.util.math.Vec3d;
  * user comes into sight is simply there. It follows its user once a tick by a critically damped spring and is drawn
  * between ticks (GoldFollow), its look worked out for the frame's own moment. Coming out and going back, faint pink
  * afterimages trail it. While it is out it and its user are wrapped in a pink aura (StandAuraLayer's pink), which comes
- * and goes with its glow. It has no sound of its own coming out or going back (as Gold Experience).
+ * and goes with its glow. (2.187.0, user request: "이번에는 Q소환 효과음 q해제 효과음은 스타플래티나랑 골익이랑 똑같이")
+ * Called out or back by its user (Q) it is heard as Star Platinum is (StandCall): its own call as it starts to come
+ * out, the same sound as Star Platinum's as it starts to go back; out or back otherwise, it is silent.
  * <p>
  * Its rush (E; the rush is heard by StandRush, what it does through it is DiamondRush): it goes round to the front of its
  * user on an arc past their shoulder (never through them), facing where they face, throws its fists, afterimages of its
@@ -87,10 +89,14 @@ public final class DiamondPresence {
                 // out before this body came into sight (a respawned or newly seen player): already at rest
                 s.since=seen.contains(p.getId())?ticks-1:Long.MIN_VALUE/4;
                 ALL.put(p.getUuid(),s);
+                // (2.187.0) coming out in sight: its call heard as it starts (if its user called it), as Star Platinum's
+                if(seen.contains(p.getId()))StandCall.changed(mc,p,true,StandCall.DIAMOND_SUMMON);
             }else if(out!=s.out){
                 // the frames to come show the tick before this one to this one: the change starts where they start,
                 // from the look the last one had got to there, so nothing jumps
                 s.look(ticks-1,trail);s.from.set(trail);s.hasFrom=true;s.out=out;s.since=ticks-1;
+                // (2.187.0) and so does its sound: its call, or the sound of it going, if its user called it so
+                StandCall.changed(mc,p,out,StandCall.DIAMOND_SUMMON);
             }
             // its user stopped in a time stop: it stands as it stood, neither following nor stirring
             if(StandTimeStop.stopped(p))continue;

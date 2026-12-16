@@ -19,9 +19,16 @@ import net.minecraft.entity.player.PlayerEntity;
  * sound is over, that one fades out over a few ticks (StandAttack.Shout) as the next starts. Loud for its user and
  * those near, fading out to CARRY blocks (not placed in the world: as the stand's other sounds). The cut recordings:
  * tools/stand/cut_summon.py.
+ * <p>
+ * (2.187.0, user request: "이번에는 Q소환 효과음 q해제 효과음은 스타플래티나랑 골익이랑 똑같이", the user's recording
+ * "STAND SUMMON (VOICE)" of Crazy Diamond's sounds) Crazy Diamond called out and back is heard the same way
+ * (DiamondPresence): its own call as it comes out (tools/stand/cut_diamond_summon.py), and going back the same sound
+ * Star Platinum goes with. Gold Experience has neither (the user's choice at 2.146.0: no sound).
  */
 public final class StandCall {
     static final String SUMMON="star_platinum_summon",DISMISS="star_platinum_dismiss";
+    /** (2.187.0) Crazy Diamond's own call; going back it sounds as Star Platinum does ({@link #DISMISS}). */
+    static final String DIAMOND_SUMMON="crazy_diamond_summon";
     static final float VOLUME=1f,CARRY=40;
     /** Each user's last call heard, while it may still be sounding. */
     private static final Map<UUID,StandAttack.Shout> PLAYING=new HashMap<>();
@@ -32,17 +39,21 @@ public final class StandCall {
      * is out ({@code isOut}) and whether its user called it so ({@code called}): the call or the going, or none (it
      * did not come out or go back at its user's call, or this client has its own reason, such as its user asleep).
      */
-    static String cue(boolean out,boolean isOut,boolean called){
+    static String cue(boolean out,boolean isOut,boolean called){return cue(SUMMON,out,isOut,called);}
+    /** (2.187.0) The same for a stand whose call is {@code summon}: its own call coming out, the one sound of going back. */
+    static String cue(String summon,boolean out,boolean isOut,boolean called){
         if(!called||isOut!=out)return null;
-        return out?SUMMON:DISMISS;
+        return out?summon:DISMISS;
     }
 
     /** This user's stand starts to come out ({@code out}) or go back now, as this client draws it. */
-    static void changed(MinecraftClient mc,PlayerEntity p,boolean out){
+    static void changed(MinecraftClient mc,PlayerEntity p,boolean out){changed(mc,p,out,SUMMON);}
+    /** (2.187.0) The same for a stand whose call is {@code summon} (Crazy Diamond's: {@link #DIAMOND_SUMMON}). */
+    static void changed(MinecraftClient mc,PlayerEntity p,boolean out,String summon){
         var last=PLAYING.remove(p.getUuid());
         if(last!=null&&!last.isDone())last.fade();
         var holder=(StandHolder)p;
-        String sound=cue(out,holder.botand$isStandOut(),holder.botand$standCalled());
+        String sound=cue(summon,out,holder.botand$isStandOut(),holder.botand$standCalled());
         if(sound==null)return;
         float volume=volume(mc,p);if(volume<=.01f)return;
         var s=new StandAttack.Shout(CelestialFall.id(sound),volume);
