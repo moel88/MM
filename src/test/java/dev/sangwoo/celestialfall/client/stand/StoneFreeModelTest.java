@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The files of Stone Free's body (2.189.0): the Blockbench model the user made and sent ("StoneFree_V3.bbmodel"), put in
+ * The files of Stone Free's body (2.189.0; 2.189.1: the user's next file): the Blockbench model the user made and sent ("StoneFree_V4.bbmodel"), put in
  * as it is (tools/stand/import_stone_free.py writes it out as Blockbench exports a Bedrock model). These hold it to the
  * file that was sent: every bone, every cube and every face's place on the texture, and the texture byte for byte.
  */
@@ -57,13 +57,13 @@ class StoneFreeModelTest {
                 lines.add("C|"+String.join(",",parts));
             }
         }
-        assertEquals(33+665,lines.size(),"33 bones and 665 cubes");
-        assertEquals("623638bade2bfc9694ddd2afa6f02c4b300bbd69bd8d9023f526043a1d0b2c82",hex(String.join("\n",lines).getBytes(StandardCharsets.UTF_8)));
+        assertEquals(33+713,lines.size(),"33 bones and 713 cubes");
+        assertEquals("04310390bbfd95e9db8e3d7818d479c368fea69c81518b6ce0daacd3d0e5db48",hex(String.join("\n",lines).getBytes(StandardCharsets.UTF_8)));
     }
 
     /** The texture is the one the model carried, byte for byte: 256 x 256, as the geo.json says. */
     @Test void itsTextureIsTheModelsOwnByteForByte()throws Exception{
-        assertEquals("d16e42bfeb3a1742290a48892f07a42cdf418b464f24777a03c85b3812f75de6",hex(textureBytes()));
+        assertEquals("d77a374505ccc0030717c0bfc5ef5eeb9013701de5ab54081757c23e1be7be96",hex(textureBytes()));
         var image=ImageIO.read(new java.io.ByteArrayInputStream(textureBytes()));
         var d=geometry().getAsJsonObject("description");
         assertEquals(256,image.getWidth());assertEquals(256,image.getHeight());
@@ -99,11 +99,11 @@ class StoneFreeModelTest {
                 }
             }
         }
-        assertEquals(665*6,faces);
+        assertEquals(713*6,faces);
     }
 
     /**
-     * Its build: soles on the ground and the top of its head 32.49 units up (2.03 blocks at a sixteenth of a block a
+     * Its build: soles on the ground and the top of its head 31.92 units up (1.99 blocks at a sixteenth of a block a
      * unit), as wide as it is built, the same on its left as on its right; and the bones a pose will turn are all there
      * under one root, each side's the other's mirror: the body's from the pelvis up to the head with its crown and its
      * shades, either arm down to its five fingers, either leg down to its foot.
@@ -119,7 +119,7 @@ class StoneFreeModelTest {
                 for(int i=0;i<3;i++){lo[i]=Math.min(lo[i],o.get(i).getAsDouble());hi[i]=Math.max(hi[i],o.get(i).getAsDouble()+s.get(i).getAsDouble());}
             }
         }
-        assertEquals(0,lo[1],1e-6);assertEquals(32.48556,hi[1],1e-5);
+        assertEquals(0,lo[1],1e-6);assertEquals(31.91659,hi[1],1e-5);
         assertEquals(7.37982,hi[0],1e-5);assertEquals(-7.37982,lo[0],1e-5);
         assertEquals(33,named.size());
         for(var b:named.values()){
