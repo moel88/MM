@@ -16,9 +16,12 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The files of Stone Free's body (2.189.0; 2.189.1: the user's next file): the Blockbench model the user made and sent ("StoneFree_V4.bbmodel"), put in
+ * The files of Stone Free's body (2.189.0; 2.189.1 and 2.198.0: the user's next files): the Blockbench model the user made and sent (now
+ * "StoneFree_V8.bbmodel", 2.198.0, user request with the file: "모델 이걸로 변경"; before it "StoneFree_V4.bbmodel"), put in
  * as it is (tools/stand/import_stone_free.py writes it out as Blockbench exports a Bedrock model). These hold it to the
- * file that was sent: every bone, every cube and every face's place on the texture, and the texture byte for byte.
+ * file that was sent: every bone, every cube and every face's place on the texture, and the texture byte for byte. The
+ * values here are made straight from that file (tools/stand/fingerprint_stone_free.py, which shares nothing with the
+ * importer), never copied from what the importer wrote.
  */
 class StoneFreeModelTest {
     private static final String[] FACES={"north","east","south","west","up","down"};
@@ -57,16 +60,16 @@ class StoneFreeModelTest {
                 lines.add("C|"+String.join(",",parts));
             }
         }
-        assertEquals(33+713,lines.size(),"33 bones and 713 cubes");
-        assertEquals("04310390bbfd95e9db8e3d7818d479c368fea69c81518b6ce0daacd3d0e5db48",hex(String.join("\n",lines).getBytes(StandardCharsets.UTF_8)));
+        assertEquals(33+393,lines.size(),"33 bones and 393 cubes");
+        assertEquals("f3ce29962c51cb8ba2d0eed2696c4d5aaf400b4ab0c02b61595f943dd5e8e25d",hex(String.join("\n",lines).getBytes(StandardCharsets.UTF_8)));
     }
 
-    /** The texture is the one the model carried, byte for byte: 256 x 256, as the geo.json says. */
+    /** The texture is the one the model carried, byte for byte: 128 x 128 (2.198.0; it was 256 x 256), as the geo.json says. */
     @Test void itsTextureIsTheModelsOwnByteForByte()throws Exception{
-        assertEquals("d77a374505ccc0030717c0bfc5ef5eeb9013701de5ab54081757c23e1be7be96",hex(textureBytes()));
+        assertEquals("b13d3ae05daca84305a2be806c337486475ca3054a2692325c73ab5e54971de8",hex(textureBytes()));
         var image=ImageIO.read(new java.io.ByteArrayInputStream(textureBytes()));
         var d=geometry().getAsJsonObject("description");
-        assertEquals(256,image.getWidth());assertEquals(256,image.getHeight());
+        assertEquals(128,image.getWidth());assertEquals(128,image.getHeight());
         assertEquals(image.getWidth(),d.get("texture_width").getAsInt());assertEquals(image.getHeight(),d.get("texture_height").getAsInt());
     }
 
@@ -99,11 +102,11 @@ class StoneFreeModelTest {
                 }
             }
         }
-        assertEquals(713*6,faces);
+        assertEquals(393*6,faces);
     }
 
     /**
-     * Its build: soles on the ground and the top of its head 31.92 units up (1.99 blocks at a sixteenth of a block a
+     * Its build: soles on the ground and the top of its head 31.68 units up (1.98 blocks at a sixteenth of a block a
      * unit), as wide as it is built, the same on its left as on its right; and the bones a pose will turn are all there
      * under one root, each side's the other's mirror: the body's from the pelvis up to the head with its crown and its
      * shades, either arm down to its five fingers, either leg down to its foot.
@@ -119,8 +122,8 @@ class StoneFreeModelTest {
                 for(int i=0;i<3;i++){lo[i]=Math.min(lo[i],o.get(i).getAsDouble());hi[i]=Math.max(hi[i],o.get(i).getAsDouble()+s.get(i).getAsDouble());}
             }
         }
-        assertEquals(0,lo[1],1e-6);assertEquals(31.91659,hi[1],1e-5);
-        assertEquals(7.37982,hi[0],1e-5);assertEquals(-7.37982,lo[0],1e-5);
+        assertEquals(0,lo[1],1e-6);assertEquals(31.68366,hi[1],1e-5);
+        assertEquals(7.0,hi[0],1e-5);assertEquals(-7.0,lo[0],1e-5);
         assertEquals(33,named.size());
         for(var b:named.values()){
             String name=b.get("name").getAsString();

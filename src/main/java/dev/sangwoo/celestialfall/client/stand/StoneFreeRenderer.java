@@ -20,11 +20,11 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * the model's doing (StoneFreeModel turns the bones each frame); nothing of them is drawn here.
  */
 public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> {
-    /** Its size: a unit of the model a sixteenth of a block, as it is built (the top of its head 31.92 units: 1.99 blocks). */
+    /** Its size: a unit of the model a sixteenth of a block, as it is built (the top of its head 31.68 units: 1.98 blocks; 2.198.0, the user's file V8). */
     public static final float SCALE=1.0f;
     static final float SHADOW=.45f;
-    /** (2.190.0) The height it leans about as it follows its user (blocks above its feet at its size): its hips (the model's "body" bone, 12.44 units up). */
-    static final float WAIST=12.44f/16f*SCALE;
+    /** (2.190.0) The height it leans about as it follows its user (blocks above its feet at its size): its hips (the model's "body" bone: 12 units up in the user's file V8, 2.198.0; 12.44 in V4). */
+    static final float WAIST=12f/16f*SCALE;
     /** For the capture tools: how many bodies have been drawn. */
     public static long drawn;
 

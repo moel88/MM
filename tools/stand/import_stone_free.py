@@ -1,4 +1,4 @@
-"""Stone Free's model as the user sent it (2.189.0: the user's upload "StoneFree_V3.bbmodel"; 2.189.1: their next file "StoneFree_V4.bbmodel"; a Blockbench model they made
+"""Stone Free's model as the user sent it (2.189.0: the user's upload "StoneFree_V3.bbmodel"; 2.189.1: their next file "StoneFree_V4.bbmodel"; 2.198.0: "StoneFree_V8.bbmodel", sent with "모델 이걸로 변경"; a Blockbench model they made
 themselves, after "내가 모델링만 만들어올테니까 보탠드에 너가 그대로 넣는건 돼?"). The model goes in as it is: this only
 writes it out the way Blockbench itself exports a Bedrock model, which is what GeckoLib reads. Nothing is reshaped,
 added, left out or repainted.
