@@ -19,8 +19,11 @@ final class StoneYarn {
     static final class Line {
         int n;
         final float[] x=new float[MOST],y=new float[MOST],z=new float[MOST],out=new float[MOST],alpha=new float[MOST],along=new float[MOST],thin=new float[MOST];
+        /** How many times as thick as the arm's thread it is drawn (2.203.0: the body's own threads are seen from further off than a fist's cord). */
+        float gauge=1;
         private final Vector3f p=new Vector3f();
-        Line clear(){n=0;return this;}
+        Line clear(){n=0;gauge=1;return this;}
+        Line gauge(float g){gauge=g;return this;}
         /** Its next point: at ({@code px}, {@code py}, {@code pz}) in the space {@code pose} turns into the view. */
         void add(Matrix4f pose,float px,float py,float pz,float wound,float solid){
             if(n>=MOST)return;
@@ -77,7 +80,7 @@ final class StoneYarn {
             if(i>0?side.dot(last)<0:side.dot(high)<0)side.negate();
             last.set(side);
             lit[i]=side.dot(high)>=0?1:0;
-            float h=StoneThreads.half(far,line.out[i],pixel,screen);
+            float h=StoneThreads.half(far,line.out[i],pixel,screen)*line.gauge;
             // (a free end: thinner to its point, and until its very end never narrower than it can be seen)
             float thick=line.thin[i];
             if(thick<1)h=thick<=0?0:Math.max(h*thick,Math.min(h,pixel*screen*StoneThreads.LEAST*.5f*far));

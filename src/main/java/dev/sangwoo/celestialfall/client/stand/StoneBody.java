@@ -42,8 +42,13 @@ import org.lwjgl.glfw.GLFW;
 public final class StoneBody {
     /** The thread body, seconds: its thread comes loose as it begins, and winds back as it ends (or as one of its places is used up). */
     static final float LOOSEN=.5f,WIND=.45f;
+    /**
+     * (2.203.0) The whole body, seconds: it comes undone into thread from the neck down as it begins, and winds shut as it
+     * ends; and as a basic attack goes through it, it is thrown wider for a moment (up, then settling).
+     */
+    static final float UNDO=.55f,REDO=.5f,PULSE_UP=.05f,PULSE_DOWN=.6f,FLUNG_OUT=.1f,FLUNG_BACK=.5f;
     /** A hole, seconds: it opens, stays open (longer while more blows of the same basic attack come through), and winds shut. */
-    static final float HOLE_OPEN=.09f,HOLE_HELD=.34f,HOLE_SHUT=.55f,HOLE_AGAIN=.22f;
+    static final float HOLE_OPEN=.09f,HOLE_HELD=.45f,HOLE_SHUT=.6f,HOLE_AGAIN=.22f;
     /** The sewing, seconds: the last stitch is in (the rest of its second it is drawn tight), and how long the stitches take to sink in once healed, or to come out cut short. */
     static final float STITCHED=.78f,SEW_LENGTH=StoneFreeRules.SEW_LENGTH/20f,SINK=.6f,UNPICK=.3f;
     /** How long with no word of a thread body before it is taken to be over (ticks: the server tells of it each second). */
@@ -55,6 +60,10 @@ public final class StoneBody {
         public final int pass;final float at;float until;
         /** The way the blow went across the ground (a yaw, the world's), how high on the body it came (0 to 1), and its striker (entity id, -1 none). */
         final float yaw,height;final int striker;final int seed;
+        /** (2.203.0) Opened by another blow of a basic attack already gone through (its burst was the first one's). */
+        boolean again;
+        /** (2.203.0) Where its middle was drawn last, in the body's own space (blocks of the model, as StoneBodyFeature laid it), and in which tick: its light is drawn there (StoneBodyFx). */
+        float rx=Float.NaN,ry,rz;long seen=Long.MIN_VALUE;
         Hole(int pass,float at,float yaw,float height,int striker,int seed){this.pass=pass;this.at=at;this.until=at+HOLE_OPEN+HOLE_HELD;this.yaw=yaw;this.height=height;this.striker=striker;this.seed=seed;}
         /** How far open it is at {@code t} on the body's clock (0 shut, 1 open). */
         public float open(float t){
@@ -85,6 +94,8 @@ public final class StoneBody {
         /** Drawn here as its user's key said it (the local player's): its press's tick here, the server's start once told (MIN_VALUE: not yet), and the ready it had before. */
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
         boolean is(long s){return start==s||serverStart==s;}
+        /** (2.203.0) The tick it was last drawn on its user's body in (StoneBodyFeature): where it is not drawn, its light is not either (StoneBodyFx). */
+        long drawn=Long.MIN_VALUE;
         Body(long start,long serverAge,long received,int seed){this.start=start;this.serverAge=serverAge;this.received=received;this.seed=seed;this.heard=received;}
         /** Seconds on its clock this frame. */
         public float age(float delta){return (serverAge+StandRush.ticks-received+Math.max(0,Math.min(1,delta)))/20f;}
@@ -102,10 +113,31 @@ public final class StoneBody {
             if(!Float.isNaN(ended)&&(Float.isNaN(back)||ended<back))back=ended;
             return Float.isNaN(back)?in:in*(1-smooth((t-back)/WIND));
         }
+        /** (2.203.0) How far the whole body has come undone into thread at {@code t} (0 the body as it is, 1 thread): as it begins, and wound shut as it ends. */
+        public float undone(float t){
+            if(t<0)return 0;
+            float in=late?1:smooth(t/UNDO);
+            return Float.isNaN(ended)?in:in*(1-smooth((t-ended)/REDO));
+        }
+        /** (2.203.0) How wide a basic attack going through it has thrown its thread at {@code t} (0 to 1): up at once as a hole opens, then settling. */
+        public float pulse(float t){
+            float p=0;
+            for(var h:holes){float s=t-h.at;if(s<0||h.again)continue;p=Math.max(p,smooth(s/PULSE_UP)*(1-smooth((s-PULSE_UP)/PULSE_DOWN)));}
+            return p;
+        }
+        /** (2.203.0) How far its threads are flung out from the body as it comes undone at {@code t} (0 to 1): out at once, then settling round it. */
+        public float flung(float t){
+            if(t<0||late)return 0;
+            return smooth(t/FLUNG_OUT)*(1-smooth((t-FLUNG_OUT)/FLUNG_BACK));
+        }
+        /** Its clock when it began to wind back (NaN: it is on). */
+        public float ended(){return ended;}
+        /** Why it wound back (StoneFreeBody's; -1 not told). */
+        public int why(){return why;}
         /** Whether anything of it shows at {@code t}. */
         public boolean shows(float t){
             if(t<0)return false;
-            if(on()||t<ended+WIND)return true;
+            if(on()||t<ended+Math.max(WIND,REDO))return true;
             for(var h:holes)if(h.shows(t))return true;
             return false;
         }
@@ -115,6 +147,8 @@ public final class StoneBody {
         public final long start;final long serverAge,received;final int seed;
         /** Its clock (seconds) when it healed (NaN: not), when it was cut short (NaN: not), and what it healed. */
         float healedAt=Float.NaN,stopped=Float.NaN,healed;
+        /** (2.203.0) Where each seam's needle was drawn last and where the seam's two ends are, in the body's own space (blocks of the model), and in which tick: their light is drawn there (StoneBodyFx). */
+        final float[] heads=new float[StoneBodyShapes.SEAMS*3],ends=new float[StoneBodyShapes.SEAMS*6];long seen=Long.MIN_VALUE;
         long ready;
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
         boolean is(long s){return start==s||serverStart==s;}
@@ -201,7 +235,8 @@ public final class StoneBody {
                     Hole last=null;
                     for(var h:body.holes)if(h.striker==other&&h.shows(t))last=h;
                     if(last!=null){last.until=Math.max(last.until,Math.min(t,last.until)+HOLE_AGAIN);return;}
-                    body.holes.add(new Hole(Math.max(0,body.used-1),t,a,c,other,body.seed*131+body.holes.size()*17+7));
+                    var more=new Hole(Math.max(0,body.used-1),t,a,c,other,body.seed*131+body.holes.size()*17+7);more.again=true;
+                    body.holes.add(more);
                     return;
                 }
                 note(body,used,t);
@@ -362,6 +397,9 @@ public final class StoneBody {
     }
     /** This player's thread body (null if none was heard). */
     public static Body of(UUID id){return BODIES.get(id);}
+    /** Every thread body and every sewing heard of (StoneBodyFx draws their light). */
+    static Map<UUID,Body> bodies(){return BODIES;}
+    static Map<UUID,Sewing> sewings(){return SEWINGS;}
     /** This player's sewing (null if none was heard). */
     public static Sewing sewing(UUID id){return SEWINGS.get(id);}
     /** Whether this player is sewing their body now (Y held): they walk slowly and do nothing else. */

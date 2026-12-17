@@ -32,7 +32,7 @@ class StoneBodyTest {
         b.used=4;b.usedAt[1]=5;b.usedAt[2]=6;b.usedAt[3]=7;b.ended=7;
         assertFalse(b.on());assertEquals(0,b.left());
         for(int k=0;k<4;k++)assertEquals(0,b.loose(k,7+WIND),1e-6f);
-        assertTrue(b.shows(7.2f));assertFalse(b.shows(7+WIND+.01f));assertFalse(b.shows(-.1f));
+        assertTrue(b.shows(7.2f));assertFalse(b.shows(7+Math.max(WIND,REDO)+.01f));assertFalse(b.shows(-.1f));
     }
     @Test void aThreadBodyThatRunsOutWindsBackAllAtOnce(){
         var b=body();float end=StoneFreeRules.BODY_LENGTH/20f;
@@ -75,8 +75,45 @@ class StoneBodyTest {
         var b=body();b.ended=4;
         b.holes.add(new Hole(3,3.95f,0,.5f,-1,3));
         float shut=3.95f+HOLE_OPEN+HOLE_HELD+HOLE_SHUT;
-        assertTrue(shut>4+WIND);
+        assertTrue(shut>4+Math.max(WIND,REDO));
         assertTrue(b.shows(shut-.02f));assertFalse(b.shows(shut+.02f));
+    }
+    @Test void theWholeBodyComesUndoneAsItBeginsAndWindsShutAsItEnds(){
+        // (2.203.0, user request: "퀄리티가 너무 안 좋아 엄청 올려봐")
+        var b=body();
+        assertEquals(0,b.undone(-.1f),0);assertEquals(0,b.undone(0),0);assertEquals(1,b.undone(UNDO),1e-6f);assertEquals(1,b.undone(19.9f),1e-6f);
+        assertTrue(UNDO<=.6f,"thread within half a second or so of the key");
+        float last=0;
+        for(float t=0;t<UNDO+.1f;t+=FRAME){float v=b.undone(t);assertTrue(v>=last&&v-last<.06f,"it comes undone without a jump");last=v;}
+        // its threads are flung out at once, and settle round it
+        assertEquals(0,b.flung(0),0);assertEquals(1,b.flung(FLUNG_OUT),1e-6f);assertEquals(0,b.flung(FLUNG_OUT+FLUNG_BACK),1e-6f);assertEquals(0,b.flung(9),0);
+        last=0;
+        for(float t=0;t<1;t+=FRAME){float v=b.flung(t);assertTrue(v>=0&&v<=1&&Math.abs(v-last)<.28f,"flung and settling without a jump at "+t);last=v;}
+        // it ends: wound shut again, whole by the time nothing of it shows
+        b.ended=6;
+        assertEquals(1,b.undone(6),1e-6f);assertEquals(0,b.undone(6+REDO),1e-6f);
+        last=1;
+        for(float t=6;t<6+REDO+.1f;t+=FRAME){float v=b.undone(t);assertTrue(v<=last&&last-v<.06f,"it winds shut without a jump");last=v;}
+        assertFalse(b.shows(6+Math.max(WIND,REDO)+.01f));
+        // one first heard of partway through is thread already, and nothing of it is flung
+        var late=body();late.late=true;
+        assertEquals(1,late.undone(0),1e-6f);assertEquals(0,late.flung(.1f),0);
+    }
+    @Test void aBasicAttackGoingThroughThrowsTheWholeBodyWiderForAMoment(){
+        var b=body();
+        assertEquals(0,b.pulse(3),0);
+        b.holes.add(new Hole(0,3,90,.6f,5,11));
+        assertEquals(0,b.pulse(2.99f),0);assertEquals(1,b.pulse(3+PULSE_UP),1e-6f);assertEquals(0,b.pulse(3+PULSE_UP+PULSE_DOWN),1e-6f);
+        // up at once (a blow lands in a frame or two), then settling without a jump
+        assertTrue(PULSE_UP<=.07f);
+        float last=1;
+        for(float t=3+PULSE_UP;t<4;t+=FRAME){float v=b.pulse(t);assertTrue(v>=0&&v<=last+1e-6f&&last-v<.06f,"settling without a jump at "+t);last=v;}
+        // another blow of the same basic attack holds its hole open, but throws the body no wider again
+        var more=new Hole(0,3.4f,90,.6f,5,12);more.again=true;b.holes.add(more);
+        assertEquals(b.pulse(3.45f),smooth((3.45f-3)/PULSE_UP)*(1-smooth((3.45f-3-PULSE_UP)/PULSE_DOWN)),1e-6f);
+        // the next basic attack does
+        b.holes.add(new Hole(1,5,90,.6f,5,13));
+        assertEquals(1,b.pulse(5+PULSE_UP),1e-6f);
     }
     static Sewing sewing(){return new Sewing(100,0,StandRush.ticks,9);}
     @Test void theSewingGoesInStitchByStitchIsDrawnTightAndSinksIn(){

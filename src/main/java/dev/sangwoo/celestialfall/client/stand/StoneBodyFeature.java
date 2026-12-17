@@ -43,6 +43,11 @@ public final class StoneBodyFeature extends FeatureRenderer<AbstractClientPlayer
     private static final float[] PARTING={.1f,.1f,.16f};
     /** A row of the thread's picture that is solid all along it (its far picture's middle). */
     private static final float OPAQUE=24f/32;
+    /** (2.203.0) How many times as thick as the arm's thread each kind is drawn: seen from where the game is played, not only from near. */
+    static final float LOOSE_GAUGE=1.6f,CIRCLE_GAUGE=1.5f,RIM_GAUGE=1.5f,THROWN_GAUGE=1.5f,STITCH_GAUGE=1.9f,PARTING_GAUGE=2.4f,END_GAUGE=1.5f,SEW_CIRCLE_GAUGE=1.6f;
+    /** (2.203.0) How much wider than their own round the threads round a body being sewn are thrown as it starts. */
+    static final float SEW_CIRCLE_WIDE=.55f;
+    private static final float[] STILL={0,0,0};
 
     public StoneBodyFeature(FeatureRendererContext<AbstractClientPlayerEntity,PlayerEntityModel<AbstractClientPlayerEntity>> context){super(context);}
 
@@ -102,6 +107,7 @@ public final class StoneBodyFeature extends FeatureRenderer<AbstractClientPlayer
         p.buffer=buffers.getBuffer(StoneFreeRenderer.threadLayer());
         int loose=0,holes=0,stitches=0;
         if(bodied){
+            body.drawn=StandRush.ticks;
             // the way a moving body leaves its loose ends behind, in the model's own space (px)
             float yaw=MathHelper.lerpAngleDegrees(tickDelta,player.prevBodyYaw,player.bodyYaw);
             var drag=new Vector3f((float)(player.prevX-player.getX()),(float)(player.prevY-player.getY()),(float)(player.prevZ-player.getZ())).mul(StoneBodyShapes.DRAG);
@@ -111,15 +117,37 @@ public final class StoneBodyFeature extends FeatureRenderer<AbstractClientPlayer
                 float g=body.loose(k,t);if(g<=.004f)continue;
                 loose+=loose(matrices,model,k,slim,body.seed(),g,t,drag);
             }
+            // (2.203.0) the long threads round the whole body: flung out as it comes undone, wound in as it ends
+            float grown=body.undone(t);
+            if(grown>.01f){
+                float flung=body.flung(t)+.35f*body.pulse(t);
+                float[] dr={drag.x,drag.y,drag.z};
+                circling(entry,body.seed(),grown,flung,1,t,dr,CIRCLE_GAUGE,StoneBodyShapes.CIRCLING);
+            }
+            var home=new Matrix4f(entry).invert();
             for(var h:body.holes()){
                 float o=h.shows(t)?h.open(t):0;if(o<=.004f)continue;
-                hole(matrices,model,h,o,t,yaw);holes++;
+                hole(matrices,model,h,o,t,yaw,home);holes++;
             }
         }
-        if(sewn)stitches=sew(matrices,model,sewing,s,slim);
+        if(sewn)stitches=sew(matrices,model,sewing,s,slim,entry);
         // (the capture tools' counts are of the body's own drawing, not of the aura's mask of it)
         if(!StandAuraLayer.masking){
             piecesDrawn=Math.max(piecesDrawn,p.pieces);looseDrawn=Math.max(looseDrawn,loose);holesDrawn=Math.max(holesDrawn,holes);stitchesDrawn=Math.max(stitchesDrawn,stitches);bodiesDrawn++;
+        }
+    }
+
+    /** The long threads round the whole body ({@code pose}: the body's own space as seen). */
+    private void circling(Matrix4f pose,int seed,float grown,float flung,float speed,float time,float[] drag,float gauge,int count){
+        float px=StoneBodyShapes.PX;int n=StoneBodyShapes.CIRCLING_POINTS;
+        pen.tone(1);
+        for(int j=0;j<count;j++){
+            var l=line.clear().gauge(gauge);
+            for(int q=0;q<n;q++){
+                StoneBodyShapes.circling(j,seed,q/(float)(n-1),grown,flung,speed,time,drag,at);
+                l.add(pose,at[0]*px,at[1]*px,at[2]*px,0,at[3],at[4]);
+            }
+            StoneYarn.lay(l,pen.high,pen.pixel,pen.screen,1,.17f*j,pen);
         }
     }
 
@@ -151,7 +179,7 @@ public final class StoneBodyFeature extends FeatureRenderer<AbstractClientPlayer
         float[] down={d.x,d.y,d.z},drag={dr.x,dr.y,dr.z};
         float px=StoneBodyShapes.PX;int drawn=0;
         for(int j=0;j<StoneBodyShapes.THREADS;j++){
-            var l=line.clear();
+            var l=line.clear().gauge(LOOSE_GAUGE);
             float solid=Math.min(1,g*4);
             for(int i=0;i<StoneBodyShapes.WOUND;i++){
                 float u=i/(float)(StoneBodyShapes.WOUND-1);
@@ -172,11 +200,14 @@ public final class StoneBodyFeature extends FeatureRenderer<AbstractClientPlayer
     }
 
     /** A hole through the torso and its thread. */
-    private void hole(MatrixStack matrices,PlayerEntityModel<?> model,StoneBody.Hole h,float open,float time,float bodyYaw){
+    private void hole(MatrixStack matrices,PlayerEntityModel<?> model,StoneBody.Hole h,float open,float time,float bodyYaw,Matrix4f home){
         Matrix4f pose=part(matrices,model,StoneBodyShapes.TORSO);
         float px=StoneBodyShapes.PX,turn=StoneBodyShapes.turn(h.seed),tilt=StoneBodyShapes.tilt(h.seed);
         StoneBodyShapes.centre(h.pass,h.seed,h.height(),centre);
         float cx=centre[0],cy=centre[1],r=StoneBodyShapes.HOLE*open,face=StoneBodyShapes.FACE;
+        // (where its middle is in the body's own space: its light is drawn there, StoneBodyFx)
+        var mid=home.transformPosition(pose.transformPosition(new Vector3f(cx*px,cy*px,0)));
+        h.rx=mid.x;h.ry=mid.y;h.rz=mid.z;h.seen=StandRush.ticks;
         int round=StoneBodyShapes.ROUND;
         float shown=Math.min(1,open*2.5f);
         // its inside: a dark ground all round it (nothing of the body's own inside is seen), then a few turns of thread
@@ -221,7 +252,7 @@ public final class StoneBodyFeature extends FeatureRenderer<AbstractClientPlayer
         float parted=StoneBodyShapes.smooth(open/.3f);
         for(int side=-1;side<=1;side+=2){
             p.tone(1);
-            var l=line.clear();
+            var l=line.clear().gauge(RIM_GAUGE);
             for(int i=0;i<=round+2;i++){
                 float ang=6.2832f*i/round+(side>0?.6f:0);
                 float rr=r*StoneBodyShapes.edge(ang,turn)+.2f*Math.min(1,open*1.6f);
@@ -249,7 +280,7 @@ public final class StoneBodyFeature extends FeatureRenderer<AbstractClientPlayer
             float with=MathHelper.cos((h.yaw()-bodyYaw)*MathHelper.RADIANS_PER_DEGREE);
             float side=with>=0?-1:1;
             for(int i=0;i<StoneBodyShapes.THROWN;i++){
-                var l=line.clear();int n=StoneBodyShapes.THROWN_POINTS;
+                var l=line.clear().gauge(THROWN_GAUGE);int n=StoneBodyShapes.THROWN_POINTS;
                 for(int q=0;q<n;q++){
                     StoneBodyShapes.thrownAt(i,h.seed,cx,cy,r,turn,out,q/(float)(n-1),time,at);
                     l.add(pose,at[0]*px,at[1]*px,side*(face+at[2])*px,0,at[3],at[4]);
@@ -263,8 +294,16 @@ public final class StoneBodyFeature extends FeatureRenderer<AbstractClientPlayer
     }
 
     /** The sewing's seams. Returns how many stitches were drawn. */
-    private int sew(MatrixStack matrices,PlayerEntityModel<?> model,StoneBody.Sewing sewing,float time,boolean slim){
+    private int sew(MatrixStack matrices,PlayerEntityModel<?> model,StoneBody.Sewing sewing,float time,boolean slim,Matrix4f entry){
         float stitched=sewing.stitched(time),tight=sewing.tight(time),shown=sewing.shown(time);
+        // (2.203.0) thread goes round the body as it is sewn, fast: thrown wide as it starts, drawn in on the body as the
+        // stitches go in and are drawn tight; cut short, it flies off the body as it goes
+        boolean snapped=!Float.isNaN(sewing.stopped);
+        float around=StoneBodyShapes.smooth(time/.22f)*shown;
+        float wide=snapped?1.3f*(1-shown):SEW_CIRCLE_WIDE*(1-StoneBodyShapes.smooth(time/StoneBody.STITCHED))-.42f*tight;
+        if(around>.01f)circling(entry,sewing.seed(),around,wide,2.6f,time,STILL,SEW_CIRCLE_GAUGE,StoneBodyShapes.CIRCLING);
+        var home=new Matrix4f(entry).invert();var spot=new Vector3f();
+        sewing.seen=StandRush.ticks;
         // cut short they come out of the body, lifting off it; healed, they sink into it
         boolean cut=!Float.isNaN(sewing.stopped);
         float lift=cut?1.6f*(1-shown):0,sink=cut?1:shown;
@@ -275,8 +314,14 @@ public final class StoneBodyFeature extends FeatureRenderer<AbstractClientPlayer
             float done=stitched*n;
             // the seam itself: a fine dark parting on the body, there as the sewing starts and closed as it is drawn tight
             float parted=StoneBodyShapes.smooth(time/.1f)*(1-tight)*shown;
+            // (where the seam's two ends are in the body's own space: its light is drawn along it, StoneBodyFx)
+            for(int e=0;e<2;e++){
+                StoneBodyShapes.parting(seam,e,at);
+                home.transformPosition(pose.transformPosition(spot.set(at[0]*px,at[1]*px,at[2]*px)));
+                sewing.ends[k*6+e*3]=spot.x;sewing.ends[k*6+e*3+1]=spot.y;sewing.ends[k*6+e*3+2]=spot.z;
+            }
             if(parted>.01f){
-                var l=line.clear();int m=StoneBodyShapes.PARTING_POINTS;
+                var l=line.clear().gauge(PARTING_GAUGE);int m=StoneBodyShapes.PARTING_POINTS;
                 for(int q=0;q<m;q++){
                     StoneBodyShapes.parting(seam,q/(float)(m-1),at);
                     l.add(pose,at[0]*px,at[1]*px,at[2]*px,1,at[3]);
@@ -287,7 +332,7 @@ public final class StoneBodyFeature extends FeatureRenderer<AbstractClientPlayer
             p.tone(1);
             // its stitches: one thread, laced to and fro across it as far as it has come
             float hx=Float.NaN,hy=0,hz=0;
-            var l=line.clear();int m=StoneBodyShapes.STITCH_POINTS;
+            var l=line.clear().gauge(STITCH_GAUGE);int m=StoneBodyShapes.STITCH_POINTS;
             for(int i=0;i<n;i++){
                 float pr=MathHelper.clamp(done-i,0,1);if(pr<=.004f)break;
                 for(int q=i==0?0:1;q<m;q++){
@@ -304,8 +349,11 @@ public final class StoneBodyFeature extends FeatureRenderer<AbstractClientPlayer
             // drawn in as they are pulled tight (gone as it has healed, or as it is cut short)
             float left=Math.max(0,n-done),length=(2.6f+1.1f*left)*(1-tight)*(cut?shown:1);
             if(Float.isNaN(hx)){StoneBodyShapes.stitch(seam,0,0,0,0,at);hx=at[0];hy=at[1];hz=at[2];length*=StoneBodyShapes.smooth(time/.08f);}
+            // (where its needle is in the body's own space)
+            home.transformPosition(pose.transformPosition(spot.set(hx*px,hy*px,hz*px)));
+            sewing.heads[k*3]=spot.x;sewing.heads[k*3+1]=spot.y;sewing.heads[k*3+2]=spot.z;
             if(length>.15f){
-                l=line.clear();m=StoneBodyShapes.END_POINTS;
+                l=line.clear().gauge(END_GAUGE);m=StoneBodyShapes.END_POINTS;
                 for(int q=0;q<m;q++){
                     StoneBodyShapes.end(seam,k,sewing.seed(),hx,hy,hz,length,q/(float)(m-1),time,at);
                     l.add(pose,at[0]*px,at[1]*px,at[2]*px,0,at[3],at[4]);

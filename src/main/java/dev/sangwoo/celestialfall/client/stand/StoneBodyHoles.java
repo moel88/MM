@@ -49,9 +49,16 @@ public final class StoneBodyHoles {
         for(var h:body.holes())if(h.shows(t)&&h.open(t)>.01f)return true;
         return false;
     }
-    /** The layer their body is drawn with while it is cut (null: it cannot be). */
+    /** (2.203.0) Whether this player's body is thread this frame: undone at all, or a hole still open in it. */
+    public static boolean thread(AbstractClientPlayerEntity player,float delta){
+        var body=StoneBody.of(player.getUuid());
+        if(body==null)return false;
+        float t=body.age(delta);
+        return body.shows(t)&&body.undone(t)>.002f||open(player,delta);
+    }
+    /** The layer their body is drawn with while it is thread (null: it cannot be). */
     public static RenderLayer layer(AbstractClientPlayerEntity player,float delta,Identifier skin){
-        if(skin==null||!available()||!open(player,delta))return null;
+        if(skin==null||!available()||!thread(player,delta))return null;
         return Layer.OF.apply(skin);
     }
     /** Tells the shader where this body's holes are: called with the body's own matrices, right after it is given to be drawn. */
@@ -63,6 +70,12 @@ public final class StoneBodyHoles {
         var mat=shader.getUniform("HoleMat");if(mat!=null)mat.set(inverse);
         var body=StoneBody.of(player.getUuid());
         int n=0;
+        // (2.203.0) how far the body is undone into thread, its clock, a blow's pulse, and how far round an arm is on the skin
+        var thread=shader.getUniform("Thread");
+        if(thread!=null){
+            float t=body==null?0:body.age(delta);
+            thread.set(body==null?0:body.undone(t),t,body==null?0:body.pulse(t),"slim".equals(player.getModel())?14f:16f);
+        }
         if(body!=null){
             float t=body.age(delta);
             for(var h:body.holes()){
