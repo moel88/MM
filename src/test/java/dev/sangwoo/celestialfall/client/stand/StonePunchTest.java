@@ -6,6 +6,7 @@ import dev.sangwoo.celestialfall.stand.StoneFreePunch;
 import dev.sangwoo.celestialfall.stand.StoneFreeRules;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -138,6 +139,61 @@ class StonePunchTest {
         assertTrue(shows(p,0)&&shows(p,GUARDED+LINGER+RETURN)&&!shows(p,GUARDED+LINGER+RETURN+.02f)&&!shows(p,-.01f));
         assertEquals(1,engage(p,CONTACT),1e-5);assertEquals(0,engage(p,GUARDED+LINGER+RETURN),1e-5);
     }
+    /** (2.201.0, asked where the stand should stand so that the thread shows, they took the recommendation: at its user's right front.) */
+    @Test void itStandsAtItsUsersRightFrontTurnedToWhereItsFistGoes()throws Exception{
+        // no one, or one far off: to the right and ahead of its user, OUT from them, turned in on their line
+        for(float aim:new float[]{Float.NaN,9.5f,5,SIDE_FROM}){
+            float[] s=stand(punch(aim));
+            assertEquals(OUT,Math.hypot(s[0],s[1]),1e-5);assertEquals(SIDE,Math.toDegrees(Math.atan2(s[1],s[0])),1e-3);
+            assertTrue(s[0]>.5f&&s[1]>.9f,"ahead of them and well to their right: "+s[0]+", "+s[1]);
+            // facing where its fist goes: on its user's line, as far ahead as the one in the way (or the punch's reach)
+            float to=Float.isNaN(aim)?(float)StoneFreeRules.PUNCH_REACH:aim+BITE;
+            assertEquals(Math.toDegrees(Math.atan2(s[1],to-s[0])),s[2],1e-3);assertTrue(s[2]>3&&s[2]<40,"turned in a little: "+s[2]);
+        }
+        // one right before its user: in front of them as it was, facing as they face (its arm reaches them whole)
+        for(float aim:new float[]{.4f,1,SIDE_NEAR}){
+            float[] s=stand(punch(aim));
+            assertEquals(place(punch(aim)),s[0],1e-6);assertEquals(0,s[1],1e-6);assertEquals(0,s[2],1e-6);
+        }
+        // between: round a little at a time, never a step
+        float[] last=stand(punch(SIDE_NEAR));
+        for(float aim=SIDE_NEAR;aim<=SIDE_FROM+.01f;aim+=.01f){
+            float[] s=stand(punch(aim));
+            assertTrue(Math.hypot(s[0]-last[0],s[1]-last[1])<.03&&Math.abs(s[2]-last[2])<1.2f,"a step at "+aim);
+            assertTrue(s[1]>=last[1]-1e-6,"further round the further off they are");last=s;
+        }
+        assertEquals(0,aside(SIDE_NEAR),1e-6);assertEquals(1,aside(SIDE_FROM),1e-6);assertEquals(1,aside(Float.NaN),0);
+        // what the body is put by: that same place, told round the way it faces
+        var look=new StoneFreeLook();var shape=new GoldRush.Shape();float[] scratch=new float[NAMES.size()];
+        for(float aim:new float[]{Float.NaN,6,2.4f,.5f}){
+            var p=punch(aim);float[] s=stand(p);
+            look.only(IDLE);assertTrue(pose(p,StoneRushTest.clock(CONTACT),look,shape,scratch));
+            assertEquals(MathHelper.wrapDegrees(30-s[2]),shape.yaw,1e-4,"turned in to its left");
+            double round=Math.toRadians(shape.side-s[2]);
+            assertEquals(s[0],Math.cos(round)*shape.ahead,1e-4,"ahead of its user "+aim);assertEquals(s[1],Math.sin(round)*shape.ahead,1e-4,"to their right");
+        }
+        // whom it strikes is measured from its user all the same (nothing of the server's is told where the stand stands)
+        var rules=java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/dev/sangwoo/celestialfall/stand/StoneFreePunch.java"));
+        assertFalse(rules.contains("SIDE")||rules.contains("stand("),"the server judges from its user");
+    }
+    @Test void itsThreadRipplesAsItFliesAndQuiversAsTheBlowLands(){
+        // flying out: ripples from the moment it begins to run out, none left as its fist arrives
+        assertEquals(0,ripple(RUN,Float.NaN),1e-6);assertEquals(0,ripple(CONTACT,Float.NaN),1e-6);assertEquals(0,ripple(1,Float.NaN),1e-6);
+        assertTrue(ripple((RUN+CONTACT)/2,Float.NaN)>.3f);
+        float last=0;
+        for(float t=0;t<=LENGTH;t+=FRAME/4){float r=ripple(t,Float.NaN);assertTrue(r>=0&&r<=1&&Math.abs(r-last)<.2,"a step at "+t);last=r;}
+        assertEquals(0,ripple(.5f+CUT,.5f),1e-6,"stopped short: gone with the string");
+        // the blow lands: quivering at once (within a frame), dying away, harder on a body than on nothing
+        assertEquals(0,quiver(CONTACT,Float.NaN,true,0),0);assertEquals(0,quiver(CONTACT,CONTACT,true,0),0,"from nothing");
+        float soon=quiver(CONTACT+.03f,CONTACT,true,0);
+        assertTrue(soon>.7f&&soon<=1,"at once: "+soon);
+        assertTrue(quiver(CONTACT+.2f,CONTACT,true,0)<soon*.5f&&quiver(CONTACT+.2f,CONTACT,true,0)>.2f,"dying away");
+        assertEquals(soon*QUIVER_MISSED,quiver(CONTACT+.03f,CONTACT,false,0),1e-6,"a little, met by no one");
+        assertEquals(0,quiver(CONTACT+.03f,CONTACT,true,1),1e-6,"none of it once it hangs loose");
+        last=0;
+        for(float t=CONTACT;t<=LENGTH;t+=FRAME/8){float q=quiver(t,CONTACT,true,slack(t,Float.NaN,Float.NaN));assertTrue(q>=0&&q<=1&&Math.abs(q-last)<.2,"a step at "+t);last=q;}
+        assertEquals(0,last,.01);
+    }
     @Test void itsFistLandsOnTheirBodyAtItsShouldersHeight(){
         var shoulder=new Vec3d(0,1.45,0);
         // someone five blocks ahead, as wide and tall as a player: a little into the side of them that faces it, level
@@ -158,9 +214,12 @@ class StonePunchTest {
         var west=shoulder(new Vec3d(10,64,10),90,1.2f);
         assertEquals(10-s[0]*1.2,west.x,1e-5);assertEquals(10-s[1]*1.2,west.z,1e-5);assertEquals(64+s[2]*1.2,west.y,1e-5);
         assertTrue(s[1]>.1f&&s[2]>1,"its right shoulder: "+java.util.Arrays.toString(s));
-        // no one in its way: level, straight ahead of its shoulder, the punch's full reach from its user
+        // no one in its way: level, to the place the punch's full reach ahead of its user on their own line (2.201.0: the
+        // stand stands to their side, and its fist goes where they aimed)
         var free=free(null,null,new Vec3d(10,64,9),south,0);
-        assertEquals(south.x,free.x,1e-9);assertEquals(south.y,free.y,1e-9);assertEquals(9+StoneFreeRules.PUNCH_REACH,free.z,1e-6);
+        assertEquals(10,free.x,1e-9);assertEquals(south.y,free.y,1e-9);assertEquals(9+StoneFreeRules.PUNCH_REACH,free.z,1e-6);
+        var aside=free(null,null,new Vec3d(10,64,9),new Vec3d(8.6,65.4,9.9),0);
+        assertEquals(10,aside.x,1e-9);assertEquals(65.4,aside.y,1e-9);assertEquals(9+StoneFreeRules.PUNCH_REACH,aside.z,1e-6);
     }
     @Test void theRendererPointsItsArmThereAndDrawsItsForearmOutAlongIt(){
         // the angles that point a hanging arm along a way: turned by GeckoLib's order, its own down goes that way

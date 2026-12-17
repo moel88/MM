@@ -36,11 +36,14 @@ stances are mine to choose):
               level (elbow and wrist straight, so the arm is one line from shoulder to knuckles: the game points that
               line at whom the punch is thrown at and runs its middle out as string, client StoneFreeRenderer), its
               left fist back at its ribs, its legs trailing
-It also writes stands/stone_free_threads.json: the texels of the model's own texture the string's strands are drawn
-with (STRANDS of them, from the sides of the right arm's own cubes, as many of each colour as that colour's share of
-those sides: "팔 색 실 여러 가닥"), each [u, v] in texels at a texel's middle, and "arm": the units from the right
-shoulder to the knuckles with the arm straight, and from the shoulder to where the upper arm ends and the forearm
-begins (where the string runs out between).
+It also writes stands/stone_free_threads.json, what the string of its strong punch is laid out by (client StoneThreads;
+2.201.0: one thread, wound on the arm's two ends, "실을 한 줄로 만들어"): "arm", the units from the right shoulder to the
+knuckles with the arm straight, and from the shoulder to where the upper arm ends and the forearm begins (where the
+thread runs out between); and "wound", round what the thread is wound at each of those ends: the box of the arm's own
+cubes there (those lying along a quarter or more of the WOUND units from the end, plates and studs thinner than THIN
+left out), as [x, z, half its
+width, half its depth] from the arm's own axis (its shoulder's pivot), in units, the model's own axes. The thread's
+own picture is tools/stand/make_stone_thread.py's; the model and its texture are only read.
 """
 import json
 import math
@@ -277,54 +280,31 @@ POSES['punch'] = {
     'left_foot': {'rot': (30, 0, 0)},
 }
 ORDER = ('idle', 'hero', 'summon', 'guard', 'rush_l', 'rush_l_hi', 'rush_l_lo', 'rush_r', 'rush_r_hi', 'rush_r_lo', 'punch_wind', 'punch')
-# How many strands the string its arm runs out on has.
-STRANDS = 14
+# The thread its arm runs out on is wound round the arm's two ends: how far up each end (units), and how thin a cube
+# (a plate, a stud) is left out of what it is wound round.
+WOUND = .9
+THIN = .4
 
 
-def threads(geo, texture):
-    """The texels the string's strands are drawn with, and the arm's lengths (see the top of this file)."""
-    from PIL import Image
+def threads(geo):
+    """The arm's lengths and what the thread is wound round at its two ends (see the top of this file)."""
     g = geo['minecraft:geometry'][0]
     bones = {b['name']: b for b in g['bones']}
-    image = Image.open(texture).convert('RGBA')
-    assert image.size == (g['description']['texture_width'], g['description']['texture_height'])
-    seen = {}
-    for name in ('right_arm', 'right_forearm'):
-        for cube in bones[name]['cubes']:
-            if min(cube['size']) < 1:
-                continue  # its trim: studs and plates
-            for face in ('north', 'east', 'south', 'west'):
-                (u0, v0), (w, h) = cube['uv'][face]['uv'], cube['uv'][face]['uv_size']
-                for y in range(int(min(v0, v0 + h)), int(max(v0, v0 + h))):
-                    for x in range(int(min(u0, u0 + w)), int(max(u0, u0 + w))):
-                        r, gr, b, a = image.getpixel((x, y))
-                        if a == 255:
-                            seen.setdefault((r, gr, b), []).append((x, y))
-    # as many strands of each colour as its share of the arm's sides (largest remainders), commonest first
-    colours = sorted(seen, key=lambda c: (-len(seen[c]), c))
-    total = sum(len(v) for v in seen.values())
-    share = [len(seen[c]) * STRANDS / total for c in colours]
-    count = [int(v) for v in share]
-    for i in sorted(range(len(colours)), key=lambda i: (-(share[i] - count[i]), i))[:STRANDS - sum(count)]:
-        count[i] += 1
-    texels = []
-    for c, n in zip(colours, count):
-        for k in range(n):
-            x, y = seen[c][(k * 7) % len(seen[c])]
-            texels.append([x + .5, y + .5, '%02x%02x%02x' % c])
-    # dealt round so that no two strands side by side are one colour where that can be helped
-    dealt, left = [], list(texels)
-    while left:
-        pick = next((t for t in left if not dealt or t[2] != dealt[-1][2]), left[0])
-        dealt.append(pick)
-        left.remove(pick)
-    shoulder = bones['right_arm']['pivot'][1]
+    pivot = bones['right_arm']['pivot']
+    shoulder = pivot[1]
     upper = min(c['origin'][1] for c in bones['right_arm']['cubes'] if min(c['size']) >= 1)
     fore = max(c['origin'][1] + c['size'][1] for c in bones['right_forearm']['cubes'] if min(c['size']) >= 1)
     knuckles = min(c['origin'][1] for c in bones['right_hand']['cubes'])
-    return {'width': image.size[0], 'height': image.size[1], 'texels': dealt,
-            'arm': {'knuckles': round(shoulder - knuckles, 4), 'upper_end': round(shoulder - upper, 4), 'forearm_top': round(shoulder - fore, 4)}}
 
+    def box(cubes, low, high):
+        # (a cube counts if it lies along a quarter of the wound stretch or more: one that only just reaches into it does not)
+        inside = [c for c in cubes if min(c['size']) >= THIN and min(high, c['origin'][1] + c['size'][1]) - max(low, c['origin'][1]) >= (high - low) / 4]
+        x0, x1 = min(c['origin'][0] for c in inside), max(c['origin'][0] + c['size'][0] for c in inside)
+        z0, z1 = min(c['origin'][2] for c in inside), max(c['origin'][2] + c['size'][2] for c in inside)
+        return [round((x0 + x1) / 2 - pivot[0], 4), round((z0 + z1) / 2 - pivot[2], 4), round((x1 - x0) / 2, 4), round((z1 - z0) / 2, 4)]
+    return {'arm': {'knuckles': round(shoulder - knuckles, 4), 'upper_end': round(shoulder - upper, 4), 'forearm_top': round(shoulder - fore, 4)},
+            'wound': {'units': WOUND, 'upper': box(bones['right_arm']['cubes'], upper, upper + WOUND),
+                      'forearm': box(bones['right_forearm']['cubes'], fore - WOUND, fore)}}
 
 
 def points(geo, pose):
@@ -388,9 +368,9 @@ def main():
     (ROOT / 'stands').mkdir(exist_ok=True)
     (ROOT / f'stands/{NAME}_poses.json').write_text(json.dumps(out, indent=1) + '\n')
     (ROOT / f'stands/{NAME}_points.json').write_text(json.dumps(where, indent=1) + '\n')
-    string = threads(geo, ROOT / f'textures/entity/{NAME}.png')
+    string = threads(geo)
     (ROOT / f'stands/{NAME}_threads.json').write_text(json.dumps(string, indent=1) + '\n')
-    print('threads', len(string['texels']), 'strands', sorted({t[2] for t in string['texels']}), string['arm'])
+    print('thread', string['arm'], string['wound'])
     for stance in ORDER:
         print(stance, len(out[stance]), 'bones, lowest', where[stance]['lowest'])
 

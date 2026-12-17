@@ -38,11 +38,19 @@ import static dev.sangwoo.celestialfall.stand.StoneFreeStance.*;
  * <ul>
  * <li>the stand comes round to the front of its user and winds its right fist back ({@code punch_wind}), then throws its
  * arm out straight ({@code punch});
- * <li>as the arm straightens its forearm leaves the upper arm: the middle of the arm runs out as a cord of strands
+ * <li>as the arm straightens its forearm leaves the upper arm: the middle of the arm runs out as string
  * (StoneFreeRenderer, StoneThreads), faster and faster, the fist arriving as the server lands the blow (CONTACT);
- * <li>the fist stays where it landed a moment, the cord taut, then the cord goes loose and is wound back in, and the
- * stand goes back to its guard and to its user's shoulder.
+ * <li>the fist stays where it landed a moment, the string taut, then the string goes loose and is wound back in, and
+ * the stand goes back to its guard and to its user's shoulder.
  * </ul>
+ * (2.201.0, user request: "실을 한 줄로 만들어 그리고 실 퀄리티를 엄청 올리고 원작 스톤프리 실처럼 만들어"; asked where the
+ * stand should stand, they took the recommendation: at its user's right front, so the thread shows from the game's
+ * camera.) The string is one thread; small ripples run down it as it flies out, it quivers taut as the blow lands, and
+ * hangs in soft curves as it is wound in. Against anyone further off than its arm reaches, the stand comes round to its
+ * user's right front (SIDE, OUT) and turns to face where its fist goes: seen from behind its user, the thread runs
+ * across the view to whom it strikes, not straight away from the eye behind the stand's own body. Whom it strikes is the
+ * server's to say, measured from its user as before (StoneFreeRules.punchLane); where the stand stands changes nothing
+ * of it, and everyone works it out from the same word of the server's.
  * Where the fist goes: to the body of the first one in its way (the one this client finds as the punch begins, where
  * they stand each frame; once the server says whom it struck, where they stood as it landed), on their chest at the
  * height of the stand's shoulder as far as their body allows; with no one in its way, straight ahead to the punch's full
@@ -65,8 +73,16 @@ public final class StonePunch {
     static final float TAKE=.1f,SETTLE=.08f;
     /** How much higher than at its user's shoulder it floats in front (its rush's), and how big its arms are through it. */
     static final float RAISE=StoneRush.RAISE,ARMS=1.1f;
-    /** How far in front of its user it stands with no one in its way, and no nearer than (blocks); how deep its fist goes into whom it meets; how far short of a wall it stops. */
+    /** How far in front of its user it stands against one right before them, and no nearer than (blocks); how deep its fist goes into whom it meets; how far short of a wall it stops. */
     static final float AHEAD=1.05f,NEAR=.75f,BITE=.15f,WALL=.12f;
+    /**
+     * (2.201.0) Where it stands for one further off, or no one: SIDE degrees round to its user's right from their front,
+     * OUT blocks from them. It stands there wholly against one SIDE_FROM blocks ahead or further, right in front (as
+     * 2.200.0) against one nearer than SIDE_NEAR: its arm reaches them whole, and there is no thread to show.
+     */
+    static final float SIDE=52,OUT=1.4f,SIDE_NEAR=1.6f,SIDE_FROM=3.2f;
+    /** (2.201.0) Its thread as the blow lands: seconds its quiver takes to set in and to die away, and how hard it quivers having met no one (of 1); seconds its ripples take to set in as it begins to run out. */
+    static final float QUIVER_IN=.015f,QUIVER_OUT=.2f,QUIVER_MISSED=.45f,RIPPLE_IN=.05f;
     /** Where on a body its fist lands, of their height from their feet: no lower and no higher than. */
     static final float BODY_LOW=.3f,BODY_HIGH=.85f;
     /** (The user: "누르자마자 틀기") The sound, as the punch begins. */
@@ -246,10 +262,25 @@ public final class StonePunch {
         float c=smooth((t-.05f)/.25f)*(1-thrown(t));
         return Float.isNaN(p.stopped)?c:c*(1-smooth((t-p.stopped)/CUT));
     }
-    /** How far in front of its user it stands for this punch (blocks): no nearer to the first one in its way than its arm is long (further off, the cord does the rest). */
+    /** How far in front of its user it stands for this punch were it right in front of them (blocks): no nearer to the first one in its way than its arm is long (further off, the string does the rest). */
     static float place(Punch p){
         if(Float.isNaN(p.aim))return AHEAD;
         return MathHelper.clamp(p.aim+BITE-fistReach(),NEAR,AHEAD);
+    }
+    /** (2.201.0) How far round to its user's right front it stands for one {@code aim} blocks ahead of them (NaN: no one; 0 right in front, 1 at SIDE and OUT). */
+    static float aside(float aim){return Float.isNaN(aim)?1:smooth((aim-SIDE_NEAR)/(SIDE_FROM-SIDE_NEAR));}
+    /**
+     * (2.201.0) Where it stands for this punch, from its user's feet and the way they face: blocks ahead of them, blocks
+     * to their right, and how far it turns in from the way they face (degrees to its left) to face where its fist goes.
+     */
+    static float[] stand(Punch p){
+        float k=aside(p.aim),far=place(p)+(OUT-place(p))*k;
+        double a=Math.toRadians(SIDE*k);
+        float ahead=(float)(Math.cos(a)*far),right=(float)(Math.sin(a)*far);
+        // where its fist goes: on its user's own line, to the one in the way or to the punch's full reach
+        float to=Float.isNaN(p.aim)?(float)StoneFreeRules.PUNCH_REACH:p.aim+BITE;
+        float turn=right<1e-4f?0:(float)Math.toDegrees(Math.atan2(right,Math.max(.05f,to-ahead)));
+        return new float[]{ahead,right,turn};
     }
     /** How far ahead of the stand's feet its right fist reaches with its arm out straight and whole (blocks, at its size 1). */
     static float fistReach(){return StoneRush.grown(PUNCH,1,ARMS)[0];}
@@ -278,7 +309,10 @@ public final class StonePunch {
         for(int i=0;i<scratch.length;i++)look.weights[i]=look.weights[i]*(1-in)+scratch[i]*in;
         float size=arms(p,t);
         look.armL=look.armL*(1-in)+size*in;look.armR=look.armR*(1-in)+size*in;
-        shape.engage=engage(p,t);shape.yaw=p.yaw;shape.ahead=place(p);shape.raise=RAISE;shape.side=0;shape.inward=0;
+        // (2.201.0) at its user's right front, turned to face where its fist goes (the place is told round the way it faces)
+        float[] stand=stand(p);
+        shape.engage=engage(p,t);shape.yaw=MathHelper.wrapDegrees(p.yaw-stand[2]);shape.raise=RAISE;shape.inward=0;
+        shape.ahead=(float)Math.hypot(stand[0],stand[1]);shape.side=(float)Math.toDegrees(Math.atan2(stand[1],stand[0]))+stand[2];
         return true;
     }
 
@@ -322,28 +356,49 @@ public final class StonePunch {
         return at.add((fx*s[0]-fz*s[1])*scale,s[2]*scale,(fz*s[0]+fx*s[1])*scale);
     }
     /**
-     * With no one in its way: straight ahead of its shoulder, level, to the punch's full reach from its user (the server's
-     * lane is measured from them), or WALL short of the first block in the way.
+     * With no one in its way: level, to the place the punch's full reach ahead of its user on their own line (the
+     * server's lane is measured from them; (2.201.0) the stand stands to their side, and its fist goes where they aimed,
+     * not past it on a line of its own), or WALL short of the first block in the way: on their line, and then between
+     * its shoulder and there.
      */
     static Vec3d free(MinecraftClient mc,PlayerEntity user,Vec3d home,Vec3d shoulder,float yaw){
         double r=Math.toRadians(yaw),fx=-Math.sin(r),fz=Math.cos(r);
-        double ahead=(shoulder.x-home.x)*fx+(shoulder.z-home.z)*fz,far=Math.max(.5,StoneFreeRules.PUNCH_REACH-ahead);
-        var end=shoulder.add(fx*far,0,fz*far);
+        var from=new Vec3d(home.x,shoulder.y,home.z);
+        var end=from.add(fx*StoneFreeRules.PUNCH_REACH,0,fz*StoneFreeRules.PUNCH_REACH);
         if(user==null||mc==null||mc.world==null)return end;
-        var hit=mc.world.raycast(new RaycastContext(shoulder,end,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,user));
+        var hit=mc.world.raycast(new RaycastContext(from,end,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,user));
+        if(hit.getType()==HitResult.Type.BLOCK){
+            double d=Math.max(.3,hit.getPos().distanceTo(from)-WALL);
+            end=from.add(fx*d,0,fz*d);
+        }
+        hit=mc.world.raycast(new RaycastContext(shoulder,end,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,user));
         if(hit.getType()!=HitResult.Type.BLOCK)return end;
-        double d=Math.max(.3,hit.getPos().distanceTo(shoulder)-WALL);
-        return shoulder.add(fx*d,0,fz*d);
+        double whole=end.distanceTo(shoulder);
+        if(whole<1e-6)return end;
+        double d=Math.max(Math.min(.3,whole),hit.getPos().distanceTo(shoulder)-WALL);
+        return shoulder.lerp(end,Math.min(1,d/whole));
+    }
+    /** (2.201.0) How hard its thread quivers {@code t} seconds in, its blow landed at {@code landedAt} (NaN: not yet) on someone or on no one: in at once, dying away, none of it once it hangs loose. */
+    public static float quiver(float t,float landedAt,boolean met,float slack){
+        if(Float.isNaN(landedAt)||t<=landedAt)return 0;
+        float since=t-landedAt;
+        return (met?1:QUIVER_MISSED)*(1-(float)Math.exp(-since/QUIVER_IN))*(float)Math.exp(-since/QUIVER_OUT)*(1-slack);
+    }
+    /** (2.201.0) How much ripples run down its thread {@code t} seconds in: as it runs out, none left as its fist arrives. */
+    public static float ripple(float t,float stopped){
+        float at=Float.isNaN(stopped)?t:Math.min(t,stopped);
+        float k=smooth((at-RUN)/RIPPLE_IN)*(1-run(at));
+        return Float.isNaN(stopped)?k:k*(1-smooth((t-stopped)/CUT));
     }
     /**
      * The punch's arm this frame, once its body is put where it stands ({@code at}, facing {@code yaw}): where its fist
      * is thrown to, how much its arm points there and how far of the way its fist has gone, into {@code look} (the place
-     * measured from {@code at}), and how the cord hangs.
+     * measured from {@code at}), and how its thread hangs, ripples and quivers.
      */
     static void arm(MinecraftClient mc,Punch p,PlayerEntity user,float delta,StoneFreeLook look,Vec3d at,float yaw){
         float t=p.age(delta);
         float aim=aim(t,p.stopped),reach=reach(t,p.stopped);
-        if(aim<=0&&reach<=0){look.aim=0;look.reach=0;p.reach=0;p.fist=null;return;}
+        if(aim<=0&&reach<=0){look.aim=0;look.reach=0;look.quiver=0;look.ripple=0;p.reach=0;p.fist=null;return;}
         var shoulder=shoulder(at,yaw,look.scale);
         var home=user.getLerpedPos(delta);
         Vec3d to;
@@ -361,6 +416,7 @@ public final class StonePunch {
         look.aim=aim;look.reach=reach;
         look.toX=(float)(to.x-at.x);look.toY=(float)(to.y-at.y);look.toZ=(float)(to.z-at.z);
         look.slack=slack(t,p.stopped,p.landed()&&p.struckFeet==null?p.landedAt:Float.NaN);look.spin=t;
+        look.quiver=quiver(t,p.landedAt,p.struckFeet!=null,look.slack);look.ripple=ripple(t,p.stopped);
         // for its light (StonePunchFx): its shoulder, and its knuckles as far along as they are drawn
         double far=to.distanceTo(shoulder),whole=look.armR*StoneThreads.knuckles()*look.scale;
         double along=far<1e-6?0:Math.min(1,(Math.min(whole,far)+reach*Math.max(0,far-whole))/far);

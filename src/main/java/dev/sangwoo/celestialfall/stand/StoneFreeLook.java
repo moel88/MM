@@ -23,10 +23,11 @@ public final class StoneFreeLook {
      * rather than where its stance holds it (0 to 1). {@code reach}: how far of the way there its fist has gone (0: its
      * arm whole, as long as it is; 1: its fist at the place), the middle of its arm run out as string between. {@code
      * toX, toY, toZ}: that place, in blocks from where the body is drawn (the world's own axes). {@code slack}: how loose
-     * the string hangs (0 taut, 1 at its loosest, as it is wound back in), and {@code spin} the clock its strands turn
-     * and sway by (seconds into the punch).
+     * the string hangs (0 taut, 1 at its loosest, as it is wound back in), and {@code spin} the clock it sways and
+     * quivers by (seconds into the punch). (2.201.0, one thread) {@code quiver}: how hard it quivers, taut, as the blow
+     * lands (1 the moment it does, dying away), and {@code ripple}: how much ripples run down it as it flies out.
      */
-    public float aim,reach,toX,toY,toZ,slack,spin;
+    public float aim,reach,toX,toY,toZ,slack,spin,quiver,ripple;
     /**
      * (2.197.0) What trails on it as it follows its user (client/stand/GoldFollow, as the other stands'): how fast it goes
      * forward and to its right in its own frame (blocks a second), the same followed slowly (its legs' follow-through),
@@ -44,7 +45,7 @@ public final class StoneFreeLook {
         out=o.out;alpha=o.alpha;scale=o.scale;glow=o.glow;red=o.red;green=o.green;blue=o.blue;shadow=o.shadow;lean=o.lean;roll=o.roll;
         trailF=o.trailF;trailS=o.trailS;lagF=o.lagF;lagS=o.lagS;swingF=o.swingF;swingS=o.swingS;lead=o.lead;
         armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;
-        aim=o.aim;reach=o.reach;toX=o.toX;toY=o.toY;toZ=o.toZ;slack=o.slack;spin=o.spin;
+        aim=o.aim;reach=o.reach;toX=o.toX;toY=o.toY;toZ=o.toZ;slack=o.slack;spin=o.spin;quiver=o.quiver;ripple=o.ripple;
         return this;
     }
     /** This look made {@code a} gone {@code k} of the way to {@code b} (either may be this one). */
@@ -58,7 +59,7 @@ public final class StoneFreeLook {
         swingF=a.swingF*j+b.swingF*k;swingS=a.swingS*j+b.swingS*k;lead=a.lead*j+b.lead*k;
         armL=a.armL*j+b.armL*k;armR=a.armR*j+b.armR*k;showL=1;showR=1;armsOnly=false;
         // (2.200.0) the punch's arm is one body's alone: a look mixed of two throws none
-        aim=0;reach=0;toX=0;toY=0;toZ=0;slack=0;spin=0;
+        aim=0;reach=0;toX=0;toY=0;toZ=0;slack=0;spin=0;quiver=0;ripple=0;
         return this;
     }
 }
