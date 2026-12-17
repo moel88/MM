@@ -4,8 +4,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** The aura round a stand and its user (2.53.0): flames that flow smoothly at 60 fps for ever, and keep their size in blocks;
- * (2.191.0) each stand's in its own tones; (2.192.0) small; (2.193.0) a flame with no edge and vivid tones, not an
- * outline of the body. */
+ * (2.191.0) each stand's in its own tones; (2.192.0) small; (2.193.0) no edge and vivid tones, not an outline of the
+ * body; (2.194.0) a glow, not a flame: a nearly white heart and a soft haze in the stand's colour. */
 class StandAuraLayerTest {
     @Test void theFlamesFlowUpSmoothlyForever(){
         float[] last=StandAuraLayer.flow(0);
@@ -88,34 +88,46 @@ class StandAuraLayerTest {
         var burst=java.util.regex.Pattern.compile("float burst=1\\.0\\+([\\d.]+)\\*Flare;").matcher(flames());assertTrue(burst.find());
         double flare=1+Double.parseDouble(burst.group(1));
         assertTrue(tallest*flare+StandAuraLayer.WIDE<=StandAuraLayer.LICK+StandAuraLayer.WIDE+.2,"tongues of "+tallest*flare+" blocks");
-        assertTrue(tallest<=.55,"(2.192.0, user request) not a big aura: about half a block high at rest");
+        assertTrue(tallest<=.55,"(2.192.0, user request) not a big aura: what drifts up reads at most about half a block below");
         assertTrue(flare<=1.3,"nor much bigger as it bursts into its pose");
     }
-    /** (2.193.0, user request: it looked cut out round the body, and its colours dull) A flame, not an outline: nothing
-     * in it has an edge, it is faint between its tongues, it is fed by the body below (slight at the feet), its side
-     * tongues stay in the box, and each stand's tones are vivid. */
-    @Test void theFlamesAreNoOutlineAndVivid()throws Exception{
+    /** (2.194.0, user request with a picture of the look wanted: "이런 아우라 느낌으로 안되나?", "저런 느낌인데 색깔은
+     * 스탠드별로") A glow: a haze in the stand's colour that runs out to nothing with no edge, a nearly white heart
+     * against the body that is wide enough to be no line, nothing on a body, its drift inside the box, and each stand's
+     * tones vivid (2.193.0: they were dull). */
+    @Test void itIsASoftGlowWithANearlyWhiteHeart()throws Exception{
         String f=flames();
-        assertFalse(f.contains("rim"),"no dark line round them");
+        assertFalse(f.contains("rim"),"no dark line round it");
         assertFalse(f.contains("fwidth("),"no edge cut into the light");
-        var cover=java.util.regex.Pattern.compile("float cover=min\\(([\\d.]+)\\*pow\\(body,([\\d.]+)\\)\\*glow\\*strength,1\\.0\\);").matcher(f);assertTrue(cover.find());
-        assertTrue(Double.parseDouble(cover.group(1))<=1&&Double.parseDouble(cover.group(2))>=1,"its light runs out softly: "+cover.group());
-        var glow=java.util.regex.Pattern.compile("float glow=mix\\(([\\d.]+),1\\.0,open1\\);").matcher(f);assertTrue(glow.find());
-        assertTrue(Double.parseDouble(glow.group(1))<=.5,"between the tongues it is faint, not a band round the body");
-        assertTrue(f.contains("float rise=smoothstep("),"a flame is fed by the body below it");
+        var haze=java.util.regex.Pattern.compile("float haze=\\(1\\.0-exp\\(-([\\d.]+)\\*max\\(vf,[\\d.]+\\*vn\\)\\*lump\\)\\)\\*smoothstep\\(0\\.0,([\\d.]+),max\\(vf,vn\\)\\);").matcher(f);assertTrue(haze.find());
+        assertTrue(Double.parseDouble(haze.group(1))>=4,"lifted, so it runs far out: "+haze.group());
+        assertTrue(Double.parseDouble(haze.group(2))>0,"and to nothing where the wide glow ends, with no step");
+        var lump=java.util.regex.Pattern.compile("float lump=mix\\(([\\d.]+),([\\d.]+),cloud\\);").matcher(f);assertTrue(lump.find());
+        assertTrue(Double.parseDouble(lump.group(2))>=2*Double.parseDouble(lump.group(1)),"lumpy: never the body's outline");
+        var cover=java.util.regex.Pattern.compile("float cover=min\\(([\\d.]+)\\*haze\\*strength,1\\.0\\);").matcher(f);assertTrue(cover.find());
+        assertTrue(Double.parseDouble(cover.group(1))<=1,"one sees through the haze: "+cover.group());
+        var hot=java.util.regex.Pattern.compile("vec3 hot=mix\\(lite,vec3\\(1\\.0\\),([\\d.]+)\\);").matcher(f);assertTrue(hot.find());
+        double white=Double.parseDouble(hot.group(1));
+        assertTrue(white>=.5&&white<1,"the heart is nearly white, and still the stand's: "+white);
+        var core=java.util.regex.Pattern.compile("float core=smoothstep\\(([\\d.]+),([\\d.]+),max\\(vn\\*mix\\([\\d.]+,[\\d.]+,c2\\),vh\\)\\);").matcher(f);assertTrue(core.find());
+        assertTrue(Double.parseDouble(core.group(2))-Double.parseDouble(core.group(1))>=.25,"the heart fades out over a width: a glow, not a line round the body");
+        assertTrue(f.contains("hot*(")&&f.contains("*core)"),"the heart is light added on top");
+        assertTrue(f.contains("float keep=(1.0-cov.x)*(1.0-cov.y);")&&f.contains("*keep;"),"nothing is drawn on a body");
         var high=java.util.regex.Pattern.compile("high=([\\d.]+)").matcher(f);double tallest=0;while(high.find())tallest=Math.max(tallest,Double.parseDouble(high.group(1)));
+        var lean=java.util.regex.Pattern.compile("lean=([\\d.]+)").matcher(f);double most=0;while(lean.find())most=Math.max(most,Double.parseDouble(lean.group(1)));
         var burst=java.util.regex.Pattern.compile("float burst=1\\.0\\+([\\d.]+)\\*Flare;").matcher(f);assertTrue(burst.find());
-        var side=java.util.regex.Pattern.compile("float out1=S\\*high\\*burst\\*([\\d.]+)\\*lick\\*flank").matcher(f);assertTrue(side.find());
-        double lap=tallest*(1+Double.parseDouble(burst.group(1)))*Double.parseDouble(side.group(1));
-        assertTrue(lap>0&&lap*.8<=StandAuraLayer.LAP,"a side tongue peels "+lap+" blocks away at the very most, and stays in the box");
+        var off=java.util.regex.Pattern.compile("vec2 off=S\\*vec2\\(([\\d.]+)\\*lean\\*\\(c2-0\\.5\\),-high\\*([\\d.]+)\\*burst\\*cloud\\);").matcher(f);assertTrue(off.find());
+        double side=Double.parseDouble(off.group(1))*most*.5,up=tallest*Double.parseDouble(off.group(2))*(1+Double.parseDouble(burst.group(1)));
+        assertTrue(side>0&&side<=StandAuraLayer.LAP,"the haze drifts "+side+" blocks sideways at the very most, and stays in the box");
+        assertTrue(up>0&&up<=StandAuraLayer.LICK&&up<=.4,"and "+up+" blocks up: not a big aura");
         var tones=java.util.regex.Pattern.compile("main=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)[,;]lite=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)").matcher(f);int kinds=0;
         while(tones.find()){
             kinds++;
             for(int t=0;t<2;t++){
                 double r=Double.parseDouble(tones.group(1+3*t)),g=Double.parseDouble(tones.group(2+3*t)),b=Double.parseDouble(tones.group(3+3*t));
-                double most=Math.max(r,Math.max(g,b)),least=Math.min(r,Math.min(g,b));
-                assertTrue(most>=.99,"a full colour, not a greyed one: "+tones.group());
-                assertTrue((most-least)/most>=(t==0?.7:.4),"vivid, not pale: "+tones.group());
+                double top=Math.max(r,Math.max(g,b)),least=Math.min(r,Math.min(g,b));
+                assertTrue(top>=.99,"a full colour, not a greyed one: "+tones.group());
+                assertTrue((top-least)/top>=(t==0?.7:.4),"vivid, not pale: "+tones.group());
             }
         }
         assertEquals(4,kinds);

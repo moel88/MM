@@ -69,6 +69,12 @@ import org.lwjgl.opengl.GL30;
  * tones, and a shape that does not follow the silhouette (tongues over the head and shoulders, licks peeling up and
  * away from the sides, slight at the feet, only a faint thin light between the tongues). As small as before. The wide
  * glow now says which way the bodies lie and how much body feeds a flame from below, and where the marks may drift.
+ * <p>
+ * (2.194.0, user request with a picture of the look wanted: "이런 아우라 느낌으로 안되나?", "저런 느낌인데 색깔은
+ * 스탠드별로") A glow, no longer a flame: a nearly white heart of light against the body and a soft haze in the stand's
+ * own colour running out from it to nothing, lumpy and drifting (never the body's outline), with small puffs of the light
+ * and the stand's marks drifting up round it. The haze is the wide glow itself now (WIDE went from .33 to .7 block);
+ * the close glow is the bright heart. Still nothing on a body, and each stand keeps its colour.
  */
 public final class StandAuraLayer {
     private StandAuraLayer(){}
@@ -89,10 +95,11 @@ public final class StandAuraLayer {
     static final float USER_GAIN=.8f;
     /** How far the close glow reaches beyond a body (blocks: the flames' bright core, and the glitching one's glow). */
     static final float REACH=.17f;
-    /** (2.191.0) How far the wide glow the flames rise out of reaches beyond a body (blocks), and how high their
-     * tongues can lick above it (aura.frag: since 2.192.0 the tallest are half a block, a quarter taller in a flare). */
-    static final float WIDE=.33f,LICK=.8f;
-    /** (2.193.0) How far a tongue at a body's side can peel away from it (blocks), beyond the glow's own reach. */
+    /** (2.191.0) How far the wide glow reaches beyond a body (blocks: since 2.194.0 it is the aura's haze itself, and
+     * .7 where it was .33), and how far above a body the box leaves room for what drifts up (aura.frag: the haze is read
+     * up to a quarter block below, the puffs and marks up to .3 block, a quarter more in a flare). */
+    static final float WIDE=.7f,LICK=.8f;
+    /** (2.193.0) Room at a body's sides beyond the glow's own reach (blocks: since 2.194.0 for the haze's sideways drift). */
     static final float LAP=.3f;
     /** How far the sky-blue glow's wide light reaches beyond a body (blocks; its close light reaches as far as the aura). */
     static final float GLOW_REACH=.8f;
