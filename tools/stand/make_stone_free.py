@@ -27,6 +27,20 @@ Its rush's (2.199.0, user request: "러쉬부터 만들자"; mine to choose as w
   rush_l_lo   the same thrown low (at a belly): it sinks a little and leans in
   rush_r, rush_r_hi, rush_r_lo   the right arm's, mirrored
 For each of these the points file also has "fist": the far end of each hand's knuckles (what a blow lands with).
+
+Its strong punch's (2.200.0, user request: "R스킬 강펀치 ... 팔 중간이 실로 변하고 늘려서 주먹이 적을 맞추는거야"; the
+stances are mine to choose):
+  punch_wind  wound up: sunk on its knees and turned far to its right, its right fist drawn back beside its ribs with
+              the elbow behind it, its left hand held out ahead as a sight, its head still looking where the blow goes
+  punch       thrown: its whole body turned the other way into its right arm, which is straight out ahead of it and
+              level (elbow and wrist straight, so the arm is one line from shoulder to knuckles: the game points that
+              line at whom the punch is thrown at and runs its middle out as string, client StoneFreeRenderer), its
+              left fist back at its ribs, its legs trailing
+It also writes stands/stone_free_threads.json: the texels of the model's own texture the string's strands are drawn
+with (STRANDS of them, from the sides of the right arm's own cubes, as many of each colour as that colour's share of
+those sides: "팔 색 실 여러 가닥"), each [u, v] in texels at a texel's middle, and "arm": the units from the right
+shoulder to the knuckles with the arm straight, and from the shoulder to where the upper arm ends and the forearm
+begins (where the string runs out between).
 """
 import json
 import math
@@ -209,7 +223,108 @@ POSES['guard'] = {
 for _side, _short in (('left', 'l'), ('right', 'r')):
     for _where in ('', '_hi', '_lo'):
         POSES[f'rush_{_short}{_where}'] = rush_stance(_side, _where)
-ORDER = ('idle', 'hero', 'summon', 'guard', 'rush_l', 'rush_l_hi', 'rush_l_lo', 'rush_r', 'rush_r_hi', 'rush_r_lo')
+
+# ---- the strong punch's stances (2.200.0) ----
+_WIND = ((14, 18, 0), (8, 15, 0), (4, 17, 2))
+POSES['punch_wind'] = {
+    'root': {'pos': (0, 2.2, .7)},
+    'body': {'rot': _WIND[0]},
+    'waist': {'rot': _WIND[1]},
+    'chest': {'rot': _WIND[2]},
+    # its head still looks where the blow goes
+    'neck': {'rot': (-7, -18, 0)},
+    'head': {'rot': (-9, -26, -2)},
+    # the fist that strikes: drawn far back beside its ribs, the elbow behind it
+    'right_arm': {'rot': (50, 0, 13)},
+    'right_forearm': {'rot': (-128, 0, 0)},
+    'right_hand': {'rot': (-6, 0, 0)},
+    **hand('right', *FIST),
+    # the other hand held out ahead of it, half open: its sight
+    'left_arm': {'rot': arm_to(_WIND, (.22, -.12, -1))},
+    'left_forearm': {'rot': (-16, 0, 0)},
+    'left_hand': {'rot': (-24, 0, 0)},
+    **hand('left', 22, 15, 9),
+    # sunk on its knees
+    'right_leg': {'rot': (10, 0, 5)},
+    'right_shin': {'rot': (34, 0, 0)},
+    'right_foot': {'rot': (30, 0, 0)},
+    'left_leg': {'rot': (-34, 0, -7)},
+    'left_shin': {'rot': (62, 0, 0)},
+    'left_foot': {'rot': (28, 0, 0)},
+}
+_THROWN = ((13, -10, 0), (8, -15, 0), (5, -23, 3))
+POSES['punch'] = {
+    'root': {'pos': (0, 2.7, -2.6)},
+    'body': {'rot': _THROWN[0]},
+    'waist': {'rot': _THROWN[1]},
+    'chest': {'rot': _THROWN[2]},
+    'neck': {'rot': (-9, 16, 0)},
+    'head': {'rot': (-11, 24, -2)},
+    # the arm that strikes: one straight line from its shoulder, level, straight ahead
+    'right_arm': {'rot': arm_to(_THROWN, (0, 0, -1))},
+    **hand('right', *FIST),
+    # the other: its fist back at its ribs
+    'left_arm': {'rot': (36, 0, -11)},
+    'left_forearm': {'rot': (-124, 0, 0)},
+    'left_hand': {'rot': (-6, 0, 0)},
+    **hand('left', *FIST),
+    # trailing behind it, long
+    'right_leg': {'rot': (26, 0, 3)},
+    'right_shin': {'rot': (10, 0, 0)},
+    'right_foot': {'rot': (36, 0, 0)},
+    'left_leg': {'rot': (-12, 0, -5)},
+    'left_shin': {'rot': (40, 0, 0)},
+    'left_foot': {'rot': (30, 0, 0)},
+}
+ORDER = ('idle', 'hero', 'summon', 'guard', 'rush_l', 'rush_l_hi', 'rush_l_lo', 'rush_r', 'rush_r_hi', 'rush_r_lo', 'punch_wind', 'punch')
+# How many strands the string its arm runs out on has.
+STRANDS = 14
+
+
+def threads(geo, texture):
+    """The texels the string's strands are drawn with, and the arm's lengths (see the top of this file)."""
+    from PIL import Image
+    g = geo['minecraft:geometry'][0]
+    bones = {b['name']: b for b in g['bones']}
+    image = Image.open(texture).convert('RGBA')
+    assert image.size == (g['description']['texture_width'], g['description']['texture_height'])
+    seen = {}
+    for name in ('right_arm', 'right_forearm'):
+        for cube in bones[name]['cubes']:
+            if min(cube['size']) < 1:
+                continue  # its trim: studs and plates
+            for face in ('north', 'east', 'south', 'west'):
+                (u0, v0), (w, h) = cube['uv'][face]['uv'], cube['uv'][face]['uv_size']
+                for y in range(int(min(v0, v0 + h)), int(max(v0, v0 + h))):
+                    for x in range(int(min(u0, u0 + w)), int(max(u0, u0 + w))):
+                        r, gr, b, a = image.getpixel((x, y))
+                        if a == 255:
+                            seen.setdefault((r, gr, b), []).append((x, y))
+    # as many strands of each colour as its share of the arm's sides (largest remainders), commonest first
+    colours = sorted(seen, key=lambda c: (-len(seen[c]), c))
+    total = sum(len(v) for v in seen.values())
+    share = [len(seen[c]) * STRANDS / total for c in colours]
+    count = [int(v) for v in share]
+    for i in sorted(range(len(colours)), key=lambda i: (-(share[i] - count[i]), i))[:STRANDS - sum(count)]:
+        count[i] += 1
+    texels = []
+    for c, n in zip(colours, count):
+        for k in range(n):
+            x, y = seen[c][(k * 7) % len(seen[c])]
+            texels.append([x + .5, y + .5, '%02x%02x%02x' % c])
+    # dealt round so that no two strands side by side are one colour where that can be helped
+    dealt, left = [], list(texels)
+    while left:
+        pick = next((t for t in left if not dealt or t[2] != dealt[-1][2]), left[0])
+        dealt.append(pick)
+        left.remove(pick)
+    shoulder = bones['right_arm']['pivot'][1]
+    upper = min(c['origin'][1] for c in bones['right_arm']['cubes'] if min(c['size']) >= 1)
+    fore = max(c['origin'][1] + c['size'][1] for c in bones['right_forearm']['cubes'] if min(c['size']) >= 1)
+    knuckles = min(c['origin'][1] for c in bones['right_hand']['cubes'])
+    return {'width': image.size[0], 'height': image.size[1], 'texels': dealt,
+            'arm': {'knuckles': round(shoulder - knuckles, 4), 'upper_end': round(shoulder - upper, 4), 'forearm_top': round(shoulder - fore, 4)}}
+
 
 
 def points(geo, pose):
@@ -273,6 +388,9 @@ def main():
     (ROOT / 'stands').mkdir(exist_ok=True)
     (ROOT / f'stands/{NAME}_poses.json').write_text(json.dumps(out, indent=1) + '\n')
     (ROOT / f'stands/{NAME}_points.json').write_text(json.dumps(where, indent=1) + '\n')
+    string = threads(geo, ROOT / f'textures/entity/{NAME}.png')
+    (ROOT / f'stands/{NAME}_threads.json').write_text(json.dumps(string, indent=1) + '\n')
+    print('threads', len(string['texels']), 'strands', sorted({t[2] for t in string['texels']}), string['arm'])
     for stance in ORDER:
         print(stance, len(out[stance]), 'bones, lowest', where[stance]['lowest'])
 

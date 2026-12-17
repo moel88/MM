@@ -303,9 +303,16 @@ public final class StandAuraLayer {
         var m=c.matrixStack();m.push();
         m.translate(x-cam.x+off.x,y-cam.y+off.y,z-cam.z+off.z);
         into.alpha=MathHelper.clamp(strength,0,1);
-        renderer.render(e,yaw,delta,m,into,dispatcher.getLight(e,delta));
+        masking=true;
+        try{renderer.render(e,yaw,delta,m,into,dispatcher.getLight(e,delta));}finally{masking=false;}
         m.pop();
     }
+    /**
+     * (2.200.0) Whether a body is being drawn into the aura's masks just now, not onto the screen: a renderer may leave
+     * out of its aura what has left its body (Stone Free's forearm run out on its string, StoneFreeRenderer: the aura is
+     * laid within a box round the body, and what reaches out of it would be cut off at the box's edge).
+     */
+    static boolean masking;
 
     /** The masks' buffers: every layer as the game draws it, but faded by the bearer's strength, and no name tags. */
     static final class Masks implements VertexConsumerProvider {

@@ -160,6 +160,11 @@ public final class BossThreats {
         long[] dora=dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.coming(p);
         if(dora!=null)out.add(new Threat(p,"diamond_punch",dora[0],dora[1],dora[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)dora[2]),StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
             true,false,true,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.PUNCH_DAMAGE,false,false));
+        // (2.200.0) Stone Free's strong punch: as Crazy Diamond's (a guard takes only some of it and they are thrown all the
+        // same), down a lane more than twice as long
+        long[] stone=dev.sangwoo.celestialfall.stand.StoneFreePunch.coming(p);
+        if(stone!=null)out.add(new Threat(p,"stone_punch",stone[0],stone[1],stone[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)stone[2]),StarPlatinumRules.NEAR,dev.sangwoo.celestialfall.stand.StoneFreeRules.PUNCH_REACH,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
+            true,false,true,dev.sangwoo.celestialfall.stand.StoneFreeRules.PUNCH_DAMAGE,false,false));
         // (2.173.0) its T's splash: a block's reach of blood in front of its user, which a guard takes whole (open, it slows
         // and blinds)
         long[] splash=dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.coming(p);

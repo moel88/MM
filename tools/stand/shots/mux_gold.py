@@ -34,6 +34,8 @@ of the same entry (the frog's return, the fly's, the tree's withering) is laid b
          (client/stand/StandCall), the tick before the shots' 'call sound crazy_diamond_summon at' line (a tick's line
          is written before the stand's own tick: tools/stand/shots/mux_call.py); the sound of it going back comes
          with it as the sound run played it
+  stone  (2.200.0) Stone Free's R, the strong punch on a string: its sound (the user's recording) from the moment R is
+         pressed (client/stand/StonePunch.SOUND at 0 s), the tick the punch began, from the shots' 'stone R at' lines
   gcall  (2.188.0) Gold Experience called out (Q): its call (the user's recording), as dcall, from the shots' 'call
          sound gold_experience_summon at' line; the sound of it going back comes with it
 """
@@ -62,6 +64,8 @@ KINDS = {
     'swat': ('gold_life_swat', 0, r'the dummy knocked down at (\d+)'),
     # (2.171.0) Crazy Diamond's R: its shout, 4 ticks in (DiamondPunch.SOUND_AT, 0.2 s), the punch's age on its log line
     'dora': ('crazy_diamond_punch', 4, r'diamond R at (\d+): punch ([0-9.]+),'),
+    # (2.200.0) Stone Free's R: its sound from the press (StonePunch.SOUND at 0 s), the punch's age on its log line
+    'stone': ('stone_free_punch', 0, r'stone R at (\d+): punch ([0-9.]+),'),
     # (2.172.0) Crazy Diamond's Y: the switch's sound (the user's recording) as Y is pressed (DiamondMode plays it as Y
     # turns the mode here), the shots' own line for the key
     'mode': ('crazy_diamond_mode', 0, r'key Y at (\d+)'),

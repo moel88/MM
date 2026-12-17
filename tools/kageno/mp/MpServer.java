@@ -165,6 +165,7 @@ public final class MpServer implements ModInitializer {
         punched(server);
         if(GOLDRUSH_ONLY||DIAMONDRUSH_ONLY||STONERUSH_ONLY)goldRush(server);
         if(DIAMONDPUNCH_ONLY||DIAMONDMODE_ONLY)diamondPunch(server);
+        if(STONEPUNCH_ONLY)stonePunch(server);
         if(DIAMONDMODE_ONLY){goldRush(server);diamondMode(server);}
         if(DIAMONDT_ONLY)diamondBlood(server);
         if(DIAMONDH_ONLY)diamondBreak(server);
@@ -690,6 +691,33 @@ public final class MpServer implements ModInitializer {
             overAt==null?-1:watcher.getPos().distanceTo(overAt),held,watcher.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED)));
         if(held!=overHeld&&!out)note(server,"the watcher incapacitated: "+held+" at tick "+now);
         overOut=out;overHeld=held;
+    }
+    /** Only Stone Free's R, the punch on a string (2.200.0, MP_ONLY=stonepunch). */
+    static final boolean STONEPUNCH_ONLY="stonepunch".equals(System.getProperty("botand.mp.only"));
+    private boolean spPunching,spGuard;private long spReady,spBlow=Long.MIN_VALUE;private float spHealth=-1;private net.minecraft.util.math.Vec3d spAt;
+    /**
+     * The caster's R as the server runs it (2.200.0, MP_ONLY=stonepunch): as it is thrown and over and when it is ready
+     * again; the watcher's health as it drops (its guard then, and how far it stood from the caster); where the watcher
+     * is from where it stood as it was struck, every other tick for 30 ticks from each blow.
+     */
+    private void stonePunch(MinecraftServer server){
+        ServerPlayerEntity caster=null,watcher=null;
+        for(var p:server.getPlayerManager().getPlayerList())if(caster(p))caster=p;else watcher=p;
+        if(caster==null)return;
+        long now=server.getOverworld().getTime();
+        boolean punching=dev.sangwoo.celestialfall.stand.StoneFreePunch.punching(caster);long ready=dev.sangwoo.celestialfall.stand.StoneFreePunch.ready(caster);
+        if(punching!=spPunching||ready!=spReady)note(server,String.format(java.util.Locale.ROOT,"stone punch %s at tick %d: the caster's stand %s (out %s), ready again in %d ticks",punching?"thrown":"not in flight",now,
+            dev.sangwoo.celestialfall.progression.ProgressManager.profile(caster).stand(),((dev.sangwoo.celestialfall.stand.StandHolder)caster).botand$isStandOut(),ready-now));
+        spPunching=punching;spReady=ready;
+        if(watcher==null)return;
+        float h=watcher.getHealth();boolean guard=dev.sangwoo.celestialfall.combat.CombatManager.guarding(watcher);
+        if(spHealth>=0&&h<spHealth-1e-3f){spBlow=now;spAt=watcher.getPos();
+            note(server,String.format(java.util.Locale.ROOT,"the watcher lost %.1f at tick %d (health %.1f), its guard %s, %.2f blocks from the caster",spHealth-h,now,h,guard?"up":"down",watcher.distanceTo(caster)));}
+        spHealth=h;
+        if(guard!=spGuard)note(server,"the watcher's guard "+(guard?"up":"down")+" at tick "+now);
+        spGuard=guard;
+        if(spAt!=null&&now-spBlow<=30&&(now-spBlow)%2==0)note(server,String.format(java.util.Locale.ROOT,"the watcher %d ticks after the blow: %.2f flat, %.2f up from where it stood",now-spBlow,
+            Math.hypot(watcher.getX()-spAt.x,watcher.getZ()-spAt.z),watcher.getY()-spAt.y));
     }
     /** Only Crazy Diamond's R, the blow that comes back (2.171.0, MP_ONLY=diamondpunch). */
     static final boolean DIAMONDPUNCH_ONLY="diamondpunch".equals(System.getProperty("botand.mp.only"));

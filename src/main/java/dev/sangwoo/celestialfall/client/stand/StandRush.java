@@ -507,7 +507,9 @@ public final class StandRush {
     private static int predictStone(MinecraftClient mc){
         var p=mc.player;long now=mc.world.getTime();var r=RUSHES.get(p.getUuid());
         boolean free=StandManager.stoneFree(p)&&StonePresence.out(p)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()
-            &&(r==null||!r.on()&&(!r.predicted||r.endHeard));
+            &&(r==null||!r.on()&&(!r.predicted||r.endHeard))
+            // (2.200.0) nor while its strong punch is thrown (the server's StarPlatinumRush.start)
+            &&!StonePunch.localPunching();
         // (the other stands' rushes' cooldowns are not this one's, as on the server)
         long ready=r==null||r.kind!=StarPlatinumRush.STONE||r.ready<=0?Long.MIN_VALUE:r.ready;
         int did=STONE_PREDICTION.press(now,free,ready);

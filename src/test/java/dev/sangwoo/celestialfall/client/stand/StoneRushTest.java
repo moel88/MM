@@ -177,7 +177,8 @@ class StoneRushTest {
                 }
             }
         }
-        assertEquals(java.util.List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo"),NAMES);
+        // (2.200.0: and after them its strong punch's two, StonePunchTest)
+        assertEquals(java.util.List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo"),NAMES.subList(0,PUNCH_WIND));
         // its arms drawn bigger are the model's own arm bones scaled, and an afterimage draws those alone
         assertEquals(-1,StoneFreeRenderer.arm(null));
     }

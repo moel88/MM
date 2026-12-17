@@ -179,6 +179,8 @@ public final class StarPlatinumRush {
         if(kind==GOLD&&(GoldExperienceOverdrive.punching(p)||GoldExperienceHeal.active(p)||GoldExperienceBeatdown.opening(p)||GoldExperienceLife.punching(p)))return false;
         // (2.171.0) nor Crazy Diamond's while its punch is thrown (2.172.0: nor while it calls a piece of the floor back)
         if(kind==DIAMOND&&(CrazyDiamondPunch.punching(p)||CrazyDiamondPunch.restoring(p)||CrazyDiamondBeatdown.opening(p)))return false;
+        // (2.200.0) nor Stone Free's while its strong punch is thrown
+        if(kind==STONE&&StoneFreePunch.punching(p))return false;
         s.waiting=false;s.delta=pressed>=0?Math.max(0,now-pressed):-1;
         if(kind==STAR){
             // the heavy punch (R, 2.59.0) and the Star Finger (T, 2.60.0) are not cut off: the rush waits for them to be over

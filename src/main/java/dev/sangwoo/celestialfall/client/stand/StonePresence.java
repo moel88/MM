@@ -107,7 +107,7 @@ public final class StonePresence {
      * {@code hidden}: none show (a strange space's, a flat frame's or a painted shot's cutscene has the screen).
      */
     static void render(MinecraftClient mc,WorldRenderContext c,boolean hidden,List<StandPresence.Drawn> drawn){
-        frames++;
+        frames++;StonePunch.frame();
         for(var s:ALL.values())s.drawn=false;
         if(hidden||ALL.isEmpty())return;
         float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();
@@ -117,7 +117,7 @@ public final class StonePresence {
             // its user stopped in a time stop: as it stood on the last frame drawn before, nothing of it stirring
             if(StandTimeStop.stopped(p)&&s.heldAt!=null){
                 look.set(s.held);s.puppet.place(s.heldAt,s.heldYaw);
-                if(look.alpha<.003f||c.frustum()!=null&&!c.frustum().isVisible(s.puppet.getBoundingBox().expand(1.2)))continue;
+                if(look.alpha<.003f||c.frustum()!=null&&!c.frustum().isVisible(bounds(s.puppet,look)))continue;
                 s.drawn=true;
                 dispatcher.render(s.puppet,s.heldAt.x-cam.x,s.heldAt.y-cam.y,s.heldAt.z-cam.z,s.heldYaw,s.heldDelta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,s.heldDelta));
                 drawn.add(new StandPresence.Drawn(s.puppet,p,s.heldDelta));
@@ -126,7 +126,7 @@ public final class StonePresence {
             var rush=s.place(p,delta,look);
             s.held.set(look);s.heldAt=s.puppet.getPos();s.heldYaw=s.puppet.getYaw();s.heldDelta=delta;
             if(look.alpha<.003f)continue;
-            if(c.frustum()!=null&&!c.frustum().isVisible(s.puppet.getBoundingBox().expand(1.2)))continue;
+            if(c.frustum()!=null&&!c.frustum().isVisible(bounds(s.puppet,look)))continue;
             s.drawn=true;
             var at=s.puppet.getPos();float yaw=s.puppet.getYaw();
             dispatcher.render(s.puppet,at.x-cam.x,at.y-cam.y,at.z-cam.z,yaw,delta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,delta));
@@ -156,12 +156,24 @@ public final class StonePresence {
                 float a=ghost.alpha*Math.min(1,Math.abs(main-trail.out)*6)*(.42f-.11f*i);
                 if(a<.02f)continue;
                 look.set(ghost);look.out=trail.out;look.alpha=a;look.red=GHOST_RED;look.green=GHOST_GREEN;look.blue=GHOST_BLUE;look.shadow=0;look.glow=0;
+                // (2.200.0) an afterimage throws no fist: its arm as its stance holds it
+                look.aim=0;look.reach=0;
                 s.put(p,delta,look,s.front?s.shape:null);
                 var g=s.puppet.getPos();
                 dispatcher.render(s.puppet,g.x-cam.x,g.y-cam.y,g.z-cam.z,yaw,delta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,delta));
             }
             look.set(ghost);s.put(p,delta,look,s.front?s.shape:null);
         }
+    }
+    /**
+     * (2.200.0) What of a body has to be in sight for it to be drawn: the body itself, and through its strong punch the
+     * whole way to where its fist is thrown (its arm reaches far from its body).
+     */
+    static net.minecraft.util.math.Box bounds(StonePuppet puppet,StoneFreeLook look){
+        var box=puppet.getBoundingBox().expand(1.2);
+        if(look.reach<=0)return box;
+        var at=puppet.getPos();
+        return box.union(new net.minecraft.util.math.Box(at,at.add(look.toX,look.toY,look.toZ)).expand(.6));
     }
     /**
      * The blue aura's bearers this frame: each stand that shows and its user, as strong as its glow (none round one
@@ -189,7 +201,7 @@ public final class StonePresence {
         final GoldFollow follow=new GoldFollow();
         /** Where it was last drawn and the frame it was drawn in; (2.199.0) the bodies of its rush's flying arms; the rush's place for it this frame. */
         StandPresence.Body body;long bodyFrame=-1;final StonePuppet[] arms=new StonePuppet[StoneRush.PHANTOMS.length];
-        final GoldRush.Shape shape=new GoldRush.Shape();
+        final GoldRush.Shape shape=new GoldRush.Shape(),shape2=new GoldRush.Shape();
         /** Whether it stands in front of its user this frame (its rush's place: {@code shape}). */
         boolean front;
         final float[] scratch=new float[StoneFreeStance.NAMES.size()];
@@ -213,17 +225,32 @@ public final class StonePresence {
             return p.getPos().add(-fz*StandPresence.RIGHT-fx*StandPresence.BACK,StandPresence.UP,fx*StandPresence.RIGHT-fz*StandPresence.BACK);
         }
         /**
-         * This frame: the look for the frame's moment with its rush, how it leans and what trails on it as it follows, and
-         * the body put where it floats. Returns its user's rush if it shows (null if none does).
+         * This frame: the look for the frame's moment with its rush and (2.200.0) its strong punch, how it leans and what
+         * trails on it as it follows, and the body put where it floats. Returns its user's rush if it shows (null if none
+         * does).
          */
         StandRush.Rush place(PlayerEntity p,float delta,StoneFreeLook look){
             if(!follow.started)follow(p);
             look(ticks-1d+delta,look);
             look.armL=look.armR=1;look.showL=look.showR=1;look.armsOnly=false;
-            shape.clear();shape.lean=0;front=false;
-            // (2.199.0) its rush: its stances over the pose it had, and where it stands through it
+            look.aim=0;look.reach=0;look.slack=0;look.spin=0;
+            shape.clear();shape.lean=0;shape2.clear();front=false;
+            // (2.199.0) its rush and (2.200.0) its strong punch: their stances over the pose it had and where it stands
+            // through them, laid in the order they began, the newer taking over from the older (as Crazy Diamond's: its
+            // rush can begin once its punch is over, while the stand still goes back)
             var rush=out?StandRush.of(owner):null;if(rush!=null&&!rush.stone())rush=null;
-            if(rush!=null&&StoneRush.pose(rush,delta,look,shape,scratch))front=true;else rush=null;
+            var punch=out?StonePunch.of(owner):null;
+            boolean rushFirst=rush!=null&&(punch==null||rush.age(delta)>=punch.age(delta)),rushing=false,punching=false;
+            for(int n=0;n<2;n++){
+                boolean ofRush=(n==0)==rushFirst;
+                if(ofRush?rush==null:punch==null)continue;
+                var into=front?shape2:shape;if(front)shape2.clear();
+                if(!(ofRush?StoneRush.pose(rush,delta,look,into,scratch):StonePunch.pose(punch,delta,look,into,scratch)))continue;
+                if(front)shape.over(shape2);
+                front=true;
+                if(ofRush)rushing=true;else punching=true;
+            }
+            if(!rushing)rush=null;
             float calm=front?1-shape.engage:1;
             float yawNow=(float)follow.yaw(delta);
             double vx=follow.vx(delta),vz=follow.vz(delta);
@@ -235,7 +262,11 @@ public final class StonePresence {
             follow.trail(delta,look.out*calm,look);
             // its aura burns a little brighter through the barrage
             if(rush!=null)look.glow=Math.max(look.glow,look.out*(1+.45f*StoneRush.on(rush,rush.age(delta))));
+            // (2.200.0) and brighter still as the light gathers in its fist for its strong punch
+            if(punching)look.glow=Math.max(look.glow,look.out*(1+.7f*StonePunch.charge(punch,punch.age(delta))));
             put(p,delta,look,front?shape:null);
+            // (2.200.0) its strong punch's arm, from where its body now stands: where its fist is thrown to and how far out its cord has run
+            if(punching)StonePunch.arm(MinecraftClient.getInstance(),punch,p,delta,look,puppet.getPos(),puppet.getYaw());
             return rush;
         }
         /**

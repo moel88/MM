@@ -717,6 +717,15 @@
       }
     ]
   },
+  "stone_free_punch": {
+    "sounds": [
+      {
+        "name": "celestialfall:stone_free_punch",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
   "crazy_diamond_mode": {
     "sounds": [
       {

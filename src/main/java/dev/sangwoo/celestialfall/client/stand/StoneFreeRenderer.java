@@ -20,7 +20,12 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * the model's doing (StoneFreeModel turns the bones each frame); nothing of them is drawn here. (2.199.0) An afterimage of
  * its rush's flying arms is the same model with only its arms' cubes drawn, as added light lit by itself (the game's own
  * layer for glowing eyes: over the world's light a see-through arm reads as dark smoke), each arm as strong as its look
- * says.
+ * says. (2.200.0, its strong punch: "스톤프리가 팔 중간이 실로 변하고 늘려서 주먹이 적을 맞추는거야") Its right arm is turned
+ * at its shoulder to point at the place its look says its fist is thrown to, its forearm (with its hand) is drawn that
+ * much further down the arm, and the gap between the upper arm and the forearm is drawn as a cord of strands in the
+ * arm's own colours ({@link StoneThreads}: flat ribbons added to the same layer, each taking its colour from a texel of
+ * the model's own texture). The bones are turned and moved for the one body being drawn and put back as they were; the
+ * model's cubes and its texture are not changed.
  */
 public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> {
     /** Its size: a unit of the model a sixteenth of a block, as it is built (the top of its head 31.68 units: 1.98 blocks; 2.198.0, the user's file V8). */
@@ -37,10 +42,18 @@ public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> 
     public static void initialize(){EntityRendererRegistry.register(StoneFree.TYPE,StoneFreeRenderer::new);}
     /** (2.199.0) The look of the body being drawn (null: the figure, or none is). */
     private dev.sangwoo.celestialfall.stand.StoneFreeLook drawing;
+    /** (2.200.0) The matrix a body is handed to be drawn with: its place in the world, before it leans or is sized (what its look's fist's place is measured from). */
+    private final org.joml.Matrix4f entry=new org.joml.Matrix4f();
+    /** (2.200.0) How far down its right arm its forearm is drawn this body (blocks in the arm's own space; 0: where it is built). */
+    private float pull;
+    /** For the capture tools: where the knuckles of its right fist were last drawn through a strong punch (blocks from where its body was drawn, the world's axes), how far its forearm was run out (blocks), and how many strands' pieces were drawn. */
+    public static final float[] fistDrawn=new float[3];
+    public static float pullDrawn;public static int piecesDrawn;public static long punchesDrawn;
     @Override public void render(StoneFreeEntity e,float yaw,float delta,MatrixStack matrices,VertexConsumerProvider buffers,int light){
         drawn++;
         var look=e.look(delta);
-        drawing=look;
+        drawing=look;pull=0;
+        if(look!=null)entry.set(matrices.peek().getPositionMatrix());
         if(look==null){shadowOpacity=1;super.render(e,yaw,delta,matrices,buffers,light);return;}
         shadowOpacity=look.alpha*look.shadow;
         matrices.push();
@@ -64,6 +77,96 @@ public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> 
         }
         return -1;
     }
+    /**
+     * (2.200.0) Its strong punch: its right arm turned at the shoulder to its fist's place, and its forearm drawn further
+     * down it. Both bones are put back as they were once drawn (the model's bones are shared by every body it draws, and
+     * the model poses them once a frame).
+     */
+    @Override public void renderRecursively(MatrixStack matrices,StoneFreeEntity e,software.bernie.geckolib.cache.object.GeoBone bone,RenderLayer layer,VertexConsumerProvider buffers,net.minecraft.client.render.VertexConsumer buffer,boolean isReRender,float delta,int light,int overlay,float red,float green,float blue,float alpha){
+        var look=drawing;
+        if(look!=null&&!look.armsOnly&&(look.aim>0||look.reach>0)){
+            String name=bone.getName();
+            if(name.equals("right_arm")){
+                float bx=bone.getRotX(),by=bone.getRotY(),bz=bone.getRotZ();
+                aim(matrices,bone,look,bx,by,bz);
+                super.renderRecursively(matrices,e,bone,layer,buffers,buffer,isReRender,delta,light,overlay,red,green,blue,alpha);
+                bone.setRotX(bx);bone.setRotY(by);bone.setRotZ(bz);pull=0;
+                return;
+            }
+            if(name.equals("right_forearm")&&pull>0){
+                // in its aura's mask the forearm fades out as it leaves the arm: the aura stays round the body
+                if(StandAuraLayer.masking){float keep=inAura(pull);if(keep<=.003f)return;alpha*=keep;}
+                float by=bone.getPosY();
+                bone.setPosY(by-pull*16);
+                super.renderRecursively(matrices,e,bone,layer,buffers,buffer,isReRender,delta,light,overlay,red,green,blue,alpha);
+                bone.setPosY(by);
+                return;
+            }
+        }
+        super.renderRecursively(matrices,e,bone,layer,buffers,buffer,isReRender,delta,light,overlay,red,green,blue,alpha);
+    }
+    /** The turn of a bone that GeckoLib makes of these angles (about z, then y, then x). */
+    static org.joml.Quaternionf turn(float x,float y,float z){return new org.joml.Quaternionf().rotateZ(z).rotateY(y).rotateX(x);}
+    /** The angles (x, y, z) GeckoLib makes turn {@code q} of. */
+    static float[] angles(org.joml.Quaternionf q){
+        var m=new org.joml.Matrix3f().set(q);
+        // row 2 of the turn about z, then y, then x: (-sin y, cos y sin x, cos y cos x); its first column: (cos z cos y, sin z cos y, -sin y)
+        float sy=-m.m02;sy=sy<-1?-1:sy>1?1:sy;
+        return new float[]{(float)Math.atan2(m.m12,m.m22),(float)Math.asin(sy),(float)Math.atan2(m.m01,m.m00)};
+    }
+    /**
+     * The angles (about x and y, none about z) that point a bone's hanging arm (down its own y) along ({@code dx}, {@code
+     * dy}, {@code dz}) in the space the bone is turned in.
+     */
+    static float[] towards(float dx,float dy,float dz){
+        float far=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
+        if(far<1e-5f)return new float[]{0,0};
+        float c=-dy/far;c=c<-1?-1:c>1?1:c;
+        return new float[]{(float)Math.acos(c),(float)Math.atan2(-dx,-dz)};
+    }
+    /** How far down the arm its forearm is drawn so that its knuckles come {@code reach} of the way to a place {@code far} blocks from its shoulder, the arm {@code size} big ({@code knuckles}: from the shoulder to them at size 1). */
+    static float pull(float far,float reach,float size,float knuckles){
+        if(size<=0)return 0;
+        return reach*Math.max(0,far-size*knuckles)/size;
+    }
+    private void aim(MatrixStack matrices,software.bernie.geckolib.cache.object.GeoBone bone,dev.sangwoo.celestialfall.stand.StoneFreeLook look,float bx,float by,float bz){
+        // its fist's place, in the space its arm is turned in (its chest's)
+        var inv=new org.joml.Matrix4f(matrices.peek().getPositionMatrix()).invert().mul(entry);
+        var to=inv.transformPosition(new org.joml.Vector3f(look.toX,look.toY,look.toZ));
+        float dx=to.x-(bone.getPivotX()-bone.getPosX())/16f,dy=to.y-(bone.getPivotY()+bone.getPosY())/16f,dz=to.z-(bone.getPivotZ()+bone.getPosZ())/16f;
+        float far=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
+        if(far<1e-4f)return;
+        float[] at=towards(dx,dy,dz);
+        float k=look.aim<0?0:look.aim>1?1:look.aim;
+        float[] a=angles(turn(bx,by,bz).slerp(turn(at[0],at[1],0),k));
+        bone.setRotX(a[0]);bone.setRotY(a[1]);bone.setRotZ(a[2]);
+        pull=pull(far,look.reach,bone.getScaleY(),StoneThreads.knuckles());
+    }
+    /** (2.200.0) The cord its right arm's middle has run out as: from where the upper arm ends to where the forearm now begins. */
+    private void threads(MatrixStack matrices,software.bernie.geckolib.cache.object.GeoBone bone,net.minecraft.client.render.VertexConsumer buffer,int light,int overlay,float red,float green,float blue,float alpha,dev.sangwoo.celestialfall.stand.StoneFreeLook look){
+        float axisX=bone.getPivotX()/16f,axisY=bone.getPivotY()/16f,axisZ=bone.getPivotZ()/16f;
+        var pose=matrices.peek().getPositionMatrix();var normals=matrices.peek().getNormalMatrix();
+        var back=new org.joml.Matrix4f(entry).invert().mul(pose);
+        // for the capture tools: where its knuckles are drawn
+        var fist=back.transformPosition(new org.joml.Vector3f(axisX,axisY-StoneThreads.knuckles()-pull,axisZ));
+        fistDrawn[0]=fist.x;fistDrawn[1]=fist.y;fistDrawn[2]=fist.z;pullDrawn=pull;punchesDrawn++;piecesDrawn=0;
+        float top=axisY-StoneThreads.upperEnd()+StoneThreads.ROOT,bottom=axisY-StoneThreads.forearmTop()-pull-StoneThreads.ROOT;
+        if(top-bottom<=0)return;
+        // the way down in the world, across the arm: a loose cord sags that way
+        var down=new org.joml.Matrix4f(pose).invert().mul(entry).transformDirection(new org.joml.Vector3f(0,-1,0));
+        if(down.lengthSquared()>1e-8f)down.normalize();
+        var p=new org.joml.Vector4f();var n=new org.joml.Vector3f();
+        StoneThreads.lay(axisX,top,axisZ,top-bottom,look.slack,look.spin,down.x,down.z,(c,u,v,shade,nx,ny,nz)->{
+            normals.transform(n.set(nx,ny,nz));
+            // a ribbon shows from both its sides: lit as the side that is seen
+            if(n.z<0)n.negate();
+            for(int i=0;i<4;i++){
+                pose.transform(p.set(c[i*3],c[i*3+1],c[i*3+2],1));
+                buffer.vertex(p.x,p.y,p.z,red*shade,green*shade,blue*shade,alpha,u,v,overlay,light,n.x,n.y,n.z);
+            }
+            piecesDrawn++;
+        });
+    }
     /** (2.199.0) A body drawn as its arms alone: no cube of any other bone, each arm's as strong as it shows. */
     @Override public void renderCubesOfBone(MatrixStack matrices,software.bernie.geckolib.cache.object.GeoBone bone,net.minecraft.client.render.VertexConsumer buffer,int light,int overlay,float red,float green,float blue,float alpha){
         var look=drawing;
@@ -73,7 +176,20 @@ public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> 
             red*=show;green*=show;blue*=show;
         }
         super.renderCubesOfBone(matrices,bone,buffer,light,overlay,red,green,blue,alpha);
+        // (2.200.0) its strong punch: the cord between its upper arm and its forearm, with the upper arm's cubes
+        if(look!=null&&!look.armsOnly&&pull>0&&bone.getName().equals("right_arm")){
+            float keep=StandAuraLayer.masking?inAura(pull):1;
+            if(keep>.003f)threads(matrices,bone,buffer,light,overlay,red,green,blue,alpha*keep,look);
+        }
     }
+    /**
+     * (2.200.0) How much of its run-out forearm and its cord its aura still wraps, the forearm {@code pull} blocks down
+     * the arm: all of it in the arm, none from AURA_LEAVES on (the aura wraps the body; the arm on its string reaches
+     * far out of the box the aura is laid in, StandAuraLayer, and is drawn plain, in the arm's own colours).
+     */
+    static float inAura(float pull){float u=pull/AURA_LEAVES;u=u<0?0:u>1?1:u;return 1-u*u*(3-2*u);}
+    /** Blocks its forearm runs down its arm before its aura has let go of it. */
+    static final float AURA_LEAVES=.5f;
     /** (2.190.0) A stand fading in or out, or an afterimage coming out or going back, is drawn see-through; otherwise as the figure is. */
     @Override public RenderLayer getRenderType(StoneFreeEntity e,Identifier texture,VertexConsumerProvider buffers,float delta){
         var look=e.look(delta);

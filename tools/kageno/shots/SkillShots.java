@@ -418,6 +418,23 @@ public final class SkillShots implements ClientModInitializer {
             float shake=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.shake(0);
             if(bodies>0||shake>0||flash>0)log.append(String.format(Locale.ROOT,"  %s knock at %d: %d knocked, back %.3f, lean %.1f, flash %.2f, shake %.2f%n",dev.sangwoo.celestialfall.stand.StandManager.stoneFree(mc.player)?"stone":"diamond",age,bodies,back,lean,flash,shake));
         }
+        // (2.200.0) Stone Free's R, its strong punch on a string: every tick while it is on, its punch as drawn here
+        // ("age,landed,struck,did,stopped,sounds,reach") and its prediction, how far from its shoulder its knuckles are and
+        // how far short of where they are thrown, how far off that the renderer drew them (its arm really points there), how
+        // far down its arm its forearm is drawn and how many pieces of cord were drawn
+        if(mc.player!=null&&mc.world!=null&&dev.sangwoo.celestialfall.stand.StandManager.stoneFree(mc.player)){
+            var su=mc.player.getUuid();var sp=dev.sangwoo.celestialfall.client.stand.StonePunch.of(su);
+            if(sp!=null&&sp.age(0)<3){
+                var d=dev.sangwoo.celestialfall.client.stand.StonePunch.drawnAt(su);String where="arm not drawn";
+                if(d!=null){
+                    float[] fd=dev.sangwoo.celestialfall.client.stand.StoneFreeRenderer.fistDrawn;var drawn=d[3].add(fd[0],fd[1],fd[2]);
+                    where=String.format(Locale.ROOT,"fist %.2f from its shoulder, %.2f short of where it is thrown, drawn %.3f off it (%.2f from where it is thrown), forearm %.2f down its arm, %d pieces of cord, %d arms drawn",
+                        d[1].distanceTo(d[0]),d[2].distanceTo(d[1]),drawn.distanceTo(d[1]),drawn.distanceTo(d[2]),dev.sangwoo.celestialfall.client.stand.StoneFreeRenderer.pullDrawn,
+                        dev.sangwoo.celestialfall.client.stand.StoneFreeRenderer.piecesDrawn,dev.sangwoo.celestialfall.client.stand.StoneFreeRenderer.punchesDrawn);
+                }
+                log.append(String.format(Locale.ROOT,"  stone R at %d: punch %s (%s); %s%n",age,dev.sangwoo.celestialfall.client.stand.StonePunch.describe(su,0),dev.sangwoo.celestialfall.client.stand.StonePunch.predictedDescribe(su),where));
+            }
+        }
         // (2.171.0) Crazy Diamond's R, the blow that comes back: every tick while it is on, its punch as drawn here
         // ("age,landed,struck,did,stopped,sounds,dropped") and the camera's shake, and each one it threw: how far (flat) they
         // are from where they were struck, how high over it, their lean, whether the piece is in them and pulls them home

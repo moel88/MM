@@ -8,6 +8,8 @@ package dev.sangwoo.celestialfall.stand;
  * are tinted), how dark its shadow is, and how its whole body leans as it follows its user (degrees: forward, and to the
  * side it goes). (2.199.0, its rush) How big each arm is drawn, out from its shoulder (they grow as its fists fly), and,
  * for the afterimages of its flying arms, that only its arms are drawn (as added light) and how strongly each shows.
+ * (2.200.0, its strong punch) Where its right fist is thrown to and how far its right arm has run out on string to get
+ * there.
  */
 public final class StoneFreeLook {
     public final float[] weights=new float[StoneFreeStance.NAMES.size()];
@@ -15,6 +17,16 @@ public final class StoneFreeLook {
     /** (2.199.0) Each arm's size out from its shoulder, how strongly each shows on a body drawn as its arms alone, and whether it is one. */
     public float armL=1,armR=1,showL=1,showR=1;
     public boolean armsOnly;
+    /**
+     * (2.200.0) Its strong punch's arm (client StoneFreeRenderer turns and runs out the model's own right arm by these;
+     * nothing of the model is changed). {@code aim}: how much its right arm points at the place its fist is thrown to
+     * rather than where its stance holds it (0 to 1). {@code reach}: how far of the way there its fist has gone (0: its
+     * arm whole, as long as it is; 1: its fist at the place), the middle of its arm run out as string between. {@code
+     * toX, toY, toZ}: that place, in blocks from where the body is drawn (the world's own axes). {@code slack}: how loose
+     * the string hangs (0 taut, 1 at its loosest, as it is wound back in), and {@code spin} the clock its strands turn
+     * and sway by (seconds into the punch).
+     */
+    public float aim,reach,toX,toY,toZ,slack,spin;
     /**
      * (2.197.0) What trails on it as it follows its user (client/stand/GoldFollow, as the other stands'): how fast it goes
      * forward and to its right in its own frame (blocks a second), the same followed slowly (its legs' follow-through),
@@ -32,6 +44,7 @@ public final class StoneFreeLook {
         out=o.out;alpha=o.alpha;scale=o.scale;glow=o.glow;red=o.red;green=o.green;blue=o.blue;shadow=o.shadow;lean=o.lean;roll=o.roll;
         trailF=o.trailF;trailS=o.trailS;lagF=o.lagF;lagS=o.lagS;swingF=o.swingF;swingS=o.swingS;lead=o.lead;
         armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;
+        aim=o.aim;reach=o.reach;toX=o.toX;toY=o.toY;toZ=o.toZ;slack=o.slack;spin=o.spin;
         return this;
     }
     /** This look made {@code a} gone {@code k} of the way to {@code b} (either may be this one). */
@@ -44,6 +57,8 @@ public final class StoneFreeLook {
         trailF=a.trailF*j+b.trailF*k;trailS=a.trailS*j+b.trailS*k;lagF=a.lagF*j+b.lagF*k;lagS=a.lagS*j+b.lagS*k;
         swingF=a.swingF*j+b.swingF*k;swingS=a.swingS*j+b.swingS*k;lead=a.lead*j+b.lead*k;
         armL=a.armL*j+b.armL*k;armR=a.armR*j+b.armR*k;showL=1;showR=1;armsOnly=false;
+        // (2.200.0) the punch's arm is one body's alone: a look mixed of two throws none
+        aim=0;reach=0;toX=0;toY=0;toZ=0;slack=0;spin=0;
         return this;
     }
 }

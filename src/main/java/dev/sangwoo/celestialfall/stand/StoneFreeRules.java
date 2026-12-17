@@ -14,6 +14,20 @@ package dev.sangwoo.celestialfall.stand;
  * deals 37 to Star Platinum's 40, Crazy Diamond's 38 and Gold Experience's 30, and a second of it 7.7 to their 9.5, 9
  * and 8.6. Its way (StarPlatinumRules.rushLane), its user's slow walk, the guard that takes its blows, the hold on
  * whom it strikes and its cooldown are Star Platinum's rush's.
+ * <p>
+ * Its strong punch, its R (2.200.0, user request: "이번에는 R스킬 강펀치 얘는 다른 강펀치와 다르게 사거리가 길어 스톤프리가 팔
+ * 중간이 실로 변하고 늘려서 주먹이 적을 맞추는거야", with a recording, "ora_strike.ogg"; and, the same day, "그리고 앞으로
+ * 만들때는 질문하고 만들어": six things were asked before it was made, and answered "5 수평 6 누르자마자 틀기 나머지는
+ * 추천대로"). With the stand out, R makes it wind up and throw one heavy punch the way its user faced as it began; the
+ * middle of its arm comes apart into string and runs out, and its fist lands on the first one in its way as far as
+ * PUNCH_REACH off (asked and answered: ten blocks; every other strong punch reaches StarPlatinumRules.REACH_BIG, 4.2),
+ * PUNCH_CONTACT ticks on. Asked and answered: its damage, what goes through a guard, its cooldown and when it lands are
+ * Crazy Diamond's strong punch's (12, 8 through a guard, 20 seconds, 0.6 seconds from the press); whom it strikes flies
+ * off along it as the other strong punches throw them (FLING: some eight blocks on flat ground); the string is several
+ * strands in the arm's own colours (client StoneFreeRenderer draws them out of the model's own texture: nothing of the
+ * model nor its texture is changed); it is aimed level, as the other strong punches are ({@link #punchLane}: the way its
+ * user faced, not up nor down); and the recording plays from the press (client StonePunch). A perfect guard takes it
+ * all, as every blow a guard takes. Its cooldown runs from its end (2.44.0's rule).
  */
 public final class StoneFreeRules {
     private StoneFreeRules(){}
@@ -42,4 +56,26 @@ public final class StoneFreeRules {
     public static int rushBlows(long age){int n=0;while(n<RUSH_HITS&&rushBlowAt(n)<=age)n++;return n;}
     /** The tick it is ready again after ending at {@code end}. */
     public static long rushReady(long end){return end+RUSH_COOLDOWN;}
+
+    /** The strong punch: the tick its fist lands (0.6 seconds from the press), and its length (the string wound back in, the arm whole again). */
+    public static final int PUNCH_CONTACT=12,PUNCH_LENGTH=28;
+    /** Its damage, and what of it goes through a guard (Crazy Diamond's strong punch's). */
+    public static final float PUNCH_DAMAGE=12,PUNCH_GUARDED=8;
+    /** Ticks from its end until it is ready again: 20 seconds. */
+    public static final int PUNCH_COOLDOWN=400;
+    /** How far off its fist lands (blocks from its user, the way they faced): the string its arm runs out on. */
+    public static final double PUNCH_REACH=10;
+    /** How whom it strikes flies off: along the punch and up (blocks a tick; some eight blocks on flat ground, as Crazy Diamond's throws them). */
+    public static final double FLING=1.5,FLING_UP=.45;
+    /**
+     * Whether someone stands in the punch's way: {@code forward} and {@code side} blocks from its user along and across
+     * the way they faced as it began, {@code height} blocks above their feet, {@code halfWidth} half their own width.
+     * The strong punches' way (StarPlatinumRules: as wide, as low and as high, and level), PUNCH_REACH long.
+     */
+    public static boolean punchLane(double forward,double side,double height,double halfWidth){
+        return forward>=StarPlatinumRules.NEAR-halfWidth&&forward<=PUNCH_REACH+halfWidth
+            &&Math.abs(side)<=StarPlatinumRules.HALF_WIDTH+halfWidth&&height>=StarPlatinumRules.LOW&&height<=StarPlatinumRules.HIGH;
+    }
+    /** The tick the punch is ready again after ending at {@code end}. */
+    public static long punchReady(long end){return end+PUNCH_COOLDOWN;}
 }

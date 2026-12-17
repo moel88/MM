@@ -135,6 +135,8 @@ public final class HitStun {
             dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.struck(p);
             // (2.171.0) and Crazy Diamond's punch, before it lands
             dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.struck(p);
+            // (2.200.0) and Stone Free's strong punch, before it lands
+            dev.sangwoo.celestialfall.stand.StoneFreePunch.struck(p);
             // (2.173.0) and its T's splash, before it lands, and its bottle, before the stand smashes it
             dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.struck(p);
             // (2.182.0) and its H, before its fists come down on the ground

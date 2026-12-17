@@ -14,9 +14,15 @@ import java.util.List;
  * (2.199.0, user request: "러쉬부터 만들자") Its rush's: the guard its fists fly from and go back to (turned a little
  * side on, leaning in, both fists up before its chest), and a straight thrown with its left or its right arm at the
  * middle, high or low (its hips, waist and chest turned into it, the other fist drawn back to its ribs).
+ * <p>
+ * (2.200.0, user request: "R스킬 강펀치 ... 팔 중간이 실로 변하고 늘려서 주먹이 적을 맞추는거야") Its strong punch's: wound
+ * up (turned to its right, its right fist drawn far back beside its ribs, its left hand held out ahead of it, sunk on its
+ * knees), and thrown (its whole body turned the other way into its right arm, which is straight out ahead of it and
+ * level, its left fist back at its ribs). Where its right arm points and how far it runs out on string is not a
+ * stance's: the look says (StoneFreeLook), and the renderer turns and runs out the arm.
  */
 public final class StoneFreeStance {
-    public static final List<String> NAMES=List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo");
-    public static final int IDLE=0,HERO=1,SUMMON=2,GUARD=3,RUSH_L=4,RUSH_L_HI=5,RUSH_L_LO=6,RUSH_R=7,RUSH_R_HI=8,RUSH_R_LO=9;
+    public static final List<String> NAMES=List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","punch_wind","punch");
+    public static final int IDLE=0,HERO=1,SUMMON=2,GUARD=3,RUSH_L=4,RUSH_L_HI=5,RUSH_L_LO=6,RUSH_R=7,RUSH_R_HI=8,RUSH_R_LO=9,PUNCH_WIND=10,PUNCH=11;
     private StoneFreeStance(){}
 }

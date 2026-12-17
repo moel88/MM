@@ -47,6 +47,8 @@ public final class CelestialFallClient implements ClientModInitializer {
         dev.sangwoo.celestialfall.client.stand.StandRush.initialize();
         dev.sangwoo.celestialfall.client.stand.GoldPunch.initialize();
         dev.sangwoo.celestialfall.client.stand.DiamondPunch.initialize();
+        // (2.200.0) Stone Free's R, its strong punch on a string
+        dev.sangwoo.celestialfall.client.stand.StonePunch.initialize();
         dev.sangwoo.celestialfall.client.stand.DiamondMode.initialize();
         dev.sangwoo.celestialfall.client.stand.DiamondBlood.initialize();
         // (2.176.0) its G, the beatdown

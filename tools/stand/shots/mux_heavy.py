@@ -18,10 +18,9 @@ import os
 import subprocess
 import sys
 import numpy as np
-from scipy.io import wavfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mux_punches import SR, SOUNDS, decode, pling, find, earliest, rows  # noqa: E402
+from mux_punches import SR, SOUNDS, decode, pling, find, earliest, rows, wavfile  # noqa: E402 (2.200.0, wavfile: scipy's, or numpy's stand-in as mux_rush since 2.199.0)
 
 HEAVY, LEAD = '5', 10
 # what is laid: the punch's number in stand.csv, the ticks into it its sound starts, its voice's file and its sound event

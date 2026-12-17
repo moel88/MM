@@ -199,9 +199,12 @@ public final class CooldownHud {
         if(!gold)dev.sangwoo.celestialfall.client.stand.GoldPunch.forget(p.getUuid());
         // (2.171.0) and Crazy Diamond's R's (its own name and length: from when whom it struck is home again, or its punch is over)
         if(!diamond)dev.sangwoo.celestialfall.client.stand.DiamondPunch.forget(p.getUuid());
-        long heavy=star?dev.sangwoo.celestialfall.client.stand.StandAttack.heavyReady(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldPunch.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondPunch.ready(p.getUuid()):0;
+        // (2.200.0) and Stone Free's R's, its strong punch on a string (the user's word for it, "강펀치": the box's own name; its own length)
+        if(!stone)dev.sangwoo.celestialfall.client.stand.StonePunch.forget(p.getUuid());
+        long heavy=star?dev.sangwoo.celestialfall.client.stand.StandAttack.heavyReady(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldPunch.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondPunch.ready(p.getUuid())
+            :stone?dev.sangwoo.celestialfall.client.stand.StonePunch.ready(p.getUuid()):0;
         // ((2.172.0) its heal punch shares it, under its own name: the user's word for it)
-        if(heavy!=heavySeen){show(HEAVY,gold?OVERDRIVE:diamond?(dev.sangwoo.celestialfall.client.stand.DiamondPunch.healing(p.getUuid())?HEAL_PUNCH:COMEBACK):heavyName(),heavy-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.OVER_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.PUNCH_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.HEAVY_COOLDOWN,now);heavySeen=heavy;}
+        if(heavy!=heavySeen){show(HEAVY,gold?OVERDRIVE:diamond?(dev.sangwoo.celestialfall.client.stand.DiamondPunch.healing(p.getUuid())?HEAL_PUNCH:COMEBACK):heavyName(),heavy-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.OVER_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.PUNCH_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.PUNCH_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.HEAVY_COOLDOWN,now);heavySeen=heavy;}
         // its Star Finger (2.60.0): the same, told with each of its punches' news
         // (2.151.0) the Star Finger's box is Gold Experience's giving life's (T) too: from when its frog is gone, its fly is
         // gone (swatted or its time up), or its punch is over with no fly (its own name and length)
@@ -342,8 +345,8 @@ public final class CooldownHud {
         // (2.176.0) and the beatdown's box its G's; (2.182.0) the time stop's its H's
         if((slot==BEATDOWN||slot==TIME_STOP)&&"crazy_diamond".equals(stand))return true;
         if(slot==DIAMOND_BOTTLE||slot==DIAMOND_SHARD)return "crazy_diamond".equals(stand);
-        // (2.199.0) and the rush's box Stone Free's rush's (its one skill)
-        if(slot==BARRAGE&&"stone_free".equals(stand))return true;
+        // (2.199.0) and the rush's box Stone Free's rush's; (2.200.0) the heavy punch's its R's, its strong punch on a string
+        if((slot==BARRAGE||slot==HEAVY)&&"stone_free".equals(stand))return true;
         return (slot<DASH?"kageno":"star_platinum").equals(stand);
     }
     /**
