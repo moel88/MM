@@ -1788,6 +1788,9 @@ public final class IsosangAttack {
             if(!test.test(e)||!thrown&&!p.canSee(e))continue;
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
             if(done!=null)done.add(e.getUuid());
+            // (2.202.0) Stone Free's Y: a basic attack (the four cuts, the swords thrown and the giant sword's thrust that
+            // an empowered one is, H's swords) goes through a body come undone into thread, and nothing comes of it
+            if(basic(combo)&&dev.sangwoo.celestialfall.stand.StoneFreeBody.passes(e,source,!unblockable(combo),dev.sangwoo.celestialfall.stand.StoneFreeRules.swing(start,combo)))continue;
             if(unblockable(combo))CombatManager.interrupt(e);
             e.timeUntilRegen=0;
             if(!CombatManager.damageWithoutKnockback(e,source,amount))continue;

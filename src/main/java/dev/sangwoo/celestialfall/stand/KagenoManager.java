@@ -490,6 +490,8 @@ public final class KagenoManager {
         double multiplier=multiplier(c.world.isNight(),over?s.boost:0,false);
         var source=c.world.getDamageSources().playerAttack(c.player);
         boolean unblock=c.skill==R||c.skill==H||c.skill==Y||c.skill==E&&age==E_FINISH||c.skill==M1&&c.combo==4||c.skill==RUSH&&age==RUSH_FINISH;
+        // (2.202.0) Stone Free's Y: a basic attack goes through a body come undone into thread, and nothing comes of it
+        if(c.skill==M1&&StoneFreeBody.passes(e,source,c.combo!=4,StoneFreeRules.swing(c.start,c.combo)))return;
         if(unblock)CombatManager.interrupt(e);
         e.timeUntilRegen=0;
         // (its hits are counted as every player's are, 2.108.0: HitCounter; R's stored cut counts its R_CUTS slashes)

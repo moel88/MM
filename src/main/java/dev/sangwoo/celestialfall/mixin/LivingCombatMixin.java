@@ -68,6 +68,10 @@ public abstract class LivingCombatMixin {
         // that would land)
         if((Object)this instanceof ServerPlayerEntity p&&Float.isFinite(amount)&&amount>0&&lands(p,source,amount)
             &&dev.sangwoo.celestialfall.stand.GoldExperienceLife.reflects(p,source,amount)){cir.setReturnValue(false);return;}
+        // Stone Free's Y (2.202.0): a mob's own blow goes through a body come undone into thread (a guard up against it
+        // takes it first; the characters', the bosses' and the dummy's basic attacks ask as they land, StoneFreeBody.passes)
+        if((Object)this instanceof ServerPlayerEntity p&&Float.isFinite(amount)&&amount>0&&source.isOf(net.minecraft.entity.damage.DamageTypes.MOB_ATTACK)&&lands(p,source,amount)
+            &&dev.sangwoo.celestialfall.stand.StoneFreeBody.passes(p,source,true)){cir.setReturnValue(false);return;}
         if((Object)this instanceof ServerPlayerEntity p && CombatManager.block(p,source,amount))cir.setReturnValue(false);
     }
     /** Whether vanilla would let this blow land ({@code LivingEntity.damage}): not within the moment after one that was greater, not fire on one fire cannot hurt. */

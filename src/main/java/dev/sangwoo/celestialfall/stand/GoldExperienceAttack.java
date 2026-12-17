@@ -193,6 +193,8 @@ public final class GoldExperienceAttack {
         for(var e:way){
             // a guard the first three meet takes them (the clients draw that blow blue); the fourth's no guard takes:
             // it drops the guard, and what they were doing, as it lands
+            // (2.202.0) Stone Free's Y: it goes through a body come undone into thread, and nothing comes of it
+            if(StoneFreeBody.passes(e,source,!big,StoneFreeRules.swing(s.start,combo)))continue;
             boolean onGuard=!big&&CombatManager.guardTakes(e,at,false);
             if(big)CombatManager.interrupt(e);
             e.timeUntilRegen=0;

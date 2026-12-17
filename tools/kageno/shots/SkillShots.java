@@ -351,6 +351,7 @@ public final class SkillShots implements ClientModInitializer {
 
     public static void afterFrame(){if(instance!=null)try{instance.frame();}catch(Throwable t){instance.fail(t);}}
     private void fail(Throwable t){t.printStackTrace();try{Files.createDirectories(OUT);Files.writeString(OUT.resolve("error.txt"),phase+" "+current+" "+t+"\n"+log);}catch(Exception ignored){}mc.scheduleStop();phase=99;}
+    private String stoneYLast="";
     private net.minecraft.util.math.Vec3d slamFrom;
     private net.minecraft.util.math.Vec3d cutFrom,cutDummy;
     private net.minecraft.util.math.Vec3d shotFrom;
@@ -433,6 +434,22 @@ public final class SkillShots implements ClientModInitializer {
                         dev.sangwoo.celestialfall.client.stand.StoneFreeRenderer.piecesDrawn,dev.sangwoo.celestialfall.client.stand.StoneFreeRenderer.punchesDrawn);
                 }
                 log.append(String.format(Locale.ROOT,"  stone R at %d: punch %s (%s); %s%n",age,dev.sangwoo.celestialfall.client.stand.StonePunch.describe(su,0),dev.sangwoo.celestialfall.client.stand.StonePunch.predictedDescribe(su),where));
+            }
+        }
+        // (2.202.0) Stone Free's Y, the body come undone into thread and the sewing: every tick while either shows, both as
+        // drawn here ("on,age,used,left,holes,open,ended,why" and "on,age,stitched,healed,stopped"), their predictions,
+        // how many bodies, pieces of thread, loose places, holes and stitches the last frame drew, how many bodies have
+        // been drawn cut so far and the player's health on the server
+        if(mc.player!=null&&mc.world!=null&&dev.sangwoo.celestialfall.stand.StandManager.stoneFree(mc.player)){
+            var yu=mc.player.getUuid();String yd=dev.sangwoo.celestialfall.client.stand.StoneBody.describe(yu,0);
+            // (as it changes, its clocks apart; every second while it only goes on)
+            String ys=yd.replaceAll("(body=\\d),[^,]*","$1").replaceAll("(sew=\\d),[^,]*","$1");
+            if(!ys.equals(stoneYLast)||(yd.contains("body=1")||yd.contains("sew=1"))&&age%20==0){
+                if(!yd.equals("body=none sew=none"))log.append(String.format(Locale.ROOT,"  stone Y at %d: %s (%s); drawn %d bodies, %d pieces, %d loose, %d holes, %d stitches; %d cut so far (program %s); health %.1f%n",age,yd,
+                    dev.sangwoo.celestialfall.client.stand.StoneBody.predictedDescribe(yu),dev.sangwoo.celestialfall.client.stand.StoneBodyFeature.bodiesDrawn,dev.sangwoo.celestialfall.client.stand.StoneBodyFeature.piecesDrawn,
+                    dev.sangwoo.celestialfall.client.stand.StoneBodyFeature.looseDrawn,dev.sangwoo.celestialfall.client.stand.StoneBodyFeature.holesDrawn,dev.sangwoo.celestialfall.client.stand.StoneBodyFeature.stitchesDrawn,
+                    dev.sangwoo.celestialfall.client.stand.StoneBodyHoles.cuts,dev.sangwoo.celestialfall.client.stand.StoneBodyHoles.loaded()?"here":"missing",mc.player.getHealth()));
+                stoneYLast=ys;
             }
         }
         // (2.171.0) Crazy Diamond's R, the blow that comes back: every tick while it is on, its punch as drawn here

@@ -67,8 +67,16 @@ class CooldownHudTest {
         for(String other:new String[]{"kageno","isosang","x_chara","samurai","none"})assertFalse(CooldownHud.shows(CooldownHud.HEAVY,other),other);
         assertEquals("러시",CooldownHud.STONE_RUSH);
         for(String other:new String[]{"kageno","isosang","x_chara","samurai","none"})assertFalse(CooldownHud.shows(CooldownHud.BARRAGE,other),other);
-        for(int slot=0;slot<=CooldownHud.EVADE;slot++)
-            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY)assertFalse(CooldownHud.shows(slot,"stone_free"),"slot "+slot);
+        // (2.202.0) its Y, the body come undone into thread, in the inhale's box ('실 풀기'); its Y held, the sewing, in a
+        // box of its own ('꿰매기') that is no one else's
+        assertTrue(CooldownHud.shows(CooldownHud.INHALE,"stone_free"));
+        assertTrue(CooldownHud.shows(CooldownHud.STONE_SEW,"stone_free"));
+        assertEquals("실 풀기",CooldownHud.STONE_UNRAVEL);
+        assertEquals("꿰매기",CooldownHud.STONE_SEWING);
+        for(String other:StandStats.ids())if(!other.equals("stone_free"))assertFalse(CooldownHud.shows(CooldownHud.STONE_SEW,other),other);
+        assertFalse(CooldownHud.shows(CooldownHud.STONE_SEW,"none"));
+        for(int slot=0;slot<=CooldownHud.STONE_SEW;slot++)
+            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE&&slot!=CooldownHud.STONE_SEW)assertFalse(CooldownHud.shows(slot,"stone_free"),"slot "+slot);
     }
     @Test void theDashIsEveryones(){
         for(String stand:StandStats.ids())assertTrue(CooldownHud.shows(CooldownHud.DASH,stand),stand);

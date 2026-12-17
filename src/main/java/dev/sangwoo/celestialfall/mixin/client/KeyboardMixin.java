@@ -22,6 +22,7 @@ public abstract class KeyboardMixin {
         if(dev.sangwoo.celestialfall.client.stand.DiamondPunch.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.200.0) Stone Free's R: its strong punch on a string
         if(dev.sangwoo.celestialfall.client.stand.StonePunch.key(window,key,action,modifiers)){ci.cancel();return;}
+        if(dev.sangwoo.celestialfall.client.stand.StoneBody.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.172.0) Crazy Diamond's Y: its restoration mode
         if(dev.sangwoo.celestialfall.client.stand.DiamondMode.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.173.0) Crazy Diamond's T, its blood (its chat on Enter)

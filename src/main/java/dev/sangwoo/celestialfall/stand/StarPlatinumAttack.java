@@ -441,6 +441,9 @@ public final class StarPlatinumAttack {
             return;
         }
         for(var e:way){
+            // (2.202.0) Stone Free's Y: a basic attack (not the heavy punch, nor the Star Finger) goes through a body come
+            // undone into thread, and nothing comes of it
+            if(!heavy&&!finger&&StoneFreeBody.passes(e,source,!big,StoneFreeRules.swing(s.start,combo)))continue;
             // the heavy punch breaks a guard held up against it, and lands all the same
             boolean broken=heavy&&CombatManager.breakGuard(e,HEAVY_BREAK);
             if(broken)broke.add(e);

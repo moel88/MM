@@ -103,6 +103,13 @@ public final class CooldownHud {
      */
     static final int DIAMOND_BOTTLE=44,DIAMOND_SHARD=45;
     private static long diamondBottleSeen,diamondShardSeen;
+    /**
+     * (2.202.0) Stone Free's Y held: its sewing ('꿰매기', forty-five seconds from when it is over or stopped short). Its
+     * Y tapped, the body come undone into thread, is in the inhale's box ('실 풀기', INHALE: thirty seconds from when its
+     * twenty seconds are up, its four passes are used or it is put away).
+     */
+    static final int STONE_SEW=46;
+    private static long stoneSewSeen;
     private static final CooldownList LIST=new CooldownList();
     private static final long[] SEEN=new long[9];
     private static long ticks,dashSeen,punchesSeen,barrageSeen,heavySeen,fingerSeen,inhaleSeen,beatdownSeen,timeStopSeen,atomicSeen,isosangSeen,isosangESeen,isosangRSeen,isosangHSeen,isosangGSeen,isosangZSeen,isosangVSeen,isosangTSeen,isosangYSeen,xcharaGSeen,xcharaESeen,xcharaJabSeen,xcharaSlamSeen,xcharaCutterSeen,xcharaShotSeen,xcharaKnivesSeen,xcharaSeen,xcharaCloneSeen,xcharaWeakenSeen,xcharaPullSeen,xcharaEraseSeen,xcharaXSeen,xcharaZSeen;
@@ -119,7 +126,7 @@ public final class CooldownHud {
     }
     /** The list's clock on this frame (ticks). */
     static double clock(float delta){return ticks+delta;}
-    public static void clear(){LIST.clear();java.util.Arrays.fill(SEEN,0);samuraiGSeen=0;evadeSeen=0;diamondBottleSeen=diamondShardSeen=0;dashSeen=punchesSeen=barrageSeen=heavySeen=fingerSeen=inhaleSeen=beatdownSeen=timeStopSeen=atomicSeen=isosangSeen=isosangESeen=isosangRSeen=isosangHSeen=isosangGSeen=isosangZSeen=isosangVSeen=isosangTSeen=isosangYSeen=xcharaGSeen=xcharaESeen=xcharaCloneSeen=xcharaWeakenSeen=xcharaPullSeen=xcharaJabSeen=xcharaSlamSeen=xcharaCutterSeen=xcharaShotSeen=xcharaKnivesSeen=xcharaEraseSeen=xcharaXSeen=xcharaZSeen=xcharaSeen=0;atomic=false;owner=null;world=null;}
+    public static void clear(){LIST.clear();java.util.Arrays.fill(SEEN,0);samuraiGSeen=0;evadeSeen=0;diamondBottleSeen=diamondShardSeen=0;stoneSewSeen=0;dashSeen=punchesSeen=barrageSeen=heavySeen=fingerSeen=inhaleSeen=beatdownSeen=timeStopSeen=atomicSeen=isosangSeen=isosangESeen=isosangRSeen=isosangHSeen=isosangGSeen=isosangZSeen=isosangVSeen=isosangTSeen=isosangYSeen=xcharaGSeen=xcharaESeen=xcharaCloneSeen=xcharaWeakenSeen=xcharaPullSeen=xcharaJabSeen=xcharaSlamSeen=xcharaCutterSeen=xcharaShotSeen=xcharaKnivesSeen=xcharaEraseSeen=xcharaXSeen=xcharaZSeen=xcharaSeen=0;atomic=false;owner=null;world=null;}
     /**
      * The server has just set {@code world}'s clock (its time packet, WorldTimeMixin). Until it first does, a world just
      * joined counts from 0, and a ready tick read against it (the long cooldowns are told as the player joins: Fabric
@@ -221,8 +228,13 @@ public final class CooldownHud {
         // its inhale (2.61.0): from when it is over (the server's ready tick, told as it ends)
         // (2.149.0) Gold Experience's healing (Y) is in the inhale's box: from when either one is over
         if(!gold)dev.sangwoo.celestialfall.client.stand.GoldHeal.forget(p.getUuid());
-        long inhale=star?dev.sangwoo.celestialfall.client.stand.StandInhale.ready(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldHeal.ready(p.getUuid()):0;
-        if(inhale!=inhaleSeen){show(INHALE,gold?HEALING:inhaleName(),inhale-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.HEAL_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.INHALE_COOLDOWN,now);inhaleSeen=inhale;}
+        // (2.202.0) and Stone Free's Y's, its body come undone into thread: from when it is over (its time up, its passes
+        // used, or put away); its Y held, the sewing, has a box of its own
+        if(!stone)dev.sangwoo.celestialfall.client.stand.StoneBody.forget(p.getUuid());
+        long inhale=star?dev.sangwoo.celestialfall.client.stand.StandInhale.ready(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldHeal.ready(p.getUuid()):stone?dev.sangwoo.celestialfall.client.stand.StoneBody.ready(p.getUuid()):0;
+        if(inhale!=inhaleSeen){show(INHALE,gold?HEALING:stone?STONE_UNRAVEL:inhaleName(),inhale-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.HEAL_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.BODY_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.INHALE_COOLDOWN,now);inhaleSeen=inhale;}
+        long sew=stone?dev.sangwoo.celestialfall.client.stand.StoneBody.sewReady(p.getUuid()):0;
+        if(sew!=stoneSewSeen){show(STONE_SEW,STONE_SEWING,sew-time,dev.sangwoo.celestialfall.stand.StoneFreeRules.SEW_COOLDOWN,now);stoneSewSeen=sew;}
         // its beatdown (2.64.0): from when its blow is over, or its cutscene (the server's ready tick, told with its punches'
         // news; 2.73.0: from its ledger, which keeps it as they leave or die, once the server has told it)
         // (2.150.0) the beatdown's box is Gold Experience's beatdown's too (its own name and length; not kept in the ledger)
@@ -347,6 +359,9 @@ public final class CooldownHud {
         if(slot==DIAMOND_BOTTLE||slot==DIAMOND_SHARD)return "crazy_diamond".equals(stand);
         // (2.199.0) and the rush's box Stone Free's rush's; (2.200.0) the heavy punch's its R's, its strong punch on a string
         if((slot==BARRAGE||slot==HEAVY)&&"stone_free".equals(stand))return true;
+        // (2.202.0) the inhale's box its Y's, the body come undone into thread; its sewing's is its own
+        if(slot==INHALE&&"stone_free".equals(stand))return true;
+        if(slot==STONE_SEW)return "stone_free".equals(stand);
         return (slot<DASH?"kageno":"star_platinum").equals(stand);
     }
     /**
@@ -371,6 +386,10 @@ public final class CooldownHud {
     static final String DORA="도라 러시";
     /** Stone Free's rush in the list (2.199.0): the rush's box, named plainly (the recording sent for it is of blows, with no call to name it for). */
     static final String STONE_RUSH="러시";
+    /** Stone Free's Y in the list (2.202.0): the inhale's box, named for what it does (the body's thread let loose). */
+    static final String STONE_UNRAVEL="실 풀기";
+    /** Stone Free's Y held in the list (2.202.0): its own box, named for what it does (the user's word for it: "꿰매서"). */
+    static final String STONE_SEWING="꿰매기";
     /** Crazy Diamond's R in the list (2.171.0): the heavy punch's box, named for its own (the blow that comes back). */
     static final String COMEBACK="되돌아오는 한 방";
     /** Crazy Diamond's heal punch in the list (2.172.0: R in its restoration mode, sharing its strong punch's box; the user's word for it). */

@@ -154,6 +154,8 @@ public final class MotionPlayerModel extends PlayerEntityModel<AbstractClientPla
         dev.sangwoo.celestialfall.client.stand.GoldLife.arm(this,player,animationProgress-player.age);
         // (2.173.0) Crazy Diamond's T: its user's flick of their blood, and the bottle out of their coat and tossed up
         dev.sangwoo.celestialfall.client.stand.DiamondBlood.arms(this,player,animationProgress-player.age);
+        // (2.202.0) Stone Free's Y held: its user's hand going up their body as the thread sews it, and drawing it tight
+        dev.sangwoo.celestialfall.client.stand.StoneBody.arms(this,player,animationProgress-player.age);
         overlays();
         // Lee So-sang's G (the user's 2.87.0 preview): the sword-fingers hand over the clip's arms
         dev.sangwoo.celestialfall.client.isosang.GGesture.apply(this,player,animationProgress-player.age);

@@ -515,6 +515,9 @@ public final class XCharaAttack {
             if(!lane(combo,i,d.dotProduct(f),d.dotProduct(right),d.y,e.getWidth()*.5)||combo!=SLAM&&!p.canSee(e))continue;
             if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))continue;
             judged.add(e);
+            // (2.202.0) Stone Free's Y: a basic attack (not the knife's skills) goes through a body come undone into
+            // thread, and nothing comes of it
+            if(hit&&dev.sangwoo.celestialfall.stand.StoneFreeBody.passes(e,source,!unblockable(combo),dev.sangwoo.celestialfall.stand.StoneFreeRules.swing(s.start,combo)))continue;
             if(unblockable(combo))CombatManager.interrupt(e);
             e.timeUntilRegen=0;
             if(!CombatManager.damageWithoutKnockback(e,source,amount))continue;

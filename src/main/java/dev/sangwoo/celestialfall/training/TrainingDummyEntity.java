@@ -121,6 +121,8 @@ public final class TrainingDummyEntity extends PathAwareEntity implements Monste
         // (2.151.0) Gold Experience's fly hovering in front of it: the blow meets the fly
         if(dev.sangwoo.celestialfall.stand.GoldExperienceLife.swatsInstead(this,target))return;
         var source=new DamageSource(getWorld().getRegistryManager().get(RegistryKeys.DAMAGE_TYPE).entryOf(CombatManager.UNARMED),this);
+        // (2.202.0) Stone Free's Y: it goes through a body come undone into thread, and nothing comes of it
+        if(dev.sangwoo.celestialfall.stand.StoneFreeBody.passes(target,source,true))return;
         boolean damaged=CombatManager.damageWithoutKnockback(target,source,CombatState.DAMAGE[strike]);
         if(!damaged)return;
         if(combat.attack==strike&&isAlive())HitStun.landed(this,combat,target);

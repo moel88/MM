@@ -226,6 +226,12 @@ public final class IsosangRules {
      * sweep (2.81.0, the user's choice); and Y's swords (2.97.0: they come down from above, round whom they cage).
      */
     public static boolean unblockable(int combo){return position(combo)==4||combo==SWEEP||combo==CAGE||combo==FINALE;}
+    /**
+     * (2.202.0) Whether a blow is a basic attack's (Stone Free's Y lets those through a body come undone into thread,
+     * StoneFreeBody.passes): the four cuts, what an empowered one is (the swords thrown, the giant sword's thrust) and
+     * H's basic attack's swords. Her skills (R's sweep, the formation, T, Y, the ultimate's blows) are not.
+     */
+    public static boolean basic(int combo){return combo>=1&&combo<=4||combo==THROWS||combo==THRUST||combo==VOLLEY;}
 
     // ───────────────────────────── the empowered first: three swords thrown ─────────────────────────────
 

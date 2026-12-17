@@ -108,4 +108,69 @@ class StoneFreeRulesTest {
         assertEquals("star_platinum",RushKinds.stand(RushKinds.STAR));assertEquals("gold_experience",RushKinds.stand(RushKinds.GOLD));assertEquals("crazy_diamond",RushKinds.stand(RushKinds.DIAMOND));
         assertEquals(CrazyDiamondRules.RUSH_LENGTH,RushKinds.length(RushKinds.DIAMOND));assertEquals(StarPlatinumRules.RUSH_LENGTH,RushKinds.length(RushKinds.STAR));
     }
+
+    // ───────────────────────────── Y: the thread body and the sewing (2.202.0) ─────────────────────────────
+    // (user request: "그냥 Y를 누르면 몸이 실로 변해 구멍을 만들어 적의 평타를 통과 할 수 있어 최대 4회 통과 할 수 있고
+    // 지속시간은 20초 20초가 지난 시점에서 쿨타임이 돌거나 20초 안에 4회 통과를 하면 쿨타임이 돌게 … Y홀드는 실로 자신의
+    // 몸을 꿰매서 30회복"; asked and answered: "추천대로")
+
+    @Test void theThreadBodyLastsTwentySecondsOrFourPasses(){
+        assertEquals(20*20,BODY_LENGTH);assertEquals(4,BODY_PASSES);
+        // on from its first tick to its last, with fewer than four gone through
+        assertTrue(bodyOn(0,0));assertTrue(bodyOn(BODY_LENGTH-1,0));assertTrue(bodyOn(BODY_LENGTH-1,BODY_PASSES-1));
+        assertFalse(bodyOn(BODY_LENGTH,0),"its twenty seconds are up");
+        assertFalse(bodyOn(1,BODY_PASSES),"its fourth has gone through");
+        assertFalse(bodyOn(-1,0));assertFalse(bodyOn(5,-1));
+        for(int used=0;used<=BODY_PASSES;used++){
+            assertEquals(BODY_PASSES-used,bodyLeft(10,used));
+            assertEquals(0,bodyLeft(BODY_LENGTH,used),"none left once it is over");
+        }
+    }
+    @Test void itRestsThirtySecondsFromWhenItEnds(){
+        assertEquals(30*20,BODY_COOLDOWN);
+        // from its end, whichever way it ended: its time up, its fourth through, or put away early
+        assertEquals(BODY_LENGTH+BODY_COOLDOWN,bodyReady(BODY_LENGTH));
+        assertEquals(137+BODY_COOLDOWN,bodyReady(137));
+    }
+    @Test void oneBasicAttackIsOnePassHoweverManyBlowsItIs(){
+        // a striker's blows of the same basic attack say the same, and another of its combo, or one begun on another tick, does not
+        assertEquals(swing(1000,2),swing(1000,2));
+        assertNotEquals(swing(1000,2),swing(1000,3));
+        assertNotEquals(swing(1000,2),swing(1001,2));
+        for(long start=0;start<200;start++)for(int combo=0;combo<8;combo++)for(int other=0;other<8;other++)
+            if(combo!=other)assertNotEquals(swing(start,combo),swing(start,other));
+        // its other blows go through with its first for longer than any basic attack's blows are apart, and for less than the wait before the next
+        assertTrue(BODY_SWING>=20&&BODY_SWING<=60,"two seconds at most: "+BODY_SWING);
+    }
+    @Test void yIsTappedOrHeldAsGoldExperiencesIs(){
+        assertEquals(GoldExperienceRules.HEAL_HOLD,Y_HOLD);assertEquals(8,Y_HOLD,"0.4 seconds");
+    }
+    @Test void theSewingHealsThirtyInASecondAndRestsFortyFiveSeconds(){
+        assertEquals(30f,SEW_HEAL);assertEquals(20,SEW_LENGTH,"a second");assertEquals(45*20,SEW_COOLDOWN);
+        assertEquals(StarPlatinumRules.RUSH_SLOW,SEW_SLOW,"the slow walk of the rushes");
+        assertEquals(SEW_LENGTH+SEW_COOLDOWN,sewReady(SEW_LENGTH));assertEquals(5+SEW_COOLDOWN,sewReady(5),"from when it was cut short");
+        // apart from the thread body's rest
+        assertNotEquals(BODY_COOLDOWN,SEW_COOLDOWN);
+    }
+    /** Every basic attack asks the thread body before it lands: each character's, the bare hand's, the dummy's and a mob's own blow. */
+    @Test void everyBasicAttackAsksTheThreadBodyFirst()throws Exception{
+        String root="src/main/java/dev/sangwoo/celestialfall/";
+        for(String file:new String[]{"combat/CombatManager.java","training/TrainingDummyEntity.java","stand/StarPlatinumAttack.java","stand/GoldExperienceAttack.java",
+            "stand/CrazyDiamondAttack.java","stand/KagenoManager.java","isosang/IsosangAttack.java","xchara/XCharaAttack.java","mixin/LivingCombatMixin.java"}){
+            String source=java.nio.file.Files.readString(java.nio.file.Path.of(root+file));
+            assertTrue(source.contains("StoneFreeBody.passes("),file+" lets its basic attack through a body come undone into thread");
+        }
+        // a boss strikes with its character's own basic attack, so it asks there too (BossBrain has no blow of its own)
+        String boss=java.nio.file.Files.readString(java.nio.file.Path.of(root+"boss/BossBrain.java"));
+        assertFalse(boss.contains("damageWithoutKnockback("),"a boss's blow of its own would have to ask StoneFreeBody.passes too");
+        // only Lee So-sang's basic attacks ask: her skills' blows land
+        assertTrue(dev.sangwoo.celestialfall.isosang.IsosangRules.basic(1));assertTrue(dev.sangwoo.celestialfall.isosang.IsosangRules.basic(4));
+        assertTrue(dev.sangwoo.celestialfall.isosang.IsosangRules.basic(dev.sangwoo.celestialfall.isosang.IsosangRules.THROWS));
+        assertTrue(dev.sangwoo.celestialfall.isosang.IsosangRules.basic(dev.sangwoo.celestialfall.isosang.IsosangRules.THRUST));
+        assertTrue(dev.sangwoo.celestialfall.isosang.IsosangRules.basic(dev.sangwoo.celestialfall.isosang.IsosangRules.VOLLEY));
+        assertFalse(dev.sangwoo.celestialfall.isosang.IsosangRules.basic(dev.sangwoo.celestialfall.isosang.IsosangRules.SWEEP));
+        assertFalse(dev.sangwoo.celestialfall.isosang.IsosangRules.basic(dev.sangwoo.celestialfall.isosang.IsosangRules.CAGE));
+        assertFalse(dev.sangwoo.celestialfall.isosang.IsosangRules.basic(dev.sangwoo.celestialfall.isosang.IsosangRules.FINALE));
+        assertFalse(dev.sangwoo.celestialfall.isosang.IsosangRules.basic(0));
+    }
 }

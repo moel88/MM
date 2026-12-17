@@ -188,6 +188,8 @@ public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> 
         });
         if(!StandAuraLayer.masking)piecesDrawn=pieces;
     }
+    /** (2.202.0) The thread's layer, for the thread on its user's own body (StoneBodyFeature). */
+    static RenderLayer threadLayer(){return ThreadLayer.LAYER;}
     /** (2.201.0) The thread's own layer: see-through at its soft edges, seen from both its sides, its picture smoothed as it is drawn (it is a pixel or two wide). */
     private static final class ThreadLayer extends RenderLayer {
         private ThreadLayer(){super("celestialfall_unused",net.minecraft.client.render.VertexFormats.POSITION,net.minecraft.client.render.VertexFormat.DrawMode.QUADS,0,false,false,()->{},()->{});}

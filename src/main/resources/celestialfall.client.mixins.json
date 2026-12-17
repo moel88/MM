@@ -26,6 +26,7 @@
     "BeatdownRenderMixin",
     "XCharaSpaceMixin",
     "CutsceneFlashMixin",
+    "StoneBodyHoleMixin",
     "KagenoCullingMixin",
     "StandFovMixin",
     "RushHurtSoundMixin",

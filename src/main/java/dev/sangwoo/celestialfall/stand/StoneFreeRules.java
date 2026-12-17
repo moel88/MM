@@ -28,6 +28,31 @@ package dev.sangwoo.celestialfall.stand;
  * model nor its texture is changed); it is aimed level, as the other strong punches are ({@link #punchLane}: the way its
  * user faced, not up nor down); and the recording plays from the press (client StonePunch). A perfect guard takes it
  * all, as every blow a guard takes. Its cooldown runs from its end (2.44.0's rule).
+ * <p>
+ * Its Y, two skills on one key (2.202.0, user request: "Y스킬부터 만들자 Y스킬은 홀드 Y와 그냥 Y로 2개로 나뉘고 그냥 Y를
+ * 누르면 몸이 실로 변해 구멍을 만들어 적의 평타를 통과 할 수 있어 최대 4회 통과 할 수 있고 지속시간은 20초 20초가 지난
+ * 시점에서 쿨타임이 돌거나 20초 안에 4회 통과를 하면 쿨타임이 돌게 하게 그리고 Y홀드는 실로 자신의 몸을 꿰매서 30회복
+ * 나중에 출혈딜 같은 시스템이 추가되면 출혈도 즉시 멎게 전부 퀄리티를 높게 만들어주고 특히 실 퀄리티를 높게 만들어줘";
+ * eight things were asked before it was made, each with what was recommended, and answered "추천대로, 내려받기도 해").
+ * With the stand out, Y let go within Y_HOLD ticks is the tap and Y held that long the hold (Gold Experience's Y's
+ * split, 0.4 seconds).
+ * <p>
+ * The tap, the thread body (server StoneFreeBody): its user's body comes undone into thread for BODY_LENGTH ticks, and
+ * a basic attack that would land on them opens a hole in it and goes through, BODY_PASSES of them: no harm, no
+ * stagger, no throw. Asked and answered: every character's, the bosses' and the training dummy's basic attacks go
+ * through, all four of a combo, and skills land as ever; its user walks, attacks and uses skills freely the while; its
+ * user's own body is drawn coming loose into thin thread, and a hole opens where a blow comes and winds shut again
+ * (client StoneBody); the thread is R's pale blue and white; it rests BODY_COOLDOWN ticks from its end (the user's
+ * words: its end is the twenty seconds run out or the fourth gone through); no sound, none having been recorded for
+ * it. A basic attack of several blows (a volley of swords, a knife's two cuts) is one basic attack and takes one pass:
+ * its other blows go through with its first for BODY_SWING ticks.
+ * <p>
+ * The hold, the sewing (StoneFreeBody too): its user sews their own body with thread for SEW_LENGTH ticks, walking
+ * slowly (SEW_SLOW) and doing nothing else, and is healed SEW_HEAL as the last stitch is drawn tight; a blow that lands
+ * on them cuts it short, unhealed. Asked and answered: it starts at 0.4 seconds held, sews a second and heals 30 at its
+ * end, and rests SEW_COOLDOWN ticks from its end, apart from the thread body's rest (Gold Experience's Y's own numbers).
+ * The user's words keep a place for what is not made yet: should a bleed ever be added, the sewing stops it at once
+ * (StoneFreeBody.sewn is where).
  */
 public final class StoneFreeRules {
     private StoneFreeRules(){}
@@ -78,4 +103,32 @@ public final class StoneFreeRules {
     }
     /** The tick the punch is ready again after ending at {@code end}. */
     public static long punchReady(long end){return end+PUNCH_COOLDOWN;}
+
+    /** Y held this many ticks is the hold, the sewing; let go sooner, the tap, the thread body (0.4 seconds, as Gold Experience's Y's). */
+    public static final int Y_HOLD=8;
+    /** The thread body: how long it lasts (20 seconds), how many basic attacks go through it, and the ticks from its end until it is ready again (30 seconds). */
+    public static final int BODY_LENGTH=400,BODY_PASSES=4,BODY_COOLDOWN=600;
+    /** How long a basic attack's other blows go through with its first (ticks from the first): one basic attack takes one pass, however many blows it is. */
+    public static final int BODY_SWING=40;
+    /** Whether the thread body is on {@code age} ticks in, {@code used} basic attacks gone through it. */
+    public static boolean bodyOn(long age,int used){return age>=0&&age<BODY_LENGTH&&used>=0&&used<BODY_PASSES;}
+    /** How many more basic attacks go through it, {@code age} ticks in with {@code used} gone through (0: it is over). */
+    public static int bodyLeft(long age,int used){return bodyOn(age,used)?BODY_PASSES-used:0;}
+    /** The tick the thread body is ready again after ending at {@code end} (the twenty seconds run out, the fourth gone through, or the stand gone in). */
+    public static long bodyReady(long end){return end+BODY_COOLDOWN;}
+    /** The sewing: the tick it heals on, its end (1 second). */
+    public static final int SEW_LENGTH=20;
+    /** What it heals. */
+    public static final float SEW_HEAL=30;
+    /** Ticks from its end until it is ready again: 45 seconds (apart from the thread body's rest). */
+    public static final int SEW_COOLDOWN=900;
+    /** How much slower its user walks as they sew (the rushes' slow walk). */
+    public static final double SEW_SLOW=StarPlatinumRules.RUSH_SLOW;
+    /** The tick the sewing is ready again after ending at {@code end} (healed, or cut short). */
+    public static long sewReady(long end){return end+SEW_COOLDOWN;}
+    /**
+     * A basic attack among its striker's, for the thread body's count: the tick it began and which of the combo it is
+     * (a striker's blows that say the same are one basic attack's).
+     */
+    public static long swing(long start,int combo){return start*64+(combo&63);}
 }
