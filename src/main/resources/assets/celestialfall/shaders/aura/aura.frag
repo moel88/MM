@@ -96,7 +96,7 @@ bool within(vec4 box,vec2 p){return box.z>=box.x&&p.x>=box.x&&p.x<=box.z&&p.y>=b
 // and a soft haze in the stand's own colour running out from it to nothing, with no edge anywhere; small soft puffs of
 // the light and the stand's marks drift up round it. The haze is lumpy and drifts (a slow cloud swells and thins its
 // reach), so it is never the body's outline. Nothing is drawn on a body. The four tones of each stand are still colours,
-// not white: the white of the heart is light added on top. About as far out as the 2.193.0 flames were tall. Each
+// not white: the white of the heart is light added on top. (2.195.0, "좀 줄여": smaller, about a quarter block out.) Each
 // stand's own small mark drifts in it, round the body and never left behind: Star Platinum's stars, Gold Experience's
 // motes of life, Crazy Diamond's diamonds, Stone Free's fine threads.
 // one smooth noise, four cells to a unit and tiling by the unit (so the wrapped flows run through it without a seam)
@@ -124,7 +124,7 @@ vec4 flames(vec2 px){
     float c1=wave(q*vec2(across*0.55,0.36)+vec2(0.0,-Phase.x)),c2=wave(q*vec2(across*1.2,0.80)+vec2(0.37,-Phase.y));
     float cloud=0.6*c1+0.4*c2;
     // the wide glow is read a little aside and below by that cloud (the light drifts up off the body in soft puffs)
-    vec2 off=S*vec2(0.16*lean*(c2-0.5),-high*0.50*burst*cloud);
+    vec2 off=S*vec2(0.16*lean*(c2-0.5),-high*0.36*burst*cloud);
     vec2 hug=texture(Halo,px*Texel).rg;
     vec2 near=texture(Wide,px*Texel).rg;
     vec2 far=texture(Wide,(px+off)*Texel).rg;
@@ -154,11 +154,11 @@ vec4 flames(vec2 px){
     float v=max(vn,vh);
     // soft puffs of the light drifting up round the body
     {
-        float g=0.36,col0=floor(q.x/g);
+        float g=0.30,col0=floor(q.x/g);
         float h1=hash(vec2(col0,41.3)),h2=hash(vec2(col0,47.9)),h3=hash(vec2(col0,53.1));
         float fy=0.55+0.30*h2,s=fract(q.y*fy-Phase.x*(1.0+step(0.5,h1))+h1);
         vec2 d=vec2((fract(q.x/g)-0.5)*g-(h3-0.5)*0.12,(s-0.5)/fy);
-        float r=(0.085+0.065*h3)*sin(3.14159*s);
+        float r=(0.060+0.045*h3)*sin(3.14159*s);
         vec2 at=texture(Wide,(px+vec2(0.0,-S*high*0.5*burst))*Texel).rg;
         float by=smoothstep(0.01,0.10,max(max(at.x*gain.x,at.y*gain.y),v))*keep;
         float fall=1.0-smoothstep(0.0,max(r,1e-4),length(d));

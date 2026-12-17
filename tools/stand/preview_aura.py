@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SHADERS = os.path.join(HERE, "..", "..", "src", "main", "resources", "assets", "celestialfall", "shaders", "aura")
 SIZE = 256
 FLOW = (0.32, 0.85, 1.9)       # StandAuraLayer.FLOW
-REACH, WIDE = 0.17, 0.7       # StandAuraLayer.REACH, WIDE
+REACH, WIDE = 0.17, 0.5       # StandAuraLayer.REACH, WIDE
 
 
 def _hash(x, y, seed):

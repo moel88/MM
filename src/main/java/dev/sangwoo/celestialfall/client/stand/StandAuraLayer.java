@@ -75,6 +75,8 @@ import org.lwjgl.opengl.GL30;
  * own colour running out from it to nothing, lumpy and drifting (never the body's outline), with small puffs of the light
  * and the stand's marks drifting up round it. The haze is the wide glow itself now (WIDE went from .33 to .7 block);
  * the close glow is the bright heart. Still nothing on a body, and each stand keeps its colour.
+ * <p>
+ * (2.195.0, user request on seeing it: "좀 줄여") The same glow, smaller: WIDE .7 -> .5, and it drifts and puffs less far.
  */
 public final class StandAuraLayer {
     private StandAuraLayer(){}
@@ -96,9 +98,9 @@ public final class StandAuraLayer {
     /** How far the close glow reaches beyond a body (blocks: the flames' bright core, and the glitching one's glow). */
     static final float REACH=.17f;
     /** (2.191.0) How far the wide glow reaches beyond a body (blocks: since 2.194.0 it is the aura's haze itself, and
-     * .7 where it was .33), and how far above a body the box leaves room for what drifts up (aura.frag: the haze is read
-     * up to a quarter block below, the puffs and marks up to .3 block, a quarter more in a flare). */
-    static final float WIDE=.7f,LICK=.8f;
+     * .5: .7 in 2.194.0, .33 before), and how far above a body the box leaves room for what drifts up (aura.frag: the haze is read
+     * up to .18 block below, the puffs and marks up to .3 block, a quarter more in a flare). */
+    static final float WIDE=.5f,LICK=.8f;
     /** (2.193.0) Room at a body's sides beyond the glow's own reach (blocks: since 2.194.0 for the haze's sideways drift). */
     static final float LAP=.3f;
     /** How far the sky-blue glow's wide light reaches beyond a body (blocks; its close light reaches as far as the aura). */
