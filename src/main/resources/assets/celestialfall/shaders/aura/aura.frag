@@ -96,7 +96,7 @@ bool within(vec4 box,vec2 p){return box.z>=box.x&&p.x>=box.x&&p.x<=box.z&&p.y>=b
 // and a soft haze in the stand's own colour running out from it to nothing, with no edge anywhere; small soft puffs of
 // the light and the stand's marks drift up round it. The haze is lumpy and drifts (a slow cloud swells and thins its
 // reach), so it is never the body's outline. Nothing is drawn on a body. The four tones of each stand are still colours,
-// not white: the white of the heart is light added on top. (2.195.0, "좀 줄여": smaller, about a quarter block out.) Each
+// not white: the white of the heart is light added on top. (2.195.0, "좀 줄여": smaller. 2.196.0, "더 줄이고": smaller again.) Each
 // stand's own small mark drifts in it, round the body and never left behind: Star Platinum's stars, Gold Experience's
 // motes of life, Crazy Diamond's diamonds, Stone Free's fine threads.
 // one smooth noise, four cells to a unit and tiling by the unit (so the wrapped flows run through it without a seam)
@@ -124,7 +124,7 @@ vec4 flames(vec2 px){
     float c1=wave(q*vec2(across*0.55,0.36)+vec2(0.0,-Phase.x)),c2=wave(q*vec2(across*1.2,0.80)+vec2(0.37,-Phase.y));
     float cloud=0.6*c1+0.4*c2;
     // the wide glow is read a little aside and below by that cloud (the light drifts up off the body in soft puffs)
-    vec2 off=S*vec2(0.16*lean*(c2-0.5),-high*0.36*burst*cloud);
+    vec2 off=S*vec2(0.11*lean*(c2-0.5),-high*0.25*burst*cloud);
     vec2 hug=texture(Halo,px*Texel).rg;
     vec2 near=texture(Wide,px*Texel).rg;
     vec2 far=texture(Wide,(px+off)*Texel).rg;
@@ -154,19 +154,19 @@ vec4 flames(vec2 px){
     float v=max(vn,vh);
     // soft puffs of the light drifting up round the body
     {
-        float g=0.30,col0=floor(q.x/g);
+        float g=0.26,col0=floor(q.x/g);
         float h1=hash(vec2(col0,41.3)),h2=hash(vec2(col0,47.9)),h3=hash(vec2(col0,53.1));
         float fy=0.55+0.30*h2,s=fract(q.y*fy-Phase.x*(1.0+step(0.5,h1))+h1);
         vec2 d=vec2((fract(q.x/g)-0.5)*g-(h3-0.5)*0.12,(s-0.5)/fy);
-        float r=(0.060+0.045*h3)*sin(3.14159*s);
-        vec2 at=texture(Wide,(px+vec2(0.0,-S*high*0.5*burst))*Texel).rg;
+        float r=(0.044+0.032*h3)*sin(3.14159*s);
+        vec2 at=texture(Wide,(px+vec2(0.0,-S*high*0.36*burst))*Texel).rg;
         float by=smoothstep(0.01,0.10,max(max(at.x*gain.x,at.y*gain.y),v))*keep;
         float fall=1.0-smoothstep(0.0,max(r,1e-4),length(d));
         float puff=step(0.20,h2)*fall*fall*by*min(strength+0.5*by,1.0);
         rgb+=mix(main,lite,0.6)*0.95*puff;cover=min(cover+0.38*puff,1.0);
     }
     // where its mark may drift: in the glow and a little above it
-    vec2 room=texture(Wide,(px+vec2(0.0,-S*high*0.6*burst))*Texel).rg;
+    vec2 room=texture(Wide,(px+vec2(0.0,-S*high*0.42*burst))*Texel).rg;
     float there=smoothstep(0.05,0.20,max(max(room.x*gain.x,room.y*gain.y),v))*keep;
     if(there>0.004){
         float mk=0.0,tone=0.0;

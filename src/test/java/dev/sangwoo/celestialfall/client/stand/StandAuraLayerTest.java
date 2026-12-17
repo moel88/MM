@@ -119,8 +119,8 @@ class StandAuraLayerTest {
         var off=java.util.regex.Pattern.compile("vec2 off=S\\*vec2\\(([\\d.]+)\\*lean\\*\\(c2-0\\.5\\),-high\\*([\\d.]+)\\*burst\\*cloud\\);").matcher(f);assertTrue(off.find());
         double side=Double.parseDouble(off.group(1))*most*.5,up=tallest*Double.parseDouble(off.group(2))*(1+Double.parseDouble(burst.group(1)));
         assertTrue(side>0&&side<=StandAuraLayer.LAP,"the haze drifts "+side+" blocks sideways at the very most, and stays in the box");
-        assertTrue(up>0&&up<=StandAuraLayer.LICK&&up<=.25,"and "+up+" blocks up: not a big aura");
-        assertTrue(StandAuraLayer.WIDE<=.5f,"(2.195.0, user request on seeing 2.194.0's .7: \"좀 줄여\") the glow is smaller");
+        assertTrue(up>0&&up<=StandAuraLayer.LICK&&up<=.18,"and "+up+" blocks up: not a big aura");
+        assertTrue(StandAuraLayer.WIDE<=.34f,"(2.195.0, user request on seeing 2.194.0's .7: \"좀 줄여\"; 2.196.0, on seeing .5: \"더 줄이고\") the glow is smaller");
         var tones=java.util.regex.Pattern.compile("main=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)[,;]lite=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)").matcher(f);int kinds=0;
         while(tones.find()){
             kinds++;
