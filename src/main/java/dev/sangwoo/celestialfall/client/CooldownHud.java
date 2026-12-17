@@ -190,9 +190,10 @@ public final class CooldownHud {
             :"crazy_diamond".equals(stand)?dev.sangwoo.celestialfall.client.stand.DiamondCombo.ready(p.getUuid()):0;
         if(punches!=punchesSeen){show(PUNCHES,"gold_experience".equals(stand)||"crazy_diamond".equals(stand)?GOLD_PUNCHES:punchesName(),punches-time,dev.sangwoo.celestialfall.stand.StarPlatinumRules.REST,now);punchesSeen=punches;}
         // its rush (2.57.0): from when it is over (the server's ready tick, told as it ends)
-        // ((2.170.0) and Crazy Diamond's: its own name)
-        long barrage=star||gold||diamond?dev.sangwoo.celestialfall.client.stand.StandRush.ready(p.getUuid()):0;
-        if(barrage!=barrageSeen){show(BARRAGE,gold?MUDA:diamond?DORA:barrageName(),barrage-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.RUSH_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.RUSH_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.RUSH_COOLDOWN,now);barrageSeen=barrage;}
+        // ((2.170.0) and Crazy Diamond's: its own name; (2.199.0) and Stone Free's)
+        boolean stone="stone_free".equals(stand);
+        long barrage=star||gold||diamond||stone?dev.sangwoo.celestialfall.client.stand.StandRush.ready(p.getUuid()):0;
+        if(barrage!=barrageSeen){show(BARRAGE,gold?MUDA:diamond?DORA:stone?STONE_RUSH:barrageName(),barrage-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.RUSH_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.RUSH_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.RUSH_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.RUSH_COOLDOWN,now);barrageSeen=barrage;}
         // its heavy punch (2.59.0): from when it is over, or stopped short (the server's ready tick, told with each of its punches' news)
         // (2.148.0) the heavy punch's box is Gold Experience's overdrive's too (its own name and length)
         if(!gold)dev.sangwoo.celestialfall.client.stand.GoldPunch.forget(p.getUuid());
@@ -341,6 +342,8 @@ public final class CooldownHud {
         // (2.176.0) and the beatdown's box its G's; (2.182.0) the time stop's its H's
         if((slot==BEATDOWN||slot==TIME_STOP)&&"crazy_diamond".equals(stand))return true;
         if(slot==DIAMOND_BOTTLE||slot==DIAMOND_SHARD)return "crazy_diamond".equals(stand);
+        // (2.199.0) and the rush's box Stone Free's rush's (its one skill)
+        if(slot==BARRAGE&&"stone_free".equals(stand))return true;
         return (slot<DASH?"kageno":"star_platinum").equals(stand);
     }
     /**
@@ -363,6 +366,8 @@ public final class CooldownHud {
     static final String MUDA="무다 러시";
     /** Crazy Diamond's rush in the list (2.170.0): the rush's box, named for its own ("도라라라…"). */
     static final String DORA="도라 러시";
+    /** Stone Free's rush in the list (2.199.0): the rush's box, named plainly (the recording sent for it is of blows, with no call to name it for). */
+    static final String STONE_RUSH="러시";
     /** Crazy Diamond's R in the list (2.171.0): the heavy punch's box, named for its own (the blow that comes back). */
     static final String COMEBACK="되돌아오는 한 방";
     /** Crazy Diamond's heal punch in the list (2.172.0: R in its restoration mode, sharing its strong punch's box; the user's word for it). */

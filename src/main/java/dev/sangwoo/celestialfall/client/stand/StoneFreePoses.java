@@ -30,12 +30,13 @@ final class StoneFreePoses {
     /**
      * The bone's turn x, y, z (degrees, Blockbench's way) and offset x, y, z (units) for a stand's look at {@code seconds}
      * on the clock: its stances weighed together (in the order of the stances; the model's bones have no turns of their
-     * own), and its own movement on top, mostly stilled while it is curled up.
+     * own), and its own movement on top, mostly stilled while it is curled up and (2.199.0) wholly while it fights (the
+     * guard and its rush's stances: StoneFreeLook.fighting).
      */
     void blend(String bone,StoneFreeLook look,double seconds,float[] out){
         stance(bone,look,out);
         float[] w=look.weights;
-        float calm=1-.75f*w[StoneFreeStance.SUMMON];
+        float calm=1-.75f*w[StoneFreeStance.SUMMON]-look.fighting();
         motions.computeIfAbsent(bone,StoneFreeMotion::of).add(out,seconds,Math.max(0,Math.min(1,calm)),Math.max(0,Math.min(1,w[StoneFreeStance.IDLE])));
     }
     /** The stances alone, weighed together, without the bone's own movement. */

@@ -395,19 +395,20 @@ public final class SkillShots implements ClientModInitializer {
         }
         // (2.190.0) Stone Free beside its user ("stand=stone_free", or awakened by the arrow): every half second, where it is
         // drawn from them and its look (how far out, how solid, its size, its aura, its lean; 2.197.0: its stances, how fast it
-        // trails and how far its head leads) and how long since Q
+        // trails and how far its head leads; 2.199.0: how much of its rush's stances, its arms' sizes) and how long since Q
         if(mc.player!=null&&age%10==0&&dev.sangwoo.celestialfall.stand.StandManager.stoneFree(mc.player)){
             var u=mc.player.getUuid();var l=dev.sangwoo.celestialfall.client.stand.StonePresence.shown(u);float[] st=dev.sangwoo.celestialfall.client.stand.StonePresence.state(u);
             log.append(String.format(Locale.ROOT,"  stone free at %d: %s; %s; stand out %s%n",age,dev.sangwoo.celestialfall.client.stand.StonePresence.describe(mc.player,0),
-                l==null?"not drawn":String.format(Locale.ROOT,"out %.2f, alpha %.2f, size %.2f, glow %.2f, lean %.1f, stances idle %.2f hero %.2f curled %.2f, trailing %.2f, head leading %.1f, %s",l.out,l.alpha,l.scale,l.glow,l.lean,
-                    l.weights[dev.sangwoo.celestialfall.stand.StoneFreeStance.IDLE],l.weights[dev.sangwoo.celestialfall.stand.StoneFreeStance.HERO],l.weights[dev.sangwoo.celestialfall.stand.StoneFreeStance.SUMMON],l.trailF,l.lead,
+                l==null?"not drawn":String.format(Locale.ROOT,"out %.2f, alpha %.2f, size %.2f, glow %.2f, lean %.1f, stances idle %.2f hero %.2f curled %.2f, fighting %.2f, arms %.2f/%.2f, trailing %.2f, head leading %.1f, %s",l.out,l.alpha,l.scale,l.glow,l.lean,
+                    l.weights[dev.sangwoo.celestialfall.stand.StoneFreeStance.IDLE],l.weights[dev.sangwoo.celestialfall.stand.StoneFreeStance.HERO],l.weights[dev.sangwoo.celestialfall.stand.StoneFreeStance.SUMMON],l.fighting(),l.armL,l.armR,l.trailF,l.lead,
                     st==null?"no state":String.format(Locale.ROOT,"%.2f s since it %s",st[0],st[1]>0?"came out":"went back")),
                 ((StandHolder)mc.player).botand$isStandOut()));
         }
         // (2.170.1) Crazy Diamond's rush landing: every tick (at the tick, so as not to decide its fists ahead of what is
         // drawn), how many bodies it knocks about, how far back and how far over the furthest is, how white one flashes and
         // how hard the camera shakes
-        if(mc.player!=null&&mc.world!=null&&dev.sangwoo.celestialfall.stand.StandManager.crazyDiamond(mc.player)){
+        // (2.199.0) Stone Free's rush lands the same way (the same DiamondRushHits): its line says "stone knock"
+        if(mc.player!=null&&mc.world!=null&&(dev.sangwoo.celestialfall.stand.StandManager.crazyDiamond(mc.player)||dev.sangwoo.celestialfall.stand.StandManager.stoneFree(mc.player))){
             double back=0;float lean=0,flash=0;int bodies=0;
             for(var e:mc.world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class,mc.player.getBoundingBox().expand(8),x->x!=mc.player)){
                 var k=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.knock(e,0);
@@ -415,7 +416,7 @@ public final class SkillShots implements ClientModInitializer {
                 flash=Math.max(flash,dev.sangwoo.celestialfall.client.stand.DiamondRushHits.flash(e,0));
             }
             float shake=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.shake(0);
-            if(bodies>0||shake>0||flash>0)log.append(String.format(Locale.ROOT,"  diamond knock at %d: %d knocked, back %.3f, lean %.1f, flash %.2f, shake %.2f%n",age,bodies,back,lean,flash,shake));
+            if(bodies>0||shake>0||flash>0)log.append(String.format(Locale.ROOT,"  %s knock at %d: %d knocked, back %.3f, lean %.1f, flash %.2f, shake %.2f%n",dev.sangwoo.celestialfall.stand.StandManager.stoneFree(mc.player)?"stone":"diamond",age,bodies,back,lean,flash,shake));
         }
         // (2.171.0) Crazy Diamond's R, the blow that comes back: every tick while it is on, its punch as drawn here
         // ("age,landed,struck,did,stopped,sounds,dropped") and the camera's shake, and each one it threw: how far (flat) they

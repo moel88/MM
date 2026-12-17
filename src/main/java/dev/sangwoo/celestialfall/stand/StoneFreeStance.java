@@ -10,9 +10,13 @@ import java.util.List;
  * out (its right fist thrown up beside its head, its left arm flung out and down with its fingers spread, its chest out,
  * its left knee lifted); and curled up as it comes out of its user and goes back (its forearms crossed before its chest,
  * its knees drawn up, its head down). The figure "/botand stonefree" stands takes none: it stands as the model is built.
+ * <p>
+ * (2.199.0, user request: "러쉬부터 만들자") Its rush's: the guard its fists fly from and go back to (turned a little
+ * side on, leaning in, both fists up before its chest), and a straight thrown with its left or its right arm at the
+ * middle, high or low (its hips, waist and chest turned into it, the other fist drawn back to its ribs).
  */
 public final class StoneFreeStance {
-    public static final List<String> NAMES=List.of("idle","hero","summon");
-    public static final int IDLE=0,HERO=1,SUMMON=2;
+    public static final List<String> NAMES=List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo");
+    public static final int IDLE=0,HERO=1,SUMMON=2,GUARD=3,RUSH_L=4,RUSH_L_HI=5,RUSH_L_LO=6,RUSH_R=7,RUSH_R_HI=8,RUSH_R_LO=9;
     private StoneFreeStance(){}
 }

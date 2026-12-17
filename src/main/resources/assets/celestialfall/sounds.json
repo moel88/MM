@@ -708,6 +708,15 @@
       }
     ]
   },
+  "stone_free_rush": {
+    "sounds": [
+      {
+        "name": "celestialfall:stone_free_rush",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
   "crazy_diamond_mode": {
     "sounds": [
       {

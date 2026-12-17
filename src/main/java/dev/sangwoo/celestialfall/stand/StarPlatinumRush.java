@@ -55,13 +55,17 @@ import static dev.sangwoo.celestialfall.stand.StarPlatinumRules.*;
  * Platinum's and stronger than Gold Experience's), its kind DIAMOND at the word's end (a client from before 2.170.0 takes
  * it for Star Platinum's). Crazy Diamond has no punches of its own yet (its user's attack key is their bare hands): its
  * rush starts at once.
+ * <p>
+ * Since 2.199.0 it runs Stone Free's rush too (StoneFreeRules: the longest and the slowest of the four, as long as the
+ * recording its user sent), its kind STONE at the word's end (a client from before 2.199.0 takes it for Star
+ * Platinum's). Stone Free has no punches of its own (its user's attack key is their bare hands): its rush starts at once.
  */
 public final class StarPlatinumRush {
     public static final Identifier INPUT=CelestialFall.id("stand_rush_v1"),EVENT=CelestialFall.id("stand_rush_event_v1");
     /** It starts; a blow lands (whom it struck); it ends (let go, run out or stopped short). */
     public static final int START=0,BLOW=1,END=2;
-    /** Whose rush: Star Platinum's, Gold Experience's (2.147.0) or Crazy Diamond's (2.170.0). */
-    public static final int STAR=RushKinds.STAR,GOLD=RushKinds.GOLD,DIAMOND=RushKinds.DIAMOND;
+    /** Whose rush: Star Platinum's, Gold Experience's (2.147.0), Crazy Diamond's (2.170.0) or Stone Free's (2.199.0). */
+    public static final int STAR=RushKinds.STAR,GOLD=RushKinds.GOLD,DIAMOND=RushKinds.DIAMOND,STONE=RushKinds.STONE;
     /** Its user's slow walk (StarPlatinumRules.RUSH_SLOW; the client keeps its lens still while it is on). */
     public static final UUID SLOW=UUID.fromString("9d3c2f61-6c47-4e0a-8a55-1f6b7d2e4c90");
     /** At most this many presses and releases a second are heard. */
@@ -73,7 +77,7 @@ public final class StarPlatinumRush {
          * it starts, when the last one ended and the tick it is ready again after it.
          */
         boolean on;long start=-1000,ended=-1000,ready;
-        /** Whose rush it is, or last was (STAR, GOLD or DIAMOND). */
+        /** Whose rush it is, or last was (STAR, GOLD, DIAMOND or STONE). */
         int kind;
         /** (2.172.0) Whether its blows heal whom they strike (Crazy Diamond's, begun in its restoration mode: CrazyDiamondMode). */
         boolean heal;
@@ -113,13 +117,13 @@ public final class StarPlatinumRush {
         if(s==null||s.world!=p.getServerWorld()){s=new State(p);STATES.put(p.getUuid(),s);}
         return s;
     }
-    /** Whose rush this player's E is now: Star Platinum's, Gold Experience's or (2.170.0) Crazy Diamond's with the stand out, alive, on the map; -1 if none. */
+    /** Whose rush this player's E is now: Star Platinum's, Gold Experience's, (2.170.0) Crazy Diamond's or (2.199.0) Stone Free's with the stand out, alive, on the map; -1 if none. */
     public static int may(PlayerEntity p){
         if(StarPlatinumAttack.punches(p))return STAR;
         if(p==null||!MapGate.enabled(p.getWorld())||!((StandHolder)p).botand$isStandOut()||!p.isAlive()||p.isSpectator())return -1;
-        return StandManager.goldExperience(p)?GOLD:StandManager.crazyDiamond(p)?DIAMOND:-1;
+        return StandManager.goldExperience(p)?GOLD:StandManager.crazyDiamond(p)?DIAMOND:StandManager.stoneFree(p)?STONE:-1;
     }
-    /** Whose rush this player's is, or last was (STAR, GOLD or DIAMOND). */
+    /** Whose rush this player's is, or last was (STAR, GOLD, DIAMOND or STONE). */
     public static int kind(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s==null?STAR:s.kind;}
     /** Each kind's numbers (RushKinds: pure, the client and the tests read them too). */
     static boolean blowAt(int kind,long age){return RushKinds.blowAt(kind,age);}

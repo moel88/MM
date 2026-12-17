@@ -17,8 +17,19 @@ The stances (mine to choose; the user asked only that it be given life as the ot
           down with its fingers spread (where its threads would fly from), its chest out, its left knee lifted
   summon  curled up as it comes out of its user and goes back: its forearms crossed before its chest, its knees drawn
           up, its head down
+
+Its rush's (2.199.0, user request: "러쉬부터 만들자"; mine to choose as well, after the other stands' rushes):
+  guard       before and after its fists fly: turned a little side on, leaning in, both fists up before its chest, its
+              chin down, its legs trailing behind it
+  rush_l      a left straight thrown from that guard: its hips, waist and chest turned into it, its left arm straight
+              out ahead at chest height, its right fist drawn back to its ribs, its head still looking ahead
+  rush_l_hi   the same thrown high (at a head): it rises a little and leans back
+  rush_l_lo   the same thrown low (at a belly): it sinks a little and leans in
+  rush_r, rush_r_hi, rush_r_lo   the right arm's, mirrored
+For each of these the points file also has "fist": the far end of each hand's knuckles (what a blow lands with).
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -114,7 +125,91 @@ POSES = {
         'left_foot': {'rot': (28, 0, 0)},
     },
 }
-ORDER = ('idle', 'hero', 'summon')
+
+# ---- the rush's stances (2.199.0) ----
+FIST = (88, -35)
+# How far the hips, the waist and the chest turn into a blow (degrees each, to the side the arm is on), how high the
+# stances float over the guard (units) and how far the spine leans into them (degrees), for a blow at the middle, high, low.
+TURN = (6, 10, 16)
+RISE = {'': 0.0, '_hi': .5, '_lo': -.9}
+DIP = {'': 0.0, '_hi': -5.0, '_lo': 8.0}
+# Where a blow goes: degrees up from level, as the stand's fists fly from its shoulder.
+AIM = {'': -9.0, '_hi': 3.0, '_lo': -21.0}
+LEGS = {
+    # trailing behind it as it leans in: the left knee drawn up a little, the right leg long
+    'right_leg': {'rot': (20, 0, 3)},
+    'right_shin': {'rot': (14, 0, 0)},
+    'right_foot': {'rot': (34, 0, 0)},
+    'left_leg': {'rot': (-16, 0, -5)},
+    'left_shin': {'rot': (46, 0, 0)},
+    'left_foot': {'rot': (30, 0, 0)},
+}
+
+
+def arm_to(spine, direction, roll=0.0):
+    """The turn of an upper arm (a child of the chest) that points it along {@code direction} (model space: front -z,
+    up +y) whatever the spine's turns are ({@code spine}: the body's, the waist's and the chest's, outermost first)."""
+    R = np.eye(3)
+    for r in spine:
+        R = R @ preview_geo.rot_matrix(r)
+    d = R.T @ (np.array(direction, dtype=np.float64) / np.linalg.norm(direction))
+    # a hanging arm turned (rx, ry, 0) points along (sin ry sin rx, -cos rx, cos ry sin rx)
+    rx = -math.degrees(math.acos(max(-1.0, min(1.0, -d[1]))))
+    ry = math.degrees(math.atan2(-d[0], -d[2]))
+    return (round(rx, 2), round(ry, 2), roll)
+
+
+def rush_stance(side, where):
+    """A straight thrown with the {@code side} arm at the middle (''), high ('_hi') or low ('_lo')."""
+    s = 1 if side == 'left' else -1  # the way its spine turns to bring that shoulder forward (+y: to its own right)
+    other = 'right' if side == 'left' else 'left'
+    dip = DIP[where]
+    spine = ((10 + .3 * dip, s * TURN[0], 0), (7 + .3 * dip, s * TURN[1], 0), (5 + .4 * dip, s * TURN[2], -s * 3))
+    pitch = math.radians(AIM[where])
+    return {
+        'root': {'pos': (0, 3.0 + RISE[where], -1.4)},
+        'body': {'rot': spine[0]},
+        'waist': {'rot': spine[1]},
+        'chest': {'rot': spine[2]},
+        # its head still looks where its fists go
+        'neck': {'rot': (-8 - .4 * dip, -s * 12, 0)},
+        'head': {'rot': (-10 - .5 * dip, -s * 17, s * 2)},
+        # the arm that strikes: straight out from its shoulder, drawn in a little toward the middle
+        f'{side}_arm': {'rot': arm_to(spine, (-s * .1, math.sin(pitch), -math.cos(pitch)))},
+        f'{side}_forearm': {'rot': (-4, 0, 0)},
+        f'{side}_hand': {'rot': (-6, 0, 0)},
+        **hand(side, *FIST),
+        # the other: its fist drawn back beside its ribs, the elbow behind it
+        f'{other}_arm': {'rot': (34, 0, s * 10)},
+        f'{other}_forearm': {'rot': (-122, 0, 0)},
+        f'{other}_hand': {'rot': (-6, 0, 0)},
+        **hand(other, *FIST),
+        **LEGS,
+    }
+
+
+POSES['guard'] = {
+    'root': {'pos': (0, 3.0, -.9)},
+    'body': {'rot': (9, 12, 0)},
+    'waist': {'rot': (6, 6, 0)},
+    'chest': {'rot': (6, 4, 0)},
+    'neck': {'rot': (-4, -8, 0)},
+    'head': {'rot': (-6, -13, 0)},
+    # both fists up before its chest, the left (its far shoulder is the right) a little ahead
+    'left_arm': {'rot': (-38, -6, -14)},
+    'left_forearm': {'rot': (-112, 0, 0)},
+    'left_hand': {'rot': (-6, 0, 0)},
+    **hand('left', *FIST),
+    'right_arm': {'rot': (-22, 6, 16)},
+    'right_forearm': {'rot': (-128, 0, 0)},
+    'right_hand': {'rot': (-6, 0, 0)},
+    **hand('right', *FIST),
+    **LEGS,
+}
+for _side, _short in (('left', 'l'), ('right', 'r')):
+    for _where in ('', '_hi', '_lo'):
+        POSES[f'rush_{_short}{_where}'] = rush_stance(_side, _where)
+ORDER = ('idle', 'hero', 'summon', 'guard', 'rush_l', 'rush_l_hi', 'rush_l_lo', 'rush_r', 'rush_r_hi', 'rush_r_lo')
 
 
 def points(geo, pose):
@@ -146,7 +241,14 @@ def points(geo, pose):
             corners = np.array(corners)
             lowest = min(lowest, float(corners[:, 1].min()))
             centre[b['name']] = [round(float(v), 4) for v in (corners.min(axis=0) + corners.max(axis=0)) / 2]
-    return {'lowest': round(lowest, 4), **{k: centre[k] for k in ('left_hand', 'right_hand', 'left_foot', 'right_foot', 'head', 'chest')},
+    # the far end of each hand along its arm (its knuckles as a fist: what a blow lands with)
+    fist = {}
+    for side in ('left', 'right'):
+        b = bones[f'{side}_hand']
+        lo = np.min([c['origin'] for c in b['cubes']], axis=0)
+        hi = np.max([np.array(c['origin']) + np.array(c['size']) for c in b['cubes']], axis=0)
+        fist[f'{side}_fist'] = [round(float(v), 4) for v in chain(f'{side}_hand')(np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]))]
+    return {'lowest': round(lowest, 4), **fist, **{k: centre[k] for k in ('left_hand', 'right_hand', 'left_foot', 'right_foot', 'head', 'chest')},
             'right_shoulder': [round(float(v), 4) for v in chain('right_arm')(np.array(bones['right_arm']['pivot'], dtype=np.float64))],
             'left_shoulder': [round(float(v), 4) for v in chain('left_arm')(np.array(bones['left_arm']['pivot'], dtype=np.float64))]}
 

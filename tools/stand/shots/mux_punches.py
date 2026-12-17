@@ -26,8 +26,53 @@ import os
 import subprocess
 import sys
 import numpy as np
-from scipy import signal
-from scipy.io import wavfile
+try:
+    from scipy import signal
+    from scipy.io import wavfile
+except ImportError:
+    # (2.199.0) without scipy, numpy and the standard library do the same two jobs: the correlation by FFT and the
+    # WAV files (the 32-bit float one SkillShots records, the 16-bit one these scripts write). Nothing has to be
+    # installed.
+    import types
+    import wave
+
+    def _fftconvolve(a, b, mode='valid'):
+        assert mode == 'valid' and len(a) >= len(b), (mode, len(a), len(b))
+        n = len(a) + len(b) - 1
+        size = 1 << (n - 1).bit_length()
+        full = np.fft.irfft(np.fft.rfft(a, size) * np.fft.rfft(b, size), size)
+        return full[len(b) - 1:len(a)]
+
+    def _read(path):
+        # the RIFF chunks by hand: the game's recording is 32-bit float (format 3), which the wave module refuses
+        import struct
+        with open(path, 'rb') as fh:
+            data = fh.read()
+        assert data[:4] == b'RIFF' and data[8:12] == b'WAVE', path
+        at, fmt, body = 12, None, None
+        while at + 8 <= len(data):
+            name, size = data[at:at + 4], struct.unpack('<I', data[at + 4:at + 8])[0]
+            if name == b'fmt ':
+                fmt = struct.unpack('<HHIIHH', data[at + 8:at + 24])
+            elif name == b'data':
+                body = data[at + 8:at + 8 + size]
+            at += 8 + size + (size & 1)
+        tag, channels, rate, _, _, bits = fmt
+        if tag == 0xFFFE:  # extensible: the real format is the first two bytes of the sub-format
+            tag = struct.unpack('<H', data[data.index(b'fmt ') + 32:data.index(b'fmt ') + 34])[0]
+        kind = {(1, 16): np.int16, (3, 32): np.float32}[(tag, bits)]
+        raw = np.frombuffer(body[:len(body) // (bits // 8 * channels) * (bits // 8 * channels)], kind)
+        return rate, (raw.reshape(-1, channels) if channels > 1 else raw)
+
+    def _write(path, rate, data):
+        with wave.open(path, 'wb') as w:
+            w.setnchannels(1 if data.ndim == 1 else data.shape[1])
+            w.setsampwidth(2)
+            w.setframerate(rate)
+            w.writeframes(np.ascontiguousarray(data, np.int16).tobytes())
+
+    signal = types.SimpleNamespace(fftconvolve=_fftconvolve)
+    wavfile = types.SimpleNamespace(read=_read, write=_write)
 
 SR = 48000
 LEAD = 1

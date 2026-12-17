@@ -4,6 +4,7 @@ import dev.sangwoo.celestialfall.client.MapClient;
 import dev.sangwoo.celestialfall.stand.StandHolder;
 import dev.sangwoo.celestialfall.stand.StandManager;
 import dev.sangwoo.celestialfall.stand.StoneFreeLook;
+import dev.sangwoo.celestialfall.stand.StoneFreeStance;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -33,14 +34,21 @@ import net.minecraft.util.math.Vec3d;
  * StoneFreeMotion); following its user its head looks round first, its legs trail and its arms drift back (GoldFollow).
  * All of it is the model's own bones turned; the model the user made is drawn as it is (StoneFreeRenderer).
  * <p>
- * What it has none of: it has no skills; and it is silent coming and going (the other stands' calls are cut from
- * recordings the user sent, and none was sent for it).
+ * (2.199.0, user request: "러쉬부터 만들자") Its rush (E; the rush is heard by StandRush, what it does through it is
+ * StoneRush): it goes round to the front of its user on an arc past their shoulder (never through them), facing where
+ * they face, throws its fists, afterimages of its arms flying with it (each a body of its own: GeckoLib poses a body once
+ * a frame), and goes back, as Crazy Diamond does through its own (DiamondPresence).
+ * <p>
+ * What it has none of: its rush is its one skill; and it is silent coming and going (the other stands' calls are cut
+ * from recordings the user sent, and none was sent for it).
  */
 public final class StonePresence {
     private static final Map<UUID,Presence> ALL=new HashMap<>();
     private static Set<Integer> seen=new HashSet<>(),seenNow=new HashSet<>();
     private static long ticks;private static Object world;
     private static final StoneFreeLook ghost=new StoneFreeLook(),trail=new StoneFreeLook();
+    /** Frames drawn (a body's place is this frame's only: {@link #body}). */
+    private static long frames;
     /** Its afterimages' colour coming out and going back: the blue of its body, paler. */
     static final float GHOST_RED=.6f,GHOST_GREEN=.84f,GHOST_BLUE=1f;
     private StonePresence(){}
@@ -52,11 +60,15 @@ public final class StonePresence {
     public static StoneFreeLook shown(UUID owner){var s=ALL.get(owner);return s==null||!s.drawn?null:s.puppet.look;}
     /** Seconds since this player's stand last came out or went back, and whether it is out (null when there is none). */
     public static float[] state(UUID owner){var s=ALL.get(owner);return s==null?null:new float[]{(ticks-1-s.since)/20f,s.out?1:0};}
-    /** For the capture tools: where this player's stand was last drawn from them (blocks ahead of them and to their right, the way they face). */
+    /** (2.199.0) Where this player's stand was drawn this frame (null if it was not): for its rush's light (StoneRushFx). */
+    static StandPresence.Body body(UUID owner){var s=ALL.get(owner);return s==null||s.bodyFrame!=frames?null:s.body;}
+    /** For the capture tools: where this player's stand was last drawn (null if it was not), whatever the frame. */
+    public static StandPresence.Body lastDrawn(UUID owner){var s=ALL.get(owner);return s==null?null:s.body;}
+    /** For the capture tools: where this player's stand was last drawn from them (blocks ahead of them and to their right, the way they face) and how many of its rush's arms' bodies it has. */
     public static String describe(PlayerEntity p,float delta){
         var s=ALL.get(p.getUuid());if(s==null||s.body==null)return "no stand drawn";
-        var d=s.body.at().subtract(p.getLerpedPos(delta));double r=Math.toRadians(p.getHeadYaw()),fx=-Math.sin(r),fz=Math.cos(r);
-        return String.format(java.util.Locale.ROOT,"stand drawn %.2f ahead, %.2f to the right, %.2f up",d.x*fx+d.z*fz,-d.x*fz+d.z*fx,d.y);
+        var d=s.body.at().subtract(p.getLerpedPos(delta));double r=Math.toRadians(p.getHeadYaw()),fx=-Math.sin(r),fz=Math.cos(r);int arms=0;for(var a:s.arms)if(a!=null)arms++;
+        return String.format(java.util.Locale.ROOT,"stand drawn %.2f ahead, %.2f to the right, %.2f up, %d arms' bodies",d.x*fx+d.z*fz,-d.x*fz+d.z*fx,d.y,arms);
     }
     /** How many are out or going back in this client's sight (for the capture tools' logs). */
     public static int count(){return ALL.size();}
@@ -95,6 +107,7 @@ public final class StonePresence {
      * {@code hidden}: none show (a strange space's, a flat frame's or a painted shot's cutscene has the screen).
      */
     static void render(MinecraftClient mc,WorldRenderContext c,boolean hidden,List<StandPresence.Drawn> drawn){
+        frames++;
         for(var s:ALL.values())s.drawn=false;
         if(hidden||ALL.isEmpty())return;
         float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();
@@ -110,7 +123,7 @@ public final class StonePresence {
                 drawn.add(new StandPresence.Drawn(s.puppet,p,s.heldDelta));
                 continue;
             }
-            s.place(p,delta,look);
+            var rush=s.place(p,delta,look);
             s.held.set(look);s.heldAt=s.puppet.getPos();s.heldYaw=s.puppet.getYaw();s.heldDelta=delta;
             if(look.alpha<.003f)continue;
             if(c.frustum()!=null&&!c.frustum().isVisible(s.puppet.getBoundingBox().expand(1.2)))continue;
@@ -118,7 +131,23 @@ public final class StonePresence {
             var at=s.puppet.getPos();float yaw=s.puppet.getYaw();
             dispatcher.render(s.puppet,at.x-cam.x,at.y-cam.y,at.z-cam.z,yaw,delta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,delta));
             drawn.add(new StandPresence.Drawn(s.puppet,p,delta));
-            s.body=new StandPresence.Body(at,yaw,look.scale);
+            s.body=new StandPresence.Body(at,yaw,look.scale);s.bodyFrame=frames;
+            // (2.199.0) the rush: the afterimages of its flying arms, pale blue, each a body of its own
+            if(rush!=null){
+                for(int i=0;i<StoneRush.PHANTOMS.length;i++){
+                    if(s.arms[i]==null)s.arms[i]=new StonePuppet(mc.world);
+                    var arm=s.arms[i];
+                    java.util.Arrays.fill(arm.look.weights,0);
+                    float a=StoneRush.phantom(rush,i,delta,arm.look)*look.alpha;if(a<.02f)continue;
+                    arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
+                    arm.look.red=StoneRush.RED;arm.look.green=StoneRush.GREEN;arm.look.blue=StoneRush.BLUE;
+                    arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
+                    arm.age=s.puppet.age;
+                    var b=StoneRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
+                    // added light, lit by themselves (StoneFreeRenderer), as Crazy Diamond's
+                    dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                }
+            }
             // coming out or going back: faint blue afterimages where it was a moment ago (the same pose: GeckoLib poses a
             // body once a frame)
             float main=look.out;ghost.set(look);
@@ -127,11 +156,11 @@ public final class StonePresence {
                 float a=ghost.alpha*Math.min(1,Math.abs(main-trail.out)*6)*(.42f-.11f*i);
                 if(a<.02f)continue;
                 look.set(ghost);look.out=trail.out;look.alpha=a;look.red=GHOST_RED;look.green=GHOST_GREEN;look.blue=GHOST_BLUE;look.shadow=0;look.glow=0;
-                s.put(p,delta,look);
+                s.put(p,delta,look,s.front?s.shape:null);
                 var g=s.puppet.getPos();
                 dispatcher.render(s.puppet,g.x-cam.x,g.y-cam.y,g.z-cam.z,yaw,delta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,delta));
             }
-            look.set(ghost);s.put(p,delta,look);
+            look.set(ghost);s.put(p,delta,look,s.front?s.shape:null);
         }
     }
     /**
@@ -158,8 +187,12 @@ public final class StonePresence {
         final StoneFreeLook from=new StoneFreeLook();
         /** Where it floats and faces and how fast it goes, followed once a tick and drawn between ticks on the cubic through them (GoldFollow). */
         final GoldFollow follow=new GoldFollow();
-        /** Where it was last drawn. */
-        StandPresence.Body body;
+        /** Where it was last drawn and the frame it was drawn in; (2.199.0) the bodies of its rush's flying arms; the rush's place for it this frame. */
+        StandPresence.Body body;long bodyFrame=-1;final StonePuppet[] arms=new StonePuppet[StoneRush.PHANTOMS.length];
+        final GoldRush.Shape shape=new GoldRush.Shape();
+        /** Whether it stands in front of its user this frame (its rush's place: {@code shape}). */
+        boolean front;
+        final float[] scratch=new float[StoneFreeStance.NAMES.size()];
         /** Its look, place and facing on the last frame drawn and that frame's moment: how it stands while its user is stopped in a time stop. */
         final StoneFreeLook held=new StoneFreeLook();Vec3d heldAt;float heldYaw,heldDelta=1;
         Presence(PlayerEntity p,MinecraftClient mc){entity=p.getId();owner=p.getUuid();puppet=new StonePuppet(mc.world);}
@@ -179,25 +212,56 @@ public final class StonePresence {
             // Minecraft's yaw: 0 faces south (+z); the right hand is then west (-x)
             return p.getPos().add(-fz*StandPresence.RIGHT-fx*StandPresence.BACK,StandPresence.UP,fx*StandPresence.RIGHT-fz*StandPresence.BACK);
         }
-        /** This frame: the look for the frame's moment, how it leans and what trails on it as it follows, and the body put where it floats. */
-        void place(PlayerEntity p,float delta,StoneFreeLook look){
+        /**
+         * This frame: the look for the frame's moment with its rush, how it leans and what trails on it as it follows, and
+         * the body put where it floats. Returns its user's rush if it shows (null if none does).
+         */
+        StandRush.Rush place(PlayerEntity p,float delta,StoneFreeLook look){
             if(!follow.started)follow(p);
             look(ticks-1d+delta,look);
+            look.armL=look.armR=1;look.showL=look.showR=1;look.armsOnly=false;
+            shape.clear();shape.lean=0;front=false;
+            // (2.199.0) its rush: its stances over the pose it had, and where it stands through it
+            var rush=out?StandRush.of(owner):null;if(rush!=null&&!rush.stone())rush=null;
+            if(rush!=null&&StoneRush.pose(rush,delta,look,shape,scratch))front=true;else rush=null;
+            float calm=front?1-shape.engage:1;
             float yawNow=(float)follow.yaw(delta);
             double vx=follow.vx(delta),vz=follow.vz(delta);
             double r=Math.toRadians(yawNow),fx=-Math.sin(r),fz=Math.cos(r);
             double forward=vx*fx+vz*fz,side=-vx*fz+vz*fx;
-            look.lean=lean(forward)*look.out;
-            look.roll=roll(side)*look.out;
+            look.lean=lean(forward)*look.out*calm;
+            look.roll=roll(side)*look.out*calm;
             // (2.197.0) what trails on it as it goes, and its head looking round ahead of it
-            follow.trail(delta,look.out,look);
-            put(p,delta,look);
+            follow.trail(delta,look.out*calm,look);
+            // its aura burns a little brighter through the barrage
+            if(rush!=null)look.glow=Math.max(look.glow,look.out*(1+.45f*StoneRush.on(rush,rush.age(delta))));
+            put(p,delta,look,front?shape:null);
+            return rush;
         }
-        /** The body where the look puts it: {@code out} of the way from its user's feet to its place, facing as it follows. */
-        void put(PlayerEntity p,float delta,StoneFreeLook look){
-            var home=p.getLerpedPos(delta);var at=new Vec3d(follow.x(delta),follow.y(delta),follow.z(delta));
-            puppet.place(home.lerp(at,look.out),(float)follow.yaw(delta));
+        /**
+         * The body where the look puts it: {@code out} of the way from its user's feet to its place, facing as it
+         * follows; through its rush ({@code shape}), round to the front of its user on an arc past their shoulder (never
+         * through them), to stand right in front of them facing where they face (as Crazy Diamond's).
+         */
+        void put(PlayerEntity p,float delta,StoneFreeLook look,GoldRush.Shape shape){
+            var b=where(p,delta,look,shape);puppet.place(b.at(),b.yaw());
         }
+        StandPresence.Body where(PlayerEntity p,float delta,StoneFreeLook look,GoldRush.Shape shape){
+            var home=p.getLerpedPos(delta);var at=new Vec3d(follow.x(delta),follow.y(delta),follow.z(delta));float y=(float)follow.yaw(delta);
+            if(shape!=null&&shape.engage>0){
+                float e=shape.engage;
+                double r=Math.toRadians(shape.yaw),fx=-Math.sin(r),fz=Math.cos(r);
+                // where it is now and where it strikes from, as a turn round its user and a distance from them
+                double ax=at.x-home.x,az=at.z-home.z;
+                double fromAngle=Math.atan2(ax*-fz+az*fx,ax*fx+az*fz),fromDist=Math.hypot(ax,az);
+                double ang=fromAngle+wrapRad(Math.toRadians(shape.side)-fromAngle)*e,dist=fromDist+(shape.ahead-fromDist)*e;
+                double ux=Math.cos(ang),us=Math.sin(ang);
+                at=new Vec3d(home.x+fx*ux*dist-fz*us*dist,at.y+(home.y+StandPresence.UP+shape.raise-at.y)*e,home.z+fz*ux*dist+fx*us*dist);
+                y=y+MathHelper.wrapDegrees(shape.yaw-y)*e;
+            }
+            return new StandPresence.Body(home.lerp(at,look.out),y,look.scale);
+        }
+        static double wrapRad(double a){a%=Math.PI*2;if(a>Math.PI)a-=Math.PI*2;if(a<-Math.PI)a+=Math.PI*2;return a;}
     }
     /** How far its whole body leans forward going {@code forward} blocks a second its own way (degrees), as the other stands'. */
     static float lean(double forward){return MathHelper.clamp((float)forward*2.4f,-8,16);}

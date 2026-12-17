@@ -34,6 +34,10 @@ import net.minecraft.util.math.Vec3d;
  * blows, as Star Platinum's beatdown's are): whom they land on is whom the server says its blows strike (or, before the
  * first word of a blow comes, whoever is in its way), each from the moment this client knows of them, so nothing it has
  * drawn changes after it (no jolt jumps in late). Nothing new is heard and nothing covers the screen.
+ * <p>
+ * (2.199.0) Stone Free's rush lands the same way (StoneRush, user request: "러쉬부터 만들자"): its fists a tenth of a
+ * second apart ({@link #half}), their heights its own stances' ({@link #height(StandRush.Rush,int)}); everything else here
+ * is shared, so the two stands' rushes feel alike.
  */
 public final class DiamondRushHits {
     private DiamondRushHits(){}
@@ -65,13 +69,23 @@ public final class DiamondRushHits {
         if(f<=0)return 0;if(f>=impact)return 1;
         return (float)Math.pow(f/impact,SNAP);
     }
-    /** When the rush's fist {@code k} lands (seconds on its clock). */
-    public static float lands(int k,int seed){return (k+impact(k,seed))*DiamondRush.HALF;}
+    /** When the rush's fist {@code k} lands (seconds on its clock): Crazy Diamond's. */
+    public static float lands(int k,int seed){return lands(k,seed,DiamondRush.HALF);}
+    /** (2.199.0) The same for a barrage that throws a fist every {@code half} seconds. */
+    public static float lands(int k,int seed,float half){return (k+impact(k,seed))*half;}
+    /** (2.199.0) Whether rush {@code r}'s fists land this way: Crazy Diamond's, and Stone Free's. */
+    static boolean hits(StandRush.Rush r){return r.diamond()||r.stone();}
+    /** (2.199.0) Seconds from one of rush {@code r}'s fists to the next (DiamondRush.HALF; Stone Free's StoneRush.HALF). */
+    static float half(StandRush.Rush r){return r.stone()?StoneRush.HALF:DiamondRush.HALF;}
+    /** (2.199.0) When rush {@code r}'s fist {@code k} lands (seconds on its clock). */
+    static float lands(StandRush.Rush r,int k){return lands(k,r.seed(),half(r));}
+    /** (2.199.0) How high rush {@code r}'s fist {@code k} lands: 0 the chest, 1 the face, 2 the belly. */
+    static int height(StandRush.Rush r,int k){return r.stone()?StoneRush.height(k,r.seed()):height(DiamondRush.fist(k,r.seed()));}
     /** How many of the rush's fists have landed by {@code t} (none lands past its end: one cut off by it never does). */
     static int landed(StandRush.Rush r,float t){
         float until=Math.min(t,r.ends());if(until<0)return 0;
-        int k=(int)Math.floor(until/DiamondRush.HALF);
-        return k+(lands(k,r.seed())<=until?1:0);
+        int k=(int)Math.floor(until/half(r));
+        return k+(lands(r,k)<=until?1:0);
     }
     /** Which side fist {@code k} comes in on: 1 the stand's right, -1 its left (the left first, then each in turn). */
     static int side(int k){return (k&1)==0?-1:1;}
@@ -85,12 +99,14 @@ public final class DiamondRushHits {
      * How much further arm {@code arm} (0 left, 1 right) drives in {@code t} seconds into the barrage (of its size): its
      * fist's landing drives it in, coming back as the fist is held.
      */
-    static float drive(int arm,float t,int seed,float end){
+    static float drive(int arm,float t,int seed,float end){return drive(arm,t,seed,end,DiamondRush.HALF);}
+    /** (2.199.0) The same for a barrage that throws a fist every {@code half} seconds. */
+    static float drive(int arm,float t,int seed,float end,float half){
         float d=0;
-        int now=(int)Math.floor(t/DiamondRush.HALF);
+        int now=(int)Math.floor(t/half);
         for(int k=Math.max(0,now-2);k<=now;k++){
             if((k&1)!=arm)continue;
-            float at=lands(k,seed);if(at>end)continue;
+            float at=lands(k,seed,half);if(at>end)continue;
             // (it comes in as the fist stops, over two frames: not on top of the fist's own last rush out)
             if(t<at)continue;
             d+=(heavy(k,seed)?HEAVY_DRIVE:DRIVE)*Ease.smooth(t,at,at+.03f)*(float)Math.exp(-Math.max(0,t-at-.03f)/DRIVE_TAU);
@@ -141,7 +157,7 @@ public final class DiamondRushHits {
         int n=Math.min(MOST,landed(r,t));
         for(var v:r.victims.values()){
             for(int k=v.decided+1;k<n;k++){
-                float at=lands(k,r.seed());
+                float at=lands(r,k);
                 v.on[k]=at>=v.joined&&at<=v.last+KEEP;v.guard[k]=v.guarded;
             }
             if(n-1>v.decided)v.decided=n-1;
@@ -156,8 +172,8 @@ public final class DiamondRushHits {
         update(r,t);
         var out=new ArrayList<Landing>();
         int n=Math.min(MOST,landed(r,t));
-        for(int k=Math.max(0,n-1-(int)Math.ceil(within/DiamondRush.HALF)-1);k<n;k++){
-            float at=lands(k,r.seed());if(t-at>within||t<at)continue;
+        for(int k=Math.max(0,n-1-(int)Math.ceil(within/half(r))-1);k<n;k++){
+            float at=lands(r,k);if(t-at>within||t<at)continue;
             int count=0;for(var v:r.victims.values())if(v.struck(k))count++;
             if(count==0)continue;
             int[] ids=new int[count];boolean[] guarded=new boolean[count];int i=0;
@@ -166,13 +182,14 @@ public final class DiamondRushHits {
         }
         return out;
     }
-    /** The Crazy Diamond rush (and its victim) knocking this one about now, or null (the newest if several). */
+    /** The Crazy Diamond (or, 2.199.0, Stone Free) rush (and its victim) knocking this one about now, or null (the newest if several). */
     static Object[] of(Entity e,float delta){
         if(e==null||!dev.sangwoo.celestialfall.client.MapClient.enabled())return null;
         Object[] best=null;float newest=Float.MAX_VALUE;boolean checked=false;
         for(var r:StandRush.rushes()){
             // (2.172.0) a rush whose blows heal knocks no one about
-            if(!r.diamond()||r.heals())continue;
+            // ((2.199.0) Stone Free's rush knocks them about as Crazy Diamond's does)
+            if(!hits(r)||r.heals())continue;
             var v=r.victims.get(e.getId());if(v==null)continue;
             // (only a body in this client's world: one drawn on its own, as a stand is, may share a number with one there)
             if(!checked){var world=MinecraftClient.getInstance().world;if(world==null||e.getWorld()!=world||world.getEntityById(e.getId())!=e)return null;checked=true;}
@@ -195,7 +212,7 @@ public final class DiamondRushHits {
     static float jolt(StandRush.Rush r,Victim v,int k,float t){
         if(!v.struck(k))return 0;
         boolean hard=heavy(k,r.seed());
-        return kick(t,lands(k,r.seed()),hard?HEAVY_TAU:TAU)*(hard?HEAVY:1)*(v.guard[k]?GUARDED:1);
+        return kick(t,lands(r,k),hard?HEAVY_TAU:TAU)*(hard?HEAVY:1)*(v.guard[k]?GUARDED:1);
     }
     /**
      * How the rush knocks this one about now (zero if it does not): how far back along its way (blocks), up, and aside
@@ -215,7 +232,7 @@ public final class DiamondRushHits {
         int last=last(r,v,t);
         for(int k=Math.max(0,last-6);k<=last;k++){
             float j=jolt(r,v,k,t);if(j<=0)continue;
-            int s=r.seed()+k*7919,stance=DiamondRush.fist(k,r.seed()),in=side(k),h=height(stance);
+            int s=r.seed()+k*7919,in=side(k),h=height(r,k);
             float x=(float)Ease.hash(s),y=(float)Ease.hash(s+1),z=(float)Ease.hash(s+2);
             back+=(h==0?.075:h==1?.05:.06)*j;
             lean+=(h==0?5+3*x:h==1?3+2*x:-(4+3*x))*j;
@@ -223,7 +240,7 @@ public final class DiamondRushHits {
             roll-=in*(2.5f+3*z)*j;
             up+=(h==2?.03:h==1?.015:.004)*j;
             aside-=in*.02*j;
-            recent=Math.max(recent,Ease.smooth(1-(t-lands(k,r.seed()))/.16f,0,1));
+            recent=Math.max(recent,Ease.smooth(1-(t-lands(r,k))/.16f,0,1));
         }
         // shuddering through it (every fist's own jolt aside)
         lean+=recent*1.1f*(float)Math.sin(t*61);roll+=recent*.8f*(float)Math.sin(t*47+1);
@@ -281,10 +298,10 @@ public final class DiamondRushHits {
         for(int k=Math.max(0,last-5);k<=last;k++){
             // (the limbs a frame later than the body: a head snapped round from one fist to the next in one frame jumps)
             if(!v.struck(k))continue;
-            boolean hard=heavy(k,r.seed());float at=lands(k,r.seed());
+            boolean hard=heavy(k,r.seed());float at=lands(r,k);
             float j=(t<at-.008f?0:Ease.smooth(t,at-.008f,at+.03f)*(float)Math.exp(-Math.max(0,t-at-.03f)/(hard?HEAVY_TAU:TAU)))*(hard?LIMBS_HEAVY:1)*(v.guard[k]?GUARDED:1);
             if(j<=0)continue;
-            int s=r.seed()+k*131,stance=DiamondRush.fist(k,r.seed()),in=side(k),h=height(stance);
+            int s=r.seed()+k*131,in=side(k),h=height(r,k);
             float x=(float)Ease.hash(s+4);
             jr+=(float)(Ease.hash(s)-.5)*36*j;jl+=(float)(Ease.hash(s+1)-.5)*36*j;
             lr+=(float)(Ease.hash(s+2)-.5)*14*j;ll+=(float)(Ease.hash(s+3)-.5)*14*j;
@@ -316,7 +333,7 @@ public final class DiamondRushHits {
     static float flash(StandRush.Rush r,Victim v,float t){
         float w=0;int last=last(r,v,t);
         for(int k=Math.max(0,last-4);k<=last;k++)
-            if(v.struck(k)&&!v.guard[k]&&heavy(k,r.seed()))w+=FLASH*FxLib.kick(t,lands(k,r.seed()),.05f);
+            if(v.struck(k)&&!v.guard[k]&&heavy(k,r.seed()))w+=FLASH*FxLib.kick(t,lands(r,k),.05f);
         return Math.min(1,w);
     }
     /** How white a heavy fist flashes whom it lands on, at most. */
@@ -346,7 +363,7 @@ public final class DiamondRushHits {
         // (2.175.0) its T's hits shake it too (DiamondBloodHits)
         float most=DiamondBloodHits.shake(delta);
         for(var e:StandRush.allEntries()){
-            var r=e.getValue();if(!r.diamond()||r.heals()||r.victims.isEmpty())continue;
+            var r=e.getValue();if(!hits(r)||r.heals()||r.victims.isEmpty())continue;
             float t=r.age(delta);if(t>r.ends()+.6f)continue;
             var land=landings(r,t,.4f);if(land.isEmpty())continue;
             float reach;

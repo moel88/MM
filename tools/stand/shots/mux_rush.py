@@ -21,10 +21,9 @@ import os
 import subprocess
 import sys
 import numpy as np
-from scipy.io import wavfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mux_punches import SR, SOUNDS, decode, pling, find, earliest, rows  # noqa: E402
+from mux_punches import SR, SOUNDS, decode, pling, find, earliest, rows, wavfile  # noqa: E402 (wavfile: scipy's, or numpy's stand-in)
 
 LEAD = 1
 

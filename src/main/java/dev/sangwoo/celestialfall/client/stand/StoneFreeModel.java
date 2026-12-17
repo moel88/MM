@@ -14,7 +14,8 @@ import software.bernie.geckolib.model.GeoModel;
  * pose its look's stances weigh to and its own movement on top ({@link StoneFreePoses}, {@link StoneFreeMotion}), with what
  * trails on it as it follows ({@link GoldFollow}), as the other stands' models do ({@link CrazyDiamondModel}): every bone
  * is turned whole about its own pivot, so the model itself (its bones, cubes and texture) is not changed. The figure
- * "/botand stonefree" stands has no look and is put back as the model is built.
+ * "/botand stonefree" stands has no look and is put back as the model is built. (2.199.0, its rush) Its arms are drawn
+ * as big as its look says, out from their shoulders (a bone's size about its own pivot, set every frame; 1 at rest).
  */
 public final class StoneFreeModel extends GeoModel<StoneFreeEntity> {
     static final Identifier MODEL=CelestialFall.id("geo/entity/stone_free.geo.json");
@@ -34,12 +35,14 @@ public final class StoneFreeModel extends GeoModel<StoneFreeEntity> {
         for(CoreGeoBone bone:getAnimationProcessor().getRegisteredBones()){
             var rest=bone.getInitialSnapshot();if(rest==null)continue;
             // the figure: as the model is built (set every frame: the bones are the model's, shared by every body it draws)
+            String name=bone.getName();
+            // (2.199.0) its arms' size, out from their shoulders (set every frame, as the turns are)
+            if(name.equals("left_arm")||name.equals("right_arm")){float a=look==null?1:name.equals("left_arm")?look.armL:look.armR;bone.setScaleX(a);bone.setScaleY(a);bone.setScaleZ(a);}
             if(look==null){
                 bone.setRotX(rest.getRotX());bone.setRotY(rest.getRotY());bone.setRotZ(rest.getRotZ());
                 bone.setPosX(0);bone.setPosY(0);bone.setPosZ(0);
                 continue;
             }
-            String name=bone.getName();
             poses.blend(name,look,t,pose);
             // and what trails on it as it follows its user
             GoldFollow.add(name,look,pose);

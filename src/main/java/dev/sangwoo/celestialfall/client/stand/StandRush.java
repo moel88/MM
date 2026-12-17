@@ -64,6 +64,11 @@ import static dev.sangwoo.celestialfall.stand.StarPlatinumStance.*;
  * Since 2.170.0 Crazy Diamond's rush is heard here too (StarPlatinumRush.DIAMOND: its own length, CrazyDiamondRules, its
  * own prediction and its own one sound, the user's recording of its "도라라라…"); what is drawn of it is DiamondRush's and
  * DiamondPresence's.
+ * <p>
+ * Since 2.199.0 Stone Free's rush is heard here too (StarPlatinumRush.STONE, user request: "러쉬부터 만들자": its own length,
+ * StoneFreeRules, its own prediction and its own one sound, the recording of a rush's blows the user sent with the
+ * request); what is drawn of it is StoneRush's and StonePresence's, its fists landing as Crazy Diamond's do
+ * (DiamondRushHits).
  */
 public final class StandRush {
     /** Ticks into the rush its sound starts (a sound held back starts on a client tick, the grid the clock counts on). */
@@ -113,7 +118,7 @@ public final class StandRush {
     /** A rush as heard. */
     public static final class Rush {
         public final long start;final long serverAge,received;final int seed;
-        /** Whose rush it is: Star Platinum's (StarPlatinumRush.STAR), Gold Experience's (GOLD, 2.147.0) or Crazy Diamond's (DIAMOND, 2.170.0). */
+        /** Whose rush it is: Star Platinum's (StarPlatinumRush.STAR), Gold Experience's (GOLD, 2.147.0), Crazy Diamond's (DIAMOND, 2.170.0) or Stone Free's (STONE, 2.199.0). */
         public int kind;
         /** (2.156.0) The skin its user's Gold Experience is drawn in (GoldSkin: its fists and size go by it); set as it begins and every frame it is drawn. */
         public GoldSkin skin=GoldSkin.ORIGINAL;
@@ -160,6 +165,8 @@ public final class StandRush {
         public boolean gold(){return kind==StarPlatinumRush.GOLD;}
         /** (2.170.0) Whether it is Crazy Diamond's, or Star Platinum's (drawn by StandPresence, its stances below). */
         public boolean diamond(){return kind==StarPlatinumRush.DIAMOND;}
+        /** (2.199.0) Whether it is Stone Free's (drawn by StonePresence, its stances StoneRush's). */
+        public boolean stone(){return kind==StarPlatinumRush.STONE;}
         /** (2.172.0) Whether its blows heal whom they strike (Crazy Diamond's, begun in its restoration mode: drawn yellow, no blow felt). */
         public boolean heal;
         public boolean heals(){return heal;}
@@ -236,10 +243,17 @@ public final class StandRush {
      */
     static final dev.sangwoo.celestialfall.engine.CastPrediction DIAMOND_PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(
         new dev.sangwoo.celestialfall.engine.CastPrediction("crazy_diamond_rush",StandRush::undo));
+    /**
+     * (2.199.0) Stone Free's rush as its user's client predicts it, as Crazy Diamond's is ({@link #DIAMOND_PREDICTION}: the
+     * stand out, its user free, it ready again); it has no punches of its own to turn back from, so it starts at once. Its
+     * own prediction: each stand's rush keeps its own cooldown.
+     */
+    static final dev.sangwoo.celestialfall.engine.CastPrediction STONE_PREDICTION=dev.sangwoo.celestialfall.client.engine.EngineClient.register(
+        new dev.sangwoo.celestialfall.engine.CastPrediction("stone_free_rush",StandRush::undo));
     /** (2.160.0) Whose rush's prediction E held down went to (its release goes to the same: 2.170.0, a kind). */
     private static int heldKind;
     /** The prediction of each kind of rush. */
-    static dev.sangwoo.celestialfall.engine.CastPrediction prediction(int kind){return kind==StarPlatinumRush.GOLD?GOLD_PREDICTION:kind==StarPlatinumRush.DIAMOND?DIAMOND_PREDICTION:PREDICTION;}
+    static dev.sangwoo.celestialfall.engine.CastPrediction prediction(int kind){return kind==StarPlatinumRush.GOLD?GOLD_PREDICTION:kind==StarPlatinumRush.DIAMOND?DIAMOND_PREDICTION:kind==StarPlatinumRush.STONE?STONE_PREDICTION:PREDICTION;}
     private StandRush(){}
 
     public static void initialize(){
@@ -258,7 +272,7 @@ public final class StandRush {
             mc.execute(()->{
                 if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dimension))return;
                 if(world!=mc.world){clear();world=mc.world;}
-                event(mc,user,type,start,serverNow,yaw,ready,ids,at,guarded,kind==StarPlatinumRush.GOLD||kind==StarPlatinumRush.DIAMOND?kind:StarPlatinumRush.STAR,heal,healed);
+                event(mc,user,type,start,serverNow,yaw,ready,ids,at,guarded,kind==StarPlatinumRush.GOLD||kind==StarPlatinumRush.DIAMOND||kind==StarPlatinumRush.STONE?kind:StarPlatinumRush.STAR,heal,healed);
             });
         });
         ClientTickEvents.START_CLIENT_TICK.register(StandRush::tick);
@@ -295,8 +309,8 @@ public final class StandRush {
                 r.aim=r.prevAim=yaw;r.kind=kind;r.heal=heal;
                 r.skin=GoldSkin.of(id);RUSHES.put(id,r);
                 if(own){prediction.took(start,mc.world.getTime());r.predicted=true;r.serverStart=start;}
-                // (2.170.1) Crazy Diamond's fists land on whoever stands in its way, until its blows are heard
-                if(r.diamond())DiamondRushHits.inWay(mc,mc.world.getPlayerByUuid(id),r);
+                // (2.170.1) Crazy Diamond's fists land on whoever stands in its way, until its blows are heard ((2.199.0) and Stone Free's)
+                if(DiamondRushHits.hits(r))DiamondRushHits.inWay(mc,mc.world.getPlayerByUuid(id),r);
                 sound(mc,id,r);
             }
             case StarPlatinumRush.BLOW->{
@@ -307,7 +321,7 @@ public final class StandRush {
                 if(ids.length>0)r.struckAt=ticks;
                 for(int i=0;i<ids.length;i++)if(!guarded[i])r.struck.add(ids[i]);
                 // (2.170.1) Crazy Diamond's fists land on whom its blows strike, from now
-                if(r.diamond())DiamondRushHits.heard(r,ids,guarded);
+                if(DiamondRushHits.hits(r))DiamondRushHits.heard(r,ids,guarded);
                 // (2.172.0) a rush that heals: what each healed over them, green (the running total), and no blood
                 if(r.heal){
                     for(int i=0;i<ids.length;i++)if(healed[i]>.05f&&mc.world.getEntityById(ids[i]) instanceof net.minecraft.entity.LivingEntity e)
@@ -316,7 +330,7 @@ public final class StandRush {
                 }
                 // its user's own feedback: the running total on whom it struck, and a streak of blood every eighth blow
                 if(mc.player!=null&&id.equals(mc.player.getUuid()))
-                    for(int i=0;i<ids.length;i++)if(!guarded[i])dev.sangwoo.celestialfall.client.kageno.HitFeedback.hit(mc,ids[i],r.gold()?dev.sangwoo.celestialfall.stand.GoldExperienceRules.RUSH_DAMAGE:r.diamond()?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.RUSH_DAMAGE:StarPlatinumRules.RUSH_DAMAGE,yaw,r.blows%8==1);
+                    for(int i=0;i<ids.length;i++)if(!guarded[i])dev.sangwoo.celestialfall.client.kageno.HitFeedback.hit(mc,ids[i],dev.sangwoo.celestialfall.stand.RushKinds.damage(r.kind),yaw,r.blows%8==1);
             }
             case StarPlatinumRush.END->{
                 if(r!=null&&r.is(start)){r.ready=Math.max(r.ready,ready);r.endHeard=true;}
@@ -337,9 +351,10 @@ public final class StandRush {
         double far=user==null||user==mc.player?0:user.getPos().distanceTo(mc.player.getPos());
         float volume=(float)(CelestialFall.CONFIG.effectVolume*VOLUME*Math.max(0,1-far/CARRY));if(volume<=.01f)return;
         int delay=(int)(LEAD-r.serverAge);
-        if(r.gold()||r.diamond()){
-            // (2.147.0) the muda rush: the one recording, its blows in it; (2.170.0) Crazy Diamond's "도라라라…" the same
-            r.voice=new Sound(CelestialFall.id(r.gold()?"gold_experience_muda":"crazy_diamond_dora"),r,false,volume);
+        if(r.gold()||r.diamond()||r.stone()){
+            // (2.147.0) the muda rush: the one recording, its blows in it; (2.170.0) Crazy Diamond's "도라라라…" the same;
+            // (2.199.0) Stone Free's the same: the recording of a rush's blows its user sent
+            r.voice=new Sound(CelestialFall.id(r.gold()?"gold_experience_muda":r.diamond()?"crazy_diamond_dora":"stone_free_rush"),r,false,volume);
             if(delay>0)mc.getSoundManager().play(r.voice,delay);else mc.getSoundManager().play(r.voice);
             return;
         }
@@ -362,12 +377,12 @@ public final class StandRush {
             if(user!=null){float want=user.getHeadYaw();if(!r.aimed){r.aim=r.prevAim=want;r.aimed=true;}else r.aim+=MathHelper.wrapDegrees(want-r.aim)*(float)(1-Math.exp(-.05/AIM));}
             // where it stands: its fists on whoever is nearest in its way
             float face=user==null?Float.NaN:nearSide(mc,user);
-            float want=Float.isNaN(face)?AHEAD+LUNGE:MathHelper.clamp(face+BITE-(r.gold()?GoldRush.fistReach(r.skin):r.diamond()?DiamondRush.fistReach():fistReach(StarPlatinumSkin.of(user))),NEAR,FAR);
+            float want=Float.isNaN(face)?AHEAD+LUNGE:MathHelper.clamp(face+BITE-(r.gold()?GoldRush.fistReach(r.skin):r.diamond()?DiamondRush.fistReach():r.stone()?StoneRush.fistReach():fistReach(StarPlatinumSkin.of(user))),NEAR,FAR);
             r.place+=(want-r.place)*(float)(1-Math.exp(-.05/PLACE));
             // the blows sound while it strikes someone (or, before the first blow is heard, while someone stands in its way)
             boolean striking=r.on()&&(ticks-r.struckAt<=STRUCK||r.blows==0&&!Float.isNaN(face));
             // (2.170.1) Crazy Diamond's fists land on whoever stands in its way, until its blows are heard
-            if(r.diamond())DiamondRushHits.inWay(mc,user,r);
+            if(DiamondRushHits.hits(r))DiamondRushHits.inWay(mc,user,r);
             r.strike=MathHelper.clamp(r.strike+(striking?1f:-1f)/SWAP,0,1);
             return r.age(0)>r.end()+LINGER+RETURN+1.5f&&r.ready<=mc.world.getTime();
         });
@@ -392,17 +407,17 @@ public final class StandRush {
             if(held)return true;
             if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!rusher(mc.player))return false;
             held=true;
-            if(CombatClient.combatInput()&&(StandPresence.out(mc.player)||GoldPresence.out(mc.player)||DiamondPresence.out(mc.player))){
+            if(CombatClient.combatInput()&&(StandPresence.out(mc.player)||GoldPresence.out(mc.player)||DiamondPresence.out(mc.player)||StonePresence.out(mc.player))){
                 BotandCamera.prepareInteraction();
                 // the way it goes is the way the player faces now: the turn goes to the server before the press
                 mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
                 // (2.159.0) on the combat engine: Star Platinum's rush begun here at once, the press sent with its number and
                 // this client's time (Gold Experience's from the server's word, as before); a server without it is asked as before
                 // ((2.160.0) Gold Experience's as well, on its own prediction)
-                // ((2.170.0) Crazy Diamond's on its own prediction too)
-                heldKind=StandManager.goldExperience(mc.player)?StarPlatinumRush.GOLD:StandManager.crazyDiamond(mc.player)?StarPlatinumRush.DIAMOND:StarPlatinumRush.STAR;
+                // ((2.170.0) Crazy Diamond's on its own prediction too; (2.199.0) and Stone Free's)
+                heldKind=StandManager.goldExperience(mc.player)?StarPlatinumRush.GOLD:StandManager.crazyDiamond(mc.player)?StarPlatinumRush.DIAMOND:StandManager.stoneFree(mc.player)?StarPlatinumRush.STONE:StarPlatinumRush.STAR;
                 if(dev.sangwoo.celestialfall.client.engine.EngineClient.canEngine())dev.sangwoo.celestialfall.client.engine.EngineClient.skill(prediction(heldKind),dev.sangwoo.celestialfall.engine.SkillKeys.E,0,null,
-                    heldKind==StarPlatinumRush.GOLD?predictGold(mc):heldKind==StarPlatinumRush.DIAMOND?predictDiamond(mc):predict(mc));
+                    heldKind==StarPlatinumRush.GOLD?predictGold(mc):heldKind==StarPlatinumRush.DIAMOND?predictDiamond(mc):heldKind==StarPlatinumRush.STONE?predictStone(mc):predict(mc));
                 else send(true);
             }
             return true;
@@ -483,6 +498,36 @@ public final class StandRush {
         }
         return did;
     }
+    /**
+     * (2.199.0) E pressed here by Stone Free's user: its rush begins at once if it may as far as this client knows (the
+     * stand out, its user free: not guarding, dashing, held or punching with their bare hands, as the server's busy has it;
+     * no other rush on; it ready again, the cooldown's edge left to the server). It has no punches of its own to turn back
+     * from, so it starts on the press's tick (the server's StarPlatinumRush.start: now). What it did.
+     */
+    private static int predictStone(MinecraftClient mc){
+        var p=mc.player;long now=mc.world.getTime();var r=RUSHES.get(p.getUuid());
+        boolean free=StandManager.stoneFree(p)&&StonePresence.out(p)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()
+            &&(r==null||!r.on()&&(!r.predicted||r.endHeard));
+        // (the other stands' rushes' cooldowns are not this one's, as on the server)
+        long ready=r==null||r.kind!=StarPlatinumRush.STONE||r.ready<=0?Long.MIN_VALUE:r.ready;
+        int did=STONE_PREDICTION.press(now,free,ready);
+        if(did==dev.sangwoo.celestialfall.engine.Prediction.STARTED){
+            if(r!=null)stopSounds(mc,r);
+            var rush=new Rush(now,0,ticks,(int)(now*31+p.getUuid().getLeastSignificantBits()));
+            rush.aim=rush.prevAim=net.minecraft.util.math.MathHelper.wrapDegrees(p.getHeadYaw());rush.kind=StarPlatinumRush.STONE;rush.predicted=true;rush.pressedAt=now;
+            RUSHES.put(p.getUuid(),rush);
+            // its fists land on whoever stands in its way, until its blows are heard (as Crazy Diamond's)
+            DiamondRushHits.inWay(mc,p,rush);
+            sound(mc,p.getUuid(),rush);
+        }
+        return did;
+    }
+    /** (2.199.0) For the checks: this player's Stone Free rush as drawn here or not ("here/bound@age", "word@age", "none") and its prediction's counters. */
+    static String stoneDescribe(UUID id){
+        var r=RUSHES.get(id);
+        String what=r==null||!r.stone()?"none":String.format(java.util.Locale.ROOT,(r.predicted&&r.pressedAt!=Long.MIN_VALUE?(r.serverStart!=Long.MIN_VALUE?"bound":"here"):"word")+"@%.2f",r.age(0));
+        return what+"["+GoldCasts.counters(STONE_PREDICTION)+"]";
+    }
     /** (2.170.0) For the checks: this player's Crazy Diamond rush as drawn here or not ("here/bound@age", "word@age", "none") and its prediction's counters. */
     static String diamondDescribe(UUID id){
         var r=RUSHES.get(id);
@@ -508,8 +553,8 @@ public final class StandRush {
         var r=RUSHES.get(mc.player.getUuid());
         if(r!=null&&r.predicted&&r.pressedAt==start&&r.serverStart==Long.MIN_VALUE){stopSounds(mc,r);RUSHES.remove(mc.player.getUuid());}
     }
-    /** Whether E is this player's rush: Star Platinum's user, (2.147.0) Gold Experience's or (2.170.0) Crazy Diamond's. */
-    static boolean rusher(PlayerEntity p){return p!=null&&(StandManager.starPlatinum(p)||StandManager.goldExperience(p)||StandManager.crazyDiamond(p));}
+    /** Whether E is this player's rush: Star Platinum's user, (2.147.0) Gold Experience's, (2.170.0) Crazy Diamond's or (2.199.0) Stone Free's. */
+    static boolean rusher(PlayerEntity p){return p!=null&&(StandManager.starPlatinum(p)||StandManager.goldExperience(p)||StandManager.crazyDiamond(p)||StandManager.stoneFree(p));}
     private static void send(boolean down){
         if(!ClientPlayNetworking.canSend(StarPlatinumRush.INPUT))return;
         var b=PacketByteBufs.create();b.writeByte(down?1:0);ClientPlayNetworking.send(StarPlatinumRush.INPUT,b);
@@ -548,6 +593,8 @@ public final class StandRush {
     public static boolean goldReady(UUID id){var r=RUSHES.get(id);return r!=null&&r.gold();}
     /** (2.170.0) Whether the rush whose cooldown this player has is Crazy Diamond's (the list names it so). */
     public static boolean diamondReady(UUID id){var r=RUSHES.get(id);return r!=null&&r.diamond();}
+    /** (2.199.0) Whether the rush whose cooldown this player has is Stone Free's. */
+    public static boolean stoneReady(UUID id){var r=RUSHES.get(id);return r!=null&&r.stone();}
     /**
      * Whether this body's cry of pain is held back now: the local player in a rush's blows (the first blow cries out, the
      * rest come with the rush's own sound; the server holds back the cry others would hear). It is held back for as long

@@ -25,7 +25,7 @@ public final class StandManager {
     public static boolean goldExperience(PlayerEntity p){return has(p,"gold_experience");}
     /** Crazy Diamond's user on the map (2.170.0): Q brings it out beside its user and sends it back (StandSummon); its rush on E (StarPlatinumRush). */
     public static boolean crazyDiamond(PlayerEntity p){return has(p,"crazy_diamond");}
-    /** Stone Free's user on the map (2.190.0): Q brings it out beside its user and sends it back (StandSummon); no skills. */
+    /** Stone Free's user on the map (2.190.0): Q brings it out beside its user and sends it back (StandSummon); since 2.199.0 its rush on E (StarPlatinumRush), its one skill. */
     public static boolean stoneFree(PlayerEntity p){return has(p,"stone_free");}
     private static boolean has(PlayerEntity p,String stand){
         // (2.110.0) the map as it is for them: one in their vanilla mode has no stand nor character (VanillaMode)

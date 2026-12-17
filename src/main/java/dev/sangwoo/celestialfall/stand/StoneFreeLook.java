@@ -6,11 +6,15 @@ package dev.sangwoo.celestialfall.stand;
  * StoneFreeStance}: at rest unless its timeline says otherwise), how far it is out of its user (0 inside them, 1 at its
  * place), how solid and how large it is, how strongly its blue aura wraps it and its user, its colour (its afterimages
  * are tinted), how dark its shadow is, and how its whole body leans as it follows its user (degrees: forward, and to the
- * side it goes).
+ * side it goes). (2.199.0, its rush) How big each arm is drawn, out from its shoulder (they grow as its fists fly), and,
+ * for the afterimages of its flying arms, that only its arms are drawn (as added light) and how strongly each shows.
  */
 public final class StoneFreeLook {
     public final float[] weights=new float[StoneFreeStance.NAMES.size()];
     public float out=1,alpha=1,scale=1,glow,red=1,green=1,blue=1,shadow=1,lean,roll;
+    /** (2.199.0) Each arm's size out from its shoulder, how strongly each shows on a body drawn as its arms alone, and whether it is one. */
+    public float armL=1,armR=1,showL=1,showR=1;
+    public boolean armsOnly;
     /**
      * (2.197.0) What trails on it as it follows its user (client/stand/GoldFollow, as the other stands'): how fast it goes
      * forward and to its right in its own frame (blocks a second), the same followed slowly (its legs' follow-through),
@@ -20,11 +24,14 @@ public final class StoneFreeLook {
     public float trailF,trailS,lagF,lagS,swingF,swingS,lead;
     public StoneFreeLook(){weights[StoneFreeStance.IDLE]=1;}
 
+    /** (2.199.0) How much of it is fighting (the guard and its rush's stances): its own movement at rest is stilled by that much. */
+    public float fighting(){float s=0;for(int i=StoneFreeStance.GUARD;i<weights.length;i++)s+=weights[i];return Math.min(1,s);}
     public StoneFreeLook only(int stance){java.util.Arrays.fill(weights,0);weights[stance]=1;return this;}
     public StoneFreeLook set(StoneFreeLook o){
         System.arraycopy(o.weights,0,weights,0,weights.length);
         out=o.out;alpha=o.alpha;scale=o.scale;glow=o.glow;red=o.red;green=o.green;blue=o.blue;shadow=o.shadow;lean=o.lean;roll=o.roll;
         trailF=o.trailF;trailS=o.trailS;lagF=o.lagF;lagS=o.lagS;swingF=o.swingF;swingS=o.swingS;lead=o.lead;
+        armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;
         return this;
     }
     /** This look made {@code a} gone {@code k} of the way to {@code b} (either may be this one). */
@@ -36,6 +43,7 @@ public final class StoneFreeLook {
         lean=a.lean*j+b.lean*k;roll=a.roll*j+b.roll*k;
         trailF=a.trailF*j+b.trailF*k;trailS=a.trailS*j+b.trailS*k;lagF=a.lagF*j+b.lagF*k;lagS=a.lagS*j+b.lagS*k;
         swingF=a.swingF*j+b.swingF*k;swingS=a.swingS*j+b.swingS*k;lead=a.lead*j+b.lead*k;
+        armL=a.armL*j+b.armL*k;armR=a.armR*j+b.armR*k;showL=1;showR=1;armsOnly=false;
         return this;
     }
 }

@@ -59,6 +59,14 @@ class CooldownHudTest {
         for(int slot=0;slot<=CooldownHud.EVADE;slot++)
             if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.FINGER&&slot!=CooldownHud.BEATDOWN&&slot!=CooldownHud.TIME_STOP)assertFalse(CooldownHud.shows(slot,"crazy_diamond"),"slot "+slot);
     }
+    @Test void stoneFreesRushIsShownOnlyAsItsOwn(){
+        // (2.199.0) its rush in the rush's box, '러시': its one skill, so no other box of the stands' is its
+        assertTrue(CooldownHud.shows(CooldownHud.BARRAGE,"stone_free"));
+        assertEquals("러시",CooldownHud.STONE_RUSH);
+        for(String other:new String[]{"kageno","isosang","x_chara","samurai","none"})assertFalse(CooldownHud.shows(CooldownHud.BARRAGE,other),other);
+        for(int slot=0;slot<=CooldownHud.EVADE;slot++)
+            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE)assertFalse(CooldownHud.shows(slot,"stone_free"),"slot "+slot);
+    }
     @Test void theDashIsEveryones(){
         for(String stand:StandStats.ids())assertTrue(CooldownHud.shows(CooldownHud.DASH,stand),stand);
     }

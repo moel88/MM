@@ -50,7 +50,8 @@ public final class StandStats {
         // far its rush (E), the stand arrow's as the other two are (the user's answer when asked: "스탠드 화살에도 넣기")
         Map.entry("crazy_diamond",new Definition("crazy_diamond","stand.botand.crazy_diamond",CRAZY_DIAMOND_HEALTH,"크레이지 다이아몬드")),
         // 2.190.0: Stone Free, the model the user made (2.189.0, 2.189.1), a stand a player can have (user request: "이제
-        // 스탠드로 이식하자 화살로 나오게 하고 q로 소환되게"): the stand arrow's, and out and back on Q; no skills
+        // 스탠드로 이식하자 화살로 나오게 하고 q로 소환되게"): the stand arrow's, and out and back on Q; no skills until 2.199.0, its
+        // rush on E (user request: "러쉬부터 만들자")
         Map.entry("stone_free",new Definition("stone_free","stand.botand.stone_free",STONE_FREE_HEALTH,"스톤 프리")));
     private StandStats() {}
     public static Definition get(String id){return DEFINITIONS.getOrDefault(id,DEFINITIONS.get("none"));}

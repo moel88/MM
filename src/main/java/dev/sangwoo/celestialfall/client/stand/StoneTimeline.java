@@ -29,6 +29,9 @@ public final class StoneTimeline {
         into.alpha=StandTimeline.smooth(t/FADE);
         into.scale=.84f+.16f*StandTimeline.overshoot(t/.36f);
         float b=StandTimeline.burst((t-BURST)/(POSED-BURST)),settle=StandTimeline.smooth((t-HOLD)/(SETTLED-HOLD));
+        // ((2.199.0) none of its rush's stances: a look drawn with them is made anew here)
+        java.util.Arrays.fill(into.weights,0);
+        into.armL=into.armR=1;into.showL=into.showR=1;into.armsOnly=false;
         into.weights[StoneFreeStance.SUMMON]=1-b;
         into.weights[StoneFreeStance.HERO]=b*(1-settle);
         into.weights[StoneFreeStance.IDLE]=b*settle;
