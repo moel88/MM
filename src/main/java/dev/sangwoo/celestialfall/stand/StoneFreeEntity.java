@@ -21,6 +21,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * StoneFreeRenderer draws them with GeckoLib. (2.190.0, user request: "이제 스탠드로 이식하자 화살로 나오게 하고 q로
  * 소환되게") It is a player's stand too: a client draws a body of its own for each user's (client/stand/StonePuppet,
  * never added to the world) with the look its presence gives it ({@link #look}); the model itself is the same.
+ * (2.197.0, user request: "스톤프리도 다른 스탠드들 처럼 생기를 넣어주자") A stand beside its user takes stances and moves
+ * (its look's stances, its idle, what trails on it: client/stand/StoneFreeModel turns the model's own bones); the figure
+ * still stands as the model is built.
  */
 public class StoneFreeEntity extends MobEntity implements GeoEntity {
     private final AnimatableInstanceCache cache=GeckoLibUtil.createInstanceCache(this);

@@ -16,7 +16,8 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * game's own entity light on each face, the texture's texels as they are, nothing of ours added). (2.190.0) A stand beside
  * its user is the same model, drawn at the size, solidity and colour of its look (see-through while it fades in or out,
  * and for its afterimages), its whole body leaning about its hips as it follows them, its shadow as dark as it is solid;
- * once it is out and at rest that is its own size, fully solid, in its own colours: the figure as it is built.
+ * once it is out and at rest that is its own size, fully solid, in its own colours. (2.197.0) Its stance and its idle are
+ * the model's doing (StoneFreeModel turns the bones each frame); nothing of them is drawn here.
  */
 public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> {
     /** Its size: a unit of the model a sixteenth of a block, as it is built (the top of its head 31.92 units: 1.99 blocks). */

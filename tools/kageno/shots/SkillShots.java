@@ -394,11 +394,13 @@ public final class SkillShots implements ClientModInitializer {
                     st==null?"no state":String.format(Locale.ROOT,"%.2f s since it %s",st[0],st[1]>0?"came out":"went back"))));
         }
         // (2.190.0) Stone Free beside its user ("stand=stone_free", or awakened by the arrow): every half second, where it is
-        // drawn from them and its look (how far out, how solid, its size, its aura, its lean) and how long since Q
+        // drawn from them and its look (how far out, how solid, its size, its aura, its lean; 2.197.0: its stances, how fast it
+        // trails and how far its head leads) and how long since Q
         if(mc.player!=null&&age%10==0&&dev.sangwoo.celestialfall.stand.StandManager.stoneFree(mc.player)){
             var u=mc.player.getUuid();var l=dev.sangwoo.celestialfall.client.stand.StonePresence.shown(u);float[] st=dev.sangwoo.celestialfall.client.stand.StonePresence.state(u);
             log.append(String.format(Locale.ROOT,"  stone free at %d: %s; %s; stand out %s%n",age,dev.sangwoo.celestialfall.client.stand.StonePresence.describe(mc.player,0),
-                l==null?"not drawn":String.format(Locale.ROOT,"out %.2f, alpha %.2f, size %.2f, glow %.2f, lean %.1f, %s",l.out,l.alpha,l.scale,l.glow,l.lean,
+                l==null?"not drawn":String.format(Locale.ROOT,"out %.2f, alpha %.2f, size %.2f, glow %.2f, lean %.1f, stances idle %.2f hero %.2f curled %.2f, trailing %.2f, head leading %.1f, %s",l.out,l.alpha,l.scale,l.glow,l.lean,
+                    l.weights[dev.sangwoo.celestialfall.stand.StoneFreeStance.IDLE],l.weights[dev.sangwoo.celestialfall.stand.StoneFreeStance.HERO],l.weights[dev.sangwoo.celestialfall.stand.StoneFreeStance.SUMMON],l.trailF,l.lead,
                     st==null?"no state":String.format(Locale.ROOT,"%.2f s since it %s",st[0],st[1]>0?"came out":"went back")),
                 ((StandHolder)mc.player).botand$isStandOut()));
         }

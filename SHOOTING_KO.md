@@ -623,7 +623,7 @@
 - 멀티플레이: `MP_ONLY=diamondm1 python3 tools/kageno/mp/run_mp.py 폴더`(`MpClient.DIAMONDM1_SCRIPT`·`diamondComboWatch`, `MpServer.goldM1`이 `DIAMONDM1_ONLY`일 때 크레이지 다이아몬드의 주먹을 읽음): 스탠드가 들어가 있으면 맨손 평타, Q 뒤 누르고 있으면 넷이 7·7·13틱 간격으로 4.5·4.5·5.5·9, 가드에 1~3타 막힘과 4타 뚫음, 첫 주먹 뒤 맞으면(`HITME`) 끊김, 누르는 중의 E·R이 주먹을 끊고 시작함, 수복 모드(Y)에서도 같은 주먹(회복 없음), Q로 넣으면 맨손 평타, 두 접속자 모두 주먹마다 같은 줄과 소리·타격음 수.
 - 볼 것(들을 것): 잽·스트레이트·훅·마무리의 모양, 분홍 잔상과 스미어, 4타에 더미가 날아가며 남는 줄기, 가드의 파란 이펙트, 휙 소리가 주먹이 닿을 때 가장 크고 '도라!' 외침이 없음, 4타의 타격음이 가장 무거움.
 
-### 스톤 프리 (모델, 2.189.0: 사용자가 만든 모델 그대로, 조각상, 2.189.1: 사용자의 새 파일 V4)
+### 스톤 프리 (모델, 2.189.0: 사용자가 만든 모델 그대로, 조각상, 2.189.1: 사용자의 새 파일 V4, 2.190.0: Q 소환과 화살, 2.197.0: 자세와 대기 모션)
 - 모델은 사용자가 보낸 블록벤치 파일에서 옮긴다: `python3 -I tools/stand/import_stone_free.py 모델.bbmodel [폴더]`(1초 안, 폴더를 주면 게임 파일을 건드리지 않는다). 받은 파일이라 저장소 밖의 빈 폴더에 두고 `-I`로 돌린다. 모델 파일은 저장소에 없다.
 - 고치는 동안에는 `python3 tools/stand/preview_geo.py`로 볼 수 있다(게임 화면이 아니므로 검증 결과로 보내지 않는다).
 - 게임에서는 `figure=stonefree`가 그 자리에 스톤 프리의 조각상을 세운다(자세가 없어 `stance`는 쓰지 않는다). 로그의 `stone free figure stands at …`을 본다. 처음 볼 때는 `STAND;figure=stonefree;len=14;time=6000;save=10-11;fov=50;orbit=2.8/1.2/0/0/3/0/1.02` 하나를 960x540으로(약 5분: 대부분 게임이 뜨는 시간).
@@ -639,6 +639,13 @@
   - 로그: 'stone free at N: stand drawn … ahead, … to the right, … up; out, alpha, size, glow, lean, … s since it came out/went back; stand out'(10틱마다), 화살은 'next arrow rigged to stone_free', 'stand arrow chose stone_free at N', 'stand out at N', 'player health 350.0 -> 375.0'.
   - 편집: 꺼내고 넣기와 걷기는 `FILM_SKILL=- FILM_CLOCK="장면 시작 후" FILM_CAPTION=below FILM_FPS=60 python3 tools/kageno/shots/film.py 폴더/SUMMON.2 결과.mp4 0 5.5 "제목" 폴더/SUMMON.2/stand.csv - call`(소리가 없어 자막은 '스탠드 나와 있음/들어가 있음'만 나온다), 화살은 `FILM_SKILL=ARROW FILM_CAPTION=below FILM_FPS=60 … 폴더/SUMMON.5 결과.mp4 0.5 15 "제목" 폴더/SUMMON.5/stand.csv - arrow`.
   - 볼 것: 몸에서 나와 오른쪽 뒤에 뜨는지, 다 나온 뒤 모양이 조각상과 같은지, 아우라와 잔상이 파란지, 걸을 때 따라오는지, 넣으면 몸으로 들어가 사라지는지, 화살의 각성 직후 곁에 나와 있는지.
+- **자세와 대기 모션(2.197.0, '생기'):** 자세는 `python3 tools/stand/make_stone_free.py [폴더]`가 쓴다(1초 안. 폴더를 주면 게임 파일을 건드리지 않는다: 촬영 중에는 폴더를 준다). 고치는 동안에는 `python3 tools/stand/preview_geo.py 모델 텍스처 출력.png "yaw,pitch[,중심y,거리];…" 크기 stone_free_poses.json:자세`로 자세만 그려 본다(대기 모션은 그려지지 않는다. 게임 화면이 아니므로 검증 결과로 보내지 않는다).
+  - 처음 볼 때(960x540 배율 3, 세 항목): 예열 뒤 `$B;dummy=0;len=100;hud=0;fov=50;orbit=3.6/1.5/0/160/-0.55/0.85/1.3;then=KEY_Q@6`(앞)과 같은 것의 `…/20/…`(뒤). 궤도의 가운데를 스탠드의 자리(뒤 0.55, 오른쪽 0.85)에 두면 스탠드가 화면 가운데에 온다.
+  - 보낸 영상(960x540 배율 4, 네 항목에 약 4분, 30fps 편집에서 반복 프레임 0): 예열 `$B;dummy=0;len=60;slows=0:2;save=0-1;then=KEY_Q@4`, 소환·대기·넣기 `$B;dummy=0;len=200;hud=0;fov=50;orbit=3.8/1.5/0/165/-0.3/0.45/1.2;then=KEY_Q@6/KEY_Q@180`(둘 사이를 가운데에), 대기 모션 가까이 `$B;dummy=0;len=150;hud=0;fov=50;orbit=2.7/1.5/0/155/-0.55/0.85/1.4;then=KEY_Q@6`(거리 2.3블록은 머리가 잘린다), 함께 걷기 `$B;dummy=0;len=200;hud=1;pitch=14;dist=4.2;then=KEY_Q@6/KEYDOWN_W@70/KEYUP_W@130/KEY_Q@170`.
+  - 때: Q를 6틱에 누르면 장면 0.3~0.35초에 나온다(로그의 '… s since it came out'으로 본다). 몸의 나이가 그때 0에서 시작하므로 손가락 동작은 장면 2.3~4.5초(나온 지 2.0초부터), 손이 내려가는 것이 5.65초까지, 다음 동작은 8초 뒤다. 넣는 것은 그 사이(9.0초)에 둔다.
+  - 로그: 'stone free at N' 줄에 'stances idle … hero … curled …, trailing …, head leading …'이 더해졌다(자세의 무게, 걸을 때의 끌림, 돌아볼 때 머리가 앞서는 각).
+  - 편집: `FILM_CLOCK="장면 시작 후" FILM_CAPTION=below FILM_WIDTH=960 FILM_FPS=30 FILM_STAGES="0.3:Q를 누르기 전|0.55:웅크린 채 몸에서 나옴|1.6:펼치며 자세를 잡음|2.3:대기 자세로 풀림 (오른손을 허리에)|4.45:왼손을 들어 손가락을 차례로 말았다 폄|5.65:손을 내림|9.0:숨쉬며 떠 있음|9.3:웅크리며 몸으로 들어감|99:들어간 뒤" python3 tools/kageno/shots/film.py 폴더/SUMMON.2 1.mp4 0 10 "제목" 폴더/SUMMON.2/stand.csv - call`(`FILM_STAGES`가 둘째 줄의 말을 정한다). 가까이는 1.2~7.4초, 걷기는 0~9.5초(`…|3.5:대기 자세|6.5:걷는 동안 몸이 기울고 다리와 왼팔이 뒤로 끌림|8.5:멈추면 제자리로 돌아옴|…`). 셋을 `ffmpeg -f concat -safe 0 -i list.txt -c copy`로 이었다. 이은 영상의 반복 프레임은 `ffmpeg -i 영상 -f framemd5 -`의 해시가 앞 줄과 같은 수로 셌다(0).
+  - 볼 것: 웅크린 채 나와 주먹을 치켜드는지, 허리에 손을 짚은 자세로 풀리는지, 숨에 맞춰 가슴과 몸이 오르내리는지, 왼손이 들리고 손가락이 차례로 말리는지(작은 움직임이라 가까운 장면에서 본다), 걸을 때 다리와 왼팔이 뒤로 끌리고 서면 돌아오는지, 넣을 때 웅크리는지. 나오는 0.3초 동안 몸 일부가 하얗게 비는 것은 2.196.0에도 있던 모습이다.
 
 ### 스탠드 아우라 (2.191.0: 세 색조의 작화풍 불꽃, 2.192.0: 작고 비쳐 보이는 두 겹 불꽃, 2.193.0: 윤곽 띠가 아닌 선명한 불꽃, 2.194.0: 사진의 느낌대로 흰 속에서 번지는 빛, 2.195.0: 그 빛을 작게, 2.196.0: 더 작게. 네 스탠드 모두)
 - 고치는 동안에는 `xvfb-run -a python3 tools/stand/preview_aura.py 폴더 [배경.png|-] [초 목록] [블록당 픽셀] [스탠드]`로 셰이더만 그려 볼 수 있다(게임의 셰이더 파일을 그대로 읽는다. moderngl이 있어야 한다. 게임 화면이 아니므로 검증 결과로 보내지 않는다).

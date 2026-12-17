@@ -28,9 +28,13 @@ import net.minecraft.util.math.Vec3d;
  * Coming out and going back, faint blue afterimages trail it. While it is out it and its user are wrapped in a blue aura
  * (StandAuraLayer's blue: the blue of its body), which comes and goes with its glow.
  * <p>
- * What it has none of: the model the user made is drawn as it is (StoneFreeRenderer), with no stances and nothing of it
- * turning, so it comes, floats and goes standing as it is built; it has no skills; and it is silent coming and going (the
- * other stands' calls are cut from recordings the user sent, and none was sent for it).
+ * (2.197.0, user request: "스톤프리도 다른 스탠드들 처럼 생기를 넣어주자") It is alive as the others are: it comes out curled
+ * up, opens into a pose and settles into floating at rest, where it breathes, sways and ripples its fingers (StoneTimeline,
+ * StoneFreeMotion); following its user its head looks round first, its legs trail and its arms drift back (GoldFollow).
+ * All of it is the model's own bones turned; the model the user made is drawn as it is (StoneFreeRenderer).
+ * <p>
+ * What it has none of: it has no skills; and it is silent coming and going (the other stands' calls are cut from
+ * recordings the user sent, and none was sent for it).
  */
 public final class StonePresence {
     private static final Map<UUID,Presence> ALL=new HashMap<>();
@@ -115,7 +119,8 @@ public final class StonePresence {
             dispatcher.render(s.puppet,at.x-cam.x,at.y-cam.y,at.z-cam.z,yaw,delta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,delta));
             drawn.add(new StandPresence.Drawn(s.puppet,p,delta));
             s.body=new StandPresence.Body(at,yaw,look.scale);
-            // coming out or going back: faint blue afterimages where it was a moment ago
+            // coming out or going back: faint blue afterimages where it was a moment ago (the same pose: GeckoLib poses a
+            // body once a frame)
             float main=look.out;ghost.set(look);
             for(int i=1;i<=3;i++){
                 s.look(ticks-1-i*.7+delta,trail);
@@ -174,7 +179,7 @@ public final class StonePresence {
             // Minecraft's yaw: 0 faces south (+z); the right hand is then west (-x)
             return p.getPos().add(-fz*StandPresence.RIGHT-fx*StandPresence.BACK,StandPresence.UP,fx*StandPresence.RIGHT-fz*StandPresence.BACK);
         }
-        /** This frame: the look for the frame's moment, how it leans as it follows, and the body put where it floats. */
+        /** This frame: the look for the frame's moment, how it leans and what trails on it as it follows, and the body put where it floats. */
         void place(PlayerEntity p,float delta,StoneFreeLook look){
             if(!follow.started)follow(p);
             look(ticks-1d+delta,look);
@@ -184,6 +189,8 @@ public final class StonePresence {
             double forward=vx*fx+vz*fz,side=-vx*fz+vz*fx;
             look.lean=lean(forward)*look.out;
             look.roll=roll(side)*look.out;
+            // (2.197.0) what trails on it as it goes, and its head looking round ahead of it
+            follow.trail(delta,look.out,look);
             put(p,delta,look);
         }
         /** The body where the look puts it: {@code out} of the way from its user's feet to its place, facing as it follows. */

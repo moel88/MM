@@ -2842,3 +2842,17 @@
 - 테스트: `StandAuraLayerTest`의 넓은 빛 한도를 0.34블록, 위로 흐르는 거리 한도를 0.18블록으로 낮췄다. 전체 빌드와 테스트 1571개 통과(실패 0).
 - 영상: 네 스탠드를 실제 게임 화면(소프트웨어 렌더링, 960×540, 30fps, 소리 없음)으로 찍었다. 스탠드마다 꺼내고 넣기와 함께 걷기, 크레이지 다이아몬드는 수복 모드(Y)까지. 2.195.0과 나란히 놓은 사진 한 장(영상으로는 만들지 않음). 밤, 시간 정지 중, 1인칭, 먼 거리, 멀티플레이는 찍지 않았다.
 - 멀티플레이: 하지 않았다(화면에 그리는 것만 바뀌었다).
+
+### 2.197.0 — 스톤 프리에 생기 (자세, 대기 모션, 따라올 때의 끌림)
+- 요청(사용자의 말 그대로): "일단 이제 스톤프리도 다른 스탠드들 처럼 생기를 넣어주자". 무엇을 넣을지는 말하지 않았다. 읽은 뜻: 굳은 채 떠 있는 스톤 프리가 다른 세 스탠드처럼 살아 보이게 한다. 다른 스탠드가 가진 것을 코드에서 먼저 확인해(아래) 같은 종류를 넣었다. 스킬·소리·모델의 모양은 요청이 아니다.
+- 다른 스탠드에서 확인한 것: (1) 자세 파일(`stands/*_poses.json`)의 `idle`·`hero`·`summon`과 그 흐름(`StandTimeline`: 웅크린 채 나와 0.24~0.52초에 hero로 펼치고 1.3초까지 있다가 2.0초에 idle, 들어갈 때 0.22초에 다시 웅크림), (2) 스탠드마다의 대기 모션(`StarPlatinumMotion`·`GoldExperienceMotion`·`CrazyDiamondMotion`: 숨, 떠서 오르내림, 머리·팔·다리의 느린 움직임, 스탠드마다 하나씩의 버릇), (3) 따라올 때의 끌림(`GoldFollow`: 머리가 먼저 돌고 다리와 팔이 늦게 따라옴), (4) 가끔 하는 동작(`StandIdle`: 스타플래티나와 골드 익스피리언스 원본만. 크레이지 다이아몬드에는 없다).
+- 이전(2.196.0까지): 뼈를 하나도 돌리지 않았다. 만든 그대로 선 모습으로 나와 굳은 채 떠 있었고, 따라올 때 몸 전체가 기우는 것만 있었다.
+- 바꾼 것(규칙은 `rules/stone-free/summon.md`의 '생기'): 세 자세를 만들었다(`tools/stand/make_stone_free.py` → `stands/stone_free_poses.json`): `idle`(오른손을 허리에 짚고 왼팔은 느슨하게, 왼 무릎을 굽힘), `hero`(오른 주먹을 치켜들고 왼팔을 옆 아래로 뻗어 손가락을 폄), `summon`(웅크림). 나오고 들어가는 흐름을 다른 스탠드와 같은 시간으로 넣었다(`StoneTimeline`, 자세의 무게는 `StoneFreeLook.weights`). 대기 모션을 넣었다(`StoneFreeMotion`): 4.0초의 숨, ±1.5칸의 오르내림, 엉덩이의 좌우 이동과 그 아래에서 흔들리는 다리, 둘러보는 머리, 숨 두 번마다 왼손을 들어 손가락을 차례로 말았다 펴는 동작. 따라올 때의 끌림을 넣었다(`GoldFollow.trail`·`add`의 스톤 프리 몫). 모델(`StoneFreeModel.setCustomAnimations`)이 프레임마다 뼈를 돌린다.
+- 그대로 둔 것: 모델 파일 둘(`stone_free.geo.json`·`stone_free.png`, 한 바이트도 바뀌지 않았다), 조각상(`/botand stonefree`: 만든 그대로 선 자세), 자리·나오고 들어가는 시간·크기·투명도·기울기, 아우라의 파일 전부(`StandAuraLayer`·`aura.frag` 등: 아우라는 다른 작업에서 고치고 있다), 서버와 네트워크, 체력 375(임시), 소리 없음, 스킬 없음.
+- 고친 파일: 새로 `stand/StoneFreeStance.java`, `client/stand/StoneFreePoses.java`, `client/stand/StoneFreeMotion.java`, `tools/stand/make_stone_free.py`, `stands/stone_free_poses.json`, `stands/stone_free_points.json`, `StoneFreeMotionTest.java`. 고침 `stand/StoneFreeLook.java`, `client/stand/StoneTimeline.java`, `StoneFreeModel.java`, `StonePresence.java`(끌림을 재는 한 줄), `GoldFollow.java`(스톤 프리의 끌림), `StoneFreeRenderer.java`·`StoneFreeEntity.java`(설명만), `StoneTimelineTest.java`, 촬영 도구 `SkillShots.java`(로그에 자세의 무게와 끌림), 규칙 문서.
+- 내가 정한 것(바꿀 수 있다고 알렸다): 세 자세의 모양 전부, 숨 4.0초와 뜨는 높이, 움직임의 크기, 손가락 동작과 그 때, 두 팔의 끌림 값, 가끔 하는 동작은 넣지 않은 것(크레이지 다이아몬드처럼), 조각상은 선 자세로 둔 것, 소리를 넣지 않은 것.
+- 테스트: `StoneFreeMotionTest` 8개(새로), `StoneTimelineTest` 8개(하나 새로, 넷 고침). 전체 빌드와 테스트 1580개 통과(실패 0).
+- 영상: 실제 게임 화면(소프트웨어 렌더링, 960×540에 자막 띠, 30fps, 소리 없음, 반복 프레임 0) 하나에 세 장면을 이었다(25.8초): 소환·대기·넣기(앞에서, 10초), 대기 모션 가까이(6.2초), 함께 걷기(게임 카메라, 9.5초). 로그로 본 것: 꺼낸 지 0.15초에 웅크림 1.00, 0.65초에 hero 1.00(아우라 1.38), 1.65초에 idle 0.50·hero 0.50, 2.15초부터 idle 1.00. 걸을 때 기울기 10.4°·끌림 값 4.32, 멈춘 지 0.5초에 기울기 0.0°·끌림 값 0.02. 넣은 지 0.5초 안에 사라짐. 촬영 값은 `SHOOTING_KO.md`의 스톤 프리 항목.
+- 보고도 고치지 않은 것: 나오는 0.3초 동안 스탠드와 사용자의 몸 일부가 하얗게 비어 보인다. 2.196.0의 영상(`아우라_스톤프리_2.196.0.mp4`)에도 같은 모습이 있다. 아우라 쪽의 일로 보여(확인하지는 않았다) 이 판에서는 건드리지 않고 알렸다.
+- 찍지 않은 것: 밤, 시간 정지 중, 1인칭, 먼 거리, 멀티플레이, 화살 각성 직후.
+- 멀티플레이: 하지 않았다(화면에 그리는 것만 바뀌었다. 다른 사람의 스톤 프리도 같은 길로 그려진다).
