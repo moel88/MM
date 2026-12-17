@@ -4,7 +4,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** The aura round a stand and its user (2.53.0): flames that flow smoothly at 60 fps for ever, and keep their size in blocks;
- * (2.191.0) each stand's in its own tones; (2.192.0) small, and gentle enough to see through. */
+ * (2.191.0) each stand's in its own tones; (2.192.0) small; (2.193.0) a flame with no edge and vivid tones, not an
+ * outline of the body. */
 class StandAuraLayerTest {
     @Test void theFlamesFlowUpSmoothlyForever(){
         float[] last=StandAuraLayer.flow(0);
@@ -90,15 +91,33 @@ class StandAuraLayerTest {
         assertTrue(tallest<=.55,"(2.192.0, user request) not a big aura: about half a block high at rest");
         assertTrue(flare<=1.3,"nor much bigger as it bursts into its pose");
     }
-    /** (2.192.0, user request: not big, and pretty) Nothing hard in it: no dark line round the flames, and no layer of them
-     * hides what is behind it. */
-    @Test void theFlamesAreGentle()throws Exception{
+    /** (2.193.0, user request: it looked cut out round the body, and its colours dull) A flame, not an outline: nothing
+     * in it has an edge, it is faint between its tongues, it is fed by the body below (slight at the feet), its side
+     * tongues stay in the box, and each stand's tones are vivid. */
+    @Test void theFlamesAreNoOutlineAndVivid()throws Exception{
         String f=flames();
         assertFalse(f.contains("rim"),"no dark line round them");
-        var far=java.util.regex.Pattern.compile("float aB=far\\*\\(([\\d.]+)\\+([\\d.]+)\\*inb\\);").matcher(f);assertTrue(far.find());
-        var near=java.util.regex.Pattern.compile("float aF=near\\*\\(([\\d.]+)\\+([\\d.]+)\\*inf\\);").matcher(f);assertTrue(near.find());
-        double a=Double.parseDouble(far.group(1))+Double.parseDouble(far.group(2)),b=Double.parseDouble(near.group(1))+Double.parseDouble(near.group(2));
-        assertTrue(a<=.8&&b<=.85,"one sees through both layers: "+a+", "+b);
-        assertTrue(Double.parseDouble(far.group(2))>0,"the far layer clearer towards its tips");
+        assertFalse(f.contains("fwidth("),"no edge cut into the light");
+        var cover=java.util.regex.Pattern.compile("float cover=min\\(([\\d.]+)\\*pow\\(body,([\\d.]+)\\)\\*glow\\*strength,1\\.0\\);").matcher(f);assertTrue(cover.find());
+        assertTrue(Double.parseDouble(cover.group(1))<=1&&Double.parseDouble(cover.group(2))>=1,"its light runs out softly: "+cover.group());
+        var glow=java.util.regex.Pattern.compile("float glow=mix\\(([\\d.]+),1\\.0,open1\\);").matcher(f);assertTrue(glow.find());
+        assertTrue(Double.parseDouble(glow.group(1))<=.5,"between the tongues it is faint, not a band round the body");
+        assertTrue(f.contains("float rise=smoothstep("),"a flame is fed by the body below it");
+        var high=java.util.regex.Pattern.compile("high=([\\d.]+)").matcher(f);double tallest=0;while(high.find())tallest=Math.max(tallest,Double.parseDouble(high.group(1)));
+        var burst=java.util.regex.Pattern.compile("float burst=1\\.0\\+([\\d.]+)\\*Flare;").matcher(f);assertTrue(burst.find());
+        var side=java.util.regex.Pattern.compile("float out1=S\\*high\\*burst\\*([\\d.]+)\\*lick\\*flank").matcher(f);assertTrue(side.find());
+        double lap=tallest*(1+Double.parseDouble(burst.group(1)))*Double.parseDouble(side.group(1));
+        assertTrue(lap>0&&lap*.8<=StandAuraLayer.LAP,"a side tongue peels "+lap+" blocks away at the very most, and stays in the box");
+        var tones=java.util.regex.Pattern.compile("main=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)[,;]lite=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)").matcher(f);int kinds=0;
+        while(tones.find()){
+            kinds++;
+            for(int t=0;t<2;t++){
+                double r=Double.parseDouble(tones.group(1+3*t)),g=Double.parseDouble(tones.group(2+3*t)),b=Double.parseDouble(tones.group(3+3*t));
+                double most=Math.max(r,Math.max(g,b)),least=Math.min(r,Math.min(g,b));
+                assertTrue(most>=.99,"a full colour, not a greyed one: "+tones.group());
+                assertTrue((most-least)/most>=(t==0?.7:.4),"vivid, not pale: "+tones.group());
+            }
+        }
+        assertEquals(4,kinds);
     }
 }

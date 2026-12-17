@@ -11,7 +11,7 @@ uniform sampler2D MaskA;     // the stands (alpha: how solid)
 uniform sampler2D MaskB;     // their users
 uniform sampler2D MaskC;     // the bodies glowing sky blue
 uniform sampler2D Halo;      // all three, blurred: red the stands, green the users, the glowing blue (wide) and alpha (close) (half size)
-uniform sampler2D Wide;      // (2.191.0) the stands (red) and their users (green) blurred wide: the light beyond the flames, and where the marks drift (quarter size)
+uniform sampler2D Wide;      // (2.191.0) the stands (red) and their users (green) blurred wide (quarter size): which way the bodies lie, how much body feeds a flame from below, and where the marks drift
 uniform sampler2D Noise;     // tiling noise: red smooth, green finer
 uniform vec2 Texel;          // one screen pixel
 uniform float Scale;         // screen pixels a block, where the bearers are
@@ -91,13 +91,14 @@ vec4 torn(vec2 px){
     return vec4(col*cover*1.25,cover);
 }
 bool within(vec4 box,vec2 p){return box.z>=box.x&&p.x>=box.x&&p.x<=box.z&&p.y>=box.y&&p.y<=box.w;}
-// (2.192.0) The aura of a stand and its user: small, and gentle. Two layers of flame one can see through, drawn up out of
-// the bodies' close glow (it is read below each point, further below where a tongue of the upward-flowing noise passes):
-// the far one in the stand's colour, clearer and deeper towards its tips; the near one lighter, shorter and quicker. A
-// soft light runs close along the body and a faint one lies a little way beyond. Never white, never on a body. And each
+// (2.193.0) The aura of a stand and its user: a small flame, not an outline of the body. (2.192.0 laid a flat pale band
+// along the silhouette with a line at its edge: "누끼딴거같이 생겼고 색이 칙칙해", the user said.) Its light has no edge
+// anywhere: it runs out softly from a bright heart against the body to nothing, in vivid tones (never white, never on a
+// body). And it does not follow the silhouette: tongues rise over the head and shoulders, licks peel up and away from
+// the body's sides one after another, and a flame is fed by the body below it, so it is slight at the feet and full at
+// the top; between the tongues only a faint thin light is left. Still small (the tallest tongue half a block). Each
 // stand's own small mark drifts in it, round the body and never left behind: Star Platinum's stars, Gold Experience's
-// motes of life, Crazy Diamond's diamonds, Stone Free's fine threads. (2.191.0 drew three flat tones with a dark line
-// round them, half as tall again: too big and too strange, the user said.)
+// motes of life, Crazy Diamond's diamonds, Stone Free's fine threads.
 // one smooth noise, four cells to a unit and tiling by the unit (so the wrapped flows run through it without a seam)
 float wave(vec2 p){
     p*=4.0;
@@ -108,29 +109,46 @@ float wave(vec2 p){
 vec4 flames(vec2 px){
     // whose it is: 0 Star Platinum's violet, 1 Gold Experience's gold, 2 Crazy Diamond's pink, 3 Stone Free's blue
     int kind=0;
-    vec3 deep=vec3(0.30,0.16,0.86),main=vec3(0.56,0.34,1.0),lite=vec3(0.78,0.66,1.0),mark=vec3(0.88,0.84,1.0);
+    vec3 deep=vec3(0.36,0.10,0.92),main=vec3(0.52,0.24,1.0),lite=vec3(0.68,0.46,1.0),mark=vec3(0.88,0.84,1.0);
     // how high the wisps reach (blocks), how many across a block, how far they sway
     float high=0.50,across=0.95,lean=0.50;
-    if(within(GoldBox,px)){kind=1;deep=vec3(1.0,0.50,0.10);main=vec3(1.0,0.74,0.16);lite=vec3(1.0,0.90,0.50);mark=vec3(1.0,0.96,0.72);high=0.42;across=0.78;lean=0.60;}
-    if(within(PinkBox,px)){kind=2;deep=vec3(0.82,0.20,0.78);main=vec3(1.0,0.42,0.80);lite=vec3(1.0,0.72,0.89);mark=vec3(1.0,0.88,0.95);high=0.46;across=0.86;lean=0.50;}
-    if(within(BlueBox,px)){kind=3;deep=vec3(0.10,0.30,0.92);main=vec3(0.22,0.58,1.0);lite=vec3(0.58,0.88,1.0);mark=vec3(0.80,0.96,1.0);high=0.48;across=1.05;lean=0.70;}
+    if(within(GoldBox,px)){kind=1;deep=vec3(1.0,0.40,0.02);main=vec3(1.0,0.70,0.06);lite=vec3(1.0,0.88,0.28);mark=vec3(1.0,0.96,0.72);high=0.42;across=0.78;lean=0.60;}
+    if(within(PinkBox,px)){kind=2;deep=vec3(0.86,0.08,0.62);main=vec3(1.0,0.28,0.74);lite=vec3(1.0,0.54,0.86);mark=vec3(1.0,0.88,0.95);high=0.46;across=0.86;lean=0.50;}
+    if(within(BlueBox,px)){kind=3;deep=vec3(0.05,0.22,0.95);main=vec3(0.08,0.50,1.0);lite=vec3(0.34,0.76,1.0);mark=vec3(0.80,0.96,1.0);high=0.48;across=1.05;lean=0.70;}
     // (2.172.0) in its restoration mode: the restoring light's yellow
-    if(within(YellowBox,px)){deep=mix(deep,vec3(1.0,0.62,0.08),Yellow);main=mix(main,vec3(1.0,0.84,0.16),Yellow);lite=mix(lite,vec3(1.0,0.95,0.52),Yellow);mark=mix(mark,vec3(1.0,0.98,0.76),Yellow);}
+    if(within(YellowBox,px)){deep=mix(deep,vec3(1.0,0.58,0.02),Yellow);main=mix(main,vec3(1.0,0.84,0.08),Yellow);lite=mix(lite,vec3(1.0,0.94,0.36),Yellow);mark=mix(mark,vec3(1.0,0.98,0.76),Yellow);}
     float S=max(Scale,1.0);
     vec2 q=(px-Anchor)/S;
-    // two layers of flame, the nearer one shorter and quicker: one smooth noise each, drawn out upwards and flowing up,
+    // which way the bodies lie from here (the wide glow rises towards them): tongues at a body's side flare outwards
+    float e=S*0.09;
+    vec2 wl=texture(Wide,(px-vec2(e,0.0))*Texel).rg,wr=texture(Wide,(px+vec2(e,0.0))*Texel).rg;
+    float lft=max(wl.x,wl.y),rgt=max(wr.x,wr.y),w0=0.5*(lft+rgt);
+    float toward=clamp((rgt-lft)/(lft+rgt+0.06)*2.5,-1.0,1.0)*smoothstep(0.03,0.12,w0);
+    // two layers of flame, the inner one shorter and quicker: one smooth noise each, drawn out upwards and flowing up,
     // folded so its crests are the tongues' fine tips; each tongue leans as it rises
     float n1=wave(q*vec2(across,0.22)+vec2(0.0,-Phase.x)),l1=wave(q*vec2(across*0.5,0.12)+vec2(0.43,-Phase.x));
     float n2=wave(q*vec2(across*1.45,0.34)+vec2(0.61,-Phase.y)),l2=wave(q*vec2(across*0.7,0.20)+vec2(0.17,-Phase.y));
     float t1=clamp((0.72-abs(2.0*n1-1.0))/0.72,0.0,1.0),t2=clamp((0.72-abs(2.0*n2-1.0))/0.72,0.0,1.0);
     float burst=1.0+0.25*Flare;
-    float lift1=S*high*burst*(0.03+0.97*pow(t1,1.25)*(0.45+0.55*l1)),lift2=S*high*0.56*burst*(0.03+0.97*pow(t2,1.25)*(0.45+0.55*l2));
-    float sway1=lift1*lean*(l1-0.5),sway2=lift2*lean*(l2-0.5);
+    // at a body's side the tongues are licks peeling up and away from it, one after another up its height (each
+    // swells as it rises and ends in a tip); over its top they rise straight
+    float flank=smoothstep(0.25,0.90,abs(toward)),sgn=sign(toward);
+    // a flame is fed by the body below it: slight at the feet, fuller up the body, fullest over the shoulders and head
+    vec2 fed=texture(Wide,(px+vec2(toward*S*0.10,-S*0.50))*Texel).rg;
+    float rise=smoothstep(0.08,0.70,max(fed.x,fed.y));
+    float sa=fract(q.y*1.3-Phase.x*2.0+0.37*sgn),sb=fract(q.y*2.1-Phase.y+0.11-0.23*sgn);
+    float ka=pow(sa,1.3)*smoothstep(1.0,0.68,sa)*1.25*(0.35+0.65*wave(vec2(0.37+0.21*sgn,q.y*0.40)+vec2(0.0,-Phase.x)));
+    float kb=pow(sb,1.3)*smoothstep(1.0,0.68,sb)*1.25*(0.30+0.70*wave(vec2(0.83-0.17*sgn,q.y*0.55)+vec2(0.0,-Phase.y)));
+    float lick=max(ka,0.75*kb)*(0.30+0.70*rise);
+    float e1=pow(t1,1.25)*(0.45+0.55*l1)*(1.0-0.75*flank)*(0.25+0.75*rise),e2=pow(t2,1.25)*(0.45+0.55*l2)*(1.0-0.75*flank)*(0.25+0.75*rise);
+    float lift1=S*high*burst*e1,lift2=S*high*0.55*burst*e2;
+    float out1=S*high*burst*0.50*lick*flank,out2=out1*0.5;
+    vec2 off1=vec2(lift1*lean*(l1-0.5)+toward*(0.30*lift1+out1),-(lift1+0.45*out1));
+    vec2 off2=vec2(lift2*lean*(l2-0.5)+toward*(0.30*lift2+out2),-(lift2+0.45*out2));
     // the bodies' close glow, below this point for each layer, and here
     vec2 hug=texture(Halo,px*Texel).rg;
-    vec2 back=texture(Halo,(px+vec2(sway1,-lift1))*Texel).rg;
-    vec2 fore=texture(Halo,(px+vec2(sway2,-lift2))*Texel).rg;
-    vec2 bloom=texture(Wide,(px+vec2(0.0,-lift1*0.5))*Texel).rg;
+    vec2 back=texture(Halo,(px+off1)*Texel).rg;
+    vec2 fore=texture(Halo,(px+off2)*Texel).rg;
     vec2 m=vec2(texture(MaskA,texCoord).a,texture(MaskB,texCoord).a);
     vec2 cov=smoothstep(vec2(0.02),vec2(0.18),m);
     // only outside the bodies, a stand's and its user's alike: neither's light is drawn on the other
@@ -140,27 +158,22 @@ vec4 flames(vec2 px){
     vec2 gain=Gain*(1.0+0.25*Flare);
     float vb=max(back.x*size.x,back.y*size.y),vf=max(fore.x*size.x,fore.y*size.y),vh=max(hug.x*size.x,hug.y*size.y);
     float whose=(back.x+hug.x+0.0005)/(back.x+hug.x+back.y+hug.y+0.001),strength=mix(gain.y,gain.x,whose)*keep;
-    float wb=max(fwidth(vb),0.002)*0.9,wf=max(fwidth(vf),0.002)*0.9;
-    // the far layer: the stand's colour, deeper and clearer towards its tips
-    float far=smoothstep(0.085-wb,0.085+wb,vb);
-    float inb=smoothstep(0.085,0.300,vb);
-    vec3 colB=mix(deep,main,inb);
-    float aB=far*(0.42+0.32*inb);
-    // the near layer: lighter, shorter, a little quicker
-    float near=smoothstep(0.250-wf,0.250+wf,vf);
-    float inf=smoothstep(0.250,0.450,vf);
-    vec3 colF=mix(main,lite,0.30+0.70*inf);
-    float aF=near*(0.55+0.25*inf);
-    // the light close along the body
-    float glow=smoothstep(0.300,0.500,vh);
-    vec3 col=mix(colB,colF,aF);col=mix(col,lite,glow*0.40);
-    float cover=min((aB*(1.0-aF)+aF)*strength,1.0);
-    vec3 rgb=col*cover*1.10;
-    // the light it sheds a little way beyond (added light only)
-    float shed=smoothstep(0.0,0.40,max(bloom.x*gain.x,bloom.y*gain.y))*keep;
-    rgb+=main*0.22*shed*(1.0-cover);
+    // a flame, not an outline: where a tongue passes, its light runs out softly from a bright heart to nothing (no edge
+    // anywhere); between the tongues there is only a thin light against the body
+    float open1=smoothstep(0.0,0.22,max(e1,lick*flank));
+    float lo=mix(0.24,0.03,open1);
+    float body=smoothstep(lo,lo+0.48,vb);
+    float heart=smoothstep(0.30,0.62,vf)*smoothstep(0.0,0.20,max(e2,lick*flank));
+    heart=max(heart,smoothstep(0.42,0.60,vh)*open1);
+    vec3 col=mix(deep,main,smoothstep(0.10,0.85,body));
+    col=mix(col,lite,0.85*heart*body);
+    // the tongues are the light; what lies between them is faint
+    float glow=mix(0.42,1.0,open1);
+    float cover=min(0.95*pow(body,1.5)*glow*strength,1.0);
+    // it is light: it adds to what is behind it as well as covering it
+    vec3 rgb=col*cover*(1.0+0.20*body);
     float v=max(vb,vh);
-    // where its mark may drift: in the veil and a little above it
+    // where its mark may drift: in the flames and a little above them
     vec2 room=texture(Wide,(px+vec2(0.0,-S*high*0.6*burst))*Texel).rg;
     float there=smoothstep(0.05,0.20,max(max(room.x*gain.x,room.y*gain.y),v))*keep;
     if(there>0.004){

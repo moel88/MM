@@ -63,6 +63,12 @@ import org.lwjgl.opengl.GL30;
  * and a faint one beyond. No dark line and no flat bands any more; the tallest tongue is half a block (it was three
  * quarters) and the marks are small: Star Platinum's stars, Gold Experience's motes, Crazy Diamond's diamonds, Stone
  * Free's fine threads. The wide glow now only lights the air a little way beyond and says where the marks may drift.
+ * <p>
+ * (2.193.0, user request: "아우라가 뭐라해야하지 그냥 누끼딴거같이 생겼고 색이 칙칙해") A flame, not an outline of the
+ * body: no flat fill and no edge (its light runs out softly from a bright heart against the body to nothing), vivid
+ * tones, and a shape that does not follow the silhouette (tongues over the head and shoulders, licks peeling up and
+ * away from the sides, slight at the feet, only a faint thin light between the tongues). As small as before. The wide
+ * glow now says which way the bodies lie and how much body feeds a flame from below, and where the marks may drift.
  */
 public final class StandAuraLayer {
     private StandAuraLayer(){}
@@ -84,8 +90,10 @@ public final class StandAuraLayer {
     /** How far the close glow reaches beyond a body (blocks: the flames' bright core, and the glitching one's glow). */
     static final float REACH=.17f;
     /** (2.191.0) How far the wide glow the flames rise out of reaches beyond a body (blocks), and how high their
-     * tongues can lick above it (aura.frag: the tallest are 0.74 of a block, half as tall again in a flare). */
+     * tongues can lick above it (aura.frag: since 2.192.0 the tallest are half a block, a quarter taller in a flare). */
     static final float WIDE=.33f,LICK=.8f;
+    /** (2.193.0) How far a tongue at a body's side can peel away from it (blocks), beyond the glow's own reach. */
+    static final float LAP=.3f;
     /** How far the sky-blue glow's wide light reaches beyond a body (blocks; its close light reaches as far as the aura). */
     static final float GLOW_REACH=.8f;
     /** How fast the three layers of flame flow upwards, in texture units a second: their patterns are about 3, 1.4 and
@@ -154,7 +162,7 @@ public final class StandAuraLayer {
         float bx0=Float.MAX_VALUE,by0=Float.MAX_VALUE,bx1=-Float.MAX_VALUE,by1=-Float.MAX_VALUE;boolean blue=false;
         for(var b:bearers){
             var e=b.body();var box=e.getBoundingBox().offset(e.getLerpedPos(delta).subtract(e.getPos()));
-            box=b.kind()==GLOW?box.expand(GLOW_REACH+.2):box.expand(WIDE+.2).stretch(0,LICK,0);
+            box=b.kind()==GLOW?box.expand(GLOW_REACH+.2):box.expand(WIDE+.2+LAP).stretch(0,LICK,0);
             glows|=b.kind()==GLOW;
             for(int k=0;k<8;k++){
                 var v=new Vector4f((float)(((k&1)==0?box.minX:box.maxX)-cam.x),(float)(((k&2)==0?box.minY:box.maxY)-cam.y),(float)(((k&4)==0?box.minZ:box.maxZ)-cam.z),1).mul(viewProj);
