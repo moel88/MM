@@ -56,6 +56,13 @@ import org.lwjgl.opengl.GL30;
  * threads). The flames rise out of a second, wider glow of the bodies (WIDE blocks, at quarter size), read below each
  * point; they are still only round the bodies, never on one, never white, and belong to the bodies on screen. The
  * glitching one (X Chara the boss) keeps the glow it had (aura.frag).
+ * <p>
+ * (2.192.0, user request: "아우라를 크게 만들지는 말고 예쁘게 만들어줘 지금은 너무 이상해") Smaller and gentler: two
+ * layers of flame one can see through, drawn out of the bodies' close glow (the far one the stand's colour, clearer and
+ * deeper towards its tips; the near one lighter, shorter and quicker), their tips fine, a soft light close along the body
+ * and a faint one beyond. No dark line and no flat bands any more; the tallest tongue is half a block (it was three
+ * quarters) and the marks are small: Star Platinum's stars, Gold Experience's motes, Crazy Diamond's diamonds, Stone
+ * Free's fine threads. The wide glow now only lights the air a little way beyond and says where the marks may drift.
  */
 public final class StandAuraLayer {
     private StandAuraLayer(){}
@@ -78,7 +85,7 @@ public final class StandAuraLayer {
     static final float REACH=.17f;
     /** (2.191.0) How far the wide glow the flames rise out of reaches beyond a body (blocks), and how high their
      * tongues can lick above it (aura.frag: the tallest are 0.74 of a block, half as tall again in a flare). */
-    static final float WIDE=.33f,LICK=1.15f;
+    static final float WIDE=.33f,LICK=.8f;
     /** How far the sky-blue glow's wide light reaches beyond a body (blocks; its close light reaches as far as the aura). */
     static final float GLOW_REACH=.8f;
     /** How fast the three layers of flame flow upwards, in texture units a second: their patterns are about 3, 1.4 and

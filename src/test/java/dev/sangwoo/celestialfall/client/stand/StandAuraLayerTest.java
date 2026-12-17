@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** The aura round a stand and its user (2.53.0): flames that flow smoothly at 60 fps for ever, and keep their size in blocks;
- * (2.191.0) drawn in flat tones, each stand's its own. */
+ * (2.191.0) each stand's in its own tones; (2.192.0) small, and gentle enough to see through. */
 class StandAuraLayerTest {
     @Test void theFlamesFlowUpSmoothlyForever(){
         float[] last=StandAuraLayer.flow(0);
@@ -87,6 +87,18 @@ class StandAuraLayerTest {
         var burst=java.util.regex.Pattern.compile("float burst=1\\.0\\+([\\d.]+)\\*Flare;").matcher(flames());assertTrue(burst.find());
         double flare=1+Double.parseDouble(burst.group(1));
         assertTrue(tallest*flare+StandAuraLayer.WIDE<=StandAuraLayer.LICK+StandAuraLayer.WIDE+.2,"tongues of "+tallest*flare+" blocks");
-        assertTrue(tallest<=.8,"not a big effect: under a block high at rest");
+        assertTrue(tallest<=.55,"(2.192.0, user request) not a big aura: about half a block high at rest");
+        assertTrue(flare<=1.3,"nor much bigger as it bursts into its pose");
+    }
+    /** (2.192.0, user request: not big, and pretty) Nothing hard in it: no dark line round the flames, and no layer of them
+     * hides what is behind it. */
+    @Test void theFlamesAreGentle()throws Exception{
+        String f=flames();
+        assertFalse(f.contains("rim"),"no dark line round them");
+        var far=java.util.regex.Pattern.compile("float aB=far\\*\\(([\\d.]+)\\+([\\d.]+)\\*inb\\);").matcher(f);assertTrue(far.find());
+        var near=java.util.regex.Pattern.compile("float aF=near\\*\\(([\\d.]+)\\+([\\d.]+)\\*inf\\);").matcher(f);assertTrue(near.find());
+        double a=Double.parseDouble(far.group(1))+Double.parseDouble(far.group(2)),b=Double.parseDouble(near.group(1))+Double.parseDouble(near.group(2));
+        assertTrue(a<=.8&&b<=.85,"one sees through both layers: "+a+", "+b);
+        assertTrue(Double.parseDouble(far.group(2))>0,"the far layer clearer towards its tips");
     }
 }

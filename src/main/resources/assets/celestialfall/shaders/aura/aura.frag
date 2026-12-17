@@ -11,7 +11,7 @@ uniform sampler2D MaskA;     // the stands (alpha: how solid)
 uniform sampler2D MaskB;     // their users
 uniform sampler2D MaskC;     // the bodies glowing sky blue
 uniform sampler2D Halo;      // all three, blurred: red the stands, green the users, the glowing blue (wide) and alpha (close) (half size)
-uniform sampler2D Wide;      // (2.191.0) the stands (red) and their users (green) blurred wide: what the flames rise out of (quarter size)
+uniform sampler2D Wide;      // (2.191.0) the stands (red) and their users (green) blurred wide: the light beyond the flames, and where the marks drift (quarter size)
 uniform sampler2D Noise;     // tiling noise: red smooth, green finer
 uniform vec2 Texel;          // one screen pixel
 uniform float Scale;         // screen pixels a block, where the bearers are
@@ -91,117 +91,127 @@ vec4 torn(vec2 px){
     return vec4(col*cover*1.25,cover);
 }
 bool within(vec4 box,vec2 p){return box.z>=box.x&&p.x>=box.x&&p.x<=box.z&&p.y>=box.y&&p.y<=box.w;}
-// (2.191.0) The aura of a stand and its user: flames in three flat tones, each inside the last and shorter (deep out at
-// the tips, the stand's colour, a bright one close to the body), cut crisp, with a dark line of the same colour round
-// them and a soft light of it beyond; never white, never on a body. They rise out of the body: the wide glow is read
-// below each point, further below where a tongue of the upward-flowing noise passes. And each stand's own mark drifts
-// in it, round the body and never left behind: Star Platinum's rising streaks, Gold Experience's motes of life,
-// Crazy Diamond's four-pointed glints, Stone Free's threads.
+// (2.192.0) The aura of a stand and its user: small, and gentle. Two layers of flame one can see through, drawn up out of
+// the bodies' close glow (it is read below each point, further below where a tongue of the upward-flowing noise passes):
+// the far one in the stand's colour, clearer and deeper towards its tips; the near one lighter, shorter and quicker. A
+// soft light runs close along the body and a faint one lies a little way beyond. Never white, never on a body. And each
+// stand's own small mark drifts in it, round the body and never left behind: Star Platinum's stars, Gold Experience's
+// motes of life, Crazy Diamond's diamonds, Stone Free's fine threads. (2.191.0 drew three flat tones with a dark line
+// round them, half as tall again: too big and too strange, the user said.)
+// one smooth noise, four cells to a unit and tiling by the unit (so the wrapped flows run through it without a seam)
+float wave(vec2 p){
+    p*=4.0;
+    vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+    vec2 a=mod(i,4.0),b=mod(i+1.0,4.0);
+    return mix(mix(hash(vec2(a.x,a.y)),hash(vec2(b.x,a.y)),f.x),mix(hash(vec2(a.x,b.y)),hash(vec2(b.x,b.y)),f.x),f.y);
+}
 vec4 flames(vec2 px){
     // whose it is: 0 Star Platinum's violet, 1 Gold Experience's gold, 2 Crazy Diamond's pink, 3 Stone Free's blue
     int kind=0;
-    vec3 deep=vec3(0.25,0.07,0.66),main=vec3(0.47,0.21,0.97),lite=vec3(0.64,0.40,1.0),mark=vec3(0.82,0.66,1.0);
-    // how high the tongues reach (blocks), how many across a block, how far they sway, how jagged their edge
-    float high=0.74,across=0.90,lean=0.07,jag=0.10;
-    if(within(GoldBox,px)){kind=1;deep=vec3(0.93,0.45,0.02);main=vec3(1.0,0.69,0.08);lite=vec3(1.0,0.89,0.38);mark=vec3(1.0,0.95,0.62);high=0.64;across=0.60;lean=0.10;jag=0.07;}
-    if(within(PinkBox,px)){kind=2;deep=vec3(0.74,0.08,0.52);main=vec3(0.97,0.30,0.75);lite=vec3(1.0,0.62,0.90);mark=vec3(1.0,0.82,0.95);high=0.68;across=0.75;lean=0.07;jag=0.08;}
-    if(within(BlueBox,px)){kind=3;deep=vec3(0.05,0.22,0.82);main=vec3(0.15,0.50,1.0);lite=vec3(0.50,0.84,1.0);mark=vec3(0.74,0.94,1.0);high=0.72;across=1.05;lean=0.12;jag=0.09;}
+    vec3 deep=vec3(0.30,0.16,0.86),main=vec3(0.56,0.34,1.0),lite=vec3(0.78,0.66,1.0),mark=vec3(0.88,0.84,1.0);
+    // how high the wisps reach (blocks), how many across a block, how far they sway
+    float high=0.50,across=0.95,lean=0.50;
+    if(within(GoldBox,px)){kind=1;deep=vec3(1.0,0.50,0.10);main=vec3(1.0,0.74,0.16);lite=vec3(1.0,0.90,0.50);mark=vec3(1.0,0.96,0.72);high=0.42;across=0.78;lean=0.60;}
+    if(within(PinkBox,px)){kind=2;deep=vec3(0.82,0.20,0.78);main=vec3(1.0,0.42,0.80);lite=vec3(1.0,0.72,0.89);mark=vec3(1.0,0.88,0.95);high=0.46;across=0.86;lean=0.50;}
+    if(within(BlueBox,px)){kind=3;deep=vec3(0.10,0.30,0.92);main=vec3(0.22,0.58,1.0);lite=vec3(0.58,0.88,1.0);mark=vec3(0.80,0.96,1.0);high=0.48;across=1.05;lean=0.70;}
     // (2.172.0) in its restoration mode: the restoring light's yellow
-    if(within(YellowBox,px)){deep=mix(deep,vec3(0.90,0.60,0.02),Yellow);main=mix(main,vec3(0.98,0.82,0.10),Yellow);lite=mix(lite,vec3(1.0,0.95,0.45),Yellow);mark=mix(mark,vec3(1.0,0.98,0.72),Yellow);}
+    if(within(YellowBox,px)){deep=mix(deep,vec3(1.0,0.62,0.08),Yellow);main=mix(main,vec3(1.0,0.84,0.16),Yellow);lite=mix(lite,vec3(1.0,0.95,0.52),Yellow);mark=mix(mark,vec3(1.0,0.98,0.76),Yellow);}
     float S=max(Scale,1.0);
     vec2 q=(px-Anchor)/S;
-    // the tongues: smooth noise drawn out upwards, flowing up at about a block and a half a second; their tips sharp
-    // (the crests of a second one, folded)
-    float n1=texture(Noise,q*vec2(across,0.20)+vec2(0.0,-Phase.x)).a;
-    float fold=texture(Noise,q*vec2(across*0.85,0.16)+vec2(0.43,-Phase.x)).a;
-    float n2=texture(Noise,q*vec2(across*2.3,0.55)+vec2(0.37,-Phase.y)).a;
-    float ridge=1.0-abs(2.0*fold-1.0);
-    float f=ridge*0.50+n1*0.34+n2*0.16;
-    float tongue=smoothstep(0.42,0.92,f);
-    float burst=1.0+0.45*Flare;
-    float lift=S*high*burst*(0.08+0.92*tongue*tongue);
-    float sway=S*lean*(n2-0.5)*(0.4+tongue);
-    float edge=jag*(n2-0.5);
-    // the bodies' wide glow below this point: the flames' three tones, the inner ones shorter
-    vec2 w0=texture(Wide,px*Texel).rg;
-    vec2 e1=texture(Wide,(px+vec2(sway,-lift))*Texel).rg;
-    vec2 e2=texture(Wide,(px+vec2(sway*0.8,-lift*0.70))*Texel).rg;
-    // (the innermost out of the close glow: a thin bright core along the body)
-    vec2 e3=texture(Halo,(px+vec2(sway*0.5,-lift*0.30))*Texel).rg;
-    // (their edges jagged only where there is glow to cut)
-    e1+=edge*smoothstep(vec2(0.0),vec2(0.07),e1);e2+=edge*0.9*smoothstep(vec2(0.0),vec2(0.14),e2);e3+=edge*0.8*smoothstep(vec2(0.0),vec2(0.2),e3);
+    // two layers of flame, the nearer one shorter and quicker: one smooth noise each, drawn out upwards and flowing up,
+    // folded so its crests are the tongues' fine tips; each tongue leans as it rises
+    float n1=wave(q*vec2(across,0.22)+vec2(0.0,-Phase.x)),l1=wave(q*vec2(across*0.5,0.12)+vec2(0.43,-Phase.x));
+    float n2=wave(q*vec2(across*1.45,0.34)+vec2(0.61,-Phase.y)),l2=wave(q*vec2(across*0.7,0.20)+vec2(0.17,-Phase.y));
+    float t1=clamp((0.72-abs(2.0*n1-1.0))/0.72,0.0,1.0),t2=clamp((0.72-abs(2.0*n2-1.0))/0.72,0.0,1.0);
+    float burst=1.0+0.25*Flare;
+    float lift1=S*high*burst*(0.03+0.97*pow(t1,1.25)*(0.45+0.55*l1)),lift2=S*high*0.56*burst*(0.03+0.97*pow(t2,1.25)*(0.45+0.55*l2));
+    float sway1=lift1*lean*(l1-0.5),sway2=lift2*lean*(l2-0.5);
+    // the bodies' close glow, below this point for each layer, and here
+    vec2 hug=texture(Halo,px*Texel).rg;
+    vec2 back=texture(Halo,(px+vec2(sway1,-lift1))*Texel).rg;
+    vec2 fore=texture(Halo,(px+vec2(sway2,-lift2))*Texel).rg;
+    vec2 bloom=texture(Wide,(px+vec2(0.0,-lift1*0.5))*Texel).rg;
     vec2 m=vec2(texture(MaskA,texCoord).a,texture(MaskB,texCoord).a);
     vec2 cov=smoothstep(vec2(0.02),vec2(0.18),m);
-    // only outside the bodies, a stand's and its user's alike: neither's flames are drawn on the other
-    vec2 keep=vec2((1.0-cov.x)*(1.0-cov.y));
-    // a stand's and its user's flames are one shape where they meet (the users' a little smaller, and fainter)
+    // only outside the bodies, a stand's and its user's alike: neither's light is drawn on the other
+    float keep=(1.0-cov.x)*(1.0-cov.y);
+    // a stand's and its user's are one shape where they meet (the users' a little smaller, and fainter)
     vec2 size=vec2(1.0,0.86);
-    float a1=max(e1.x*size.x*keep.x,e1.y*size.y*keep.y),a2=max(e2.x*size.x,e2.y*size.y),a3=max(e3.x*size.x,e3.y*size.y);
-    float w1=max(fwidth(a1),0.0015)*0.8,w2=max(fwidth(a2),0.0015)*0.8,w3=max(fwidth(a3),0.0015)*0.8;
     vec2 gain=Gain*(1.0+0.25*Flare);
-    float whose=(e1.x+0.0005)/(e1.x+e1.y+0.001),strength=mix(gain.y,gain.x,whose);
-    float outer=smoothstep(0.060-w1,0.060+w1,a1)*strength;
-    float mid=smoothstep(0.185-w2,0.185+w2,a2)*step(0.001,outer),inner=smoothstep(0.150-w3,0.150+w3,a3)*step(0.001,outer);
-    // the dark line round them: just inside the outer tone's edge
-    float rim=(1.0-smoothstep(0.074-w1,0.074+w1,a1))*step(0.001,outer);
-    vec3 col=mix(mix(deep,main,mid),lite,inner);
-    float cover=min(outer,1.0)*mix(mix(0.74,0.84,mid),0.90,inner);
-    col=mix(col,deep*0.50,rim*0.85);cover=max(cover,rim*0.80*min(outer,1.0));
-    vec3 rgb=col*cover;
-    // the soft light beyond them (added light only)
-    vec2 soft=smoothstep(vec2(0.0),vec2(0.42),max(w0,e1*0.55))*keep*gain;
-    rgb+=main*0.42*max(soft.x,soft.y)*(1.0-0.6*cover);
-    // where its mark may drift: the space the flames fill, smoothly
-    vec2 room=texture(Wide,(px+vec2(0.0,-S*high*0.5*burst))*Texel).rg;
-    vec2 space=smoothstep(vec2(0.02),vec2(0.11),max(room,w0))*keep*gain;
-    float there=max(space.x,space.y);
+    float vb=max(back.x*size.x,back.y*size.y),vf=max(fore.x*size.x,fore.y*size.y),vh=max(hug.x*size.x,hug.y*size.y);
+    float whose=(back.x+hug.x+0.0005)/(back.x+hug.x+back.y+hug.y+0.001),strength=mix(gain.y,gain.x,whose)*keep;
+    float wb=max(fwidth(vb),0.002)*0.9,wf=max(fwidth(vf),0.002)*0.9;
+    // the far layer: the stand's colour, deeper and clearer towards its tips
+    float far=smoothstep(0.085-wb,0.085+wb,vb);
+    float inb=smoothstep(0.085,0.300,vb);
+    vec3 colB=mix(deep,main,inb);
+    float aB=far*(0.42+0.32*inb);
+    // the near layer: lighter, shorter, a little quicker
+    float near=smoothstep(0.250-wf,0.250+wf,vf);
+    float inf=smoothstep(0.250,0.450,vf);
+    vec3 colF=mix(main,lite,0.30+0.70*inf);
+    float aF=near*(0.55+0.25*inf);
+    // the light close along the body
+    float glow=smoothstep(0.300,0.500,vh);
+    vec3 col=mix(colB,colF,aF);col=mix(col,lite,glow*0.40);
+    float cover=min((aB*(1.0-aF)+aF)*strength,1.0);
+    vec3 rgb=col*cover*1.10;
+    // the light it sheds a little way beyond (added light only)
+    float shed=smoothstep(0.0,0.40,max(bloom.x*gain.x,bloom.y*gain.y))*keep;
+    rgb+=main*0.22*shed*(1.0-cover);
+    float v=max(vb,vh);
+    // where its mark may drift: in the veil and a little above it
+    vec2 room=texture(Wide,(px+vec2(0.0,-S*high*0.6*burst))*Texel).rg;
+    float there=smoothstep(0.05,0.20,max(max(room.x*gain.x,room.y*gain.y),v))*keep;
     if(there>0.004){
         float mk=0.0,tone=0.0;
         if(kind==0){
-            // Star Platinum: thin streaks shooting up through it, their heads brightest
-            float cw=0.11,col0=floor(q.x/cw),u=fract(q.x/cw)-0.5;
+            // Star Platinum: small four-pointed stars that open and close as they rise
+            float g=0.24,col0=floor(q.x/g);
             float h1=hash(vec2(col0,3.7)),h2=hash(vec2(col0,9.1)),h3=hash(vec2(col0,17.3));
-            float s=fract(q.y*(0.24+0.16*h2)-Phase.y*(1.0+step(0.5,h3))+h1);
-            float len=0.16,body=smoothstep(0.0,len,s)*step(s,len);
-            float half_=max((0.05+0.08*body)*body,0.7/(S*cw))*step(0.02,body),aa=1.2/(S*cw);
-            mk=min(outer,1.0)*step(0.5,h3)*(1.0-smoothstep(half_,half_+aa,abs(u+(h2-0.5)*0.5)));
-            tone=body*body;
-        }else if(kind==1){
-            // Gold Experience: round motes of life drifting up, each with a darker ring
-            float g=0.27,col0=floor(q.x/g);
-            float h1=hash(vec2(col0,5.3)),h2=hash(vec2(col0,11.9)),h3=hash(vec2(col0,23.1));
-            float fy=0.80+0.5*h2,s=fract(q.y*fy-Phase.x*(1.0+step(0.5,h1))+h1);
-            vec2 d=vec2((fract(q.x/g)-0.5)*g-0.07*sin(6.2832*(Phase.x+h2)+q.y*2.4),(s-0.5)/fy);
-            float r=(0.022+0.026*h3)*smoothstep(0.0,0.2,s)*smoothstep(1.0,0.55,s),aa=1.1/S,dist=length(d);
-            mk=step(0.30,h3)*(1.0-smoothstep(r,r+aa,dist))*step(0.004,r);
-            tone=1.0-smoothstep(r*0.50,r*0.50+aa,dist);
-        }else if(kind==2){
-            // Crazy Diamond: four-pointed glints that swell and close as they rise
-            float g=0.31,col0=floor(q.x/g);
-            float h1=hash(vec2(col0,7.7)),h2=hash(vec2(col0,13.3)),h3=hash(vec2(col0,29.9));
-            float fy=1.5+0.8*h2,s=fract(q.y*fy-Phase.y+h1);
-            vec2 d=abs(vec2((fract(q.x/g)-0.5)*g-(h3-0.5)*0.12,(s-0.5)/fy*0.72));
+            float fy=1.3+0.7*h2,s=fract(q.y*fy-Phase.y+h1);
+            vec2 d=abs(vec2((fract(q.x/g)-0.5)*g-(h3-0.5)*0.10,(s-0.5)/fy));
             float pulse=sin(3.14159*s);pulse*=pulse;
-            float r=(0.05+0.05*h3)*pulse,aa=1.1/S;
-            float star=pow(d.x,0.55)+pow(d.y,0.55),lim=pow(max(r,1e-4),0.55);
-            mk=step(0.36,h2)*(1.0-smoothstep(lim,lim+pow(aa,0.55)*0.35,star))*step(0.006,r);
-            tone=1.0-smoothstep(lim*0.55,lim*0.62,star);
+            float r=(0.030+0.030*h3)*pulse,aa=1.1/S;
+            float star=pow(d.x,0.5)+pow(d.y,0.5),lim=pow(max(r,1e-4),0.5);
+            mk=step(0.40,h2)*(1.0-smoothstep(lim,lim+pow(aa,0.5)*0.30,star))*step(0.006,r);
+            tone=1.0-smoothstep(lim*0.50,lim*0.60,star);
+        }else if(kind==1){
+            // Gold Experience: round motes of life drifting up
+            float g=0.22,col0=floor(q.x/g);
+            float h1=hash(vec2(col0,5.3)),h2=hash(vec2(col0,11.9)),h3=hash(vec2(col0,23.1));
+            float fy=0.90+0.5*h2,s=fract(q.y*fy-Phase.x*(1.0+step(0.5,h1))+h1);
+            vec2 d=vec2((fract(q.x/g)-0.5)*g-0.05*sin(6.2832*(Phase.x+h2)+q.y*2.4),(s-0.5)/fy);
+            float r=(0.012+0.014*h3)*smoothstep(0.0,0.2,s)*smoothstep(1.0,0.55,s),aa=1.1/S,dist=length(d);
+            mk=step(0.35,h3)*(1.0-smoothstep(r,r+aa,dist))*step(0.003,r);
+            tone=1.0-smoothstep(r*0.45,r*0.45+aa,dist);
+        }else if(kind==2){
+            // Crazy Diamond: small diamonds that catch the light as they rise
+            float g=0.25,col0=floor(q.x/g);
+            float h1=hash(vec2(col0,7.7)),h2=hash(vec2(col0,13.3)),h3=hash(vec2(col0,29.9));
+            float fy=1.4+0.7*h2,s=fract(q.y*fy-Phase.y+h1);
+            vec2 d=abs(vec2((fract(q.x/g)-0.5)*g-(h3-0.5)*0.10,(s-0.5)/fy));
+            float pulse=sin(3.14159*s);pulse*=pulse;
+            float r=(0.020+0.018*h3)*pulse,aa=1.1/S;
+            float gem=d.x*1.5+d.y;
+            mk=step(0.40,h2)*(1.0-smoothstep(r,r+aa,gem))*step(0.004,r);
+            tone=1.0-smoothstep(r*0.40,r*0.40+aa,gem);
         }else{
-            // Stone Free: threads winding up out of it, in lengths
-            float g=0.19,col0=floor(q.x/g);
+            // Stone Free: fine threads winding up out of it, in lengths
+            float g=0.17,col0=floor(q.x/g);
             float h1=hash(vec2(col0,2.9)),h2=hash(vec2(col0,15.7)),h3=hash(vec2(col0,31.3));
-            float x=(0.5+0.30*sin(q.y*(4.2+2.0*h2)+6.2832*(Phase.y+h1)))*g;
-            float s=fract(q.y*(0.34+0.2*h3)-Phase.x*2.0+h2);
-            float run=smoothstep(0.0,0.10,s)*smoothstep(0.62,0.44,s);
-            float half_=max(0.011,0.75/S)*run,aa=1.0/S;
-            mk=step(0.34,h3)*(1.0-smoothstep(half_,half_+aa,abs(fract(q.x/g)*g-x)))*step(0.02,run);
-            tone=run;
+            float x=(0.5+0.28*sin(q.y*(5.0+2.0*h2)+6.2832*(Phase.y+h1)))*g;
+            float s=fract(q.y*(0.50+0.3*h3)-Phase.x*2.0+h2);
+            float run=smoothstep(0.0,0.10,s)*smoothstep(0.50,0.34,s);
+            float half_=max(0.005,0.5/S)*run,aa=1.0/S;
+            mk=0.6*step(0.60,h3)*(1.0-smoothstep(half_,half_+aa,abs(fract(q.x/g)*g-x)))*step(0.02,run);
+            tone=run*0.5;
         }
-        mk*=min(there,1.0);
+        mk*=min(there,1.0)*min(strength,1.0);
         vec3 mcol=mix(lite,mark,tone);
-        rgb=mix(rgb,mcol,mk*0.92);cover=max(cover,mk*0.92);
+        rgb=mix(rgb,mcol,mk*0.90);cover=max(cover,mk*0.90);
     }
-    return vec4(rgb*1.12,cover);
+    return vec4(rgb,cover);
 }
 vec4 aura(vec2 px){
     // the glitching one's aura is the torn glow it was given; every other is flames
