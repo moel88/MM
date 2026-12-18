@@ -1850,23 +1850,5 @@
         "preload": true
       }
     ]
-  },
-  "stone_free_sever_bleed": {
-    "sounds": [
-      {
-        "name": "celestialfall:stone_free_sever_bleed",
-        "stream": false,
-        "preload": true
-      }
-    ]
-  },
-  "stone_free_sever_return": {
-    "sounds": [
-      {
-        "name": "celestialfall:stone_free_sever_return",
-        "stream": false,
-        "preload": true
-      }
-    ]
   }
 }

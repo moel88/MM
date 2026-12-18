@@ -43,7 +43,8 @@ import org.joml.Vector3f;
  * <li>A part that is off is the body's own model of it (its forearm and hand, or its shin and foot; the whole limb of a
  * body with no joints), in its own skin: it tumbles from where it was, comes to lie on its side, and lies there until the
  * part is back. (2.206.0, user request: "적은 왜 실로 돌아오는데 그냥 뿅 하고 다시 생기게") No thread fetches it: at its
- * time it is gone from the floor, and the limb is on the body at once (StoneSever.pop).</li>
+ * time it is gone from the floor, and the limb is on the body at once (2.207.0, "그냥 아무 효과도 없이 생기라고": as it
+ * is, with nothing to mark it).</li>
  * </ul>
  */
 final class StoneSeverRender {

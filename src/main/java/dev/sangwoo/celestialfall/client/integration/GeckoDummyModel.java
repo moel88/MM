@@ -42,10 +42,9 @@ public final class GeckoDummyModel extends GeoModel<TrainingDummyEntity> {
         // (2.205.0) Stone Free's T: a forearm or a shin cut off is not there (the piece lies where it fell: StoneSeverRender)
         boolean map=dev.sangwoo.celestialfall.client.MapClient.enabled();
         boolean noArm=map&&dev.sangwoo.celestialfall.client.stand.StoneSever.off(d,dev.sangwoo.celestialfall.stand.StoneFreeRules.ARM),noLeg=map&&dev.sangwoo.celestialfall.client.stand.StoneSever.off(d,dev.sangwoo.celestialfall.stand.StoneFreeRules.LEG);
-        // (2.206.0) and one just back pops out of its stump (StoneSever.pop: bigger for a moment, then its own size)
-        float armPop=map?dev.sangwoo.celestialfall.client.stand.StoneSever.popped(d,dev.sangwoo.celestialfall.stand.StoneFreeRules.ARM):1,legPop=map?dev.sangwoo.celestialfall.client.stand.StoneSever.popped(d,dev.sangwoo.celestialfall.stand.StoneFreeRules.LEG):1;
-        getBone("right_elbow").ifPresent(b->{if(b.isHidden()!=noArm)b.setHidden(noArm);b.setScaleX(armPop);b.setScaleY(armPop);b.setScaleZ(armPop);});
-        getBone("right_knee").ifPresent(b->{if(b.isHidden()!=noLeg)b.setHidden(noLeg);b.setScaleX(legPop);b.setScaleY(legPop);b.setScaleZ(legPop);});
+        // (2.207.0) one that is back is simply drawn again: nothing marks its coming back
+        getBone("right_elbow").ifPresent(b->{if(b.isHidden()!=noArm)b.setHidden(noArm);});
+        getBone("right_knee").ifPresent(b->{if(b.isHidden()!=noLeg)b.setHidden(noLeg);});
         frames++;
     }
     private void copy(String name,ModelPart part,float x,float y,float z){

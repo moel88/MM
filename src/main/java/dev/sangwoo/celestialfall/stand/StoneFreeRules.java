@@ -77,6 +77,15 @@ package dev.sangwoo.celestialfall.stand;
  * StoneSever.pop). And its sounds are no longer ones the mod had: they are its own, cut from recordings that were
  * downloaded (the user opened the site they come from: "그 사이트를 내가 허용해줄게"; tools/stand/make_stone_t_sounds.py,
  * third_party/stone-free-t-sounds/SOURCES.md). Nothing of what the server judges changed.
+ * <p>
+ * (2.207.0, the user on hearing and seeing that: "이 소리 하나만 써 그리고 팔이 뿅하고 생긴다는게 진짜 뿅하고 생긴다는 뜻이
+ * 아니야 그냥 아무 효과도 없이 생기라고 ... 출혈소리나 그런건 넣지마", "이거는 적이 감기는 소리로", "절단 소리는 이걸로",
+ * "전부다 싱크 맞춰서 만들어야돼") The pop was a misreading: the part is simply there again, with no effect at all. And
+ * the downloaded sounds are gone: T's sounds are the three the user sent as screen recordings, the thread thrown,
+ * the thread winding round whom it caught and the limb cut off, each on its moment (tools/stand/cut_stone_t_sounds.py
+ * took the place of make_stone_t_sounds.py); the bleeding and the part's return are silent. (The cut's sound is
+ * one its site keeps for its paying members; the user, asked about it: "유료 회원이야".) Nothing of what
+ * the server judges changed.
  */
 public final class StoneFreeRules {
     private StoneFreeRules(){}

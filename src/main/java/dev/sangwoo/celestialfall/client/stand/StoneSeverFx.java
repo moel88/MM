@@ -43,10 +43,8 @@ import static dev.sangwoo.celestialfall.client.stand.StoneRushFx.light;
  * <li>all the while the part is off: the cut is wet and red on the stump and on the piece's own end, and the piece lies
  * in blood that spreads a little under it;
  * <li>sewn shut (hold Y): a glint and a ring closing on the stump;
- * <li>as the part pops back (2.206.0, user request: "적은 왜 실로 돌아오는데 그냥 뿅 하고 다시 생기게": no thread, no
- * stitches): where the piece lay a small puff of light and a few motes rising as it is gone; on the body a flash and a
- * glint at the seam, a soft ring puffing out round it, sparks thrown out all round, and twinkles down the limb that is
- * there again;
+ * <li>as the part comes back: nothing (2.207.0, user request: "그냥 아무 효과도 없이 생기라고": the piece is gone from the
+ * floor and the limb is there again, with no light of it; the blood the piece lay in goes quietly after it);
  * <li>a thread that snaps: a small flash and a few sparks where it was.
  * </ul>
  * Each drop is thrown once, from where the wound was then, and from there on is where its throw has it at this frame
@@ -58,12 +56,12 @@ final class StoneSeverFx {
     private StoneSeverFx(){}
     static final FxTex.Palette BLOOD=DiamondBloodFx.BLOOD;
     static final double GRAVITY=DiamondBloodFx.GRAVITY;
-    /** Seconds: how long the light of the catch plays, of the cut, a spurt's burst, the part's popping back, the puff where its piece lay, the wound's sewing shut, a thread's snapping, and the cut's burst of blood. */
-    static final float CATCH=.45f,CUT=.7f,SPURT=.4f,POP=.45f,GONE=.35f,STAUNCH=.5f,SNAPPED=.4f,SPLATTER=.6f;
+    /** Seconds: how long the light of the catch plays, of the cut, a spurt's burst, the wound's sewing shut, a thread's snapping, and the cut's burst of blood. */
+    static final float CATCH=.45f,CUT=.7f,SPURT=.4f,STAUNCH=.5f,SNAPPED=.4f,SPLATTER=.6f;
     /** A drop's mark stays on the floor this long and then fades in this long (as Crazy Diamond's blood does). */
     static final float SPLAT_STAYS=DiamondBloodFx.SPLAT_STAYS,SPLAT_FADES=DiamondBloodFx.SPLAT_FADES;
-    /** Drops thrown by the cut and by a spurt, sparks of the catch, the cut and the pop, the motes where the piece lay, the twinkles down the limb, and the most drops kept at once (the oldest go first). */
-    static final int SPRAY=26,SPURT_DROPS=7,CATCH_SPARKS=10,CUT_SPARKS=14,POP_SPARKS=14,POP_LINES=8,GONE_MOTES=5,TWINKLES=4,MOST=320;
+    /** Drops thrown by the cut and by a spurt, sparks of the catch and the cut, and the most drops kept at once (the oldest go first). */
+    static final int SPRAY=26,SPURT_DROPS=7,CATCH_SPARKS=10,CUT_SPARKS=14,MOST=320;
     /** How often a bleeding wound drips (the chance of a drop each tick: about fourteen a second). */
     static final double DRIP=.72;
     /** How far all of it is seen from, and how far the wound's drops are thrown from (blocks). */
@@ -331,7 +329,7 @@ final class StoneSeverFx {
         }
     }
 
-    /** One with a part off: the wet cut on the stump and on the piece, the blood the piece lies in, the wound sewn shut, and the part's popping back. */
+    /** One with a part off: the wet cut on the stump and on the piece, the blood the piece lies in, and the wound sewn shut (2.207.0: nothing is drawn of the part coming back). */
     private static void wound(FxTex.Mesh m,Wound w){
         var s=w.s;var e=w.e;double now=s.now(delta);
         boolean body=e!=null&&!e.isInvisible()&&!w.own;
@@ -351,19 +349,6 @@ final class StoneSeverFx {
                     m.plane(end.add(n.multiply(.004)),u.multiply(r),v.multiply(r),Shape.SPLAT_A,Paint.matte(BLOOD,.97f*PLACE.alpha).tint(dry).seed(seed+2));
                 }
                 pool(m,s,piece,now,seed);
-                // (2.206.0) gone from the floor as the part pops back: a small puff of light where it lay, a few motes rising
-                float gone=-left;
-                if(!s.ended()&&gone>=0&&gone<GONE){
-                    double[] q=piece.toss.at(Math.max(0,(s.until[p]-piece.since)/20.0));
-                    Vec3d lay=new Vec3d(q[0],q[1],q[2]);
-                    float on=1-gone/GONE;double k=Math.max(.6,piece.scale);
-                    m.sprite(near(lay,.1),(.22+.3*Ease.out(gone,0,.2f))*k,0,Shape.GLOW,light(.5f*on*on,1.15f).seed(seed+90));
-                    m.sprite(near(lay,.12),.2*k*on,Ease.hash(seed+91)*6.3,Shape.FLARE_B,light(.8f*on*on,1.5f).seed(seed+91));
-                    for(int i=0;i<GONE_MOTES;i++){
-                        float life=.2f+.15f*(float)Ease.hash(seed+i*3+92);if(gone>=life)continue;
-                        HeavyPunchFx.spark(m,FxToss.free(lay,out(seed+i*7+93,1.2,.9).multiply((.7+.8*Ease.hash(seed+i*5+94))*k),2.5,-1.5),gone,life,BLUE,1,seed+i+95,.024);
-                    }
-                }
             }
             if(!body)continue;
             if(off){
@@ -380,46 +365,6 @@ final class StoneSeverFx {
                         m.sprite(near,.2*st.scale,Ease.hash(seed+6)*6.3,Shape.FLARE_B,light(.85f*on*on,1.55f).seed(seed+6));
                         m.plane(st.joint.add(n.multiply(.01)),u.multiply(R/.7),v.multiply(R/.7),Shape.RING_LINES,light(.8f*on,1.3f).seed(seed+7));
                     }
-                }
-            }
-            // (2.206.0) back with a pop: a flash and a glint at the seam, a soft ring puffing out round it, short lines of light
-            // thrown straight out all round it (as round a drawn "pop"), sparks thrown out all round, twinkles down the limb
-            float back=-left;
-            if(!s.ended()&&back>=0&&back<POP){
-                var st=StoneSever.stump(e,p,delta);
-                Vec3d n=axis(st.upper,0,1,0),u=axis(st.upper,1,0,0),v=axis(st.upper,0,0,1),at=st.joint,near=near(at,.25);
-                double k=st.scale;float flash=(float)Math.pow(1-Math.min(1,back/.18f),1.3);
-                if(flash>.01f){m.sprite(near,.48*k,Ease.hash(seed+71)*6.3,Shape.FLARE_B,light(.95f*flash,1.65f).seed(seed+71));m.sprite(near,.85*k,0,Shape.GLOW,light(.42f*flash,1.12f));}
-                // the ring puffs out from the seam (it does not close on it: nothing is sewn)
-                double R=(.1+.4*Ease.out(back,0,.3f))*k;float ring=1-Ease.smooth(back,.05f,.34f);
-                if(ring>.01f)m.plane(at.add(n.multiply(.01)),u.multiply(R/RING_SOFT_FRONT),v.multiply(R/RING_SOFT_FRONT),Shape.RING_SOFT,light(.7f*ring*ring,1.25f).seed(seed+73));
-                // the lines: in the plane the eye looks at, each from a little way out to further out, thinning as it goes
-                float lines=back/.2f;
-                if(lines<1){
-                    Vec3d to=eye.subtract(at);double far=to.length();
-                    if(far>.5){
-                        to=to.multiply(1/far);
-                        Vec3d side=to.crossProduct(new Vec3d(0,1,0));side=side.lengthSquared()<1e-6?new Vec3d(1,0,0):side.normalize();Vec3d up=side.crossProduct(to);
-                        double from=(.14+.3*Ease.out(back,0,.14f))*k,long_=(.22*(1-lines)+.05)*k;
-                        for(int i=0;i<POP_LINES;i++){
-                            double a=(i+.6*Ease.hash(seed+i*5+110))*Math.PI*2/POP_LINES,reach=.8+.4*Ease.hash(seed+i*3+111);
-                            Vec3d d=side.multiply(Math.cos(a)).add(up.multiply(Math.sin(a)));
-                            m.stretch(near.add(d.multiply(from*reach)),near.add(d.multiply((from+long_)*reach)),(.035*(1-lines)+.008)*k,Shape.STREAK,light(.9f*(1-lines*lines),1.7f).seed(seed+i+112));
-                        }
-                    }
-                }
-                for(int i=0;i<POP_SPARKS;i++){
-                    float life=.28f+.17f*(float)Ease.hash(seed+i*3+74);if(back>=life)continue;
-                    HeavyPunchFx.spark(m,FxToss.free(at,out(seed+i*7+75,2.4,.3).multiply((2.4+2.6*Ease.hash(seed+i*5+76))*k),3.4,-1.2),back,life,BLUE,1,seed+i+80,.042);
-                }
-                // twinkles down the limb that is there again, one after another
-                Vec3d down=axis(st.lower,0,1,0);double len=st.length/16.0*k;
-                for(int i=0;i<TWINKLES;i++){
-                    float t=back-.05f-.06f*i;if(t<0||t>=.2f)continue;
-                    float tw=MathHelper.sin((float)Math.PI*t/.2f);
-                    Vec3d q=near(at.add(down.multiply(len*(.25+.25*i))).add(u.multiply((Ease.hash(seed+i*9+85)-.5)*.3*k)).add(v.multiply((Ease.hash(seed+i*9+86)-.5)*.3*k)),.4);
-                    m.sprite(q,.26*k*tw,Ease.hash(seed+i*9+87)*6.3+t*5,Shape.FLARE,light(.95f*tw,1.6f).seed(seed+i+87));
-                    m.sprite(q,.3*k*tw,0,Shape.GLOW,light(.3f*tw,1.1f));
                 }
             }
         }
@@ -469,14 +414,6 @@ final class StoneSeverFx {
             float since=(float)((clock-b.born)/20);if(since<0||since>=.4f)continue;
             f.light(b.at,0xb4e6ff,6.5,2.1f*Ease.smooth(since,0,.015f)*(float)Math.pow(1-since/.4f,.8));
         }
-        for(var w:WOUNDS){
-            var s=w.s;if(w.e==null||s.ended())continue;
-            double now=s.now(delta);
-            for(int p=0;p<2;p++){
-                if(s.since[p]<=StoneSever.NONE)continue;
-                float back=(float)((now-s.until[p])/20);if(back<0||back>=.3f)continue;
-                f.light(StoneSever.stump(w.e,p,delta).joint,0x8fd8ff,4,.9f*Ease.smooth(back,0,.02f)*(float)Math.pow(1-back/.3f,.8));
-            }
-        }
+        // (2.207.0) a part coming back throws no light
     }
 }

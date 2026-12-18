@@ -1,41 +1,47 @@
 # Stone Free's T sounds: where they come from
 
-Stone Free's T (2.206.0: the thread thrown, its coils on the one it caught, the limb coming off, each second of the
-bleeding, and the part popping back; `src/main/resources/assets/celestialfall/sounds/stone_free_sever_*.ogg`) is laid
-together from these recordings by `tools/stand/make_stone_t_sounds.py` (stretches of them, mono, faded at the cuts, some
-played faster or slower or under a high- or low-pass filter, each at its level among the others, the whole set to its
-loudness under a limiter; nothing synthesized). The user asked for them in these words: "소리는 너가 새로 만들어 걍 어디서
-다운로드 받아서". Every one is dedicated to the public domain under **CC0 1.0 Universal**
-(https://creativecommons.org/publicdomain/zero/1.0/): no attribution is required; it is given here anyway. The
-recordings themselves are not in the repository (the tool reads them as downloaded: `bsb_<number>.wav`, from
-`https://bigsoundbank.com/UPLOAD/bwf-en/<number>.wav`).
+Since 2.207.0 Stone Free's T has three sounds, and all three are the ones the user sent
+(`src/main/resources/assets/celestialfall/sounds/stone_free_sever_throw.ogg`, `stone_free_sever_bind.ogg` and
+`stone_free_sever_cut.ogg`). The user's words: "이 소리 하나만 써 ... 이 소리는 실을 날릴때 나는 소리야 이 소리 하나만 쓰고
+출혈소리나 그런건 넣지마", "절단 소리는 이걸로", "이거는 적이 감기는 소리로", "전부다 싱크 맞춰서 만들어야돼". 2.206.0's five
+sounds, laid together from BigSoundBank recordings (CC0), are gone with their tool: the user did not like them ("다섯
+개 다 별로야").
 
-| recording | by | page | used in |
-|---|---|---|---|
-| Archery | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/archery-s0549.html | `stone_free_sever_throw` (0.128–0.17 s: the string's snap off the fingers) |
-| Whoosh #1 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/whoosh-1-s0572.html | `stone_free_sever_throw` (6.535–6.64 s, faster: a thin quick swish) |
-| Synthetic Coat Rubbed | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/synthetic-coat-rubbed-s1104.html | `stone_free_sever_throw` (0.37–0.76 s, faster, its highs only: the thread hissing out) |
-| Sliding rope #2 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/sliding-rope-2-s1819.html | `stone_free_sever_throw` (0.42–0.80 s, much faster: the line running out) |
-| Whip crack #2 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/whip-crack-2-s2950.html | `stone_free_sever_bind` (0.183–0.26 s, softened: the lash landing) |
-| Sliding rope #3 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/sliding-rope-3-s1820.html | `stone_free_sever_bind` (0.22–0.80 s, faster: the line running round) |
-| Rope #1 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/rope-1-s3420.html | `stone_free_sever_bind` (0.175–0.705 s: a rope's creak as the coils bite) |
-| Rope #4 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/rope-4-s3423.html | `stone_free_sever_bind` (0.095–0.97 s, faster: creaking on, higher) |
-| Rope #2 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/rope-2-s3421.html | `stone_free_sever_bind` (0.10–1.12 s: the creak rising as the noose is drawn tight) |
-| Rope #5 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/rope-5-s3424.html | `stone_free_sever_bind` (0.095–0.155 s: tight) |
-| Knife blade #5 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/knife-blade-5-s2578.html | `stone_free_sever_cut` (0.33–0.505 s, faster, its highs only: the taut thread's thin ring) |
-| Sword That Cuts | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/sword-that-cuts-s0127.html | `stone_free_sever_cut` (0.07–0.33 s: a blade through something soft) |
-| Bones cracking #2 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/bones-cracking-2-s1408.html | `stone_free_sever_cut` (0.245–0.32 s: a snap; made with celery) |
-| Gore (grapefruit) #5 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/gore-grapefruit-5-s2599.html | `stone_free_sever_cut` (0.44–0.80 s: parting wetly) |
-| Tripes | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/tripes-s0334.html | `stone_free_sever_cut` (0.55–1.05 s, its lows only: the wet body of it) |
-| Gore (zucchini) #5 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/gore-zucchini-5-s2586.html | `stone_free_sever_cut` (0.78–0.95 s: a squelch after) |
-| Gore (pepper) #3 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/gore-pepper-3-s2591.html | `stone_free_sever_cut` (0.38–0.52 s: the spatter coming down) |
-| Gore (grapefruit) #4 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/gore-grapefruit-4-s2598.html | `stone_free_sever_bleed` (1.13–1.24 s: a small wet spurt) |
-| Gore (zucchini) #4 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/gore-zucchini-4-s2585.html | `stone_free_sever_bleed` (1.137–1.19 s) |
-| Drops of water #1 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/drops-of-water-1-s1384.html | `stone_free_sever_bleed` (0.16–0.21 s and 4.455–4.505 s, slower: drops falling, thicker) |
-| Drops of water #4 | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/drops-of-water-4-s1387.html | `stone_free_sever_bleed` (0.29–0.315 s, slower: a last small drop) |
-| Bubbles Burst | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/bubbles-burst-s1074.html | `stone_free_sever_return` (1.515–1.56 s, and 4.33–4.375 s faster: the pop, twice, the second higher; made with the mouth) |
-| Champagne Cork | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/champagne-cork-s0211.html | `stone_free_sever_return` (1.40–1.46 s, faster: the pop's small body) |
-| Tongue clicks | Joseph SARDIN, BigSoundBank.com | https://bigsoundbank.com/tongue-clicks-s1038.html | `stone_free_sever_return` (3.572–3.61 s, faster: its click) |
+Each was sent as a **screen recording** with one sound of the sound site ZapSplat (zapsplat.com) played once in it.
+`tools/stand/cut_stone_t_sounds.py` cuts the sound out of its recording and changes nothing of it but its loudness (one
+channel at 48 kHz, faded in over 3 ms and out over its last 40 ms, its peak at -1 dB; where the cut's begins is in the
+table). The recordings themselves are not in the repository.
 
-Each recording's page on BigSoundBank states "CC0 (public domain)": free to use, also commercially, with no attribution
-required. The site was opened to this work by the user ("그 사이트를 내가 허용해줄게").
+**Only the sound of these recordings is used.** They were sent for their sound, and the user does not want their
+picture looked at ("소리만 들으라고 했는데"): where a sound is in its recording is found from the sound alone (its levels
+and waveform), no picture is taken from a recording, and nothing of what a recording shows is written down.
+
+| sound | its recording | cut |
+|---|---|---|
+| `stone_free_sever_throw` (the thread thrown) | 1.26 s, two channels, sent 2026-12-19 00:09 (KST) | 0.534 s to 1.047 s of the recording: 0.512 s, loudest 0.046 s in |
+| `stone_free_sever_bind` (the thread winding round whom it caught) | 3.2 s, its two channels the same, sent 2026-12-19 00:15 (KST) | 1.353 s to 2.108 s of the recording: 0.755 s, loudest 0.074 s in |
+| `stone_free_sever_cut` (the limb cut off) | 5.4 s, its two channels the same, sent 2026-12-19 00:13 (KST) | 1.592 s to 4.717 s of the recording: 3.126 s, all of the sound but the faint 30 ms before its blow's own rise (25 to 65 dB under the blow), left out so that the blow comes as the limb is off: the blow is within 10 dB of its loudest from 0.016 s in to about 0.26 s, quieter sounds after it, 40 dB under from 2.3 s in |
+
+Each recording holds one sound and digital silence round it, so where to cut was not a guess. Whoever cut them could
+not listen: where each sound is was read from its levels, its waveform and its spectrogram.
+
+## The cut's sound is one for the site's paying members
+
+The sound sent for the cut is one that site keeps for its paying (Gold) members, and the other two are not. So it was
+not put in until the user had been asked (2026-12-19: are you a paying member, or will you send another sound, or shall
+the cut stay silent). The user's answer: **"유료 회원이야"** (they are a paying member of the site). On that word it is in.
+
+## Licence and credit
+
+The site's pages could not be opened from where the mod is built, so its licence was not read there. As the project's
+notes have it from the site's own help pages (read 2026-12-19, not by whoever wrote this file): a free member may use
+a sound that is open to free members in a project **with a credit to ZapSplat where that is possible**, and a sound
+kept for Gold members is for Gold members only. So:
+
+- if the mod is given to anyone else, credit **ZapSplat (zapsplat.com)** for these three sounds, in the mod's credits
+  or its page (this file is that credit inside the repository);
+- the right to the cut's sound is the user's own membership: it does not pass to anyone else who builds on the mod;
+- the user should check the licence on the site itself before the mod is shared (what it says of sounds inside a
+  published mod, and of a repository that holds them as files), and may download the three sounds from their own
+  account there: a downloaded file would also be cleaner than a recording of the preview (the tool takes it the same
+  way).
