@@ -71,6 +71,12 @@ package dev.sangwoo.celestialfall.stand;
  * sounds are ones the mod has. The third was answered in the user's own words, not as recommended: a guard does not
  * stop it, and one with their guard up loses an arm whichever was asked for ({@link #severPart}: "가드하면 무조건 팔만").
  * The bleed is the first in the mod, and Y held stops it at once (the Y request's words, above).
+ * <p>
+ * (2.206.0, user request on seeing it: "적은 왜 실로 돌아오는데 그냥 뿅 하고 다시 생기게 그리고 소리는 너가 새로 만들어 걍
+ * 어디서 다운로드 받아서") No thread fetches the part and sews it on any more: at its time it is back with a pop (client
+ * StoneSever.pop). And its sounds are no longer ones the mod had: they are its own, cut from recordings that were
+ * downloaded (the user opened the site they come from: "그 사이트를 내가 허용해줄게"; tools/stand/make_stone_t_sounds.py,
+ * third_party/stone-free-t-sounds/SOURCES.md). Nothing of what the server judges changed.
  */
 public final class StoneFreeRules {
     private StoneFreeRules(){}

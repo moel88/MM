@@ -1823,5 +1823,50 @@
         "preload": true
       }
     ]
+  },
+  "stone_free_sever_throw": {
+    "sounds": [
+      {
+        "name": "celestialfall:stone_free_sever_throw",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "stone_free_sever_bind": {
+    "sounds": [
+      {
+        "name": "celestialfall:stone_free_sever_bind",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "stone_free_sever_cut": {
+    "sounds": [
+      {
+        "name": "celestialfall:stone_free_sever_cut",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "stone_free_sever_bleed": {
+    "sounds": [
+      {
+        "name": "celestialfall:stone_free_sever_bleed",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "stone_free_sever_return": {
+    "sounds": [
+      {
+        "name": "celestialfall:stone_free_sever_return",
+        "stream": false,
+        "preload": true
+      }
+    ]
   }
 }

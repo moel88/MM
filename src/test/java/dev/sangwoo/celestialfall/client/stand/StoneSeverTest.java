@@ -351,11 +351,101 @@ class StoneSeverTest {
         // the camera, and the damage numbers of one whose arm is off
         assertTrue(read(root+"client/kageno/KagenoCamera.java").contains("StoneSever.shake(delta)"));
         assertTrue(read(root+"client/kageno/HitFeedback.java").contains("StoneSever.dealt(mc.player)"));
-        // nothing new is heard: the mod's own sounds (asked and answered)
-        for(String sound:new String[]{"xchara_slash","crazy_diamond_blood_splat","crazy_diamond_blood_patter"}){
-            assertTrue(own.contains("\""+sound+"\""),sound);
-            assertTrue(Files.exists(Path.of("src/main/resources/assets/celestialfall/sounds/"+sound+".ogg")),sound+" is the mod's own");
+        // (2.206.0) the dummy's limb pops back as a player's does
+        assertTrue(read(root+"client/integration/GeckoDummyModel.java").contains("StoneSever.popped(d,"));
+    }
+    /**
+     * (2.206.0, user request: "소리는 너가 새로 만들어 걍 어디서 다운로드 받아서") Its five sounds are its own: in sounds.json,
+     * made by its tool from stretches of recordings that were downloaded (nothing synthesized), every recording's page
+     * written down, each as long as its moment needs; none of another skill's is played by it any more.
+     */
+    @Test void itsSoundsAreItsOwnCutFromDownloadedRecordings()throws Exception{
+        String own=read("src/main/java/dev/sangwoo/celestialfall/client/stand/StoneSever.java");
+        String json=read("src/main/resources/assets/celestialfall/sounds.json"),tool=read("tools/stand/make_stone_t_sounds.py"),sources=read("third_party/stone-free-t-sounds/SOURCES.md");
+        var files=java.util.Map.of(THROW_SOUND,.4f,BIND_SOUND,1.1f,CUT_SOUND,.7f,BLEED_SOUND,.5f,RETURN_SOUND,.25f);
+        assertEquals(5,files.size());
+        for(var e:files.entrySet()){
+            String n=e.getKey();
+            assertTrue(n.startsWith("stone_free_sever_"),n);
+            assertTrue(json.contains("\""+n+"\"")&&json.contains("\"celestialfall:"+n+"\""),n+" in sounds.json");
+            assertTrue(tool.contains("'"+n+"'"),n+" is made by the tool");assertTrue(sources.contains("`"+n+"`"),n+"'s recordings are written down");
+            assertEquals(e.getValue(),GoldSoundsTest.seconds(Files.readAllBytes(Path.of("src/main/resources/assets/celestialfall/sounds/"+n+".ogg"))),.03f,n);
         }
+        for(String old:new String[]{"xchara_slash","crazy_diamond_blood_splat","crazy_diamond_blood_patter"})assertFalse(own.contains("\""+old+"\""),old+" is another skill's");
+        // every layer is a stretch of a recording, and every recording used has its page in the sources
+        assertFalse(tool.contains("np.sin(")||tool.contains("np.random")||tool.contains("chirp("),"no tone or noise is made");
+        var m=java.util.regex.Pattern.compile("L\\('(\\d{4})'").matcher(tool);int layers=0;
+        while(m.find()){layers++;assertTrue(sources.contains("-s"+m.group(1)+".html"),"recording "+m.group(1)+" has its page in the sources");}
+        assertTrue(layers>=20,"layers: "+layers);
+        assertTrue(sources.contains("CC0 1.0 Universal"));
+        // the throw's snap as the thread leaves the fingers; the coils are heard until the limb is off and no longer
+        assertEquals(1,SOUND.length);assertEquals(THROW_SOUND,SOUND[0].sound());assertEquals(THROW,SOUND[0].at()+THROW_LEAD,1e-6);
+        assertTrue(files.get(BIND_SOUND)>=BIND&&files.get(BIND_SOUND)<=BIND+.15f,"the coils' sound lasts to the cut");
+        // each second of the bleeding is pitched a little differently from the one before
+        for(int b=1;b<=StoneFreeRules.BLEED_TICKS;b++){
+            float p=bleedPitch(b);assertTrue(p>=.95f&&p<=1.05f,"its own pitch, near enough: "+p);
+            if(b>1)assertNotEquals(bleedPitch(b-1),p);
+        }
+        for(float v:new float[]{THROW_VOLUME,BIND_VOLUME,CUT_VOLUME,BLEED_VOLUME,RETURN_VOLUME})assertTrue(v>.5f&&v<=1,"heard: "+v);
+    }
+    /**
+     * (2.206.0, user request: "적은 왜 실로 돌아오는데 그냥 뿅 하고 다시 생기게") The part is back with a pop: its piece lies
+     * where it fell to the last frame and nothing fetches it; then it is gone and the limb springs out of the stump.
+     */
+    @Test void thePartPopsBackAndNothingFetchesIt()throws Exception{
+        // the limb's size as it is back: small, over its size in a moment, its own size after
+        assertEquals(1,pop(-.01f),1e-6,"as it is before");assertEquals(1,pop(Float.NaN),1e-6);
+        assertEquals(POP_FROM,pop(0),1e-6,"out of the stump");
+        assertEquals(POP_OVER,pop(POP*POP_PEAK),1e-4,"a little over its size");
+        assertEquals(1,pop(POP),1e-6);assertEquals(1,pop(5),1e-6);
+        float most=0,before=pop(0);
+        for(float t=0;t<POP;t+=1/240f){
+            float k=pop(t);most=Math.max(most,k);
+            assertTrue(Math.abs(k-before)<.15f,"it springs out fast, but in one piece: "+t);before=k;
+            assertTrue(k>=POP_FROM-1e-6&&k<=POP_OVER+1e-6);
+        }
+        assertEquals(POP_OVER,most,.01);assertEquals(1,before,.02,"settled by its end");
+        assertTrue(POP<=.3f&&POP_OVER>1.1f&&POP_FROM<.5f,"a pop: at once, not a growing");
+        // heard once, as its time is up; not of one that is dead or gone, nor of a part that was never off
+        long since=1000,until=since+StoneFreeRules.SEVER_LASTS;
+        assertFalse(pops(until-1,since,until,false,false));assertTrue(pops(until,since,until,false,false));assertTrue(pops(until+7,since,until,false,false));
+        assertFalse(pops(until,since,until,false,true),"once");assertFalse(pops(until,since,until,true,false),"not of one that is over");
+        assertFalse(pops(until,NONE,NONE,false,false),"never off");
+        // the one in the world: off to its time, then popping, then as it is
+        long was=StandRush.ticks;
+        try{
+            var s=new Severed(7,1000);
+            s.since[0]=1000;s.until[0]=1000+StoneFreeRules.SEVER_LASTS;
+            StandRush.ticks=StoneFreeRules.SEVER_LASTS-1;
+            assertTrue(s.off(0,0));assertEquals(1,s.pop(0,0),1e-6);assertEquals(1,s.pop(1,0),1e-6,"the other was never off");
+            // its piece: where it fell, whole, to the last frame before
+            var piece=new Piece(0,false,1000,new Vec3d(0,1.2,0),new org.joml.Quaternionf(),.9375f,4,6,-1,3,new Vec3d(2.6,4,1),0,77);
+            s.pieces[0]=piece;
+            var place=new StoneSeverRender.Place();
+            assertTrue(StoneSeverRender.where(s,0,.99f,place),"there to the last frame");
+            Vec3d last=place.at;
+            assertEquals(1,place.alpha,1e-6,"whole");
+            assertEquals(piece.floor+piece.across*.5/16*piece.scale,last.y,.02,"on the floor");
+            StandRush.ticks=StoneFreeRules.SEVER_LASTS-60;assertTrue(StoneSeverRender.where(s,0,0,place));
+            assertEquals(0,place.at.distanceTo(last),1e-6,"lying where it fell all the while: nothing draws it back");
+            assertTrue(Math.hypot(last.x,last.z)>.5,"and that is away from the body: "+last);
+            // its time up: gone from the floor, the limb on the body at once (small, then over its size, then as it is)
+            StandRush.ticks=StoneFreeRules.SEVER_LASTS;
+            assertFalse(StoneSeverRender.where(s,0,0,place),"gone as the part is back");
+            assertFalse(s.off(0,0),"the limb is drawn again from this very tick");
+            assertEquals(POP_FROM,s.pop(0,0),1e-6);assertTrue(s.pop(0,.5f)>POP_FROM);
+            StandRush.ticks=StoneFreeRules.SEVER_LASTS+2;assertTrue(s.pop(0,0)>1,"over its size a moment on");
+            StandRush.ticks=StoneFreeRules.SEVER_LASTS+10;assertEquals(1,s.pop(0,0),1e-6);
+            // one that is over (dead, gone) does not pop
+            s.endedAt=s.now(0);StandRush.ticks=StoneFreeRules.SEVER_LASTS+1;assertEquals(1,s.pop(0,0),1e-6);
+        }finally{StandRush.ticks=was;}
+        // no thread and no stitches are left of its coming back (the sewing shut of a bleed, Y held, keeps its own ring)
+        String root="src/main/java/dev/sangwoo/celestialfall/";
+        String own=read(root+"client/stand/StoneSever.java"),render=read(root+"client/stand/StoneSeverRender.java"),fx=read(root+"client/stand/StoneSeverFx.java");
+        assertFalse(own.contains("TETHER")||render.contains("tether")||render.contains("TETHER")||fx.contains("TETHER")||fx.contains("pulled"));
+        assertEquals(1,fx.split("Shape\\.RING_LINES",-1).length-1,"the stitches' ring is only the sewing's");
+        assertTrue(fx.indexOf("Shape.RING_LINES")<fx.indexOf("back with a pop"),"and not the pop's");
+        assertTrue(own.contains("RETURN_SOUND,RETURN_VOLUME"),"heard as it pops");
     }
     private static String read(String path)throws Exception{return Files.readString(Path.of(path));}
 }

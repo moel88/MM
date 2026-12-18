@@ -41,16 +41,16 @@ import org.joml.Vector3f;
  * {@link StoneSever#TURNS} times (round their arms and chest, or round their legs), a noose of it on the joint, and home
  * again.</li>
  * <li>A part that is off is the body's own model of it (its forearm and hand, or its shin and foot; the whole limb of a
- * body with no joints), in its own skin: it tumbles from where it was, comes to lie on its side, and in its last moments
- * a thread runs out to it from its stump, goes taut and draws it back, so that it arrives turned as the limb is as it is
- * drawn on the body again.</li>
+ * body with no joints), in its own skin: it tumbles from where it was, comes to lie on its side, and lies there until the
+ * part is back. (2.206.0, user request: "적은 왜 실로 돌아오는데 그냥 뿅 하고 다시 생기게") No thread fetches it: at its
+ * time it is gone from the floor, and the limb is on the body at once (StoneSever.pop).</li>
  * </ul>
  */
 final class StoneSeverRender {
     private StoneSeverRender(){}
 
-    /** How many times as thick as the arm's thread the flying thread is drawn (it is seen from further off, alone in the air), and the one that brings a piece back. */
-    static final float GAUGE=1.6f,TETHER_GAUGE=1.15f;
+    /** How many times as thick as the arm's thread the flying thread is drawn (it is seen from further off, alone in the air). */
+    static final float GAUGE=1.6f;
     /** How many points a turn of a coil is laid with. */
     static final int ROUND=20;
     /** A piece has done tumbling and lies flat this long after it came off (seconds). */
@@ -112,34 +112,27 @@ final class StoneSeverRender {
     /** Where a piece is this frame. */
     static final class Place {
         Vec3d at;final Quaternionf turn=new Quaternionf();
-        /** How solid it is, how far it has been drawn back to its stump (0 lying, 1 on), and how long the thread from its stump has been out (seconds; below 0: none yet). */
-        float alpha,pulled,tether;
+        /** How solid it is. */
+        float alpha;
         /** Where its cut end is. */
         Vec3d end(Piece piece){var v=turn.transform(new Vector3f(0,-piece.length*.5f/16f*piece.scale,0));return at.add(v.x,v.y,v.z);}
     }
     /**
-     * Where piece {@code p} of {@code s} is this frame (false: it is not drawn: none, not off yet, or on again): tumbling
-     * to rest from where it came off, and in its last {@link StoneSever#PULL} seconds drawn back to its stump on
-     * {@code e}, turning to lie as the limb does.
+     * Where piece {@code p} of {@code s} is this frame (false: it is not drawn: none, not off yet, or the part is back):
+     * tumbling to rest from where it came off, and lying there until the part's time is up. Nothing brings it back
+     * (2.206.0): it is there, whole, to the last frame before the part is on the body again, and then it is not.
      */
-    static boolean where(Severed s,LivingEntity e,int p,float delta,Place into){
+    static boolean where(Severed s,int p,float delta,Place into){
         var piece=s.pieces[p];if(piece==null)return false;
         double now=s.now(delta);float age=(float)((now-piece.since)/20);
         if(age<0)return false;
-        float alpha=1,left=Float.MAX_VALUE;
+        float alpha=1;
         if(s.ended()){alpha=1-(float)((now-s.endedAt)/20/StoneSever.FADE);if(alpha<=0)return false;}
-        else{if(now>=s.until[p])return false;left=(float)((s.until[p]-now)/20);}
+        else if(now>=s.until[p])return false;
         double[] at=piece.toss.at(age);
         float u=1-Math.min(1,age/TUMBLE),settle=1-u*u*u;
         into.turn.rotationAxis((float)(piece.spins*2*Math.PI*settle),piece.axis).mul(new Quaternionf().slerp(piece.flat,settle)).mul(piece.turn);
-        var pos=new Vec3d(at[0],at[1],at[2]);
-        float pull=left<StoneSever.PULL?1-left/StoneSever.PULL:0;pull=pull*pull*(3-2*pull);
-        if(pull>0&&e!=null){
-            var st=StoneSever.stump(e,p,delta);
-            pos=pos.lerp(st.centre,pull);
-            into.turn.slerp(st.lower,pull);
-        }
-        into.at=pos;into.alpha=alpha;into.pulled=pull;into.tether=left<StoneSever.TETHER?StoneSever.TETHER-left:-1;
+        into.at=new Vec3d(at[0],at[1],at[2]);into.alpha=alpha;
         return true;
     }
 
@@ -271,29 +264,9 @@ final class StoneSeverRender {
         if(e==null)return;
         for(int p=0;p<2;p++){
             var piece=s.pieces[p];
-            if(piece==null||!where(s,e,p,delta,PLACE))continue;
+            if(piece==null||!where(s,p,delta,PLACE))continue;
             model(mc,ctx,e,piece,PLACE,cam);
-            if(PLACE.tether>=0&&!s.ended())tether(mc,ctx,e,piece,p,PLACE,delta,cam,pose);
         }
-    }
-    /** The thread from the stump to its piece: it runs out to it (sagging), goes taut, and then the piece comes in on it. */
-    private static void tether(MinecraftClient mc,WorldRenderContext ctx,LivingEntity e,Piece piece,int p,Place place,float delta,Vec3d cam,Matrix4f pose){
-        var from=StoneSever.stump(e,p,delta).joint;var to=place.end(piece);
-        float grown=StoneSever.smooth(place.tether/.34f),taut=StoneSever.smooth((place.tether-.3f)/.4f);
-        double far=from.distanceTo(to);
-        if(far<.03||grown<=0)return;
-        // slack, it hangs between them (never under the floor the piece lies on)
-        double sag=Math.min(.5,.3*far)*(1-taut);
-        var mid=from.lerp(to,.5);
-        mid=new Vec3d(mid.x,Math.max(piece.floor+.03,mid.y-sag*2),mid.z);
-        LINE.clear();
-        int n=MathHelper.clamp((int)(far*6)+8,8,40);
-        for(int i=0;i<=n;i++){
-            float s=grown*i/n,r=1-s;
-            double x=r*r*from.x+2*r*s*mid.x+s*s*to.x,y=r*r*from.y+2*r*s*mid.y+s*s*to.y,z=r*r*from.z+2*r*s*mid.z+s*s*to.z;
-            add(pose,new Vec3d(x,y,z),cam,0,1,grown<1?Math.min(1,(grown-s)/.12f):1);
-        }
-        lay(mc,ctx,from,TETHER_GAUGE,1,0);
     }
     /** The piece itself: the body's own model of it, in its own skin. */
     private static void model(MinecraftClient mc,WorldRenderContext ctx,LivingEntity e,Piece piece,Place place,Vec3d cam){

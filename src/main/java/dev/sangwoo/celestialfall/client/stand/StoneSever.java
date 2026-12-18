@@ -63,7 +63,10 @@ import static dev.sangwoo.celestialfall.stand.StoneFreeStance.*;
  * <li>the part that is off is not drawn on them (below the elbow or the knee on a body with joints: a player, a boss,
  * the dummy; a whole arm or leg on the game's own two-legged mobs; nothing is taken off a body of another shape), it
  * lies where it fell (StoneSeverRender), the stump bleeds for five seconds (StoneSeverFx), and ten seconds after the cut
- * a thread from the stump draws it back and sews it on.</li>
+ * it is back with a pop (2.206.0, user request: "적은 왜 실로 돌아오는데 그냥 뿅 하고 다시 생기게": no thread fetches it;
+ * the piece on the floor is gone and the limb is on the body at once, springing out of the stump, {@link #pop});</li>
+ * <li>(2.206.0, the same request: "소리는 너가 새로 만들어 걍 어디서 다운로드 받아서") its sounds are its own, cut from
+ * recordings that were downloaded: the thread thrown, its coils, the cut, each second of the bleeding, the pop.</li>
  * </ul>
  * The thread and the pieces are drawn by StoneSeverRender, the light and the blood by StoneSeverFx.
  */
@@ -108,8 +111,18 @@ public final class StoneSever {
     static final float TURNS=4.5f;
     /** How hard the camera is shaken as the limb comes off (degrees), and how long the shake rings. */
     static final float SHAKE=1.7f,SHAKE_TAU=.16f;
-    /** The thread's whip as it leaves the hand, and the limb as it comes off (the mod's own sounds: there is no new one). */
-    static final GoldSounds.Cue[] SOUND={new GoldSounds.Cue(THROW-.04f,"xchara_slash",.34f,1.75f)};
+    /**
+     * Its sounds (2.206.0, user request: "소리는 너가 새로 만들어 걍 어디서 다운로드 받아서"): its own, cut from recordings
+     * that were downloaded (tools/stand/make_stone_t_sounds.py; third_party/stone-free-t-sounds/SOURCES.md), none of them
+     * another skill's. How loud each is: the thread thrown, wound round the one it caught, the limb coming off, a second
+     * of the bleeding, and the part popping back.
+     */
+    static final float THROW_VOLUME=.9f,BIND_VOLUME=.85f,CUT_VOLUME=1,BLEED_VOLUME=.8f,RETURN_VOLUME=.9f;
+    static final String THROW_SOUND="stone_free_sever_throw",BIND_SOUND="stone_free_sever_bind",CUT_SOUND="stone_free_sever_cut",BLEED_SOUND="stone_free_sever_bleed",RETURN_SOUND="stone_free_sever_return";
+    /** The thrown thread's snap is this far into its sound (seconds): the sound begins that long before the thread leaves the fingers. */
+    static final float THROW_LEAD=.04f;
+    /** The thread's snap and hiss as it leaves the hand (the rest are played as the server's word of them comes). */
+    static final GoldSounds.Cue[] SOUND={new GoldSounds.Cue(THROW-THROW_LEAD,THROW_SOUND,THROW_VOLUME)};
 
     // ───────────────────────────── a cast ─────────────────────────────
 
@@ -131,6 +144,9 @@ public final class StoneSever {
         /** Begun here ahead of the server's word (the engine's prediction): the tick of its key here, the server's start once told, and the cooldown as it was. */
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
         final GoldSounds.Run sound=new GoldSounds.Run(SOUND);
+        /** The sound of its coils on the one it caught (null: none, or out of hearing): hushed if the thread snaps or the cast is thrown over. */
+        GoldSounds.Sound bound;
+        void hush(){if(bound!=null){bound.fade();bound=null;}}
         /** This frame, in the world: the stand's fingers, where the thread's end is, and the frame they were found in. */
         Vec3d hand,tip;long frame=-1;
         /** The one it has, as they were last seen: where the first coil lies on them, the joint the noose is on, and whether these are this frame's. */
@@ -184,8 +200,27 @@ public final class StoneSever {
 
     /** No time (the server's own is as far back; anything this far back is none). */
     static final long NONE=Long.MIN_VALUE/8;
-    /** A piece is drawn back to its stump over this long, after a thread has run out to it from the stump over the time before that. */
-    static final float PULL=.55f,TETHER=1.35f;
+    /**
+     * (2.206.0, user request: "적은 왜 실로 돌아오는데 그냥 뿅 하고 다시 생기게") A part that is off comes back with a pop: no
+     * thread fetches its piece. At its time the piece lying on the floor is gone, and the limb is there on the body at
+     * once, springing out of the stump over {@code POP} seconds: from {@code POP_FROM} of its size, a little over it
+     * ({@code POP_OVER}) by {@code POP_PEAK} of that time, and its own size after.
+     */
+    static final float POP=.22f,POP_FROM=.3f,POP_OVER=1.2f,POP_PEAK=.4f;
+    /** How big a part is drawn {@code back} seconds after it came back (1: as it is; before it is back, and once it has settled). */
+    static float pop(float back){
+        if(!(back>=0)||back>=POP)return 1;
+        float x=back/POP;
+        if(x<POP_PEAK){float u=1-x/POP_PEAK;return POP_FROM+(POP_OVER-POP_FROM)*(1-u*u*u);}
+        float u=(x-POP_PEAK)/(1-POP_PEAK);
+        return 1+(POP_OVER-1)*(1-u*u*(3-2*u));
+    }
+    /** Whether a part's coming back is heard now: it was off, its time is up, its owner is still there, and it has not been heard yet. */
+    static boolean pops(double now,long since,long until,boolean ended,boolean heard){
+        return !heard&&!ended&&since>NONE&&until>NONE&&now>=until;
+    }
+    /** The pitch of the {@code beat}th second of the bleeding: no two in a row quite alike. */
+    static float bleedPitch(int beat){return .96f+.04f*Math.floorMod(beat*2,5)/2f;}
     /** A piece whose owner is gone or dead fades in this long. */
     static final float FADE=.4f;
 
@@ -253,6 +288,8 @@ public final class StoneSever {
         double staunchedAt=Double.NaN,endedAt=Double.NaN;
         /** The last second of bleeding whose drops were heard. */
         int beat;
+        /** Whether each part's coming back has been heard ([ARM], [LEG]). */
+        final boolean[] popped=new boolean[2];
         /** Where the owner was last seen (for one no longer here). */
         Vec3d last;
         Severed(int id,long offset){this.id=id;this.offset=offset;}
@@ -261,6 +298,8 @@ public final class StoneSever {
         boolean ended(){return !Double.isNaN(endedAt);}
         /** Whether {@code part} is off now. */
         boolean off(int part,float delta){double n=now(delta);return !ended()&&since[part]>NONE&&n>=since[part]&&n<until[part];}
+        /** How big {@code part} is drawn just now: it springs out of the stump as it comes back ({@link StoneSever#pop}; 1: as it is). */
+        float pop(int part,float delta){return ended()||since[part]<=NONE||until[part]<=NONE?1:StoneSever.pop((float)((now(delta)-until[part])/20));}
         /** Whether it bleeds now. */
         boolean bleeds(float delta){double n=now(delta);return !ended()&&bleedSince>NONE&&n>=bleedSince&&n<bleedUntil;}
         /** Whether anything of it is left to show. */
@@ -273,6 +312,8 @@ public final class StoneSever {
     private static final Map<Integer,Severed> SEVERED=new HashMap<>();
     /** The parts of models this has hidden (a child of a limb stays hidden until it is shown again: only what this hid is shown again by it). */
     private static final Set<ModelPart> HIDDEN=Collections.newSetFromMap(new IdentityHashMap<>());
+    /** The parts of models this draws bigger or smaller just now (a part popping back: only what this sized is put back to its own size by it). */
+    private static final Set<ModelPart> SIZED=Collections.newSetFromMap(new IdentityHashMap<>());
 
     // ───────────────────────────── the server's word ─────────────────────────────
 
@@ -302,10 +343,12 @@ public final class StoneSever {
         ClientTickEvents.END_CLIENT_TICK.register(StoneSever::tick);
     }
     private static void clear(MinecraftClient mc){
-        for(var c:CASTS.values())c.sound.stop(mc);
+        for(var c:CASTS.values()){c.sound.stop(mc);if(c.bound!=null){mc.getSoundManager().stop(c.bound);c.bound=null;}}
         CASTS.clear();SEVERED.clear();PREDICTION.clear();StoneSeverFx.clear();
         for(var part:HIDDEN)part.visible=true;
         HIDDEN.clear();
+        for(var part:SIZED)part.xScale=part.yScale=part.zScale=1;
+        SIZED.clear();
         heldT=asked=false;
     }
     private static void changed(MinecraftClient mc){
@@ -333,10 +376,18 @@ public final class StoneSever {
             // its owner gone from this world without a word (out of sight): what is left of it fades
             if(e==null&&!s.ended()&&s.last!=null)s.endedAt=s.now(0);
             if(e instanceof LivingEntity l&&bleedBeat(s)>s.beat){
-                // each second of bleeding, its drops are heard (quietly; the harm itself is the server's)
+                // each second of bleeding, its spurt and drops are heard (quietly; the harm itself is the server's)
                 s.beat=bleedBeat(s);
                 boolean ours=mc.player!=null&&(mc.player.getId()==s.id||mc.player.getId()==s.by);
-                GoldSounds.play(mc,"crazy_diamond_blood_patter",.5f*GoldSounds.volume(mc,ours,l.getPos()),1.08f);
+                GoldSounds.play(mc,BLEED_SOUND,BLEED_VOLUME*GoldSounds.volume(mc,ours,l.getPos()),bleedPitch(s.beat));
+            }
+            for(int p=0;p<2;p++){
+                if(!pops(s.now(0),s.since[p],s.until[p],s.ended(),s.popped[p]))continue;
+                // the part is back: its pop (once; nothing is heard of one whose owner is dead or gone)
+                s.popped[p]=true;
+                if(!(e instanceof LivingEntity l)||!l.isAlive())continue;
+                boolean ours=mc.player!=null&&(mc.player.getId()==s.id||mc.player.getId()==s.by);
+                GoldSounds.play(mc,RETURN_SOUND,RETURN_VOLUME*GoldSounds.volume(mc,ours,l.getPos()),1);
             }
         }
         StoneSeverFx.tick(mc);
@@ -364,7 +415,7 @@ public final class StoneSever {
                     return;
                 }
             }
-            if(c!=null)c.sound.cut();
+            if(c!=null){c.sound.cut();c.hush();}
             c=new Cast(start,serverNow-start,StandRush.ticks,yaw,held,aim,(int)(start*31+id.getLeastSignificantBits()));
             c.ready=ready;
             if(!Float.isNaN(aim)){var first=first(mc,mc.world.getPlayerByUuid(id),yaw);c.target=first==null?-1:first.getId();}
@@ -377,17 +428,22 @@ public final class StoneSever {
         var user=mc.world.getPlayerByUuid(id);
         boolean ours=mc.player!=null&&(mc.player.getUuid().equals(id)||mc.player.getId()==other);
         switch(type){
-            case StoneFreeSever.CAUGHT->{c.caughtAt=at;c.target=other;c.take(part);c.missedAt=Float.NaN;}
+            case StoneFreeSever.CAUGHT->{
+                // the coils run round them and are drawn tight, until the cut (heard once, as the catch is first told)
+                if(!c.caught()&&!c.snapped()){
+                    var caught=mc.world.getEntityById(other);
+                    c.bound=GoldSounds.play(mc,BIND_SOUND,BIND_VOLUME*GoldSounds.volume(mc,ours,user==null?null:user.getPos(),caught==null?null:caught.getPos()),1);
+                }
+                c.caughtAt=at;c.target=other;c.take(part);c.missedAt=Float.NaN;
+            }
             case StoneFreeSever.MISSED->{if(!c.caught())c.missedAt=at;}
             case StoneFreeSever.CUT->{
                 if(!c.caught())c.caughtAt=Math.max(0,at-BIND);
                 c.cutAt=at;c.target=other;c.take(part);
-                // the limb comes off: the mod's own cutting sound and Crazy Diamond's blood
-                float volume=GoldSounds.volume(mc,ours,user==null?null:user.getPos(),c.anchor);
-                GoldSounds.play(mc,"xchara_slash",.85f*volume,1.12f);
-                GoldSounds.play(mc,"crazy_diamond_blood_splat",.9f*volume,1);
+                // the limb comes off: the taut thread drawn through it, and the wet of it
+                GoldSounds.play(mc,CUT_SOUND,CUT_VOLUME*GoldSounds.volume(mc,ours,user==null?null:user.getPos(),c.anchor),1);
             }
-            case StoneFreeSever.SNAPPED->{if(!c.snapped()&&!c.cut()){c.snappedAt=at;c.why=why;}}
+            case StoneFreeSever.SNAPPED->{if(!c.snapped()&&!c.cut()){c.snappedAt=at;c.why=why;c.hush();}}
             default->{}
         }
     }
@@ -421,6 +477,8 @@ public final class StoneSever {
             if(since<=NONE||until<=NONE){if(s.until[p]>now)s.until[p]=(long)Math.floor(now);continue;}
             boolean was=s.since[p]>NONE&&now<s.until[p];
             s.since[p]=was?Math.min(s.since[p],since):since;s.until[p]=until;
+            // (off again: its coming back is to be heard again)
+            s.popped[p]=false;
             // a piece for a part newly off (one already off and cut again only stays off longer: its piece lies where it is)
             if(!was&&e!=null)s.pieces[p]=piece(mc,s,e,p,since);
         }
@@ -467,7 +525,7 @@ public final class StoneSever {
         int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
         if(GoldCasts.started(did)){
             float yaw=MathHelper.wrapDegrees(pl.getYaw());
-            if(old!=null)old.sound.cut();
+            if(old!=null){old.sound.cut();old.hush();}
             var first=first(mc,pl,yaw);
             var c=new Cast(now,0,StandRush.ticks,yaw,hold,aim(pl,yaw,first),(int)(now*31+id.getLeastSignificantBits()));
             c.here=true;c.pressedAt=now;c.prior=old==null?0:old.ready;c.ready=c.prior;c.target=first==null?-1:first.getId();
@@ -481,7 +539,7 @@ public final class StoneSever {
         var c=CASTS.get(mc.player.getUuid());
         if(c==null||!c.here||c.pressedAt!=start||c.serverStart!=Long.MIN_VALUE)return;
         if(!c.snapped())c.snappedAt=Math.max(0,c.age(0));
-        c.sound.cut();c.ready=c.prior;
+        c.sound.cut();c.hush();c.ready=c.prior;
     }
     static boolean engine(){return EngineClient.canEngine()&&ClientPlayNetworking.canSend(StoneFreeSever.ENGINE);}
     private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&engine();}
@@ -753,10 +811,21 @@ public final class StoneSever {
         if(shown){if(HIDDEN.remove(part))part.visible=true;}
         else if(part.visible){part.visible=false;HIDDEN.add(part);}
     }
+    private static void size(ModelPart part,float k){
+        if(k!=1){part.xScale=part.yScale=part.zScale=k;SIZED.add(part);}
+        else if(SIZED.remove(part))part.xScale=part.yScale=part.zScale=1;
+    }
+    /** How big {@code e}'s {@code part} (StoneFreeRules.ARM or LEG) is drawn just now: it springs out of the stump as it pops back (1: as it is). */
+    public static float popped(Entity e,int part){
+        if(SEVERED.isEmpty()||e==null)return 1;
+        var s=SEVERED.get(e.getId());
+        return s==null?1:s.pop(part==StoneFreeRules.LEG?1:0,MinecraftClient.getInstance().getTickDelta());
+    }
     /**
      * A model about to be drawn for {@code e}, posed: the part of it that is off is not drawn (below its joint where the
-     * model has one, the whole limb where it has none), and where its stumps are is taken from the pose (for the piece,
-     * the blood and the thread that brings it back). Called wherever a body or its armour is posed.
+     * model has one, the whole limb where it has none), a part just back is drawn springing out of its stump
+     * ({@link #pop}), and where its stumps are is taken from the pose (for the piece, the blood and the light of its
+     * coming back). Called wherever a body or its armour is posed.
      */
     public static void hide(BipedEntityModel<?> model,Entity e){hide(model,e,false);}
     /**
@@ -766,23 +835,27 @@ public final class StoneSever {
      */
     public static void hideWorn(BipedEntityModel<?> model,Entity e){hide(model,e,true);}
     private static void hide(BipedEntityModel<?> model,Entity e,boolean worn){
-        if(e==null||(SEVERED.isEmpty()&&CASTS.isEmpty()&&HIDDEN.isEmpty()))return;
+        if(e==null||(SEVERED.isEmpty()&&CASTS.isEmpty()&&HIDDEN.isEmpty()&&SIZED.isEmpty()))return;
         float delta=MinecraftClient.getInstance().getTickDelta();
         var s=SEVERED.get(e.getId());
         boolean arm=s!=null&&s.off(0,delta),leg=s!=null&&s.off(1,delta);
+        float armPop=s==null?1:s.pop(0,delta),legPop=s==null?1:s.pop(1,delta);
         boolean jointed=model.rightArm.hasChild("elbow")&&model.rightLeg.hasChild("knee");
         if(jointed){
             show(model.rightArm.getChild("elbow"),!arm);show(model.rightLeg.getChild("knee"),!leg);
+            size(model.rightArm.getChild("elbow"),armPop);size(model.rightLeg.getChild("knee"),legPop);
             if(model instanceof PlayerEntityModel<?> pm){
-                if(pm.rightSleeve.hasChild("elbow"))show(pm.rightSleeve.getChild("elbow"),!arm);
-                if(pm.rightPants.hasChild("knee"))show(pm.rightPants.getChild("knee"),!leg);
+                if(pm.rightSleeve.hasChild("elbow")){show(pm.rightSleeve.getChild("elbow"),!arm);size(pm.rightSleeve.getChild("elbow"),armPop);}
+                if(pm.rightPants.hasChild("knee")){show(pm.rightPants.getChild("knee"),!leg);size(pm.rightPants.getChild("knee"),legPop);}
             }
         }else if(worn){
+            // (what it wears takes its limbs' sizes from the body's own each time the game draws it)
             if(arm)model.rightArm.visible=false;
             if(leg)model.rightLeg.visible=false;
         }else{
             show(model.rightArm,!arm);show(model.rightLeg,!leg);
-            if(model instanceof PlayerEntityModel<?> pm){show(pm.rightSleeve,!arm);show(pm.rightPants,!leg);}
+            size(model.rightArm,armPop);size(model.rightLeg,legPop);
+            if(model instanceof PlayerEntityModel<?> pm){show(pm.rightSleeve,!arm);show(pm.rightPants,!leg);size(pm.rightSleeve,armPop);size(pm.rightPants,legPop);}
         }
         if(!worn&&e instanceof LivingEntity l&&watched(e.getId()))capture(model,l,jointed,delta);
     }
