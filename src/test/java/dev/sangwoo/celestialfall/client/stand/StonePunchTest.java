@@ -276,8 +276,12 @@ class StonePunchTest {
         assertTrue(inPredict.contains("changed(mc);"),"and before R begins one");
         int changed=s.indexOf("private static void changed(MinecraftClient mc){");
         String inChanged=s.substring(changed,s.indexOf("\n    }",changed));
-        assertTrue(inChanged.contains("if(world==mc.world)return;")&&inChanged.contains("p.sound.stop(mc)")&&inChanged.contains("world=mc.world;"),
+        assertTrue(inChanged.contains("if(world==mc.world)return;")&&inChanged.contains("hush(mc,p)")&&inChanged.contains("world=mc.world;"),
             "another world: its punches let go and their sounds stopped");
+        // (2.204.0) both of a punch's sounds: the one sent by the user and the blow's
+        int hush=s.indexOf("private static void hush(MinecraftClient mc,Punch p){");
+        String inHush=s.substring(hush,s.indexOf("\n    }",hush));
+        assertTrue(inHush.contains("p.sound.stop(mc)")&&inHush.contains("mc.getSoundManager().stop(p.blow)"),"both its sounds");
     }
     /**
      * Its aura stays about its body: the forearm run out along the cord, and the cord, leave the aura's mask smoothly within
@@ -294,5 +298,87 @@ class StonePunchTest {
             assertTrue(keep<=last+1e-6f&&last-keep<.012f,"no step at "+pull);last=keep;
         }
         assertTrue(StoneFreeRenderer.AURA_LEAVES<=.5f+1e-6f,"gone before the cord is long enough to reach the mask's edge");
+    }
+
+    /**
+     * (2.204.0, user request: "지금 R스킬 전체적으로 너무 짜치니까 이펙트를 확 올려줘 누가봐도 멋있게"; asked and answered:
+     * "2 추천대로", which is the screen shaken as it lands and no frame of black and white.) The camera's shake as it
+     * lands on someone: nothing before it lands; in over a frame or two with no jump at 60 fps; at its hardest within
+     * two frames of landing; a guard's a little over half of it; gone within 0.7 s; none when no one is struck, when
+     * a perfect guard takes it, or when it was stopped before it landed.
+     */
+    @Test void theCameraShakesAsItLandsOnSomeoneAndOnlyThen(){
+        float at=CONTACT;
+        assertEquals(0,shake(at-.03f,at,StoneFreePunch.STRUCK,Float.NaN),0f);
+        assertEquals(0,shake(.2f,Float.NaN,StoneFreePunch.STRUCK,Float.NaN),0f,"not landed");
+        float last=0,most=0,mostAt=0;
+        for(float t=at-.05f;t<=at+.8f;t+=FRAME){
+            float v=shake(t,at,StoneFreePunch.STRUCK,Float.NaN);
+            assertTrue(v>=0&&v<=SHAKE+1e-5f,"within its strength at "+t);
+            assertTrue(Math.abs(v-last)<=SHAKE*.75f,"no jump at "+t+": "+last+" to "+v);
+            if(v>most){most=v;mostAt=t;}
+            last=v;
+        }
+        assertTrue(most>SHAKE*.8f,"about its whole strength: "+most);
+        assertTrue(mostAt>=at-.001f&&mostAt<=at+2*FRAME+.016f,"hardest as it lands: "+mostAt);
+        assertEquals(0,last,1e-3f,"gone");
+        assertEquals(0,shake(at+.71f,at,StoneFreePunch.STRUCK,Float.NaN),0f);
+        // a guard's is weaker; a perfect guard and no one struck shake nothing; nor does a punch stopped before it landed
+        float hit=shake(at+.015f,at,StoneFreePunch.STRUCK,Float.NaN),guard=shake(at+.015f,at,StoneFreePunch.GUARDED,Float.NaN);
+        assertEquals(SHAKE,hit,1e-4f);assertEquals(SHAKE*SHAKE_GUARDED,guard,1e-4f);
+        assertTrue(SHAKE_GUARDED>.3f&&SHAKE_GUARDED<.8f);
+        assertEquals(0,shake(at+.015f,at,StoneFreePunch.PERFECT,Float.NaN),0f);
+        assertEquals(0,shake(at+.015f,at,StoneFreePunch.NOBODY,Float.NaN),0f);
+        assertEquals(0,shake(at+.015f,at,StoneFreePunch.STRUCK,at-.1f),0f,"stopped before it landed");
+        assertEquals(hit,shake(at+.015f,at,StoneFreePunch.STRUCK,at+.3f),0f,"stopped after it landed: it had landed");
+        // no harder than Crazy Diamond's strong punch (the same measure); the camera asks for it
+        assertEquals(DiamondPunch.SHAKE,SHAKE,1e-6f);
+        assertTrue(readString("src/main/java/dev/sangwoo/celestialfall/client/kageno/KagenoCamera.java").contains("StonePunch.shake(delta)"));
+    }
+    private static String readString(String path){try{return Files.readString(Path.of(path));}catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}}
+
+    /**
+     * (2.204.0, asked and answered: "2 추천대로", which is a sound of the blow added as it lands.) The blow's sound is
+     * begun silent two ticks before the fist lands, so that it is there to be heard the moment it does, and is one of
+     * the mod's own sounds; the sound sent by the user still plays from the press, as before.
+     */
+    @Test void theBlowsSoundIsBegunBeforeItLandsAndIsOneOfTheMods()throws Exception{
+        assertEquals(2/20f,BLOW_LEAD,1e-6f);
+        assertTrue(BLOW_LEAD<CONTACT-THROWN+.2f&&BLOW_VOLUME>0&&BLOW_VOLUME<=1);
+        var src=Files.readString(Path.of("src/main/java/dev/sangwoo/celestialfall/client/stand/StonePunch.java"));
+        var m=java.util.regex.Pattern.compile("new StandAttack\\.Heavy\\(dev\\.sangwoo\\.celestialfall\\.CelestialFall\\.id\\(\"([a-z_0-9]+)\"\\),true,").matcher(src);
+        assertTrue(m.find(),"its blow's sound");
+        String sound=m.group(1);
+        assertTrue(Files.readString(Path.of("src/main/resources/assets/celestialfall/sounds.json")).contains("\""+sound+"\""),sound+" is in sounds.json");
+        assertTrue(Files.exists(Path.of("src/main/resources/assets/celestialfall/sounds/"+sound+".ogg")),sound+".ogg");
+        // heard only when it lands on someone: a perfect guard and no one struck fade it, and so does a punch stopped
+        assertTrue(src.contains("if(p.blow!=null){p.blow.strike(p.hit());p.blowJudged=true;}"));
+        assertEquals("stone_free_punch",SOUND[0].sound());assertEquals(0,SOUND[0].at(),1e-9);
+    }
+
+    /**
+     * (2.204.0) Its effects' measures: no larger than Star Platinum's strong punch (asked and answered: "2 추천대로",
+     * which is about its size and no larger); the rings of air left open along its way come one after another while
+     * the fist runs out, the last before it lands; its dust is pale and a little blue, by day and in the dark.
+     */
+    @Test void itsEffectsAreNoLargerThanStarPlatinumsAndItsRingsOpenInTurn(){
+        assertEquals(HeavyPunchFx.SIZE,StonePunchFx.SIZE,1e-9);assertEquals(HeavyPunchFx.G,StonePunchFx.G,1e-9);
+        assertTrue(StonePunchFx.BURST_HALF<=HeavyPunchFx.BURST_HALF&&StonePunchFx.BURST_HALF>=HeavyPunchFx.BURST_HALF*.8);
+        assertTrue(StonePunchFx.GUARD_HALF<StonePunchFx.BURST_HALF*.6&&StonePunchFx.AIR<StonePunchFx.GUARD_HALF);
+        float last=RUN;
+        for(int k=0;k<StonePunchFx.RINGS.length;k++){
+            float at=StonePunchFx.ringAt(k);
+            assertTrue(at>last+.02f&&at<CONTACT-.01f,"ring "+k+" at "+at);
+            // the fist is that far along its way then
+            assertEquals(StonePunchFx.RINGS[k],run(at),2e-3f);
+            last=at;
+        }
+        for(float day:new float[]{.3f,.6f,1f}){
+            int c=StonePunchFx.dust(day);int r=c>>16&255,g=c>>8&255,b=c&255;
+            assertTrue(g>=r&&g>=b&&r<=255&&g<=255,"the mist's lilac turned pale: "+Integer.toHexString(c));
+            assertEquals(250*day,g,1.01f);
+        }
+        // pale sky blue and white: its two lights are tints of the white ramp, bluer than red
+        for(int c:new int[]{StonePunchFx.SKY,StonePunchFx.WHITE,StonePunchFx.PALE})assertTrue((c&255)==255&&(c>>8&255)>(c>>16&255)&&(c>>16&255)>=0x90,Integer.toHexString(c));
     }
 }

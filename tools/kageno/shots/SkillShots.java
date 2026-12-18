@@ -420,7 +420,7 @@ public final class SkillShots implements ClientModInitializer {
             if(bodies>0||shake>0||flash>0)log.append(String.format(Locale.ROOT,"  %s knock at %d: %d knocked, back %.3f, lean %.1f, flash %.2f, shake %.2f%n",dev.sangwoo.celestialfall.stand.StandManager.stoneFree(mc.player)?"stone":"diamond",age,bodies,back,lean,flash,shake));
         }
         // (2.200.0) Stone Free's R, its strong punch on a string: every tick while it is on, its punch as drawn here
-        // ("age,landed,struck,did,stopped,sounds,reach") and its prediction, how far from its shoulder its knuckles are and
+        // ("age,landed,struck,did,stopped,sounds,reach,blow": blow is how loud its blow's sound is, 2.204.0) and the camera's shake and its prediction, how far from its shoulder its knuckles are and
         // how far short of where they are thrown, how far off that the renderer drew them (its arm really points there), how
         // far down its arm its forearm is drawn and how many pieces of cord were drawn
         if(mc.player!=null&&mc.world!=null&&dev.sangwoo.celestialfall.stand.StandManager.stoneFree(mc.player)){
@@ -433,7 +433,7 @@ public final class SkillShots implements ClientModInitializer {
                         d[1].distanceTo(d[0]),d[2].distanceTo(d[1]),drawn.distanceTo(d[1]),drawn.distanceTo(d[2]),dev.sangwoo.celestialfall.client.stand.StoneFreeRenderer.pullDrawn,
                         dev.sangwoo.celestialfall.client.stand.StoneFreeRenderer.piecesDrawn,dev.sangwoo.celestialfall.client.stand.StoneFreeRenderer.punchesDrawn);
                 }
-                log.append(String.format(Locale.ROOT,"  stone R at %d: punch %s (%s); %s%n",age,dev.sangwoo.celestialfall.client.stand.StonePunch.describe(su,0),dev.sangwoo.celestialfall.client.stand.StonePunch.predictedDescribe(su),where));
+                log.append(String.format(Locale.ROOT,"  stone R at %d: punch %s (%s), shake %.2f; %s%n",age,dev.sangwoo.celestialfall.client.stand.StonePunch.describe(su,0),dev.sangwoo.celestialfall.client.stand.StonePunch.predictedDescribe(su),dev.sangwoo.celestialfall.client.stand.StonePunch.shake(0),where));
             }
         }
         // (2.202.0) Stone Free's Y, the body come undone into thread and the sewing: every tick while either shows, both as

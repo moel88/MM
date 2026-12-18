@@ -87,6 +87,20 @@ public final class StonePunch {
     static final float BODY_LOW=.3f,BODY_HIGH=.85f;
     /** (The user: "누르자마자 틀기") The sound, as the punch begins. */
     static final GoldSounds.Cue[] SOUND={new GoldSounds.Cue(0,"stone_free_punch",1)};
+    /**
+     * (2.204.0: asked whether a hit sound should be added as it lands, they took the recommendation, to add one.) The
+     * blow's sound, the mod's own strong punch's (Star Platinum's: star_platinum_heavy_hit), played as Star Platinum's
+     * is (StandAttack.Heavy): started BLOW_LEAD before the fist lands, so the crack in it (0.1 s into its file) comes as
+     * the fist lands, and silent until this client judges, a tick before, whether its fist strikes someone; then as the
+     * server says (struck, or through a guard: it sounds; no one, or a perfect guard: it fades out). How loud it is.
+     */
+    static final float BLOW_LEAD=.1f,BLOW_VOLUME=1f;
+    /**
+     * (2.204.0: asked, "추천대로": the screen only shaken as it lands, no impact frame.) How hard its blow shakes the
+     * camera of its user and of whom it strikes (degrees; Crazy Diamond's R's is 1.1), how long it takes to die away, and
+     * how much of it a guard leaves.
+     */
+    static final float SHAKE=1.1f,SHAKE_TAU=.09f,SHAKE_GUARDED=.55f;
 
     /** A punch as heard. */
     public static final class Punch {
@@ -108,6 +122,8 @@ public final class StonePunch {
         /** The world tick it is ready again. */
         long ready;
         final GoldSounds.Run sound=new GoldSounds.Run(SOUND);
+        /** Its blow's sound (null: not begun, or not heard here), whether it was asked for, and whether this client has judged if it strikes. */
+        StandAttack.Heavy blow;boolean blowAsked,blowJudged;
         /** Drawn here as its user's key went down (the local player's): its press's tick here, the server's start once told (MIN_VALUE: not yet), and the ready it had before (back to it if the server never threw it). */
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
         boolean is(long s){return start==s||serverStart==s;}
@@ -148,7 +164,7 @@ public final class StonePunch {
                 event(mc,user,type,start,serverNow,yaw,aim,ready,struck,did);
             });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->mc.execute(()->{for(var p:PUNCHES.values())p.sound.stop(mc);PUNCHES.clear();world=null;heldR=false;}));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->mc.execute(()->{for(var p:PUNCHES.values())hush(mc,p);PUNCHES.clear();world=null;heldR=false;}));
         ClientTickEvents.END_CLIENT_TICK.register(StonePunch::tick);
     }
     /**
@@ -159,7 +175,7 @@ public final class StonePunch {
      */
     private static void changed(MinecraftClient mc){
         if(world==mc.world)return;
-        for(var p:PUNCHES.values())p.sound.stop(mc);
+        for(var p:PUNCHES.values())hush(mc,p);
         PUNCHES.clear();world=mc.world;
     }
     /** The sounds, on their punches' clocks: loud for its user and whom it lands on. */
@@ -171,7 +187,33 @@ public final class StonePunch {
             var p=e.getValue();float t=p.age(0);if(t>LENGTH+2)continue;
             var user=mc.world.getPlayerByUuid(e.getKey());
             boolean ours=mc.player!=null&&(mc.player.getUuid().equals(e.getKey())||mc.player.getId()==p.struck);
-            p.sound.tick(mc,t,GoldSounds.volume(mc,ours,user==null?null:user.getPos(),p.struckFeet));
+            float volume=GoldSounds.volume(mc,ours,user==null?null:user.getPos(),p.struckFeet);
+            p.sound.tick(mc,t,volume);
+            blow(mc,p,user,t,volume);
+        }
+    }
+    /** Both of a punch's sounds stopped at once (its world is gone). */
+    private static void hush(MinecraftClient mc,Punch p){
+        p.sound.stop(mc);
+        if(p.blow!=null){mc.getSoundManager().stop(p.blow);p.blow=null;}
+    }
+    /**
+     * The blow's sound on a punch's clock: begun (silent) BLOW_LEAD before its fist lands, unless the punch was stopped
+     * or is heard too late for it; a tick before it lands, this client's own judgement of whether someone is in its way
+     * (the server's word, when it has come, is gone by instead: {@link #event}).
+     */
+    private static void blow(MinecraftClient mc,Punch p,PlayerEntity user,float t,float volume){
+        if(!p.blowAsked&&t+.026f>=CONTACT-BLOW_LEAD){
+            p.blowAsked=true;
+            if(Float.isNaN(p.stopped)&&t<CONTACT&&volume*BLOW_VOLUME>.01f){
+                p.blow=new StandAttack.Heavy(dev.sangwoo.celestialfall.CelestialFall.id("star_platinum_heavy_hit"),true,volume*BLOW_VOLUME);
+                mc.getSoundManager().play(p.blow);
+                if(p.landed())p.blow.strike(p.hit());
+            }
+        }
+        if(p.blow!=null&&!p.blowJudged&&t+.026f>=CONTACT-.05f){
+            p.blowJudged=true;
+            if(!p.landed()&&Float.isNaN(p.stopped))p.blow.strike(first(mc,user,p.yaw)!=null);
         }
     }
     private static void event(MinecraftClient mc,UUID id,int type,long start,long serverNow,float yaw,float aim,long ready,int struck,int did){
@@ -185,7 +227,7 @@ public final class StonePunch {
                     if(here==CastPrediction.NONE){PREDICTION.took(start,mc.world.getTime());p=PUNCHES.get(id);}
                     else if(p!=null&&p.here&&p.pressedAt==here){p.serverStart=start;p.ready=ready;return;}
                 }
-                if(p!=null)p.sound.cut();
+                if(p!=null){p.sound.cut();if(p.blow!=null)p.blow.fade();}
                 p=new Punch(start,serverNow-start,StandRush.ticks,yaw,aim,(int)(start*31+id.getLeastSignificantBits()));
                 p.ready=ready;
                 var user=mc.world.getPlayerByUuid(id);var first=user==null?null:first(mc,user,yaw);
@@ -195,6 +237,8 @@ public final class StonePunch {
             case StoneFreePunch.LANDED->{
                 if(p==null||!p.is(start))return;
                 p.ready=ready;p.landedAt=GoldCasts.when(p.here,serverNow,start,p.age(0));p.struck=struck;p.did=did;
+                // its blow sounds if it got through to someone (this client's guess until now)
+                if(p.blow!=null){p.blow.strike(p.hit());p.blowJudged=true;}
                 // from where its fist was flying to where it landed
                 p.from=p.to;
                 if(mc.world.getEntityById(struck) instanceof LivingEntity e){p.struckFeet=e.getPos();p.struckWidth=e.getWidth();p.struckHeight=e.getHeight();}
@@ -202,7 +246,7 @@ public final class StonePunch {
             case StoneFreePunch.STOPPED->{
                 if(p==null)return;
                 p.ready=ready;if(Float.isNaN(p.stopped))p.stopped=Math.max(0,p.age(0));
-                if(!p.landed())p.sound.cut();
+                if(!p.landed()){p.sound.cut();if(p.blow!=null)p.blow.fade();}
             }
             default->{}
         }
@@ -423,6 +467,27 @@ public final class StonePunch {
         p.shoulder=shoulder;p.fist=shoulder.lerp(to,along);p.reach=reach;p.frame=frames;p.feet=at;
         if(p.landed())p.to=to;
     }
+    /**
+     * (2.204.0) How hard Stone Free's strong punch shakes this client's camera now (degrees, 0 if none; KagenoCamera):
+     * its user's and whom it struck, as its blow lands on someone (through a guard less; not when it meets no one or a
+     * perfect guard takes it all). It comes in over a frame or two and dies away ({@link DiamondRushHits#bump}), from
+     * the moment its blow's burst begins here.
+     */
+    public static float shake(float delta){
+        var mc=MinecraftClient.getInstance();if(mc.player==null)return 0;
+        float most=0;
+        for(var e:PUNCHES.entrySet()){
+            var p=e.getValue();
+            if(!e.getKey().equals(mc.player.getUuid())&&p.struck!=mc.player.getId())continue;
+            most=Math.max(most,shake(p.age(delta),p.landedAt,p.did,p.stopped));
+        }
+        return most;
+    }
+    /** The same for one punch: {@code t} on its clock, its blow landed at {@code landedAt} (NaN: not yet) having done {@code did}, stopped at {@code stopped} (NaN: not). */
+    static float shake(float t,float landedAt,int did,float stopped){
+        if(Float.isNaN(landedAt)||did!=StoneFreePunch.STRUCK&&did!=StoneFreePunch.GUARDED||!Float.isNaN(stopped)&&stopped<landedAt||t>landedAt+.7f)return 0;
+        return SHAKE*(did==StoneFreePunch.GUARDED?SHAKE_GUARDED:1)*DiamondRushHits.bump(t,landedAt,SHAKE_TAU);
+    }
     /** A frame begins (StonePresence): what {@link #arm} sets is this frame's. */
     static void frame(){frames++;}
     /** Whether this punch's arm was drawn this frame (its {@code fist}, {@code shoulder} and {@code to} are this frame's). */
@@ -445,7 +510,7 @@ public final class StonePunch {
         int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
         if(GoldCasts.started(did)){
             float yaw=MathHelper.wrapDegrees(pl.getYaw());
-            if(old!=null)old.sound.cut();
+            if(old!=null){old.sound.cut();if(old.blow!=null)old.blow.fade();}
             var first=first(mc,pl,yaw);
             var p=new Punch(now,0,StandRush.ticks,yaw,aim(mc,pl,yaw,first),(int)(now*31+id.getLeastSignificantBits()));
             p.here=true;p.pressedAt=now;p.prior=old==null?0:old.ready;p.ready=p.prior;p.target=first==null?-1:first.getId();
@@ -459,7 +524,7 @@ public final class StonePunch {
         var p=PUNCHES.get(mc.player.getUuid());
         if(p==null||!p.here||p.pressedAt!=start||p.serverStart!=Long.MIN_VALUE)return;
         if(Float.isNaN(p.stopped))p.stopped=Math.max(0,p.age(0));
-        p.sound.cut();p.ready=p.prior;
+        p.sound.cut();if(p.blow!=null)p.blow.fade();p.ready=p.prior;
     }
     /** Whether the local player's stand is throwing this punch now as far as this client knows (the server's StoneFreePunch.punching: its rush waits for it). */
     public static boolean localPunching(){
@@ -480,10 +545,10 @@ public final class StonePunch {
     public static long ready(UUID id){var p=PUNCHES.get(id);return p==null?0:p.ready;}
     /** This player's stand is not Stone Free: its cooldown is gone, as the server forgets it. */
     public static void forget(UUID id){var p=PUNCHES.get(id);if(p!=null)p.ready=0;}
-    /** For the checks: this player's punch as "age,landed,struck,did,stopped,sounds,reach", or null. */
+    /** For the checks: this player's punch as "age,landed,struck,did,stopped,sounds,reach,blow" (blow: how loud its blow's sound is now, -1 if it has none), or null. */
     public static String describe(UUID id,float delta){
         var p=PUNCHES.get(id);if(p==null)return null;
-        return String.format(java.util.Locale.ROOT,"%.2f,%d,%d,%d,%d,%d,%.2f",p.age(delta),p.landed()?1:0,p.struck,p.did,Float.isNaN(p.stopped)?0:1,p.sound.heard(),p.reach);
+        return String.format(java.util.Locale.ROOT,"%.2f,%d,%d,%d,%d,%d,%.2f,%.2f",p.age(delta),p.landed()?1:0,p.struck,p.did,Float.isNaN(p.stopped)?0:1,p.sound.heard(),p.reach,p.blow==null?-1f:p.blow.loudness());
     }
     /** For the checks: this player's punch's shoulder, its knuckles, where they are thrown to and the stand's feet as last drawn (the world's), or null. */
     public static Vec3d[] drawnAt(UUID id){var p=PUNCHES.get(id);return p==null||p.fist==null?null:new Vec3d[]{p.shoulder,p.fist,p.to,p.feet};}

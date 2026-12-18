@@ -2108,7 +2108,7 @@ public final class MpClient implements ClientModInitializer {
         for(var p:mc.world.getPlayers()){
             String d=dev.sangwoo.celestialfall.client.stand.StonePunch.describe(p.getUuid(),0);if(d==null)continue;
             String shape=d.substring(d.indexOf(',')+1);shape=shape.substring(0,shape.lastIndexOf(','));
-            if(!shape.equals(spunchSeen.put(p.getUuid(),shape)))note(String.format(Locale.ROOT,"%s stone punch (age,landed,struck,did,stopped,sounds,reach): %s, ready in %d%s",p==mc.player?"my":name(p.getUuid())+"'s",d,
+            if(!shape.equals(spunchSeen.put(p.getUuid(),shape)))note(String.format(Locale.ROOT,"%s stone punch (age,landed,struck,did,stopped,sounds,reach,blow): %s, ready in %d%s",p==mc.player?"my":name(p.getUuid())+"'s",d,
                 dev.sangwoo.celestialfall.client.stand.StonePunch.ready(p.getUuid())-now,p==mc.player?", "+dev.sangwoo.celestialfall.client.stand.StonePunch.predictedDescribe(p.getUuid()):""));
             var at=dev.sangwoo.celestialfall.client.stand.StonePunch.drawnAt(p.getUuid());var sp=dev.sangwoo.celestialfall.client.stand.StonePunch.of(p.getUuid());
             if(at!=null&&sp!=null&&sp.age(0)>=0&&sp.age(0)<=1.5f&&age%4==0)note(String.format(Locale.ROOT,"%s stone punch drawn %.2f s in: its fist %.2f from its shoulder, %.2f from %s, %.2f from me",p==mc.player?"my":name(p.getUuid())+"'s",sp.age(0),
