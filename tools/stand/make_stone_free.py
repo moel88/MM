@@ -36,6 +36,14 @@ stances are mine to choose):
               level (elbow and wrist straight, so the arm is one line from shoulder to knuckles: the game points that
               line at whom the punch is thrown at and runs its middle out as string, client StoneFreeRenderer), its
               left fist back at its ribs, its legs trailing
+Its severing thread's (2.205.0, user request: "T스킬 실을 날려서 적을 맞추면 묶고 팔이나 다리를 절단"; the stances are
+mine to choose):
+  sever_cast  the thread thrown: turned into its right arm, which is straight out ahead of it and level with its hand
+              open and its fingers spread (the thread runs out from them), its left arm flung back and out, its legs
+              trailing
+  sever_pull  the thread wrenched tight (as it cuts): leaning back and turned to its right, its right fist dragged back
+              past its shoulder with the elbow high behind it, its left hand out ahead and low where the thread ran,
+              its left knee up, its head still on whom the thread holds
 It also writes stands/stone_free_threads.json, what the string of its strong punch is laid out by (client StoneThreads;
 2.201.0: one thread, wound on the arm's two ends, "실을 한 줄로 만들어"): "arm", the units from the right shoulder to the
 knuckles with the arm straight, and from the shoulder to where the upper arm ends and the forearm begins (where the
@@ -279,7 +287,62 @@ POSES['punch'] = {
     'left_shin': {'rot': (40, 0, 0)},
     'left_foot': {'rot': (30, 0, 0)},
 }
-ORDER = ('idle', 'hero', 'summon', 'guard', 'rush_l', 'rush_l_hi', 'rush_l_lo', 'rush_r', 'rush_r_hi', 'rush_r_lo', 'punch_wind', 'punch')
+# ---- the severing thread's stances (2.205.0) ----
+_CAST = ((12, -8, 0), (7, -12, 0), (4, -18, 2))
+POSES['sever_cast'] = {
+    'root': {'pos': (0, 2.8, -1.9)},
+    'body': {'rot': _CAST[0]},
+    'waist': {'rot': _CAST[1]},
+    'chest': {'rot': _CAST[2]},
+    'neck': {'rot': (-8, 13, 0)},
+    'head': {'rot': (-10, 19, -2)},
+    # the arm that throws: straight out ahead of it and level, its hand open and its fingers spread (the thread runs
+    # out from them)
+    'right_arm': {'rot': arm_to(_CAST, (0, 0, -1))},
+    'right_hand': {'rot': (-10, 0, 0)},
+    **hand('right', 6, 28, 12),
+    # the other flung back and out, its hand open
+    'left_arm': {'rot': (30, 0, -48)},
+    'left_forearm': {'rot': (-18, 0, -8)},
+    'left_hand': {'rot': (-10, 0, -6)},
+    **hand('left', 8, 22, 9),
+    # trailing behind it
+    'right_leg': {'rot': (24, 0, 3)},
+    'right_shin': {'rot': (12, 0, 0)},
+    'right_foot': {'rot': (36, 0, 0)},
+    'left_leg': {'rot': (-14, 0, -5)},
+    'left_shin': {'rot': (42, 0, 0)},
+    'left_foot': {'rot': (30, 0, 0)},
+}
+_PULL = ((-6, 17, 0), (-3, 14, 0), (-5, 16, -3))
+POSES['sever_pull'] = {
+    'root': {'pos': (0, 2.9, .9)},
+    'body': {'rot': _PULL[0]},
+    'waist': {'rot': _PULL[1]},
+    'chest': {'rot': _PULL[2]},
+    # its head still looks at whom the thread holds
+    'neck': {'rot': (2, -17, 0)},
+    'head': {'rot': (0, -26, 2)},
+    # the hand that holds the thread: wrenched back past its shoulder, the elbow high behind it, a fist
+    'right_arm': {'rot': (44, 0, 40)},
+    'right_forearm': {'rot': (-116, 0, 0)},
+    'right_hand': {'rot': (-8, 0, 0)},
+    **hand('right', *FIST),
+    # the other out ahead of it and low, half open: where the thread ran through
+    'left_arm': {'rot': arm_to(_PULL, (.25, -.4, -1))},
+    'left_forearm': {'rot': (-12, 0, 0)},
+    'left_hand': {'rot': (-14, 0, 0)},
+    **hand('left', 30, 12, 6),
+    # braced: its left knee up ahead of it, its right leg long behind
+    'right_leg': {'rot': (18, 0, 6)},
+    'right_shin': {'rot': (8, 0, 0)},
+    'right_foot': {'rot': (30, 0, 0)},
+    'left_leg': {'rot': (-44, 0, -6)},
+    'left_shin': {'rot': (58, 0, 0)},
+    'left_foot': {'rot': (24, 0, 0)},
+}
+ORDER = ('idle', 'hero', 'summon', 'guard', 'rush_l', 'rush_l_hi', 'rush_l_lo', 'rush_r', 'rush_r_hi', 'rush_r_lo', 'punch_wind', 'punch', 'sever_cast',
+         'sever_pull')
 # The thread its arm runs out on is wound round the arm's two ends: how far up each end (units), and how thin a cube
 # (a plate, a stud) is left out of what it is wound round.
 WOUND = .9

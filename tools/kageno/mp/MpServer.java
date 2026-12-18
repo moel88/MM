@@ -167,6 +167,7 @@ public final class MpServer implements ModInitializer {
         if(DIAMONDPUNCH_ONLY||DIAMONDMODE_ONLY)diamondPunch(server);
         if(STONEPUNCH_ONLY)stonePunch(server);
         if(STONEY_ONLY)stoneY(server);
+        if(STONESEVER_ONLY)stoneSever(server);
         if(DIAMONDMODE_ONLY){goldRush(server);diamondMode(server);}
         if(DIAMONDT_ONLY)diamondBlood(server);
         if(DIAMONDH_ONLY)diamondBreak(server);
@@ -205,7 +206,7 @@ public final class MpServer implements ModInitializer {
             var last=logged.get(p.getUuid());
             if(last==null||last.squaredDistanceTo(p.getPos())>1){logged.put(p.getUuid(),p.getPos());note(server,String.format(java.util.Locale.ROOT,"pos %s %.2f %.2f %.2f",p.getGameProfile().getName(),p.getX(),p.getY(),p.getZ()));}
             // (the beatdown's own check, 2.64.0: its damage is the point, so nobody is healed but by the script's HEAL)
-            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
+            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
         }
         idle=!busy;
     }
@@ -719,6 +720,30 @@ public final class MpServer implements ModInitializer {
         spGuard=guard;
         if(spAt!=null&&now-spBlow<=30&&(now-spBlow)%2==0)note(server,String.format(java.util.Locale.ROOT,"the watcher %d ticks after the blow: %.2f flat, %.2f up from where it stood",now-spBlow,
             Math.hypot(watcher.getX()-spAt.x,watcher.getZ()-spAt.z),watcher.getY()-spAt.y));
+    }
+    /** Only Stone Free's T, the thread that binds and severs (2.205.0, MP_ONLY=stonesever). */
+    static final boolean STONESEVER_ONLY="stonesever".equals(System.getProperty("botand.mp.only"));
+    private final java.util.Map<UUID,String> svState=new java.util.HashMap<>();private final java.util.Map<UUID,Float> svHealth=new java.util.HashMap<>();
+    /**
+     * Each player's T as the server runs it (2.205.0, MP_ONLY=stonesever): as any of it changes, whether its thread is
+     * out and when it is ready again, whether its arm and its leg are off, whether it bleeds, whether it is bound
+     * (incapacitated), its guard, its walking speed, how much of its blows land and its stand; its health as it changes
+     * (with what is off and whether it bleeds then).
+     */
+    private void stoneSever(MinecraftServer server){
+        long now=server.getOverworld().getTime();
+        for(var p:server.getPlayerManager().getPlayerList()){
+            String who=caster(p)?"the caster":"the watcher";
+            boolean severing=dev.sangwoo.celestialfall.stand.StoneFreeSever.severing(p),arm=dev.sangwoo.celestialfall.stand.StoneFreeSever.armOff(p),leg=dev.sangwoo.celestialfall.stand.StoneFreeSever.legOff(p),
+                bleeding=dev.sangwoo.celestialfall.stand.StoneFreeSever.bleeding(p),bound=dev.sangwoo.celestialfall.combat.CombatManager.incapacitated(p),guard=dev.sangwoo.celestialfall.combat.CombatManager.guarding(p);
+            long ready=dev.sangwoo.celestialfall.stand.StoneFreeSever.ready(p);boolean out=((dev.sangwoo.celestialfall.stand.StandHolder)p).botand$isStandOut();
+            String state=severing+"/"+ready+"/"+arm+"/"+leg+"/"+bleeding+"/"+bound+"/"+guard+"/"+out+"/"+Math.round(p.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED)*10000);
+            if(!state.equals(svState.put(p.getUuid(),state)))note(server,String.format(java.util.Locale.ROOT,"stone T at tick %d: %s's thread %s, ready again in %d ticks; its arm %s, its leg %s, bleeding %s, bound %s, its guard %s; its walking speed %.4f, its blows land x%.2f; its stand %s (out %s)",
+                now,who,severing?"out":"in",ready-now,arm?"off":"on",leg?"off":"on",bleeding,bound,guard?"up":"down",p.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED),
+                dev.sangwoo.celestialfall.stand.StoneFreeSever.factor(p),dev.sangwoo.celestialfall.progression.ProgressManager.profile(p).stand(),out));
+            float h=p.getHealth();Float was=svHealth.put(p.getUuid(),h);
+            if(was!=null&&Math.abs(h-was)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"%s %s %.1f at tick %d (health %.1f): its arm %s, its leg %s, bleeding %s, its guard %s",who,h<was?"lost":"gained",Math.abs(h-was),now,h,arm?"off":"on",leg?"off":"on",bleeding,guard?"up":"down"));
+        }
     }
     /** Only Stone Free's Y, the thread body and the sewing (2.202.0, MP_ONLY=stoney). */
     static final boolean STONEY_ONLY="stoney".equals(System.getProperty("botand.mp.only"));

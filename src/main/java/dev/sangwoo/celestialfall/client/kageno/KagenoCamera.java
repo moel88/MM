@@ -89,6 +89,8 @@ public final class KagenoCamera {
         amount=Math.max(amount,dev.sangwoo.celestialfall.client.stand.DiamondBreak.shake(delta));
         // (2.204.0) and Stone Free's strong punch as it lands on someone
         amount=Math.max(amount,dev.sangwoo.celestialfall.client.stand.StonePunch.shake(delta));
+        // (2.205.0) Stone Free's T: its thread catching, and the cut
+        amount=Math.max(amount,dev.sangwoo.celestialfall.client.stand.StoneSever.shake(delta));
         if(amount<=0&&kick==null)return null;float strength=(float)CelestialFall.CONFIG.screenShakeStrength;amount*=strength;
         float[] out={amount*(float)(Math.sin(time*2.9)*.7+Math.sin(time*5.3)*.3),amount*(float)(Math.cos(time*3.7)*.7+Math.sin(time*6.1)*.3),amount*.35f*(float)Math.sin(time*4.4)};
         if(kick!=null)for(int i=0;i<3;i++)out[i]+=kick[i]*strength;

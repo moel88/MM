@@ -218,8 +218,10 @@ public final class CooldownHud {
         if(!gold)dev.sangwoo.celestialfall.client.stand.GoldLife.forget(p.getUuid());
         // (2.173.0) and Crazy Diamond's splash of its blood (T): from its end, or from when it was stopped short
         if(!diamond)dev.sangwoo.celestialfall.client.stand.DiamondBlood.forget(p.getUuid());
-        long finger=star?dev.sangwoo.celestialfall.client.stand.StandAttack.fingerReady(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldLife.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondBlood.splashReady(p.getUuid()):0;
-        if(finger!=fingerSeen){show(FINGER,gold?LIFE:diamond?BLOOD_SPLASH:fingerName(),finger-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.LIFE_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.SPLASH_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.FINGER_COOLDOWN,now);fingerSeen=finger;}
+        // (2.205.0) and Stone Free's T's, the thread it cuts an arm or a leg off with ('절단'): from when its cast is over (the part cut, no one met, or its thread snapped)
+        if(!stone)dev.sangwoo.celestialfall.client.stand.StoneSever.forget(p.getUuid());
+        long finger=star?dev.sangwoo.celestialfall.client.stand.StandAttack.fingerReady(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldLife.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondBlood.splashReady(p.getUuid()):stone?dev.sangwoo.celestialfall.client.stand.StoneSever.ready(p.getUuid()):0;
+        if(finger!=fingerSeen){show(FINGER,gold?LIFE:diamond?BLOOD_SPLASH:stone?STONE_SEVER:fingerName(),finger-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.LIFE_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.SPLASH_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.SEVER_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.FINGER_COOLDOWN,now);fingerSeen=finger;}
         // (2.173.0) its bottle, from when it is over; the wait between its shards' throws while it is open
         long bottle=diamond?dev.sangwoo.celestialfall.client.stand.DiamondBlood.bottleReady(p.getUuid()):0;
         if(bottle!=diamondBottleSeen){show(DIAMOND_BOTTLE,BOTTLE,bottle-time,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BOTTLE_COOLDOWN,now);diamondBottleSeen=bottle;}
@@ -361,6 +363,8 @@ public final class CooldownHud {
         if((slot==BARRAGE||slot==HEAVY)&&"stone_free".equals(stand))return true;
         // (2.202.0) the inhale's box its Y's, the body come undone into thread; its sewing's is its own
         if(slot==INHALE&&"stone_free".equals(stand))return true;
+        // (2.205.0) and the Star Finger's box its T's, the thread it cuts an arm or a leg off with
+        if(slot==FINGER&&"stone_free".equals(stand))return true;
         if(slot==STONE_SEW)return "stone_free".equals(stand);
         return (slot<DASH?"kageno":"star_platinum").equals(stand);
     }
@@ -390,6 +394,8 @@ public final class CooldownHud {
     static final String STONE_UNRAVEL="실 풀기";
     /** Stone Free's Y held in the list (2.202.0): its own box, named for what it does (the user's word for it: "꿰매서"). */
     static final String STONE_SEWING="꿰매기";
+    /** Stone Free's T in the list (2.205.0): the Star Finger's box, named for what it does (the user's word for it: "절단"). */
+    static final String STONE_SEVER="절단";
     /** Crazy Diamond's R in the list (2.171.0): the heavy punch's box, named for its own (the blow that comes back). */
     static final String COMEBACK="되돌아오는 한 방";
     /** Crazy Diamond's heal punch in the list (2.172.0: R in its restoration mode, sharing its strong punch's box; the user's word for it). */

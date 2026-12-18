@@ -352,6 +352,7 @@ public final class SkillShots implements ClientModInitializer {
     public static void afterFrame(){if(instance!=null)try{instance.frame();}catch(Throwable t){instance.fail(t);}}
     private void fail(Throwable t){t.printStackTrace();try{Files.createDirectories(OUT);Files.writeString(OUT.resolve("error.txt"),phase+" "+current+" "+t+"\n"+log);}catch(Exception ignored){}mc.scheduleStop();phase=99;}
     private String stoneYLast="";
+    private String stoneTLast="";
     private net.minecraft.util.math.Vec3d slamFrom;
     private net.minecraft.util.math.Vec3d cutFrom,cutDummy;
     private net.minecraft.util.math.Vec3d shotFrom;
@@ -450,6 +451,27 @@ public final class SkillShots implements ClientModInitializer {
                     dev.sangwoo.celestialfall.client.stand.StoneBodyFeature.looseDrawn,dev.sangwoo.celestialfall.client.stand.StoneBodyFeature.holesDrawn,dev.sangwoo.celestialfall.client.stand.StoneBodyFeature.stitchesDrawn,
                     dev.sangwoo.celestialfall.client.stand.StoneBodyHoles.cuts,dev.sangwoo.celestialfall.client.stand.StoneBodyHoles.loaded()?"here":"missing",mc.player.getHealth()));
                 stoneYLast=ys;
+            }
+        }
+        // (2.205.0) Stone Free's T, the thread that binds and severs: as it changes (its clock apart) and every half second
+        // while a cast or a severed part of the dummy's shows, the cast as drawn here ("t,held,part,target,caught,cut,missed,
+        // snapped,why,here,ready,hand,tip,sounds,severed=arm,leg,bleeds,pieces,stump"), the dummy's health, speed and whether
+        // the server has it severed, bleeding and how much of its blows land
+        if(mc.player!=null&&mc.world!=null&&dev.sangwoo.celestialfall.stand.StandManager.stoneFree(mc.player)){
+            String td=dev.sangwoo.celestialfall.client.stand.StoneSever.describe(mc.player.getUuid());
+            String ts=td.replaceAll("^t=[^ ]*","").replaceAll("arm:[^,]*,leg:[^,]*,bleeds:[^,]*","");
+            if(!td.equals("none")&&(!ts.equals(stoneTLast)||age%10==0)){
+                String dum="no dummy";
+                var server=mc.getServer();
+                if(server!=null&&server.getOverworld().getEntityById(dummyId) instanceof dev.sangwoo.celestialfall.training.TrainingDummyEntity d){
+                    dum=String.format(Locale.ROOT,"dummy health %.1f, speed %.4f, arm off %s, leg off %s, bleeding %s, deals %.2f",d.getHealth(),d.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED),
+                        dev.sangwoo.celestialfall.stand.StoneFreeSever.armOff(d),dev.sangwoo.celestialfall.stand.StoneFreeSever.legOff(d),dev.sangwoo.celestialfall.stand.StoneFreeSever.bleeding(d),dev.sangwoo.celestialfall.stand.StoneFreeSever.factor(d));
+                }
+                if(huskId>=0&&mc.getServer()!=null&&mc.getServer().getOverworld().getEntityById(huskId) instanceof net.minecraft.entity.LivingEntity h)
+                    dum+=String.format(Locale.ROOT,"; husk health %.1f, speed %.4f, arm off %s, leg off %s, bleeding %s",h.getHealth(),h.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED),
+                        dev.sangwoo.celestialfall.stand.StoneFreeSever.armOff(h),dev.sangwoo.celestialfall.stand.StoneFreeSever.legOff(h),dev.sangwoo.celestialfall.stand.StoneFreeSever.bleeding(h));
+                log.append(String.format(Locale.ROOT,"  stone T at %d: %s; %s%n",age,td,dum));
+                stoneTLast=ts;
             }
         }
         // (2.171.0) Crazy Diamond's R, the blow that comes back: every tick while it is on, its punch as drawn here
@@ -716,6 +738,8 @@ public final class SkillShots implements ClientModInitializer {
         @Override public void tick(){super.tick();if(!isRemoved()){playerTick();if(isAlive()&&getHealth()<floor)setHealth(floor);}}
     }
     private volatile Mate mate;private final List<Mate> mates=new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** (2.205.0) The husk "HUSK@n" stood up (its id; -1: none). */
+    private volatile int huskId=-1;
     /** SLEEP: the tick the player lay down in bed (-1: not in bed). */
     private volatile float inBedAt=-1;
     private final StringBuilder bossLog=new StringBuilder();private String bossDoing="";
@@ -2190,6 +2214,17 @@ public final class SkillShots implements ClientModInitializer {
                                 .append(", the world counts ").append(w.getPlayers().size()).append(" players (")
                                 .append(w.getPlayers().stream().filter(q->q instanceof dev.sangwoo.celestialfall.boss.BossPlayer).count()).append(" a boss)\n");});continue;}
                     if(what.equals("PHP")){if(age==at)server(p->{p.setHealth((float)opt("php",40));log.append(String.format(Locale.ROOT,"  player health set to %.0f at %d%n",p.getHealth(),age));});continue;}
+                    // "HUSK@n" (2.205.0): one of the game's own two-legged mobs, a husk that stands still (no AI, it does not
+                    // burn at noon) "mfw" ahead and "mrt" to the right, facing the player: Stone Free's T takes such a mob's
+                    // limb off whole (it has no elbow or knee); "UNHUSK@n" takes it away
+                    if(what.equals("HUSK")){if(age==at)server(p->{
+                            var w=p.getServerWorld();var h=net.minecraft.entity.EntityType.HUSK.create(w);if(h==null){log.append("  no husk\n");return;}
+                            var f=net.minecraft.util.math.Vec3d.fromPolar(0,p.getYaw());var right=new net.minecraft.util.math.Vec3d(-f.z,0,f.x);
+                            var to=p.getPos().add(f.multiply(opt("mfw",5))).add(right.multiply(opt("mrt",0)));float yaw=p.getYaw()+180;
+                            h.refreshPositionAndAngles(to.x,p.getY(),to.z,yaw,0);h.setHeadYaw(yaw);h.setBodyYaw(yaw);h.setAiDisabled(true);h.setPersistent();
+                            boolean in=w.spawnEntity(h);huskId=h.getId();
+                            log.append("  husk ").append(in?"in":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f) health %.0f, tick %d%n",to.x,to.z,h.getHealth(),age));});continue;}
+                    if(what.equals("UNHUSK")){if(age==at)server(p->{if(p.getServerWorld().getEntityById(huskId) instanceof net.minecraft.entity.LivingEntity h){h.discard();log.append("  husk away at ").append(age).append('\n');}huskId=-1;});continue;}
                     if(what.equals("UNMATE")){if(age==at)server(p->{if(mate!=null){for(var q:p.getServer().getPlayerManager().getPlayerList())q.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.PlayerRemoveS2CPacket(List.of(mate.getUuid())));mate.discard();mate=null;log.append("  mate gone at ").append(age).append('\n');}});continue;}
                     if(what.equals("UNFAKE")){if(age==at)server(p->{if(fakePlayer!=null){p.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.PlayerRemoveS2CPacket(List.of(fakePlayer.getUuid())));fakePlayer.discard();fakePlayer=null;log.append("  fake gone at ").append(age).append('\n');}});continue;}
                     // (2.110.0) "CHAT@n": the chat opened with "chat" (a command, e.g. "/botand vanilla") typed in it, as a

@@ -21,5 +21,7 @@ abstract class GoldPartArmorMixin {
     @Inject(method="renderArmor",at=@At(value="INVOKE",target="Lnet/minecraft/client/render/entity/feature/ArmorFeatureRenderer;setVisible(Lnet/minecraft/client/render/entity/model/BipedEntityModel;Lnet/minecraft/entity/EquipmentSlot;)V",shift=At.Shift.AFTER))
     private void botand$noArmourOnAFly(MatrixStack matrices,VertexConsumerProvider buffers,LivingEntity entity,EquipmentSlot slot,int light,BipedEntityModel<?> model,CallbackInfo ci){
         if(dev.sangwoo.celestialfall.client.MapClient.enabled())dev.sangwoo.celestialfall.client.stand.GoldLife.hide(model,entity);
+        // (2.205.0) Stone Free's T: nor on a forearm or a shin that is cut off
+        if(dev.sangwoo.celestialfall.client.MapClient.enabled())dev.sangwoo.celestialfall.client.stand.StoneSever.hideWorn(model,entity);
     }
 }

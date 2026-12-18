@@ -26,6 +26,8 @@ public abstract class StandHeldItemFeatureMixin {
         // (2.151.0) Gold Experience's T: a hand that is a fly holds nothing; the hand holding up the item that becomes the
         // frog (and takes it back) holds just that one (GoldFrog draws it)
         else if(dev.sangwoo.celestialfall.client.stand.GoldLife.handHides(entity,arm))ci.cancel();
+        // (2.205.0) Stone Free's T: a hand that is cut off holds nothing
+        else if(dev.sangwoo.celestialfall.client.stand.StoneSever.handHides(entity,arm))ci.cancel();
     }
     @Inject(method="renderItem",at=@At(value="INVOKE",target="Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/render/model/json/ModelTransformationMode;ZLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V"))
     private void botand$thrustGrip(LivingEntity entity,ItemStack stack,net.minecraft.client.render.model.json.ModelTransformationMode mode,net.minecraft.util.Arm arm,net.minecraft.client.util.math.MatrixStack matrices,net.minecraft.client.render.VertexConsumerProvider vertices,int light,org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci){

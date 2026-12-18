@@ -173,4 +173,86 @@ class StoneFreeRulesTest {
         assertFalse(dev.sangwoo.celestialfall.isosang.IsosangRules.basic(dev.sangwoo.celestialfall.isosang.IsosangRules.FINALE));
         assertFalse(dev.sangwoo.celestialfall.isosang.IsosangRules.basic(0));
     }
+    /**
+     * Its T, the severing thread (2.205.0, user request: "이번에 T스킬 실을 날려서 적을 맞추면 묶고 팔이나 다리를 절단후 출혈
+     * 데미지 5초 절단당한 상대는 다리가 절단당했으면 이속이 30%느려지고 팔이 절단 당했으면 공격력이 30% 감소해 절단당한
+     * 부위는 10초뒤에 돌아와"; asked and answered: "3번은 가드하면 무조거 팔만 짤리게 나머지는 추천대로"): the user's own
+     * numbers, and the ones recommended and taken.
+     */
+    @Test void theSeveringThreadsNumbersAreTheOnesAskedAndAnswered(){
+        // the user's: a bleed of five seconds, 30% slower, 30% less dealt, the part back ten seconds on
+        assertEquals(100,BLEED_LENGTH);assertEquals(5,BLEED_LENGTH/20.0,1e-9);
+        assertEquals(.3,SEVER_SLOW,1e-9);assertEquals(.7f,SEVER_DEALT,1e-6);assertEquals(.3f,1-SEVER_DEALT,1e-6);
+        assertEquals(200,SEVER_LASTS);assertEquals(10,SEVER_LASTS/20.0,1e-9);
+        // recommended and taken: twelve blocks, bound a second, 8 at the cut, 2 a second for the five seconds, thirty seconds' rest
+        assertEquals(12,SEVER_REACH,1e-9);assertEquals(20,SEVER_BIND);assertEquals(8f,SEVER_DAMAGE);
+        assertEquals(2f,BLEED_DAMAGE);assertEquals(20,BLEED_EVERY);assertEquals(5,BLEED_TICKS);assertEquals(10f,BLEED_TOTAL);
+        assertEquals(600,SEVER_COOLDOWN);assertEquals(30,SEVER_COOLDOWN/20.0,1e-9);
+        // tapped an arm, held a leg (held as long as its Y is)
+        assertEquals(Y_HOLD,T_HOLD);assertEquals(0,ARM);assertEquals(1,LEG);
+        // its beat: the thread there, a second's hold, the cut, reeled in; sooner home when it met no one
+        assertEquals(SEVER_CONTACT+SEVER_BIND,SEVER_CUT);assertEquals(SEVER_CUT+SEVER_REEL,SEVER_LENGTH);assertEquals(SEVER_CONTACT+SEVER_REEL,SEVER_MISSED);
+        assertTrue(SEVER_MISSED<SEVER_LENGTH);assertTrue(SEVER_LEASH>SEVER_REACH,"one caught at its full reach is not too far off at once");
+        // its rest runs from its end, however it ended
+        assertEquals(SEVER_LENGTH+SEVER_COOLDOWN,severReady(SEVER_LENGTH));assertEquals(SEVER_MISSED+SEVER_COOLDOWN,severReady(SEVER_MISSED));
+    }
+    /** The user's answer to the third question: "가드하면 무조건 팔만 잘리게". */
+    @Test void oneWithTheirGuardUpLosesAnArmWhicheverWasAsked(){
+        assertEquals(ARM,severPart(false,false),"tapped: an arm");
+        assertEquals(LEG,severPart(true,false),"held: a leg");
+        assertEquals(ARM,severPart(false,true),"tapped at a guard: an arm");
+        assertEquals(ARM,severPart(true,true),"held at a guard: an arm all the same");
+    }
+    @Test void theBleedTicksOnceASecondFiveTimesAndIsOver(){
+        int ticks=0;float harm=0;long last=0;
+        for(long age=-5;age<=SEVER_LASTS+40;age++){
+            if(bleeds(age)){
+                assertEquals(BLEED_EVERY,age-last,"a second after the one before (the first a second after the cut)");
+                ticks++;harm+=BLEED_DAMAGE;last=age;
+            }
+            assertEquals(BLEED_TICKS-ticks,bleedsLeft(age),"still to come after "+age);
+        }
+        assertEquals(BLEED_TICKS,ticks);assertEquals(BLEED_TOTAL,harm,1e-6);assertEquals(BLEED_LENGTH,last,"its last five seconds after the cut");
+        assertFalse(bleeds(0),"the cut itself is not a tick of the bleed");
+        assertTrue(BLEED_LENGTH<SEVER_LASTS,"it has stopped bleeding before the part is back");
+    }
+    @Test void thePartIsOffTenSecondsAndThenBack(){
+        assertFalse(severed(-1));
+        for(long age=0;age<SEVER_LASTS;age++)assertTrue(severed(age),"off at "+age);
+        assertFalse(severed(SEVER_LASTS),"back ten seconds on");assertFalse(severed(SEVER_LASTS+100));
+        // an arm off: seven tenths of whatever they deal; no arm off: all of it
+        assertEquals(7f,severedHarm(10,true),1e-5);assertEquals(10f,severedHarm(10,false),1e-6);assertEquals(0f,severedHarm(0,true));
+    }
+    @Test void theThreadsWayIsLevelAsWideAsTheFistsAndTwelveBlocksLong(){
+        double w=.3;
+        assertTrue(severLane(6,0,1,w));assertTrue(severLane(SEVER_REACH,0,1,w));assertTrue(severLane(SEVER_REACH+w,0,1,w),"a body whose edge is within reach");
+        assertFalse(severLane(SEVER_REACH+w+.01,0,1,w));assertFalse(severLane(-1,0,1,w),"no one behind");
+        assertTrue(severLane(6,StarPlatinumRules.HALF_WIDTH+w,1,w));assertFalse(severLane(6,StarPlatinumRules.HALF_WIDTH+w+.01,1,w));
+        assertFalse(severLane(6,0,StarPlatinumRules.HIGH+.01,w));assertFalse(severLane(6,0,StarPlatinumRules.LOW-.01,w));
+        // as its R's, but for its length (its R reaches less far)
+        for(double f=0;f<=PUNCH_REACH;f+=.25)for(double side=-1.5;side<=1.5;side+=.25)for(double h=-1;h<=3;h+=.5)
+            assertEquals(punchLane(f,side,h,w),severLane(f,side,h,w),"at "+f+", "+side+", "+h);
+        assertTrue(SEVER_REACH>PUNCH_REACH);
+    }
+    /** Where the rest of the server asks the thread: what a severed arm deals, what a bleed is not, what stops it, what snaps it, what it keeps out of. */
+    @Test void theRestOfTheServerAsksTheSeveringThread()throws Exception{
+        String root="src/main/java/dev/sangwoo/celestialfall/";
+        java.util.function.Function<String,String> read=f->{try{return java.nio.file.Files.readString(java.nio.file.Path.of(root+f));}catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}};
+        String living=read.apply("mixin/LivingCombatMixin.java");
+        assertTrue(living.contains("StoneFreeSever.scale("),"everything one whose arm is off deals is scaled as it comes to whom they strike");
+        assertTrue(living.contains("StoneFreeSever.dripping()"),"a tick of the bleed is no blow: no hit count, nothing cut short");
+        assertTrue(read.apply("xchara/XCharaWeaken.java").contains("StoneFreeSever.factor("),"the skills that work out their harm beforehand ask too");
+        assertTrue(read.apply("stand/StoneFreeBody.java").contains("StoneFreeSever.staunch("),"sewing stops a bleed at once");
+        assertTrue(read.apply("stand/StoneFreeBody.java").contains("StoneFreeSever.severing("),"no thread body or sewing through a cast");
+        assertTrue(read.apply("stand/StoneFreePunch.java").contains("StoneFreeSever.severing("),"no strong punch through a cast");
+        assertTrue(read.apply("stand/StarPlatinumRush.java").contains("StoneFreeSever.severing("),"no rush through a cast");
+        assertTrue(read.apply("combat/HitStun.java").contains("StoneFreeSever.struck("),"staggered, its thread snaps");
+        assertTrue(read.apply("combat/CombatManager.java").contains("StoneFreeSever.struck("),"struck or held, its thread snaps");
+        assertTrue(read.apply("stand/StandManager.java").contains("StoneFreeSever.forget("),"another stand's user has no thread");
+        // neither harm is stopped by a guard; the bleed not by armour either
+        String shield=java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/data/minecraft/tags/damage_type/bypasses_shield.json"));
+        String armor=java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/data/minecraft/tags/damage_type/bypasses_armor.json"));
+        assertTrue(shield.contains("celestialfall:stone_free_sever")&&shield.contains("celestialfall:stone_free_bleed"));
+        assertTrue(armor.contains("celestialfall:stone_free_bleed"));assertFalse(armor.contains("celestialfall:stone_free_sever"),"armour takes its share of the cut");
+    }
 }

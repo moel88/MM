@@ -36,6 +36,11 @@ of the same entry (the frog's return, the fly's, the tree's withering) is laid b
          with it as the sound run played it
   stone  (2.200.0) Stone Free's R, the strong punch on a string: its sound (the user's recording) from the moment R is
          pressed (client/stand/StonePunch.SOUND at 0 s), the tick the punch began, from the shots' 'stone R at' lines
+  sever  (2.205.0) Stone Free's T, the severing thread: the cut's splash of blood (crazy_diamond_blood_splat, played at
+         its own pitch as the server's word of the cut comes: client/stand/StoneSever), 28 ticks into the cast
+         (StoneFreeRules.SEVER_CUT), from the shots' 'stone T at' lines (the first of a cast under a second old: the
+         line of an entry's earlier cast can stand before it); an entry whose thread caught no one has no cut and is
+         laid by the entry's clock instead
   gcall  (2.188.0) Gold Experience called out (Q): its call (the user's recording), as dcall, from the shots' 'call
          sound gold_experience_summon at' line; the sound of it going back comes with it
 """
@@ -66,6 +71,8 @@ KINDS = {
     'dora': ('crazy_diamond_punch', 4, r'diamond R at (\d+): punch ([0-9.]+),'),
     # (2.200.0) Stone Free's R: its sound from the press (StonePunch.SOUND at 0 s), the punch's age on its log line
     'stone': ('stone_free_punch', 0, r'stone R at (\d+): punch ([0-9.]+),'),
+    # (2.205.0) Stone Free's T: the cut's splash, SEVER_CUT ticks into the cast, the cast's age on its log line
+    'sever': ('crazy_diamond_blood_splat', 28, r'stone T at (\d+): t=(0\.\d+) '),
     # (2.172.0) Crazy Diamond's Y: the switch's sound (the user's recording) as Y is pressed (DiamondMode plays it as Y
     # turns the mode here), the shots' own line for the key
     'mode': ('crazy_diamond_mode', 0, r'key Y at (\d+)'),
@@ -105,5 +112,5 @@ if __name__ == '__main__':
     sound, lead, pattern = KINDS[sys.argv[8]]
     # (mux_heavy asks for the sound run's start first, then the film run's)
     logs = [os.path.join(sys.argv[1], 'log.txt'), os.path.join(sys.argv[2], 'log.txt')]
-    main({'lead': lead, 'file': sound + '.ogg', 'sound': 'celestialfall:' + sound, 'name': sound,
+    main({'lead': lead, 'file': sound + '.ogg', 'sound': 'celestialfall:' + sound, 'name': sound, 'clock': sys.argv[8] == 'sever',
           'start': lambda stand: begun(logs.pop(0), sys.argv[3], pattern)})

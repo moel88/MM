@@ -20,9 +20,16 @@ import java.util.List;
  * knees), and thrown (its whole body turned the other way into its right arm, which is straight out ahead of it and
  * level, its left fist back at its ribs). Where its right arm points and how far it runs out on string is not a
  * stance's: the look says (StoneFreeLook), and the renderer turns and runs out the arm.
+ * <p>
+ * (2.205.0, user request: "T스킬 실을 날려서 적을 맞추면 묶고 팔이나 다리를 절단") Its severing thread's (the stances are
+ * mine to choose): the thread thrown (turned into its right arm, which is straight out ahead of it and level with its
+ * hand open and its fingers spread, its left arm flung back and out, its legs trailing), and the thread wrenched tight
+ * as it cuts (leaning back and turned to its right, its right fist dragged back past its shoulder with the elbow high
+ * behind it, its left hand out ahead and low where the thread ran, its left knee up, its head still on whom the thread
+ * holds). The thread itself is not a stance's: it is drawn from the fingers of that hand (client StoneSeverRender).
  */
 public final class StoneFreeStance {
-    public static final List<String> NAMES=List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","punch_wind","punch");
-    public static final int IDLE=0,HERO=1,SUMMON=2,GUARD=3,RUSH_L=4,RUSH_L_HI=5,RUSH_L_LO=6,RUSH_R=7,RUSH_R_HI=8,RUSH_R_LO=9,PUNCH_WIND=10,PUNCH=11;
+    public static final List<String> NAMES=List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","punch_wind","punch","sever_cast","sever_pull");
+    public static final int IDLE=0,HERO=1,SUMMON=2,GUARD=3,RUSH_L=4,RUSH_L_HI=5,RUSH_L_LO=6,RUSH_R=7,RUSH_R_HI=8,RUSH_R_LO=9,PUNCH_WIND=10,PUNCH=11,SEVER_CAST=12,SEVER_PULL=13;
     private StoneFreeStance(){}
 }

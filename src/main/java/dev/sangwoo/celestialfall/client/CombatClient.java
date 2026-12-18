@@ -268,7 +268,8 @@ public final class CombatClient {
      */
     public static MotionPose pose(AbstractClientPlayerEntity p,float delta) {
         // (2.182.0) and lifted by the ground Crazy Diamond's H breaks (2.183.0: held up there), slammed down as it is mended (DiamondBreak.limbs)
-        return dev.sangwoo.celestialfall.client.stand.DiamondBreak.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondPunch.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondRushHits.limbs(p,posed(p,delta),delta),delta),delta);
+        // (2.205.0) and bound by Stone Free's T: its limbs drawn in by the coils
+        return dev.sangwoo.celestialfall.client.stand.StoneSever.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondBreak.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondPunch.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondRushHits.limbs(p,posed(p,delta),delta),delta),delta),delta);
     }
     private static MotionPose posed(AbstractClientPlayerEntity p,float delta) {
         Movement m=MOVEMENT.get(p.getUuid());Snapshot s=snapshot(p.getUuid());double now=p.getWorld().getTime()+delta;

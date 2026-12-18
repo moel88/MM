@@ -172,6 +172,8 @@ public final class StandPresence {
         DiamondPresence.render(mc,c,hidden,DRAWN);
         // (2.190.0) and every Stone Free
         StonePresence.render(mc,c,hidden||painted,DRAWN);
+        // (2.205.0) Stone Free's T: its thread out to the one it has, and the parts it has cut off, lying where they fell
+        StoneSeverRender.render(mc,c,hidden||painted);
         if(ALL.isEmpty()||hidden||painted){glow(mc,c,new ArrayList<>(),0);return;}
         float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();frames++;
         for(var s:ALL.values()){

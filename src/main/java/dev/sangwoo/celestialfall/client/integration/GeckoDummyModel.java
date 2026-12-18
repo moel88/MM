@@ -39,6 +39,11 @@ public final class GeckoDummyModel extends GeoModel<TrainingDummyEntity> {
         int gone=dev.sangwoo.celestialfall.client.MapClient.enabled()?dev.sangwoo.celestialfall.client.stand.GoldLife.missing(d):0;
         String[] parts={"head","right_arm","left_arm","right_leg","left_leg"};
         for(int i=0;i<parts.length;i++){boolean hide=(gone&1<<i)!=0;getBone(parts[i]).ifPresent(b->{if(b.isHidden()!=hide)b.setHidden(hide);});}
+        // (2.205.0) Stone Free's T: a forearm or a shin cut off is not there (the piece lies where it fell: StoneSeverRender)
+        boolean map=dev.sangwoo.celestialfall.client.MapClient.enabled();
+        boolean noArm=map&&dev.sangwoo.celestialfall.client.stand.StoneSever.off(d,dev.sangwoo.celestialfall.stand.StoneFreeRules.ARM),noLeg=map&&dev.sangwoo.celestialfall.client.stand.StoneSever.off(d,dev.sangwoo.celestialfall.stand.StoneFreeRules.LEG);
+        getBone("right_elbow").ifPresent(b->{if(b.isHidden()!=noArm)b.setHidden(noArm);});
+        getBone("right_knee").ifPresent(b->{if(b.isHidden()!=noLeg)b.setHidden(noLeg);});
         frames++;
     }
     private void copy(String name,ModelPart part,float x,float y,float z){

@@ -143,6 +143,8 @@
   "entity.celestialfall.gold_fly": "Fly",
   "death.attack.celestialfall.giant_sword": "%1$s was felled by a giant sword striking the ground",
   "death.attack.celestialfall.giant_sword.player": "%1$s was felled by %2$s's ultimate",
+  "death.attack.celestialfall.stone_free_bleed": "%1$s bled out",
+  "death.attack.celestialfall.stone_free_bleed.player": "%1$s bled out, cut by %2$s's thread",
   "block.celestialfall.asphalt": "Asphalt",
   "block.celestialfall.asphalt_slab": "Asphalt Slab",
   "block.celestialfall.asphalt_edge_line": "Asphalt with Edge Line",

@@ -144,7 +144,7 @@ public final class StoneFreeBody {
     /** Y held: the sewing starts now, if it may. Returns whether it did. */
     public static boolean sew(ServerPlayerEntity p){
         if(!bodies(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p))return false;
-        if(StarPlatinumRush.rushing(p)||StoneFreePunch.punching(p))return false;
+        if(StarPlatinumRush.rushing(p)||StoneFreePunch.punching(p)||StoneFreeSever.severing(p))return false;
         var s=state(p);long now=p.getWorld().getTime();
         if(s.sewing||now<s.sewReady&&!NoCooldownState.enabled(p))return false;
         s.sewing=true;s.sewStart=now;
@@ -210,13 +210,14 @@ public final class StoneFreeBody {
         send(p,s,CUT,0,0,0,-1);
     }
     /**
-     * The last stitch drawn tight: its user is healed SEW_HEAL, and the sewing is over. Should a bleed ever be added
-     * (the user's words: "나중에 출혈딜 같은 시스템이 추가되면 출혈도 즉시 멎게"), here is where it stops at once: there
-     * is none yet, and nothing stands in for it.
+     * The last stitch drawn tight: its user is healed SEW_HEAL, and the sewing is over. Their bleed stops at once (the
+     * user's words: "나중에 출혈딜 같은 시스템이 추가되면 출혈도 즉시 멎게"; 2.205.0: the bleed of Stone Free's T, the
+     * first there is, StoneFreeSever.staunch).
      */
     private static void sewn(ServerPlayerEntity p,State s,long now){
         s.sewing=false;s.sewReady=NoCooldownState.enabled(p)?now:StoneFreeRules.sewReady(now);
         slow(p,false);
+        StoneFreeSever.staunch(p);
         float before=p.getHealth();p.heal(SEW_HEAL);
         send(p,s,SEWN,0,p.getHealth()-before,0,-1);
     }

@@ -72,13 +72,18 @@ def main(skill=SKILL):
     onset = int(np.argmax(np.abs(voice) > .02))
     clip = voice[onset:onset + int(.3 * SR)]
     played = [r for r in rows(os.path.join(folder, 'sounds.csv')) if r['sound'] == skill['sound']]
-    if not played:
-        sys.exit(f'{entry}: the sound run played no {name}')
-    near = sample(int(played[0]['nanos'])) + onset
-    pos, score = find(wav, clip, int(near - .15 * SR), int(near + .15 * SR + len(clip)))
-    pos -= onset
     rec_start = started(rows(os.path.join(folder, 'stand.csv')))
     nanos = tick_nanos.get(rec_start + LEAD) if rec_start is not None else None
+    if played:
+        near = sample(int(played[0]['nanos'])) + onset
+        pos, score = find(wav, clip, int(near - .15 * SR), int(near + .15 * SR + len(clip)))
+        pos -= onset
+    elif skill.get('clock') and nanos is not None:
+        # (2.205.0) an entry in which the skill never plays the sound that holds the runs together (Stone Free's thread
+        # that caught no one cuts nothing): the recording is laid by the entry's own clock, a tick either way
+        pos, score = int(round(sample(nanos))), float('nan')
+    else:
+        sys.exit(f'{entry}: the sound run played no {name}')
     if nanos is not None:
         print(f'  sound run: the voice at {pos / SR:.3f} s (match {score:.2f}); its punch started on tick {rec_start}, '
               f'tick {rec_start + LEAD} began {(pos - sample(nanos)) / SR * 1000:+.0f} ms from it')

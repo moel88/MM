@@ -51,8 +51,26 @@ package dev.sangwoo.celestialfall.stand;
  * slowly (SEW_SLOW) and doing nothing else, and is healed SEW_HEAL as the last stitch is drawn tight; a blow that lands
  * on them cuts it short, unhealed. Asked and answered: it starts at 0.4 seconds held, sews a second and heals 30 at its
  * end, and rests SEW_COOLDOWN ticks from its end, apart from the thread body's rest (Gold Experience's Y's own numbers).
- * The user's words keep a place for what is not made yet: should a bleed ever be added, the sewing stops it at once
- * (StoneFreeBody.sewn is where).
+ * The user's words kept a place for what was not made then: should a bleed ever be added, the sewing stops it at once
+ * (StoneFreeBody.sewn; 2.205.0: there is one now, its T's, and it does).
+ * <p>
+ * Its T, the severing thread (2.205.0, user request: "이번에 T스킬 실을 날려서 적을 맞추면 묶고 팔이나 다리를 절단후 출혈
+ * 데미지 5초 절단당한 상대는 다리가 절단당했으면 이속이 30%느려지고 팔이 절단 당했으면 공격력이 30% 감소해 절단당한 부위는
+ * 10초뒤에 돌아와 이것도 고퀄리티로 만들어줘"; six things were asked before it was made, each with what was recommended,
+ * and answered "3번은 가드하면 무조거 팔만 짤리게 나머지는 추천대로, 내려받기도 해"). With the stand out, T makes it throw
+ * a thread the way its user faced as it began (server StoneFreeSever); the thread reaches SEVER_CONTACT ticks on and
+ * catches the first one in its way as far as SEVER_REACH off ({@link #severLane}: level, as R's), winds round them and
+ * holds them bound SEVER_BIND ticks, and then cuts an arm or a leg off them: SEVER_DAMAGE at the cut, a bleed of
+ * BLEED_DAMAGE every BLEED_EVERY ticks BLEED_TICKS times (the user's five seconds), and for SEVER_LASTS ticks (the
+ * user's ten seconds, after which the part "돌아와") one whose arm is off deals SEVER_DEALT of the harm they would (the
+ * user's 30% less) and one whose leg is off walks SEVER_SLOW slower (the user's 30%).
+ * <p>
+ * Asked and answered: T let go within T_HOLD ticks is the tap and cuts an arm, T held that long cuts a leg; it
+ * reaches twelve blocks, binds a second, cuts for 8, bleeds 2 a second for five seconds and rests SEVER_COOLDOWN ticks
+ * from its end; the part is cut below the elbow or the knee (a mob of the game's own, whole: client StoneSever); its
+ * sounds are ones the mod has. The third was answered in the user's own words, not as recommended: a guard does not
+ * stop it, and one with their guard up loses an arm whichever was asked for ({@link #severPart}: "가드하면 무조건 팔만").
+ * The bleed is the first in the mod, and Y held stops it at once (the Y request's words, above).
  */
 public final class StoneFreeRules {
     private StoneFreeRules(){}
@@ -126,6 +144,54 @@ public final class StoneFreeRules {
     public static final double SEW_SLOW=StarPlatinumRules.RUSH_SLOW;
     /** The tick the sewing is ready again after ending at {@code end} (healed, or cut short). */
     public static long sewReady(long end){return end+SEW_COOLDOWN;}
+    /** T held this many ticks is the hold, a leg; let go sooner, the tap, an arm (Y's split, 0.4 seconds). */
+    public static final int T_HOLD=Y_HOLD;
+    /** The parts the thread cuts off. */
+    public static final int ARM=0,LEG=1;
+    /** How far off the thread catches someone (blocks from its user, the way they faced). */
+    public static final double SEVER_REACH=12;
+    /**
+     * The severing thread's clock (ticks from the press): it reaches whom it catches, holds them bound a second, cuts,
+     * and is reeled back in ({@link #SEVER_LENGTH}: its end when it cut; {@link #SEVER_MISSED}: when it caught no one).
+     */
+    public static final int SEVER_CONTACT=8,SEVER_BIND=20,SEVER_CUT=SEVER_CONTACT+SEVER_BIND,SEVER_REEL=10,SEVER_LENGTH=SEVER_CUT+SEVER_REEL,SEVER_MISSED=SEVER_CONTACT+SEVER_REEL;
+    /** The cut's harm. */
+    public static final float SEVER_DAMAGE=8;
+    /** Ticks from its end until it is ready again: 30 seconds. */
+    public static final int SEVER_COOLDOWN=600;
+    /** How long the part is off (ticks from the cut): 10 seconds, and then it is back. */
+    public static final int SEVER_LASTS=200;
+    /** What one whose arm is off deals of the harm they would (30% less), and how much slower one whose leg is off walks. */
+    public static final float SEVER_DEALT=.7f;
+    public static final double SEVER_SLOW=.3;
+    /** The bleed: a tick of it every second from the cut, five of them, each this much (10 in all over the five seconds). */
+    public static final int BLEED_EVERY=20,BLEED_TICKS=5,BLEED_LENGTH=BLEED_EVERY*BLEED_TICKS;
+    public static final float BLEED_DAMAGE=2,BLEED_TOTAL=BLEED_DAMAGE*BLEED_TICKS;
+    /** How far the bound one may come to be from the thread's user before it cuts (blocks): further, and the thread snaps. */
+    public static final double SEVER_LEASH=16;
+    /**
+     * Whether someone stands in the thread's way: as {@link #punchLane} (level, as wide, as low and as high),
+     * SEVER_REACH long.
+     */
+    public static boolean severLane(double forward,double side,double height,double halfWidth){
+        return forward>=StarPlatinumRules.NEAR-halfWidth&&forward<=SEVER_REACH+halfWidth
+            &&Math.abs(side)<=StarPlatinumRules.HALF_WIDTH+halfWidth&&height>=StarPlatinumRules.LOW&&height<=StarPlatinumRules.HIGH;
+    }
+    /**
+     * The part the thread cuts: the leg if T was held, the arm if tapped; and the arm whichever was asked if whom it
+     * caught had their guard up (the user's words: "가드하면 무조건 팔만 잘리게").
+     */
+    public static int severPart(boolean held,boolean guarding){return guarding||!held?ARM:LEG;}
+    /** The tick it is ready again after ending at {@code end} (reeled in after the cut, after catching no one, or snapped). */
+    public static long severReady(long end){return end+SEVER_COOLDOWN;}
+    /** Whether a tick of the bleed falls {@code age} ticks after the cut. */
+    public static boolean bleeds(long age){return age>0&&age<=BLEED_LENGTH&&age%BLEED_EVERY==0;}
+    /** How many ticks of the bleed are still to come {@code age} ticks after the cut. */
+    public static int bleedsLeft(long age){return age<0?BLEED_TICKS:(int)Math.max(0,BLEED_TICKS-age/BLEED_EVERY);}
+    /** Whether the part is still off {@code age} ticks after the cut. */
+    public static boolean severed(long age){return age>=0&&age<SEVER_LASTS;}
+    /** What {@code amount} of harm comes to, dealt by one whose arm is off ({@code armOff}). */
+    public static float severedHarm(float amount,boolean armOff){return armOff?amount*SEVER_DEALT:amount;}
     /**
      * A basic attack among its striker's, for the thread body's count: the tick it began and which of the combo it is
      * (a striker's blows that say the same are one basic attack's).

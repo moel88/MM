@@ -36,6 +36,9 @@ public abstract class LivingCombatMixin {
     /** (2.126.0) X Chara's weakening: what one weakened deals is less, what they take more (XCharaWeaken.scale). */
     @ModifyVariable(method="damage",at=@At("HEAD"),argsOnly=true)
     private float botand$weakened(float amount,DamageSource source){return dev.sangwoo.celestialfall.xchara.XCharaWeaken.scale((LivingEntity)(Object)this,source,amount);}
+    /** (2.205.0) Stone Free's T: one whose arm its thread cut off deals less (StoneFreeSever.scale). */
+    @ModifyVariable(method="damage",at=@At("HEAD"),argsOnly=true)
+    private float botand$severed(float amount,DamageSource source){return dev.sangwoo.celestialfall.stand.StoneFreeSever.scale((LivingEntity)(Object)this,source,amount);}
     /** (2.148.0) Gold Experience's overdrive: a body whose soul is out of it takes twice all harm (GoldExperienceOverdrive.scale). */
     @ModifyVariable(method="damage",at=@At("HEAD"),argsOnly=true)
     private float botand$soulless(float amount,DamageSource source){return dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.scale((LivingEntity)(Object)this,source,amount);}
@@ -60,8 +63,8 @@ public abstract class LivingCombatMixin {
         // stopped in Star Platinum's stopped time (2.67.0): the harm is kept and comes to them all at once as time moves
         // again (the blow counts as landed now)
         if(dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.defer((LivingEntity)(Object)this,source,amount)){
-            // (2.108.0) its hit counts now, as it lands
-            dev.sangwoo.celestialfall.combat.HitCounter.landed((LivingEntity)(Object)this,source);
+            // (2.108.0) its hit counts now, as it lands (2.205.0: not a tick of a bleed, which is no blow)
+            if(!dev.sangwoo.celestialfall.stand.StoneFreeSever.dripping())dev.sangwoo.celestialfall.combat.HitCounter.landed((LivingEntity)(Object)this,source);
             cir.setReturnValue(true);return;
         }
         // Gold Experience's frog (2.151.0): a blow on its bearer does them nothing and comes back on its striker (only one
@@ -82,6 +85,8 @@ public abstract class LivingCombatMixin {
     @Inject(method="damage",at=@At("RETURN"))
     private void botand$interruptComboOnDamage(DamageSource source,float amount,CallbackInfoReturnable<Boolean> cir) {
         if(!cir.getReturnValue())return;
+        // (2.205.0) a tick of a bleed (Stone Free's T) is no blow: it cuts nothing short and counts for no hit count
+        if(dev.sangwoo.celestialfall.stand.StoneFreeSever.dripping())return;
         var self=(LivingEntity)(Object)this;
         HitStun.attackerDamaged(self);
         // every blow a player lands counts for their hit count (2.108.0): once, a stopped one as it was kept (above), not

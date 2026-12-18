@@ -53,7 +53,9 @@
     "IsosangStageParticlesMixin",
     "IsosangStageBlockEntityMixin",
     "DeathMessageMixin",
-    "GoldBeatdownUnhurtMixin"
+    "GoldBeatdownUnhurtMixin",
+    "StoneSeverLimbMixin",
+    "StoneSeverPoseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

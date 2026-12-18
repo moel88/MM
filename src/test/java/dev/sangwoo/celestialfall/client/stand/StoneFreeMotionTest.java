@@ -50,8 +50,9 @@ class StoneFreeMotionTest {
         var names=new HashSet<>(bones());assertEquals(33,names.size());
         var poses=file("stone_free_poses.json");
         assertEquals(new HashSet<>(StoneFreeStance.NAMES),poses.keySet());
-        // (2.199.0) and its rush's: its guard and its six fists; (2.200.0) and its strong punch's: wound up and thrown
-        assertEquals(List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","punch_wind","punch"),StoneFreeStance.NAMES);
+        // (2.199.0) and its rush's: its guard and its six fists; (2.200.0) and its strong punch's: wound up and thrown;
+        // (2.205.0) and its severing thread's: its hand thrown out with the thread, and snatched back as the limb comes off
+        assertEquals(List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","punch_wind","punch","sever_cast","sever_pull"),StoneFreeStance.NAMES);
         for(String stance:StoneFreeStance.NAMES){
             var turned=poses.getAsJsonObject(stance);assertTrue(turned.size()>20,stance+" poses the whole body");
             for(String bone:turned.keySet()){

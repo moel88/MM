@@ -75,8 +75,12 @@ class CooldownHudTest {
         assertEquals("꿰매기",CooldownHud.STONE_SEWING);
         for(String other:StandStats.ids())if(!other.equals("stone_free"))assertFalse(CooldownHud.shows(CooldownHud.STONE_SEW,other),other);
         assertFalse(CooldownHud.shows(CooldownHud.STONE_SEW,"none"));
+        // (2.205.0) its T, the thread it cuts an arm or a leg off with, in the Star Finger's box ('절단', the user's word for it)
+        assertTrue(CooldownHud.shows(CooldownHud.FINGER,"stone_free"));
+        assertEquals("절단",CooldownHud.STONE_SEVER);
+        for(String other:new String[]{"kageno","isosang","x_chara","samurai","none"})assertFalse(CooldownHud.shows(CooldownHud.FINGER,other),other);
         for(int slot=0;slot<=CooldownHud.STONE_SEW;slot++)
-            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE&&slot!=CooldownHud.STONE_SEW)assertFalse(CooldownHud.shows(slot,"stone_free"),"slot "+slot);
+            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE&&slot!=CooldownHud.FINGER&&slot!=CooldownHud.STONE_SEW)assertFalse(CooldownHud.shows(slot,"stone_free"),"slot "+slot);
     }
     @Test void theDashIsEveryones(){
         for(String stand:StandStats.ids())assertTrue(CooldownHud.shows(CooldownHud.DASH,stand),stand);

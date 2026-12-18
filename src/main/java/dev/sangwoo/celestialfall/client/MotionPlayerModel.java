@@ -15,12 +15,12 @@ public final class MotionPlayerModel extends PlayerEntityModel<AbstractClientPla
         // X Chara's double of this player (2.125.0): drawn a second time beside its user, in the double's own pose (their
         // own pose and its fades are left as they are: CloneClient.render)
         var doubled=dev.sangwoo.celestialfall.client.xchara.CloneClient.doublePose(player);
-        if(doubled!=null){articulated=true;MotionRig.apply(this,doubled,0,0);overlays();if(MapClient.enabled())dev.sangwoo.celestialfall.client.stand.GoldLife.hide(this,player);return;}
+        if(doubled!=null){articulated=true;MotionRig.apply(this,doubled,0,0);overlays();if(MapClient.enabled()){dev.sangwoo.celestialfall.client.stand.GoldLife.hide(this,player);dev.sangwoo.celestialfall.client.stand.StoneSever.hide(this,player);}return;}
         // Stopped in Star Platinum's time stop (2.67.0): the body holds the pose it was drawn in as time stopped. Its
         // own clocks go on here (the world's time a flinch or a daze is timed by, a guard or a blow cut off as it was
         // stopped), its body does not; as time moves again the pose it takes fades in from this one.
         if(dev.sangwoo.celestialfall.client.stand.StandTimeStop.stopped(player)&&PoseBlend.hold(player.getUuid(),this,animationProgress)){
-            articulated=true;overlays();if(MapClient.enabled())dev.sangwoo.celestialfall.client.stand.GoldLife.hide(this,player);return;
+            articulated=true;overlays();if(MapClient.enabled()){dev.sangwoo.celestialfall.client.stand.GoldLife.hide(this,player);dev.sangwoo.celestialfall.client.stand.StoneSever.hide(this,player);}return;
         }
         var vanillaBody=body.getTransform();var vanillaHead=head.getTransform();
         var vanillaRight=rightArm.getTransform();var vanillaLeft=leftArm.getTransform();
@@ -162,7 +162,7 @@ public final class MotionPlayerModel extends PlayerEntityModel<AbstractClientPla
         // (2.178.0; 2.181.0 again) and Crazy Diamond's rock holding them: their hand out of it, its fingers spread
         dev.sangwoo.celestialfall.client.stand.DiamondHand.apply(this,player,animationProgress-player.age);
         // (2.151.0) and the parts of the body that are flies now are not there (nor their outer layers)
-        if(MapClient.enabled())dev.sangwoo.celestialfall.client.stand.GoldLife.hide(this,player);
+        if(MapClient.enabled()){dev.sangwoo.celestialfall.client.stand.GoldLife.hide(this,player);dev.sangwoo.celestialfall.client.stand.StoneSever.hide(this,player);}
     }
     @Override public void render(MatrixStack matrices,net.minecraft.client.render.VertexConsumer vertices,int light,int overlay,float red,float green,float blue,float alpha) {
         super.render(matrices,vertices,light,overlay,red,green,blue,alpha);
