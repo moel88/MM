@@ -1,5 +1,6 @@
 """Lays the game's own sound under a film of Stone Free's beatdown (G, 2.212.0), each sound where the game plays it.
 usage: python3 -I tools/stand/shots/mux_stone_beatdown.py AUDIO_DIR FILM_DIR ENTRY START END FILM.mp4 OUT.mp4 [scene|opener]
+(ENTRY may be SOUND_ENTRY:FILM_ENTRY when the two runs' lists differ: the entry's name in each.)
 
 As tools/stand/shots/mux_diamond_beatdown.py, for Stone Free's: all of its sounds (the opening punch's, R's own; the
 cutscene's, the user's clip's, from the flame's boom and its name to the slam: client/stand/StoneBeatdown) go by its
@@ -14,6 +15,7 @@ import math
 import os
 import re
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mux_heavy import main  # noqa: E402
@@ -38,5 +40,12 @@ if __name__ == '__main__':
     anchor = dict(ANCHORS[sys.argv[8] if len(sys.argv) > 8 else 'scene'])
     # (mux_heavy asks for the sound run's start first, then the film run's)
     logs = [os.path.join(sys.argv[1], 'log.txt'), os.path.join(sys.argv[2], 'log.txt')]
-    anchor['start'] = lambda stand: begun(logs.pop(0), sys.argv[3])
-    main(anchor)
+    sound_entry, _, film_entry = sys.argv[3].partition(':')
+    names = [sound_entry, film_entry or sound_entry]
+    anchor['start'] = lambda stand: begun(logs.pop(0), names.pop(0))
+    with tempfile.TemporaryDirectory() as tmp:
+        if film_entry:
+            # (mux_heavy reads both runs' folders by the one name: the film run's entry is shown it under the sound run's)
+            os.symlink(os.path.abspath(os.path.join(sys.argv[2], film_entry)), os.path.join(tmp, sound_entry))
+            sys.argv[2], sys.argv[3] = tmp, sound_entry
+        main(anchor)

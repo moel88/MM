@@ -566,11 +566,12 @@ public final class StoneBeatdown {
         float k=Ease.smooth(t,YANK,SLAM);
         return b.yaw+180+MathHelper.wrapDegrees(b.sewnYaw()-(b.yaw+180))*k;
     }
-    /** Whether the number on {@code e} is kept off this frame: on its cutscene's camera, from its naming until it is over. */
+    /** Whether the number on {@code e} is kept off this frame: on its cutscene's camera, from its naming until the camera is back (HANDBACK after it is over). */
     public static boolean numberHidden(Entity e,float delta){
         var b=struck(e);if(b==null||b.cut||cinematic()!=b)return false;
-        // (2.212.0: none on them sewn either, Crazy Diamond's way: its "55" stood over them in ⑨ and ⑩)
-        float t=b.age(delta);return t>=NAME&&t<b.over();
+        // (2.212.0: none on them sewn either, Crazy Diamond's way: its "55" stood over them in ⑨ and ⑩; nor as the camera
+        // comes back from beside their head: the "55" came up between it and them, as big as the frame, blurred)
+        float t=b.age(delta);return t>=NAME&&t<b.over()+HANDBACK;
     }
     /**
      * Turns the one struck's body as the cutscene shows them (after the renderer's own turn to where it faces): to face
@@ -1083,38 +1084,61 @@ public final class StoneBeatdown {
             return new Shot(eye,look,56-4*k);
         }
         if(t<CUTS[9]){
-            // ⑨ yanked down and sewn to it: wide and looking up where they come down from, tilting down with them into it
-            // (2.212.0: looked at where they are sewn, the frame stood empty until they came in at its corner)
+            // ⑨ yanked down and sewn to it: from high behind them (its user's way), looking down at them as they are yanked
+            // down away from it into where they are sewn, then coming down in on them sewn there (2.212.0: from beside
+            // where they are sewn the frame stood empty a fifth of a second, they hung over and behind it, until they
+            // came in at its corner)
             k=u(t,CUTS[8],CUTS[9]);
-            float fall=Ease.smooth(t,YANK,SLAM+.04f);
-            if(b.wall()){
-                Vec3d side=sideOf(b);
-                Vec3d at=b.pin.add(0,UP_WALL+1.1,0);
-                Vec3d look=at.add(b.normal.multiply(.5*(1-fall))).add(0,FALL_LOOK*(1-fall),0);
-                Vec3d eye=b.pin.add(b.normal.multiply(3.6-.4*fall-.3*k)).add(side.multiply(1.2)).add(0,1.4,0);
-                return new Shot(eye,look,58-6*fall-3*k);
-            }
-            Vec3d look=b.pin.add(0,.2+FALL_LOOK*(1-fall),0);
-            Vec3d eye=b.pin.subtract(b.f.multiply(2.9-.3*fall-.2*k)).add(b.r.multiply(1.6)).add(0,2.2-.1*k,0);
-            return new Shot(eye,look,58-6*fall-3*k);
+            float fall=Ease.smooth(t,YANK,SLAM),in=Ease.smooth(t,YANK+DIVE_WAIT,CLOSE-DIVE_EARLY);
+            Vec3d top=chest(b,victim(b,YANK,false),YANK),now=chest(b,victim(b,t,false),t);
+            Vec3d side=b.wall()?sideOf(b):b.r,back=b.wall()?b.normal:b.f.multiply(-1);
+            Vec3d at=b.wall()?b.pin.add(0,UP_WALL+1.1,0):b.pin.add(0,.2,0);
+            Vec3d near=b.wall()?b.pin.add(b.normal.multiply(3.6-.3*k)).add(side.multiply(1.2)).add(0,1.4,0)
+                :b.pin.subtract(b.f.multiply(2.9-.2*k)).add(b.r.multiply(1.6)).add(0,2.2-.1*k,0);
+            Vec3d high=top.add(back.multiply(DIVE_BACK)).add(side.multiply(DIVE_SIDE)).add(0,DIVE_UP,0);
+            return new Shot(high.lerp(near,in),now.lerp(at,fall),60-8*in-2*k);
         }
         // ⑩ close by them bound, its user beyond (the clip's last shot: their face near on one side of the frame, its user
-        // far off on the other): beside them along the wall (on the ground, past their head, low), looking between the two
+        // far off on the other): beside them along the wall (on the ground, past their head and to the side, low),
+        // looking between the two, as wide as it must be to hold their head and its user and stand whole
         k=u(t,CUTS[9],CUTS[10]);
-        Body v=victim(b,Math.min(t,END-.001f),false);Vec3d head=head(b,v,t),user=b.from.add(0,1.45,0);
+        Body v=victim(b,Math.min(t,END-.001f),false);Vec3d head=head(b,v,t);
         Vec3d eye=b.wall()?head.add(sideOf(b).multiply(CLOSE_SIDE-.1*k)).subtract(b.normal.multiply(CLOSE_BACK)).add(0,CLOSE_UP,0)
-            :head.add(b.f.multiply(.75-.05*k)).add(b.r.multiply(.3)).add(0,.35,0);
-        Vec3d toHead=head.subtract(eye).normalize(),toUser=user.subtract(eye).normalize();
+            :head.add(b.f.multiply(LIE_BACK-.05*k)).add(b.r.multiply(LIE_SIDE)).add(0,LIE_UP,0);
+        Vec3d toHead=head.subtract(eye).normalize(),toUser=b.from.add(0,1.1,0).subtract(eye).normalize();
         Vec3d mid=toHead.add(toUser);if(mid.lengthSquared()<1e-6)mid=toUser;
-        // as wide as it must be for both (16:9), no wider
-        double half=Math.acos(MathHelper.clamp(toHead.dotProduct(toUser),-1,1))/2+Math.toRadians(13);
-        double fov=MathHelper.clamp(Math.toDegrees(2*Math.atan(Math.tan(half)/(16/9.0))),36,72);
-        return new Shot(eye,eye.add(mid.normalize()),fov-2*k);
+        double fov=MathHelper.clamp(lens(eye,mid,new Vec3d[]{head,b.from.add(0,USER_TOP,0),b.from.add(0,.05,0)},
+            new double[]{Math.atan2(HEAD_ROOM,head.distanceTo(eye)),Math.toRadians(4),Math.toRadians(4)}),36,72);
+        return new Shot(eye,eye.add(mid.normalize()),(float)fov-2*k);
+    }
+    /**
+     * The lens (degrees up and down, the frame 16:9) that holds every one of {@code at} looking along {@code look} from
+     * {@code eye}, each with its margin (radians) about it, up and down and to either side.
+     */
+    static double lens(Vec3d eye,Vec3d look,Vec3d[] at,double[] margin){
+        Vec3d d=look.normalize(),right=d.crossProduct(new Vec3d(0,1,0));
+        right=right.lengthSquared()<1e-8?new Vec3d(1,0,0):right.normalize();
+        Vec3d up=right.crossProduct(d);
+        double need=0;
+        for(int i=0;i<at.length;i++){
+            Vec3d v=at[i].subtract(eye);double z=Math.max(1e-3,v.dotProduct(d));
+            double across=Math.min(Math.atan2(Math.abs(v.dotProduct(right)),z)+margin[i],1.5),high=Math.atan2(Math.abs(v.dotProduct(up)),z)+margin[i];
+            need=Math.max(need,Math.max(2*high,2*Math.atan(Math.tan(across)/(16/9.0))));
+        }
+        return Math.toDegrees(need);
     }
     /** ⑩ against a wall: how far along it from their head the eye is, how far back toward it (of where they hang), how high over their head. */
     static final double CLOSE_SIDE=1.35,CLOSE_BACK=.05,CLOSE_UP=.2;
-    /** ⑨: how far over where they are sewn it looks as they are yanked down (blocks), tilting down with them to it as they are slammed in. */
-    static final double FALL_LOOK=1.0;
+    /** ⑩ on the ground: how far past their head (away from its user) the eye is, how far to its user's right, how high over it. */
+    static final double LIE_BACK=.95,LIE_SIDE=.62,LIE_UP=.3;
+    /** ⑩: the room kept round their head (blocks), and how high the top of its user and its stand is (blocks off their feet). */
+    static final double HEAD_ROOM=.34,USER_TOP=2.3;
+    /**
+     * ⑨: how far behind them (its user's way), to the side and over them as they hang the eye is as they are yanked down
+     * (blocks); how long it waits before it comes down (seconds), and how long before ⑩ it is in on them.
+     */
+    static final double DIVE_BACK=4,DIVE_SIDE=1.2,DIVE_UP=2.5;
+    static final float DIVE_WAIT=.05f,DIVE_EARLY=.25f;
     /** Along the wall they are sewn to, toward its user's right. */
     static Vec3d sideOf(Beat b){
         Vec3d s=new Vec3d(-b.normal.z,0,b.normal.x);

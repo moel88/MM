@@ -2153,7 +2153,11 @@ public final class SkillShots implements ClientModInitializer {
                     // others in its blast's ground. The server forgets a fake player's swing the next tick (its tick looks
                     // players up in the player list), so its G strikes no one: the player's client plays it out alone.
                     if(what.equals("FAKE")){if(age==at)server(p->{
-                            var w=p.getServerWorld();var profile=new com.mojang.authlib.GameProfile(UUID.randomUUID(),opts.getOrDefault("fname","SP_User"));
+                            // (2.212.0) "fskin=steve" (any default skin's name) gives it that default skin with wide arms, not
+                            // one chosen by chance from its id: Stone Free's beatdown's struck one came out its user's double
+                            UUID id=UUID.randomUUID();
+                            if(opts.containsKey("fskin"))for(int tries=0;tries<10000&&!net.minecraft.client.util.DefaultSkinHelper.getTexture(id).getPath().endsWith("/wide/"+opts.get("fskin")+".png");tries++)id=UUID.randomUUID();
+                            var w=p.getServerWorld();var profile=new com.mojang.authlib.GameProfile(id,opts.getOrDefault("fname","SP_User"));
                             String fstand=opts.getOrDefault("fstand","star_platinum");
                             // (2.177.0) one given health ("fhp") is there to be struck: Fabric's fake players take no damage, this one does
                             var fake=opts.containsKey("fhp")?new net.fabricmc.fabric.api.entity.FakePlayer(w,profile){@Override public boolean isInvulnerableTo(net.minecraft.entity.damage.DamageSource source){return false;}}
