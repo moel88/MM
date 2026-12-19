@@ -177,6 +177,7 @@ public final class MpServer implements ModInitializer {
         if(GOLDHEAL_ONLY)goldHeal(server);
         if(GOLDBEAT_ONLY)goldBeat(server);
         if(DIAMONDG_ONLY)diamondBeat(server);
+        if(STONEG_ONLY)stoneBeat(server);
         if(GOLDLIFE_ONLY)goldLife(server);
         if(GOLDTREE_ONLY)goldTree(server);
         if(GOLDM1_ONLY||DIAMONDM1_ONLY)goldM1(server);
@@ -208,7 +209,7 @@ public final class MpServer implements ModInitializer {
             var last=logged.get(p.getUuid());
             if(last==null||last.squaredDistanceTo(p.getPos())>1){logged.put(p.getUuid(),p.getPos());note(server,String.format(java.util.Locale.ROOT,"pos %s %.2f %.2f %.2f",p.getGameProfile().getName(),p.getX(),p.getY(),p.getZ()));}
             // (the beatdown's own check, 2.64.0: its damage is the point, so nobody is healed but by the script's HEAL)
-            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&!STONELASSO_ONLY&&!STONEMOBIUS_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
+            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!STONEG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&!STONELASSO_ONLY&&!STONEMOBIUS_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
         }
         idle=!busy;
     }
@@ -505,6 +506,53 @@ public final class MpServer implements ModInitializer {
             }else note(server,String.format(java.util.Locale.ROOT,"the watcher's health %.1f -> %.1f at tick %d (%.2f blocks from the caster)",dBeatWatcher,w,now,watcher.distanceTo(caster)));
         }
         dBeatWatcher=w;
+    }
+    /** Only Stone Free's beatdown's script (2.212.0, MP_ONLY=stoneg). */
+    static final boolean STONEG_ONLY="stoneg".equals(System.getProperty("botand.mp.only"));
+    private int sBeatMode;private long sBeatSince,sBeatReady,sBeatEnded=-1;private float sBeatWatcher=-1,sBeatLost,sBeatLowest;private int sBeatBlows;private net.minecraft.util.math.Vec3d sBeatAt,sBeatLast;
+    private boolean sBeatHeld,sBeatUserHeld;
+    /**
+     * Stone Free's beatdown as the server runs it (2.212.0, MP_ONLY=stoneg): as Crazy Diamond's (the caster's opening
+     * punch, the cutscene: how long, how many blows took how much of the watcher's health, its lowest, how far it was
+     * moved, when G is ready again), whether the watcher and the caster are held, where the server puts the watcher when
+     * it is sewn (the only time it moves more than 2 blocks in a tick), where it is let go and where it is a second on
+     * (off a wall it falls), every second of the cutscene whether it is evading.
+     */
+    private void stoneBeat(MinecraftServer server){
+        ServerPlayerEntity caster=null,watcher=null;
+        for(var p:server.getPlayerManager().getPlayerList())if(caster(p))caster=p;else watcher=p;
+        if(caster==null)return;
+        long now=server.getOverworld().getTime();
+        int mode=dev.sangwoo.celestialfall.stand.StoneFreeBeatdown.casting(caster)?2:dev.sangwoo.celestialfall.stand.StoneFreeBeatdown.opening(caster)?1:0;
+        long ready=dev.sangwoo.celestialfall.stand.StoneFreeBeatdown.ready(caster);
+        if(mode!=sBeatMode){
+            if(mode==1&&sBeatMode==0){sBeatSince=now;note(server,String.format(java.util.Locale.ROOT,"stone beatdown's opening punch begun at tick %d (the caster's stand out %s)",now,((dev.sangwoo.celestialfall.stand.StandHolder)caster).botand$isStandOut()));}
+            else if(mode==2){sBeatLost=0;sBeatBlows=0;sBeatLowest=watcher==null?0:watcher.getHealth();sBeatAt=watcher==null?null:watcher.getPos();
+                note(server,String.format(java.util.Locale.ROOT,"stone beatdown's cutscene begun at tick %d, %d ticks after the punch began: the watcher's health %.1f, held %s, the caster held %s",now,now-sBeatSince,watcher==null?0:watcher.getHealth(),
+                    watcher!=null&&dev.sangwoo.celestialfall.stand.KagenoManager.frozen(watcher),dev.sangwoo.celestialfall.stand.KagenoManager.frozen(caster)));}
+            else if(sBeatMode==2){sBeatEnded=now;note(server,String.format(java.util.Locale.ROOT,"stone beatdown's cutscene over at tick %d, %d ticks after the punch began: %d blows took %.1f of the watcher's health, its lowest %.1f, now %.1f; moved %.2f blocks, let go at %.2f %.2f %.2f; ready again in %d ticks",now,now-sBeatSince,sBeatBlows,sBeatLost,sBeatLowest,
+                watcher==null?0:watcher.getHealth(),watcher==null||sBeatAt==null?0:watcher.getPos().distanceTo(sBeatAt),watcher==null?0:watcher.getX(),watcher==null?0:watcher.getY(),watcher==null?0:watcher.getZ(),ready-now));}
+            else note(server,String.format(java.util.Locale.ROOT,"stone beatdown's opening punch over at tick %d, %d ticks on, no cutscene; ready again in %d ticks",now,now-sBeatSince,ready-now));
+        }else if(ready!=sBeatReady)note(server,String.format(java.util.Locale.ROOT,"stone beatdown ready again in %d ticks (told at tick %d)",ready-now,now));
+        sBeatMode=mode;sBeatReady=ready;
+        boolean userHeld=dev.sangwoo.celestialfall.stand.KagenoManager.frozen(caster);
+        if(userHeld!=sBeatUserHeld){sBeatUserHeld=userHeld;note(server,String.format(java.util.Locale.ROOT,"the caster held %s at tick %d, %d ticks after the punch began",userHeld,now,now-sBeatSince));}
+        if(watcher==null)return;
+        boolean held=dev.sangwoo.celestialfall.stand.KagenoManager.frozen(watcher);
+        if(held!=sBeatHeld){sBeatHeld=held;note(server,String.format(java.util.Locale.ROOT,"the watcher held %s at tick %d, %d ticks after the punch began (at %.2f %.2f %.2f)",held,now,now-sBeatSince,watcher.getX(),watcher.getY(),watcher.getZ()));}
+        if(sBeatEnded>=0&&now==sBeatEnded+20)note(server,String.format(java.util.Locale.ROOT,"the watcher a second after it was let go at %.2f %.2f %.2f, on the ground %s, health %.1f",watcher.getX(),watcher.getY(),watcher.getZ(),watcher.isOnGround(),watcher.getHealth()));
+        var at=watcher.getPos();
+        if(sBeatLast!=null&&at.distanceTo(sBeatLast)>2)note(server,String.format(java.util.Locale.ROOT,"the watcher moved %.2f blocks in a tick at tick %d, %d ticks after the punch began: to %.2f %.2f %.2f (the beatdown %s)",at.distanceTo(sBeatLast),now,now-sBeatSince,at.x,at.y,at.z,mode==2?"going on":"over"));
+        sBeatLast=at;
+        if(mode==2&&(now-sBeatSince)%20==0&&dev.sangwoo.celestialfall.combat.CombatManager.untouchable(watcher))note(server,String.format(java.util.Locale.ROOT,"the watcher is evading at tick %d, %d ticks after the punch began (held %s)",now,now-sBeatSince,held));
+        float w=watcher.getHealth();
+        if(sBeatWatcher>=0&&Math.abs(w-sBeatWatcher)>1e-3f){
+            if(mode==2){
+                if(w<sBeatWatcher){sBeatLost+=sBeatWatcher-w;sBeatBlows++;sBeatLowest=Math.min(sBeatLowest,w);
+                    if(sBeatBlows<=3||sBeatWatcher-w>2||sBeatBlows%10==0)note(server,String.format(java.util.Locale.ROOT,"the watcher's health %.2f -> %.2f at tick %d, %d ticks into the beatdown (blow %d)",sBeatWatcher,w,now,now-sBeatSince,sBeatBlows));}
+            }else note(server,String.format(java.util.Locale.ROOT,"the watcher's health %.1f -> %.1f at tick %d (%.2f blocks from the caster)",sBeatWatcher,w,now,watcher.distanceTo(caster)));
+        }
+        sBeatWatcher=w;
     }
     /** Only Gold Experience's giving life's script (2.151.0, MP_ONLY=goldlife). */
     static final boolean GOLDLIFE_ONLY="goldlife".equals(System.getProperty("botand.mp.only"));
