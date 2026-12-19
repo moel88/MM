@@ -29,6 +29,9 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.util.math.MatrixStack;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 import static dev.sangwoo.celestialfall.combat.MotionPose.*;
 import static dev.sangwoo.celestialfall.stand.StoneFreeStance.*;
@@ -65,8 +68,8 @@ public final class StoneLasso {
     static final float YANK=StoneFreeRules.LASSO_YANK/20f,SWING=StoneFreeRules.LASSO_SWING/20f;
     /** After the slam (or letting go of whom it swung) its loop comes home in this long (LASSO_LOOSE); empty, this long after it got there (LASSO_MISSED). */
     static final float LOOSE=StoneFreeRules.LASSO_LOOSE/20f,MISSED=StoneFreeRules.LASSO_MISSED/20f;
-    /** The loop leaves the stand's hand. */
-    static final float THROW=.06f;
+    /** (2.210.0) The stand winds up its throw in this long (its right arm drawn back past its head), whips it out in this long, and the loop leaves its hand then. */
+    static final float WIND=.11f,WHIP=.07f,THROW=.14f;
     /** With its catch (or the slam) not told, it is taken as over this long after its time. */
     static final float WAIT=1;
     /** Stopped short: what is out of it springs home in this long. */
@@ -78,7 +81,7 @@ public final class StoneLasso {
     /** Where it throws from: this far from its user, this many degrees to the right of the way they face, this much higher than beside them; and how much higher it rises over the swing's middle. */
     static final float OUT=1.0f,SIDE=38,RAISE=.15f,HIGH=.35f;
     /** How hard the camera is tugged as it catches, bumped as the swung body strikes one, and shaken by the slam (degrees), and how long each rings. */
-    static final float TUG=.8f,TUG_TAU=.1f,BUMP=.55f,BUMP_TAU=.1f,SHAKE=2.4f,SHAKE_TAU=.22f;
+    static final float TUG=.8f,TUG_TAU=.1f,BUMP=.55f,BUMP_TAU=.1f,SHAKE=3.4f,SHAKE_TAU=.24f;
     /** The loop's radius as it flies (blocks), and how high over the feet of the first one in its way it flies to. */
     static final float RING=.5f,CHEST=1.15f;
 
@@ -102,6 +105,10 @@ public final class StoneLasso {
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
         /** This frame, in the world: the stand's right hand (null: not found) and the frame it was found in. */
         Vec3d hand;long frame=-1;
+        /** (2.210.0) This frame, in the world: the thread from the hand to whom it holds as it was laid (StoneLassoRender; its light is StoneLassoFx's), how many of its points, and the frame. */
+        final Vec3d[] line=new Vec3d[StoneLassoRender.ALONG+1];int lineN;long lineFrame=-1;float lineAlpha=1;
+        /** This frame, in the world: where its loop is as it flies (StoneLassoRender). */
+        Vec3d loopAt;
         Cast(long start,long serverAge,long received,float yaw,Vec3d center,int seed){
             this.start=start;this.serverAge=serverAge;this.received=received;this.yaw=yaw;this.center=center;this.seed=seed;
         }
@@ -428,7 +435,7 @@ public final class StoneLasso {
     static float engage(Cast c,float t){return StandPunch.burst(t/StandRush.RISE)*(1-smooth((t-c.end()-LINGER)/RETURN));}
     /** How far it has come home to its guard (0 at it, 1 home). */
     static float home(Cast c,float t){
-        if(c.caught())return c.down()?smooth((t-c.impact()-.22f)/.35f):smooth((t-c.letGo()-.1f)/.3f);
+        if(c.caught())return c.down()?smooth((t-c.impact()-.22f)/.38f):smooth((t-c.letGo()-.1f)/.3f);
         // (whichever word came first brings it home: one that comes after it never takes it back)
         float h=0,turned=c.turned();
         if(!Float.isNaN(turned))h=smooth((t-turned-.3f)/.3f);
@@ -437,26 +444,63 @@ public final class StoneLasso {
     }
     /** How far it has come round to the swing's middle (0 where it threw from, 1 there). */
     static float round(Cast c,float t){return c.caught()?smooth((t-c.caughtAt)/.18f):0;}
-    /** How far into the slam (0 swinging, 1 its arm brought down): over the last of the swing, as they come over its head. */
-    static float slamming(Cast c,float t){return c.caught()?smooth((c.u(t)-(StoneFreeRules.LASSO_SWING-8))/7f):0;}
+    /** The swing's angles (radians, as {@link #angle}): the back of its last lap, where they come over its middle (straight up), where they land. */
+    static final double BACK=2*Math.PI*StoneFreeRules.LASSO_LAPS-Math.PI,OVER=BACK+Math.PI/2,LAND=StoneFreeRules.LASSO_LAST;
+    /** The swing's angle as the stance has it {@code t} seconds in: where they were let go of, once they are. */
+    static double held(Cast c,float t){
+        float let=c.letGo();
+        return angle(c,Float.isNaN(let)?t:Math.min(t,let));
+    }
+    /** How far it heaves them up over its head (0 swinging level, 1 its arms straight up): as the swing tips up round the back of its last lap. */
+    static float heaving(Cast c,float t){
+        if(!c.caught())return 0;
+        double a=held(c,t);
+        return smooth((float)((a-(BACK-StoneFreeRules.LASSO_TIP))/(StoneFreeRules.LASSO_TIP+.5)));
+    }
+    /** How far into the slam (0 not yet, 1 its arms brought down): from over its head to the ground before it. */
+    static float slamming(Cast c,float t){
+        if(!c.caught())return 0;
+        double a=held(c,t),from=OVER-.15,to=LAND-.05;
+        return smooth((float)((a-from)/(to-from)));
+    }
+    /** How hard it hauls (0 as it has just caught, 1 sat back with all its weight): the faster they go. */
+    static float hauling(Cast c,float t){
+        if(!c.caught())return 0;
+        float let=c.letGo();
+        return smooth((speed(c,Float.isNaN(let)?t:Math.min(t,let))-.45f)/.45f);
+    }
     /**
-     * The cast's stances {@code t} seconds in (each stance's weight added to {@code w}; they sum to 1): its right arm
-     * whipped out ahead as it throws; once it has caught, that arm straight up over its head as it swings, and brought
-     * down as it slams; back to its guard.
+     * The cast's stances {@code t} seconds in (each stance's weight added to {@code w}; they sum to 1): (2.210.0) its
+     * right arm drawn back past its head and whipped out ahead as it throws; once it has caught, a hammer thrower's
+     * haul with both arms (sat deeper and lower the faster they go), heaved up over its head as the swing tips up and
+     * slammed down before it; back to its guard.
      */
     static void stances(Cast c,float t,float[] w){
-        float thrown=StandPunch.burst(t/.12f),k=1-home(c,t);
-        float in=round(c,t),down=slamming(c,t);
-        float swing=in*(1-down),slam=in*down,throwing=thrown*(1-in);
-        w[LASSO_THROW]+=k*throwing;
-        w[LASSO_SWING]+=k*swing;
-        w[LASSO_SLAM]+=k*slam;
-        w[GUARD]+=1-k*(throwing+swing+slam);
+        float k=1-home(c,t);
+        float wound=smooth(t/WIND),whip=StandPunch.burst((t-WIND)/WHIP);
+        float in=round(c,t),up=heaving(c,t),down=slamming(c,t),hard=hauling(c,t);
+        float over=up*(1-down),haul=1-over-down;
+        float windW=(1-in)*wound*(1-whip),throwW=(1-in)*whip;
+        float swingW=in*haul*(1-hard),spinW=in*haul*hard,heaveW=in*over,slamW=in*down;
+        w[LASSO_WIND]+=k*windW;
+        w[LASSO_THROW]+=k*throwW;
+        w[LASSO_SWING]+=k*swingW;
+        w[LASSO_SPIN]+=k*spinW;
+        w[LASSO_HEAVE]+=k*heaveW;
+        w[LASSO_SLAM]+=k*slamW;
+        w[GUARD]+=1-k*(windW+throwW+swingW+spinW+heaveW+slamW);
     }
-    /** Where the stand faces {@code t} seconds in (degrees): the way its user faced as it throws, then round with whom it swings. */
+    /**
+     * Where the stand faces {@code t} seconds in (degrees): the way its user faced as it throws, then round with whom it
+     * swings; (2.210.0) as it brings them down over its head, round to where they land (straight ahead of it).
+     */
     static float facing(Cast c,float t){
         float in=round(c,t);if(in<=0)return c.yaw;
-        float swing=(float)(c.yaw+Math.toDegrees(spun(c,t)));
+        double a=spun(c,t);
+        // (2.210.0) brought round to where they land, straight ahead of it, as it slams them: slowing to a stop there
+        double ahead=2*Math.PI*StoneFreeRules.LASSO_LAPS,w=LAND-ahead,x=a-(ahead-w);
+        if(x>0)a=ahead-w+(x<2*w?x-x*x/(4*w):w);
+        float swing=(float)(c.yaw+Math.toDegrees(a));
         return c.yaw+MathHelper.wrapDegrees(swing-c.yaw)*in;
     }
     /** How long the stand's turn carries on once it lets go of whom it swung before the slam (seconds: its time constant). */
@@ -512,13 +556,17 @@ public final class StoneLasso {
     static void hands(Cast c,StoneFreeLook look,Vec3d at,float yaw){
         float[][][] fists=StoneRush.fists();
         double a=Math.toRadians(yaw),fx=-Math.sin(a),fz=Math.cos(a);
-        float f=0,r=0,u=0,sum=0;
+        float f=0,r=0,u=0,lf=0,lr=0,lu=0,sum=0,both=0;
         for(int i=0;i<look.weights.length&&i<fists.length;i++){
-            float w=look.weights[i];if(w<=0||fists[i]==null||fists[i][1]==null)continue;
-            f+=fists[i][1][0]*w;r+=fists[i][1][1]*w;u+=fists[i][1][2]*w;sum+=w;
+            float w=look.weights[i];if(w<=0||fists[i]==null||fists[i][1]==null||fists[i][0]==null)continue;
+            f+=fists[i][1][0]*w;r+=fists[i][1][1]*w;u+=fists[i][1][2]*w;
+            lf+=fists[i][0][0]*w;lr+=fists[i][0][1]*w;lu+=fists[i][0][2]*w;sum+=w;
+            // (2.210.0) the hammer thrower's haul, the heave and the slam hold the thread in both fists: it leaves between them
+            if(i==LASSO_SWING||i==LASSO_SPIN||i==LASSO_HEAVE||i==LASSO_SLAM)both+=w;
         }
         if(sum<1e-4f)return;
-        f/=sum;r/=sum;u/=sum;
+        f/=sum;r/=sum;u/=sum;lf/=sum;lr/=sum;lu/=sum;both=Math.min(1,both/sum)*.5f;
+        f+=(lf-f)*both;r+=(lr-r)*both;u+=(lu-u)*both;
         c.hand=at.add((fx*f-fz*r)*look.scale,u*look.scale,(fz*f+fx*r)*look.scale);
         c.frame=frames;
     }
@@ -596,32 +644,152 @@ public final class StoneLasso {
         return smooth((t-c.caughtAt)/.1f)*(1-smooth((t-at-.06f)/.22f));
     }
     /**
-     * The limbs of one the lasso caught ({@code e}, on the pose they had): wound from their knees to their chest (their
-     * arms pinned to their sides, their legs lashed together, as T's thread binds), their legs flung out behind them and
-     * leaning back from the swing as it goes faster; the jolt through them as they are slammed down.
+     * The limbs of one the lasso caught ({@code e}, on the pose they had): (2.210.0) their arms pinned to their sides
+     * by the coils round their chest (as T's thread pins them), their legs free and kicking, flung out straighter the
+     * faster they go, their head thrown back; their legs thrown up as they are slammed down, then limp as they lie there.
      */
     public static MotionPose limbs(LivingEntity e,MotionPose pose,float delta){
         if(CASTS.isEmpty()||e==null)return pose;
         var c=holding(e.getId(),delta);if(c==null)return pose;
-        float t=c.age(delta),bound=bound(c,t);
-        float jolt=c.down()?DiamondRushHits.bump(t,c.impact(),.2f):0;
-        if(bound<.001f&&jolt<.001f)return pose;
-        float time=(e.age+delta)/20f;
-        MotionPose p=bound>0?MotionPose.blend(pose,wrapped(time,.5f+.5f*smooth((t-c.caughtAt)/.25f)),bound):pose.copy();
-        // swung: their legs flung out behind them, leaning back from it, more the faster it goes
-        float swung=bound*(swinging(c,t)?.35f+.65f*speed(c,t):0);
-        if(swung>0){p.joint[BODY][0]-=12*swung;p.joint[HEAD][0]-=10*swung;p.knee[0]+=26*swung;p.knee[1]+=30*swung;p.joint[RIGHT_LEG][0]+=22*swung;p.joint[LEFT_LEG][0]+=16*swung;}
+        return limbs(c,pose,c.age(delta),(e.age+delta)/20f);
+    }
+    /** The same, of whom {@code c} caught, {@code t} seconds into it ({@code time}: their own clock, seconds). */
+    static MotionPose limbs(Cast c,MotionPose pose,float t,float time){
+        float bound=bound(c,t);
+        boolean down=c.down();
+        float since=down?t-c.impact():-1;
+        // (thrown up over three frames as they strike the ground: a hard blow, not a leap)
+        float jolt=down?smooth((t-c.impact()+.01f)/.06f)*(float)Math.exp(-Math.max(0,t-c.impact()-.05f)/.2f)*(1-smooth((t-c.impact()-.4f)/.3f)):0;
+        float lying=down&&since>=0?smooth(since/.06f)*(1-smooth((since-LIE)/RISE)):0;
+        if(bound<.001f&&jolt<.001f&&lying<.001f)return pose;
+        MotionPose p=bound>0?MotionPose.blend(pose,StoneSever.tied(StoneFreeRules.ARM,time,.5f+.5f*smooth((t-c.caughtAt-.05f)/.2f)),bound):pose.copy();
+        // swung: kicking, scissoring and splayed, straighter and further apart the faster they go; their head thrown back
+        // (kicking from the catch on; still a moment before they strike the ground, the slam known ahead; let go of, after it)
+        float let=c.letGo(),stop=c.down()?1-smooth((t-(c.impact()-.1f))/.1f):Float.isNaN(let)?1:1-smooth((t-let)/.12f);
+        float sw=bound*smooth((t-c.caughtAt)/.2f)*stop;
+        if(sw>0){
+            float fast=speed(c,t),seed=(c.seed&255)*.11f;
+            // (their kicks quicken as they go faster: the swing's own angle carries the added beat, as no clock times a
+            // changing rate could without leaping; .82 and .65 a radian of swing are 1.4 and 1.1 beats a second at its fastest)
+            double a=angle(c,t);
+            float k1=(float)Math.sin(time*2*Math.PI*2.3f+.82*a+seed),k2=(float)Math.sin(time*2*Math.PI*3.1f+.65*a+seed*1.7f+1.1f);
+            float kick=(38-20*fast);
+            float[] rl={12+kick*k1,0,14+16*fast+6*k2},ll={12-kick*k1*.9f,0,-14-16*fast-6*k2};
+            for(int j=0;j<3;j++){p.joint[RIGHT_LEG][j]+=(rl[j]-p.joint[RIGHT_LEG][j])*sw;p.joint[LEFT_LEG][j]+=(ll[j]-p.joint[LEFT_LEG][j])*sw;}
+            p.knee[0]+=(18+26*Math.max(0,k2)*(1-.6f*fast)-p.knee[0])*sw;
+            p.knee[1]+=(18+26*Math.max(0,-k2)*(1-.6f*fast)-p.knee[1])*sw;
+            p.joint[HEAD][0]+=(-14-22*fast+5*k2)*sw;p.joint[BODY][0]+=(-6-8*fast)*sw;
+        }
+        // slammed down: their legs thrown up and their head knocked back, then limp where they lie
         if(jolt>0){
-            p.joint[BODY][0]+=12*jolt;p.joint[HEAD][0]+=16*jolt;
-            p.joint[RIGHT_ARM][2]+=6*jolt;p.joint[LEFT_ARM][2]-=6*jolt;p.knee[0]+=14*jolt;p.knee[1]+=14*jolt;
+            p.joint[RIGHT_LEG][0]-=42*jolt;p.joint[LEFT_LEG][0]-=30*jolt;p.knee[0]+=20*jolt;p.knee[1]+=26*jolt;
+            p.joint[HEAD][0]-=18*jolt;p.joint[BODY][0]-=8*jolt;
+        }
+        if(lying>0){
+            float[] rl={-8,0,10},ll={-4,0,-12};
+            for(int j=0;j<3;j++){p.joint[RIGHT_LEG][j]+=(rl[j]-p.joint[RIGHT_LEG][j])*lying*.6f;p.joint[LEFT_LEG][j]+=(ll[j]-p.joint[LEFT_LEG][j])*lying*.6f;}
+            p.knee[0]+=(24-p.knee[0])*lying*.6f;p.knee[1]+=(14-p.knee[1])*lying*.6f;
         }
         return p;
     }
-    /** Wound from their knees to their chest, straining: their arms pinned as the severing thread pins them, their legs lashed as it lashes them; {@code tight} how far it has drawn tight. */
-    static MotionPose wrapped(float time,float tight){
-        MotionPose arms=StoneSever.tied(StoneFreeRules.ARM,time,tight),legs=StoneSever.tied(StoneFreeRules.LEG,time,tight);
-        arms.joint[RIGHT_LEG]=legs.joint[RIGHT_LEG].clone();arms.joint[LEFT_LEG]=legs.joint[LEFT_LEG].clone();
-        arms.knee[0]=legs.knee[0];arms.knee[1]=legs.knee[1];
-        return arms;
+
+    // ───────────────────────────── whom it swings, turned (2.210.0) ─────────────────────────────
+
+    /** How far from upright they are flung out by the swing at its fastest (degrees: all but flat). */
+    static final float FLUNG=84;
+    /** How high on them the thread holds them (of their height): the middle of its coils, what they are turned about. */
+    static final float HELD=.52f;
+    /** How long they lie where they were slammed down before they get up, and how long getting up takes (seconds). */
+    static final float LIE=.45f,RISE=.38f;
+    /** How high over the ground the middle of one lying there is (blocks). */
+    static final float FLAT=.3f;
+
+    /** A turn of whom a lasso swings this frame, in the world: {@code q} about the point {@code pivot} blocks over their feet, then lowered {@code drop} (onto the ground). */
+    static final class Turn{final Quaternionf q=new Quaternionf();float pivot,drop;}
+    private static final Turn TURN=new Turn();
+
+    /** How far they are flung out (0 hanging upright, 1 flat out): as they are yanked up, the faster they go. */
+    static float flung(Cast c,float t){return smooth((t-c.caughtAt)/YANK)*smooth((speed(c,t)-.12f)/.5f);}
+    /** How far round their own length they have rolled {@code t} seconds in (radians): half a turn over the swing, onto their back as they land. */
+    static double rolled(Cast c,float t){
+        float x=MathHelper.clamp(c.u(t)/StoneFreeRules.LASSO_SWING,0,1);
+        return Math.PI*smooth(x)+.3*Math.sin(Math.PI*x)*Math.sin(x*19+c.seed);
+    }
+    /**
+     * Their head's way {@code t} seconds into the swing (unit): flung out from its middle (their head toward it, their
+     * legs out) the faster they go, leading a little along their way.
+     */
+    static Vec3d headWay(Cast c,float t,float pivot){
+        Vec3d waist=swung(c,t).add(0,pivot,0);
+        Vec3d in=hub(c).add(0,StoneFreeRules.LASSO_HEIGHT+pivot,0).subtract(waist);
+        double l=in.length();if(l<1e-4)return new Vec3d(0,1,0);
+        in=in.multiply(1/l);
+        float fling=flung(c,t);double phi=Math.toRadians(FLUNG)*fling;
+        Vec3d h=new Vec3d(0,Math.cos(phi),0).add(in.multiply(Math.sin(phi)));
+        Vec3d way=swung(c,t+.02f).subtract(swung(c,t-.02f));
+        if(way.lengthSquared()>1e-8)h=h.add(way.normalize().multiply(.32*fling));
+        return h.normalize();
+    }
+    /** The turn that puts their head along {@code h} (from upright, the least turn), rolled {@code roll} round their own length first. */
+    static Quaternionf turnOf(Vec3d h,double roll){
+        return new Quaternionf().rotationTo(0,1,0,(float)h.x,(float)h.y,(float)h.z).rotateY((float)roll);
+    }
+    /**
+     * How whom {@code c} holds ({@code height} blocks tall) is turned {@code t} seconds in (into {@code out}; false: not at all): swung
+     * round flung out flat; over its head and down onto the ground flat on their back, lying there a moment and getting
+     * up; let go of before that, falling back upright.
+     */
+    static boolean turned(Cast c,float height,float t,Turn out){
+        if(!c.caught()||c.from==null||t<c.caughtAt)return false;
+        float pivot=height*HELD;
+        out.pivot=pivot;out.drop=0;
+        boolean down=c.down();float impact=c.impact(),let=c.letGo();
+        if(down&&t>=impact){
+            float since=t-impact;
+            if(since>=LIE+RISE)return false;
+            // struck the ground: laid flat along the way their head went, on their back; then up
+            Vec3d h=headWay(c,impact-.001f,pivot),flat=new Vec3d(h.x,0,h.z);
+            flat=flat.lengthSquared()<1e-6?forward(c.yaw).negate():flat.normalize();
+            double roll=rolled(c,impact);
+            out.q.set(turnOf(h,roll)).slerp(turnOf(flat,roll),smooth(since/.05f)).slerp(new Quaternionf(),smooth((since-LIE)/RISE));
+            float hop=since<.3f?.2f*(float)Math.sin(Math.PI*since/.3f):0;
+            out.drop=(pivot-FLAT)*tipped(out.q)-hop;
+            return true;
+        }
+        float at=Float.isNaN(let)?t:Math.min(t,let);
+        out.q.set(turnOf(headWay(c,at,pivot),rolled(c,at)));
+        if(!down&&!Float.isNaN(let)&&t>let){
+            float back=smooth((t-let)/.35f);
+            if(back>=1)return false;
+            out.q.slerp(new Quaternionf(),back);
+        }
+        // (onto the ground as they strike it)
+        if(down)out.drop=(pivot-FLAT)*tipped(out.q)*smooth((t-(impact-.05f))/.05f);
+        return true;
+    }
+    /** How far a turn tips them over (0 upright, 1 flat). */
+    static float tipped(Quaternionf q){
+        var up=q.transform(new Vector3f(0,1,0));
+        return (float)Math.sqrt(Math.max(0,1-up.y*up.y));
+    }
+    /**
+     * Turns whom a lasso swings as their body is drawn (LivingEntityRenderer.setupTransforms, after its own turn to
+     * {@code bodyYaw}): StoneLassoBodyMixin.
+     */
+    public static void turn(LivingEntity e,float delta,float bodyYaw,MatrixStack m){
+        if(CASTS.isEmpty()||e==null)return;
+        var c=holding(e.getId(),delta);if(c==null)return;
+        if(!turned(c,e.getHeight(),c.age(delta),TURN))return;
+        var ry=new Quaternionf().rotationY((float)Math.toRadians(180-bodyYaw));
+        var local=new Quaternionf(ry).conjugate().mul(TURN.q).mul(ry);
+        m.translate(0,TURN.pivot-TURN.drop,0);
+        m.multiply(local);
+        m.translate(0,-TURN.pivot,0);
+    }
+    /** Where a point on whom {@code c} holds (drawn upright at {@code feet}) is as they are turned this frame (StoneLassoRender's coils). */
+    static Vec3d turnedPoint(Turn tr,Vec3d feet,Vec3d p){
+        var v=new Vector3f((float)(p.x-feet.x),(float)(p.y-feet.y-tr.pivot),(float)(p.z-feet.z));
+        tr.q.transform(v);
+        return new Vec3d(feet.x+v.x,feet.y+tr.pivot-tr.drop+v.y,feet.z+v.z);
     }
 }

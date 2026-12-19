@@ -139,7 +139,8 @@ class StoneLassoTest {
         assertEquals(StoneFreeRules.LASSO_CONTACT/20f,CONTACT,1e-6);assertEquals(StoneFreeRules.LASSO_YANK/20f,YANK,1e-6);
         assertEquals(StoneFreeRules.LASSO_SWING/20f,SWING,1e-6);assertEquals(StoneFreeRules.LASSO_LOOSE/20f,LOOSE,1e-6);
         assertEquals(StoneFreeRules.LASSO_MISSED/20f,MISSED,1e-6);
-        assertTrue(THROW<CONTACT*.25f,"off the hand at once, a tap (\"그냥 H 톡 누르면 바로 실이 나가게\")");
+        // (2.210.0: wound up a moment first, "모션도 별로고", and still off the hand within its first three ticks)
+        assertTrue(THROW<CONTACT*.4f,"off the hand at once, a tap (\"그냥 H 톡 누르면 바로 실이 나가게\")");
         // caught on time: slammed down at the server's impact, over at its length
         var c=cast();caught(c,CONTACT);
         assertEquals(StoneFreeRules.LASSO_IMPACT/20f,c.impact(),1e-5);
@@ -208,32 +209,44 @@ class StoneLassoTest {
             float delta=StoneRushTest.clock(t);look.only(IDLE);pose(c,delta,look,shape,scratch);
             Vec3d at=placed(shape);
             assertEquals(hub.x,at.x,1e-4,"at the swing's middle at "+t);assertEquals(hub.z,at.z,1e-4,"at the swing's middle at "+t);
-            assertEquals(0,MathHelper.wrapDegrees(shape.yaw-(float)(c.yaw+Math.toDegrees(angle(c,t)))),1e-3,"facing whom it swings at "+t);
+            double a=angle(c,t),ahead=2*Math.PI*StoneFreeRules.LASSO_LAPS,x=a-(ahead-(LAND-ahead));
+            if(x>0)a=Math.min(ahead,a-x*x/(4*(LAND-ahead)));
+            assertEquals(0,MathHelper.wrapDegrees(shape.yaw-(float)(c.yaw+Math.toDegrees(a))),1e-3,"facing whom it swings (then where they land) at "+t);
             assertEquals(HIGH,shape.raise,1e-5);
         }
-        // the stances: its arm whipped out ahead, straight up over its head, brought down, back to its guard
+        // (2.210.0) the stances, its whole body in each: wound up and its arm whipped out ahead; a hammer thrower's haul,
+        // sat back deeper the faster they go; heaved up over its head; brought down; back to its guard
         float[] w=new float[NAMES.size()];
+        float most=0;
         for(float t=0;t<=4;t+=FRAME){
             java.util.Arrays.fill(w,0);stances(c,t,w);
             float sum=0;for(int i=0;i<w.length;i++){assertTrue(w[i]>=-1e-5,NAMES.get(i)+" at "+t);sum+=w[i];}
             assertEquals(1,sum,1e-4,"at "+t);
-            for(int i=0;i<w.length;i++)if(i!=GUARD&&i!=LASSO_THROW&&i!=LASSO_SWING&&i!=LASSO_SLAM)assertEquals(0,w[i],1e-6,NAMES.get(i)+" is none of the cast's");
+            for(int i=0;i<w.length;i++)if(!cast(i))assertEquals(0,w[i],1e-6,NAMES.get(i)+" is none of the cast's");
+            most=Math.max(most,w[LASSO_HEAVE]);
         }
         java.util.Arrays.fill(w,0);stances(c,0,w);assertEquals(1,w[GUARD],1e-5,"from its guard");
-        java.util.Arrays.fill(w,0);stances(c,.15f,w);assertTrue(w[LASSO_THROW]>.99f,"its arm whipped out as it throws: "+w[LASSO_THROW]);
-        java.util.Arrays.fill(w,0);stances(c,c.caughtAt+.25f,w);assertTrue(w[LASSO_SWING]>.99f,"its arm over its head as it swings: "+w[LASSO_SWING]);
-        java.util.Arrays.fill(w,0);stances(c,c.impact()-1f,w);assertTrue(w[LASSO_SWING]>.99f,"all through the swing");
+        java.util.Arrays.fill(w,0);stances(c,.06f,w);assertTrue(w[LASSO_WIND]>.5f,"wound up first: "+w[LASSO_WIND]);
+        java.util.Arrays.fill(w,0);stances(c,.2f,w);assertTrue(w[LASSO_THROW]>.99f,"its arm whipped out as it throws: "+w[LASSO_THROW]);
+        java.util.Arrays.fill(w,0);stances(c,c.caughtAt+.25f,w);assertTrue(w[LASSO_SWING]>.99f,"hauling as it has just caught them: "+w[LASSO_SWING]);
+        java.util.Arrays.fill(w,0);stances(c,c.impact()-1f,w);assertTrue(w[LASSO_SWING]+w[LASSO_SPIN]>.99f,"all through the swing");
+        java.util.Arrays.fill(w,0);stances(c,c.impact()-.6f,w);assertTrue(w[LASSO_SPIN]>w[LASSO_SWING],"sat back deeper the faster they go");
+        assertTrue(most>.9f,"heaved up over its head: "+most);
         java.util.Arrays.fill(w,0);stances(c,c.impact(),w);assertTrue(w[LASSO_SLAM]>.99f,"brought down as it slams them: "+w[LASSO_SLAM]);
-        java.util.Arrays.fill(w,0);stances(c,c.impact()+.58f,w);assertEquals(1,w[GUARD],1e-4,"back in its guard");
-        assertTrue(c.impact()+.58f<c.end()+LINGER,"back in its guard before it goes back beside its user");
-        // its right fist: out ahead as it throws, over its head as it swings, down before it as it slams
+        java.util.Arrays.fill(w,0);stances(c,c.impact()+.61f,w);assertEquals(1,w[GUARD],1e-4,"back in its guard");
+        assertTrue(c.impact()+.61f<c.end()+LINGER,"back in its guard before it goes back beside its user");
+        // its fists: its right out ahead as it throws; both together before it as it hauls; over its head; down before it
         float[][][] fists=StoneRush.fists();
         assertTrue(fists[LASSO_THROW][1][0]>fists[GUARD][1][0]+.2f,"out ahead: "+fists[LASSO_THROW][1][0]);
-        assertTrue(fists[LASSO_SWING][1][2]>fists[GUARD][1][2]+.5f,"over its head: "+fists[LASSO_SWING][1][2]);
+        for(int i:new int[]{LASSO_SWING,LASSO_SPIN}){
+            assertTrue(fists[i][1][0]>.05f&&fists[i][0][0]>.05f,"both before it: "+NAMES.get(i));
+            assertTrue(dist(fists[i][0],fists[i][1])<.6f,"close together: "+NAMES.get(i)+" "+dist(fists[i][0],fists[i][1]));
+        }
+        assertTrue(fists[LASSO_HEAVE][1][2]>fists[GUARD][1][2]+.5f,"over its head: "+fists[LASSO_HEAVE][1][2]);
         assertTrue(fists[LASSO_SLAM][1][2]<fists[GUARD][1][2]&&fists[LASSO_SLAM][1][0]>fists[GUARD][1][0],"down before it");
         // catching no one: never swung, back in its guard as its loop comes home
         var m=cast();m.missedAt=CONTACT;
-        for(float t=0;t<=3;t+=FRAME){java.util.Arrays.fill(w,0);stances(m,t,w);assertEquals(0,w[LASSO_SWING]+w[LASSO_SLAM],1e-6);}
+        for(float t=0;t<=3;t+=FRAME){java.util.Arrays.fill(w,0);stances(m,t,w);assertEquals(0,w[LASSO_SWING]+w[LASSO_SPIN]+w[LASSO_HEAVE]+w[LASSO_SLAM],1e-6);}
         java.util.Arrays.fill(w,0);stances(m,CONTACT+.61f,w);assertEquals(1,w[GUARD],1e-4);
         // let go of in the swing: back in its guard a moment after, never brought down
         var f=cast();caught(f,CONTACT);f.freedAt=1.2f;
@@ -244,18 +257,53 @@ class StoneLassoTest {
         assertTrue(glow(c,c.impact()+.02f)>.9f);assertTrue(glow(c,c.impact()+1.5f)<.01f);
         assertTrue(glow(c,c.caughtAt+.3f)<glow(c,c.impact()-.2f),"brighter the faster it goes");
     }
-    @Test void whomItCatchesStrainInItWithoutAJump(){
-        MotionPose last=null;
-        for(float time=0;time<=3;time+=FRAME){
-            var p=wrapped(time,Math.min(1,time/2f));
-            for(float[] j:p.joint)for(float x:j)assertTrue(Float.isFinite(x)&&Math.abs(x)<75,"a joint at "+x+" degrees");
-            if(last!=null)for(int i=0;i<6;i++)for(int k=0;k<3;k++)assertTrue(Math.abs(p.joint[i][k]-last.joint[i][k])<4,"a joint jumps at "+time);
+    static boolean cast(int stance){
+        return stance==GUARD||stance==LASSO_WIND||stance==LASSO_THROW||stance==LASSO_SWING||stance==LASSO_SPIN||stance==LASSO_HEAVE||stance==LASSO_SLAM;
+    }
+    static float dist(float[] a,float[] b){float x=a[0]-b[0],y=a[1]-b[1],z=a[2]-b[2];return (float)Math.sqrt(x*x+y*y+z*z);}
+    /** (2.210.0) Whom it catches: arms pinned, legs kicking, never a jump; let go of in their own time. */
+    @Test void whomItCatchesKickInItWithoutAJump(){
+        var c=cast();caught(c,CONTACT);c.slammedAt=c.impact();
+        MotionPose last=null;var still=new MotionPose();
+        for(float t=0;t<=c.impact()+LIE+RISE+.3f;t+=FRAME){
+            var p=limbs(c,still,t,t+3);
+            for(float[] j:p.joint)for(float x:j)assertTrue(Float.isFinite(x)&&Math.abs(x)<120,"a joint at "+x+" degrees at "+t);
+            if(last!=null)for(int i=0;i<6;i++)for(int k=0;k<3;k++)assertTrue(Math.abs(p.joint[i][k]-last.joint[i][k])<20,"a joint jumps at "+t+": "+i+"/"+k);
             last=p;
         }
-        // their arms pinned (as the thread pins them on the arm) and their legs lashed (as on the leg)
-        var p=wrapped(1,1);var arms=StoneSever.tied(StoneFreeRules.ARM,1,1);var legs=StoneSever.tied(StoneFreeRules.LEG,1,1);
-        assertArrayEquals(arms.joint[MotionPose.RIGHT_ARM],p.joint[MotionPose.RIGHT_ARM],1e-6f);
-        assertArrayEquals(legs.joint[MotionPose.LEFT_LEG],p.joint[MotionPose.LEFT_LEG],1e-6f);
-        assertEquals(legs.knee[0],p.knee[0],1e-6);
+        // their arms pinned (as the thread pins them on the arm) as it swings them
+        float t=c.caughtAt+.6f;
+        var p=limbs(c,still,t,4);var arms=StoneSever.tied(StoneFreeRules.ARM,4,1);
+        assertArrayEquals(arms.joint[MotionPose.RIGHT_ARM],p.joint[MotionPose.RIGHT_ARM],1e-4f);
+        assertArrayEquals(arms.joint[MotionPose.LEFT_ARM],p.joint[MotionPose.LEFT_ARM],1e-4f);
+        // and, long after they have got up, as they were
+        var after=limbs(c,still,c.impact()+LIE+RISE+.4f,9);
+        for(int i=0;i<6;i++)assertArrayEquals(still.joint[i],after.joint[i],1e-6f);
+    }
+    /** (2.210.0) Whom it swings flung out flat the faster they go, over its user's head and down on their back, then up: never a jump. */
+    @Test void whomItSwingsAreFlungOutFlatAndSlammedDownOnTheirBacks(){
+        var c=cast();caught(c,CONTACT);c.slammedAt=c.impact();
+        var tr=new Turn();float height=1.95f;
+        assertFalse(turned(c,height,c.caughtAt-.01f,tr),"not before it catches them");
+        org.joml.Quaternionf was=null;float flattest=0;
+        for(float t=c.caughtAt;t<=c.impact()+LIE+RISE+.1f;t+=FRAME){
+            boolean on=turned(c,height,t,tr);
+            var q=on?new org.joml.Quaternionf(tr.q):new org.joml.Quaternionf();
+            if(was!=null){
+                float step=(float)Math.toDegrees(2*Math.acos(Math.min(1,Math.abs(was.dot(q)))));
+                assertTrue(step<32,"they turn "+step+" degrees in a frame at "+t);
+            }
+            was=q;
+            if(t<c.impact()-.4f)flattest=Math.max(flattest,tipped(q));
+            assertTrue(!on||(tr.drop>=-.25f&&tr.drop<=height*HELD),"lowered "+tr.drop+" at "+t);
+        }
+        assertTrue(flattest>.9f,"flung out flat at its fastest: "+flattest);
+        assertTrue(turned(c,height,c.impact()+.35f,tr)&&tipped(tr.q)>.97f,"flat on the ground: "+tipped(tr.q));
+        assertEquals(height*HELD-FLAT,tr.drop,.05,"lying on it");
+        assertFalse(turned(c,height,c.impact()+LIE+RISE+.01f,tr),"up again");
+        // let go of in the swing: falling back upright, never slammed down
+        var f=cast();caught(f,CONTACT);f.freedAt=1.2f;
+        assertTrue(turned(f,height,1.21f,tr));
+        assertFalse(turned(f,height,1.2f+.36f,tr),"upright again");
     }
 }

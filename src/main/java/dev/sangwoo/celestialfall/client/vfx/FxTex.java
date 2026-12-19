@@ -353,6 +353,30 @@ public final class FxTex {
             right=right.normalize();
             return new Vec3d[]{right,n.crossProduct(right).normalize()};
         }
+        /**
+         * (2.210.0) A long shape laid along a bent line as one (a stroke round an arc): its edges {@code lo[i]} and
+         * {@code hi[i]} at its {@code n} points from its tail to its head; each piece takes its share of the shape by its
+         * length along the line, and its noise runs on across the pieces as on one quad.
+         */
+        public void strip(Vec3d[] lo,Vec3d[] hi,int n,Shape shape,Paint p){
+            if(n<2||!takes(p.mode())||!shape.known||p.alpha()<=.002f||p.wear()>=1)return;
+            int r=(p.tint()>>16)&255,g=(p.tint()>>8)&255,bl=p.tint()&255,al=Math.max(0,Math.min(255,Math.round(p.alpha()*255)));
+            int wear=Math.max(0,Math.min(1000,Math.round(p.wear()*1000))),edge=Math.max(1,Math.min(1000,Math.round(p.edge()*1000)));
+            int params=p.palette().ordinal()|p.mode().ordinal()<<5,heat=heat(p,0);
+            float seed=Math.max(-1,Math.min(1,p.seed()));
+            double[] along=new double[n];
+            for(int i=1;i<n;i++)along[i]=along[i-1]+lo[i].add(hi[i]).subtract(lo[i-1].add(hi[i-1])).length()*.5;
+            double total=along[n-1];if(total<1e-6)return;
+            for(int i=0;i+1<n;i++){
+                float s0=(float)(along[i]/total),s1=(float)(along[i+1]/total);
+                float u0=shape.u0+(shape.u1-shape.u0)*s0,u1=shape.u0+(shape.u1-shape.u0)*s1;
+                put(lo[i],r,g,bl,al,u0,shape.v1,wear,edge,params,heat,-1+2*s0,-1,seed);
+                put(lo[i+1],r,g,bl,al,u1,shape.v1,wear,edge,params,heat,-1+2*s1,-1,seed);
+                put(hi[i+1],r,g,bl,al,u1,shape.v0,wear,edge,params,heat,-1+2*s1,1,seed);
+                put(hi[i],r,g,bl,al,u0,shape.v0,wear,edge,params,heat,-1+2*s0,1,seed);
+                quads++;
+            }
+        }
         /** A long shape from its tail at {@code a} to its head at {@code b}, {@code half} wide each way, turned across to the camera. */
         public void stretch(Vec3d a,Vec3d b,double half,Shape shape,Paint p){
             Vec3d d=b.subtract(a);if(d.lengthSquared()<1e-8)return;

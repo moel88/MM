@@ -34,9 +34,15 @@ import java.util.List;
  * it swings, its legs braced apart) and the slam (its right arm brought down hard before it, its body bent over it, its
  * knees drawn up). The thread and the loop are not a stance's: they are drawn from its right hand (client
  * StoneLassoRender).
+ * <p>
+ * (2.210.0, "모션도 별로고": its whole body in each) The throw wound up first (its right arm drawn back past its head, its
+ * left held out ahead), whipped out into a lunge; the swing a hammer thrower's (both arms out at whom it swings, its fists
+ * together on the thread, leaning back and sat into it, deeper and lower the faster it goes: {@code lasso_spin}); heaved
+ * up over its head (both arms, arched back, risen on its toes: {@code lasso_heave}) and slammed down before it (both
+ * arms, bent over, lunged down into it).
  */
 public final class StoneFreeStance {
-    public static final List<String> NAMES=List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","punch_wind","punch","sever_cast","sever_pull","lasso_throw","lasso_swing","lasso_slam");
-    public static final int IDLE=0,HERO=1,SUMMON=2,GUARD=3,RUSH_L=4,RUSH_L_HI=5,RUSH_L_LO=6,RUSH_R=7,RUSH_R_HI=8,RUSH_R_LO=9,PUNCH_WIND=10,PUNCH=11,SEVER_CAST=12,SEVER_PULL=13,LASSO_THROW=14,LASSO_SWING=15,LASSO_SLAM=16;
+    public static final List<String> NAMES=List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","punch_wind","punch","sever_cast","sever_pull","lasso_throw","lasso_swing","lasso_slam","lasso_wind","lasso_spin","lasso_heave");
+    public static final int IDLE=0,HERO=1,SUMMON=2,GUARD=3,RUSH_L=4,RUSH_L_HI=5,RUSH_L_LO=6,RUSH_R=7,RUSH_R_HI=8,RUSH_R_LO=9,PUNCH_WIND=10,PUNCH=11,SEVER_CAST=12,SEVER_PULL=13,LASSO_THROW=14,LASSO_SWING=15,LASSO_SLAM=16,LASSO_WIND=17,LASSO_SPIN=18,LASSO_HEAVE=19;
     private StoneFreeStance(){}
 }

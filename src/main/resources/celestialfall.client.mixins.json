@@ -36,6 +36,7 @@
     "KagenoOutlineColorMixin",
     "KagenoShadowTintMixin",
     "KagenoStaggerMixin",
+    "StoneLassoBodyMixin",
     "AtomicSkyMixin",
     "AtomicFogMixin",
     "AtomicLightMixin",

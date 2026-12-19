@@ -33,8 +33,11 @@ import org.joml.Vector3f;
 final class StoneLassoRender {
     private StoneLassoRender(){}
 
-    /** How many times as thick as the arm's thread the lasso's thread is drawn, and its loop and coils. */
-    static final float THREAD=1.55f,LOOP=1.4f,COILS=1.35f;
+    /**
+     * How many times as thick as the arm's thread the lasso's thread is drawn, and its loop and coils (2.210.0: "실
+     * 이펙트도 별로고": a rope of it, seen across the whole swing; its light is StoneLassoFx's).
+     */
+    static final float THREAD=4.4f,LOOP=3.6f,COILS=2.6f;
     /** How many points the thread and the loop are laid with. */
     static final int ALONG=18,ROUND=22;
     /** How many times the coils wind round whom it caught. */
@@ -53,6 +56,7 @@ final class StoneLassoRender {
     private static final Pen PEN=new Pen();
     private static final StoneYarn.Line LINE=new StoneYarn.Line();
     private static final Coil COIL=new Coil();
+    private static final StoneLasso.Turn TURN=new StoneLasso.Turn();
 
     static void render(MinecraftClient mc,WorldRenderContext ctx,boolean hidden){
         if(hidden||mc.world==null||ctx.consumers()==null||StoneLasso.all().isEmpty())return;
@@ -131,7 +135,8 @@ final class StoneLassoRender {
         // the thread: from the hand to the back of the loop, falling a little, more the slacker it is
         LINE.clear();
         Vec3d mid=hand.add(back).multiply(.5).add(0,-.06*far*(.4+slack),0);
-        for(int k=0;k<=ALONG;k++){float s=k/(float)ALONG;add(pose,bezier(hand,mid,back,s),cam,0,1,1);}
+        for(int k=0;k<=ALONG;k++){float s=k/(float)ALONG;Vec3d q=bezier(hand,mid,back,s);add(pose,q,cam,0,1,1);c.line[k]=q;}
+        c.lineN=ALONG+1;c.lineFrame=StoneLasso.frames();c.loopAt=at;c.lineAlpha=alpha;
         lay(mc,ctx,hand,THREAD,alpha,c.seed*.3f);
         if(rr<.02f)return;
         // the loop: round from its back, a little uneven, the knot where the thread meets it
@@ -166,16 +171,25 @@ final class StoneLassoRender {
         if(loose>=1)return;
         float wound=smooth((t-c.caughtAt)/StoneLasso.WRAP),tight=.5f+.5f*smooth((t-c.caughtAt-StoneLasso.WRAP*.5f)/.15f);
         var coil=COIL.set(e,delta,c.seed,hand);
+        // (2.210.0) the coils turned with them as the swing flings them out and slams them down (StoneLasso.turn)
+        Vec3d feet=e.getLerpedPos(delta);
+        boolean turned=StoneLasso.turned(c,e.getHeight(),t,TURN);
         float fade=(1-loose)*(1-loose)*gone;
         if(wound>0){
             LINE.clear();
             int m=Math.max(2,(int)(TURNS*ROUND*wound));
-            for(int k=0;k<=m;k++){float s=wound*k/m;add(pose,coil.at(s,tight,loose),cam,1,1,wound<1?Math.min(1,(wound-s)/.05f):1);}
+            for(int k=0;k<=m;k++){
+                float s=wound*k/m;Vec3d q=coil.at(s,tight,loose);
+                if(turned)q=StoneLasso.turnedPoint(TURN,feet,q);
+                add(pose,q,cam,1,1,wound<1?Math.min(1,(wound-s)/.05f):1);
+            }
             lay(mc,ctx,coil.middle(),COILS,fade,c.seed*.71f);
         }
         // the thread: taut on them, bowed back behind them the faster they go; whipped home as it lets go of them
         float back=Float.isNaN(let)?0:smooth((t-let)/(StoneLasso.LOOSE*.8f));
-        Vec3d on=coil.at(0,tight,0),to=on.lerp(hand,back);
+        Vec3d on=coil.at(0,tight,0);
+        if(turned)on=StoneLasso.turnedPoint(TURN,feet,on);
+        Vec3d to=on.lerp(hand,back);
         double far=hand.distanceTo(to);
         Vec3d mid=hand.add(to).multiply(.5);
         // (the way they go: a little behind where they are now)
@@ -191,8 +205,11 @@ final class StoneLassoRender {
             float s=k/(float)ALONG;
             // ringing as they strike the ground
             double ring=.07*Math.exp(-Math.max(0,t-c.impact())/.1)*Math.sin(2*Math.PI*12*(t-c.impact())+s*3)*Math.sin(Math.PI*s)*(t>=c.impact()?1:0);
-            add(pose,bezier(hand,mid,to,s).add(0,ring,0),cam,0,1,back>0?Math.min(1,(1-s)/.1f):1);
+            Vec3d q=bezier(hand,mid,to,s).add(0,ring,0);
+            add(pose,q,cam,0,1,back>0?Math.min(1,(1-s)/.1f):1);
+            c.line[k]=q;
         }
+        c.lineN=ALONG+1;c.lineFrame=StoneLasso.frames();c.lineAlpha=gone*(1-back*back);
         lay(mc,ctx,hand,THREAD,gone*(1-back*back),c.seed*.3f);
     }
 
