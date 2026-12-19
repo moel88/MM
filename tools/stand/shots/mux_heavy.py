@@ -46,8 +46,11 @@ def main(skill=SKILL):
     started = skill.get('start') or (lambda stand: start_tick(stand, HEAVY))
     audio, film_dir, entry, start, end, film, out = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5]), sys.argv[6], sys.argv[7]
     rate, raw = wavfile.read(os.path.join(audio, 'game.wav'))
-    wav = (raw.astype(np.float64) / (32768.0 if raw.dtype == np.int16 else 1.0))
-    wav = wav.mean(1) if wav.ndim > 1 else wav
+    full = (raw.astype(np.float64) / (32768.0 if raw.dtype == np.int16 else 1.0))
+    wav = full.mean(1) if full.ndim > 1 else full
+    # (2.211.0) the film's sound in both of the recording's channels if asked (Stone Free's H: its sounds are stereo,
+    # its going round losing its low end in one); the waveforms are still found in the two made one
+    stereo = bool(skill.get('stereo')) and full.ndim > 1 and full.shape[1] == 2
     assert rate == SR, rate
     folder = os.path.join(audio, entry)
     ticks = rows(os.path.join(folder, 'ticks.csv'))
@@ -95,14 +98,18 @@ def main(skill=SKILL):
     duration = float(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', film],
                                     capture_output=True, check=True, text=True).stdout.strip())
     length = int(round(duration * SR))
-    track = np.zeros(length)
+    track = np.zeros((length, 2)) if stereo else np.zeros(length)
+    src = full if stereo else wav
     a = int(round(offset * SR))
     lo, hi = max(0, a), min(len(wav), a + length)
     if hi > lo:
-        track[lo - a:hi - a] = wav[lo:hi]
+        track[lo - a:hi - a] = src[lo:hi]
     fade = int(.008 * SR)
-    track[:fade] *= np.linspace(0, 1, fade)
-    track[-fade:] *= np.linspace(1, 0, fade)
+    ramp = np.linspace(0, 1, fade)
+    if stereo:
+        ramp = ramp[:, None]
+    track[:fade] *= ramp
+    track[-fade:] *= ramp[::-1]
     print(f'  the {name} started on tick {film_start} in the film run ({rec_start} in the sound run): the recording from '
           f'{offset:.3f} s lies under the film from 0 s, the voice at {((film_start + LEAD) / 20 - start):.3f} s')
     peak = np.abs(track).max()

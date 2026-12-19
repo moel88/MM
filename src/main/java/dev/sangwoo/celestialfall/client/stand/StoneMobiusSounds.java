@@ -30,7 +30,7 @@ import org.joml.Vector3f;
  * two overlapping: its own tail fading as the next one's beginning rises.</li>
  * </ul>
  */
-final class StoneMobiusSounds {
+public final class StoneMobiusSounds {
     private StoneMobiusSounds(){}
     static final String RELEASE="stone_free_mobius_release",CIRCULATE="stone_free_mobius_circulate",BLOCK="stone_free_mobius_block";
     /** How loud each is (all three at -1 dB at their peaks: the release the loudest of them, its going round about as loud, kept under it). */
@@ -134,7 +134,7 @@ final class StoneMobiusSounds {
         CIRCLING.clear();
     }
     /** For the checks: how many strips are heard going round, and how loud the loudest is here now. */
-    static String describe(){
+    public static String describe(){
         float most=0;for(var c:CIRCLING.values())if(c.now!=null)most=Math.max(most,c.now.loudness());
         return CIRCLING.size()+","+String.format(java.util.Locale.ROOT,"%.2f",most);
     }

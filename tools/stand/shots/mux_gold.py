@@ -43,6 +43,12 @@ of the same entry (the frog's return, the fly's, the tree's withering) is laid b
          laid by the entry's clock instead
   gcall  (2.188.0) Gold Experience called out (Q): its call (the user's recording), as dcall, from the shots' 'call
          sound gold_experience_summon at' line; the sound of it going back comes with it
+  mobius (2.211.0) Stone Free's H, the Möbius strip: a blow stopped by it (stone_free_mobius_block, the user's recording,
+         played as the server's word of the blow comes: client/stand/StoneMobiusSounds), on the tick the shots' 'stone M
+         at' lines first count a blow slid along it and draw it (an entry's first lines can still count the entry
+         before's); the release (the same tick) and its going round come with it
+  mcirc  (2.211.0) the same strip's going round (stone_free_mobius_circulate) from the tick it was made, the strip's age
+         on its first 'stone M at' line: an entry no blow lets go of (heard only with the camera near the strip)
 """
 import math
 import os
@@ -90,6 +96,11 @@ KINDS = {
     'dcall': ('crazy_diamond_summon', -1, r'call sound crazy_diamond_summon at (\d+)'),
     # (2.188.0) Gold Experience's call as Q brings it out, the same way
     'gcall': ('gold_experience_summon', -1, r'call sound gold_experience_summon at (\d+)'),
+    # (2.211.0) Stone Free's H: a blow stopped by its Möbius strip, the tick the shots' line first counts one slid
+    # ('on,clock,taken,slid,drawn slides,...': on 0 from then, the blow letting it go at once) and draws it (an entry's
+    # first lines still hold the entry before's strip, slid 1 but drawn 0), and its going round from its start
+    'mobius': ('stone_free_mobius_block', 0, r'stone M at (\d+): [01],[0-9.]+,[0-9.]+,1,[1-9]'),
+    'mcirc': ('stone_free_mobius_circulate', 0, r'stone M at (\d+): 1,([0-9.]+),'),
 }
 
 
@@ -113,4 +124,5 @@ if __name__ == '__main__':
     # (mux_heavy asks for the sound run's start first, then the film run's)
     logs = [os.path.join(sys.argv[1], 'log.txt'), os.path.join(sys.argv[2], 'log.txt')]
     main({'lead': lead, 'file': sound + '.ogg', 'sound': 'celestialfall:' + sound, 'name': sound, 'clock': sys.argv[8] == 'sever',
+          'stereo': sys.argv[8] in ('mobius', 'mcirc'),
           'start': lambda stand: begun(logs.pop(0), sys.argv[3], pattern)})

@@ -415,8 +415,15 @@ class StoneFreeRulesTest {
         assertEquals(30,mobiusBack(-5),1e-6);
         assertEquals(30,mobiusBack(Float.NaN),1e-6);
         assertEquals(15,mobiusDealt(10),1e-6);
-        // healed a twentieth of it each tick: 20 over all of it
-        assertEquals(20,MOBIUS_LENGTH*(MOBIUS_REGEN/20f),1e-4);
+        // healed a twentieth of it each tick: 20 over all of it, however its ticks are given (one by one, or two at once
+        // as its first is caught up)
+        assertEquals(20,mobiusHeal(MOBIUS_LENGTH),1e-4);
+        assertEquals(.1f,mobiusHeal(1),1e-6);
+        assertEquals(.2f,mobiusHeal(2),1e-6);
+        assertEquals(0,mobiusHeal(0),0);
+        assertEquals(0,mobiusHeal(-3),0);
+        float sum=mobiusHeal(2);for(int t=2;t<MOBIUS_LENGTH;t++)sum+=mobiusHeal(1);
+        assertEquals(20,sum,1e-3);
         assertTrue(mobiusReach(4,0,0,0));
         assertFalse(mobiusReach(4.2,0,0,0));
         assertTrue(mobiusReach(4.2,0,0,.3),"their width counts");
@@ -446,7 +453,11 @@ class StoneFreeRulesTest {
         assertTrue(read.apply("xchara/XCharaWeaken.java").contains("StoneFreeMobius.factor(dealer)"),"and for what works out its harm beforehand");
         assertTrue(read.apply("client/kageno/HitFeedback.java").contains("StoneMobius.dealt(mc.player)"),"and the damage numbers its user sees");
         assertTrue(mobius.contains("source.isOf(MOBIUS)"),"not its own giving back");
-        assertTrue(mobius.contains("if(p.isAlive()&&p.getHealth()<p.getMaxHealth())p.heal(MOBIUS_REGEN/20f);"));
+        // (the first multiplayer check healed 19.9 over its 10 s, its first tick lost as H came in after its turn of the
+        // tick: each tick gives all it owes since its start)
+        assertTrue(mobius.contains("int due=(int)Math.min(now-s.start+1,MOBIUS_LENGTH),more=due-s.healed;"));
+        assertTrue(mobius.contains("if(more>0){s.healed=due;if(p.isAlive()&&p.getHealth()<p.getMaxHealth())p.heal(mobiusHeal(more));}"));
+        assertTrue(mobius.contains("s.letGo=false;s.healed=0;"));
         // ("저 스킬은 명령어로만 남겨놓고", "/botand lasso, OP만") the lasso is its command's alone, for operators
         assertTrue(read.apply("stand/StoneFreeLasso.java").contains("literal(\"lasso\").requires(source->source.hasPermissionLevel(2))"));
         assertTrue(read.apply("CelestialFall.java").contains("StoneFreeLasso.command()"));

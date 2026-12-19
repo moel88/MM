@@ -80,8 +80,8 @@ public final class StoneFreeMobius {
         final ServerWorld world;State(ServerPlayerEntity p){world=p.getServerWorld();}
         /** Whether the strip is on, since when, the tick it is ready again, the harm it has taken in, and how many blows have slid along it. */
         boolean on;long start=Long.MIN_VALUE/4,ready;float taken;int slid;
-        /** (2.211.0) A blow slid along it this tick: it is let go at the tick's end. */
-        boolean letGo;
+        /** (2.211.0) A blow slid along it this tick: it is let go at the tick's end. And how many ticks of its healing it has given. */
+        boolean letGo;int healed;
         int window,presses;
     }
     private static final Map<UUID,State> STATES=new HashMap<>();
@@ -131,7 +131,7 @@ public final class StoneFreeMobius {
         if(!strips(p)||p.isSleeping()||p.hasVehicle()||HitStun.stunned(p)||CombatManager.incapacitated(p)||CombatManager.cinematic(p)||KagenoManager.frozen(p))return false;
         var s=state(p);long now=p.getWorld().getTime();boolean free=NoCooldownState.enabled(p);
         if(s.on||now<s.ready&&!free)return false;
-        s.on=true;s.start=now;s.taken=0;s.slid=0;s.letGo=false;
+        s.on=true;s.start=now;s.taken=0;s.slid=0;s.letGo=false;s.healed=0;
         // (shown resting from the press on as if it ran its length: the cooldown list has its own word for it being on)
         s.ready=free?now+MOBIUS_LENGTH:mobiusReady(now+MOBIUS_LENGTH);
         send(p,s,MADE,0,0,0,0,-1,null,null);
@@ -173,8 +173,11 @@ public final class StoneFreeMobius {
             else if(s.letGo)undo(p,s,now,LET_GO);
             else if(!mobiusOn(now-s.start))undo(p,s,now,TIME);
             else{
-                // ("초당 피 회복 2") a twentieth of it each tick it holds
-                if(p.isAlive()&&p.getHealth()<p.getMaxHealth())p.heal(MOBIUS_REGEN/20f);
+                // ("초당 피 회복 2") a twentieth of it for each tick it has held, this one with them (made after this turn of the
+                // tick it was made in, as H comes in after it, its first tick is given the next: the first multiplayer check
+                // healed 19.9 over its 10 s)
+                int due=(int)Math.min(now-s.start+1,MOBIUS_LENGTH),more=due-s.healed;
+                if(more>0){s.healed=due;if(p.isAlive()&&p.getHealth()<p.getMaxHealth())p.heal(mobiusHeal(more));}
                 // (told again each second: whoever came near since sees it as it is)
                 if((now-s.start)%20==0&&now>s.start)send(p,s,MADE,1,0,0,0,-1,null,null);
             }

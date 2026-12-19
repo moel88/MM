@@ -396,6 +396,8 @@ public final class StoneFreeRules {
     public static float mobiusBack(float taken){return MOBIUS_BLAST+(Float.isFinite(taken)?Math.max(0,taken):0);}
     /** What {@code amount} dealt by its user comes to while it holds. */
     public static float mobiusDealt(float amount){return amount*MOBIUS_DEALT;}
+    /** What it heals its user for {@code ticks} ticks of it (MOBIUS_REGEN a second: a twentieth of it a tick). */
+    public static float mobiusHeal(int ticks){return Math.max(0,ticks)*MOBIUS_REGEN/20f;}
     /** Whether one ({@code dx, dy, dz} from its user's feet) is in its giving back's reach. */
     public static boolean mobiusReach(double dx,double dy,double dz,double halfWidth){
         return Math.hypot(dx,dz)<=MOBIUS_REACH+halfWidth&&dy>=MOBIUS_LOW&&dy<=MOBIUS_HIGH;

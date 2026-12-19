@@ -285,6 +285,14 @@ public final class SkillShots implements ClientModInitializer {
         var mc=MinecraftClient.getInstance();Integer id=ACTOR_IDS.get(t[0]);var e=id==null||mc.world==null?null:mc.world.getEntityById(id);
         return e==null?null:e.getLerpedPos(mc.getTickDelta());
     }
+    /** (2.211.0) The damage number HitFeedback shows on {@code entity} now (its total; 0 if none, -1 if it cannot be read). */
+    private static double damageNumber(int entity){
+        try{
+            var f=dev.sangwoo.celestialfall.client.kageno.HitFeedback.class.getDeclaredField("NUMBERS");f.setAccessible(true);
+            Object n=((java.util.Map<?,?>)f.get(null)).get(entity);if(n==null)return 0;
+            var t=n.getClass().getDeclaredField("total");t.setAccessible(true);return t.getDouble(n);
+        }catch(ReflectiveOperationException e){return -1;}
+    }
     /** The camera circling the cast ("orbit=..."), at its angle on this frame of the cast clock. */
     private static dev.sangwoo.celestialfall.client.CinematicDirector.Pose orbitPose(){
         double[] o=orbit;var self=instance;if(o==null||o.length<3||self==null||self.phase<3)return null;
@@ -539,8 +547,10 @@ public final class SkillShots implements ClientModInitializer {
                         if(huskId>=0&&server.getOverworld().getEntityById(huskId) instanceof net.minecraft.entity.LivingEntity h)one.accept("husk",h);
                     }
                 }
-                log.append(String.format(Locale.ROOT,"  stone M at %d: %s (%s); drawn %d pieces, %d strips; %s; %s%n",age,md,dev.sangwoo.celestialfall.client.stand.StoneMobius.predictedDescribe(mu),
-                    dev.sangwoo.celestialfall.client.stand.StoneMobiusFeature.piecesDrawn,dev.sangwoo.celestialfall.client.stand.StoneMobiusFeature.stripsDrawn,sv,who));
+                // (2.211.0) its going round heard here (how many, how loud the loudest) and the damage number on the dummy
+                log.append(String.format(Locale.ROOT,"  stone M at %d: %s (%s); drawn %d pieces, %d strips; %s; %s; hum %s, number %.2f%n",age,md,dev.sangwoo.celestialfall.client.stand.StoneMobius.predictedDescribe(mu),
+                    dev.sangwoo.celestialfall.client.stand.StoneMobiusFeature.piecesDrawn,dev.sangwoo.celestialfall.client.stand.StoneMobiusFeature.stripsDrawn,sv,who,
+                    dev.sangwoo.celestialfall.client.stand.StoneMobiusSounds.describe(),damageNumber(dummyId)));
                 stoneMLast=ms;
             }
         }
