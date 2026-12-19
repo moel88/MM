@@ -10,30 +10,35 @@ import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.MathHelper;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * Stone Free's H on its user's own chest, the Möbius strip of thread (2.210.0, StoneMobius has its clocks and its shape):
- * drawn round their torso as it is posed this frame, of the same thin pale blue thread as their stand's arm runs out as
- * (StoneYarn), STRANDS threads side by side, the strip twisted once so that a thread off its middle comes round to its
- * other edge (four threads twice round, and the middle one once). A few threads run from the chest out to it (it is the
- * chest's own thread: the body itself comes undone there, StoneBodyHoles), torn off as it is flung out.
+ * Stone Free's H on its user's own body, the Möbius strip (2.210.0, StoneEight has its shape and StoneMobius its clocks):
+ * two upright figure eights of thick blue thread at the right of the chest, drawn on its front and on its back (the band
+ * goes through the body: the inside of each loop is a hole, StoneBodyHoles, lined with thread), each a band of STRANDS
+ * threads of the same picture as Stone Free's arm runs out as (StoneYarn) side by side, deep blue at its edges and pale
+ * down its middle, a dark line along its one edge (it has but one: twice round), its thread flowing along it.
  * <p>
- * Its stand wears the same, drawn by StoneFreeRenderer with {@link #draw}. Where it is drawn is noted on the strip (the
- * strip's own space as the world has it), for its light (StoneMobiusFx).
+ * Where it is drawn is noted on the strip (the strip's own space as the world has it), for its light (StoneMobiusFx).
  */
 public final class StoneMobiusFeature extends FeatureRenderer<AbstractClientPlayerEntity,PlayerEntityModel<AbstractClientPlayerEntity>> {
     /** A block of the model in the world (the game draws a player that much smaller than its model). */
     static final float SCALE=.9375f;
-    /** Where the strip's middle is on the torso (blocks of the model, down from the neck: the chest). */
+    /** Where the strip's own space has its middle on the torso (blocks of the model, down from the neck: the chest). */
     static final float CHEST_Y=4.6f/16;
-    /** How many times as thick as the arm's thread its threads are drawn, and the threads from the chest. */
-    static final float GAUGE=1.6f,TETHER_GAUGE=1.4f;
-    /** How many points a thread round it once is laid of. */
-    static final int ROUND=64;
-    /** The threads from the chest out to it. */
-    static final int TETHERS=6,TETHER_POINTS=14;
+    /** How many points once round an eight is laid of (a thread off its band's middle goes twice round). */
+    static final int ROUND=78;
+    /** How many times as thick as the arm's thread its threads are drawn (the big eight's, the small one's), its edge's, and the thread lining its holes. */
+    static final float GAUGE=1.25f,GAUGE_SMALL=.7f,EDGE_GAUGE=.75f,EDGE_SMALL=.5f,RIM_GAUGE=.85f,RIM_SMALL=.55f;
+    /** Its threads' colours from its edges to its middle (times the thread's own pale blue), its edge's dark line, and its holes' lining. */
+    static final float[][] TONES={{.36f,.56f,.98f},{.5f,.7f,1f},{.7f,.86f,1f},{.92f,.98f,1f}};
+    static final float[] EDGE={.1f,.15f,.34f},RIM={.42f,.62f,.96f};
+    /** How far the dark line lies out of the band's edges (of its half width). */
+    static final float EDGE_OUT=1.14f;
+    /** How deep in the body the lining of each hole runs (blocks of the model: the torso is .25 deep). */
+    static final float[] RIM_DEPTHS={-.085f,0,.085f};
     /** What was drawn last frame (the capture tools read these): the pieces of thread, and the strips. */
     public static int piecesDrawn,stripsDrawn;
     private static long countedAt=Long.MIN_VALUE;
@@ -54,6 +59,7 @@ public final class StoneMobiusFeature extends FeatureRenderer<AbstractClientPlay
             pieces++;
         }
         void tone(float v){red=green=blue=v;}
+        void color(float[] c){red=c[0];green=c[1];blue=c[2];}
         /** Ready to draw in the space {@code entry} (the world's up as seen, how wide a pixel is, the light). */
         Pen ready(Matrix4f entry,VertexConsumerProvider buffers,int light){
             entry.transformDirection(high.set(0,1,0));
@@ -70,7 +76,7 @@ public final class StoneMobiusFeature extends FeatureRenderer<AbstractClientPlay
     private final Pen pen=new Pen();
     private static final StoneYarn.Line LINE=new StoneYarn.Line();
     private static final StoneMobius.Point P=new StoneMobius.Point();
-    private static final float[] RIPPLE=new float[2];
+    private static final float[] HOLE=new float[3];
 
     @Override public void render(MatrixStack matrices,VertexConsumerProvider buffers,int light,AbstractClientPlayerEntity player,float limbAngle,float limbDistance,float tickDelta,float animationProgress,float headYaw,float headPitch){
         if(!StandAuraLayer.masking&&StandRush.ticks!=countedAt){countedAt=StandRush.ticks;piecesDrawn=0;stripsDrawn=0;}
@@ -83,8 +89,7 @@ public final class StoneMobiusFeature extends FeatureRenderer<AbstractClientPlay
         var pose=new Matrix4f(matrices.peek().getPositionMatrix()).translate(0,CHEST_Y,0).scale(-1,-1,-1);
         matrices.pop();
         if(!StandAuraLayer.masking){note(s.worn,pose);s.wornAt=StoneMobius.frames();}
-        // (flung out as it gives back, as far as it reaches: its reach is the world's, the model drawn smaller)
-        int pieces=draw(pose,buffers,light,s,t,(float)dev.sangwoo.celestialfall.stand.StoneFreeRules.MOBIUS_REACH/SCALE+.2f,true,pen);
+        int pieces=draw(pose,buffers,light,s,t,pen);
         if(!StandAuraLayer.masking){piecesDrawn=Math.max(piecesDrawn,pieces);stripsDrawn++;}
     }
 
@@ -95,63 +100,64 @@ public final class StoneMobiusFeature extends FeatureRenderer<AbstractClientPlay
         into.identity().translate((float)cam.x,(float)cam.y,(float)cam.z).mul(back).mul(pose);
     }
 
-    /**
-     * Draws strip {@code s} at {@code t} in the space {@code pose} (its own: right, up and forward of its middle, blocks
-     * of the model, as seen), with its threads from the chest ({@code tethers}). Flung out, it goes to {@code reach}
-     * out (blocks of the model). Returns how many pieces of thread it gave.
-     */
-    static int draw(Matrix4f pose,VertexConsumerProvider buffers,int light,StoneMobius.Strip s,float t,float reach,boolean tethers,Pen pen){
+    /** Draws strip {@code s} at {@code t} in the space {@code pose} (its own, as seen). Returns how many pieces of thread it gave. */
+    static int draw(Matrix4f pose,VertexConsumerProvider buffers,int light,StoneMobius.Strip s,float t,Pen pen){
         float shown=s.shown(t);if(shown<=.004f)return 0;
         var p=pen.ready(pose,buffers,light);
-        float radius=s.radius(t,reach),width=s.width(t),phase=s.phase(t),flat=s.flung(t),sweep=s.sweep(t);
-        int n=StoneMobius.STRANDS,half=n/2;
-        var l=LINE;var at=P;
-        for(int k=0;k<=half;k++){
-            // (a thread off its middle comes round to the strip's other edge after once round: twice round, it is two of them)
-            int laps=k==half?1:2,points=ROUND*laps;
-            l.clear().gauge(GAUGE);
-            for(int q=0;q<=points;q++){
-                float u=net.minecraft.util.math.MathHelper.TAU*q/ROUND;
-                StoneMobius.point(s,k,u,t,radius,width,phase,flat,sweep,RIPPLE,at);
-                l.add(pose,at.r,at.h,at.f,1,at.shown);
+        float size=s.size(t),band=s.band(t),flow=s.flow(t);
+        if(band>.004f&&size>.01f)for(var e:StoneEight.EIGHTS){
+            boolean small=e==StoneEight.SMALL;
+            float drawn=s.drawn(t,small);if(drawn<=.002f)continue;
+            for(int face=1;face>=-1;face-=2){
+                int half=StoneMobius.STRANDS/2;
+                for(int k=0;k<=half;k++){
+                    // (a thread off its middle comes round to the band's other edge after once round: twice round, it is two of them)
+                    float across=-1+2f*k/(StoneMobius.STRANDS-1);
+                    line(pose,s,e,face,across,k,k==half?1:2,t,size,band,drawn,small?GAUGE_SMALL:GAUGE,true);
+                    p.color(TONES[Math.min(TONES.length-1,k)]);
+                    StoneYarn.lay(LINE,p.high,p.pixel,p.screen,shown,-flow+.17f*k+face*.31f,p);
+                }
+                // its one edge, a dark line twice round
+                line(pose,s,e,face,EDGE_OUT,0,2,t,size,band,drawn,small?EDGE_SMALL:EDGE_GAUGE,false);
+                p.color(EDGE);
+                StoneYarn.lay(LINE,p.high,p.pixel,p.screen,shown,-flow*.5f,p);
             }
-            // (each a little darker toward the strip's edges: it reads as a band, not a sheet)
-            p.tone(k==half?1:.86f+.04f*k);
-            StoneYarn.lay(l,p.high,p.pixel,p.screen,shown,.17f*k+(s.seed()&7)*.05f,p);
         }
+        rims(pose,s,t,size,shown,flow,p);
         p.tone(1);
-        if(tethers)tethers(pose,s,t,radius,width,phase,sweep,shown,p);
         return p.pieces;
     }
-
-    /** The threads from the chest out to the strip: it is the chest's own thread. Torn off and flung away as it gives back. */
-    private static void tethers(Matrix4f pose,StoneMobius.Strip s,float t,float radius,float width,float phase,float sweep,float shown,Pen p){
-        float e=s.since(t);
-        float torn=e>0?(s.gives()?StoneMobius.smooth(e/.12f):0):0;
-        float held=(1-torn)*(e>0&&!s.gives()?1-StoneMobius.smooth(e/(StoneMobius.WIND*.6f)):1);
-        if(held<=.01f&&torn<=0)return;
-        var l=LINE;var at=P;
-        for(int j=0;j<TETHERS;j++){
-            float u=net.minecraft.util.math.MathHelper.TAU*(j+.5f)/TETHERS+.31f*(float)Math.sin(1.7f*j+s.seed());
-            // where it leaves the body (its surface at the chest, a little up or down) and where it meets the strip (its middle there)
-            float sx=(float)Math.sin(u)*.27f,sz=(float)Math.cos(u)*.15f,sh=(j%3-1)*.06f;
-            StoneMobius.point(s,StoneMobius.STRANDS/2,u,t,radius,width*.3f,phase,0,sweep,RIPPLE,at);
-            float ex=at.r,eh=at.h,ef=at.f,showsThere=at.shown;
-            if(showsThere<=.01f)continue;
-            // torn off: its outer end flies on with the strip, its inner end comes free of the chest and trails after it
-            float free=torn;
-            float bx=sx+(ex-sx)*.7f*free,bh=sh+(eh-sh)*.7f*free,bf=sz+(ef-sz)*.7f*free;
-            l.clear().gauge(TETHER_GAUGE);
-            for(int q=0;q<TETHER_POINTS;q++){
-                float v=q/(float)(TETHER_POINTS-1);
-                // (a slack curve: it sags a little and flutters, more along its middle)
-                float bow=(float)Math.sin(Math.PI*v);
-                float x=bx+(ex-bx)*v,h=bh+(eh-bh)*v-.05f*bow+.025f*bow*(float)Math.sin(t*7.3f+j*2.1f+v*5),f=bf+(ef-bf)*v;
-                float thick=torn>0?(q==0?0:1):1;
-                l.add(pose,x,h,f,0,1,thick);
+    /** Lays into LINE the thread {@code across} eight {@code e}'s band on face {@code face}, {@code laps} times round. */
+    private static void line(Matrix4f pose,StoneMobius.Strip s,StoneEight.Shape e,int face,float across,int k,int laps,float t,float size,float band,float drawn,float gauge,boolean weaves){
+        var l=LINE.clear().gauge(gauge);var at=P;
+        int points=Math.min(StoneYarn.MOST-1,ROUND*laps);
+        for(int q=0;q<=points;q++){
+            float v=MathHelper.TAU*laps*q/points;
+            // (the threads are laid side by side, not quite flat: each weaves a little, its neighbours the other way)
+            float weave=weaves?.0035f*size*MathHelper.sin(v*7+k*MathHelper.PI+t*3.1f):0;
+            StoneMobius.place(s,e,face,across,weave,v,t,size,band,drawn,at);
+            l.add(pose,at.r,at.h,at.f,1,at.shown);
+        }
+    }
+    /** The thread lining each hole through the body (seen through it from aside), as wide as the hole is open. */
+    private static void rims(Matrix4f pose,StoneMobius.Strip s,float t,float size,float shown,float flow,Pen p){
+        float open=s.holes(t);if(open<=.02f)return;
+        for(int n=0;n<StoneEight.HOLES;n++){
+            StoneEight.hole(n,Math.min(size,1.04f),HOLE);
+            float radius=HOLE[2]*open;if(radius<=.004f)continue;
+            float seed=StoneMobius.holeSeed(s,n);boolean small=n>=2;
+            int points=small?28:48;
+            for(int d=0;d<RIM_DEPTHS.length;d++){
+                var l=LINE.clear().gauge(small?RIM_SMALL:RIM_GAUGE);
+                for(int q=0;q<=points;q++){
+                    float turn=MathHelper.TAU*q/points;
+                    // (the hole's own uneven edge as the shader cuts it: the torso's x is the strip's -r, its y its -h)
+                    float r=StoneEight.edge(radius,(float)MathHelper.atan2(-MathHelper.sin(turn),-MathHelper.cos(turn)),seed)+.003f;
+                    l.add(pose,HOLE[0]+MathHelper.cos(turn)*r,HOLE[1]+MathHelper.sin(turn)*r,RIM_DEPTHS[d],1,1);
+                }
+                p.color(RIM);
+                StoneYarn.lay(l,p.high,p.pixel,p.screen,shown*Math.min(1,open*1.5f),-flow*.7f+.23f*d+n,p);
             }
-            float alpha=held+torn*(1-StoneMobius.smooth(e/.3f));
-            StoneYarn.lay(l,p.high,p.pixel,p.screen,shown*alpha*showsThere,.21f*j,p);
         }
     }
 }

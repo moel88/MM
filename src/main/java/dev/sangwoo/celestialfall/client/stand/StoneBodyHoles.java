@@ -29,7 +29,7 @@ public final class StoneBodyHoles {
     private static net.minecraft.client.gl.ShaderProgram shader;
     /** Whether the body being drawn now is drawn cut (the mixin's word to the feature drawn after it). */
     private static boolean cutting;
-    private static final float[] AT=new float[2];
+    private static final float[] AT=new float[2],EIGHT=new float[3];
     private StoneBodyHoles(){}
 
     public static void initialize(){
@@ -51,8 +51,8 @@ public final class StoneBodyHoles {
     }
     /** (2.203.0) Whether this player's body is thread this frame: undone at all, or a hole still open in it. */
     public static boolean thread(AbstractClientPlayerEntity player,float delta){
-        // (2.210.0) or its chest come undone into its H's Möbius strip
-        if(StoneMobius.chest(player.getUuid(),delta)>.002f)return true;
+        // (2.210.0) or its H's Möbius strip on it: its eights' holes open, or the body come undone for it a moment
+        if(StoneMobius.holes(player.getUuid(),delta)>.01f||StoneMobius.chest(player.getUuid(),delta)>.002f)return true;
         var body=StoneBody.of(player.getUuid());
         if(body==null)return false;
         float t=body.age(delta);
@@ -76,11 +76,25 @@ public final class StoneBodyHoles {
         var thread=shader.getUniform("Thread");
         if(thread!=null){
             float t=body==null?0:body.age(delta),undone=body==null?0:body.undone(t),pulse=body==null?0:body.pulse(t);
-            // (2.210.0) its H: the upper body come undone for the Möbius strip (on its own clock), a blow sliding along it throwing its thread wide
+            // (2.210.0) its H: the body come undone a moment for the Möbius strip (on its own clock), a blow sliding along it throwing its thread wide
             float chest=StoneMobius.chest(player.getUuid(),delta);
             if(chest>undone){undone=chest;var strip=StoneMobius.of(player.getUuid());if(strip!=null)t=strip.age(delta);}
             pulse=Math.max(pulse,StoneMobius.pulse(player.getUuid(),delta));
             thread.set(undone,t,pulse,"slim".equals(player.getModel())?14f:16f);
+        }
+        // (2.210.0) its H's Möbius strip: the inside of each loop of its two eights, first
+        var strip=StoneMobius.of(player.getUuid());
+        float open=StoneMobius.holes(player.getUuid(),delta);
+        if(strip!=null&&open>.01f){
+            float size=Math.min(strip.size(strip.age(delta)),1.04f);
+            for(int k=0;k<StoneEight.HOLES&&n<4;k++){
+                StoneEight.hole(k,size,EIGHT);
+                float radius=EIGHT[2]*open;if(radius<=.002f)continue;
+                // (the torso's own measure: x to its left, y down from the neck; the strip's is its right and up from the chest)
+                var u=shader.getUniform("Hole"+n);
+                if(u!=null)u.set(-EIGHT[0],StoneMobiusFeature.CHEST_Y-EIGHT[1],radius,StoneMobius.holeSeed(strip,k));
+                n++;
+            }
         }
         if(body!=null){
             float t=body.age(delta);

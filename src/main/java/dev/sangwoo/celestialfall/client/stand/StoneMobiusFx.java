@@ -27,15 +27,16 @@ import static dev.sangwoo.celestialfall.client.stand.StoneRushFx.ink;
 import static dev.sangwoo.celestialfall.client.stand.StoneRushFx.light;
 
 /**
- * The light of Stone Free's H, the Möbius strip (2.210.0): the thread is StoneMobiusFeature's (and the stand's,
- * StoneFreeRenderer's); this is the light on it and round it, drawn as its other skills' is (the textured effects, in the
- * pale blue of its thread, every piece a function of the strip's clock):
+ * The light of Stone Free's H, the Möbius strip (2.210.0): the thread is StoneMobiusFeature's (two figure eights on its
+ * user's body, StoneEight); this is the light on it and round it, drawn as its other skills' is (the textured effects,
+ * in the pale blue of its thread, every piece a function of the strip's clock):
  * <ul>
- * <li>as it spools out of the chest: a flash there, a ring out along its plane, two heads of light running round it from
- * the front both ways as it spools, and sparks;</li>
- * <li>while it is worn: light flowing along it (brighter the more it has taken in), on its user's and its stand's;</li>
- * <li>as a blow slides along it: a flash and a burst where it met it, a ring of air square to the blow, light shot along
- * the strip both ways from there with the swells, and sparks thrown along it;</li>
+ * <li>as it is drawn out of the chest: a flash there, a ring out in the body's own plane, heads of light drawing each
+ * eight out from its crossing both ways, and sparks;</li>
+ * <li>while it is worn: light flowing along both eights, front and back (brighter the more it has taken in);</li>
+ * <li>as a blow slides along it: a flash and a burst where it met the band, a ring of air there, light shot along the
+ * eight both ways from there through its crossing and round the whole of it, the eights lit up, and sparks thrown
+ * along it;</li>
  * <li>drawn tight: glints drawn in to it, its light brighter;</li>
  * <li>as it gives back: a great flash at the chest, a ring of light flung out level to its reach with a flowing band
  * behind it, a ring over the ground and dust thrown up at its edge, threads of light and sparks out all round, and a
@@ -56,13 +57,15 @@ final class StoneMobiusFx {
     /** Its impact frame (pale blue, as its other big blows'). */
     static final FxFrame.ImpactLook LOOK=StoneLassoFx.LOOK;
     private static final StoneMobius.Point P=new StoneMobius.Point();
-    private static final float[] RIPPLE=new float[2];
+    private static final float[] RIPPLE=new float[3];
 
-    /** A strip this frame: where its own space is on its user (drawn, or as they stand), and on its stand (null: not drawn). */
-    record Shown(UUID id,StoneMobius.Strip s,float t,Matrix4f worn,boolean drawn,Matrix4f stand,Vec3d feet,double ground,int seed){
+    /** A strip this frame: where its own space is on its user (drawn, or as they stand). */
+    record Shown(UUID id,StoneMobius.Strip s,float t,Matrix4f worn,boolean drawn,Vec3d feet,double ground,int seed){
         /** Where a point of the strip's own space on its user is in the world (blocks of the model). */
         Vec3d at(float r,float h,float f){var v=worn.transformPosition(new Vector3f(r,h,f));return new Vec3d(v.x,v.y,v.z);}
         Vec3d chest(){return at(0,0,0);}
+        /** The middle of the big eight on the front of the body. */
+        Vec3d heart(){return at(StoneEight.BIG.r(),StoneEight.BIG.h(),StoneEight.FACE);}
     }
     private static final List<Shown> FRAME=new ArrayList<>();
     private static Vec3d eye=Vec3d.ZERO;
@@ -87,8 +90,7 @@ final class StoneMobiusFx {
             boolean drawn=s.wornAt==frame;
             Vec3d feet=pl.getLerpedPos(tickDelta);
             Matrix4f worn=drawn?new Matrix4f(s.worn):upright(pl,feet,tickDelta);
-            Matrix4f stand=s.standAt==frame?new Matrix4f(s.stand):null;
-            FRAME.add(new Shown(e.getKey(),s,t,worn,drawn,stand,feet,feet.y,s.seed()));
+            FRAME.add(new Shown(e.getKey(),s,t,worn,drawn,feet,feet.y,s.seed()));
         }
         return !FRAME.isEmpty();
     }
@@ -105,16 +107,15 @@ final class StoneMobiusFx {
 
     static void tex(FxTex.Mesh m){
         for(var s:FRAME){
-            if(s.drawn){form(m,s);worn(m,s,s.worn,REACH_MODEL,1);tight(m,s);for(var x:s.s.slides())slide(m,s,x);wound(m,s);}
-            if(s.stand!=null)worn(m,s,s.stand,StoneFreeRenderer.STRIP_REACH,.75f);
+            if(s.drawn){form(m,s);worn(m,s);tight(m,s);for(var x:s.s.slides())slide(m,s,x);wound(m,s);}
             burst(m,s);dust(m,s);
         }
     }
 
-    /** As it spools out of the chest. */
+    /** As it is drawn out of the chest. */
     private static void form(FxTex.Mesh m,Shown s){
         var st=s.s;float t=s.t;if(st.late||t>=FORM)return;
-        int seed=s.seed;Vec3d chest=s.chest(),front=near(s.at(0,0,.25f),.35);
+        int seed=s.seed;Vec3d heart=s.heart(),front=near(heart,.3);
         float on=Ease.smooth(t,0,.02f),kick=on*(float)Math.pow(Math.max(0,1-t/.34f),2);
         double turn=Ease.hash(seed+3)*Math.PI*2;
         if(kick>.003f){
@@ -126,65 +127,74 @@ final class StoneMobiusFx {
             m.sprite(front,.9,turn,Book.BURST,life,ink(.45f*on).seed(seed+2));
             m.sprite(front,.9,turn,Book.BURST,life,light(.75f*on,1.15f).seed(seed+2));
         }
-        // out along its plane
+        // a ring out from it in the body's own plane
         float g=t/.5f;
         if(g<1){
-            Vec3d e1=axis(s.worn,1,0,0),e2=axis(s.worn,0,0,1);
-            double R=(.25+1.2*Ease.out(g,0,1))/RING_B_FRONT;
-            m.plane(chest,e1.multiply(R),e2.multiply(R),Shape.RING_B,light(.6f*on*(1-g),1.05f).worn(Ease.smooth(g,.4f,1),.2f).seed(seed+4));
+            Vec3d e1=axis(s.worn,1,0,0),e2=axis(s.worn,0,1,0);
+            double R=(.2+1.0*Ease.out(g,0,1))/RING_B_FRONT;
+            m.plane(heart,e1.multiply(R),e2.multiply(R),Shape.RING_B,light(.6f*on*(1-g),1.05f).worn(Ease.smooth(g,.4f,1),.2f).seed(seed+4));
         }
-        // two heads of light running round it from the front both ways as it spools
-        float sweep=st.sweep(t),heads=Ease.window(t,0,FORM*.85f,.03f,.15f);
-        if(heads>.01f){
-            float radius=st.radius(t,REACH_MODEL),width=st.width(t),phase=st.phase(t);
-            for(int side=-1;side<=1;side+=2){
-                float u=side*sweep*MathHelper.PI;
-                along(m,s.worn,st,t,u,-side*.9f,radius,width,phase,0,.55f,light(.85f*heads,1.35f).seed(seed+7+side));
-                Vec3d head=at(s.worn,st,u,0,t,radius,width,phase,0);
-                m.sprite(head,.22,t*4+side,Shape.FLARE,light(.95f*heads,1.55f).seed(seed+9+side));
+        // heads of light drawing each eight out from its crossing both ways (on its front and its back)
+        float size=st.size(t),band=st.band(t);
+        for(var e:StoneEight.EIGHTS){
+            boolean small=e==StoneEight.SMALL;float from=small?.08f:0;
+            float drawn=st.drawn(t,small),heads=Ease.window(t,from,from+FORM*.8f,.03f,.12f);
+            if(heads<=.01f)continue;
+            for(int face=1;face>=-1;face-=2)for(int side=-1;side<=1;side+=2){
+                float v=StoneEight.CROSS+side*drawn*MathHelper.PI;
+                along(m,s.worn,st,e,face,t,v,-side*.9f,size,band,1.3f,light(.85f*heads,1.35f).seed(seed+7+side+(small?4:0)+face));
+                m.sprite(at(s.worn,st,e,face,v,0,t,size,band),small?.14:.22,t*4+side,Shape.FLARE,light(.95f*heads,1.55f).seed(seed+9+side+face));
             }
         }
         if(!m.light())return;
         for(int k=0;k<FORM_SPARKS;k++){
             int sd=seed+k*17;
             float last=.4f+.3f*(float)Ease.hash(sd+51);if(t>=last)continue;
-            double az=Ease.hash(sd+53)*Math.PI*2,el=(Ease.hash(sd+57)-.4)*.9;
-            Vec3d d=axis(s.worn,(float)Math.sin(az),0,(float)Math.cos(az)).multiply(Math.cos(el)).add(0,Math.sin(el),0).normalize();
+            double az=Ease.hash(sd+53)*Math.PI*2,out=.3+.5*Ease.hash(sd+57);
+            Vec3d d=axis(s.worn,(float)Math.cos(az),(float)Math.sin(az),(float)out).normalize();
             double speed=2.4+3*Ease.hash(sd+59);
-            HeavyPunchFx.spark(m,FxToss.over(chest,d.multiply(speed),3.0,15,s.ground+.03,.36,.6),t,last,BLUE,Ease.smooth(t,0,.01f),sd,.035);
+            HeavyPunchFx.spark(m,FxToss.over(heart,d.multiply(speed),3.0,15,s.ground+.03,.36,.6),t,last,BLUE,Ease.smooth(t,0,.01f),sd,.035);
         }
     }
 
-    /** Light flowing along it while it is worn ({@code to}: its own space in the world; flung out as far as {@code reach}, blocks of the model). */
-    private static void worn(FxTex.Mesh m,Shown s,Matrix4f to,float reach,float strength){
+    /** Light flowing along both eights while it is worn, front and back (a blow's swells and its flash brighter). */
+    private static void worn(FxTex.Mesh m,Shown s){
         if(!m.light())return;
         var st=s.s;float t=s.t,shown=st.shown(t);if(shown<=.01f)return;
         // (as it gives back, the flung ring has its own light: this one goes as it is flung)
         float e=st.since(t);
-        if(e>0&&st.gives())shown*=1-Ease.smooth(e,0,.12f);
-        float charge=st.charge(t),tight=st.tight(t);
-        float a=shown*strength*(.3f+.45f*charge+.35f*tight)*Ease.smooth(t,.05f,.3f);
+        if(e>0&&st.gives())shown*=1-Ease.smooth(e,0,.18f);
+        float charge=st.charge(t),tight=st.tight(t),flash=0;
+        for(var x:st.slides()){float a=t-x.at();if(a>=0&&a<.5f)flash=Math.max(flash,x.weight()*Ease.smooth(a,0,.02f)*(float)Math.exp(-a/.14f));}
+        float a=shown*(.35f+.45f*charge+.35f*tight+.9f*flash)*Ease.smooth(t,.05f,.3f);
         if(a<=.01f)return;
-        float radius=st.radius(t,reach),width=st.width(t),phase=st.phase(t),flat=st.flung(t),sweep=st.sweep(t);
-        int I=96,J=3;
-        Vec3d[][] pts=new Vec3d[I+1][J+1];float[] u=new float[I+1],v=new float[J+1];float[][] al=new float[I+1][J+1];
+        float size=st.size(t),band=st.band(t);
         float scroll=t*(1.4f+4f*tight)+(s.seed&63)*.1f;
         var q=new Vector3f();
-        for(int j=0;j<=J;j++)v[j]=j/(float)J;
-        for(int i=0;i<=I;i++){
-            // (twice round its one edge to its middle is the whole of it, both its faces: it has but one)
-            float U=2*MathHelper.TAU*i/I;
-            u[i]=12f*i/I-scroll;
-            for(int j=0;j<=J;j++){
-                float across=-1+j/(float)J;
-                StoneMobius.place(st,across,0,0,U,t,radius,width*1.08f,phase,flat,sweep,RIPPLE,P);
-                to.transformPosition(q.set(P.r,P.h,P.f));
-                pts[i][j]=new Vec3d(q.x,q.y,q.z);
-                // (its edge soft; brighter where a blow's swell runs)
-                al[i][j]=a*P.shown*Ease.smooth(j/(float)J,0,.67f)*(1+.9f*Math.min(1,RIPPLE[1]));
+        for(var eight:StoneEight.EIGHTS){
+            boolean small=eight==StoneEight.SMALL;
+            float drawn=st.drawn(t,small);if(drawn<=.01f)continue;
+            int I=small?48:96,J=4;
+            for(int face=1;face>=-1;face-=2){
+                Vec3d[][] pts=new Vec3d[I+1][J+1];float[] u=new float[I+1],v=new float[J+1];float[][] al=new float[I+1][J+1];
+                for(int j=0;j<=J;j++)v[j]=j/(float)J;
+                for(int i=0;i<=I;i++){
+                    float V=MathHelper.TAU*i/I;
+                    u[i]=(small?5f:10f)*i/I-scroll;
+                    float swell=0;
+                    if(!small){st.ripple(V,face,t,RIPPLE);swell=Math.max(0,RIPPLE[1]);}
+                    for(int j=0;j<=J;j++){
+                        // (a little past the band each way: its light spills over its edges)
+                        float across=-1.3f+2.6f*j/J;
+                        StoneMobius.place(st,eight,face,across,0,V,t,size,band,drawn,P);
+                        s.worn.transformPosition(q.set(P.r,P.h,P.f));
+                        pts[i][j]=new Vec3d(q.x,q.y,q.z);
+                        al[i][j]=a*P.shown*(1-Ease.smooth(Math.abs(across),.5f,1.3f))*(1+.9f*Math.min(1,swell));
+                    }
+                }
+                m.grid(pts,u,v,al,0,StonePunchFx.flow(1.05f+.25f*charge));
             }
         }
-        m.grid(pts,u,v,al,0,StonePunchFx.flow(1.05f+.25f*charge));
     }
 
     /** Drawn tight before it gives back: glints drawn in to it from round it. */
@@ -207,62 +217,64 @@ final class StoneMobiusFx {
     private static void slide(FxTex.Mesh m,Shown s,StoneMobius.Slide x){
         var st=s.s;float t=s.t,a=t-x.at();if(a<0||a>=SLIDE)return;
         float shown=st.shown(t);if(shown<=.01f)return;
-        float radius=st.radius(t,REACH_MODEL),width=st.width(t),phase=st.phase(t),flat=st.flung(t);
-        float g=x.weight();int sd=x.seed;
-        float la=Ease.smooth(a,0,.012f),kick=la*(float)Math.pow(Math.max(0,1-a/.3f),2);
-        // where it met the strip, and the way the blow went
-        Vec3d hit=at(s.worn,st,x.round(),0,t,radius,width,phase,flat);
-        Vec3d out=hit.subtract(s.chest()).multiply(1,0,1);out=out.lengthSquared()<1e-6?new Vec3d(1,0,0):out.normalize();
-        Vec3d w=out.multiply(-1),r=new Vec3d(-w.z,0,w.x),up=new Vec3d(0,1,0);
-        Vec3d front=near(hit.add(out.multiply(.08)),.15);
-        double turn=Ease.hash(sd)*Math.PI*2,sc=.75+.35*g;
-        float life=a/.4f;
+        float size=st.size(t),band=st.band(t);
+        float g=x.weight();int sd=x.seed,face=x.face;
+        float la=Ease.smooth(a,0,.012f),kick=la*(float)Math.pow(Math.max(0,1-a/.32f),2);
+        var B=StoneEight.BIG;
+        // where it met the band, out of the body on that face, and along the band there
+        Vec3d hit=at(s.worn,st,B,face,x.contact,0,t,size,band);
+        Vec3d out=axis(s.worn,0,0,face);
+        Vec3d way=at(s.worn,st,B,face,x.contact+.15f,0,t,size,band).subtract(hit);
+        way=way.lengthSquared()<1e-8?axis(s.worn,1,0,0):way.normalize();
+        Vec3d front=near(hit.add(out.multiply(.06)),.12);
+        double turn=Ease.hash(sd)*Math.PI*2,sc=.95+.45*g;
+        float life=a/.45f;
         if(life<1){
-            m.sprite(front,.6*sc,turn,Book.BURST,life,ink(.45f*la).seed(sd));
-            m.sprite(front,.6*sc,turn,Book.BURST,life,light(.85f*la,1.2f).seed(sd));
+            m.sprite(front,1.0*sc,turn,Book.BURST,life,ink(.45f*la).seed(sd));
+            m.sprite(front,1.0*sc,turn,Book.BURST,life,light(.9f*la,1.25f).seed(sd));
         }
         if(kick>.003f){
-            m.sprite(front,.55*sc,turn*.3,Shape.FLARE,light(.95f*kick,1.6f).seed(sd+1));
-            m.sprite(front,.8*sc,0,Shape.GLOW,light(.45f*kick,1.15f));
+            m.sprite(front,.9*sc,turn*.3,Shape.FLARE,light(.95f*kick,1.65f).seed(sd+1));
+            m.sprite(front,1.3*sc,0,Shape.GLOW,light(.5f*kick,1.2f));
+            m.sprite(front,.7*sc,turn+1.3,Shape.FLARE_B,light(.8f*kick,1.55f).seed(sd+3));
         }
-        // a ring of air square to the blow where it met it
-        float rl=a/.35f;
+        // a ring of air where it met it, in the body's own plane
+        float rl=a/.38f;
         if(rl<1){
-            double R=(.12+.6*sc*Ease.out(rl,0,1))/RING_B_FRONT;
-            m.plane(hit.add(out.multiply(.1+.25*Ease.out(rl,0,1))),r.multiply(R),up.multiply(R),Shape.RING_B,light(.6f*la*(1-rl),1.05f).worn(Ease.smooth(rl,.4f,1),.2f).seed(sd+2));
+            double R=(.15+.95*sc*Ease.out(rl,0,1))/RING_B_FRONT;
+            Vec3d e1=axis(s.worn,1,0,0),e2=axis(s.worn,0,1,0);
+            m.plane(hit.add(out.multiply(.05+.3*Ease.out(rl,0,1))),e1.multiply(R),e2.multiply(R),Shape.RING_B,light(.7f*la*(1-rl),1.05f).worn(Ease.smooth(rl,.4f,1),.2f).seed(sd+2));
         }
-        // light shot along the strip both ways from there, with the swells (it slides along it)
-        float env=Ease.smooth(a,0,.04f)*(float)Math.exp(-a/.32f)*shown;
+        // light shot along the eight both ways from there, through its crossing and round the whole of it
+        float env=Ease.smooth(a,0,.04f)*(float)Math.exp(-a/.38f)*shown;
         if(env>.01f)for(int side=-1;side<=1;side+=2){
-            float head=x.round()+side*StoneMobius.RUN*a;
-            along(m,s.worn,st,t,head,-side*1.1f,radius,width,phase,flat,.75f,light(.9f*env*g,1.4f).seed(sd+5+side));
-            m.sprite(at(s.worn,st,head,0,t,radius,width,phase,flat),.2*sc,t*5+side,Shape.FLARE,light(.9f*env,1.55f).seed(sd+7+side));
+            float head=x.contact+side*StoneMobius.RUN*a;
+            along(m,s.worn,st,B,face,t,head,-side*1.2f,size,band,1.3f,light(.95f*env*g,1.45f).seed(sd+5+side));
+            m.sprite(at(s.worn,st,B,face,head,0,t,size,band),.28*sc,t*5+side,Shape.FLARE,light(.95f*env,1.6f).seed(sd+7+side));
         }
         if(!m.light())return;
-        // sparks thrown along it from where it met it, both ways
+        // sparks thrown along the band both ways from where it met it, and off it
         for(int k=0;k<SLIDE_SPARKS;k++){
             int q=sd+k*17;
             float last=.28f+.22f*(float)Ease.hash(q+51);if(a>=last)continue;
             int side=k%2==0?1:-1;
-            Vec3d tangent=at(s.worn,st,x.round()+side*.3f,0,t,radius,width,phase,flat).subtract(hit);
-            tangent=tangent.lengthSquared()<1e-6?r:tangent.normalize();
-            Vec3d d=tangent.multiply(.9).add(out.multiply(.35+.4*Ease.hash(q+53))).add(0,(Ease.hash(q+57)-.3)*.7,0).normalize();
-            double speed=2.6+3.2*Ease.hash(q+59);
-            HeavyPunchFx.spark(m,FxToss.over(hit,d.multiply(speed),3.0,17,s.ground+.03,.36,.6),a,last,BLUE,Ease.smooth(a,0,.01f),q,.033);
+            Vec3d d=way.multiply(side*.9).add(out.multiply(.35+.5*Ease.hash(q+53))).add(0,(Ease.hash(q+57)-.3)*.7,0).normalize();
+            double speed=2.8+3.4*Ease.hash(q+59);
+            HeavyPunchFx.spark(m,FxToss.over(hit,d.multiply(speed),3.0,17,s.ground+.03,.36,.6),a,last,BLUE,Ease.smooth(a,0,.01f),q,.034);
         }
     }
 
     /** Wound back into the chest, giving nothing back: a small glint as it closes. */
     private static void wound(FxTex.Mesh m,Shown s){
         var st=s.s;float e=st.since(s.t);if(st.gives()||e<0||e>=WIND)return;
-        Vec3d chest=s.chest();
+        Vec3d heart=s.heart();
         float g=Ease.window(e,StoneMobius.WIND*.55f,StoneMobius.WIND+.1f,.05f,.15f);
-        if(g>.01f)m.sprite(near(chest,.35),.45,e*3,Shape.FLARE,light(.8f*g,1.5f).seed(s.seed+61));
+        if(g>.01f)m.sprite(near(heart,.3),.45,e*3,Shape.FLARE,light(.8f*g,1.5f).seed(s.seed+61));
         float r=e/StoneMobius.WIND;
         if(r<1){
-            Vec3d e1=axis(s.worn,1,0,0),e2=axis(s.worn,0,0,1);
+            Vec3d e1=axis(s.worn,1,0,0),e2=axis(s.worn,0,1,0);
             double R=(.9-.7*Ease.out(r,0,1))/RING_B_FRONT;
-            m.plane(chest,e1.multiply(R),e2.multiply(R),Shape.RING_B,light(.45f*(1-r),1.05f).seed(s.seed+62));
+            m.plane(heart,e1.multiply(R),e2.multiply(R),Shape.RING_B,light(.45f*(1-r),1.05f).seed(s.seed+62));
         }
     }
 
@@ -270,12 +282,12 @@ final class StoneMobiusFx {
     private static void burst(FxTex.Mesh m,Shown s){
         var st=s.s;if(!st.gives())return;
         float e=st.since(s.t);if(e<0||e>=BURST)return;
-        int seed=s.seed+97;Vec3d chest=s.chest(),level=chest;
+        int seed=s.seed+97;Vec3d chest=s.chest(),level=chest,heart=s.heart();
         float strong=.65f+.35f*Math.min(1,st.back()/30f);
         float on=Ease.smooth(e,0,.02f),kick=on*(float)Math.pow(Math.max(0,1-e/.4f),2);
         float K=Ease.out(e,0,StoneMobius.FLING*1.15f);
         double turn=Ease.hash(seed)*Math.PI*2;
-        Vec3d front=s.drawn?near(chest,.4):chest;
+        Vec3d front=s.drawn?near(heart,.4):chest;
         // a great flash at the chest
         if(kick>.003f){
             m.sprite(front,1.5*strong,turn,Shape.FLARE,light(.95f*kick,1.7f).seed(seed+1));
@@ -360,27 +372,25 @@ final class StoneMobiusFx {
 
     // ───────────────────────────── along the strip ─────────────────────────────
 
-    /** Blocks of the model it is flung out to on its user (as StoneMobiusFeature draws it). */
-    static final float REACH_MODEL=(float)StoneFreeRules.MOBIUS_REACH/StoneMobiusFeature.SCALE+.2f;
-    /** Where a point of the strip is in the world: {@code u} round it, {@code across} it. */
-    private static Vec3d at(Matrix4f to,StoneMobius.Strip st,float u,float across,float t,float radius,float width,float phase,float flat){
-        StoneMobius.place(st,across,0,0,u,t,radius,width,phase,flat,1,RIPPLE,P);
-        var v=to.transformPosition(new Vector3f(P.r,P.h,P.f));
-        return new Vec3d(v.x,v.y,v.z);
+    /** Where a point of eight {@code e}'s band on face {@code face} is in the world: {@code v} along it, {@code across} it. */
+    private static Vec3d at(Matrix4f to,StoneMobius.Strip st,StoneEight.Shape e,int face,float v,float across,float t,float size,float band){
+        StoneMobius.place(st,e,face,across,0,v,t,size,band,1,P);
+        var q=to.transformPosition(new Vector3f(P.r,P.h,P.f));
+        return new Vec3d(q.x,q.y,q.z);
     }
-    /** A way in the strip's own space, as the world has it (not of unit length: its scale's). */
+    /** A way in the strip's own space, as the world has it (of unit length). */
     private static Vec3d axis(Matrix4f to,float r,float h,float f){
         var v=to.transformDirection(new Vector3f(r,h,f));
         double l=Math.sqrt(v.x*v.x+v.y*v.y+v.z*v.z);
         return l<1e-6?new Vec3d(r,h,f):new Vec3d(v.x/l,v.y/l,v.z/l);
     }
-    /** A stroke of light lying on the strip, from {@code length} radians behind {@code head} (its sign the way back) to it, {@code share} of the strip's width across. */
-    private static void along(FxTex.Mesh m,Matrix4f to,StoneMobius.Strip st,float t,float head,float length,float radius,float width,float phase,float flat,float share,Paint p){
-        int n=14;Vec3d[] lo=new Vec3d[n],hi=new Vec3d[n];
+    /** A stroke of light lying on eight {@code e}'s band, from {@code length} (radians of v) behind {@code head} (its sign the way back) to it, {@code share} of the band's half width each way. */
+    private static void along(FxTex.Mesh m,Matrix4f to,StoneMobius.Strip st,StoneEight.Shape e,int face,float t,float head,float length,float size,float band,float share,Paint p){
+        int n=16;Vec3d[] lo=new Vec3d[n],hi=new Vec3d[n];
         for(int i=0;i<n;i++){
-            float u=head+length*(1-i/(float)(n-1));
-            lo[i]=at(to,st,u,-share,t,radius,width,phase,flat);
-            hi[i]=at(to,st,u,share,t,radius,width,phase,flat);
+            float v=head+length*(1-i/(float)(n-1));
+            lo[i]=at(to,st,e,face,v,-share,t,size,band);
+            hi[i]=at(to,st,e,face,v,share,t,size,band);
         }
         m.strip(lo,hi,n,Shape.SMEAR,p);
     }

@@ -26,16 +26,19 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Stone Free's H on the client, the Möbius strip (2.210.0; the server's StoneFreeMobius judges it, and StoneFreeRules has
- * its numbers). Its user's chest comes undone into a strip of thread twisted once round them, and their stand wears the
- * same (StoneMobiusFeature, StoneFreeRenderer); its light is StoneMobiusFx's. Each strip is drawn on its own clock,
- * everything of it a function of that clock:
+ * its numbers). As the anime draws it (the user's picture): its user's body comes undone at the right of the chest into
+ * two upright figure eights of blue thread, a big one from the chest to the waist and a small one at the collarbone, the
+ * inside of each loop a hole through the body; each eight twisted half round at its crossing, so that it has but one
+ * side (StoneEight has its shape, StoneMobiusFeature draws it, StoneBodyHoles cuts the holes, StoneMobiusFx its light).
+ * Each strip is drawn on its own clock, everything of it a function of that clock:
  * <ul>
- * <li>it spools out of the chest, round from the front both ways, a little past its size and back;</li>
- * <li>while it is on its twist goes slowly round it;</li>
- * <li>a blow that slides along it dents it where it came, and two swells run round it from there both ways, the twist
- * kicked round with them;</li>
- * <li>having taken something in, it is drawn tight as its time runs out (smaller, its twist going round fast), and is
- * flung out as a ring to its reach as it gives it back, coming apart as it goes;</li>
+ * <li>it is drawn out of the chest along each eight from its crossing both ways, a little bigger than it is and back,
+ * the body coming undone into thread for a moment, the holes opening;</li>
+ * <li>while it is worn its thread flows along it;</li>
+ * <li>a blow that slides along it twists the band over where it came, and two swells run from there along it both ways,
+ * through the crossing and round the whole of it;</li>
+ * <li>having taken something in, it is drawn tight as its time runs out (its thread flowing fast), and is flung out big
+ * as it gives back, the holes closing;</li>
  * <li>having taken nothing in, or cut short (the stand gone in), it winds back into the chest.</li>
  * </ul>
  * The key: H tapped begins it here at once (the engine's prediction; it takes nothing of its user's hands), its rest's
@@ -45,29 +48,43 @@ public final class StoneMobius {
     /** Its length (seconds: StoneFreeRules.MOBIUS_LENGTH). */
     static final float LENGTH=StoneFreeRules.MOBIUS_LENGTH/20f;
     /**
-     * Seconds: it spools out of the chest; is drawn tight before it gives back; is flung out to its reach as it does, and
-     * is gone; winds back into the chest (nothing given back); and how long a blow's swells run round it.
+     * Seconds: it is drawn out of the chest; is drawn tight before it gives back; is flung out as it does, and is gone;
+     * winds back into the chest (nothing given back); and how long a blow's swells run along it.
      */
-    static final float FORM=.36f,TIGHT=.36f,FLING=.24f,FLUNG=.6f,WIND=.45f,SLIDE=.9f;
+    static final float FORM=.42f,TIGHT=.36f,FLING=.24f,FLUNG=.6f,WIND=.45f,SLIDE=.9f;
     /** How long with no word of a strip before it is taken to be over (ticks: the server tells of it each second). */
     static final int SILENT=50;
-    /** Its measures round its user's chest (blocks of the model): how far out its middle lies, how wide it is, and how many threads it is laid of (odd: one runs down its middle). */
-    static final float RADIUS=.62f,WIDTH=.34f,INSIDE=.2f;
-    static final int STRANDS=9;
-    /** How fast its twist goes round it (radians a second), drawn tight, and how far a blow kicks it round. */
-    static final float TURN=1.7f,TURN_TIGHT=11f,KICK=1.1f;
-    /** How far its plane leans forward (radians: its front a little low, its back a little high). */
-    static final float LEAN=.14f;
-    /** How far a blow dents it and how far its swells stand out (blocks of the model), how fast they run round it (radians a second). */
-    static final float DENT=.22f,SWELL=.15f,RUN=12.5f;
+    /** How many threads its band is laid of side by side (odd: one runs down its middle). */
+    static final int STRANDS=7;
+    /** How fast its thread flows along it (blocks of thread a second), and drawn tight. */
+    static final float FLOW=.35f,FLOW_TIGHT=1.6f;
+    /**
+     * A blow: how far it twists the band over where it came (radians), how far the swells running from there both ways
+     * twist it and stand it out (blocks of the model), and how fast they run along it (radians of an eight a second:
+     * round the whole of it in half a second, through its crossing).
+     */
+    static final float FLICK=1.1f,SWELL_TWIST=.55f,SWELL=.022f,RUN=12.5f;
+    /** Flung out as it gives back: how much bigger it grows (of its size) and its band (of its width). */
+    static final float FLUNG_SIZE=2.2f,FLUNG_BAND=1.2f;
 
     /** A blow that slid along it. */
     public static final class Slide {
         /** Its clock when it came, the way the blow went across the ground (a yaw, the world's), how high on its user it came (0 to 1), what harm it would have done, its striker (entity id, -1 none). */
         final float at,yaw,height,amount;final int striker,seed;
-        /** Where round the strip it came: its angle about its user, 0 ahead of them and a right angle to their right (set as it is heard, by how they faced then). */
+        /** Where round its user it came: its angle about them, 0 ahead of them and a right angle to their right (set as it is heard, by how they faced then). */
         final float round;
-        Slide(float at,float yaw,float height,float amount,int striker,int seed,float round){this.at=at;this.yaw=yaw;this.height=height;this.amount=amount;this.striker=striker;this.seed=seed;this.round=round;}
+        /** Which face of the eights it met (1 the front, -1 the back), and where along the big eight (StoneEight's v). */
+        final int face;final float contact;
+        Slide(float at,float yaw,float height,float amount,int striker,int seed,float round){
+            this.at=at;this.yaw=yaw;this.height=height;this.amount=amount;this.striker=striker;this.seed=seed;this.round=round;
+            face=Math.cos(round)>=0?1:-1;contact=contact(round,height);
+        }
+        /** Where along the big eight a blow from {@code round} round its user, {@code height} up them, meets it: on the side of it the blow came from, its upper loop for a blow at the chest. */
+        static float contact(float round,float height){
+            boolean right=Math.sin(round)>=0,up=height>=.6f;
+            float q=MathHelper.PI*.25f;
+            return up?(right?q:7*q):(right?5*q:3*q);
+        }
         /** How hard it was (.55 to 1, by its harm). */
         float weight(){return .55f+.45f*Math.min(1,amount/10f);}
         public float round(){return round;}
@@ -92,14 +109,8 @@ public final class StoneMobius {
         /** Drawn here as its user's key said it (the local player's): its press's tick here, the server's start once told (MIN_VALUE: not yet), and the ready it had before. */
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
         boolean is(long s){return start==s||serverStart==s;}
-        /**
-         * Where it was drawn last on its user and on their stand: the strip's own space (blocks: its user's right, up and
-         * forward from its middle) as the world has it, and the frame it was drawn in (StoneMobiusFeature,
-         * StoneFreeRenderer; its light is drawn there, StoneMobiusFx).
-         */
-        final Matrix4f worn=new Matrix4f(),stand=new Matrix4f();long wornAt=Long.MIN_VALUE,standAt=Long.MIN_VALUE;
-        /** How big its stand is drawn (its look's scale: the strip on it is that much bigger). */
-        float standScale=1;
+        /** Where it was drawn last on its user: the strip's own space (StoneEight's) as the world has it, and the frame it was drawn in (StoneMobiusFeature; its light is drawn there, StoneMobiusFx). */
+        final Matrix4f worn=new Matrix4f();long wornAt=Long.MIN_VALUE;
         Strip(long start,long serverAge,long received,int seed){this.start=start;this.serverAge=serverAge;this.received=received;this.seed=seed;this.heard=received;}
         /** Seconds on its clock this frame. */
         public float age(float delta){return (serverAge+StandRush.ticks-received+Math.max(0,Math.min(1,delta)))/20f;}
@@ -112,15 +123,15 @@ public final class StoneMobius {
         public boolean gives(){return !Float.isNaN(back)?back>0:taken>0&&(why<0||why==StoneFreeMobius.TIME);}
         /** What it gives back (as told; not yet told, what it has taken in, up to its most). */
         public float back(){return !Float.isNaN(back)?back:StoneFreeRules.mobiusBack(taken);}
-        /** How far it has spooled out of the chest at {@code t} (0 to 1). */
+        /** How far it has come out of the chest at {@code t} (0 to 1). */
         public float formed(float t){return late?1:clamp(t/FORM);}
-        /** How far round from the front it has spooled at {@code t} (0 to 1: all the way round). */
-        public float sweep(float t){return late?1:smooth(t/(FORM*.8f));}
+        /** How far along each eight it has been drawn from its crossing both ways at {@code t} (0 to 1: all of it; the small one a little after the big one). */
+        public float drawn(float t,boolean small){return late?1:smooth((t-(small?.08f:0))/(FORM*.8f));}
         /** How tight it is drawn at {@code t} (0 to 1: as its time runs out, if it gives back). */
         public float tight(float t){return gives()?smooth((t-(end()-TIGHT))/TIGHT):0;}
         /** Seconds since it came undone at {@code t} (below 0: on still). */
         public float since(float t){return t-end();}
-        /** How far it has been flung out as it gives back (0 to 1: to its reach), and how much of it is left (1 to 0). */
+        /** How far it has been flung out as it gives back (0 to 1). */
         public float flung(float t){float e=since(t);return gives()&&e>0?Ease.out(e,0,FLING):0;}
         /** How far it has wound back into the chest, giving nothing back (0 to 1). */
         public float wound(float t){float e=since(t);return !gives()&&e>0?smooth(e/WIND):0;}
@@ -141,89 +152,85 @@ public final class StoneMobius {
             c=Math.min(1,c/StoneFreeRules.MOBIUS_MOST);
             return Math.min(1,c+.35f*tight(t)*(c>0?1:0));
         }
-        /** How far its twist has gone round it by {@code t} (radians): slowly while it is on, fast drawn tight, kicked round by each blow. */
-        public float phase(float t){
-            float p=TURN*Math.max(0,t);
-            if(gives())p+=(TURN_TIGHT-TURN)*TIGHT*ramp((t-(end()-TIGHT))/TIGHT);
-            else{float e=since(t);if(e>0)p+=9f*WIND*ramp(e/WIND);}
+        /** How big its eights are at {@code t} (of their size, each about its crossing): grown out a little past it and back, drawn in tight, flung out big, wound back to nothing. */
+        public float size(float t){
+            float k=.55f+.45f*(late?1:overshoot(formed(t)));
+            k*=1-.08f*tight(t);
+            float f=flung(t);if(f>0)k*=1+FLUNG_SIZE*f;
+            float w=wound(t);if(w>0)k*=1-w;
+            return k*(1+.012f*MathHelper.sin(1.7f*t+(seed&31)));
+        }
+        /** How wide its band is at {@code t} (of its width): breathing a little while it is worn. */
+        public float band(float t){
+            float g=late?1:smooth(formed(t)*1.4f);
+            float b=(.25f+.75f*g)*(1+.06f*MathHelper.sin(2.3f*t))*(1-.2f*tight(t));
+            float f=flung(t);if(f>0)b*=1+FLUNG_BAND*f;
+            return b*(1-wound(t));
+        }
+        /** How far the holes inside its loops are open at {@code t} (0 to 1). */
+        public float holes(float t){
+            if(t<0)return 0;
+            float open=late?1:overshoot(clamp((t-.04f)/.3f));
+            float e=since(t);
+            if(e>0)open*=gives()?1-smooth((e-.06f)/.25f):1-smooth(e/(WIND*.8f));
+            return Math.max(0,open);
+        }
+        /** How far its thread has flowed along it by {@code t} (blocks of thread): slowly while it is worn, fast drawn tight. */
+        public float flow(float t){
+            float p=FLOW*Math.max(0,t);
+            if(gives())p+=(FLOW_TIGHT-FLOW)*TIGHT*ramp((t-(end()-TIGHT))/TIGHT);
+            return p+(seed&1023)*.0013f;
+        }
+        /**
+         * What the blows that slid along face {@code face} do to it at {@code v} along the big eight at {@code t}, into
+         * {@code out}: how far it stands out of the body (blocks of the model), how far its threads spread (below 0:
+         * squeezed) and how much more it is twisted there (radians). Where a blow came it is twisted over and squeezed,
+         * and two swells run from there along it both ways, through the crossing, standing out, spread and twisting it as
+         * they pass.
+         */
+        public void ripple(float v,int face,float t,float[] out){
+            float push=0,spread=0,turn=0;
             for(var s:slides){
-                float a=t-s.at;if(a<=0)continue;
-                // (the way the blow went across it: a blow on its right goes round to the back the one way, on its left the other)
-                float way=Math.sin(s.round)>=0?1:-1;if(Math.abs(Math.sin(s.round))<.2f)way=(s.seed&1)==0?1:-1;
-                p+=way*KICK*s.weight()*(1-(float)Math.exp(-a/.2f));
-            }
-            return p+(seed&1023)*.0061f;
-        }
-        /** How far out from its middle it lies round the whole of it at {@code t} (blocks of the model), flung out to {@code reach}. */
-        public float radius(float t,float reach){
-            float g=late?1:overshoot(formed(t));
-            float r=INSIDE+(RADIUS-INSIDE)*g;
-            r*=1-.22f*tight(t);
-            float k=flung(t);
-            if(k>0)r+=(reach-r)*k;
-            float w=wound(t);
-            if(w>0)r+=(INSIDE*.8f-r)*w;
-            return r;
-        }
-        /** How wide it is at {@code t} (blocks of the model). */
-        public float width(float t){
-            float g=late?1:smooth(formed(t)*1.3f);
-            float w=WIDTH*(.35f+.65f*g)*(1-.3f*tight(t));
-            float k=flung(t);if(k>0)w*=1+2.4f*k;
-            return w*(1-wound(t));
-        }
-        /** How far its swells and its dents push it out at {@code round} round it at {@code t} (blocks of the model), and how far its threads are spread there (0 none): into {@code out}. */
-        public void ripple(float round,float t,float[] out){
-            float push=0,spread=0;
-            for(var s:slides){
+                if(s.face!=face)continue;
                 float a=t-s.at;if(a<0||a>SLIDE)continue;
                 float g=s.weight();
-                float dent=Ease.smooth(a,0,.035f)*(float)Math.exp(-a/.14f);
-                float d=gap(round,s.round);
-                push-=DENT*g*dent*(float)Math.exp(-(d*d)/(.45f*.45f));
+                float flick=Ease.smooth(a,0,.03f)*(float)Math.exp(-a/.16f);
+                float d=StoneEight.wrap(v-s.contact),near=(float)Math.exp(-(d*d)/(.4f*.4f));
+                turn+=FLICK*g*flick*near;spread-=.45f*g*flick*near;
                 float env=Ease.smooth(a,0,.05f)*(float)Math.exp(-a/.3f);
-                float d1=gap(round,s.round+RUN*a),d2=gap(round,s.round-RUN*a);
-                float swell=(float)(Math.exp(-(d1*d1)/(.5f*.5f))+Math.exp(-(d2*d2)/(.5f*.5f)));
-                push+=SWELL*g*env*swell;
-                spread+=g*env*swell;
+                float d1=StoneEight.wrap(v-s.contact-RUN*a),d2=StoneEight.wrap(v-s.contact+RUN*a);
+                float w1=(float)Math.exp(-(d1*d1)/(.45f*.45f)),w2=(float)Math.exp(-(d2*d2)/(.45f*.45f));
+                push+=SWELL*g*env*(w1+w2);spread+=g*env*(w1+w2);turn+=SWELL_TWIST*g*env*(w1-w2);
             }
-            out[0]=push;out[1]=Math.min(1.5f,spread);
+            out[0]=push;out[1]=Math.max(-.6f,Math.min(1.5f,spread));out[2]=turn;
         }
     }
     /** Where one point of a strip is at {@code t}: its user's right, up and forward of its middle (blocks of the model), and how much of it shows there (0 to 1). */
     static final class Point {float r,h,f,shown;}
+    private static final float[] AT=new float[4],RIPPLE=new float[3];
     /**
-     * Where along thread {@code k} (of STRANDS, 0 its one edge) a strip is at {@code u} round it (radians, 0 ahead of its
-     * user, a right angle to their right; once round is 2π, and a thread off its middle comes back to it after twice
-     * round, at the strip's other edge: it has but one side), at {@code t}; {@code radius}, {@code width}, {@code phase},
-     * {@code flat} and {@code sweep} its measures then (Strip's, gathered once a frame).
+     * Where eight {@code e}'s band is on face {@code face} (1 its front, -1 its back) at {@code v} along it and
+     * {@code across} it (-1 its one edge, 1 its other: after once round, a thread at one edge has come to the other),
+     * {@code weave} off its band (blocks of the model), at {@code t}; {@code size}, {@code band} and {@code drawn} its
+     * measures then (Strip's, gathered once a frame).
      */
-    static void point(Strip s,int k,float u,float t,float radius,float width,float phase,float flat,float sweep,float[] ripple,Point p){
-        float across=STRANDS<2?0:-1+2f*k/(STRANDS-1);
-        // (the threads are laid side by side, not quite straight: each weaves a little, its neighbours the other way)
-        float weave=.013f*(float)Math.sin(u*6.5f+k*MathHelper.PI+t*3.1f);
-        float wobble=k==STRANDS/2?0:.012f*(float)Math.sin(u*2.5f+k*1.7f+t*2.3f);
-        place(s,across,weave,wobble,u,t,radius,width,phase,flat,sweep,ripple,p);
-    }
-    /** The same at {@code across} the strip (-1 its one edge, 1 its other), off it by {@code weave} and along across it by {@code wobble} (blocks of the model). */
-    static void place(Strip s,float across,float weave,float wobble,float u,float t,float radius,float width,float phase,float flat,float sweep,float[] ripple,Point p){
-        float round=u%(MathHelper.TAU);if(round<0)round+=MathHelper.TAU;
-        s.ripple(round,t,ripple);
-        float twist=u*.5f+phase,c=(float)Math.cos(twist),n=(float)Math.sin(twist);
-        float off=across*(width*.5f)*(1+.9f*ripple[1])+wobble;
-        float out=radius+ripple[0];
-        // the strip's own frame there: out from its middle, and up
-        float rx=(float)Math.sin(u),rz=(float)Math.cos(u);
-        // (across it: turned by its twist; flung out, it lies flatter)
-        float wr=c*rx,wh=n*(1-.75f*flat),wf=c*rz;
-        float nr=-n*rx,nh=c*(1-.75f*flat),nf=-n*rz;
-        float x=rx*out+wr*off+nr*weave,y=wh*off+nh*weave+.02f*(float)Math.sin(2*u+2.6f*t),z=rz*out+wf*off+nf*weave;
-        // its plane leans forward a little
-        float cl=(float)Math.cos(LEAN),sl=(float)Math.sin(LEAN);
-        p.r=x;p.h=y*cl-z*sl;p.f=y*sl+z*cl;
-        // spooled out round from the front both ways
-        float from=Math.abs(gap(round,0));
-        p.shown=sweep>=1?1:smooth((sweep*MathHelper.PI-from)/.35f+.5f);
+    static void place(Strip s,StoneEight.Shape e,int face,float across,float weave,float v,float t,float size,float band,float drawn,Point p){
+        StoneEight.at(e,v,size,AT);
+        // across it in its face, square to the way it goes
+        float nr=-AT[3],nh=AT[2];
+        float push=0,spread=0,turn=0;
+        if(e==StoneEight.BIG){s.ripple(v,face,t,RIPPLE);push=RIPPLE[0];spread=RIPPLE[1];turn=RIPPLE[2];}
+        // (twisted half round at its crossing, and where a blow turns it)
+        float tau=StoneEight.twist(v)+turn,ct=MathHelper.cos(tau),st=MathHelper.sin(tau);
+        float off=across*e.band()*.5f*band*size*(1+.6f*spread);
+        float wr=ct*nr,wh=ct*nh,wf=st*face,qr=-st*nr,qh=-st*nh,qf=ct*face;
+        float out=face*(StoneEight.FACE+StoneEight.over(v)*Math.min(size,1.2f)+push);
+        p.r=AT[0]+wr*off+qr*weave;
+        p.h=AT[1]+wh*off+qh*weave;
+        p.f=out+wf*off+qf*weave;
+        // drawn out from its crossing both ways
+        float from=StoneEight.apart(v,StoneEight.CROSS);
+        p.shown=drawn>=1?1:smooth((drawn*MathHelper.PI-from)/.35f+.5f);
     }
 
     private static final Map<UUID,Strip> STRIPS=new HashMap<>();
@@ -388,16 +395,29 @@ public final class StoneMobius {
     public static long ready(UUID id){var s=STRIPS.get(id);return s==null||s.on()?0:s.ready;}
     /** This player's stand is not Stone Free: its rest is gone, as the server forgets it. */
     public static void forget(UUID id){var s=STRIPS.get(id);if(s!=null)s.ready=0;}
-    /** How far this player's chest has come undone into thread for their strip this frame (StoneBodyHoles: the body's shader; 0 none). */
+    /**
+     * How far this player's body comes undone into thread for their strip this frame (StoneBodyHoles: the body's shader;
+     * 0 none): for a moment as it is drawn out of the chest, as a blow slides along it, and as it ends.
+     */
     public static float chest(UUID id,float delta){
         var s=STRIPS.get(id);if(s==null)return 0;
         float t=s.age(delta);if(!s.shows(t))return 0;
-        float in=s.late?1:smooth(t/(FORM*.7f));
-        float e=s.since(t),out=e<=0?1:s.gives()?1-smooth((e-.05f)/.4f):1-smooth(e/WIND);
-        return CHEST*in*out;
+        float c=s.late?0:CHEST*smooth(t/.08f)*(1-smooth((t-.22f)/.3f));
+        for(var x:s.slides){float a=t-x.at;if(a>=0&&a<.6f)c=Math.max(c,.16f*x.weight()*smooth(a/.04f)*(1-smooth((a-.05f)/.4f)));}
+        float e=s.since(t);
+        if(e>0)c=Math.max(c,CHEST*.8f*smooth(e/.04f)*(1-smooth((e-.1f)/.35f)));
+        return c;
     }
-    /** How far its user's body comes undone for it (the shader's own measure: its upper body thread, its legs whole). */
-    static final float CHEST=.46f;
+    /** How far its user's body comes undone for it at most (the shader's own measure: its upper body thread, its legs whole). */
+    static final float CHEST=.34f;
+    /** How far the holes inside this player's eights are open this frame (0 none: StoneBodyHoles cuts them). */
+    public static float holes(UUID id,float delta){
+        var s=STRIPS.get(id);if(s==null)return 0;
+        float t=s.age(delta);
+        return s.shows(t)?s.holes(t):0;
+    }
+    /** The uneven edge of hole {@code n} of this strip (the body's shader's number for it). */
+    static float holeSeed(Strip s,int n){return ((s.seed>>>(3*n))&63)*.1f;}
     /** How hard a blow sliding along it throws its user's threads out (the shader's pulse, 0 to 1). */
     public static float pulse(UUID id,float delta){
         var s=STRIPS.get(id);if(s==null)return 0;
