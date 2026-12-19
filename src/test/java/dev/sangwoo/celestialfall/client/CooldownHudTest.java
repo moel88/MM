@@ -79,9 +79,9 @@ class CooldownHudTest {
         assertTrue(CooldownHud.shows(CooldownHud.FINGER,"stone_free"));
         assertEquals("절단",CooldownHud.STONE_SEVER);
         for(String other:new String[]{"kageno","isosang","x_chara","samurai","none"})assertFalse(CooldownHud.shows(CooldownHud.FINGER,other),other);
-        // (2.209.0) its H, the lasso, in the time stop's box ('올가미')
+        // (2.210.0) its H, the Möbius strip, in the time stop's box ('뫼비우스의 띠'; the lasso, 2.209.0's, is the OP command's only)
         assertTrue(CooldownHud.shows(CooldownHud.TIME_STOP,"stone_free"));
-        assertEquals("올가미",CooldownHud.STONE_LASSO);
+        assertEquals("뫼비우스의 띠",CooldownHud.STONE_MOBIUS);
         for(String other:new String[]{"kageno","isosang","x_chara","samurai","none"})assertFalse(CooldownHud.shows(CooldownHud.TIME_STOP,other),other);
         for(int slot=0;slot<=CooldownHud.STONE_SEW;slot++)
             if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE&&slot!=CooldownHud.FINGER&&slot!=CooldownHud.TIME_STOP&&slot!=CooldownHud.STONE_SEW)assertFalse(CooldownHud.shows(slot,"stone_free"),"slot "+slot);

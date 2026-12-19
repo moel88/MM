@@ -61,7 +61,7 @@ public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> 
     @Override public void render(StoneFreeEntity e,float yaw,float delta,MatrixStack matrices,VertexConsumerProvider buffers,int light){
         drawn++;
         var look=e.look(delta);
-        drawing=look;pull=0;threaded=false;
+        drawing=look;pull=0;threaded=false;stripped=false;
         if(look!=null)entry.set(matrices.peek().getPositionMatrix());
         if(look==null){shadowOpacity=1;super.render(e,yaw,delta,matrices,buffers,light);return;}
         shadowOpacity=look.alpha*look.shadow;
@@ -77,6 +77,7 @@ public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> 
         super.render(e,yaw,delta,matrices,buffers,light);
         matrices.pop();
         if(threaded){thread(buffers,look);threaded=false;}
+        if(stripped){strip(e,buffers,delta);stripped=false;}
         drawing=null;
     }
     /** (2.199.0) Which arm this bone is of (0 left, 1 right; -1: none of either). */
@@ -211,6 +212,25 @@ public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> 
         // (2.200.0) its strong punch: the string between its upper arm and its forearm ((2.201.0) noted here, drawn once the body is)
         if(look!=null&&!look.armsOnly&&pull>0&&bone.getName().equals("right_arm"))
             note(matrices,bone,light,overlay,red,green,blue,alpha*(StandAuraLayer.masking?inAura(pull):1));
+        // (2.210.0) its H's strip round its chest (noted here, drawn once the body is; not on an afterimage of it)
+        if(look!=null&&!look.armsOnly&&!StonePresence.ghosting&&bone.getName().equals("chest")){chestPose.set(matrices.peek().getPositionMatrix());stripLight=light;stripped=true;}
+    }
+    /** (2.210.0) Its H's strip: noted as its chest's cubes are drawn (the chest's own space then, and its light), drawn once the body is. */
+    private boolean stripped;
+    private final org.joml.Matrix4f chestPose=new org.joml.Matrix4f();
+    private int stripLight;
+    private final StoneMobiusFeature.Pen stripPen=new StoneMobiusFeature.Pen();
+    /** Where the strip's middle is on its chest (blocks of the model, up from its feet), and how far it is flung out as it gives back (blocks of the model: a little way, the ring its user's). */
+    static final float STRIP_Y=20.8f/16,STRIP_REACH=1.5f;
+    /** (2.210.0) The Möbius strip of its user's H round its chest, as round theirs (StoneMobiusFeature). */
+    private void strip(StoneFreeEntity e,VertexConsumerProvider buffers,float delta){
+        if(!(e instanceof StonePuppet puppet)||puppet.user==null)return;
+        var s=StoneMobius.of(puppet.user);if(s==null)return;
+        float t=s.age(delta);if(!s.shows(t))return;
+        // the strip's own space (its right, up and forward of its middle) in the chest's (forward is the model's -z)
+        var pose=new org.joml.Matrix4f(chestPose).translate(0,STRIP_Y,0).scale(1,1,-1);
+        if(!StandAuraLayer.masking){StoneMobiusFeature.note(s.stand,pose);s.standAt=StoneMobius.frames();}
+        StoneMobiusFeature.draw(pose,buffers,stripLight,s,t,STRIP_REACH,false,stripPen);
     }
     /**
      * (2.200.0) How much of its run-out forearm and its string its aura still wraps, the forearm {@code pull} blocks down

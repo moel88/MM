@@ -93,6 +93,8 @@ public final class KagenoCamera {
         amount=Math.max(amount,dev.sangwoo.celestialfall.client.stand.StoneSever.shake(delta));
         // (2.208.0) and its H: the net drawn tight and squeezed
         amount=Math.max(amount,dev.sangwoo.celestialfall.client.stand.StoneLasso.shake(delta));
+        // (2.210.0) Stone Free's H: a jolt as a blow slides along the strip, and its giving back
+        amount=Math.max(amount,dev.sangwoo.celestialfall.client.stand.StoneMobius.shake(delta));
         if(amount<=0&&kick==null)return null;float strength=(float)CelestialFall.CONFIG.screenShakeStrength;amount*=strength;
         float[] out={amount*(float)(Math.sin(time*2.9)*.7+Math.sin(time*5.3)*.3),amount*(float)(Math.cos(time*3.7)*.7+Math.sin(time*6.1)*.3),amount*.35f*(float)Math.sin(time*4.4)};
         if(kick!=null)for(int i=0;i<3;i++)out[i]+=kick[i]*strength;

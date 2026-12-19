@@ -151,6 +151,7 @@ public final class StonePresence {
             // coming out or going back: faint blue afterimages where it was a moment ago (the same pose: GeckoLib poses a
             // body once a frame)
             float main=look.out;ghost.set(look);
+            ghosting=true;
             for(int i=1;i<=3;i++){
                 s.look(ticks-1-i*.7+delta,trail);
                 float a=ghost.alpha*Math.min(1,Math.abs(main-trail.out)*6)*(.42f-.11f*i);
@@ -162,9 +163,12 @@ public final class StonePresence {
                 var g=s.puppet.getPos();
                 dispatcher.render(s.puppet,g.x-cam.x,g.y-cam.y,g.z-cam.z,yaw,delta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,delta));
             }
+            ghosting=false;
             look.set(ghost);s.put(p,delta,look,s.front?s.shape:null);
         }
     }
+    /** (2.210.0) An afterimage of it is being drawn now (it wears no strip of its H's: StoneFreeRenderer). */
+    static boolean ghosting;
     /**
      * (2.200.0) What of a body has to be in sight for it to be drawn: the body itself, and through its strong punch the
      * whole way to where its fist is thrown (its arm reaches far from its body).
@@ -209,7 +213,7 @@ public final class StonePresence {
         final float[] scratch=new float[StoneFreeStance.NAMES.size()];
         /** Its look, place and facing on the last frame drawn and that frame's moment: how it stands while its user is stopped in a time stop. */
         final StoneFreeLook held=new StoneFreeLook();Vec3d heldAt;float heldYaw,heldDelta=1;
-        Presence(PlayerEntity p,MinecraftClient mc){entity=p.getId();owner=p.getUuid();puppet=new StonePuppet(mc.world);}
+        Presence(PlayerEntity p,MinecraftClient mc){entity=p.getId();owner=p.getUuid();puppet=new StonePuppet(mc.world);puppet.user=owner;}
 
         /** Its look at the client clock {@code clock} (ticks): coming out, at rest, or going back. */
         StoneFreeLook look(double clock,StoneFreeLook into){return StoneTimeline.at(out,(float)((clock-since)/20),hasFrom?from:null,into);}
@@ -279,6 +283,9 @@ public final class StonePresence {
             if(severing)look.glow=Math.max(look.glow,look.out*(1+.6f*StoneSever.glow(sever,sever.age(delta))));
             // (2.209.0) and as its H's lasso is thrown, swung and slammed down
             if(lassoing)look.glow=Math.max(look.glow,look.out*(1+.6f*StoneLasso.glow(lasso,lasso.age(delta))));
+            // (2.210.0) and as its H's strip is worn, brighter as it takes blows in
+            var strip=out?StoneMobius.of(owner):null;
+            if(strip!=null){float st=strip.age(delta);if(strip.shows(st))look.glow=Math.max(look.glow,look.out*(1+(.25f+.55f*strip.charge(st))*strip.shown(st)));}
             put(p,delta,look,front?shape:null);
             // (2.205.0) its T's thread, from where its fingers now are
             if(severing)StoneSever.hand(sever,look,puppet.getPos(),puppet.getYaw());

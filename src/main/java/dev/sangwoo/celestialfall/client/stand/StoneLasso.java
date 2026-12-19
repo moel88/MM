@@ -1,13 +1,8 @@
 package dev.sangwoo.celestialfall.client.stand;
 
-import dev.sangwoo.celestialfall.client.BotandCamera;
-import dev.sangwoo.celestialfall.client.CombatClient;
 import dev.sangwoo.celestialfall.client.MapClient;
 import dev.sangwoo.celestialfall.client.engine.EngineClient;
 import dev.sangwoo.celestialfall.combat.MotionPose;
-import dev.sangwoo.celestialfall.engine.CastPrediction;
-import dev.sangwoo.celestialfall.engine.SkillKeys;
-import dev.sangwoo.celestialfall.stand.StandManager;
 import dev.sangwoo.celestialfall.stand.StoneFreeLasso;
 import dev.sangwoo.celestialfall.stand.StoneFreeLook;
 import dev.sangwoo.celestialfall.stand.StoneFreeRules;
@@ -26,21 +21,19 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.lwjgl.glfw.GLFW;
 import static dev.sangwoo.celestialfall.combat.MotionPose.*;
 import static dev.sangwoo.celestialfall.stand.StoneFreeStance.*;
 
 /**
- * Stone Free's H on the client, the lasso (2.209.0; the server's StoneFreeLasso judges it, and StoneFreeRules has the
- * user's words and what was asked and how it was answered). The key throws it here at once (the combat engine's
- * prediction, as its T; a tap, "그냥 H 톡 누르면 바로 실이 나가게"), everyone's are drawn from the server's word, and all
- * of it is a function of the cast's own clock (no step of it is counted in frames or ticks):
+ * Stone Free's lasso on the client (2.209.0 as its H; the server's StoneFreeLasso judges it, and StoneFreeRules has the
+ * user's words and what was asked and how it was answered). (2.210.0) H is the Möbius strip now (StoneMobius): the lasso
+ * is thrown only by the OP command "/botand lasso". Every one, its user's own too, is drawn from the server's word, and
+ * all of it is a function of the cast's own clock (no step of it is counted in frames or ticks):
  * <ul>
  * <li>its user is held where they stand from the press until the slam (until the loop gets there, if it catches no one:
  * {@link #localHolding});</li>
@@ -101,7 +94,7 @@ public final class StoneLasso {
         /** Whom the swung body struck, and whom the slam struck round them. */
         final List<Hit> swept=new ArrayList<>(),slam=new ArrayList<>();
         long ready;
-        /** Begun here ahead of the server's word (the engine's prediction): the tick of its key here, the server's start once told, and the rest as it was. */
+        /** (2.209.0's prediction of its key; 2.210.0: never, the command's are the server's) begun here: the tick of its key here, the server's start once told, and the rest as it was. */
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
         /** This frame, in the world: the stand's right hand (null: not found) and the frame it was found in. */
         Vec3d hand;long frame=-1;
@@ -160,9 +153,7 @@ public final class StoneLasso {
     record Hit(int id,float at,int did){}
 
     private static final Map<UUID,Cast> CASTS=new HashMap<>();
-    static final CastPrediction PREDICTION=EngineClient.register(new CastPrediction("stone_free_lasso",StoneLasso::undo));
     private static Object world;
-    private static boolean heldH;
     private static long frames;
 
     /** The local player swung by a lasso (their own client swings them: the server sees them where they are). */
@@ -196,7 +187,7 @@ public final class StoneLasso {
         ClientTickEvents.END_CLIENT_TICK.register(StoneLasso::tick);
         WorldRenderEvents.START.register(StoneLasso::place);
     }
-    private static void clear(){CASTS.clear();PREDICTION.clear();drag=null;heldH=false;StoneLassoFx.clear();}
+    private static void clear(){CASTS.clear();drag=null;StoneLassoFx.clear();}
     private static void changed(MinecraftClient mc){
         if(world==mc.world)return;
         clear();world=mc.world;
@@ -204,22 +195,13 @@ public final class StoneLasso {
     private static void tick(MinecraftClient mc){
         if(mc.world==null)return;
         changed(mc);
-        if(heldH&&(mc.player==null||mc.currentScreen!=null))heldH=false;
     }
 
     private static void event(MinecraftClient mc,int type,UUID id,long start,long serverNow,float yaw,Vec3d center,long ready,int why,float aim,
                               int target,Vec3d from,int targetDid,int[] ids,int[] did){
         var c=CASTS.get(id);
+        // (2.210.0) thrown by the command only ("/botand lasso"): every one, its user's own too, is drawn from the server's word
         if(type==StoneFreeLasso.CAST){
-            if(own(mc,id)){
-                long here=PREDICTION.began(start,mc.world.getTime());
-                if(here==CastPrediction.NONE)PREDICTION.took(start,mc.world.getTime());
-                else if(c!=null&&c.here&&c.pressedAt==here){
-                    // the one drawn here since the key: it is the server's now (its clock and its aim stay this client's own)
-                    c.serverStart=start;c.ready=ready;
-                    return;
-                }
-            }
             c=new Cast(start,serverNow-start,StandRush.ticks,yaw,center,(int)(start*31+id.getLeastSignificantBits()));
             c.aim=aim;c.ready=ready;
             CASTS.put(id,c);
@@ -256,67 +238,6 @@ public final class StoneLasso {
             default->{}
         }
     }
-
-    // ───────────────────────────── the key ─────────────────────────────
-
-    /** H: the lasso. Whether the key was this skill's (Stone Free's user's on the map). */
-    public static boolean key(long window,int key,int action,int modifiers){
-        var mc=MinecraftClient.getInstance();
-        if(key!=GLFW.GLFW_KEY_H||mc.player==null||window!=mc.getWindow().getHandle())return false;
-        if(action==GLFW.GLFW_RELEASE){if(!heldH)return false;heldH=false;return true;}
-        if(heldH)return true;
-        if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||!MapClient.enabled()||!StandManager.stoneFree(mc.player))return false;
-        heldH=true;
-        if(StonePresence.out(mc.player)&&CombatClient.combatInput()&&engine()){
-            changed(mc);
-            BotandCamera.prepareInteraction();
-            // the loop's way is the way the player faces now: the turn goes to the server before the press
-            mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
-            EngineClient.skill(PREDICTION,SkillKeys.H,SkillKeys.TAP,null,predict(mc));
-        }
-        return true;
-    }
-    /**
-     * H pressed here: the lasso is thrown at once if it may be as far as this client knows (the stand out, its user on
-     * the ground and free as the engine has it, none of the stand's other skills on and none of this; it ready again: the
-     * rest's edge left to the server), flying to the first one in its way as this client sees them. What it did.
-     */
-    private static int predict(MinecraftClient mc){
-        var pl=mc.player;long now=mc.world.getTime();UUID id=pl.getUuid();var old=CASTS.get(id);
-        boolean free=StandManager.stoneFree(pl)&&StonePresence.out(pl)&&pl.isOnGround()&&!pl.hasVehicle()&&EngineClient.free()&&!EngineClient.attacking()
-            &&!StandRush.localRushing()&&!StonePunch.localPunching()&&!StoneBody.localSewing()&&!StoneSever.localSevering()&&!localLassoing();
-        int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
-        if(GoldCasts.started(did)){
-            float yaw=MathHelper.wrapDegrees(pl.getYaw());
-            var c=new Cast(now,0,StandRush.ticks,yaw,pl.getPos(),(int)(now*31+id.getLeastSignificantBits()));
-            c.here=true;c.pressedAt=now;c.prior=old==null?0:old.ready;c.ready=c.prior;
-            c.aim=aim(mc,c);
-            CASTS.put(id,c);
-        }
-        return did;
-    }
-    /** How far off the first one in its way stands as this client sees them (StoneFreeRules.lassoLane; NaN: no one). */
-    private static float aim(MinecraftClient mc,Cast c){
-        double a=Math.toRadians(c.yaw),fx=-Math.sin(a),fz=Math.cos(a);
-        float best=Float.NaN;
-        for(var e:mc.world.getEntitiesByClass(LivingEntity.class,new Box(c.center,c.center).expand(StoneFreeRules.LASSO_REACH+2),e->e!=mc.player&&e.isAlive()&&!e.isSpectator()&&!e.isInvisible())){
-            double dx=e.getX()-c.center.x,dz=e.getZ()-c.center.z,ahead=dx*fx+dz*fz,side=-dx*fz+dz*fx,half=e.getWidth()*.5;
-            if(!StoneFreeRules.lassoLane(ahead,side,e.getY()-c.center.y,half))continue;
-            float d=(float)Math.max(0,ahead-half);
-            if(Float.isNaN(best)||d<best)best=d;
-        }
-        return best;
-    }
-    /** A cast predicted here that the server never began (CastPrediction: {@code start} its key's tick here): its loop springs home, its rest as it was. */
-    static void undo(long start){
-        var mc=MinecraftClient.getInstance();if(mc.player==null)return;
-        var c=CASTS.get(mc.player.getUuid());
-        if(c==null||!c.here||c.pressedAt!=start||c.serverStart!=Long.MIN_VALUE)return;
-        if(!c.stopped())c.stoppedAt=Math.max(0,c.age(0));
-        c.ready=c.prior;
-    }
-    static boolean engine(){return EngineClient.canEngine()&&ClientPlayNetworking.canSend(StoneFreeLasso.ENGINE);}
-    private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&engine();}
 
     /** Whether this client's player has the lasso out (as far as this client knows). */
     public static boolean localLassoing(){

@@ -14,6 +14,8 @@ final class StonePuppet extends StoneFreeEntity {
     /** Ids no server entity has (GeckoLib keeps each body's animation by its id), apart from the other stands' puppets'. */
     private static int next=-8_000_000;
     final StoneFreeLook look=new StoneFreeLook();
+    /** (2.210.0) Whose stand it is (the strip of its H's is drawn on it as on them: StoneFreeRenderer). */
+    java.util.UUID user;
     StonePuppet(World world){super(StoneFree.TYPE,world);setId(next--);}
     @Override public StoneFreeLook look(float delta){return look;}
     @Override public boolean canHit(){return false;}

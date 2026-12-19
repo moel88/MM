@@ -164,6 +164,8 @@ public final class CelestialFall implements ModInitializer {
             botand.then(dev.sangwoo.celestialfall.stand.GoldExperience.commands());
             botand.then(dev.sangwoo.celestialfall.stand.CrazyDiamond.commands());
             botand.then(dev.sangwoo.celestialfall.stand.StoneFree.commands());
+            // (2.210.0) Stone Free's lasso, once its H: thrown by this command only (OP)
+            botand.then(dev.sangwoo.celestialfall.stand.StoneFreeLasso.command());
             botand.then(dev.sangwoo.celestialfall.boss.Bosses.commands());
             // (2.113.0) Lee So-sang's H gauge set (OP)
             botand.then(dev.sangwoo.celestialfall.isosang.IsosangAttack.commands());

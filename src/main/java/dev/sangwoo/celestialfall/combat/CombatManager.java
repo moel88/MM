@@ -233,9 +233,16 @@ public final class CombatManager {
     }
     /**
      * (2.157.0) Whether {@code e} is untouchable from its evasive now (Defense.EVADE_SAFE): no blow lands on it, and no
-     * stagger, incapacitation, slow or hold takes it. Only players and bosses have one.
+     * stagger, incapacitation, slow or hold takes it. Only players and bosses have one. (2.210.0) Or its chest is Stone
+     * Free's Möbius strip (StoneFreeMobius.wearing): no stagger, incapacitation, slow or hold takes it either, and a blow
+     * of another's slides along the strip, taken in (StoneFreeMobius.slides: LivingCombatMixin asks it before
+     * {@link #evading}).
      */
     public static boolean untouchable(LivingEntity e) {
+        return evading(e)||dev.sangwoo.celestialfall.stand.StoneFreeMobius.wearing(e);
+    }
+    /** (2.210.0) Whether {@code e} is untouchable from its evasive now, as {@link #untouchable} was until the Möbius strip: no harm of any kind lands on it but the void's and /kill's. */
+    public static boolean evading(LivingEntity e) {
         if(!(e instanceof ServerPlayerEntity p)||!dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld()))return false;
         var x=STATES.get(p.getUuid());return x!=null&&x.entityId==p.getId()&&x.state.untouchable(p.getWorld().getTime());
     }

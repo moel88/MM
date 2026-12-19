@@ -15,6 +15,8 @@ public final class Launch {
     private Launch(){}
     /** Throws {@code target} with {@code velocity} (blocks a tick). */
     public static void at(LivingEntity target,Vec3d velocity){
+        // (2.210.0) one whose chest is Stone Free's Möbius strip is thrown by nothing (StoneFreeMobius)
+        if(dev.sangwoo.celestialfall.stand.StoneFreeMobius.wearing(target))return;
         if(dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.deferLaunch(target,velocity))return;
         target.setVelocity(velocity);target.velocityModified=true;
     }
@@ -24,6 +26,7 @@ public final class Launch {
      * time, it comes as time moves again (the knockback's own deferral).
      */
     public static void knock(LivingEntity target,double strength,double x,double z){
+        if(dev.sangwoo.celestialfall.stand.StoneFreeMobius.wearing(target))return;
         target.takeKnockback(strength,x,z);target.velocityModified=true;
     }
 }

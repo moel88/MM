@@ -51,6 +51,8 @@ public final class StoneBodyHoles {
     }
     /** (2.203.0) Whether this player's body is thread this frame: undone at all, or a hole still open in it. */
     public static boolean thread(AbstractClientPlayerEntity player,float delta){
+        // (2.210.0) or its chest come undone into its H's Möbius strip
+        if(StoneMobius.chest(player.getUuid(),delta)>.002f)return true;
         var body=StoneBody.of(player.getUuid());
         if(body==null)return false;
         float t=body.age(delta);
@@ -73,8 +75,12 @@ public final class StoneBodyHoles {
         // (2.203.0) how far the body is undone into thread, its clock, a blow's pulse, and how far round an arm is on the skin
         var thread=shader.getUniform("Thread");
         if(thread!=null){
-            float t=body==null?0:body.age(delta);
-            thread.set(body==null?0:body.undone(t),t,body==null?0:body.pulse(t),"slim".equals(player.getModel())?14f:16f);
+            float t=body==null?0:body.age(delta),undone=body==null?0:body.undone(t),pulse=body==null?0:body.pulse(t);
+            // (2.210.0) its H: the upper body come undone for the Möbius strip (on its own clock), a blow sliding along it throwing its thread wide
+            float chest=StoneMobius.chest(player.getUuid(),delta);
+            if(chest>undone){undone=chest;var strip=StoneMobius.of(player.getUuid());if(strip!=null)t=strip.age(delta);}
+            pulse=Math.max(pulse,StoneMobius.pulse(player.getUuid(),delta));
+            thread.set(undone,t,pulse,"slim".equals(player.getModel())?14f:16f);
         }
         if(body!=null){
             float t=body.age(delta);

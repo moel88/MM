@@ -253,5 +253,7 @@
   "message.botand.diamond_cleared": "Removed %s Crazy Diamond figure(s)",
   "entity.celestialfall.stone_free": "Stone Free",
   "message.botand.stone_free_spawned": "Summoned %s",
-  "message.botand.stone_free_cleared": "Removed %s Stone Free figure(s)"
+  "message.botand.stone_free_cleared": "Removed %s Stone Free figure(s)",
+  "message.botand.lasso_no_stand": "Bring Stone Free out first: it throws the lasso",
+  "message.botand.lasso_not_now": "The lasso cannot be thrown now (on the ground, free, no lasso out)"
 }

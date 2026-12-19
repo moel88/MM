@@ -253,5 +253,7 @@
   "message.botand.diamond_cleared": "크레이지 다이아몬드 %s개를 치움",
   "entity.celestialfall.stone_free": "스톤 프리",
   "message.botand.stone_free_spawned": "%s 소환 완료",
-  "message.botand.stone_free_cleared": "스톤 프리 %s개를 치움"
+  "message.botand.stone_free_cleared": "스톤 프리 %s개를 치움",
+  "message.botand.lasso_no_stand": "스톤 프리를 꺼내야 올가미를 던질 수 있습니다",
+  "message.botand.lasso_not_now": "지금은 올가미를 던질 수 없습니다 (땅 위에서, 다른 동작 없이, 올가미가 나가 있지 않을 때)"
 }

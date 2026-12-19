@@ -354,6 +354,7 @@ public final class SkillShots implements ClientModInitializer {
     private String stoneYLast="";
     private String stoneTLast="";
     private String stoneHLast="";
+    private String stoneMLast="";
     private net.minecraft.util.math.Vec3d slamFrom;
     private net.minecraft.util.math.Vec3d cutFrom,cutDummy;
     private net.minecraft.util.math.Vec3d shotFrom;
@@ -510,6 +511,37 @@ public final class SkillShots implements ClientModInitializer {
                 }
                 log.append(String.format(Locale.ROOT,"  stone H at %d: %s; %s; %s%n",age,hd,sv,who));
                 stoneHLast=hs;
+            }
+        }
+        // (2.210.0) Stone Free's H, the Möbius strip: as it changes (its clock apart) and every half second while one shows,
+        // the strip as drawn here (StoneMobius.describe: on, age, taken, slid, slides heard, gives back, ended, why, given
+        // back, whom), its prediction, the pieces of thread the last frame drew on its user and how many strips, the server's
+        // (on, start, ready, taken in hundredths, slid; and its tick), its user's health and every dummy's
+        if(mc.player!=null&&mc.world!=null&&dev.sangwoo.celestialfall.stand.StandManager.stoneFree(mc.player)){
+            var mu=mc.player.getUuid();String md=dev.sangwoo.celestialfall.client.stand.StoneMobius.describe(mu,0);
+            String ms=md.replaceAll("^(\\d),[^,]*","$1");
+            if(!md.equals("none")&&(!ms.equals(stoneMLast)||age%10==0)){
+                var server=mc.getServer();String sv="no server";StringBuilder who=new StringBuilder();
+                if(server!=null){
+                    var sp=server.getPlayerManager().getPlayer(mu);
+                    long[] sd=sp==null?null:dev.sangwoo.celestialfall.stand.StoneFreeMobius.describe(sp);
+                    long now=server.getOverworld().getTime();
+                    sv=sd==null?"server none":String.format(Locale.ROOT,"server on %d, start %d, ready %d, taken %.2f, slid %d, now %d",sd[0],sd[1],sd[2],sd[3]/100.0,sd[4],now);
+                    if(sp!=null){
+                        var f=net.minecraft.util.math.Vec3d.fromPolar(0,sp.getYaw());var right=new net.minecraft.util.math.Vec3d(-f.z,0,f.x);var o=sp.getPos();
+                        who.append(String.format(Locale.ROOT,"user health %.1f, wearing %s",sp.getHealth(),dev.sangwoo.celestialfall.stand.StoneFreeMobius.wearing(sp)));
+                        java.util.function.BiConsumer<String,net.minecraft.entity.LivingEntity> one=(name,e)->{
+                            var d=e.getPos().subtract(o);
+                            who.append(String.format(Locale.ROOT,"; %s %.2f ahead, %.2f right, %.2f up, health %.1f",name,d.dotProduct(f),d.dotProduct(right),d.y,e.getHealth()));
+                        };
+                        if(server.getOverworld().getEntityById(dummyId) instanceof net.minecraft.entity.LivingEntity d)one.accept("dummy",d);
+                        for(int x=0;x<EXTRA_DUMMIES.size();x++)if(server.getOverworld().getEntityById(EXTRA_DUMMIES.get(x)) instanceof net.minecraft.entity.LivingEntity d)one.accept("dummy "+(x+2),d);
+                        if(huskId>=0&&server.getOverworld().getEntityById(huskId) instanceof net.minecraft.entity.LivingEntity h)one.accept("husk",h);
+                    }
+                }
+                log.append(String.format(Locale.ROOT,"  stone M at %d: %s (%s); drawn %d pieces, %d strips; %s; %s%n",age,md,dev.sangwoo.celestialfall.client.stand.StoneMobius.predictedDescribe(mu),
+                    dev.sangwoo.celestialfall.client.stand.StoneMobiusFeature.piecesDrawn,dev.sangwoo.celestialfall.client.stand.StoneMobiusFeature.stripsDrawn,sv,who));
+                stoneMLast=ms;
             }
         }
         // (2.171.0) Crazy Diamond's R, the blow that comes back: every tick while it is on, its punch as drawn here

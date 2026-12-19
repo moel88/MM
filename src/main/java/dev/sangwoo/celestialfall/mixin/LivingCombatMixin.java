@@ -28,6 +28,8 @@ public abstract class LivingCombatMixin {
     @Inject(method="takeKnockback",at=@At("HEAD"),cancellable=true)
     private void botand$noEarlyKnockback(double strength,double x,double z,CallbackInfo ci) {
         if(CombatManager.suppressKnockback((LivingEntity)(Object)this)){ci.cancel();return;}
+        // (2.210.0) one whose chest is Stone Free's Möbius strip is thrown by no blow of another's
+        if(dev.sangwoo.celestialfall.stand.StoneFreeMobius.wearing((LivingEntity)(Object)this)){ci.cancel();return;}
         // stopped in Star Platinum's stopped time (2.67.0): it comes to them as time moves again
         if(dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.deferKnockback((LivingEntity)(Object)this,strength,x,z))ci.cancel();
     }
@@ -44,8 +46,11 @@ public abstract class LivingCombatMixin {
     private float botand$soulless(float amount,DamageSource source){return dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.scale((LivingEntity)(Object)this,source,amount);}
     @Inject(method="damage",at=@At("HEAD"),cancellable=true)
     private void botand$guard(DamageSource source,float amount,CallbackInfoReturnable<Boolean> cir) {
+        // (2.210.0) Stone Free's H: a blow of another's on one whose chest is a Möbius strip of thread slides along it,
+        // taken in for what the strip gives back as it comes undone (StoneFreeMobius.slides; harm that is no blow lands)
+        if((Object)this instanceof ServerPlayerEntity p&&dev.sangwoo.celestialfall.stand.StoneFreeMobius.slides(p,source,amount)){cir.setReturnValue(false);return;}
         // (2.157.0) untouchable from the evasive (Defense.EVADE_SAFE): no blow lands on them (the void and /kill still do)
-        if(CombatManager.untouchable((LivingEntity)(Object)this)&&!source.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_INVULNERABILITY)){cir.setReturnValue(false);return;}
+        if(CombatManager.evading((LivingEntity)(Object)this)&&!source.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_INVULNERABILITY)){cir.setReturnValue(false);return;}
         if((Object)this instanceof ServerPlayerEntity p && dev.sangwoo.celestialfall.AtomicManager.invulnerable(p) && !source.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_INVULNERABILITY)){cir.setReturnValue(false);return;}
         // Star Platinum's beatdown's cutscene (2.64.0): nothing but its own blows harms its user or the one struck
         if(dev.sangwoo.celestialfall.stand.StarPlatinumBeatdown.shielded((LivingEntity)(Object)this,source)){cir.setReturnValue(false);return;}

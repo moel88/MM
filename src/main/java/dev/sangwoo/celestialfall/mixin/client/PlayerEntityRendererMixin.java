@@ -44,6 +44,8 @@ public abstract class PlayerEntityRendererMixin extends LivingEntityRenderer<Abs
         botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.DiamondHandFeature((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this));
         // (2.202.0) Stone Free's Y: its user's body come loose into thread, the holes a basic attack goes through, and the stitches of its sewing
         botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.StoneBodyFeature((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this));
+        // (2.210.0) and its H: its user's chest come undone into a Möbius strip of thread
+        botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.StoneMobiusFeature((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this));
         // Gold Experience's T (2.151.0): the frog on its user's shoulder (and the item held up that becomes it)
         botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.GoldFrog((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this,context.getPart(net.minecraft.client.render.entity.model.EntityModelLayers.FROG)));
     }

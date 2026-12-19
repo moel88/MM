@@ -364,4 +364,27 @@ public final class StoneFreeRules {
     }
     /** When it is ready again: its rest from its end, the short one if it caught no one. */
     public static long lassoReady(long end,boolean caught){return end+(caught?LASSO_COOLDOWN:LASSO_MISS_COOLDOWN);}
+
+    // ───────────────────────────── H: the Möbius strip (2.210.0) ─────────────────────────────
+
+    /** How long the strip holds (ticks): 3 seconds ("3초·쿨타임 40초"). */
+    public static final int MOBIUS_LENGTH=60;
+    /** Its rest from its end (40 seconds). */
+    public static final int MOBIUS_COOLDOWN=800;
+    /** The most it gives back of what it took in ("최대 60"). */
+    public static final float MOBIUS_MOST=60;
+    /** How far round its user it gives it back (blocks flat from their feet, past the half width of whom it strikes; "4칸"), and how far under and over their feet. */
+    public static final double MOBIUS_REACH=4,MOBIUS_LOW=-1.5,MOBIUS_HIGH=2.5;
+    /** How hard whom it gives it back to are thrown out from its user (blocks a tick, out and up). */
+    public static final double MOBIUS_KNOCK=.85,MOBIUS_KNOCK_UP=.32;
+    /** Whether the strip holds {@code age} ticks in. */
+    public static boolean mobiusOn(long age){return age>=0&&age<MOBIUS_LENGTH;}
+    /** What it gives back of {@code taken} (all of it, up to MOBIUS_MOST). */
+    public static float mobiusBack(float taken){return Float.isFinite(taken)?Math.min(MOBIUS_MOST,Math.max(0,taken)):0;}
+    /** Whether one ({@code dx, dy, dz} from its user's feet) is in its giving back's reach. */
+    public static boolean mobiusReach(double dx,double dy,double dz,double halfWidth){
+        return Math.hypot(dx,dz)<=MOBIUS_REACH+halfWidth&&dy>=MOBIUS_LOW&&dy<=MOBIUS_HIGH;
+    }
+    /** The tick it is ready again after ending at {@code end}. */
+    public static long mobiusReady(long end){return end+MOBIUS_COOLDOWN;}
 }

@@ -79,6 +79,8 @@ public final class StandRushFx {
         gold|=StoneSeverFx.prepare(mc,tickDelta,camera);
         // (2.209.0) and its H's light (StoneLassoFx: textured too)
         gold|=StoneLassoFx.prepare(mc,tickDelta,camera);
+        // (2.210.0) and its H's, the Möbius strip (StoneMobiusFx: textured too)
+        gold|=StoneMobiusFx.prepare(mc,tickDelta,camera);
         // (2.184.0) and its basic attack's (DiamondComboFx: textured)
         gold|=DiamondComboFx.prepare(mc,tickDelta,camera);
         // (2.171.0) and its R's (DiamondPunchFx: textured too)
@@ -283,7 +285,7 @@ public final class StandRushFx {
      */
     public static void under(Matrix4f matrix,Vec3d camera,double ticks){DiamondBeatdownFx.under(matrix,camera,ticks);}
     /** (2.170.0) The textured effects' passes (FxTex): Crazy Diamond's rush (DiamondRushFx), its ink and dust in the blended pass, its light in the added one. */
-    public static void tex(dev.sangwoo.celestialfall.client.vfx.FxTex.Mesh m){DiamondRushFx.tex(m);StoneRushFx.tex(m);StonePunchFx.tex(m);StoneBodyFx.tex(m);StoneSeverFx.tex(m);StoneLassoFx.tex(m);DiamondPunchFx.tex(m);DiamondModeFx.tex(m);DiamondBloodFx.tex(m);DiamondBeatdownFx.tex(m);DiamondBreakFx.tex(m);DiamondComboFx.tex(m);}
+    public static void tex(dev.sangwoo.celestialfall.client.vfx.FxTex.Mesh m){DiamondRushFx.tex(m);StoneRushFx.tex(m);StonePunchFx.tex(m);StoneBodyFx.tex(m);StoneSeverFx.tex(m);StoneLassoFx.tex(m);StoneMobiusFx.tex(m);DiamondPunchFx.tex(m);DiamondModeFx.tex(m);DiamondBloodFx.tex(m);DiamondBeatdownFx.tex(m);DiamondBreakFx.tex(m);DiamondComboFx.tex(m);}
     /** A little dust kicked up round the feet of whom the rush strikes, now and then (the effect layer's anime dust). */
     public static void dust(Matrix4f matrix,Vec3d camera){
         GoldRushFx.dust(matrix,camera);GoldBeatdownFx.dust(matrix,camera);GoldComboFx.dust(matrix,camera);
@@ -306,7 +308,7 @@ public final class StandRushFx {
     }
     /** The effect layer: the barrage lights the world in front of it, flickering with its fists, and each blow lights whom it strikes. */
     public static void frame(FxFrame f,Vec3d camera){
-        GoldRushFx.frame(f,camera);GoldPunchFx.frame(f,camera);GoldHealFx.frame(f,camera);GoldBeatdownFx.frame(f,camera);GoldLifeFx.frame(f,camera);GoldTreeFx.frame(f,camera);GoldComboFx.frame(f,camera);GoldIdleFx.frame(f,camera);DiamondRushFx.frame(f,camera);StoneRushFx.frame(f,camera);StonePunchFx.frame(f,camera);StoneBodyFx.frame(f,camera);StoneSeverFx.frame(f,camera);StoneLassoFx.frame(f,camera);DiamondPunchFx.frame(f,camera);DiamondModeFx.frame(f,camera);DiamondBloodFx.frame(f,camera);DiamondBeatdownFx.frame(f,camera);DiamondBreakFx.frame(f,camera);DiamondComboFx.frame(f,camera);
+        GoldRushFx.frame(f,camera);GoldPunchFx.frame(f,camera);GoldHealFx.frame(f,camera);GoldBeatdownFx.frame(f,camera);GoldLifeFx.frame(f,camera);GoldTreeFx.frame(f,camera);GoldComboFx.frame(f,camera);GoldIdleFx.frame(f,camera);DiamondRushFx.frame(f,camera);StoneRushFx.frame(f,camera);StonePunchFx.frame(f,camera);StoneBodyFx.frame(f,camera);StoneSeverFx.frame(f,camera);StoneLassoFx.frame(f,camera);StoneMobiusFx.frame(f,camera);DiamondPunchFx.frame(f,camera);DiamondModeFx.frame(f,camera);DiamondBloodFx.frame(f,camera);DiamondBeatdownFx.frame(f,camera);DiamondBreakFx.frame(f,camera);DiamondComboFx.frame(f,camera);
         for(var s:FRAME){
             float on=s.on();
             if(s.body!=null&&on>0){

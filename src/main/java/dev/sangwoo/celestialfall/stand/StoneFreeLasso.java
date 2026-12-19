@@ -1,7 +1,6 @@
 package dev.sangwoo.celestialfall.stand;
 
 import dev.sangwoo.celestialfall.CelestialFall;
-import dev.sangwoo.celestialfall.NoCooldownState;
 import dev.sangwoo.celestialfall.combat.CombatManager;
 import dev.sangwoo.celestialfall.combat.HitStun;
 import dev.sangwoo.celestialfall.map.MapGate;
@@ -39,16 +38,16 @@ import net.minecraft.world.RaycastContext;
 import static dev.sangwoo.celestialfall.stand.StoneFreeRules.*;
 
 /**
- * Stone Free's H, the lasso, on the server (2.209.0; it took the place of the net drawn tight, which the user had taken
- * away whole: what was asked and how it was answered, StoneFreeRules).
+ * Stone Free's lasso, on the server (2.209.0 as its H, which took the place of the net drawn tight; what was asked and
+ * how it was answered, StoneFreeRules). (2.210.0) H is the Möbius strip now (StoneFreeMobius: the user's words, "그냥 H를
+ * 원작 뫼비우스의 띠로 바꾸자 저 스킬은 명령어로만 남겨놓고"): the lasso is thrown only by the OP command "/botand lasso"
+ * ({@link #command}), and it has no rest.
  * <p>
- * Its user on the ground with the stand out, H (the engine's input: Attacks.Skill, its presser's time with it; a tap,
- * "그냥 H 톡 누르면 바로 실이 나가게") throws its loop ahead of them at once, and holds them where they stand. LASSO_CONTACT
- * ticks on it gets to the first one in its way ({@link StoneFreeRules#lassoLane}, judged where its presser saw them:
- * GoldRewind; in sight, the PvP rule). Out of it by their evasive, or no one there: it comes home empty. Their guard up
+ * Its user on the ground with the stand out, the command throws its loop ahead of them at once, and holds them where they
+ * stand. LASSO_CONTACT ticks on it gets to the first one in its way ({@link StoneFreeRules#lassoLane}, judged where they
+ * stand; in sight, the PvP rule). Out of it by their evasive, or no one there: it comes home empty. Their guard up
  * (whichever way it faces, a perfect one too; thrown from afar, it turns no one back): it bounces off, heard and seen
- * taking it ("가드하면 안 묶임"), and comes home empty. Either way its user is let go of then, and it rests the short while
- * (LASSO_MISS_COOLDOWN) from its end.
+ * taking it ("가드하면 안 묶임"), and comes home empty. Either way its user is let go of then.
  * <p>
  * Whom it catches are bound (an incapacitation until LASSO_DOWN ticks after the slam: a player can do nothing but their
  * evasive, a training dummy stops, a mob stands still) and swung ({@link StoneFreeRules#lassoAt}, a function of the time
@@ -58,18 +57,16 @@ import static dev.sangwoo.celestialfall.stand.StoneFreeRules.*;
  * where its presser saw them) is struck LASSO_SWEEP_DAMAGE and thrown out of its way, once a lap ("닿으면 맞고 밀려남"; a
  * guard up takes it its own way, CombatManager.block). At the impact whom it swung take LASSO_DAMAGE, and everyone else
  * within LASSO_AREA of where they land LASSO_AREA_DAMAGE and thrown out from there (a guard up takes it). Its user is let
- * go of then, and it rests LASSO_COOLDOWN ticks from its end.
+ * go of then.
  * <p>
  * One it swings is let go of where they are (their fall spared) if they get out by their evasive (which gets a player out
  * of every incapacitation), are held by something else, are moved off its way (a player: LASSO_OFF off where it has had
  * them lately or will soon; anything else: off where it was put), ride, die or leave; it is over then (its loop comes home). It is
  * stopped short, whom it swings let go of at once, if its user is struck, staggered or held by anything, puts the stand
- * away, rides, or is gone; its rest runs from there. Everyone near hears of it (stone_free_lasso_event_v1).
+ * away, rides, or is gone. Everyone near hears of it (stone_free_lasso_event_v1).
  */
 public final class StoneFreeLasso {
     public static final Identifier EVENT=CelestialFall.id("stone_free_lasso_event_v1");
-    /** Said by a server that takes Stone Free's H as the lasso (a receiver of nothing): a client predicts the throw only with one that does. */
-    public static final Identifier ENGINE=CelestialFall.id("stone_free_h_v2");
     /** The event's kinds: thrown; caught someone; bounced off a guard; caught no one; the swung body struck whom it touched; whom it swung let go of; the slam; stopped short. */
     public static final int CAST=0,CAUGHT=1,BOUNCED=2,MISSED=3,SWEPT=4,FREED=5,SLAMMED=6,STOPPED=7;
     /** What a blow of it did to one: struck them, their guard took it, a perfect guard took it, it did them no harm. */
@@ -79,7 +76,6 @@ public final class StoneFreeLasso {
     /** Its harm (its death message the game's for a player's blow; no bypass of a guard: a guard takes it its own way). */
     public static final RegistryKey<DamageType> LASSO=RegistryKey.of(RegistryKeys.DAMAGE_TYPE,CelestialFall.id("stone_free_lasso"));
     private static final long NEVER=Long.MIN_VALUE/4;
-    private static final int RATE=20;
 
     private static final class Cast {
         final ServerWorld world;
@@ -93,7 +89,6 @@ public final class StoneFreeLasso {
         LivingEntity target;Vec3d from=Vec3d.ZERO,put=Vec3d.ZERO;boolean own;
         /** Whom the swung body struck, and the lap it struck each in. */
         final Map<LivingEntity,Integer> laps=new IdentityHashMap<>();
-        int window,presses;
         /** Its player as it began (one the player list does not hold, a boss's or a stand-in's, is still theirs while it is there). */
         ServerPlayerEntity player;
         Cast(ServerPlayerEntity p){world=p.getServerWorld();player=p;}
@@ -107,8 +102,6 @@ public final class StoneFreeLasso {
     private StoneFreeLasso(){}
 
     public static void initialize(){
-        dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
-        ServerPlayNetworking.registerGlobalReceiver(ENGINE,(server,player,handler,buf,response)->{});
         ServerTickEvents.END_SERVER_TICK.register(StoneFreeLasso::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
             var s=CASTS.remove(handler.player.getUuid());
@@ -138,32 +131,31 @@ public final class StoneFreeLasso {
         return false;
     }
 
-    /** H on the combat engine (engine.Attacks.Skill): pressed with its presser's time, taken as it comes. */
-    public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILL=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
-        @Override public boolean skills(ServerPlayerEntity p,int code){return code==dev.sangwoo.celestialfall.engine.SkillKeys.H&&StandManager.stoneFree(p);}
-        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){return pressed(p,pressed);}
-    };
-    /** H pressed at {@code pressed} on its presser's clock (negative: none), counted against RATE. Returns whether it was thrown. */
-    static boolean pressed(ServerPlayerEntity p,long pressed){
-        var s=state(p);int second=p.getServer()==null?0:p.getServer().getTicks()/20;
-        if(s.window!=second){s.window=second;s.presses=0;}
-        if(++s.presses>RATE)return false;
-        return request(p,pressed);
+    /**
+     * (2.210.0) "/botand lasso" (OP only): the one who types it throws the lasso from where they stand, their own Stone
+     * Free out ("저 스킬은 명령어로만 남겨놓고": H is the Möbius strip now, StoneFreeMobius). It has no rest.
+     */
+    public static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.server.command.ServerCommandSource> command(){
+        return net.minecraft.server.command.CommandManager.literal("lasso").requires(source->source.hasPermissionLevel(2)).executes(c->{
+            var p=c.getSource().getPlayerOrThrow();
+            if(!lassos(p)){c.getSource().sendError(net.minecraft.text.Text.translatable("message.botand.lasso_no_stand"));return 0;}
+            if(!request(p)){c.getSource().sendError(net.minecraft.text.Text.translatable("message.botand.lasso_not_now"));return 0;}
+            return 1;
+        });
     }
     /**
-     * H: the lasso is thrown now if it may be (its user on the ground, free, the stand out and at nothing else; it ready
-     * again). {@code pressed} on its presser's clock (negative: none). Returns whether it was.
+     * The lasso is thrown now if it may be (its user on the ground, free, the stand out and at nothing else, no lasso of
+     * theirs out). Whom it catches is judged where they stand now. Returns whether it was.
      */
-    public static boolean request(ServerPlayerEntity p,long pressed){
+    public static boolean request(ServerPlayerEntity p){
         if(!lassos(p)||!p.isOnGround()||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p)||CombatManager.actionLocked(p))return false;
         if(StarPlatinumRush.rushing(p)||StoneFreePunch.punching(p)||StoneFreeSever.severing(p)||StoneFreeBody.sewing(p))return false;
         if(StarPlatinumTimeStop.holds(p)||StarPlatinumBeatdown.involved(p)||dev.sangwoo.celestialfall.xchara.XCharaPull.caught(p))return false;
-        var s=state(p);long now=p.getWorld().getTime();boolean free=NoCooldownState.enabled(p);
-        if(s.on(now)||now<s.ready&&!free)return false;
+        var s=state(p);long now=p.getWorld().getTime();
+        if(s.on(now))return false;
         s.start=now;s.caught=NEVER;s.player=p;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.center=p.getPos();s.phase=1;s.target=null;s.laps.clear();
-        s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
-        // (shown resting from the press on as if it ran its length: its end is known as it catches, misses or is stopped)
-        s.end=now+LASSO_LENGTH;s.ready=free?s.end:lassoReady(s.end,true);
+        s.delta=-1;
+        s.end=now+LASSO_LENGTH;s.ready=s.end;
         p.setSprinting(false);p.clearActiveItem();KagenoManager.freeze(p);
         // (how far off the first one in its way stands now: the loop is drawn flying to them until the server's word)
         var first=first(p,s,now);
@@ -230,20 +222,19 @@ public final class StoneFreeLasso {
     /** The loop has got to where it catches: the first one in its way is caught, or bounces it off with their guard, or no one is there. */
     private static void contact(ServerPlayerEntity p,Cast s,long now){
         var e=first(p,s,GoldRewind.then(now,s.delta));
-        boolean free=NoCooldownState.enabled(p);
         // (untouchable from their evasive: it goes through them as every blow does)
         if(e==null||CombatManager.untouchable(e)){
-            s.phase=0;s.end=now+LASSO_MISSED;s.ready=free?s.end:lassoReady(s.end,false);
+            s.phase=0;s.end=now+LASSO_MISSED;s.ready=s.end;
             send(p.getUuid(),p,s,MISSED,now,null,-1,null,null,0,Float.NaN);return;
         }
         if(StoneFreeSever.guarding(e)){
             shield(e);
-            s.phase=0;s.end=now+LASSO_MISSED;s.ready=free?s.end:lassoReady(s.end,false);
+            s.phase=0;s.end=now+LASSO_MISSED;s.ready=s.end;
             send(p.getUuid(),p,s,BOUNCED,now,e,-1,null,null,0,Float.NaN);return;
         }
         s.phase=2;s.target=e;s.caught=now;s.from=e.getPos();s.put=s.from;s.laps.clear();
         s.own=e instanceof ServerPlayerEntity&&!(e instanceof dev.sangwoo.celestialfall.boss.BossPlayer);
-        s.end=now+LASSO_SWING+LASSO_LOOSE;s.ready=free?s.end:lassoReady(s.end,true);
+        s.end=now+LASSO_SWING+LASSO_LOOSE;s.ready=s.end;
         // bound from here until a while after the slam: whatever they were doing is cut off
         CombatManager.incapacitate(e,LASSO_SWING+LASSO_DOWN,LASSO_SWING+LASSO_DOWN,1);
         e.fallDistance=0;
@@ -357,7 +348,7 @@ public final class StoneFreeLasso {
         int why=off(s,LASSO_SWING);
         Vec3d land=at(s,LASSO_SWING);
         // (over first: a blow of it that turns its user back finds nothing more to stop)
-        s.phase=0;s.end=now+LASSO_LOOSE;s.ready=NoCooldownState.enabled(p)?s.end:lassoReady(s.end,true);
+        s.phase=0;s.end=now+LASSO_LOOSE;s.ready=s.end;
         if(why>=0){
             release(s,now);
             send(p.getUuid(),p,s,FREED,now,e,-1,null,null,why,Float.NaN);
@@ -393,7 +384,7 @@ public final class StoneFreeLasso {
     private static void free(ServerPlayerEntity p,Cast s,long now,int why){
         var e=s.target;
         release(s,now);
-        s.phase=0;s.end=now+LASSO_LOOSE;s.ready=NoCooldownState.enabled(p)?s.end:lassoReady(s.end,true);
+        s.phase=0;s.end=now+LASSO_LOOSE;s.ready=s.end;
         send(p.getUuid(),p,s,FREED,now,e,-1,null,null,why,Float.NaN);
         s.target=null;s.laps.clear();
     }
@@ -416,7 +407,7 @@ public final class StoneFreeLasso {
         if(s.phase==0)return;
         boolean had=s.phase==2;
         if(had)release(s,now);
-        s.phase=0;s.end=now;s.ready=NoCooldownState.enabled(p)?now:lassoReady(now,true);
+        s.phase=0;s.end=now;s.ready=now;
         send(p.getUuid(),p,s,STOPPED,now,had?s.target:null,-1,null,null,why,Float.NaN);
         s.target=null;s.laps.clear();
     }
@@ -424,7 +415,7 @@ public final class StoneFreeLasso {
     private static void lose(UUID user,Cast s,long now){
         boolean had=s.phase==2;
         if(had)release(s,now);
-        s.phase=0;s.end=now;s.ready=lassoReady(now,true);
+        s.phase=0;s.end=now;s.ready=now;
         send(user,null,s,STOPPED,now,had?s.target:null,-1,null,null,AWAY,Float.NaN);
         s.target=null;s.laps.clear();
         CASTS.remove(user);
