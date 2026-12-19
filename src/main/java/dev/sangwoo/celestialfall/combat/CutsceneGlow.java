@@ -51,6 +51,8 @@ public final class CutsceneGlow {
     public static final int KAGENO_H=0,BEATDOWN=1,ISOSANG_G=2,GOLD_BEATDOWN=3;
     /** (2.176.0) Crazy Diamond's beatdown (CrazyDiamondBeatdown). */
     public static final int DIAMOND_BEATDOWN=4;
+    /** (2.212.0) Stone Free's beatdown (StoneFreeBeatdown). */
+    public static final int STONE_BEATDOWN=5;
     /** What the clients are told: a glow begins, is cut short, or is over and its skill cast. */
     public static final int BEGIN=0,CUT=1,CAST=2;
     /** How far its news goes (as the skills' own). */
@@ -129,6 +131,7 @@ public final class CutsceneGlow {
             case ISOSANG_G->dev.sangwoo.celestialfall.isosang.IsosangAttack.attacks(p);
             case GOLD_BEATDOWN->dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.punches(p);
             case DIAMOND_BEATDOWN->dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.punches(p);
+            case STONE_BEATDOWN->dev.sangwoo.celestialfall.stand.StoneFreePunch.punches(p);
             default->false;
         };
     }
@@ -140,6 +143,7 @@ public final class CutsceneGlow {
             case ISOSANG_G->dev.sangwoo.celestialfall.isosang.IsosangAttack.ultimateGlowed(p);
             case GOLD_BEATDOWN->dev.sangwoo.celestialfall.stand.GoldExperienceBeatdown.glowed(p);
             case DIAMOND_BEATDOWN->dev.sangwoo.celestialfall.stand.CrazyDiamondBeatdown.glowed(p);
+            case STONE_BEATDOWN->dev.sangwoo.celestialfall.stand.StoneFreeBeatdown.glowed(p);
             default->false;
         };
     }
@@ -151,6 +155,7 @@ public final class CutsceneGlow {
             case ISOSANG_G->dev.sangwoo.celestialfall.isosang.IsosangAttack.ultimateGlowCut(p);
             case GOLD_BEATDOWN->dev.sangwoo.celestialfall.stand.GoldExperienceBeatdown.glowCut(p);
             case DIAMOND_BEATDOWN->dev.sangwoo.celestialfall.stand.CrazyDiamondBeatdown.glowCut(p);
+            case STONE_BEATDOWN->dev.sangwoo.celestialfall.stand.StoneFreeBeatdown.glowCut(p);
             default->{}
         }
     }

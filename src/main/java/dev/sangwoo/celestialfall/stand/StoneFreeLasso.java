@@ -149,7 +149,7 @@ public final class StoneFreeLasso {
      */
     public static boolean request(ServerPlayerEntity p){
         if(!lassos(p)||!p.isOnGround()||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p)||CombatManager.actionLocked(p))return false;
-        if(StarPlatinumRush.rushing(p)||StoneFreePunch.punching(p)||StoneFreeSever.severing(p)||StoneFreeBody.sewing(p))return false;
+        if(StarPlatinumRush.rushing(p)||StoneFreePunch.punching(p)||StoneFreeSever.severing(p)||StoneFreeBody.sewing(p)||StoneFreeBeatdown.opening(p))return false;
         if(StarPlatinumTimeStop.holds(p)||StarPlatinumBeatdown.involved(p)||dev.sangwoo.celestialfall.xchara.XCharaPull.caught(p))return false;
         var s=state(p);long now=p.getWorld().getTime();
         if(s.on(now))return false;

@@ -111,7 +111,7 @@ public final class StoneFreePunch {
     /** R: the punch starts now if it may (pressed at {@code pressed} on its presser's clock; negative: none). Returns whether it did. */
     public static boolean request(ServerPlayerEntity p,long pressed){
         // (2.205.0: nor while its thread is out, its T; 2.208.0: nor its net, its H)
-        if(!punches(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p)||StarPlatinumRush.rushing(p)||StoneFreeSever.severing(p)||StoneFreeLasso.lassoing(p))return false;
+        if(!punches(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p)||StarPlatinumRush.rushing(p)||StoneFreeSever.severing(p)||StoneFreeLasso.lassoing(p)||StoneFreeBeatdown.opening(p))return false;
         var s=state(p);long now=p.getWorld().getTime();boolean free=NoCooldownState.enabled(p);
         if(s.flying(now)||now<s.ready&&!free)return false;
         s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);

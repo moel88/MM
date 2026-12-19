@@ -181,7 +181,7 @@ public final class StarPlatinumRush {
         if(kind==DIAMOND&&(CrazyDiamondPunch.punching(p)||CrazyDiamondPunch.restoring(p)||CrazyDiamondBeatdown.opening(p)))return false;
         // (2.200.0) nor Stone Free's while its strong punch is thrown
         // (2.205.0) nor while its thread is out (T); (2.208.0) nor its net (H)
-        if(kind==STONE&&(StoneFreePunch.punching(p)||StoneFreeSever.severing(p)||StoneFreeLasso.lassoing(p)))return false;
+        if(kind==STONE&&(StoneFreePunch.punching(p)||StoneFreeSever.severing(p)||StoneFreeLasso.lassoing(p)||StoneFreeBeatdown.opening(p)))return false;
         s.waiting=false;s.delta=pressed>=0?Math.max(0,now-pressed):-1;
         if(kind==STAR){
             // the heavy punch (R, 2.59.0) and the Star Finger (T, 2.60.0) are not cut off: the rush waits for them to be over

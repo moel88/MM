@@ -504,8 +504,36 @@ POSES['lasso_slam'] = {
     'left_shin': {'rot': (34, 0, 0)},
     'left_foot': {'rot': (36, 0, 0)},
 }
+# (2.212.0) Its beatdown's naming (the user's clip, where it gets its name: "스톤 프리", mirrored to its own side of its
+# user): standing at its user's right and a little behind them, leaning in to them, its left arm laid over their right
+# shoulder with its hand loosely closed by their neck, its head tipped toward theirs, its right hand on its hip (idle's)
+_LEAN = ((3, -10, 7), (2, -5, 5), (-3, -6, 6))
+POSES['beat_lean'] = {
+    'root': {'pos': (0, 2.6, 0)},
+    'body': {'rot': _LEAN[0]},
+    'waist': {'rot': _LEAN[1]},
+    'chest': {'rot': _LEAN[2]},
+    'neck': {'rot': (3, -12, 9)},
+    'head': {'rot': (6, -20, 14)},
+    # its left arm out over their shoulder, down onto it
+    'left_arm': {'rot': arm_to(_LEAN, (.8, -.42, -.44))},
+    'left_forearm': {'rot': (-24, 0, 0)},
+    'left_hand': {'rot': (-16, 0, 0)},
+    **hand('left', 62, -12),
+    'right_arm': {'rot': (14, 0, 42)},
+    'right_forearm': {'rot': (-12, 0, -78)},
+    'right_hand': {'rot': (0, 0, -14)},
+    **hand('right', 38, 6),
+    'right_leg': {'rot': (3, 0, -2)},
+    'right_shin': {'rot': (8, 0, 0)},
+    'right_foot': {'rot': (22, 0, 0)},
+    'left_leg': {'rot': (-14, 0, -6)},
+    'left_shin': {'rot': (26, 0, 0)},
+    'left_foot': {'rot': (26, 0, 0)},
+}
 ORDER = ('idle', 'hero', 'summon', 'guard', 'rush_l', 'rush_l_hi', 'rush_l_lo', 'rush_r', 'rush_r_hi', 'rush_r_lo', 'punch_wind', 'punch', 'sever_cast',
-         'sever_pull', 'lasso_throw', 'lasso_swing', 'lasso_slam', 'lasso_wind', 'lasso_spin', 'lasso_heave')
+         'sever_pull', 'lasso_throw', 'lasso_swing', 'lasso_slam', 'lasso_wind', 'lasso_spin', 'lasso_heave',
+         'beat_lean')
 # The thread its arm runs out on is wound round the arm's two ends: how far up each end (units), and how thin a cube
 # (a plate, a stud) is left out of what it is wound round.
 WOUND = .9

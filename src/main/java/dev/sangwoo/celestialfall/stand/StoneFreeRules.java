@@ -404,4 +404,66 @@ public final class StoneFreeRules {
     }
     /** The tick it is ready again after ending at {@code end}. */
     public static long mobiusReady(long end){return end+MOBIUS_COOLDOWN;}
+
+    // ───────────────────────────── G: the beatdown (2.212.0) ─────────────────────────────
+    // (user request: "이제 G스킬 비트다운을 만들자 내가 아이디어가 생각이 안 나서 그러는데 이 영상을 참고해서 너가 창작해서
+    // 비트다운을 만들어줘", with the anime's scene of Stone Free's naming; asked and answered: its flow as drawn ("이대로"),
+    // its end "꿰매 붙이기만, 바로 풀림", its numbers "크레이지 다이아몬드와 같게", its sound "영상 소리를 쓰는데 자연스럽게".)
+    // G with the stand out: its user glows (CutsceneGlow) and, as the glow ends, the stand throws its opening punch, its
+    // forearm run out on thread as R's is, landing BEAT_CUT ticks on on the first one in its way as far as
+    // StarPlatinumRules.REACH_BIG (Crazy Diamond's opening punch's reach and lane, {@link #beatLane}); a guard up breaks and
+    // nothing more comes of it; no one there, nothing. Landing on one with no guard up, the cutscene: knocked back (as far as
+    // Crazy Diamond's: BEAT_BACK, between BEAT_HOLD_MIN and BEAT_HOLD_MAX ahead of its user), its user names it in a flare of
+    // flame (the clip's "스톤 프리", BEAT_SOUND), the rush pounds them through the clip's "오라오라…" (a blow every
+    // BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST), the last blow (BEAT_FINAL) throws them up and back, threads wind round them
+    // in the air and sew them to the wall behind them (or to the ground, none there) on the clip's slam (BEAT_SEWN), and at
+    // its end (BEAT_END) they are let go there at once. Its damage and cooldown are Crazy Diamond's beatdown's.
+    /** The opening punch lands BEAT_CUT ticks in (every beatdown's), and is over BEAT_OPENER_LENGTH in. */
+    public static final int BEAT_CUT=16,BEAT_OPENER_LENGTH=30;
+    /** The opening punch's shout (R's recording, stone_free_punch: its blow a tenth of a second in) begins this many ticks in. */
+    public static final int BEAT_OPENER_SOUND=BEAT_CUT-2;
+    /** The clip's sound (stone_free_beatdown, tools/stand/cut_stone_beatdown.py) begins this many ticks in: the flame's boom as it is named. */
+    public static final int BEAT_SOUND=26;
+    /**
+     * The rush's blows: one every BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST (3.55 s: the clip's rush begins, its 22.47 s,
+     * at 3.53 s), BEAT_RUSH_HITS in all (to 6.05 s: it draws back for its last blow from 6.12 s, the clip's).
+     */
+    public static final int BEAT_RUSH_FIRST=71,BEAT_RUSH_EVERY=2,BEAT_RUSH_HITS=26,BEAT_RUSH_LAST=BEAT_RUSH_FIRST+BEAT_RUSH_EVERY*(BEAT_RUSH_HITS-1);
+    /** The last blow lands (6.55 s: the clip's last fist, its 26.56 s, at 6.53 s) and throws them. */
+    public static final int BEAT_FINAL=131;
+    /** They are slammed into the wall (or the ground) and sewn to it (8.95 s: the clip's slam, its 28.95 s, at 8.92 s); it is over at BEAT_END (the clip's sound faded out, 10.72 s). */
+    public static final int BEAT_SEWN=179,BEAT_END=215;
+    /** Its damage at full health, more the lower it is (beatdownDamage: Crazy Diamond's). */
+    public static final float BEAT_DAMAGE=55;
+    /** Of it, the rush's blows deal BEAT_RUSH_SHARE between them, the last blow BEAT_FINAL_SHARE, the slam the rest. */
+    public static final float BEAT_RUSH_SHARE=.5f,BEAT_FINAL_SHARE=.3f;
+    /** Its cooldown (from its end: 2 min 30 s, Crazy Diamond's). */
+    public static final int BEAT_COOLDOWN=3000;
+    /** Where the one struck is knocked to: BEAT_BACK past where they stood, BEAT_HOLD_MIN to BEAT_HOLD_MAX ahead of its user (Crazy Diamond's). */
+    public static final double BEAT_BACK=.4,BEAT_HOLD_MIN=2.8,BEAT_HOLD_MAX=4.4;
+    /**
+     * Where the last blow throws them: to the first wall behind them along it within BEAT_FLY_WALL blocks (looked for at
+     * BEAT_FLY_HEIGHT over where they were held, their back against it, BEAT_FLY_GAP off its face); none there, onto the
+     * ground BEAT_FLY_GROUND on (as far as there is room for them).
+     */
+    public static final double BEAT_FLY_WALL=8,BEAT_FLY_HEIGHT=1,BEAT_FLY_GAP=.06,BEAT_FLY_GROUND=5.5;
+    /** Whether a body {@code forward} ahead of the user's feet, {@code side} to their side and {@code height} up, half as wide as {@code halfWidth}, is in the opening punch's way (Crazy Diamond's). */
+    public static boolean beatLane(double forward,double side,double height,double halfWidth){
+        return forward>=StarPlatinumRules.NEAR-halfWidth&&forward<=StarPlatinumRules.REACH_BIG+halfWidth&&Math.abs(side)<=StarPlatinumRules.HALF_WIDTH+halfWidth
+            &&height>=StarPlatinumRules.LOW&&height<=StarPlatinumRules.HIGH;
+    }
+    /** Its damage on one at {@code health} of {@code max}: BEAT_DAMAGE, more the more they have lost (to twice it), Crazy Diamond's. */
+    public static float beatdownDamage(float health,float max){
+        float lost=max<=0?0:Math.max(0,Math.min(1,1-health/max));
+        return BEAT_DAMAGE*(1+lost);
+    }
+    /** The share of its damage the blow {@code age} ticks in deals (the slam's, the rest, is not a share). */
+    public static float beatShare(long age){
+        if(age>=BEAT_RUSH_FIRST&&age<=BEAT_RUSH_LAST&&(age-BEAT_RUSH_FIRST)%BEAT_RUSH_EVERY==0)return BEAT_RUSH_SHARE/BEAT_RUSH_HITS;
+        return age==BEAT_FINAL?BEAT_FINAL_SHARE:0;
+    }
+    /** Where they are held, how far ahead of its user (blocks), they standing {@code ahead}. */
+    public static double beatHold(double ahead){return Math.max(BEAT_HOLD_MIN,Math.min(BEAT_HOLD_MAX,ahead+BEAT_BACK));}
+    /** The tick it is ready again after ending at {@code end}. */
+    public static long beatReady(long end){return end+BEAT_COOLDOWN;}
 }

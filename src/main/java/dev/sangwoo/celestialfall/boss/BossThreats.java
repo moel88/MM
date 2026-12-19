@@ -184,6 +184,10 @@ public final class BossThreats {
         long[] beat=dev.sangwoo.celestialfall.stand.CrazyDiamondBeatdown.coming(p);
         if(beat!=null)out.add(new Threat(p,"diamond_beatdown",beat[0],beat[1],beat[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)beat[2]),StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
             false,true,true,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BEAT_DAMAGE,false,false));
+        // (2.212.0) Stone Free's beatdown's opening punch: as theirs
+        long[] stoneBeat=dev.sangwoo.celestialfall.stand.StoneFreeBeatdown.coming(p);
+        if(stoneBeat!=null)out.add(new Threat(p,"stone_beatdown",stoneBeat[0],stoneBeat[1],stoneBeat[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)stoneBeat[2]),StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
+            false,true,true,dev.sangwoo.celestialfall.stand.StoneFreeRules.BEAT_DAMAGE,false,false));
         // (2.152.0) its H: the ground bursts up round where its user stands, which a guard takes
         long[] tree=dev.sangwoo.celestialfall.stand.GoldExperienceTree.coming(p);
         if(tree!=null){
@@ -221,6 +225,8 @@ public final class BossThreats {
             case CutsceneGlow.BEATDOWN->out.add(new Threat(p,"glow_beatdown",start,cast,cast,Zone.lane(at,yaw,StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),false,true,true,60,false,false));
             case CutsceneGlow.GOLD_BEATDOWN->out.add(new Threat(p,"glow_gold_beatdown",start,cast,cast,Zone.lane(at,yaw,StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),false,true,true,dev.sangwoo.celestialfall.stand.GoldExperienceRules.BEAT_DAMAGE,false,false));
             case CutsceneGlow.DIAMOND_BEATDOWN->out.add(new Threat(p,"glow_diamond_beatdown",start,cast,cast,Zone.lane(at,yaw,StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),false,true,true,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BEAT_DAMAGE,false,false));
+            // (2.212.0) and Stone Free's, its opening punch in the same lane
+            case CutsceneGlow.STONE_BEATDOWN->out.add(new Threat(p,"glow_stone_beatdown",start,cast,cast,Zone.lane(at,yaw,StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),false,true,true,dev.sangwoo.celestialfall.stand.StoneFreeRules.BEAT_DAMAGE,false,false));
             case CutsceneGlow.ISOSANG_G->out.add(new Threat(p,"glow_g",start,cast,cast,Zone.ring(at,4,-2,4),true,false,false,0,false,false));
             default->{}
         }
