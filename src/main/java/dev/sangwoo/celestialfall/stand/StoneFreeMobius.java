@@ -43,24 +43,34 @@ import static dev.sangwoo.celestialfall.stand.StoneFreeRules.*;
  * turning inside out could do nothing to it), for MOBIUS_LENGTH ticks. A blow of another's that would land on them the
  * while slides along it instead ({@link #slides}, asked before anything else as harm comes to them): no harm, and no
  * stagger, incapacitation, hold or throw of its striker's takes them (CombatManager.untouchable has them as it has one
- * evading, and the throws ask {@link #wearing}). Its harm is taken in. As the time runs out the strip comes undone and
- * gives back what it took in (MOBIUS_MOST at most) to everyone within MOBIUS_REACH of its user, in sight of them, thrown
- * out from them (a guard up takes it its own way: CombatManager.block); having taken nothing in, it gives nothing back.
+ * evading, and the throws ask {@link #wearing}).
+ * <p>
+ * (2.211.0, the user: "쿨타임은 1분 30초로 늘리고 지속시간을 10초 늘려 10초동안은 데미지 1.5배 상승 초당 피 회복 2 ... 한 번이라도
+ * 맞는 순간 뫼비우스의 띠가 방출되서 상대가 데미지를 입게 그렇게 되면 뫼비우스의 띠가 즉시 끝나고 쿨타임이 흐르게"; asked and
+ * answered: "10초, 띠 있는 동안만", "둘레 4칸 안의 모두", "피해 30 + 맞은 데미지", "바로 방출, 터지는 곳부터".) While it holds its
+ * user deals MOBIUS_DEALT of what they would ({@link #scale}, as the blow comes; {@link #factor} for what works its harm
+ * out beforehand) and is healed MOBIUS_REGEN a second, a twentieth of it each tick. The first blow of another's to slide
+ * along it lets it go at once (at the end of that tick, whatever else slid along it that tick with it): it is flung out
+ * and gives back MOBIUS_BLAST and the harm that slid (mobiusBack) to everyone within MOBIUS_REACH of its user, in sight
+ * of them, thrown out from them (a guard up takes it its own way: CombatManager.block), and it is over: its rest runs
+ * from then. A blow of no harm lets it go as well (MOBIUS_BLAST). Its time run out with no blow, it winds back into the
+ * chest, giving nothing back. (2.210.0 took in every blow for 3 seconds and gave all of it back, 60 at most, as its time
+ * ran out.)
  * <p>
  * Its user walks, attacks and uses skills freely the while, and may begin it whatever they are doing (mid-blow,
  * mid-rush, on their guard) but held, staggered, in a cutscene. Harm that is no blow (falling, fire, a bleed, the void)
- * lands as ever. It is over at once, giving nothing back, as the stand goes in (or its user dies, leaves the map, is
- * another stand's). Its rest runs from its end (2.44.0's rule). Everyone near hears of it (stone_free_mobius_event_v1;
- * told again each second it is on, for whoever came near since).
+ * lands as ever and does not let it go. It is over at once, giving nothing back, as the stand goes in (or its user dies,
+ * leaves the map, is another stand's). Its rest runs from its end (2.44.0's rule). Everyone near hears of it
+ * (stone_free_mobius_event_v2; told again each second it is on, for whoever came near since).
  */
 public final class StoneFreeMobius {
-    public static final Identifier EVENT=CelestialFall.id("stone_free_mobius_event_v1");
+    public static final Identifier EVENT=CelestialFall.id("stone_free_mobius_event_v2");
     /** Said by a server that takes Stone Free's H as the Möbius strip (a receiver of nothing): a client predicts it only with one that does. */
-    public static final Identifier ENGINE=CelestialFall.id("stone_free_h_v3");
+    public static final Identifier ENGINE=CelestialFall.id("stone_free_h_v4");
     /** The event's kinds: the strip is made (or still on: told again each second); a blow slid along it; it came undone (and gave back what it took in). */
     public static final int MADE=0,SLID=1,UNDONE=2;
-    /** Why it came undone: its time ran out (it gives back what it took in); the stand went in (or its user is gone: nothing given back). */
-    public static final int TIME=0,AWAY=1;
+    /** Why it came undone: its time ran out (nothing given back: 2.211.0); the stand went in (or its user is gone: nothing given back); a blow let it go (it gives back: mobiusBack). */
+    public static final int TIME=0,AWAY=1,LET_GO=2;
     /** What its giving back did to one: struck them, their guard took it, a perfect guard took it, it did them no harm. */
     public static final int STRUCK=0,GUARDED=1,PERFECT=2,RESISTED=3;
     /** Its harm, given back (its death message the game's for a player's blow; no bypass of a guard). */
@@ -70,6 +80,8 @@ public final class StoneFreeMobius {
         final ServerWorld world;State(ServerPlayerEntity p){world=p.getServerWorld();}
         /** Whether the strip is on, since when, the tick it is ready again, the harm it has taken in, and how many blows have slid along it. */
         boolean on;long start=Long.MIN_VALUE/4,ready;float taken;int slid;
+        /** (2.211.0) A blow slid along it this tick: it is let go at the tick's end. */
+        boolean letGo;
         int window,presses;
     }
     private static final Map<UUID,State> STATES=new HashMap<>();
@@ -119,16 +131,17 @@ public final class StoneFreeMobius {
         if(!strips(p)||p.isSleeping()||p.hasVehicle()||HitStun.stunned(p)||CombatManager.incapacitated(p)||CombatManager.cinematic(p)||KagenoManager.frozen(p))return false;
         var s=state(p);long now=p.getWorld().getTime();boolean free=NoCooldownState.enabled(p);
         if(s.on||now<s.ready&&!free)return false;
-        s.on=true;s.start=now;s.taken=0;s.slid=0;
+        s.on=true;s.start=now;s.taken=0;s.slid=0;s.letGo=false;
         // (shown resting from the press on as if it ran its length: the cooldown list has its own word for it being on)
         s.ready=free?now+MOBIUS_LENGTH:mobiusReady(now+MOBIUS_LENGTH);
         send(p,s,MADE,0,0,0,0,-1,null,null);
         return true;
     }
     /**
-     * Whether a blow about to land on {@code p} slides along their Möbius strip instead, taken in if so. Asked before
-     * anything else as harm comes to them (LivingCombatMixin): a blow of another's, of any harm; not one of their own,
-     * nor harm that is no blow (falling, fire, the void and /kill, a tick of a bleed).
+     * Whether a blow about to land on {@code p} slides along their Möbius strip instead, taken in if so (2.211.0: and
+     * the strip is let go at this tick's end, giving it back). Asked before anything else as harm comes to them
+     * (LivingCombatMixin): a blow of another's, of any harm; not one of their own, nor harm that is no blow (falling,
+     * fire, the void and /kill, a tick of a bleed).
      */
     public static boolean slides(ServerPlayerEntity p,DamageSource source,float amount){
         if(STATES.isEmpty())return false;
@@ -138,7 +151,7 @@ public final class StoneFreeMobius {
         var striker=source.getAttacker();
         if(striker==null||striker==p)return false;
         float take=Float.isFinite(amount)?Math.max(0,amount):0;
-        s.taken+=take;s.slid++;
+        s.taken+=take;s.slid++;s.letGo=true;
         // the way the blow goes, across the ground (from where it came to them: its striker, or what it threw)
         Vec3d from=source.getPosition()!=null?source.getPosition():striker.getPos();
         Vec3d way=p.getPos().subtract(from).multiply(1,0,1);
@@ -156,15 +169,22 @@ public final class StoneFreeMobius {
             if(!s.on)continue;
             long now=p.getWorld().getTime();
             if(!strips(p))undo(p,s,now,AWAY);
+            // (2.211.0) a blow slid along it: let go now, giving back
+            else if(s.letGo)undo(p,s,now,LET_GO);
             else if(!mobiusOn(now-s.start))undo(p,s,now,TIME);
-            // (told again each second: whoever came near since sees it as it is)
-            else if((now-s.start)%20==0&&now>s.start)send(p,s,MADE,1,0,0,0,-1,null,null);
+            else{
+                // ("초당 피 회복 2") a twentieth of it each tick it holds
+                if(p.isAlive()&&p.getHealth()<p.getMaxHealth())p.heal(MOBIUS_REGEN/20f);
+                // (told again each second: whoever came near since sees it as it is)
+                if((now-s.start)%20==0&&now>s.start)send(p,s,MADE,1,0,0,0,-1,null,null);
+            }
         }
     }
-    /** The strip comes undone: as its time runs out it gives back what it took in; its rest runs from now. */
+    /** The strip comes undone: let go by a blow, it gives back MOBIUS_BLAST and what slid along it; its rest runs from now. */
     private static void undo(ServerPlayerEntity p,State s,long now,int why){
-        s.on=false;s.ready=NoCooldownState.enabled(p)?now:mobiusReady(now);
-        float back=why==TIME?mobiusBack(s.taken):0;
+        // (off before its giving back: that is not dealt at MOBIUS_DEALT, "피해 30 + 맞은 데미지")
+        s.on=false;s.letGo=false;s.ready=NoCooldownState.enabled(p)?now:mobiusReady(now);
+        float back=why==LET_GO?mobiusBack(s.taken):0;
         List<LivingEntity> hit=null;List<Integer> did=null;
         if(back>0){
             hit=new ArrayList<>();did=new ArrayList<>();
@@ -181,6 +201,18 @@ public final class StoneFreeMobius {
             }
         }
         send(p,s,UNDONE,why,0,0,back,-1,hit,did);
+    }
+    /** What of its harm one deals while their strip holds (MOBIUS_DEALT, or 1): for the skills that work out their harm beforehand (XCharaWeaken.factor). */
+    public static float factor(LivingEntity dealer){return wearing(dealer)?MOBIUS_DEALT:1;}
+    /**
+     * (2.211.0, "10초동안은 데미지 1.5배 상승") The harm {@code amount} from {@code source} comes to on {@code victim}:
+     * MOBIUS_DEALT of it if whoever deals it wears their strip (LivingCombatMixin, as an arm cut off is taken: not harm
+     * no one may be kept from, nor what stopped time gives back as it moves again, nor the strip's own giving back).
+     */
+    public static float scale(LivingEntity victim,DamageSource source,float amount){
+        if(STATES.isEmpty()||victim==null||victim.getWorld().isClient||source==null||!Float.isFinite(amount)||amount<=0)return amount;
+        if(source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)||source.isOf(MOBIUS)||StarPlatinumTimeStop.settling()||!dev.sangwoo.celestialfall.map.MapGate.enabled(victim.getWorld()))return amount;
+        return source.getAttacker() instanceof LivingEntity a&&a!=victim&&wearing(a)?mobiusDealt(amount):amount;
     }
     /** Whether {@code o} may be struck by it at all (not a merchant, a tree, a fly, one in vanilla mode; the PvP rule). */
     private static boolean takes(ServerPlayerEntity p,LivingEntity o){

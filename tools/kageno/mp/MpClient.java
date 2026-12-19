@@ -1381,30 +1381,36 @@ public final class MpClient implements ClientModInitializer {
         "2340 Q","2350 LASSO",
         "2365 END"};
     /**
-     * Stone Free's H, the Möbius strip (2.210.0, MP_ONLY=stonemobius): the caster takes Stone Free, the watcher no stand,
-     * the cooldowns on, the watcher 2.5 blocks in front ("HOME"). H with the stand in: nothing. Q, then H: the strip on
-     * both clients; the watcher's bare-hand blows ("STRIKE+": every 12 ticks) slide along it: the caster loses nothing,
-     * is not staggered or thrown, and what they would have done is taken in; 60 ticks on it comes undone and gives it
-     * all back to the watcher (2.5 blocks off), thrown out. H again: refused (its 40 s from its end). The cooldowns off:
-     * H and nothing struck: nothing given back. H, struck by the watcher ("HITME", 4), and its guard up as it ends
-     * ("GUARD+"): its guard takes it. H, struck, and the watcher 6 blocks off as it ends ("DIST6"): out of its reach,
-     * nothing on it. H, struck, then Q (the stand in): undone then, nothing given back. H and harm from no one
-     * ("CPAIN"): it lands; a blow ("HITME") slides and is given back. With 300 ms more on each ("LAG", "WLAG"): H and the
-     * watcher's blows: slid and given back. The lasso, H's before (2.209.0), by the OP command ("LASSO") at the watcher
-     * 6 blocks off: caught and slammed for 30; at once again: thrown (no rest). Q (the stand in): H nothing, the lasso
-     * refused with its word.
+     * Stone Free's H, the Möbius strip (2.211.0, MP_ONLY=stonemobius): the caster takes Stone Free, the watcher no stand,
+     * the cooldowns on, the watcher 2.5 blocks in front ("HOME"). H with the stand in: nothing. The caster's bare-hand
+     * jab at the watcher ("M1"): what it does as ever. Q, the caster hurt by no one ("CHURT", 120), then H: the strip on
+     * both clients; the caster healed 2 a second (a tenth a tick) while it holds; its jab again (as the first was, the
+     * combo come apart): half as much again, on the server and in the caster's own damage number. Struck by the watcher
+     * ("HITME", 4): it slides (the caster loses nothing), and the strip is let go at once: 30 and the 4 that slid, 34,
+     * on the watcher 2.5 blocks off, thrown out; its healing over, its rest 90 s from then. H again: refused. The
+     * cooldowns off: H and nothing struck: its 10 s run out, it winds back, nothing given back. H, the watcher's guard up
+     * ("GUARD+"), struck: let go at once, its guard takes it. H, the watcher 6 blocks off ("DIST6"), struck: let go,
+     * out of its reach, nothing on anyone. H, then Q (the stand in): over, nothing given back. H and harm from no one
+     * ("CPAIN", 2): it lands, the strip holds (and heals it back); struck: let go. With 300 ms more on each ("LAG",
+     * "WLAG"): H and the watcher's blows ("STRIKE+", every 12 ticks): the first slides and lets it go; the watcher home
+     * again, the blows after it land on the caster as ever. The lasso by the OP command ("LASSO") at the watcher 6
+     * blocks off: caught and slammed for 30; at once again: thrown (no rest). Q (the stand in): H nothing, the lasso
+     * refused with its word. (2.210.0's took in every blow for 3 s and gave it back as its time ran out.)
      */
     private static final String[] STONEMOBIUS_SCRIPT={
         "5 STONE","6 WNOSTAND","8 NOCDOFF","30 HOME","35 HEAL","36 CHEAL",
         "45 H",
-        "60 Q","80 H","85 STRIKE+","128 STRIKE-",
-        "160 H",
-        "175 NOCDON","180 HOME","185 HEAL","186 CHEAL","190 H",
-        "260 HOME","265 HEAL","270 H","275 HITME","300 GUARD+","345 GUARD-",
-        "355 HOME","360 HEAL","365 H","370 HITME","395 DIST6",
-        "440 HOME","445 HEAL","450 H","455 HITME","470 Q","480 Q",
-        "500 HOME","505 HEAL","506 CHEAL","510 H","515 CPAIN","520 HITME",
-        "590 LAG","591 WLAG","595 HOME","600 HEAL","601 CHEAL","610 H","618 STRIKE+","650 STRIKE-",
+        "52 M1",
+        "60 Q","70 HOME","72 HEAL","75 CHURT","80 H",
+        "100 HOME","105 HEAL","110 M1",
+        "140 HOME","145 HEAL","150 HITME",
+        "170 H",
+        "180 NOCDON","185 HOME","190 HEAL","195 H",
+        "400 HOME","405 HEAL","410 H","415 GUARD+","435 HITME","455 GUARD-",
+        "470 HOME","475 HEAL","480 H","485 DIST6","495 HITME",
+        "510 HOME","515 HEAL","520 H","530 Q","540 Q",
+        "555 HOME","560 HEAL","561 CHEAL","565 H","575 CPAIN","585 HITME",
+        "600 LAG","601 WLAG","605 HOME","610 HEAL","611 CHEAL","620 H","628 STRIKE+","645 HOME","675 STRIKE-",
         "700 LAGOFF",
         "710 DIST6","715 HEAL","720 LASSO",
         "790 DIST6","795 HEAL","800 LASSO",
@@ -2336,13 +2342,15 @@ public final class MpClient implements ClientModInitializer {
         if(svTUntil>0&&age>=svTUntil){key(GLFW_KEY_T,false);svTUntil=0;}
         if(svCUntil>0&&age>=svCUntil){key(GLFW_KEY_C,false);svCUntil=0;}
     }
-    private final java.util.Map<java.util.UUID,String> smSeen=new java.util.HashMap<>();private float smHealth=-1,smShake;private boolean smStriking,smStunned;private int smStrikeAt;
+    private final java.util.Map<java.util.UUID,String> smSeen=new java.util.HashMap<>();private float smHealth=-1,smShake,smHealed;private boolean smStriking,smStunned;private int smStrikeAt,smHealTicks;private double smNumber;
     /**
      * Stone Free's H, the Möbius strip, as this client has it (2.210.0, MP_ONLY=stonemobius): each player's strip as it
      * changes here (StoneMobius.describe, its clock apart: on, what it has taken in, how many blows slid, whether it gives
      * back, when it came undone and why, what it gave back and to how many; predicted here), with when it is ready again;
      * this client's health and whether it is staggered as they change, and how fast it moves as it is struck; the camera's
-     * shake as it starts. The watcher strikes at the caster every 12 ticks while asked ("STRIKE+").
+     * shake as it starts. The watcher strikes at the caster every 12 ticks while asked ("STRIKE+"). (2.211.0) The strip's
+     * healing (a tenth a tick, gains of under .2) told each second, summed; the caster's own damage number on the
+     * watcher (HitFeedback's) as it changes.
      */
     private void stoneMobiusWatch(){
         long now=mc.world.getTime();
@@ -2357,15 +2365,38 @@ public final class MpClient implements ClientModInitializer {
         if(shake>0&&smShake<=0)note(String.format(Locale.ROOT,"camera shake from the Möbius strip %.2f",shake));
         smShake=shake;
         float h=mc.player.getHealth();
-        if(smHealth>=0&&Math.abs(h-smHealth)>1e-3f)note(String.format(Locale.ROOT,"my health %.1f -> %.1f (moving %.3f a tick)",smHealth,h,mc.player.getVelocity().horizontalLength()));
+        if(smHealth>=0&&h>smHealth&&h-smHealth<.2f){
+            // (2.211.0) the strip's healing: summed, told each second
+            smHealed+=h-smHealth;
+            if(++smHealTicks>=20){note(String.format(Locale.ROOT,"my health healed %.2f over %d ticks (now %.1f)",smHealed,smHealTicks,h));smHealed=0;smHealTicks=0;}
+        }else if(smHealth>=0&&Math.abs(h-smHealth)>1e-3f){
+            if(smHealTicks>0){note(String.format(Locale.ROOT,"my health healed %.2f over %d ticks",smHealed,smHealTicks));smHealed=0;smHealTicks=0;}
+            note(String.format(Locale.ROOT,"my health %.1f -> %.1f (moving %.3f a tick)",smHealth,h,mc.player.getVelocity().horizontalLength()));
+        }
         smHealth=h;
         boolean stunned=dev.sangwoo.celestialfall.client.HitStunClient.localStunned();
         if(stunned!=smStunned){smStunned=stunned;note(stunned?"I am staggered":"I am staggered no more");}
-        if(caster)return;
+        if(caster){
+            // (2.211.0) my damage number on the watcher, as HitFeedback has it (its total, x1.5 while my strip holds)
+            for(var p:mc.world.getPlayers()){
+                if(p==mc.player)continue;
+                double n=damageNumber(p.getId());
+                if(Math.abs(n-smNumber)>1e-3){if(n>0)note(String.format(Locale.ROOT,"my damage number on %s %.2f (was %.2f)",name(p.getUuid()),n,smNumber));smNumber=n;}
+            }
+            return;
+        }
         boolean strike=Files.exists(OUT.resolve("strike"));
         if(strike!=smStriking){smStriking=strike;smStrikeAt=age;note(strike?"striking at the caster":"striking no more");}
         if(strike&&(age-smStrikeAt)%12==0){face();attack(true);note("strike");}
         if(strike&&(age-smStrikeAt)%12==1)attack(false);
+    }
+    /** (2.211.0) The damage number HitFeedback shows on {@code entity} now (its total; 0 if none, -1 if it cannot be read). */
+    private static double damageNumber(int entity){
+        try{
+            var f=dev.sangwoo.celestialfall.client.kageno.HitFeedback.class.getDeclaredField("NUMBERS");f.setAccessible(true);
+            Object n=((Map<?,?>)f.get(null)).get(entity);if(n==null)return 0;
+            var t=n.getClass().getDeclaredField("total");t.setAccessible(true);return t.getDouble(n);
+        }catch(ReflectiveOperationException e){return -1;}
     }
     private final java.util.Map<java.util.UUID,String> snSeen=new java.util.HashMap<>();private float snHealth=-1,snShake;private String snAskedC="",snDrag="none";
     private boolean snWalking;private int snWalkedAt,snCUntil;private net.minecraft.util.math.Vec3d snWalkFrom;

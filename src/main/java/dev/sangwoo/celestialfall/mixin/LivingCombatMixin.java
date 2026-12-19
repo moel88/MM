@@ -41,13 +41,17 @@ public abstract class LivingCombatMixin {
     /** (2.205.0) Stone Free's T: one whose arm its thread cut off deals less (StoneFreeSever.scale). */
     @ModifyVariable(method="damage",at=@At("HEAD"),argsOnly=true)
     private float botand$severed(float amount,DamageSource source){return dev.sangwoo.celestialfall.stand.StoneFreeSever.scale((LivingEntity)(Object)this,source,amount);}
+    /** (2.211.0) Stone Free's H: one whose chest is its Möbius strip deals more while it holds (StoneFreeMobius.scale). */
+    @ModifyVariable(method="damage",at=@At("HEAD"),argsOnly=true)
+    private float botand$mobius(float amount,DamageSource source){return dev.sangwoo.celestialfall.stand.StoneFreeMobius.scale((LivingEntity)(Object)this,source,amount);}
     /** (2.148.0) Gold Experience's overdrive: a body whose soul is out of it takes twice all harm (GoldExperienceOverdrive.scale). */
     @ModifyVariable(method="damage",at=@At("HEAD"),argsOnly=true)
     private float botand$soulless(float amount,DamageSource source){return dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.scale((LivingEntity)(Object)this,source,amount);}
     @Inject(method="damage",at=@At("HEAD"),cancellable=true)
     private void botand$guard(DamageSource source,float amount,CallbackInfoReturnable<Boolean> cir) {
         // (2.210.0) Stone Free's H: a blow of another's on one whose chest is a Möbius strip of thread slides along it,
-        // taken in for what the strip gives back as it comes undone (StoneFreeMobius.slides; harm that is no blow lands)
+        // taken in for what the strip gives back as it comes undone (StoneFreeMobius.slides; harm that is no blow lands;
+        // 2.211.0: the first lets it go at once)
         if((Object)this instanceof ServerPlayerEntity p&&dev.sangwoo.celestialfall.stand.StoneFreeMobius.slides(p,source,amount)){cir.setReturnValue(false);return;}
         // (2.157.0) untouchable from the evasive (Defense.EVADE_SAFE): no blow lands on them (the void and /kill still do)
         if(CombatManager.evading((LivingEntity)(Object)this)&&!source.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_INVULNERABILITY)){cir.setReturnValue(false);return;}

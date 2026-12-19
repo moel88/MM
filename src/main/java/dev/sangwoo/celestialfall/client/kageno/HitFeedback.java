@@ -35,6 +35,8 @@ public final class HitFeedback {
         amount*=dev.sangwoo.celestialfall.client.xchara.WeakenClient.factor(mc.player,e);
         // (2.205.0) and of an arm cut off by Stone Free's T (StoneFreeSever: all its dealer deals x0.7)
         amount*=dev.sangwoo.celestialfall.client.stand.StoneSever.dealt(mc.player);
+        // (2.211.0) and while Stone Free's Möbius strip holds on its dealer (StoneFreeMobius: all its dealer deals x1.5)
+        amount*=dev.sangwoo.celestialfall.client.stand.StoneMobius.dealt(mc.player);
         // (2.148.0) and twice for a body whose soul Gold Experience's overdrive has out of it
         amount*=dev.sangwoo.celestialfall.client.stand.SoulClient.taken(e);
         n.total+=amount;n.last=now;n.pop++;

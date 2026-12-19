@@ -38,28 +38,29 @@ import org.lwjgl.glfw.GLFW;
  * bright head with a tail fading behind it;</li>
  * <li>a blow that slides along it twists the band over where it came, and two swells run from there along it both ways,
  * through the crossing and round the whole of it;</li>
- * <li>having taken something in, it is drawn tight as its time runs out (its light running round fast), and is flung out big
- * as it gives back, the holes closing;</li>
- * <li>having taken nothing in, or cut short (the stand gone in), it winds back into the chest.</li>
+ * <li>(2.211.0) and that blow lets it go at once: it is flung out big as it gives back, the holes closing (2.210.0 took in
+ * every blow for its length and was drawn tight as its time ran out, its light running round fast, before it gave all of
+ * it back);</li>
+ * <li>its time run out with no blow, or cut short (the stand gone in), it winds back into the chest.</li>
  * </ul>
  * The key: H tapped begins it here at once (the engine's prediction; it takes nothing of its user's hands), its rest's
- * edge left to the server; one the server never began winds back.
+ * edge left to the server; one the server never began winds back. Its sounds: StoneMobiusSounds.
  */
 public final class StoneMobius {
     /** Its length (seconds: StoneFreeRules.MOBIUS_LENGTH). */
     static final float LENGTH=StoneFreeRules.MOBIUS_LENGTH/20f;
     /**
-     * Seconds: it is drawn out of the chest; is drawn tight before it gives back; is flung out as it does, and is gone;
-     * winds back into the chest (nothing given back); and how long a blow's swells run along it.
+     * Seconds: it is drawn out of the chest; is flung out as it gives back, and is gone; winds back into the chest
+     * (nothing given back); and how long a blow's swells run along it.
      */
-    static final float FORM=.42f,TIGHT=.36f,FLING=.24f,FLUNG=.6f,WIND=.45f,SLIDE=.9f;
+    static final float FORM=.42f,FLING=.24f,FLUNG=.6f,WIND=.45f,SLIDE=.9f;
     /** How long with no word of a strip before it is taken to be over (ticks: the server tells of it each second). */
     static final int SILENT=50;
     /**
-     * (2.210.0, as it was polished) How fast the light in it goes round it (laps of an eight a second) while it is worn,
-     * and drawn tight before it gives back: its packets of light run round each eight on and on, through its twist.
+     * (2.210.0, as it was polished) How fast the light in it goes round it (laps of an eight a second) while it is worn:
+     * its packets of light run round each eight on and on, through its twist.
      */
-    static final float ROUND=.75f,ROUND_TIGHT=2.4f;
+    static final float ROUND=.75f;
     /** How many packets of light run round the big eight and round the small one at once. */
     static final int PACKETS=3,PACKETS_SMALL=2;
     /**
@@ -127,16 +128,14 @@ public final class StoneMobius {
         public List<Slide> slides(){return slides;}
         /** When it ends on its clock: as told, or (on still) as its length runs out. */
         public float end(){return Float.isNaN(ended)?LENGTH:ended;}
-        /** Whether it gives back as it ends: as told; not yet told, if it has taken anything in (its time running out there as here). */
-        public boolean gives(){return !Float.isNaN(back)?back>0:taken>0&&(why<0||why==StoneFreeMobius.TIME);}
-        /** What it gives back (as told; not yet told, what it has taken in, up to its most). */
+        /** Whether it gives back as it ends: as told; not yet told, if a blow has slid along it (2.211.0: that lets it go at once). */
+        public boolean gives(){return !Float.isNaN(back)?back>0:!slides.isEmpty()&&why!=StoneFreeMobius.AWAY&&why!=StoneFreeMobius.TIME;}
+        /** What it gives back (as told; not yet told, MOBIUS_BLAST and what has slid along it). */
         public float back(){return !Float.isNaN(back)?back:StoneFreeRules.mobiusBack(taken);}
         /** How far it has come out of the chest at {@code t} (0 to 1). */
         public float formed(float t){return late?1:clamp(t/FORM);}
         /** How far along each eight it has been drawn from its crossing both ways at {@code t} (0 to 1: all of it; the small one a little after the big one). */
         public float drawn(float t,boolean small){return late?1:smooth((t-(small?.08f:0))/(FORM*.8f));}
-        /** How tight it is drawn at {@code t} (0 to 1: as its time runs out, if it gives back). */
-        public float tight(float t){return gives()?smooth((t-(end()-TIGHT))/TIGHT):0;}
         /** Seconds since it came undone at {@code t} (below 0: on still). */
         public float since(float t){return t-end();}
         /** How far it has been flung out as it gives back (0 to 1). */
@@ -153,17 +152,15 @@ public final class StoneMobius {
         }
         /** Whether anything of it shows at {@code t}. */
         public boolean shows(float t){return t>=0&&(on()||since(t)<Math.max(FLUNG,WIND)+.02f);}
-        /** How much light it holds at {@code t} (0 to 1): what it has taken in, coming in as each blow slides, and bright drawn tight. */
+        /** How much light it holds at {@code t} (0 to 1): what has slid along it, coming in as the blow slides (as much as MOBIUS_BLAST: all of it). */
         public float charge(float t){
             float c=0;
             for(var s:slides){float a=t-s.at;if(a>=0)c+=s.amount*smooth(a/.12f);}
-            c=Math.min(1,c/StoneFreeRules.MOBIUS_MOST);
-            return Math.min(1,c+.35f*tight(t)*(c>0?1:0));
+            return Math.min(1,c/StoneFreeRules.MOBIUS_BLAST);
         }
-        /** How big its eights are at {@code t} (of their size, each about its crossing): grown out a little past it and back, drawn in tight, flung out big, wound back to nothing. */
+        /** How big its eights are at {@code t} (of their size, each about its crossing): grown out a little past it and back, flung out big, wound back to nothing. */
         public float size(float t){
             float k=.55f+.45f*(late?1:overshoot(formed(t)));
-            k*=1-.08f*tight(t);
             float f=flung(t);if(f>0)k*=1+FLUNG_SIZE*f;
             float w=wound(t);if(w>0)k*=1-w;
             return k*(1+.012f*MathHelper.sin(1.7f*t+(seed&31)));
@@ -171,7 +168,7 @@ public final class StoneMobius {
         /** How wide its band is at {@code t} (of its width): breathing a little while it is worn. */
         public float band(float t){
             float g=late?1:smooth(formed(t)*1.4f);
-            float b=(.25f+.75f*g)*(1+.06f*MathHelper.sin(2.3f*t))*(1-.2f*tight(t));
+            float b=(.25f+.75f*g)*(1+.06f*MathHelper.sin(2.3f*t));
             float f=flung(t);if(f>0)b*=1-FLUNG_THIN*f;
             return b*(1-wound(t));
         }
@@ -206,12 +203,8 @@ public final class StoneMobius {
             }
             out[0]=push;out[1]=Math.max(-.6f,Math.min(1.5f,spread));out[2]=turn;out[3]=Math.min(2,lit);
         }
-        /** How far its light has gone round it by {@code t} (laps of each eight): steadily while it is worn, fast drawn tight. */
-        public float circulated(float t){
-            float p=ROUND*Math.max(0,t);
-            if(gives())p+=(ROUND_TIGHT-ROUND)*TIGHT*ramp((t-(end()-TIGHT))/TIGHT);
-            return p+(seed&255)*.0039f;
-        }
+        /** How far its light has gone round it by {@code t} (laps of each eight): steadily. */
+        public float circulated(float t){return ROUND*Math.max(0,t)+(seed&255)*.0039f;}
         /** How strong a blow's flash in all of it is at {@code t} (0 to 1). */
         public float flash(float t){
             float f=0;
@@ -275,15 +268,14 @@ public final class StoneMobius {
     /**
      * (2.210.0, as it was polished) How much light is in eight {@code e}'s band at {@code v} along it ({@code s} laps
      * round it by its length) at {@code t} (0 to 2), with {@code lit} a blow's there (Frame's) and {@code flash} all of
-     * it lit by a blow (Strip's): a little always, more the more it has taken in; packets of it running round and round
-     * each eight, through its twist and its crossing, each a bright head with a tail fading behind it, faster and
-     * brighter drawn tight; each end bright as it is drawn out; all of it a little as it is flung out (slack again as it
-     * flies: its own blue, white only in its packets' heads).
+     * it lit by a blow (Strip's): a little always, more as a blow slides along it; packets of it running round and round
+     * each eight, through its twist and its crossing, each a bright head with a tail fading behind it; each end bright
+     * as it is drawn out; all of it a little as it is flung out (its own blue, white only in its packets' heads).
      */
     static float light(Strip st,StoneEight.Shape e,float v,float s,float t,float drawn,float lit,float flash){
-        float charge=st.charge(t),tight=st.tight(t)*(1-st.flung(t));
-        float rest=.1f+.38f*charge+.3f*tight;
-        float packet=packet(e,s,st.circulated(t))*(1.2f+.6f*charge)*(1+1.1f*tight)*Ease.smooth(t,.15f,.45f);
+        float charge=st.charge(t);
+        float rest=.1f+.38f*charge;
+        float packet=packet(e,s,st.circulated(t))*(1.2f+.6f*charge)*Ease.smooth(t,.15f,.45f);
         float head=0;
         if(drawn<1){float d=drawn*MathHelper.PI-StoneEight.apart(v,StoneEight.CROSS);head=1.4f*(float)Math.exp(-(d*d)/(.2f*.2f));}
         return Math.min(2,rest+packet+lit+head+.6f*flash+FLUNG_LIGHT*st.flung(t));
@@ -329,14 +321,14 @@ public final class StoneMobius {
                 event(mc,user,type,now,on,start,ready,taken,slid,what,a,c,d,other,ids,did);
             });
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->mc.execute(()->{STRIPS.clear();PREDICTION.clear();world=null;heldH=false;StoneMobiusFx.clear();}));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->mc.execute(()->{STRIPS.clear();PREDICTION.clear();world=null;heldH=false;StoneMobiusFx.clear();StoneMobiusSounds.clear(mc);}));
         ClientTickEvents.END_CLIENT_TICK.register(StoneMobius::tick);
         // (a frame begins: places noted before it are of the last one)
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register(c->frames++);
     }
     private static void changed(MinecraftClient mc){
         if(world==mc.world)return;
-        STRIPS.clear();PREDICTION.clear();world=mc.world;StoneMobiusFx.clear();
+        STRIPS.clear();PREDICTION.clear();world=mc.world;StoneMobiusFx.clear();StoneMobiusSounds.clear(mc);
     }
     private static int seed(long start,UUID id){return (int)(start*31+id.getLeastSignificantBits())^0x3b91;}
     private static void event(MinecraftClient mc,UUID id,int type,long now,boolean on,long start,long ready,float taken,int slid,int what,float a,float c,float d,int other,int[] ids,int[] did){
@@ -369,14 +361,25 @@ public final class StoneMobius {
                 float body=user==null?a+180:user.bodyYaw;
                 s.slides.add(new Slide(t,a,c,d,other,s.seed*131+s.slides.size()*17+7,round(body,a)));
                 while(s.slides.size()>12)s.slides.remove(0);
+                // (2.211.0) the blow lets it go at once (the server's word of it comes this same tick): flung out from now
+                if(s.on())s.ended=t;
+                var me=mc.player;
+                StoneMobiusSounds.block(mc,me!=null&&(me.getUuid().equals(id)||me.getId()==other),user==null?null:user.getPos());
             }
             case StoneFreeMobius.UNDONE->{
                 if(s==null||!s.is(start))return;
                 s.heard=StandRush.ticks;s.ready=ready;s.why=what;s.back=d;s.hit=ids;s.did=did;s.taken=Math.max(s.taken,taken);
                 if(s.on()){
-                    // (its time run out: it ends at its length on its clock, as drawn here already; cut short: now)
+                    // (its time run out: it ends at its length on its clock, as drawn here already; let go or cut short: now)
                     float t=Math.max(0,s.age(0));
                     s.ended=what==StoneFreeMobius.TIME?Math.min(t,LENGTH):GoldCasts.when(s.here,now,start,t);
+                }
+                // (2.211.0) let go by a blow: flung out, giving back
+                if(what==StoneFreeMobius.LET_GO&&d>0){
+                    var me=mc.player;boolean ours=me!=null&&me.getUuid().equals(id);
+                    if(me!=null)for(int x:ids)if(x==me.getId())ours=true;
+                    var user=mc.world.getPlayerByUuid(id);
+                    StoneMobiusSounds.release(mc,ours,user==null?null:user.getPos());
                 }
             }
             default->{}
@@ -405,6 +408,7 @@ public final class StoneMobius {
             if(s.on()&&(t>LENGTH+1.5f||StandRush.ticks-s.heard>SILENT&&!(s.here&&s.serverStart==Long.MIN_VALUE))){s.ended=Math.max(0,Math.min(t,LENGTH));if(Float.isNaN(s.back))s.back=0;}
             s.slides.removeIf(x->t>x.at+SLIDE+1);
         }
+        StoneMobiusSounds.tick(mc,STRIPS);
         if(heldH&&(mc.player==null||mc.currentScreen!=null))heldH=false;
     }
     /** The frame being drawn (counted as each begins: a strip's place noted in it is good for it alone). */
@@ -462,6 +466,11 @@ public final class StoneMobius {
     static Map<UUID,Strip> all(){return STRIPS;}
     /** Whether this player's chest is a Möbius strip now (as far as this client knows). */
     public static boolean wearing(UUID id){var s=STRIPS.get(id);return s!=null&&s.on()&&s.age(0)>=0;}
+    /**
+     * (2.211.0, "10초동안은 데미지 1.5배 상승") What of its harm {@code dealer} deals now (MOBIUS_DEALT while their strip
+     * holds, or 1): the damage numbers this client shows of what its player deals (HitFeedback), as the server deals it.
+     */
+    public static float dealt(net.minecraft.entity.Entity dealer){return dealer!=null&&wearing(dealer.getUuid())?StoneFreeRules.MOBIUS_DEALT:1;}
     /** Whether this client's player wears it now: nothing of a blow moves them (their own client moves them: the server's pushes are let go by). */
     public static boolean localWearing(){var p=MinecraftClient.getInstance().player;return p!=null&&wearing(p.getUuid());}
     /** The world tick this player's strip is ready again (0 if it was not made, or it is on still: its rest runs from its end). */
@@ -498,8 +507,8 @@ public final class StoneMobius {
     }
     /**
      * How much the strip shakes this client's camera now (degrees, 0 if none; KagenoCamera): its user's, a small jolt as
-     * each blow slides along it and the giving back; whom the giving back struck and everyone near it, the giving back,
-     * less the farther off.
+     * the blow slides along it and the giving back with it; whom the giving back struck and everyone near it, the giving
+     * back, less the farther off.
      */
     public static float shake(float delta){
         var mc=MinecraftClient.getInstance();if(mc.player==null||STRIPS.isEmpty())return 0;
@@ -539,12 +548,6 @@ public final class StoneMobius {
         if(v<=0)return 0;if(v>=1)return 1;
         float x=v-1;
         return 1+2.2f*x*x*x+1.2f*x*x;
-    }
-    /** What a speed rising smoothly from 0 to 1 over 0..1 has covered by {@code x} (0 before; on at 1 after). */
-    static float ramp(float x){
-        if(x<=0)return 0;
-        if(x<1)return x*x*x-x*x*x*x*.5f;
-        return .5f+(x-1);
     }
     /** The way round from {@code b} to {@code a} (radians, -π to π). */
     static float gap(float a,float b){

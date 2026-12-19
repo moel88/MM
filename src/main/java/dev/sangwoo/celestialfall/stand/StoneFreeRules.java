@@ -105,10 +105,16 @@ package dev.sangwoo.celestialfall.stand;
  * <p>
  * (2.210.0) H is the Möbius strip ("그냥 H를 원작 뫼비우스의 띠로 바꾸자 저 스킬은 명령어로만 남겨놓고"; four things asked
  * and answered with what was recommended: "받아내고 되돌림", "3초·쿨타임 40초", "/botand lasso, OP만", "가슴의 실 띠
- * (원작)"). A tap of H unravels its user's chest into a strip of thread twisted once (server StoneFreeMobius): for
- * MOBIUS_LENGTH ticks every blow of another's slides along it (no harm, stagger, incapacitation, hold or throw); as the
- * time runs out it gives back what it took in (MOBIUS_MOST at most) to everyone within MOBIUS_REACH. It rests
- * MOBIUS_COOLDOWN ticks from its end. The lasso is thrown by the OP command "/botand lasso" only, and has no rest.
+ * (원작)"). A tap of H unravels its user's chest into a strip of thread twisted once (server StoneFreeMobius). The lasso
+ * is thrown by the OP command "/botand lasso" only, and has no rest.
+ * <p>
+ * (2.211.0, the user: "뫼비우스의 띠를 바꾸자 쿨타임은 1분 30초로 늘리고 지속시간을 10초 늘려 10초동안은 데미지 1.5배 상승 초당
+ * 피 회복 2 이렇게 바꾸자 그리고 한 번이라도 맞는 순간 뫼비우스의 띠가 방출되서 상대가 데미지를 입게 그렇게 되면 뫼비우스의 띠가 즉시
+ * 끝나고 쿨타임이 흐르게"; asked and answered: "10초, 띠 있는 동안만", "둘레 4칸 안의 모두", "피해 30 + 맞은 데미지", "바로
+ * 방출, 터지는 곳부터") It holds MOBIUS_LENGTH ticks, its user dealing MOBIUS_DEALT of all they deal and healed
+ * MOBIUS_REGEN a second the while. The first blow of another's to come slides along it (no harm, stagger,
+ * incapacitation, hold or throw) and it is let go at once: MOBIUS_BLAST and that blow's harm to everyone within
+ * MOBIUS_REACH, and it is over. It rests MOBIUS_COOLDOWN ticks from its end.
  */
 public final class StoneFreeRules {
     private StoneFreeRules(){}
@@ -368,22 +374,28 @@ public final class StoneFreeRules {
         return false;
     }
 
-    // ───────────────────────────── H: the Möbius strip (2.210.0) ─────────────────────────────
+    // ───────────────────────────── H: the Möbius strip (2.210.0; 2.211.0's rules) ─────────────────────────────
 
-    /** How long the strip holds (ticks): 3 seconds ("3초·쿨타임 40초"). */
-    public static final int MOBIUS_LENGTH=60;
-    /** Its rest from its end (40 seconds). */
-    public static final int MOBIUS_COOLDOWN=800;
-    /** The most it gives back of what it took in ("최대 60"). */
-    public static final float MOBIUS_MOST=60;
+    /** How long the strip holds (ticks): 10 seconds (2.211.0, "10초, 띠 있는 동안만"; it was 3 seconds). */
+    public static final int MOBIUS_LENGTH=200;
+    /** Its rest from its end (90 seconds: "쿨타임은 1분 30초로"; it was 40). */
+    public static final int MOBIUS_COOLDOWN=1800;
+    /** What its user deals while it holds, of what they would ("데미지 1.5배 상승"). */
+    public static final float MOBIUS_DEALT=1.5f;
+    /** How much its user is healed a second while it holds ("초당 피 회복 2"; a twentieth of it each tick). */
+    public static final float MOBIUS_REGEN=2;
+    /** What it gives back when a blow lets it go, besides that blow's harm ("피해 30 + 맞은 데미지"). */
+    public static final float MOBIUS_BLAST=30;
     /** How far round its user it gives it back (blocks flat from their feet, past the half width of whom it strikes; "4칸"), and how far under and over their feet. */
     public static final double MOBIUS_REACH=4,MOBIUS_LOW=-1.5,MOBIUS_HIGH=2.5;
     /** How hard whom it gives it back to are thrown out from its user (blocks a tick, out and up). */
     public static final double MOBIUS_KNOCK=.85,MOBIUS_KNOCK_UP=.32;
     /** Whether the strip holds {@code age} ticks in. */
     public static boolean mobiusOn(long age){return age>=0&&age<MOBIUS_LENGTH;}
-    /** What it gives back of {@code taken} (all of it, up to MOBIUS_MOST). */
-    public static float mobiusBack(float taken){return Float.isFinite(taken)?Math.min(MOBIUS_MOST,Math.max(0,taken)):0;}
+    /** What it gives back as a blow of {@code taken} harm lets it go: MOBIUS_BLAST and that harm (all of it: no most). */
+    public static float mobiusBack(float taken){return MOBIUS_BLAST+(Float.isFinite(taken)?Math.max(0,taken):0);}
+    /** What {@code amount} dealt by its user comes to while it holds. */
+    public static float mobiusDealt(float amount){return amount*MOBIUS_DEALT;}
     /** Whether one ({@code dx, dy, dz} from its user's feet) is in its giving back's reach. */
     public static boolean mobiusReach(double dx,double dy,double dz,double halfWidth){
         return Math.hypot(dx,dz)<=MOBIUS_REACH+halfWidth&&dy>=MOBIUS_LOW&&dy<=MOBIUS_HIGH;

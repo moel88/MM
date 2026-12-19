@@ -113,9 +113,10 @@ public final class XCharaWeaken {
     }
     /** What a blow dealt by {@code dealer} to {@code victim} is multiplied by now (for what must know before it deals it: the beatdown keeps its one alive). */
     public static float factor(LivingEntity dealer,LivingEntity victim){
-        // (2.205.0) and by what one whose arm Stone Free's thread cut off deals (StoneFreeSever.scale)
+        // (2.205.0) and by what one whose arm Stone Free's thread cut off deals (StoneFreeSever.scale); (2.211.0) and by what
+        // one wearing Stone Free's Möbius strip deals (StoneFreeMobius.scale)
         return WeakenRules.scale(dealer!=victim&&weakened(dealer),weakened(victim))*dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.factor(victim)
-            *(dealer!=null&&dealer!=victim?dev.sangwoo.celestialfall.stand.StoneFreeSever.factor(dealer):1);
+            *(dealer!=null&&dealer!=victim?dev.sangwoo.celestialfall.stand.StoneFreeSever.factor(dealer)*dev.sangwoo.celestialfall.stand.StoneFreeMobius.factor(dealer):1);
     }
 
     /** A blow landed on {@code target}: its user struck through its "!!!" has it called off (only a blow: as G's, XCharaUltimate.struck). */

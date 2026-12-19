@@ -394,25 +394,35 @@ class StoneFreeRulesTest {
         assertFalse(java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/data/celestialfall/damage_type/stone_free_net.json")));
     }
 
-    /** Stone Free's H, the Möbius strip (2.210.0, "받아내고 되돌림", "3초·쿨타임 40초"): the numbers the user took. */
+    /**
+     * Stone Free's H, the Möbius strip (2.210.0, "받아내고 되돌림"; 2.211.0, "쿨타임은 1분 30초로 늘리고 지속시간을 10초 늘려
+     * 10초동안은 데미지 1.5배 상승 초당 피 회복 2", "10초, 띠 있는 동안만", "둘레 4칸 안의 모두", "피해 30 + 맞은 데미지"): the
+     * numbers the user took.
+     */
     @Test void theMobiusStripIsTheNumbersTheUserTook(){
-        assertEquals(60,MOBIUS_LENGTH,"3 seconds");
-        assertEquals(800,MOBIUS_COOLDOWN,"40 seconds");
-        assertEquals(60,MOBIUS_MOST,1e-6);
+        assertEquals(200,MOBIUS_LENGTH,"10 seconds");
+        assertEquals(1800,MOBIUS_COOLDOWN,"a minute and a half");
+        assertEquals(1.5,MOBIUS_DEALT,1e-6);
+        assertEquals(2,MOBIUS_REGEN,1e-6,"a second");
+        assertEquals(30,MOBIUS_BLAST,1e-6);
         assertEquals(4,MOBIUS_REACH,1e-9);
-        assertTrue(mobiusOn(0)&&mobiusOn(59));
-        assertFalse(mobiusOn(60)||mobiusOn(-1));
-        assertEquals(0,mobiusBack(0),1e-6);
-        assertEquals(23,mobiusBack(23),1e-6);
-        assertEquals(60,mobiusBack(500),1e-6,"no more than its most");
-        assertEquals(0,mobiusBack(-5),1e-6);
-        assertEquals(0,mobiusBack(Float.NaN),1e-6);
+        assertTrue(mobiusOn(0)&&mobiusOn(199));
+        assertFalse(mobiusOn(200)||mobiusOn(-1));
+        // 30 and the blow's harm, all of it
+        assertEquals(30,mobiusBack(0),1e-6,"a blow of no harm lets it go as well");
+        assertEquals(53,mobiusBack(23),1e-6);
+        assertEquals(530,mobiusBack(500),1e-6,"no most");
+        assertEquals(30,mobiusBack(-5),1e-6);
+        assertEquals(30,mobiusBack(Float.NaN),1e-6);
+        assertEquals(15,mobiusDealt(10),1e-6);
+        // healed a twentieth of it each tick: 20 over all of it
+        assertEquals(20,MOBIUS_LENGTH*(MOBIUS_REGEN/20f),1e-4);
         assertTrue(mobiusReach(4,0,0,0));
         assertFalse(mobiusReach(4.2,0,0,0));
         assertTrue(mobiusReach(4.2,0,0,.3),"their width counts");
         assertFalse(mobiusReach(1,-2,0,0));
         assertFalse(mobiusReach(1,3,0,0));
-        assertEquals(1800,mobiusReady(1000),"its rest runs after it");
+        assertEquals(2800,mobiusReady(1000),"its rest runs after it");
     }
     @Test void theRestOfTheServerAsksTheMobiusStrip()throws Exception{
         String root="src/main/java/dev/sangwoo/celestialfall/";
@@ -425,6 +435,18 @@ class StoneFreeRulesTest {
         assertTrue(read.apply("stand/StandManager.java").contains("StoneFreeMobius.forget("),"another stand's user has no rest of it");
         String mobius=read.apply("stand/StoneFreeMobius.java");
         assertTrue(mobius.contains("code==dev.sangwoo.celestialfall.engine.SkillKeys.H&&StandManager.stoneFree(p)"),"it is H");
+        // (2.211.0, "한 번이라도 맞는 순간 뫼비우스의 띠가 방출되서 ... 즉시 끝나고 쿨타임이 흐르게") the first blow lets it go, at that tick's end
+        assertTrue(mobius.contains("s.taken+=take;s.slid++;s.letGo=true;"));
+        assertTrue(mobius.indexOf("else if(s.letGo)undo(p,s,now,LET_GO);")>0&&mobius.indexOf("else if(s.letGo)undo(p,s,now,LET_GO);")<mobius.indexOf("else if(!mobiusOn(now-s.start))undo(p,s,now,TIME);"),"before its time is asked");
+        assertTrue(mobius.contains("float back=why==LET_GO?mobiusBack(s.taken):0;"),"only a blow's letting it go gives back");
+        assertTrue(mobius.contains("s.on=false;s.letGo=false;s.ready=NoCooldownState.enabled(p)?now:mobiusReady(now);"),"its rest from then");
+        assertTrue(mobius.indexOf("s.on=false;s.letGo=false;")<mobius.indexOf("hit.add(o);did.add(strike(p,o,blow,back,feet));"),"off before it gives back: that is not dealt at 1.5");
+        // ("10초동안은 데미지 1.5배 상승 초당 피 회복 2") what its user deals, as it comes and worked out beforehand; healed each tick
+        assertTrue(living.contains("StoneFreeMobius.scale((LivingEntity)(Object)this,source,amount)"),"what they deal, as the blow comes");
+        assertTrue(read.apply("xchara/XCharaWeaken.java").contains("StoneFreeMobius.factor(dealer)"),"and for what works out its harm beforehand");
+        assertTrue(read.apply("client/kageno/HitFeedback.java").contains("StoneMobius.dealt(mc.player)"),"and the damage numbers its user sees");
+        assertTrue(mobius.contains("source.isOf(MOBIUS)"),"not its own giving back");
+        assertTrue(mobius.contains("if(p.isAlive()&&p.getHealth()<p.getMaxHealth())p.heal(MOBIUS_REGEN/20f);"));
         // ("저 스킬은 명령어로만 남겨놓고", "/botand lasso, OP만") the lasso is its command's alone, for operators
         assertTrue(read.apply("stand/StoneFreeLasso.java").contains("literal(\"lasso\").requires(source->source.hasPermissionLevel(2))"));
         assertTrue(read.apply("CelestialFall.java").contains("StoneFreeLasso.command()"));

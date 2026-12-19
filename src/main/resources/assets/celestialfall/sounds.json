@@ -1850,5 +1850,32 @@
         "preload": true
       }
     ]
+  },
+  "stone_free_mobius_release": {
+    "sounds": [
+      {
+        "name": "celestialfall:stone_free_mobius_release",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "stone_free_mobius_circulate": {
+    "sounds": [
+      {
+        "name": "celestialfall:stone_free_mobius_circulate",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "stone_free_mobius_block": {
+    "sounds": [
+      {
+        "name": "celestialfall:stone_free_mobius_block",
+        "stream": false,
+        "preload": true
+      }
+    ]
   }
 }

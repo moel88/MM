@@ -782,12 +782,13 @@ public final class MpServer implements ModInitializer {
     }
     /** Only Stone Free's H, the Möbius strip, and the lasso by its command (2.210.0, MP_ONLY=stonemobius). */
     static final boolean STONEMOBIUS_ONLY="stonemobius".equals(System.getProperty("botand.mp.only"));
-    private final java.util.Map<UUID,String> smState=new java.util.HashMap<>();private final java.util.Map<UUID,Float> smHealth=new java.util.HashMap<>();
+    private final java.util.Map<UUID,String> smState=new java.util.HashMap<>();private final java.util.Map<UUID,Float> smHealth=new java.util.HashMap<>();private final java.util.Map<UUID,float[]> smHealed=new java.util.HashMap<>();
     /**
      * Each player's H as the server runs it (2.210.0, MP_ONLY=stonemobius): as any of it changes, its Möbius strip (on;
      * the ticks from its start, to ready again; what it has taken in; how many blows slid along it), whether a blow of
      * another's would slide along it now, whether they are staggered or bound, their guard and their stand; each one's
-     * health as it changes (with how far the watcher is from the caster then, and its guard).
+     * health as it changes (with how far the watcher is from the caster then, and its guard). (2.211.0) The strip's healing
+     * (gains of under .2 a tick while it holds) told each second, summed, and as it stops.
      */
     private void stoneMobius(MinecraftServer server){
         long now=server.getOverworld().getTime();ServerPlayerEntity c=null;
@@ -802,6 +803,14 @@ public final class MpServer implements ModInitializer {
             if(!shape.equals(smState.put(p.getUuid(),shape)))note(server,String.format(java.util.Locale.ROOT,"stone Möbius at tick %d: %s's strip %s; wearing it %s, staggered %s, bound %s, its guard %s; its stand %s (out %s)",
                 now,who,strip,wearing,stunned,bound,guard?"up":"down",ProgressManager.profile(p).stand(),out));
             float h=p.getHealth();Float was=smHealth.put(p.getUuid(),h);
+            float[] healed=smHealed.computeIfAbsent(p.getUuid(),k->new float[2]);
+            if(was!=null&&wearing&&h>was&&h-was<.2f){
+                // (2.211.0) the strip's healing, a tenth a tick: summed, told each second
+                healed[0]+=h-was;healed[1]++;
+                if(healed[1]>=20){note(server,String.format(java.util.Locale.ROOT,"%s healed %.2f over %d ticks to tick %d (health %.1f)",who,healed[0],(int)healed[1],now,h));healed[0]=healed[1]=0;}
+                continue;
+            }
+            if(healed[1]>0&&(!wearing||was!=null&&Math.abs(h-was)>1e-3f)){note(server,String.format(java.util.Locale.ROOT,"%s healed %.2f over %d ticks to tick %d",who,healed[0],(int)healed[1],now));healed[0]=healed[1]=0;}
             if(was!=null&&Math.abs(h-was)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"%s %s %.1f at tick %d (health %.1f): %.2f blocks from the caster, its guard %s",who,h<was?"lost":"gained",Math.abs(h-was),now,h,
                 c==null?-1:p.distanceTo(c),guard?"up":"down"));
         }

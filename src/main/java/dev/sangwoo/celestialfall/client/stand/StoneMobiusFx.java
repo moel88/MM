@@ -33,25 +33,25 @@ import static dev.sangwoo.celestialfall.client.stand.StoneRushFx.light;
  * <ul>
  * <li>as it is drawn out of the chest: a flash there, a ring out in the body's own plane, heads of light drawing each
  * eight out from its crossing both ways, and sparks;</li>
- * <li>while it is worn: light flowing along both eights, front and back (brighter the more it has taken in);</li>
+ * <li>while it is worn: light flowing along both eights, front and back;</li>
  * <li>as a blow slides along it: a flash and a burst where it met the band, a ring of air there, light shot along the
  * eight both ways from there through its crossing and round the whole of it, the eights lit up, and sparks thrown
  * along it;</li>
- * <li>drawn tight: glints drawn in to it, its light brighter;</li>
- * <li>as it gives back: a great flash at the chest, a ring of light flung out level to its reach with a flowing band
+ * <li>as it gives back (2.211.0: the moment a blow slides along it, the two together): a great flash at the chest, a ring of light flung out level to its reach with a flowing band
  * behind it, a ring over the ground and dust thrown up at its edge, threads of light and sparks out all round, and a
  * burst on each it struck;</li>
  * <li>wound back: a small glint as it closes.</li>
  * </ul>
  * The flashes and the glints face the eye; the rings and the strip's own light lie where they are. Its giving back lights
- * the world round it, and gives a short impact frame (pale blue) when it gave back much. Where its user's body is not
+ * the world round it, and gives a short impact frame (pale blue) when it gave back much (2.211.0: it always gives back
+ * MOBIUS_BLAST at least, so always). Where its user's body is not
  * drawn (their own view from their eyes) nothing on the strip itself is drawn, but its giving back is.
  */
 final class StoneMobiusFx {
     private StoneMobiusFx(){}
     /** Seconds: how long the light of its spooling out plays, of a blow sliding along it, of its giving back, and of its winding back. */
     static final float FORM=.6f,SLIDE=StoneMobius.SLIDE,BURST=1.15f,WIND=.5f;
-    static final int FORM_SPARKS=14,SLIDE_SPARKS=10,BURST_STREAKS=20,BURST_SPARKS=30,DUST=12,GLINTS=8;
+    static final int FORM_SPARKS=14,SLIDE_SPARKS=10,BURST_STREAKS=20,BURST_SPARKS=30,DUST=12;
     /** How far its ring of light is flung (blocks of the world: its reach, and a little past it). */
     static final double REACH=StoneFreeRules.MOBIUS_REACH+.3;
     /** Its impact frame (pale blue, as its other big blows'). */
@@ -133,7 +133,7 @@ final class StoneMobiusFx {
 
     static void tex(FxTex.Mesh m){
         for(var s:FRAME){
-            if(s.drawn){form(m,s);worn(m,s);tight(m,s);for(var x:s.s.slides())slide(m,s,x);wound(m,s);}
+            if(s.drawn){form(m,s);worn(m,s);for(var x:s.s.slides())slide(m,s,x);wound(m,s);}
             burst(m,s);dust(m,s);
         }
     }
@@ -230,7 +230,7 @@ final class StoneMobiusFx {
                 // shed by its head as it goes, drifting off the band
                 if(t<.3f)continue;
                 int packets=small?StoneMobius.PACKETS_SMALL:StoneMobius.PACKETS;
-                float glint=shown*(.7f+.3f*charge)*(1+.6f*st.tight(t))*Ease.smooth(t,.3f,.55f);
+                float glint=shown*(.7f+.3f*charge)*Ease.smooth(t,.3f,.55f);
                 double big=(small?.6:1)*(.9+.3*charge);
                 Vec3d out=axis(s.worn,0,0,face),up=axis(s.worn,0,1,0);
                 for(int k=0;k<packets;k++){
@@ -265,22 +265,6 @@ final class StoneMobiusFx {
                 }
             }
         }
-    }
-
-    /** Drawn tight before it gives back: glints drawn in to it from round it. */
-    private static void tight(FxTex.Mesh m,Shown s){
-        var st=s.s;float t=s.t,tight=st.tight(t);
-        if(tight<=.01f||!st.gives()||st.since(t)>0||!m.light())return;
-        Vec3d chest=s.chest();
-        for(int k=0;k<GLINTS;k++){
-            float period=.3f+.12f*(float)Ease.hash(s.seed+k*7),clock=t+(float)Ease.hash(s.seed+k*11)*period;
-            int turn=(int)Math.floor(clock/period);float u=clock/period-turn;
-            int sd=s.seed+k*13+turn*31;
-            double az=Ease.hash(sd)*Math.PI*2+1.6*u,rad=1.6-1.1*Ease.in(u,0,1),high=(Ease.hash(sd+2)-.5)*.9*(1-u);
-            Vec3d p=chest.add(axis(s.worn,(float)Math.sin(az),0,(float)Math.cos(az)).multiply(rad)).add(0,high,0);
-            m.sprite(p,.11,clock*3,Shape.FLARE,light(.85f*tight*(float)Math.sin(Math.PI*u),1.5f).seed(sd));
-        }
-        m.sprite(near(chest,.3),.7+.4*tight,t*2,Shape.GLOW,light(.35f*tight,1.2f));
     }
 
     /** As a blow slides along it. */
@@ -477,7 +461,7 @@ final class StoneMobiusFx {
             var st=s.s;float t=s.t;Vec3d chest=s.chest();
             if(st.on()&&!st.late&&t<.5f)f.light(chest,0x8fd8ff,6,1.6f*Ease.smooth(t,0,.02f)*(float)Math.pow(1-t/.5f,.8));
             float shown=st.shown(t);
-            if(st.on()&&shown>.01f)f.light(chest,0x8fd8ff,4,(.35f+.9f*st.charge(t)+.6f*st.tight(t))*shown);
+            if(st.on()&&shown>.01f)f.light(chest,0x8fd8ff,4,(.35f+.9f*st.charge(t))*shown);
             for(var x:st.slides()){
                 float a=t-x.at();
                 if(a>=0&&a<.4f)f.light(chest,0xb4e6ff,5.5,1.9f*x.weight()*Ease.smooth(a,0,.015f)*(float)Math.pow(1-a/.4f,.8));
