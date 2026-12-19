@@ -90,9 +90,10 @@ public final class StoneBodyHoles {
             for(int k=0;k<StoneEight.HOLES&&n<4;k++){
                 StoneEight.hole(k,size,EIGHT);
                 float radius=EIGHT[2]*open;if(radius<=.002f)continue;
-                // (the torso's own measure: x to its left, y down from the neck; the strip's is its right and up from the chest)
+                // (the torso's own measure: x to its left, y down from the neck; the strip's is its right and up from the chest;
+                // round, its band's inner edge lying over its edge: an edge number below 0)
                 var u=shader.getUniform("Hole"+n);
-                if(u!=null)u.set(-EIGHT[0],StoneMobiusFeature.CHEST_Y-EIGHT[1],radius,StoneMobius.holeSeed(strip,k));
+                if(u!=null)u.set(-EIGHT[0],StoneMobiusFeature.CHEST_Y-EIGHT[1],radius,-1f);
                 n++;
             }
         }

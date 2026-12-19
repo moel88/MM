@@ -56,8 +56,7 @@ final class StoneMobiusFx {
     static final double REACH=StoneFreeRules.MOBIUS_REACH+.3;
     /** Its impact frame (pale blue, as its other big blows'). */
     static final FxFrame.ImpactLook LOOK=StoneLassoFx.LOOK;
-    private static final StoneMobius.Point P=new StoneMobius.Point();
-    private static final float[] RIPPLE=new float[3];
+    private static final StoneMobius.Frame F=new StoneMobius.Frame(),AT=new StoneMobius.Frame();
 
     /** A strip this frame: where its own space is on its user (drawn, or as they stand). */
     record Shown(UUID id,StoneMobius.Strip s,float t,Matrix4f worn,boolean drawn,Vec3d feet,double ground,int seed){
@@ -71,10 +70,37 @@ final class StoneMobiusFx {
     private static Vec3d eye=Vec3d.ZERO;
     private static float delta;
     static void clear(){FRAME.clear();}
+    /**
+     * How far toward the eye the strip's own light is drawn from where it is (blocks: past the effect layer's melting
+     * of an effect into what it lies on, KagenoRenderer.LAYER_SOFT a tenth as far where it lies along it).
+     */
+    static final double LIFT=.06;
+    /** How many glows fade behind a packet's head along its tail, and how far apart (of the way between two heads). */
+    static final int TRAIL=3;static final float TRAIL_STEP=.07f;
+    /**
+     * A packet's head sheds a glint each SHED seconds as it goes, each drifting SHED_DRIFT blocks off the band (slowing)
+     * and fading out over SHED_LIFE: SHEDS of them at once at most.
+     */
+    static final float SHED=.07f,SHED_LIFE=.4f;static final double SHED_DRIFT=.1;static final int SHEDS=6;
     /** A flash of the body's drawn a little toward the eye from where it is (the body would hide half of it). */
     private static Vec3d near(Vec3d p,double by){
         Vec3d v=eye.subtract(p);double far=v.length();
         return far<by+.4?p:p.add(v.multiply(by/far));
+    }
+    /**
+     * How far toward the eye a glint or a glow on the strip is drawn (blocks): past nearly all of the effect layer's
+     * melting of an effect into what it lies on (KagenoRenderer.LAYER_SOFT: a glint faces the eye, and the band it lies
+     * on is round), at most nearly half way to the eye.
+     */
+    static final double GLINT_LIFT=.32;
+    /**
+     * A glint or a glow on the strip at {@code p}, {@code size} across there: drawn toward the eye (GLINT_LIFT) and as
+     * much smaller, so that it is where it is on the screen and as big.
+     */
+    private static void glint(FxTex.Mesh m,Vec3d p,double size,double turn,Shape shape,Paint paint){
+        Vec3d v=eye.subtract(p);double far=v.length();
+        double by=far<1e-3?0:Math.min(GLINT_LIFT,far*.45);
+        m.sprite(by<=0?p:p.add(v.multiply(by/far)),by<=0?size:size*(far-by)/far,turn,shape,paint);
     }
 
     /** Gathers this frame's strips (within 96 blocks of the camera); returns whether anything of them shows. */
@@ -143,7 +169,7 @@ final class StoneMobiusFx {
             for(int face=1;face>=-1;face-=2)for(int side=-1;side<=1;side+=2){
                 float v=StoneEight.CROSS+side*drawn*MathHelper.PI;
                 along(m,s.worn,st,e,face,t,v,-side*.9f,size,band,1.3f,light(.85f*heads,1.35f).seed(seed+7+side+(small?4:0)+face));
-                m.sprite(at(s.worn,st,e,face,v,0,t,size,band),small?.14:.22,t*4+side,Shape.FLARE,light(.95f*heads,1.55f).seed(seed+9+side+face));
+                glint(m,at(s.worn,st,e,face,v,0,t,size,band),small?.14:.22,t*4+side,Shape.FLARE,light(.95f*heads,1.55f).seed(seed+9+side+face));
             }
         }
         if(!m.light())return;
@@ -157,42 +183,86 @@ final class StoneMobiusFx {
         }
     }
 
-    /** Light flowing along both eights while it is worn, front and back (a blow's swells and its flash brighter). */
+    /**
+     * Light flowing along both eights while it is worn, front and back, over the band's face: as the band's own light is
+     * above its least (StoneMobius.light: its packets going round with their tails, a blow's swells, its flash; its glow
+     * kept within its edges, as its dark outline shows round it); and a glint and a glow riding each packet's head round.
+     * All of it drawn a little toward the eye from where it is (where it is on the screen: the effect layer would melt it
+     * into the band it lies on, as it does an effect meeting the world).
+     */
     private static void worn(FxTex.Mesh m,Shown s){
         if(!m.light())return;
         var st=s.s;float t=s.t,shown=st.shown(t);if(shown<=.01f)return;
         // (as it gives back, the flung ring has its own light: this one goes as it is flung)
         float e=st.since(t);
         if(e>0&&st.gives())shown*=1-Ease.smooth(e,0,.18f);
-        float charge=st.charge(t),tight=st.tight(t),flash=0;
-        for(var x:st.slides()){float a=t-x.at();if(a>=0&&a<.5f)flash=Math.max(flash,x.weight()*Ease.smooth(a,0,.02f)*(float)Math.exp(-a/.14f));}
-        float a=shown*(.35f+.45f*charge+.35f*tight+.9f*flash)*Ease.smooth(t,.05f,.3f);
+        float charge=st.charge(t),flash=st.flash(t),round=st.circulated(t),least=.1f+.38f*charge;
+        float a=shown*.5f*Ease.smooth(t,.05f,.3f);
         if(a<=.01f)return;
         float size=st.size(t),band=st.band(t);
-        float scroll=t*(1.4f+4f*tight)+(s.seed&63)*.1f;
         var q=new Vector3f();
         for(var eight:StoneEight.EIGHTS){
             boolean small=eight==StoneEight.SMALL;
             float drawn=st.drawn(t,small);if(drawn<=.01f)continue;
-            int I=small?48:96,J=4;
+            float half=drawn>=1?MathHelper.PI:drawn*MathHelper.PI;
+            float s0=StoneEight.along(eight,StoneEight.CROSS-half),s1=StoneEight.along(eight,StoneEight.CROSS+half);
+            int I=Math.max(6,Math.round((small?56:112)*(s1-s0))),J=4;
             for(int face=1;face>=-1;face-=2){
                 Vec3d[][] pts=new Vec3d[I+1][J+1];float[] u=new float[I+1],v=new float[J+1];float[][] al=new float[I+1][J+1];
                 for(int j=0;j<=J;j++)v[j]=j/(float)J;
                 for(int i=0;i<=I;i++){
-                    float V=MathHelper.TAU*i/I;
-                    u[i]=(small?5f:10f)*i/I-scroll;
-                    float swell=0;
-                    if(!small){st.ripple(V,face,t,RIPPLE);swell=Math.max(0,RIPPLE[1]);}
+                    float sa=s0+(s1-s0)*i/I,V=StoneEight.v(eight,sa);
+                    StoneMobius.frame(st,eight,face,V,t,size,band,drawn,F);
+                    float lit=StoneMobius.light(st,eight,V,sa,t,drawn,F.lit,flash);
+                    u[i]=(small?5f:10f)*(sa-round);
+                    // (on the band's face on the eye's side of the body)
+                    float out=face*F.thick;
                     for(int j=0;j<=J;j++){
-                        // (a little past the band each way: its light spills over its edges)
-                        float across=-1.3f+2.6f*j/J;
-                        StoneMobius.place(st,eight,face,across,0,V,t,size,band,drawn,P);
-                        s.worn.transformPosition(q.set(P.r,P.h,P.f));
-                        pts[i][j]=new Vec3d(q.x,q.y,q.z);
-                        al[i][j]=a*P.shown*(1-Ease.smooth(Math.abs(across),.5f,1.3f))*(1+.9f*Math.min(1,swell));
+                        // (across the band, fading out at its edges)
+                        float x=-1+2f*j/J,across=x*F.half;
+                        s.worn.transformPosition(q.set(F.r+F.wr*across,F.h+F.wh*across,F.f+F.wf*across+out));
+                        pts[i][j]=near(new Vec3d(q.x,q.y,q.z),LIFT);
+                        al[i][j]=Math.min(1,a*F.shown*(1-Ease.smooth(Math.abs(x),.35f,1))*(.08f+1.3f*Math.max(0,lit-least)));
                     }
                 }
                 m.grid(pts,u,v,al,0,StonePunchFx.flow(1.05f+.25f*charge));
+                // a glint and a glow riding each packet's head round, glows fading behind it along its tail, and glints
+                // shed by its head as it goes, drifting off the band
+                if(t<.3f)continue;
+                int packets=small?StoneMobius.PACKETS_SMALL:StoneMobius.PACKETS;
+                float glint=shown*(.7f+.3f*charge)*(1+.6f*st.tight(t))*Ease.smooth(t,.3f,.55f);
+                double big=(small?.6:1)*(.9+.3*charge);
+                Vec3d out=axis(s.worn,0,0,face),up=axis(s.worn,0,1,0);
+                for(int k=0;k<packets;k++){
+                    float head=round+k/(float)packets;
+                    head-=(float)Math.floor(head-s0);
+                    for(int j=TRAIL;j>=0;j--){
+                        float sp=head-j*TRAIL_STEP/packets;
+                        if(sp<s0||sp>s1)continue;
+                        StoneMobius.frame(st,eight,face,StoneEight.v(eight,sp),t,size,band,drawn,F);
+                        s.worn.transformPosition(q.set(F.r,F.h,F.f+face*F.thick));
+                        Vec3d at=new Vec3d(q.x,q.y,q.z);
+                        float fade=F.shown*(float)Math.pow(.62,j);
+                        glint(m,at,(.32-.05*j)*big,0,Shape.GLOW,light(.66f*glint*fade,1.2f));
+                        if(j==0)glint(m,at,.17*big,t*2.4+k+face,Shape.FLARE,light(glint*fade,1.6f).seed(s.seed+k*7+(small?3:0)+face));
+                    }
+                    for(int g=0;g<SHEDS;g++){
+                        long born=(long)Math.floor(t/SHED)-g;
+                        float then=born*SHED,age=t-then;
+                        if(then<.35f||age<0||age>=SHED_LIFE)continue;
+                        int sd=s.seed+(int)born*31+k*7+(small?101:0)+face*13;
+                        float sp=st.circulated(then)+k/(float)packets;
+                        sp-=(float)Math.floor(sp-s0);
+                        if(sp>s1)continue;
+                        StoneMobius.frame(st,eight,face,StoneEight.v(eight,sp),t,size,band,drawn,F);
+                        float across=((float)Ease.hash(sd)-.5f)*1.6f*F.half;
+                        s.worn.transformPosition(q.set(F.r+F.wr*across,F.h+F.wh*across,F.f+F.wf*across+face*F.thick));
+                        double off=SHED_DRIFT*(1-Math.exp(-age/.16f));
+                        Vec3d at=new Vec3d(q.x,q.y,q.z).add(out.multiply(off*(.5+Ease.hash(sd+1)))).add(up.multiply(off*(Ease.hash(sd+2)-.5)));
+                        float life=age/SHED_LIFE,a2=Ease.smooth(age,0,.03f)*(1-life)*(1-life);
+                        glint(m,at,.06*big*(1-.5*life),age*6+(sd&7),Shape.FLARE,light(.9f*glint*F.shown*a2,1.55f).seed(sd));
+                    }
+                }
             }
         }
     }
@@ -250,7 +320,7 @@ final class StoneMobiusFx {
         if(env>.01f)for(int side=-1;side<=1;side+=2){
             float head=x.contact+side*StoneMobius.RUN*a;
             along(m,s.worn,st,B,face,t,head,-side*1.2f,size,band,1.3f,light(.95f*env*g,1.45f).seed(sd+5+side));
-            m.sprite(at(s.worn,st,B,face,head,0,t,size,band),.28*sc,t*5+side,Shape.FLARE,light(.95f*env,1.6f).seed(sd+7+side));
+            glint(m,at(s.worn,st,B,face,head,0,t,size,band),.28*sc,t*5+side,Shape.FLARE,light(.95f*env,1.6f).seed(sd+7+side));
         }
         if(!m.light())return;
         // sparks thrown along the band both ways from where it met it, and off it
@@ -372,11 +442,15 @@ final class StoneMobiusFx {
 
     // ───────────────────────────── along the strip ─────────────────────────────
 
-    /** Where a point of eight {@code e}'s band on face {@code face} is in the world: {@code v} along it, {@code across} it. */
+    /**
+     * Where a point of eight {@code e}'s band on face {@code face} is in the world: {@code v} along it, {@code across} it,
+     * on its face away from the body; drawn a little toward the eye (LIFT, as the strip's own light is).
+     */
     private static Vec3d at(Matrix4f to,StoneMobius.Strip st,StoneEight.Shape e,int face,float v,float across,float t,float size,float band){
-        StoneMobius.place(st,e,face,across,0,v,t,size,band,1,P);
-        var q=to.transformPosition(new Vector3f(P.r,P.h,P.f));
-        return new Vec3d(q.x,q.y,q.z);
+        StoneMobius.frame(st,e,face,v,t,size,band,1,AT);
+        float off=across*AT.half,w=AT.thick;
+        var q=to.transformPosition(new Vector3f(AT.r+AT.wr*off+AT.qr*w,AT.h+AT.wh*off+AT.qh*w,AT.f+AT.wf*off+AT.qf*w));
+        return near(new Vec3d(q.x,q.y,q.z),LIFT);
     }
     /** A way in the strip's own space, as the world has it (of unit length). */
     private static Vec3d axis(Matrix4f to,float r,float h,float f){

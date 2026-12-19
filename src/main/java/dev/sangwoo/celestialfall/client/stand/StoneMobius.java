@@ -34,10 +34,11 @@ import org.lwjgl.glfw.GLFW;
  * <ul>
  * <li>it is drawn out of the chest along each eight from its crossing both ways, a little bigger than it is and back,
  * the body coming undone into thread for a moment, the holes opening;</li>
- * <li>while it is worn its thread flows along it;</li>
+ * <li>while it is worn packets of light run round and round each eight, through its twist and its crossing, each a
+ * bright head with a tail fading behind it;</li>
  * <li>a blow that slides along it twists the band over where it came, and two swells run from there along it both ways,
  * through the crossing and round the whole of it;</li>
- * <li>having taken something in, it is drawn tight as its time runs out (its thread flowing fast), and is flung out big
+ * <li>having taken something in, it is drawn tight as its time runs out (its light running round fast), and is flung out big
  * as it gives back, the holes closing;</li>
  * <li>having taken nothing in, or cut short (the stand gone in), it winds back into the chest.</li>
  * </ul>
@@ -54,18 +55,25 @@ public final class StoneMobius {
     static final float FORM=.42f,TIGHT=.36f,FLING=.24f,FLUNG=.6f,WIND=.45f,SLIDE=.9f;
     /** How long with no word of a strip before it is taken to be over (ticks: the server tells of it each second). */
     static final int SILENT=50;
-    /** How many threads its band is laid of side by side (odd: one runs down its middle). */
-    static final int STRANDS=7;
-    /** How fast its thread flows along it (blocks of thread a second), and drawn tight. */
-    static final float FLOW=.35f,FLOW_TIGHT=1.6f;
+    /**
+     * (2.210.0, as it was polished) How fast the light in it goes round it (laps of an eight a second) while it is worn,
+     * and drawn tight before it gives back: its packets of light run round each eight on and on, through its twist.
+     */
+    static final float ROUND=.75f,ROUND_TIGHT=2.4f;
+    /** How many packets of light run round the big eight and round the small one at once. */
+    static final int PACKETS=3,PACKETS_SMALL=2;
     /**
      * A blow: how far it twists the band over where it came (radians), how far the swells running from there both ways
      * twist it and stand it out (blocks of the model), and how fast they run along it (radians of an eight a second:
      * round the whole of it in half a second, through its crossing).
      */
     static final float FLICK=1.1f,SWELL_TWIST=.55f,SWELL=.022f,RUN=12.5f;
-    /** Flung out as it gives back: how much bigger it grows (of its size) and its band (of its width). */
-    static final float FLUNG_SIZE=2.2f,FLUNG_BAND=1.2f;
+    /**
+     * Flung out as it gives back: how much bigger it grows (of its size), and how much narrower its band is drawn (of its
+     * width: it is a ribbon of thread flying out, not a sheet; its width else grows with its size), and how much light it
+     * holds (blue still, white only in its packets' heads: 2.210.0's shots, flung out wide and white, it was a sheet of paper).
+     */
+    static final float FLUNG_SIZE=2.2f,FLUNG_THIN=.55f,FLUNG_LIGHT=.25f;
 
     /** A blow that slid along it. */
     public static final class Slide {
@@ -164,7 +172,7 @@ public final class StoneMobius {
         public float band(float t){
             float g=late?1:smooth(formed(t)*1.4f);
             float b=(.25f+.75f*g)*(1+.06f*MathHelper.sin(2.3f*t))*(1-.2f*tight(t));
-            float f=flung(t);if(f>0)b*=1+FLUNG_BAND*f;
+            float f=flung(t);if(f>0)b*=1-FLUNG_THIN*f;
             return b*(1-wound(t));
         }
         /** How far the holes inside its loops are open at {@code t} (0 to 1). */
@@ -175,39 +183,81 @@ public final class StoneMobius {
             if(e>0)open*=gives()?1-smooth((e-.06f)/.25f):1-smooth(e/(WIND*.8f));
             return Math.max(0,open);
         }
-        /** How far its thread has flowed along it by {@code t} (blocks of thread): slowly while it is worn, fast drawn tight. */
-        public float flow(float t){
-            float p=FLOW*Math.max(0,t);
-            if(gives())p+=(FLOW_TIGHT-FLOW)*TIGHT*ramp((t-(end()-TIGHT))/TIGHT);
-            return p+(seed&1023)*.0013f;
-        }
         /**
          * What the blows that slid along face {@code face} do to it at {@code v} along the big eight at {@code t}, into
          * {@code out}: how far it stands out of the body (blocks of the model), how far its threads spread (below 0:
-         * squeezed) and how much more it is twisted there (radians). Where a blow came it is twisted over and squeezed,
-         * and two swells run from there along it both ways, through the crossing, standing out, spread and twisting it as
-         * they pass.
+         * squeezed), how much more it is twisted there (radians) and how much light they put in it there (0 to about
+         * 2). Where a blow came it is twisted over, squeezed and lit, and two swells run from there along it both ways,
+         * through the crossing, standing out, spread, twisting it and lighting it as they pass.
          */
         public void ripple(float v,int face,float t,float[] out){
-            float push=0,spread=0,turn=0;
+            float push=0,spread=0,turn=0,lit=0;
             for(var s:slides){
                 if(s.face!=face)continue;
                 float a=t-s.at;if(a<0||a>SLIDE)continue;
                 float g=s.weight();
                 float flick=Ease.smooth(a,0,.03f)*(float)Math.exp(-a/.16f);
                 float d=StoneEight.wrap(v-s.contact),near=(float)Math.exp(-(d*d)/(.4f*.4f));
-                turn+=FLICK*g*flick*near;spread-=.45f*g*flick*near;
+                turn+=FLICK*g*flick*near;spread-=.45f*g*flick*near;lit+=1.4f*g*flick*near;
                 float env=Ease.smooth(a,0,.05f)*(float)Math.exp(-a/.3f);
                 float d1=StoneEight.wrap(v-s.contact-RUN*a),d2=StoneEight.wrap(v-s.contact+RUN*a);
                 float w1=(float)Math.exp(-(d1*d1)/(.45f*.45f)),w2=(float)Math.exp(-(d2*d2)/(.45f*.45f));
-                push+=SWELL*g*env*(w1+w2);spread+=g*env*(w1+w2);turn+=SWELL_TWIST*g*env*(w1-w2);
+                push+=SWELL*g*env*(w1+w2);spread+=g*env*(w1+w2);turn+=SWELL_TWIST*g*env*(w1-w2);lit+=1.5f*g*env*(w1+w2);
             }
-            out[0]=push;out[1]=Math.max(-.6f,Math.min(1.5f,spread));out[2]=turn;
+            out[0]=push;out[1]=Math.max(-.6f,Math.min(1.5f,spread));out[2]=turn;out[3]=Math.min(2,lit);
+        }
+        /** How far its light has gone round it by {@code t} (laps of each eight): steadily while it is worn, fast drawn tight. */
+        public float circulated(float t){
+            float p=ROUND*Math.max(0,t);
+            if(gives())p+=(ROUND_TIGHT-ROUND)*TIGHT*ramp((t-(end()-TIGHT))/TIGHT);
+            return p+(seed&255)*.0039f;
+        }
+        /** How strong a blow's flash in all of it is at {@code t} (0 to 1). */
+        public float flash(float t){
+            float f=0;
+            for(var x:slides){float a=t-x.at;if(a>=0&&a<.6f)f=Math.max(f,x.weight()*Ease.smooth(a,0,.02f)*(float)Math.exp(-a/.14f));}
+            return f;
         }
     }
     /** Where one point of a strip is at {@code t}: its user's right, up and forward of its middle (blocks of the model), and how much of it shows there (0 to 1). */
     static final class Point {float r,h,f,shown;}
-    private static final float[] AT=new float[4],RIPPLE=new float[3];
+    private static final float[] AT=new float[4],RIPPLE=new float[4];
+    /**
+     * (2.210.0, as it was polished) The band of one eight at one point along it, in the strip's own space: its middle,
+     * the way across it and the way out of it (unit: the way across lies in the body's plane but where it is twisted,
+     * and the way out is the band's own face), the way along it (in the body's plane), its half width and half thickness
+     * there, how much of it shows, how far its ends have come to a point (1: not at an end) and the light a blow put in
+     * it there.
+     */
+    static final class Frame {float r,h,f,wr,wh,wf,qr,qh,qf,tr,th,half,thick,shown,taper,lit;}
+    private static final Frame F=new Frame();
+    /**
+     * Eight {@code e}'s band on face {@code face} (1 its front, -1 its back) at {@code v} along it at {@code t}, into
+     * {@code p}; {@code size}, {@code band} and {@code drawn} its measures then (Strip's, gathered once a frame). Its
+     * way along, across and out are a right-handed set on the front, a left-handed one on the back.
+     */
+    static void frame(Strip s,StoneEight.Shape e,int face,float v,float t,float size,float band,float drawn,Frame p){
+        StoneEight.at(e,v,size,AT);
+        // across it in its face, square to the way it goes
+        float nr=-AT[3],nh=AT[2];
+        float push=0,spread=0,turn=0,lit=0;
+        if(e==StoneEight.BIG){s.ripple(v,face,t,RIPPLE);push=RIPPLE[0];spread=RIPPLE[1];turn=RIPPLE[2];lit=RIPPLE[3];}
+        // (twisted half round at its crossing, and where a blow turns it)
+        float tau=StoneEight.twist(v)+turn,ct=MathHelper.cos(tau),st=MathHelper.sin(tau);
+        p.wr=ct*nr;p.wh=ct*nh;p.wf=st*face;
+        p.qr=-st*nr;p.qh=-st*nh;p.qf=ct*face;
+        p.tr=AT[2];p.th=AT[3];
+        p.r=AT[0];p.h=AT[1];
+        p.f=face*(StoneEight.FACE+StoneEight.over(v)*Math.min(size,1.2f)+push);
+        // drawn out from its crossing both ways, its two ends coming to a point
+        float from=StoneEight.apart(v,StoneEight.CROSS);
+        float ends=drawn>=1?1:smooth((drawn*MathHelper.PI-from)/.3f);
+        p.shown=drawn>=1?1:smooth((drawn*MathHelper.PI-from)/.35f+.5f);
+        p.taper=ends;
+        p.half=e.band()*.5f*band*size*(1+.6f*spread)*(.12f+.88f*ends);
+        p.thick=e.thick()*.5f*Math.min(size,1.6f)*(.45f+.55f*Math.min(band,1.4f))*(1+.25f*Math.max(0,spread))*(.3f+.7f*ends);
+        p.lit=lit;
+    }
     /**
      * Where eight {@code e}'s band is on face {@code face} (1 its front, -1 its back) at {@code v} along it and
      * {@code across} it (-1 its one edge, 1 its other: after once round, a thread at one edge has come to the other),
@@ -215,22 +265,45 @@ public final class StoneMobius {
      * measures then (Strip's, gathered once a frame).
      */
     static void place(Strip s,StoneEight.Shape e,int face,float across,float weave,float v,float t,float size,float band,float drawn,Point p){
-        StoneEight.at(e,v,size,AT);
-        // across it in its face, square to the way it goes
-        float nr=-AT[3],nh=AT[2];
-        float push=0,spread=0,turn=0;
-        if(e==StoneEight.BIG){s.ripple(v,face,t,RIPPLE);push=RIPPLE[0];spread=RIPPLE[1];turn=RIPPLE[2];}
-        // (twisted half round at its crossing, and where a blow turns it)
-        float tau=StoneEight.twist(v)+turn,ct=MathHelper.cos(tau),st=MathHelper.sin(tau);
-        float off=across*e.band()*.5f*band*size*(1+.6f*spread);
-        float wr=ct*nr,wh=ct*nh,wf=st*face,qr=-st*nr,qh=-st*nh,qf=ct*face;
-        float out=face*(StoneEight.FACE+StoneEight.over(v)*Math.min(size,1.2f)+push);
-        p.r=AT[0]+wr*off+qr*weave;
-        p.h=AT[1]+wh*off+qh*weave;
-        p.f=out+wf*off+qf*weave;
-        // drawn out from its crossing both ways
-        float from=StoneEight.apart(v,StoneEight.CROSS);
-        p.shown=drawn>=1?1:smooth((drawn*MathHelper.PI-from)/.35f+.5f);
+        frame(s,e,face,v,t,size,band,drawn,F);
+        float off=across*F.half;
+        p.r=F.r+F.wr*off+F.qr*weave;
+        p.h=F.h+F.wh*off+F.qh*weave;
+        p.f=F.f+F.wf*off+F.qf*weave;
+        p.shown=F.shown;
+    }
+    /**
+     * (2.210.0, as it was polished) How much light is in eight {@code e}'s band at {@code v} along it ({@code s} laps
+     * round it by its length) at {@code t} (0 to 2), with {@code lit} a blow's there (Frame's) and {@code flash} all of
+     * it lit by a blow (Strip's): a little always, more the more it has taken in; packets of it running round and round
+     * each eight, through its twist and its crossing, each a bright head with a tail fading behind it, faster and
+     * brighter drawn tight; each end bright as it is drawn out; all of it a little as it is flung out (slack again as it
+     * flies: its own blue, white only in its packets' heads).
+     */
+    static float light(Strip st,StoneEight.Shape e,float v,float s,float t,float drawn,float lit,float flash){
+        float charge=st.charge(t),tight=st.tight(t)*(1-st.flung(t));
+        float rest=.1f+.38f*charge+.3f*tight;
+        float packet=packet(e,s,st.circulated(t))*(1.2f+.6f*charge)*(1+1.1f*tight)*Ease.smooth(t,.15f,.45f);
+        float head=0;
+        if(drawn<1){float d=drawn*MathHelper.PI-StoneEight.apart(v,StoneEight.CROSS);head=1.4f*(float)Math.exp(-(d*d)/(.2f*.2f));}
+        return Math.min(2,rest+packet+lit+head+.6f*flash+FLUNG_LIGHT*st.flung(t));
+    }
+    /**
+     * How far behind its packet's head a packet's tail runs (of the way between two heads), how long its head is, and how
+     * far behind it its tail comes up to its full light (its head and its tail run on into each other: no edge).
+     */
+    static final float TAIL=.27f,HEAD=.045f,RISE=.06f;
+    /**
+     * The light of eight {@code e}'s packets {@code s} laps round it (0 to about 1) when they have gone {@code round}
+     * laps round it (Strip.circulated): its heads evenly round it, each bright, its tail fading behind it.
+     */
+    static float packet(StoneEight.Shape e,float s,float round){
+        int n=e==StoneEight.BIG?PACKETS:PACKETS_SMALL;
+        // how far behind the head ahead of it (of the way between two heads; 0 at a head)
+        float q=n*(round-s);q-=(float)Math.floor(q);
+        float near=q>.5f?q-1:q;
+        // (its tail gone by the next head: nothing of it left at the head)
+        return .85f*(float)Math.exp(-q/TAIL)*smooth(q/RISE)*(1-q)+(float)Math.exp(-(near*near)/(HEAD*HEAD));
     }
 
     private static final Map<UUID,Strip> STRIPS=new HashMap<>();
@@ -416,8 +489,6 @@ public final class StoneMobius {
         float t=s.age(delta);
         return s.shows(t)?s.holes(t):0;
     }
-    /** The uneven edge of hole {@code n} of this strip (the body's shader's number for it). */
-    static float holeSeed(Strip s,int n){return ((s.seed>>>(3*n))&63)*.1f;}
     /** How hard a blow sliding along it throws its user's threads out (the shader's pulse, 0 to 1). */
     public static float pulse(UUID id,float delta){
         var s=STRIPS.get(id);if(s==null)return 0;

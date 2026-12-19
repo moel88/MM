@@ -169,6 +169,7 @@ public final class MpServer implements ModInitializer {
         if(STONEY_ONLY)stoneY(server);
         if(STONESEVER_ONLY)stoneSever(server);
         if(STONELASSO_ONLY)stoneLasso(server);
+        if(STONEMOBIUS_ONLY){stoneMobius(server);stoneLasso(server);}
         if(DIAMONDMODE_ONLY){goldRush(server);diamondMode(server);}
         if(DIAMONDT_ONLY)diamondBlood(server);
         if(DIAMONDH_ONLY)diamondBreak(server);
@@ -207,7 +208,7 @@ public final class MpServer implements ModInitializer {
             var last=logged.get(p.getUuid());
             if(last==null||last.squaredDistanceTo(p.getPos())>1){logged.put(p.getUuid(),p.getPos());note(server,String.format(java.util.Locale.ROOT,"pos %s %.2f %.2f %.2f",p.getGameProfile().getName(),p.getX(),p.getY(),p.getZ()));}
             // (the beatdown's own check, 2.64.0: its damage is the point, so nobody is healed but by the script's HEAL)
-            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&!STONELASSO_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
+            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&!STONELASSO_ONLY&&!STONEMOBIUS_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
         }
         idle=!busy;
     }
@@ -777,6 +778,32 @@ public final class MpServer implements ModInitializer {
             if(p==c||!StoneFreeLasso.caught(p))continue;
             var f=net.minecraft.util.math.Vec3d.fromPolar(0,c.getYaw());var right=new net.minecraft.util.math.Vec3d(-f.z,0,f.x);var dd=p.getPos().subtract(c.getPos());
             note(server,String.format(java.util.Locale.ROOT,"the watcher held by the lasso at tick %d: %.2f ahead of the caster, %.2f to its right, %.2f up",now,dd.dotProduct(f),dd.dotProduct(right),dd.y));
+        }
+    }
+    /** Only Stone Free's H, the Möbius strip, and the lasso by its command (2.210.0, MP_ONLY=stonemobius). */
+    static final boolean STONEMOBIUS_ONLY="stonemobius".equals(System.getProperty("botand.mp.only"));
+    private final java.util.Map<UUID,String> smState=new java.util.HashMap<>();private final java.util.Map<UUID,Float> smHealth=new java.util.HashMap<>();
+    /**
+     * Each player's H as the server runs it (2.210.0, MP_ONLY=stonemobius): as any of it changes, its Möbius strip (on;
+     * the ticks from its start, to ready again; what it has taken in; how many blows slid along it), whether a blow of
+     * another's would slide along it now, whether they are staggered or bound, their guard and their stand; each one's
+     * health as it changes (with how far the watcher is from the caster then, and its guard).
+     */
+    private void stoneMobius(MinecraftServer server){
+        long now=server.getOverworld().getTime();ServerPlayerEntity c=null;
+        for(var p:server.getPlayerManager().getPlayerList())if(caster(p))c=p;
+        for(var p:server.getPlayerManager().getPlayerList()){
+            String who=caster(p)?"the caster":"the watcher";
+            long[] d=dev.sangwoo.celestialfall.stand.StoneFreeMobius.describe(p);
+            boolean wearing=dev.sangwoo.celestialfall.stand.StoneFreeMobius.wearing(p),stunned=dev.sangwoo.celestialfall.combat.HitStun.stunned(p);
+            boolean bound=dev.sangwoo.celestialfall.combat.CombatManager.incapacitated(p),guard=dev.sangwoo.celestialfall.combat.CombatManager.guarding(p),out=((StandHolder)p).botand$isStandOut();
+            String strip=d==null?"none":String.format(java.util.Locale.ROOT,"on %d (started at %d, ready again %+d from now), taken in %.2f, %d slid",d[0],d[1],d[2]-now,d[3]/100f,d[4]);
+            String shape=(d==null?"none":d[0]+"/"+d[1]+"/"+d[2]+"/"+d[3]+"/"+d[4])+"/"+wearing+"/"+stunned+"/"+bound+"/"+guard+"/"+out;
+            if(!shape.equals(smState.put(p.getUuid(),shape)))note(server,String.format(java.util.Locale.ROOT,"stone Möbius at tick %d: %s's strip %s; wearing it %s, staggered %s, bound %s, its guard %s; its stand %s (out %s)",
+                now,who,strip,wearing,stunned,bound,guard?"up":"down",ProgressManager.profile(p).stand(),out));
+            float h=p.getHealth();Float was=smHealth.put(p.getUuid(),h);
+            if(was!=null&&Math.abs(h-was)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"%s %s %.1f at tick %d (health %.1f): %.2f blocks from the caster, its guard %s",who,h<was?"lost":"gained",Math.abs(h-was),now,h,
+                c==null?-1:p.distanceTo(c),guard?"up":"down"));
         }
     }
     /** Only Stone Free's Y, the thread body and the sewing (2.202.0, MP_ONLY=stoney). */

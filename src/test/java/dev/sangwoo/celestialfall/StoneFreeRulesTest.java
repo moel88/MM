@@ -259,16 +259,15 @@ class StoneFreeRulesTest {
 
     /**
      * The numbers asked and answered ("10칸·30·주변 15·45초 (추천)"): the first one in its way as far as ten blocks; swung
-     * twice round and slammed down for 30, everyone else round them 15; ready 45 seconds after its end.
+     * twice round and slammed down for 30, everyone else round them 15. (Its rest of 45 seconds is gone with H: 2.210.0,
+     * the OP command throws it, with no rest.)
      */
     @Test void theLassoIsTheNumbersTheUserTook(){
         assertEquals(10,LASSO_REACH,1e-9);assertEquals(30,LASSO_DAMAGE,1e-6);assertEquals(15,LASSO_AREA_DAMAGE,1e-6);
-        assertEquals(900,LASSO_COOLDOWN,"45 seconds");assertEquals(2,LASSO_LAPS,1e-9,"swung round twice");
+        assertEquals(2,LASSO_LAPS,1e-9,"swung round twice");
         assertEquals(LASSO_CONTACT+LASSO_SWING,LASSO_IMPACT);assertEquals(LASSO_IMPACT+LASSO_LOOSE,LASSO_LENGTH);
         assertTrue(LASSO_CONTACT<=8,"a tap throws it at once: "+LASSO_CONTACT);
         assertTrue(LASSO_SWING>=30&&LASSO_SWING<=40,"two laps and the slam in under two seconds: "+LASSO_SWING);
-        assertTrue(LASSO_MISS_COOLDOWN<LASSO_COOLDOWN);
-        assertEquals(1000+900,lassoReady(1000,true));assertEquals(1000+LASSO_MISS_COOLDOWN,lassoReady(1000,false));
     }
     /** Its way is T's thread's, ten blocks long. */
     @Test void itCatchesTheFirstInItsWay(){
@@ -393,5 +392,42 @@ class StoneFreeRulesTest {
         assertFalse(shield.contains("stone_free_net"),"the net is gone");
         assertTrue(java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/data/celestialfall/damage_type/stone_free_lasso.json")));
         assertFalse(java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/data/celestialfall/damage_type/stone_free_net.json")));
+    }
+
+    /** Stone Free's H, the Möbius strip (2.210.0, "받아내고 되돌림", "3초·쿨타임 40초"): the numbers the user took. */
+    @Test void theMobiusStripIsTheNumbersTheUserTook(){
+        assertEquals(60,MOBIUS_LENGTH,"3 seconds");
+        assertEquals(800,MOBIUS_COOLDOWN,"40 seconds");
+        assertEquals(60,MOBIUS_MOST,1e-6);
+        assertEquals(4,MOBIUS_REACH,1e-9);
+        assertTrue(mobiusOn(0)&&mobiusOn(59));
+        assertFalse(mobiusOn(60)||mobiusOn(-1));
+        assertEquals(0,mobiusBack(0),1e-6);
+        assertEquals(23,mobiusBack(23),1e-6);
+        assertEquals(60,mobiusBack(500),1e-6,"no more than its most");
+        assertEquals(0,mobiusBack(-5),1e-6);
+        assertEquals(0,mobiusBack(Float.NaN),1e-6);
+        assertTrue(mobiusReach(4,0,0,0));
+        assertFalse(mobiusReach(4.2,0,0,0));
+        assertTrue(mobiusReach(4.2,0,0,.3),"their width counts");
+        assertFalse(mobiusReach(1,-2,0,0));
+        assertFalse(mobiusReach(1,3,0,0));
+        assertEquals(1800,mobiusReady(1000),"its rest runs after it");
+    }
+    @Test void theRestOfTheServerAsksTheMobiusStrip()throws Exception{
+        String root="src/main/java/dev/sangwoo/celestialfall/";
+        java.util.function.Function<String,String> read=f->{try{return java.nio.file.Files.readString(java.nio.file.Path.of(root+f));}catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}};
+        String living=read.apply("mixin/LivingCombatMixin.java");
+        assertTrue(living.contains("StoneFreeMobius.slides(p,source,amount)"),"a blow slides along it, taken in");
+        assertTrue(living.contains("StoneFreeMobius.wearing("),"no knockback takes it");
+        assertTrue(read.apply("combat/CombatManager.java").contains("StoneFreeMobius.wearing(e)"),"no stagger, incapacitation, slow or hold takes it");
+        assertTrue(read.apply("engine/Launch.java").contains("StoneFreeMobius.wearing(target)"),"nothing launches it");
+        assertTrue(read.apply("stand/StandManager.java").contains("StoneFreeMobius.forget("),"another stand's user has no rest of it");
+        String mobius=read.apply("stand/StoneFreeMobius.java");
+        assertTrue(mobius.contains("code==dev.sangwoo.celestialfall.engine.SkillKeys.H&&StandManager.stoneFree(p)"),"it is H");
+        // ("저 스킬은 명령어로만 남겨놓고", "/botand lasso, OP만") the lasso is its command's alone, for operators
+        assertTrue(read.apply("stand/StoneFreeLasso.java").contains("literal(\"lasso\").requires(source->source.hasPermissionLevel(2))"));
+        assertTrue(read.apply("CelestialFall.java").contains("StoneFreeLasso.command()"));
+        assertFalse(read.apply("stand/StoneFreeLasso.java").contains("SkillKeys.H"),"H is not the lasso's");
     }
 }

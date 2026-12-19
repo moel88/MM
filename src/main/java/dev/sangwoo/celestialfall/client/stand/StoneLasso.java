@@ -278,15 +278,8 @@ public final class StoneLasso {
     static Cast of(UUID id){return CASTS.get(id);}
     static Collection<Cast> all(){return CASTS.values();}
     static Set<Map.Entry<UUID,Cast>> casts(){return CASTS.entrySet();}
-    /** When {@code id}'s H is ready again (the server's tick; 0 unknown). */
+    /** When {@code id}'s lasso may be thrown again (the server's tick; 0 unknown: it has no rest, 2.210.0, its end). */
     public static long ready(UUID id){var c=CASTS.get(id);return c==null?0:c.ready;}
-    /** How long {@code id}'s H rests from its end (ticks; the cooldown list's bar): the short rest if it caught no one. */
-    public static int rest(UUID id){
-        var c=CASTS.get(id);
-        return c!=null&&!Float.isNaN(c.turned())?StoneFreeRules.LASSO_MISS_COOLDOWN:StoneFreeRules.LASSO_COOLDOWN;
-    }
-    /** {@code id} no longer has this stand: nothing of its cast is kept. */
-    public static void forget(UUID id){var c=CASTS.get(id);if(c!=null)c.ready=0;}
     static long frames(){return frames;}
     /** A frame begins (StonePresence.render). */
     static void frame(){frames++;}

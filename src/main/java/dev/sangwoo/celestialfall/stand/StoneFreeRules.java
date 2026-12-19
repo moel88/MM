@@ -100,8 +100,15 @@ package dev.sangwoo.celestialfall.stand;
  * LASSO_LAPS times, faster and faster, and over its middle down onto the ground before its user: LASSO_DAMAGE to them,
  * LASSO_AREA_DAMAGE to everyone else within LASSO_AREA of where they land. Whoever the swung body touches on its way is
  * struck LASSO_SWEEP_DAMAGE and thrown aside, once a lap. Its user is held where they stand from the press until the slam
- * (until it gets there, if it catches no one). It rests LASSO_COOLDOWN ticks from its end (45 seconds), LASSO_MISS_COOLDOWN
- * having caught no one. It has no sound yet: one will be put in when the user sends a recording of it.
+ * (until it gets there, if it catches no one). It rested 45 seconds from its end (10 having caught no one). It has no
+ * sound yet: one will be put in when the user sends a recording of it.
+ * <p>
+ * (2.210.0) H is the Möbius strip ("그냥 H를 원작 뫼비우스의 띠로 바꾸자 저 스킬은 명령어로만 남겨놓고"; four things asked
+ * and answered with what was recommended: "받아내고 되돌림", "3초·쿨타임 40초", "/botand lasso, OP만", "가슴의 실 띠
+ * (원작)"). A tap of H unravels its user's chest into a strip of thread twisted once (server StoneFreeMobius): for
+ * MOBIUS_LENGTH ticks every blow of another's slides along it (no harm, stagger, incapacitation, hold or throw); as the
+ * time runs out it gives back what it took in (MOBIUS_MOST at most) to everyone within MOBIUS_REACH. It rests
+ * MOBIUS_COOLDOWN ticks from its end. The lasso is thrown by the OP command "/botand lasso" only, and has no rest.
  */
 public final class StoneFreeRules {
     private StoneFreeRules(){}
@@ -265,8 +272,6 @@ public final class StoneFreeRules {
      * round the slam out from it (some 4) (blocks a tick, out; up).
      */
     public static final double LASSO_PUSH=.6,LASSO_PUSH_UP=.3,LASSO_KNOCK=.8,LASSO_KNOCK_UP=.3;
-    /** Its rest from its end (45 seconds); having caught no one, or bounced off a guard, the short one (10 seconds). */
-    public static final int LASSO_COOLDOWN=900,LASSO_MISS_COOLDOWN=200;
     /**
      * One it swings is let go of: a player (their own client swings them) more than LASSO_OFF off where the swing has them
      * anywhere from LASSO_LAG ticks back (the server sees them late) to LASSO_AHEAD ticks on ({@link #lassoKept}); anything
@@ -362,8 +367,6 @@ public final class StoneFreeRules {
         }
         return false;
     }
-    /** When it is ready again: its rest from its end, the short one if it caught no one. */
-    public static long lassoReady(long end,boolean caught){return end+(caught?LASSO_COOLDOWN:LASSO_MISS_COOLDOWN);}
 
     // ───────────────────────────── H: the Möbius strip (2.210.0) ─────────────────────────────
 

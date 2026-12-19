@@ -52,7 +52,7 @@ public final class CelestialFallClient implements ClientModInitializer {
         dev.sangwoo.celestialfall.client.stand.StoneBody.initialize();dev.sangwoo.celestialfall.client.stand.StoneBodyHoles.initialize();
         dev.sangwoo.celestialfall.client.stand.StoneSever.initialize();
         dev.sangwoo.celestialfall.client.stand.StoneLasso.initialize();
-        dev.sangwoo.celestialfall.client.stand.StoneMobius.initialize();
+        dev.sangwoo.celestialfall.client.stand.StoneMobius.initialize();dev.sangwoo.celestialfall.client.stand.StoneBand.initialize();
         dev.sangwoo.celestialfall.client.stand.DiamondMode.initialize();
         dev.sangwoo.celestialfall.client.stand.DiamondBlood.initialize();
         // (2.176.0) its G, the beatdown

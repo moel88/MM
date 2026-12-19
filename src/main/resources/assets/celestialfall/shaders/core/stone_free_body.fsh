@@ -12,8 +12,8 @@
 //
 // (2.202.0) The holes a basic attack goes through. Each hole: where its middle is on the torso (x, y: blocks), how wide
 // it is open (its radius) and its own uneven edge (a number: StoneBodyShapes.edge is the same edge, the thread round it
-// is laid by). Only the torso and the jacket over it are cut (their part of the skin), so an arm or a leg in front of a
-// hole is whole.
+// is laid by; below 0, a round hole: (2.210.0) the inside of a loop of Stone Free's H's eights). Only the torso and the
+// jacket over it are cut (their part of the skin), so an arm or a leg in front of a hole is whole.
 
 uniform sampler2D Sampler0;
 
@@ -62,6 +62,10 @@ bool holed(vec4 hole) {
     }
     vec2 d = bodyAt - hole.xy;
     float far = dot(d, d);
+    // (2.210.0) a round hole (Stone Free's H: the inside of a loop of its eights, its band's inner edge over its edge)
+    if (hole.w < 0.0) {
+        return far < hole.z * hole.z;
+    }
     if (far < hole.z * hole.z * 0.7) {
         return true;
     }
