@@ -44,6 +44,13 @@ mine to choose):
   sever_pull  the thread wrenched tight (as it cuts): leaning back and turned to its right, its right fist dragged back
               past its shoulder with the elbow high behind it, its left hand out ahead and low where the thread ran,
               its left knee up, its head still on whom the thread holds
+Its net's (2.208.0, its H, "스톤프리 H 스킬 추천해줘", the first of four taken: the net drawn tight; the stances are mine
+to choose):
+  net_cast    the net thrown out all round: risen a little and opened out, its chest up, both arms flung wide and down
+              and straight with their hands open and their fingers spread (a thread flies from each), its head bowed
+              over the web it lays, its legs apart
+  net_haul    the net hauled in: leaning back, both fists dragged back past its ribs with the elbows out behind it (the
+              threads wound on them), its knees up before it, its head on whom it hauls
 It also writes stands/stone_free_threads.json, what the string of its strong punch is laid out by (client StoneThreads;
 2.201.0: one thread, wound on the arm's two ends, "실을 한 줄로 만들어"): "arm", the units from the right shoulder to the
 knuckles with the arm straight, and from the shoulder to where the upper arm ends and the forearm begins (where the
@@ -341,8 +348,61 @@ POSES['sever_pull'] = {
     'left_shin': {'rot': (58, 0, 0)},
     'left_foot': {'rot': (24, 0, 0)},
 }
+# ---- the net's stances (2.208.0) ----
+_SPREAD = ((-5, 0, 0), (-3, 0, 0), (-7, 0, 0))
+POSES['net_cast'] = {
+    'root': {'pos': (0, 3.7, 0)},
+    'body': {'rot': _SPREAD[0]},
+    'waist': {'rot': _SPREAD[1]},
+    'chest': {'rot': _SPREAD[2]},
+    # its head bowed over the web it lays
+    'neck': {'rot': (9, 0, 0)},
+    'head': {'rot': (15, 0, 0)},
+    # both arms flung wide and down, straight, a little ahead of it: their hands open, their fingers spread
+    'right_arm': {'rot': arm_to(_SPREAD, (-1, -.62, -.3))},
+    'right_forearm': {'rot': (-5, 0, 0)},
+    'right_hand': {'rot': (-12, 0, 0)},
+    **hand('right', 6, 30, 14),
+    'left_arm': {'rot': arm_to(_SPREAD, (1, -.62, -.3))},
+    'left_forearm': {'rot': (-5, 0, 0)},
+    'left_hand': {'rot': (-12, 0, 0)},
+    **hand('left', 6, 30, 14),
+    # its legs apart, hanging
+    'right_leg': {'rot': (5, 0, 13)},
+    'right_shin': {'rot': (14, 0, 0)},
+    'right_foot': {'rot': (28, 0, 0)},
+    'left_leg': {'rot': (-3, 0, -13)},
+    'left_shin': {'rot': (18, 0, 0)},
+    'left_foot': {'rot': (28, 0, 0)},
+}
+_HAUL = ((-13, 0, 0), (-6, 0, 0), (-8, 0, 0))
+POSES['net_haul'] = {
+    'root': {'pos': (0, 3.0, 1.3)},
+    'body': {'rot': _HAUL[0]},
+    'waist': {'rot': _HAUL[1]},
+    'chest': {'rot': _HAUL[2]},
+    # its head on whom it hauls in (ahead of it and low)
+    'neck': {'rot': (8, 0, 0)},
+    'head': {'rot': (13, 0, 0)},
+    # both fists dragged back past its ribs, the elbows out and behind it: the threads wound on them
+    'right_arm': {'rot': (78, 0, 30)},
+    'right_forearm': {'rot': (-108, 0, 0)},
+    'right_hand': {'rot': (-6, 0, 0)},
+    **hand('right', *FIST),
+    'left_arm': {'rot': (78, 0, -30)},
+    'left_forearm': {'rot': (-108, 0, 0)},
+    'left_hand': {'rot': (-6, 0, 0)},
+    **hand('left', *FIST),
+    # braced: both knees up before it
+    'right_leg': {'rot': (-30, 0, 7)},
+    'right_shin': {'rot': (50, 0, 0)},
+    'right_foot': {'rot': (24, 0, 0)},
+    'left_leg': {'rot': (-40, 0, -7)},
+    'left_shin': {'rot': (58, 0, 0)},
+    'left_foot': {'rot': (24, 0, 0)},
+}
 ORDER = ('idle', 'hero', 'summon', 'guard', 'rush_l', 'rush_l_hi', 'rush_l_lo', 'rush_r', 'rush_r_hi', 'rush_r_lo', 'punch_wind', 'punch', 'sever_cast',
-         'sever_pull')
+         'sever_pull', 'net_cast', 'net_haul')
 # The thread its arm runs out on is wound round the arm's two ends: how far up each end (units), and how thin a cube
 # (a plate, a stud) is left out of what it is wound round.
 WOUND = .9

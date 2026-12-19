@@ -86,6 +86,19 @@ package dev.sangwoo.celestialfall.stand;
  * took the place of make_stone_t_sounds.py); the bleeding and the part's return are silent. (The cut's sound is
  * one its site keeps for its paying members; the user, asked about it: "유료 회원이야".) Nothing of what
  * the server judges changed.
+ * <p>
+ * Its H, the net drawn tight (2.208.0, user request: "스톤프리 H 스킬 추천해줘", four were put to the user and the first
+ * was taken: "1번으로 일단은 만들어봐"; then, the user's rule "앞으로 만들때는 질문하고 만들어", four things were asked
+ * before it was made, each with what was recommended, and every one was answered as recommended but its sound: "합
+ * 30·반경 6·45초", "끌려오되 피해는 막힘", "바닥의 거미줄", "소리 없이 먼저"). With the stand out, H makes it throw its
+ * thread out all round its user, and a web of it is laid on the ground at knee height, its user at its middle (server
+ * StoneFreeNet). From NET_SPREAD ticks on, for NET_SLOW_TICKS ticks (the user's 1.5 seconds), everyone in it (within
+ * NET_RADIUS blocks of its user, {@link #netArea}) walks NET_SLOW slower (40%); then the net is drawn tight: everyone
+ * still in it is dragged in to lie before its user (NET_PULL ticks, {@link #netPullAt}; side by side round the
+ * bundle's middle, {@link #netSlot}), held bound there NET_BIND ticks (a second), and the net is squeezed on them for
+ * NET_DAMAGE (30). One with their guard up as it was drawn tight is dragged in and bound all the same, and their guard
+ * takes the squeeze whole (a perfect guard as well, turning no one back). It rests NET_COOLDOWN ticks from its end
+ * (45 seconds). It has no sound yet: one will be put in when the user sends a recording of it (Y's way).
  */
 public final class StoneFreeRules {
     private StoneFreeRules(){}
@@ -212,4 +225,98 @@ public final class StoneFreeRules {
      * (a striker's blows that say the same are one basic attack's).
      */
     public static long swing(long start,int combo){return start*64+(combo&63);}
+
+    // ───────────────────────────── H: the net drawn tight (2.208.0) ─────────────────────────────
+
+    /** How far round its user the net is laid (blocks, flat from their feet), and how far under and over their feet one may stand and be in it. */
+    public static final double NET_RADIUS=6,NET_LOW=-1.5,NET_HIGH=2.5;
+    /**
+     * The net's clock (ticks from the press): its thread is thrown out and the web is laid (NET_SPREAD), everyone in it is
+     * slowed NET_SLOW_TICKS ticks (the user's 1.5 seconds), the net is drawn tight (NET_TIGHT) and drags them in
+     * (NET_PULL), holds them bound a second (NET_BIND, from NET_BOUND), is squeezed on them (NET_SQUEEZE: the harm) and is
+     * let go (NET_LOOSE), its end (NET_LENGTH).
+     */
+    public static final int NET_SPREAD=7,NET_SLOW_TICKS=30,NET_TIGHT=NET_SPREAD+NET_SLOW_TICKS,NET_PULL=8,NET_BOUND=NET_TIGHT+NET_PULL,
+        NET_BIND=20,NET_SQUEEZE=NET_BOUND+NET_BIND,NET_LOOSE=12,NET_LENGTH=NET_SQUEEZE+NET_LOOSE;
+    /** Its user is held where they stand (the web's middle) from the press until the squeeze (as Crazy Diamond's H holds its own). */
+    public static final int NET_HOLD=NET_SQUEEZE;
+    /**
+     * Holding no one (drawn tight on no one, or the last it held let go of before the squeeze), it is over this many ticks
+     * after (its threads hauled home empty, the stand back in its guard), its user let go of at once, its cooldown from
+     * then: as its T, that ends early when its thread catches no one.
+     */
+    public static final int NET_EMPTY=16;
+    /** How much slower one in the net walks while it is laid (40%), and how long each tick's slow lasts (ticks: it lapses at once once they are out of it, or it is drawn tight). */
+    public static final double NET_SLOW=.4;
+    public static final int NET_SLOW_HOLD=3;
+    /** The squeeze's harm. */
+    public static final float NET_DAMAGE=30;
+    /** Ticks from its end until it is ready again: 45 seconds. */
+    public static final int NET_COOLDOWN=900;
+    /** Where the net drags them: the bundle's middle this far ahead of its user (blocks), the ones dragged in this far apart round it. */
+    public static final double NET_FRONT=1.8,NET_GAP=.75;
+    /** How high over the straight way in they are lifted at its middle (blocks): the net drags them a little up off the ground. */
+    public static final double NET_ARC=.45;
+    /**
+     * One dragged in or held bound that comes to be this far off where the net has them (blocks: something else moved
+     * them) is let go of: a player, whom the server sees late, NET_OFF off the way in or their place; anything dragged
+     * by the server, NET_DRIVEN off where it was put the tick before.
+     */
+    public static final double NET_OFF=2.5,NET_DRIVEN=1;
+    /**
+     * Whether someone stands in the net: {@code dx}, {@code dz} blocks from its user's feet (flat), {@code dy} above
+     * them, {@code halfWidth} half their own width.
+     */
+    public static boolean netArea(double dx,double dy,double dz,double halfWidth){
+        return Math.hypot(dx,dz)<=NET_RADIUS+halfWidth&&dy>=NET_LOW&&dy<=NET_HIGH;
+    }
+    /** Whether the net slows whoever is in it {@code age} ticks into the cast (laid, not yet drawn tight). */
+    public static boolean netSlows(long age){return age>=NET_SPREAD&&age<NET_TIGHT;}
+    /**
+     * Whether the bind the net put on one it drew tight {@code into} ticks ago is still due (dragged and bound, until the
+     * squeeze): a player no longer bound before then got out by their evasive. At the squeeze it has just run its
+     * length, which is no evasive (2.208.0: the multiplayer check saw the watcher let go of unharmed just then; as its T
+     * cuts before it asks).
+     */
+    public static boolean netBound(long into){return into>=0&&into<NET_PULL+NET_BIND;}
+    /** How far of the way in one dragged by the net is {@code u} of the way through the drag (0 to 1): faster and faster, as a net hauled in. */
+    public static double netPulled(double u){u=Math.max(0,Math.min(1,u));return Math.pow(u,1.8);}
+    /** How far above the straight way in they are lifted {@code u} of the way through it (blocks). */
+    public static double netLifted(double u){u=Math.max(0,Math.min(1,u));return 4*u*(1-u)*NET_ARC;}
+    /** Where one dragged from ({@code fx}, {@code fy}, {@code fz}) to ({@code hx}, {@code hy}, {@code hz}) is {@code u} of the way through the drag. */
+    public static double[] netPullAt(double fx,double fy,double fz,double hx,double hy,double hz,double u){
+        double k=netPulled(u);
+        return new double[]{fx+(hx-fx)*k,fy+(hy-fy)*k+netLifted(u),fz+(hz-fz)*k};
+    }
+    /** How many places there are before its user for the ones dragged in (more are laid on the last). */
+    public static final int NET_SLOTS=96;
+    private static final double[][] SLOTS=slots();
+    /**
+     * The places before its user, nearest the bundle's middle first: a close-packed lattice NET_GAP apart round the middle
+     * (NET_FRONT ahead), none of it nearer its user than one row short of the middle, so that a crowd is laid out ahead
+     * of them, never on or behind them.
+     */
+    private static double[][] slots(){
+        var all=new java.util.ArrayList<double[]>();double row=NET_GAP*Math.sqrt(3)/2;
+        for(int j=-1;j<=12;j++)for(int i=-14;i<=14;i++)all.add(new double[]{NET_GAP*(i+.5*(j&1)),NET_FRONT+row*j});
+        // the nearest the middle first; of two as near, the one in the middle's own row (so that up to three stand side by
+        // side in a line before its user), then the one farther ahead (the row nearer its user stays clear the longest),
+        // then the right
+        all.sort((a,b)->{
+            double da=Math.hypot(a[0],a[1]-NET_FRONT),db=Math.hypot(b[0],b[1]-NET_FRONT);
+            if(Math.abs(da-db)>1e-6)return Double.compare(da,db);
+            double ra=Math.abs(a[1]-NET_FRONT),rb=Math.abs(b[1]-NET_FRONT);
+            if(Math.abs(ra-rb)>1e-6)return Double.compare(ra,rb);
+            if(Math.abs(a[1]-b[1])>1e-6)return Double.compare(b[1],a[1]);
+            return Double.compare(b[0],a[0]);
+        });
+        return all.subList(0,NET_SLOTS).toArray(new double[0][]);
+    }
+    /**
+     * Where the {@code k}th one dragged in lies (from 0): {blocks to its user's right, blocks ahead of them}. The first at
+     * the bundle's middle, NET_FRONT ahead, the rest round it nearest first, no two closer than NET_GAP.
+     */
+    public static double[] netSlot(int k){var s=SLOTS[Math.max(0,Math.min(NET_SLOTS-1,k))];return new double[]{s[0],s[1]};}
+    /** The tick it is ready again after ending at {@code end} (let go after the squeeze, or stopped short). */
+    public static long netReady(long end){return end+NET_COOLDOWN;}
 }

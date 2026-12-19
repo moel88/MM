@@ -53,6 +53,8 @@ public final class TrainingDummyModel extends BipedEntityModel<TrainingDummyEnti
         pose=dev.sangwoo.celestialfall.client.stand.DiamondBreak.limbs(d,pose,delta);
         // (2.205.0) bound by Stone Free's T, and where its stumps are once a part is off
         pose=dev.sangwoo.celestialfall.client.stand.StoneSever.limbs(d,pose,delta);
+        // (2.208.0) caught in its net (H): dragged in, wound round and squeezed
+        pose=dev.sangwoo.celestialfall.client.stand.StoneNet.limbs(d,pose,delta);
         MotionRig.apply(this,pose,yaw,pitch);hat.visible=false;dev.sangwoo.celestialfall.client.stand.StoneSever.capture(this,d);
         if(delta>=0&&delta<=1.001f)PoseBlend.apply(d.getUuid(),this,"dummy",3,animation);
     }

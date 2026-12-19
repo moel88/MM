@@ -156,7 +156,7 @@ public final class StoneFreeSever {
     }
     /** T: the thread is thrown now if it may be (pressed at {@code pressed} on its presser's clock; negative: none). Returns whether it was. */
     public static boolean request(ServerPlayerEntity p,long pressed,boolean held){
-        if(!severs(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p)||StarPlatinumRush.rushing(p)||StoneFreePunch.punching(p))return false;
+        if(!severs(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p)||StarPlatinumRush.rushing(p)||StoneFreePunch.punching(p)||StoneFreeNet.netting(p))return false;
         var s=state(p);long now=p.getWorld().getTime();boolean free=NoCooldownState.enabled(p);
         if(s.on(now)||now<s.ready&&!free)return false;
         s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.held=held;s.phase=1;s.target=null;s.caught=NEVER;s.part=held?LEG:ARM;

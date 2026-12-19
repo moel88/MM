@@ -506,7 +506,7 @@ public final class StonePunch {
     private static int predict(MinecraftClient mc){
         changed(mc);
         var pl=mc.player;long now=mc.world.getTime();UUID id=pl.getUuid();var old=PUNCHES.get(id);
-        boolean free=StandManager.stoneFree(pl)&&StonePresence.out(pl)&&EngineClient.free()&&!StandRush.localRushing()&&!localPunching()&&!StoneSever.localSevering();
+        boolean free=StandManager.stoneFree(pl)&&StonePresence.out(pl)&&EngineClient.free()&&!StandRush.localRushing()&&!localPunching()&&!StoneSever.localSevering()&&!StoneNet.localNetting();
         int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
         if(GoldCasts.started(did)){
             float yaw=MathHelper.wrapDegrees(pl.getYaw());

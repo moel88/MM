@@ -168,6 +168,7 @@ public final class MpServer implements ModInitializer {
         if(STONEPUNCH_ONLY)stonePunch(server);
         if(STONEY_ONLY)stoneY(server);
         if(STONESEVER_ONLY)stoneSever(server);
+        if(STONENET_ONLY)stoneNet(server);
         if(DIAMONDMODE_ONLY){goldRush(server);diamondMode(server);}
         if(DIAMONDT_ONLY)diamondBlood(server);
         if(DIAMONDH_ONLY)diamondBreak(server);
@@ -206,7 +207,7 @@ public final class MpServer implements ModInitializer {
             var last=logged.get(p.getUuid());
             if(last==null||last.squaredDistanceTo(p.getPos())>1){logged.put(p.getUuid(),p.getPos());note(server,String.format(java.util.Locale.ROOT,"pos %s %.2f %.2f %.2f",p.getGameProfile().getName(),p.getX(),p.getY(),p.getZ()));}
             // (the beatdown's own check, 2.64.0: its damage is the point, so nobody is healed but by the script's HEAL)
-            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
+            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&!STONENET_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
         }
         idle=!busy;
     }
@@ -743,6 +744,39 @@ public final class MpServer implements ModInitializer {
                 dev.sangwoo.celestialfall.stand.StoneFreeSever.factor(p),dev.sangwoo.celestialfall.progression.ProgressManager.profile(p).stand(),out));
             float h=p.getHealth();Float was=svHealth.put(p.getUuid(),h);
             if(was!=null&&Math.abs(h-was)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"%s %s %.1f at tick %d (health %.1f): its arm %s, its leg %s, bleeding %s, its guard %s",who,h<was?"lost":"gained",Math.abs(h-was),now,h,arm?"off":"on",leg?"off":"on",bleeding,guard?"up":"down"));
+        }
+    }
+    /** Only Stone Free's H, the net drawn tight (2.208.0, MP_ONLY=stonenet). */
+    static final boolean STONENET_ONLY="stonenet".equals(System.getProperty("botand.mp.only"));
+    private final java.util.Map<UUID,String> snState=new java.util.HashMap<>();private final java.util.Map<UUID,Float> snHealth=new java.util.HashMap<>();
+    /**
+     * Each player's H as the server runs it (2.208.0, MP_ONLY=stonenet): as any of it changes, its net (its phase, the
+     * ticks from its start to its tightening, to its end and to ready again, how many it holds), whether a net holds
+     * them, whether they are bound (incapacitated), their guard, their walking speed and their stand; each one's health
+     * as it changes; every other tick while a net holds the watcher, where it stands from the caster (ahead and to the
+     * right of the way the caster faces, and up).
+     */
+    private void stoneNet(MinecraftServer server){
+        long now=server.getOverworld().getTime();ServerPlayerEntity c=null;
+        for(var p:server.getPlayerManager().getPlayerList())if(caster(p))c=p;
+        for(var p:server.getPlayerManager().getPlayerList()){
+            String who=caster(p)?"the caster":"the watcher";
+            long[] d=StoneFreeNet.describe(p);
+            boolean caught=StoneFreeNet.caught(p),bound=dev.sangwoo.celestialfall.combat.CombatManager.incapacitated(p),guard=dev.sangwoo.celestialfall.combat.CombatManager.guarding(p);
+            boolean out=((StandHolder)p).botand$isStandOut();
+            String net=d==null?"none":String.format(java.util.Locale.ROOT,"phase %d (started at %d: %s, ends %+d from now, ready again %+d from now), holds %d",d[0],d[1],
+                d[2]<d[1]?"not drawn tight":"drawn tight "+(d[2]-d[1])+" ticks in",d[3]-now,d[4]-now,d[5]);
+            String shape=(d==null?"none":d[0]+"/"+d[1]+"/"+d[2]+"/"+d[3]+"/"+d[4]+"/"+d[5])+"/"+caught+"/"+bound+"/"+guard+"/"+out+"/"+Math.round(p.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED)*10000);
+            if(!shape.equals(snState.put(p.getUuid(),shape)))note(server,String.format(java.util.Locale.ROOT,"stone H at tick %d: %s's net %s; a net holds it %s, bound %s, its guard %s; its walking speed %.4f; its stand %s (out %s)",
+                now,who,net,caught,bound,guard?"up":"down",p.getAttributeValue(EntityAttributes.GENERIC_MOVEMENT_SPEED),ProgressManager.profile(p).stand(),out));
+            float h=p.getHealth();Float was=snHealth.put(p.getUuid(),h);
+            if(was!=null&&Math.abs(h-was)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"%s %s %.1f at tick %d (health %.1f): a net holds it %s, its guard %s",who,h<was?"lost":"gained",Math.abs(h-was),now,h,caught,guard?"up":"down"));
+        }
+        if(c==null||now%2!=0)return;
+        for(var p:server.getPlayerManager().getPlayerList()){
+            if(p==c||!StoneFreeNet.caught(p))continue;
+            var f=net.minecraft.util.math.Vec3d.fromPolar(0,c.getYaw());var right=new net.minecraft.util.math.Vec3d(-f.z,0,f.x);var dd=p.getPos().subtract(c.getPos());
+            note(server,String.format(java.util.Locale.ROOT,"the watcher held by the net at tick %d: %.2f ahead of the caster, %.2f to its right, %.2f up",now,dd.dotProduct(f),dd.dotProduct(right),dd.y));
         }
     }
     /** Only Stone Free's Y, the thread body and the sewing (2.202.0, MP_ONLY=stoney). */

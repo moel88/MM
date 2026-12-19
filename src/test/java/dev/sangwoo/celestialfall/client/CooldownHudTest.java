@@ -79,8 +79,12 @@ class CooldownHudTest {
         assertTrue(CooldownHud.shows(CooldownHud.FINGER,"stone_free"));
         assertEquals("절단",CooldownHud.STONE_SEVER);
         for(String other:new String[]{"kageno","isosang","x_chara","samurai","none"})assertFalse(CooldownHud.shows(CooldownHud.FINGER,other),other);
+        // (2.208.0) its H, the net drawn tight, in the time stop's box ('실 그물')
+        assertTrue(CooldownHud.shows(CooldownHud.TIME_STOP,"stone_free"));
+        assertEquals("실 그물",CooldownHud.STONE_NET);
+        for(String other:new String[]{"kageno","isosang","x_chara","samurai","none"})assertFalse(CooldownHud.shows(CooldownHud.TIME_STOP,other),other);
         for(int slot=0;slot<=CooldownHud.STONE_SEW;slot++)
-            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE&&slot!=CooldownHud.FINGER&&slot!=CooldownHud.STONE_SEW)assertFalse(CooldownHud.shows(slot,"stone_free"),"slot "+slot);
+            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE&&slot!=CooldownHud.FINGER&&slot!=CooldownHud.TIME_STOP&&slot!=CooldownHud.STONE_SEW)assertFalse(CooldownHud.shows(slot,"stone_free"),"slot "+slot);
     }
     @Test void theDashIsEveryones(){
         for(String stand:StandStats.ids())assertTrue(CooldownHud.shows(CooldownHud.DASH,stand),stand);
@@ -100,6 +104,8 @@ class CooldownHudTest {
             if(slot==CooldownHud.TIME_STOP&&stand.equals("gold_experience")){assertTrue(CooldownHud.shows(slot,stand));continue;}
             // (2.182.0) and Crazy Diamond's H's, break and restore (its own cooldown, not one the server keeps)
             if(slot==CooldownHud.TIME_STOP&&stand.equals("crazy_diamond")){assertTrue(CooldownHud.shows(slot,stand));continue;}
+            // (2.208.0) and Stone Free's H's, the net drawn tight (its own cooldown, not one the server keeps)
+            if(slot==CooldownHud.TIME_STOP&&stand.equals("stone_free")){assertTrue(CooldownHud.shows(slot,stand));continue;}
             assertEquals(stand.equals(skill.stand),CooldownHud.shows(slot,stand),skill+" for "+stand);
         }
     }

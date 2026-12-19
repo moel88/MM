@@ -107,7 +107,7 @@ public final class StonePresence {
      * {@code hidden}: none show (a strange space's, a flat frame's or a painted shot's cutscene has the screen).
      */
     static void render(MinecraftClient mc,WorldRenderContext c,boolean hidden,List<StandPresence.Drawn> drawn){
-        frames++;StonePunch.frame();StoneSever.frame();
+        frames++;StonePunch.frame();StoneSever.frame();StoneNet.frame();
         for(var s:ALL.values())s.drawn=false;
         if(hidden||ALL.isEmpty())return;
         float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();
@@ -202,8 +202,8 @@ public final class StonePresence {
         /** Where it was last drawn and the frame it was drawn in; (2.199.0) the bodies of its rush's flying arms; the rush's place for it this frame. */
         StandPresence.Body body;long bodyFrame=-1;final StonePuppet[] arms=new StonePuppet[StoneRush.PHANTOMS.length];
         final GoldRush.Shape shape=new GoldRush.Shape(),shape2=new GoldRush.Shape();
-        /** (2.205.0) How long each of its skills has been going this frame (its rush, its strong punch, its T; none: no time at all) and the order they are laid in. */
-        private final float[] ages=new float[3];private final int[] order=new int[3];
+        /** (2.205.0) How long each of its skills has been going this frame (its rush, its strong punch, its T; 2.208.0, its H; none: no time at all) and the order they are laid in. */
+        private final float[] ages=new float[4];private final int[] order=new int[4];
         /** Whether it stands in front of its user this frame (its rush's place: {@code shape}). */
         boolean front;
         final float[] scratch=new float[StoneFreeStance.NAMES.size()];
@@ -244,18 +244,22 @@ public final class StonePresence {
             var punch=out?StonePunch.of(owner):null;
             // (2.205.0) and its T, the thread it throws to cut with: the three laid oldest first (begun together: the rush under the punch under the T)
             var sever=out?StoneSever.of(owner):null;
+            // (2.208.0) and its H, the net (laid with them the same way: begun together, it is the last)
+            var net=out?StoneNet.of(owner):null;
             ages[0]=rush==null?Float.NEGATIVE_INFINITY:rush.age(delta);ages[1]=punch==null?Float.NEGATIVE_INFINITY:punch.age(delta);ages[2]=sever==null?Float.NEGATIVE_INFINITY:sever.age(delta);
-            order[0]=0;order[1]=1;order[2]=2;
-            for(int i=1;i<3;i++)for(int j=i;j>0&&ages[order[j]]>ages[order[j-1]];j--){int o=order[j];order[j]=order[j-1];order[j-1]=o;}
-            boolean rushing=false,punching=false,severing=false;
-            for(int n=0;n<3;n++){
+            ages[3]=net==null?Float.NEGATIVE_INFINITY:net.age(delta);
+            order[0]=0;order[1]=1;order[2]=2;order[3]=3;
+            for(int i=1;i<4;i++)for(int j=i;j>0&&ages[order[j]]>ages[order[j-1]];j--){int o=order[j];order[j]=order[j-1];order[j-1]=o;}
+            boolean rushing=false,punching=false,severing=false,netting=false;
+            for(int n=0;n<4;n++){
                 int of=order[n];
-                if(of==0?rush==null:of==1?punch==null:sever==null)continue;
+                if(of==0?rush==null:of==1?punch==null:of==2?sever==null:net==null)continue;
                 var into=front?shape2:shape;if(front)shape2.clear();
-                if(!(of==0?StoneRush.pose(rush,delta,look,into,scratch):of==1?StonePunch.pose(punch,delta,look,into,scratch):StoneSever.pose(sever,delta,look,into,scratch)))continue;
+                if(!(of==0?StoneRush.pose(rush,delta,look,into,scratch):of==1?StonePunch.pose(punch,delta,look,into,scratch):of==2?StoneSever.pose(sever,delta,look,into,scratch)
+                    :StoneNet.pose(net,delta,look,into,scratch)))continue;
                 if(front)shape.over(shape2);
                 front=true;
-                if(of==0)rushing=true;else if(of==1)punching=true;else severing=true;
+                if(of==0)rushing=true;else if(of==1)punching=true;else if(of==2)severing=true;else netting=true;
             }
             if(!rushing)rush=null;
             float calm=front?1-shape.engage:1;
@@ -273,9 +277,13 @@ public final class StonePresence {
             if(punching)look.glow=Math.max(look.glow,look.out*(1+.7f*StonePunch.charge(punch,punch.age(delta))));
             // (2.205.0) and as its T's thread is out
             if(severing)look.glow=Math.max(look.glow,look.out*(1+.6f*StoneSever.glow(sever,sever.age(delta))));
+            // (2.208.0) and as its H's net is thrown, hauled in and squeezed
+            if(netting)look.glow=Math.max(look.glow,look.out*(1+.6f*StoneNet.glow(net,net.age(delta))));
             put(p,delta,look,front?shape:null);
             // (2.205.0) its T's thread, from where its fingers now are
             if(severing)StoneSever.hand(sever,look,puppet.getPos(),puppet.getYaw());
+            // (2.208.0) its H's threads, from where its two hands now are
+            if(netting)StoneNet.hands(net,look,puppet.getPos(),puppet.getYaw());
             // (2.200.0) its strong punch's arm, from where its body now stands: where its fist is thrown to and how far out its cord has run
             if(punching)StonePunch.arm(MinecraftClient.getInstance(),punch,p,delta,look,puppet.getPos(),puppet.getYaw());
             return rush;
