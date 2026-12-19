@@ -142,7 +142,7 @@ public final class HitStun {
             // (2.205.0) and its severing thread (T), before it cuts
             dev.sangwoo.celestialfall.stand.StoneFreeSever.struck(p);
             // (2.208.0) and its net (H), before it is squeezed
-            dev.sangwoo.celestialfall.stand.StoneFreeNet.struck(p);
+            dev.sangwoo.celestialfall.stand.StoneFreeLasso.struck(p);
             // (2.173.0) and its T's splash, before it lands, and its bottle, before the stand smashes it
             dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.struck(p);
             // (2.182.0) and its H, before its fists come down on the ground

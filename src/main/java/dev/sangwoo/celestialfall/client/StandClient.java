@@ -155,7 +155,7 @@ public final class StandClient {
         // (2.183.0) held up in the air by Crazy Diamond's H: kept there by their own client, as the drag home is
         dev.sangwoo.celestialfall.client.stand.DiamondBreak.drive(mc);
         // (2.208.0) caught in Stone Free's net (H): dragged in by their own client, and held there
-        dev.sangwoo.celestialfall.client.stand.StoneNet.drive(mc);
+        dev.sangwoo.celestialfall.client.stand.StoneLasso.drive(mc);
         STATES.entrySet().removeIf(e->mc.world.getPlayerByUuid(e.getKey())==null);
         if(holdingT){if(!StandManager.kageno(mc.player)||mc.currentScreen!=null||!mc.isWindowFocused()){send(CANCEL);holdingT=false;}else if(ticks%3==0)send(PULSE);}
         for(var c:CASTS.values())if(KagenoRules.frozen(c.skill,c.age(0))){

@@ -254,12 +254,12 @@ public final class CooldownHud {
         // (2.182.0) and Crazy Diamond's H's, break and restore: from when it is over (the stand back in its guard), or it was
         // stopped short (its own name and length; not kept in the ledger)
         if(!diamond)dev.sangwoo.celestialfall.client.stand.DiamondBreak.forget(p.getUuid());
-        // (2.208.0) and Stone Free's H's, the net drawn tight ('실 그물'): from when it is let go of after the squeeze, or it
-        // was stopped short (its own name and length; not kept in the ledger)
-        if(!stone)dev.sangwoo.celestialfall.client.stand.StoneNet.forget(p.getUuid());
-        long timeStop=gold?dev.sangwoo.celestialfall.client.stand.GoldTree.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondBreak.ready(p.getUuid()):stone?dev.sangwoo.celestialfall.client.stand.StoneNet.ready(p.getUuid()):!star?0:ledger?LongCooldownsClient.ready(LongCooldowns.Skill.TIME_STOP):dev.sangwoo.celestialfall.client.stand.StandTimeStop.ready(p.getUuid());
-        int timeStopLength=gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.TREE_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BREAK_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.NET_COOLDOWN:ledger?LongCooldownsClient.length(LongCooldowns.Skill.TIME_STOP):dev.sangwoo.celestialfall.stand.StarPlatinumRules.TS_COOLDOWN;
-        if(timeStop!=timeStopSeen){show(TIME_STOP,gold?TREE:diamond?BREAK_RESTORE:stone?STONE_NET:timeStopName(),timeStop-time,timeStopLength,now);timeStopSeen=timeStop;}
+        // (2.209.0) and Stone Free's H's, the lasso ('올가미'): from when its loop is home after the slam, or empty, or it was
+        // stopped short (its own name and length, the short one if it caught no one; not kept in the ledger)
+        if(!stone)dev.sangwoo.celestialfall.client.stand.StoneLasso.forget(p.getUuid());
+        long timeStop=gold?dev.sangwoo.celestialfall.client.stand.GoldTree.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondBreak.ready(p.getUuid()):stone?dev.sangwoo.celestialfall.client.stand.StoneLasso.ready(p.getUuid()):!star?0:ledger?LongCooldownsClient.ready(LongCooldowns.Skill.TIME_STOP):dev.sangwoo.celestialfall.client.stand.StandTimeStop.ready(p.getUuid());
+        int timeStopLength=gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.TREE_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BREAK_COOLDOWN:stone?dev.sangwoo.celestialfall.client.stand.StoneLasso.rest(p.getUuid()):ledger?LongCooldownsClient.length(LongCooldowns.Skill.TIME_STOP):dev.sangwoo.celestialfall.stand.StarPlatinumRules.TS_COOLDOWN;
+        if(timeStop!=timeStopSeen){show(TIME_STOP,gold?TREE:diamond?BREAK_RESTORE:stone?STONE_LASSO:timeStopName(),timeStop-time,timeStopLength,now);timeStopSeen=timeStop;}
         // Lee So-sang's attack (2.77.0): only its rest after a combo, as the others' (the server's ready tick, told with each hit's news)
         boolean isosang=shows(ISOSANG,stand);if(!isosang)dev.sangwoo.celestialfall.client.isosang.IsosangClient.forget(p.getUuid());
         long sword=isosang?dev.sangwoo.celestialfall.client.isosang.IsosangClient.ready(p.getUuid()):0;
@@ -401,8 +401,8 @@ public final class CooldownHud {
     static final String STONE_SEWING="꿰매기";
     /** Stone Free's T in the list (2.205.0): the Star Finger's box, named for what it does (the user's word for it: "절단"). */
     static final String STONE_SEVER="절단";
-    /** Stone Free's H in the list (2.208.0): the time stop's box, named for what it does (the net it throws and draws tight). */
-    static final String STONE_NET="실 그물";
+    /** Stone Free's H in the list (2.209.0): the time stop's box, named for what it is (the lasso it swings). */
+    static final String STONE_LASSO="올가미";
     /** Crazy Diamond's R in the list (2.171.0): the heavy punch's box, named for its own (the blow that comes back). */
     static final String COMEBACK="되돌아오는 한 방";
     /** Crazy Diamond's heal punch in the list (2.172.0: R in its restoration mode, sharing its strong punch's box; the user's word for it). */

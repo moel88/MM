@@ -25,7 +25,7 @@ public abstract class KeyboardMixin {
         if(dev.sangwoo.celestialfall.client.stand.StoneBody.key(window,key,action,modifiers)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.client.stand.StoneSever.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.208.0) Stone Free's H: the net drawn tight
-        if(dev.sangwoo.celestialfall.client.stand.StoneNet.key(window,key,action,modifiers)){ci.cancel();return;}
+        if(dev.sangwoo.celestialfall.client.stand.StoneLasso.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.172.0) Crazy Diamond's Y: its restoration mode
         if(dev.sangwoo.celestialfall.client.stand.DiamondMode.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.173.0) Crazy Diamond's T, its blood (its chat on Enter)

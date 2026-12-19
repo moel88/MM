@@ -107,7 +107,7 @@ public final class StonePresence {
      * {@code hidden}: none show (a strange space's, a flat frame's or a painted shot's cutscene has the screen).
      */
     static void render(MinecraftClient mc,WorldRenderContext c,boolean hidden,List<StandPresence.Drawn> drawn){
-        frames++;StonePunch.frame();StoneSever.frame();StoneNet.frame();
+        frames++;StonePunch.frame();StoneSever.frame();StoneLasso.frame();
         for(var s:ALL.values())s.drawn=false;
         if(hidden||ALL.isEmpty())return;
         float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();
@@ -244,22 +244,22 @@ public final class StonePresence {
             var punch=out?StonePunch.of(owner):null;
             // (2.205.0) and its T, the thread it throws to cut with: the three laid oldest first (begun together: the rush under the punch under the T)
             var sever=out?StoneSever.of(owner):null;
-            // (2.208.0) and its H, the net (laid with them the same way: begun together, it is the last)
-            var net=out?StoneNet.of(owner):null;
+            // (2.209.0) and its H, the lasso (laid with them the same way: begun together, it is the last)
+            var lasso=out?StoneLasso.of(owner):null;
             ages[0]=rush==null?Float.NEGATIVE_INFINITY:rush.age(delta);ages[1]=punch==null?Float.NEGATIVE_INFINITY:punch.age(delta);ages[2]=sever==null?Float.NEGATIVE_INFINITY:sever.age(delta);
-            ages[3]=net==null?Float.NEGATIVE_INFINITY:net.age(delta);
+            ages[3]=lasso==null?Float.NEGATIVE_INFINITY:lasso.age(delta);
             order[0]=0;order[1]=1;order[2]=2;order[3]=3;
             for(int i=1;i<4;i++)for(int j=i;j>0&&ages[order[j]]>ages[order[j-1]];j--){int o=order[j];order[j]=order[j-1];order[j-1]=o;}
-            boolean rushing=false,punching=false,severing=false,netting=false;
+            boolean rushing=false,punching=false,severing=false,lassoing=false;
             for(int n=0;n<4;n++){
                 int of=order[n];
-                if(of==0?rush==null:of==1?punch==null:of==2?sever==null:net==null)continue;
+                if(of==0?rush==null:of==1?punch==null:of==2?sever==null:lasso==null)continue;
                 var into=front?shape2:shape;if(front)shape2.clear();
                 if(!(of==0?StoneRush.pose(rush,delta,look,into,scratch):of==1?StonePunch.pose(punch,delta,look,into,scratch):of==2?StoneSever.pose(sever,delta,look,into,scratch)
-                    :StoneNet.pose(net,delta,look,into,scratch)))continue;
+                    :StoneLasso.pose(lasso,delta,look,into,scratch)))continue;
                 if(front)shape.over(shape2);
                 front=true;
-                if(of==0)rushing=true;else if(of==1)punching=true;else if(of==2)severing=true;else netting=true;
+                if(of==0)rushing=true;else if(of==1)punching=true;else if(of==2)severing=true;else lassoing=true;
             }
             if(!rushing)rush=null;
             float calm=front?1-shape.engage:1;
@@ -277,13 +277,13 @@ public final class StonePresence {
             if(punching)look.glow=Math.max(look.glow,look.out*(1+.7f*StonePunch.charge(punch,punch.age(delta))));
             // (2.205.0) and as its T's thread is out
             if(severing)look.glow=Math.max(look.glow,look.out*(1+.6f*StoneSever.glow(sever,sever.age(delta))));
-            // (2.208.0) and as its H's net is thrown, hauled in and squeezed
-            if(netting)look.glow=Math.max(look.glow,look.out*(1+.6f*StoneNet.glow(net,net.age(delta))));
+            // (2.209.0) and as its H's lasso is thrown, swung and slammed down
+            if(lassoing)look.glow=Math.max(look.glow,look.out*(1+.6f*StoneLasso.glow(lasso,lasso.age(delta))));
             put(p,delta,look,front?shape:null);
             // (2.205.0) its T's thread, from where its fingers now are
             if(severing)StoneSever.hand(sever,look,puppet.getPos(),puppet.getYaw());
-            // (2.208.0) its H's threads, from where its two hands now are
-            if(netting)StoneNet.hands(net,look,puppet.getPos(),puppet.getYaw());
+            // (2.209.0) its H's thread, from where its right hand now is
+            if(lassoing)StoneLasso.hands(lasso,look,puppet.getPos(),puppet.getYaw());
             // (2.200.0) its strong punch's arm, from where its body now stands: where its fist is thrown to and how far out its cord has run
             if(punching)StonePunch.arm(MinecraftClient.getInstance(),punch,p,delta,look,puppet.getPos(),puppet.getYaw());
             return rush;

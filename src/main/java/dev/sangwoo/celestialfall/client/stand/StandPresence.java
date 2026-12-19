@@ -175,7 +175,7 @@ public final class StandPresence {
         // (2.205.0) Stone Free's T: its thread out to the one it has, and the parts it has cut off, lying where they fell
         StoneSeverRender.render(mc,c,hidden||painted);
         // (2.208.0) and its H: the web, and the threads it hauls whom it caught in by
-        StoneNetRender.render(mc,c,hidden||painted);
+        StoneLassoRender.render(mc,c,hidden||painted);
         if(ALL.isEmpty()||hidden||painted){glow(mc,c,new ArrayList<>(),0);return;}
         float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();frames++;
         for(var s:ALL.values()){

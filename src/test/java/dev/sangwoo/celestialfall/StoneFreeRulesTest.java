@@ -255,106 +255,143 @@ class StoneFreeRulesTest {
         assertTrue(shield.contains("celestialfall:stone_free_sever")&&shield.contains("celestialfall:stone_free_bleed"));
         assertTrue(armor.contains("celestialfall:stone_free_bleed"));assertFalse(armor.contains("celestialfall:stone_free_sever"),"armour takes its share of the cut");
     }
-    // ───────────────────────────── H: the net drawn tight (2.208.0) ─────────────────────────────
+    // ───────────────────────────── H: the lasso (2.209.0) ─────────────────────────────
 
     /**
-     * The numbers asked and answered ("합 30·반경 6·45초"): everyone in it within six blocks, slowed 40% for 1.5 seconds,
-     * then drawn tight, dragged in, bound a second and squeezed for 30; ready 45 seconds after its end.
+     * The numbers asked and answered ("10칸·30·주변 15·45초 (추천)"): the first one in its way as far as ten blocks; swung
+     * twice round and slammed down for 30, everyone else round them 15; ready 45 seconds after its end.
      */
-    @Test void theNetIsTheNumbersTheUserTook(){
-        assertEquals(6,NET_RADIUS,1e-9);assertEquals(.4,NET_SLOW,1e-9);assertEquals(30,NET_SLOW_TICKS,"1.5 seconds");
-        assertEquals(30,NET_DAMAGE,1e-6);assertEquals(900,NET_COOLDOWN,"45 seconds");assertEquals(20,NET_BIND,"bound a second");
-        // its clock: laid, slowing, drawn tight, dragged, bound, squeezed, let go of
-        assertEquals(NET_SPREAD+NET_SLOW_TICKS,NET_TIGHT);assertEquals(NET_TIGHT+NET_PULL,NET_BOUND);assertEquals(NET_BOUND+NET_BIND,NET_SQUEEZE);
-        assertEquals(NET_SQUEEZE+NET_LOOSE,NET_LENGTH);assertEquals(NET_SQUEEZE,NET_HOLD,"its user is held until the squeeze");
-        // holding no one: over once its threads are home (drawn in, and a moment more), long before the squeeze
-        assertTrue(NET_EMPTY>=NET_PULL+4&&NET_TIGHT+NET_EMPTY<NET_SQUEEZE,"over early when it holds no one: "+NET_EMPTY);
-        assertTrue(NET_SPREAD<=8,"laid within the moment it is thrown: "+NET_SPREAD);
-        // slowing only while it is laid, and not before
-        for(long age=0;age<NET_LENGTH+5;age++)assertEquals(age>=NET_SPREAD&&age<NET_TIGHT,netSlows(age),"at "+age);
-        int slowed=0;for(long age=0;age<NET_LENGTH;age++)if(netSlows(age))slowed++;
-        assertEquals(NET_SLOW_TICKS,slowed);
-        assertEquals(1900,netReady(1000));
+    @Test void theLassoIsTheNumbersTheUserTook(){
+        assertEquals(10,LASSO_REACH,1e-9);assertEquals(30,LASSO_DAMAGE,1e-6);assertEquals(15,LASSO_AREA_DAMAGE,1e-6);
+        assertEquals(900,LASSO_COOLDOWN,"45 seconds");assertEquals(2,LASSO_LAPS,1e-9,"swung round twice");
+        assertEquals(LASSO_CONTACT+LASSO_SWING,LASSO_IMPACT);assertEquals(LASSO_IMPACT+LASSO_LOOSE,LASSO_LENGTH);
+        assertTrue(LASSO_CONTACT<=8,"a tap throws it at once: "+LASSO_CONTACT);
+        assertTrue(LASSO_SWING>=30&&LASSO_SWING<=40,"two laps and the slam in under two seconds: "+LASSO_SWING);
+        assertTrue(LASSO_MISS_COOLDOWN<LASSO_COOLDOWN);
+        assertEquals(1000+900,lassoReady(1000,true));assertEquals(1000+LASSO_MISS_COOLDOWN,lassoReady(1000,false));
     }
-    /** Whom it takes: within its reach of its user's feet (their own width counted), not far under or over them. */
-    @Test void theNetTakesWhoeverStandsInIt(){
-        assertTrue(netArea(5.9,0,0,0));assertTrue(netArea(0,0,-5.9,0));assertTrue(netArea(4,0,4,0));
-        assertFalse(netArea(6.2,0,0,0));assertTrue(netArea(6.2,0,0,.3),"their width counts");
-        assertTrue(netArea(3,-1.4,0,.3));assertFalse(netArea(3,-1.6,0,.3),"too far below");
-        assertTrue(netArea(3,2.4,0,.3));assertFalse(netArea(3,2.6,0,.3),"too far above");
-        // all round: behind as well as before
-        for(int deg=0;deg<360;deg+=15){double a=Math.toRadians(deg);assertTrue(netArea(Math.sin(a)*5.5,0,Math.cos(a)*5.5,.3),"at "+deg);}
+    /** Its way is T's thread's, ten blocks long. */
+    @Test void itCatchesTheFirstInItsWay(){
+        assertTrue(lassoLane(9.9,0,0,.3));assertTrue(lassoLane(10.2,0,0,.3),"to their near side");assertFalse(lassoLane(10.5,0,0,.3));
+        assertFalse(lassoLane(4,2,0,.3),"off to a side");assertFalse(lassoLane(-1,0,0,.3),"behind");
+        assertEquals(severLane(5,1,0,.3),lassoLane(5,1,0,.3));
     }
     /**
-     * The places it lays them in: the first at the bundle's middle, NET_FRONT before its user; none of them nearer to
-     * another than NET_GAP; all before their user (never on them or behind them); the nearest the middle first.
+     * The swing: from where they stood, yanked up into a level circle round its middle at its user's right, chest high,
+     * twice round faster and faster, and over its middle down to the ground before its user. Never a jump from one tick to
+     * the next (nor from one frame to the next), always going.
      */
-    @Test void itLaysThemSideBySideBeforeItsUser(){
-        double[] first=netSlot(0);assertEquals(0,first[0],1e-9);assertEquals(NET_FRONT,first[1],1e-9);
-        // the next two beside the first, in a line before its user (the right first), the row nearer its user the last
-        assertArrayEquals(new double[]{NET_GAP,NET_FRONT},netSlot(1),1e-9);assertArrayEquals(new double[]{-NET_GAP,NET_FRONT},netSlot(2),1e-9);
-        for(int k=3;k<5;k++)assertTrue(netSlot(k)[1]>NET_FRONT,"then the row farther ahead: "+k);
-        for(int k=5;k<7;k++)assertTrue(netSlot(k)[1]<NET_FRONT,"then the row nearer its user: "+k);
-        double last=0;
-        for(int k=0;k<NET_SLOTS;k++){
-            double[] a=netSlot(k);
-            double d=Math.hypot(a[0],a[1]-NET_FRONT);
-            assertTrue(d>=last-1e-9,"nearest the middle first: "+k);last=d;
-            assertTrue(a[1]>=NET_FRONT-NET_GAP,"never on or behind its user: "+k+" at "+a[1]);
-            assertTrue(Math.hypot(a[0],a[1])>=1.1,"not on its user: "+k);
-            for(int j=0;j<k;j++){double[] b=netSlot(j);assertTrue(Math.hypot(a[0]-b[0],a[1]-b[1])>=NET_GAP-1e-6,k+" and "+j+" overlap");}
+    @Test void itSwingsThemTwiceAndSlamsThemDown(){
+        double[] from={6,.2,0};
+        double[] at=lassoLocal(from[0],from[1],from[2],0);
+        assertArrayEquals(from,at,1e-9,"where they stood as it caught them");
+        // level and round its middle once yanked in
+        for(double u=LASSO_YANK;u<LASSO_SWING*.7;u+=.5){
+            double[] l=lassoLocal(from[0],from[1],from[2],u);
+            assertEquals(LASSO_HEIGHT,l[2],1e-6,"chest high at "+u);
+            assertEquals(LASSO_RADIUS,Math.hypot(l[0],l[1]-LASSO_HUB),1e-6,"round its middle at "+u);
         }
-        // (more than there are: the rest on the last)
-        assertArrayEquals(netSlot(NET_SLOTS-1),netSlot(NET_SLOTS+5),1e-12);assertArrayEquals(netSlot(0),netSlot(-3),1e-12);
-        // eight caught: all within a few blocks of the middle
-        for(int k=0;k<8;k++)assertTrue(Math.hypot(netSlot(k)[0],netSlot(k)[1]-NET_FRONT)<=NET_GAP*1.75,"the eighth is near: "+k);
+        // over its middle, and down on the ground before its user
+        double top=-1;
+        for(double u=LASSO_SWING*.7;u<=LASSO_SWING;u+=.1)top=Math.max(top,lassoLocal(from[0],from[1],from[2],u)[2]);
+        assertTrue(top>LASSO_HEIGHT+LASSO_RADIUS*.9,"over its middle: "+top);
+        double[] end=lassoLocal(from[0],from[1],from[2],LASSO_SWING);
+        assertEquals(0,end[2],1e-6,"on the ground");
+        assertTrue(end[0]>3.5&&Math.abs(end[1]-LASSO_HUB)<1e-6,"before its user: "+end[0]+","+end[1]);
+        assertArrayEquals(end,lassoLocal(from[0],from[1],from[2],LASSO_SWING+5),1e-9,"and there after");
+        // round twice (and the little more from where they stood to before its user)
+        double turned=lassoAngle(lassoFirst(from[0],from[1]),LASSO_SWING)-lassoFirst(from[0],from[1]);
+        assertEquals(2*Math.PI*2,turned,.6,"twice round");
+        assertEquals(1,lassoLap(lassoFirst(6,.2),LASSO_SWING*.75));
+        // smooth: no tick (nor a sixtieth of a second) far from the one before, faster and faster through the laps
+        double most=0,prev=-1;
+        for(double u=0;u<=LASSO_SWING;u+=1/3.0){
+            double[] a=lassoLocal(from[0],from[1],from[2],u),b=lassoLocal(from[0],from[1],from[2],u+1/3.0);
+            double step=Math.sqrt(Math.pow(a[0]-b[0],2)+Math.pow(a[1]-b[1],2)+Math.pow(a[2]-b[2],2));
+            most=Math.max(most,step);
+            if(u>=LASSO_YANK&&u<LASSO_SWING*.7){assertTrue(step>=prev-1e-6,"faster and faster at "+u);prev=step;}
+        }
+        assertTrue(most<1.2,"no jump in a frame: "+most);
+        for(double u=0;u<LASSO_YANK;u+=.25){
+            double[] a=lassoLocal(from[0],from[1],from[2],u),b=lassoLocal(from[0],from[1],from[2],u+.25);
+            assertTrue(Math.abs(a[2]-b[2])<.5,"yanked up smoothly at "+u);
+        }
     }
-    /** The way in: from where they stood to their place, faster and faster, lifted a little off the ground, and in their place at its end. */
-    @Test void itDragsThemInFasterAndFaster(){
-        double[] from={5,64,-3},home={.5,64,1.8};
-        assertArrayEquals(from,netPullAt(from[0],from[1],from[2],home[0],home[1],home[2],0),1e-9);
-        assertArrayEquals(home,netPullAt(from[0],from[1],from[2],home[0],home[1],home[2],1),1e-9);
-        double last=0,lastStep=0;
-        for(int i=1;i<=NET_PULL;i++){
-            double k=netPulled(i/(double)NET_PULL),step=k-last;
-            assertTrue(step>=lastStep-1e-9,"faster and faster: "+i);
-            last=k;lastStep=step;
+    /** From the world's side: the same swing wherever its user stands and faces, the slam before them. */
+    @Test void theSwingIsTheSameInTheWorld(){
+        for(float yaw:new float[]{0,90,-135,170}){
+            double a=Math.toRadians(yaw),fx=-Math.sin(a),fz=Math.cos(a),rx=-fz,rz=fx;
+            double cx=10,cy=64,cz=-5,x=cx+fx*5+rx*.5,z=cz+fz*5+rz*.5;
+            for(double u:new double[]{0,3,LASSO_YANK,20,LASSO_SWING}){
+                double[] w=lassoAt(cx,cy,cz,yaw,x,64,z,u),l=lassoLocal(5,.5,0,u);
+                assertEquals(cx+fx*l[0]+rx*l[1],w[0],1e-9);assertEquals(cy+l[2],w[1],1e-9);assertEquals(cz+fz*l[0]+rz*l[1],w[2],1e-9);
+            }
+            double[] end=lassoAt(cx,cy,cz,yaw,x,64,z,LASSO_SWING);
+            double ahead=(end[0]-cx)*fx+(end[2]-cz)*fz;
+            assertTrue(ahead>3.5,"slammed down before its user facing "+yaw+": "+ahead);
         }
-        double lift=netLifted(.5);assertEquals(NET_ARC,lift,1e-9);assertEquals(0,netLifted(0),1e-9);assertEquals(0,netLifted(1),1e-9);
-        assertTrue(NET_ARC<=.6,"a little off the ground, not flung");
-        assertEquals(0,netPulled(-1),1e-12);assertEquals(1,netPulled(2),1e-12);
     }
     /**
-     * (2.208.0, seen in the multiplayer check: the watcher was let go of unharmed just as it was squeezed) the bind it
-     * puts on them is due from the tightening until the squeeze, not at it: its running out then is no evasive.
+     * A player it swings swings themself (their own client), seen late by the server, or, a slow client running the ticks it
+     * is behind on in a burst, a few ticks early (2.209.0's check with two clients: one caught six blocks off was three ticks
+     * ahead as it was yanked, and let go of, and one caught 9.5 off two ticks ahead): kept either way; one knocked off it is not.
      */
-    @Test void theSqueezeIsNoEscape(){
-        for(long into=0;into<NET_SQUEEZE-NET_TIGHT;into++)assertTrue(netBound(into),"bound "+into+" ticks in");
-        assertFalse(netBound(NET_SQUEEZE-NET_TIGHT),"at the squeeze its bind has run its length, not been got out of");
-        assertFalse(netBound(-1));
+    @Test void aPlayerAFewTicksEarlyOrLateIsStillInIt(){
+        for(float yaw:new float[]{0,90,-135}){
+            double a=Math.toRadians(yaw),fx=-Math.sin(a),fz=Math.cos(a),rx=-fz,rz=fx;
+            for(double off:new double[]{5,6,9.5}){
+                double x=fx*off,z=fz*off;
+                for(long u=0;u<=LASSO_SWING;u++){
+                    for(long seen=Math.max(0,u-LASSO_LAG);seen<=Math.min(LASSO_SWING,u+LASSO_AHEAD);seen++){
+                        double[] at=lassoAt(0,64,0,yaw,x,64,z,seen);
+                        assertTrue(lassoKept(0,64,0,yaw,x,64,z,u,at[0],at[1],at[2]),"where it had them "+(seen-u)+" ticks off, "+u+" ticks in (from "+off+", facing "+yaw+")");
+                    }
+                }
+                // as the two clients' check: three ticks early, three ticks into the yank; looking only back, as it did, it was off all of it
+                double[] early=lassoAt(0,64,0,yaw,x,64,z,6);double back=Double.MAX_VALUE;
+                for(long k=0;k<=3;k++){double[] b=lassoAt(0,64,0,yaw,x,64,z,k);back=Math.min(back,Math.sqrt(sq(early[0]-b[0])+sq(early[1]-b[1])+sq(early[2]-b[2])));}
+                if(off>5)assertTrue(back>LASSO_OFF,"let go of as it was, from "+off+": "+back);
+                assertTrue(lassoKept(0,64,0,yaw,x,64,z,3,early[0],early[1],early[2]),"kept now, from "+off);
+            }
+            // knocked off: well clear of anywhere it has or will have them
+            double[] mid=lassoAt(0,64,0,yaw,fx*5,64,fz*5,15);
+            assertFalse(lassoKept(0,64,0,yaw,fx*5,64,fz*5,15,mid[0],mid[1]+6,mid[2]),"thrown up out of it");
+            assertFalse(lassoKept(0,64,0,yaw,fx*5,64,fz*5,15,-fx*12,64,-fz*12),"pulled away behind its user");
+        }
     }
-    /** The rest of the server asks the net: struck or held its user's is stopped; none of the stand's other skills through it; its harm no shield stops. */
-    @Test void theRestOfTheServerAsksTheNet()throws Exception{
+    private static double sq(double v){return v*v;}
+    /** ("닿으면 맞고 밀려남") whom the swung body touches on its way, anywhere along a tick's way; not one standing clear of it, or under it. */
+    @Test void theSwungBodyTouchesWhoeverIsInItsWay(){
+        assertTrue(lassoTouches(0,1,0,2,1,0,.6,1.8,1,0,.5,.6,1.8),"in the middle of its way");
+        assertTrue(lassoTouches(0,1,0,2,1,0,.6,1.8,2,0,.8,.6,1.8),"at its end, side by side");
+        assertFalse(lassoTouches(0,1,0,2,1,0,.6,1.8,1,0,1.2,.6,1.8),"clear of it");
+        assertFalse(lassoTouches(0,3,0,2,3,0,.6,1.8,1,0,0,.6,1.8),"under it");
+        assertTrue(lassoArea(3.9,0,0,.3));assertFalse(lassoArea(4.5,0,0,.3));assertFalse(lassoArea(1,3,0,.3));
+    }
+
+    /** The rest of the server asks the lasso: struck or held its user's is stopped; none of the stand's other skills through it; its harm a guard takes its own way. */
+    @Test void theRestOfTheServerAsksTheLasso()throws Exception{
         String root="src/main/java/dev/sangwoo/celestialfall/";
         java.util.function.Function<String,String> read=f->{try{return java.nio.file.Files.readString(java.nio.file.Path.of(root+f));}catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}};
-        assertTrue(read.apply("combat/HitStun.java").contains("StoneFreeNet.struck("),"staggered, its net is stopped short");
+        assertTrue(read.apply("combat/HitStun.java").contains("StoneFreeLasso.struck("),"staggered, its lasso is stopped short");
         String combat=read.apply("combat/CombatManager.java");
-        assertTrue(combat.contains("StoneFreeNet.struck("),"struck or held, its net is stopped short");
-        assertTrue(combat.contains("StoneFreeNet.holding("),"its user can do nothing else while it holds them");
-        assertTrue(read.apply("stand/StandManager.java").contains("StoneFreeNet.forget("),"another stand's user has no net");
-        assertTrue(read.apply("stand/StandManager.java").contains("StoneFreeNet.initialize("));
+        assertTrue(combat.contains("StoneFreeLasso.struck("),"struck or held, its lasso is stopped short");
+        assertTrue(combat.contains("StoneFreeLasso.holding("),"its user can do nothing else while it holds them");
+        assertTrue(read.apply("stand/StandManager.java").contains("StoneFreeLasso.forget("),"another stand's user has no lasso");
+        assertTrue(read.apply("stand/StandManager.java").contains("StoneFreeLasso.initialize("));
         for(String f:new String[]{"stand/StoneFreeBody.java","stand/StoneFreePunch.java","stand/StarPlatinumRush.java","stand/StoneFreeSever.java"})
-            assertTrue(read.apply(f).contains("StoneFreeNet.netting("),"none of its other skills through it: "+f);
-        String net=read.apply("stand/StoneFreeNet.java");
-        assertTrue(net.contains("StoneFreeSever.severing(p)")&&net.contains("StoneFreePunch.punching(p)")&&net.contains("StoneFreeBody.sewing(p)")&&net.contains("StarPlatinumRush.rushing(p)"),"nor it through them");
-        assertTrue(net.contains("p.isOnGround()"),"thrown only from the ground");
-        assertTrue(net.contains("if(netBound(into)&&e instanceof ServerPlayerEntity v&&!CombatManager.incapacitated(v)"),"a player is out by their evasive only while the bind is due");
-        // ("끌려오되 피해는 막힘") a guard up as it is drawn tight takes the squeeze whole
-        assertTrue(net.contains("guarded=StoneFreeSever.guarding(e)")&&net.contains("if(c.guarded){shield(e)"),"a guard takes the squeeze");
+            assertTrue(read.apply(f).contains("StoneFreeLasso.lassoing("),"none of its other skills through it: "+f);
+        String lasso=read.apply("stand/StoneFreeLasso.java");
+        assertTrue(lasso.contains("StoneFreeSever.severing(p)")&&lasso.contains("StoneFreePunch.punching(p)")&&lasso.contains("StoneFreeBody.sewing(p)")&&lasso.contains("StarPlatinumRush.rushing(p)"),"nor it through them");
+        assertTrue(lasso.contains("p.isOnGround()"),"thrown only from the ground");
+        // ("가드하면 안 묶임") a guard up bounces it off
+        assertTrue(lasso.contains("if(StoneFreeSever.guarding(e)){"),"a guard bounces it off");
+        // the slam's over before its blows: one that turns its user back finds nothing more to stop
+        assertTrue(lasso.indexOf("s.phase=0;s.end=now+LASSO_LOOSE")<lasso.indexOf("CombatManager.damageWithoutKnockback(e,blow,LASSO_DAMAGE)"));
         String shield=java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/data/minecraft/tags/damage_type/bypasses_shield.json"));
-        String armor=java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/data/minecraft/tags/damage_type/bypasses_armor.json"));
-        assertTrue(shield.contains("celestialfall:stone_free_net"),"no shield stops it (a guard does, the net's own way)");
-        assertFalse(armor.contains("celestialfall:stone_free_net"),"armour takes its share");
-        assertTrue(java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/data/celestialfall/damage_type/stone_free_net.json")));
+        assertFalse(shield.contains("celestialfall:stone_free_lasso"),"a guard takes its blows its own way");
+        assertFalse(shield.contains("stone_free_net"),"the net is gone");
+        assertTrue(java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/data/celestialfall/damage_type/stone_free_lasso.json")));
+        assertFalse(java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/data/celestialfall/damage_type/stone_free_net.json")));
     }
 }

@@ -44,13 +44,14 @@ mine to choose):
   sever_pull  the thread wrenched tight (as it cuts): leaning back and turned to its right, its right fist dragged back
               past its shoulder with the elbow high behind it, its left hand out ahead and low where the thread ran,
               its left knee up, its head still on whom the thread holds
-Its net's (2.208.0, its H, "스톤프리 H 스킬 추천해줘", the first of four taken: the net drawn tight; the stances are mine
-to choose):
-  net_cast    the net thrown out all round: risen a little and opened out, its chest up, both arms flung wide and down
-              and straight with their hands open and their fingers spread (a thread flies from each), its head bowed
-              over the web it lays, its legs apart
-  net_haul    the net hauled in: leaning back, both fists dragged back past its ribs with the elbows out behind it (the
-              threads wound on them), its knees up before it, its head on whom it hauls
+Its lasso's (2.209.0, its H, the user's own: the loop thrown, whom it catches swung round twice and slammed down; the
+stances are mine to choose):
+  lasso_throw the loop thrown: turned into its right arm, which is whipped out ahead of it and a little up with its hand
+              open (the loop leaves it), its left arm flung back and out, its legs trailing
+  lasso_swing the swing: risen, its right arm straight up over its head with the fist closed on the thread, its left arm
+              out to its side for balance, leaning back from whom it swings, its head on them, its legs braced apart
+  lasso_slam  the slam: its right arm brought down hard before it, its body bent over it, its left fist drawn in, its
+              right knee up
 It also writes stands/stone_free_threads.json, what the string of its strong punch is laid out by (client StoneThreads;
 2.201.0: one thread, wound on the arm's two ends, "실을 한 줄로 만들어"): "arm", the units from the right shoulder to the
 knuckles with the arm straight, and from the shoulder to where the upper arm ends and the forearm begins (where the
@@ -348,61 +349,87 @@ POSES['sever_pull'] = {
     'left_shin': {'rot': (58, 0, 0)},
     'left_foot': {'rot': (24, 0, 0)},
 }
-# ---- the net's stances (2.208.0) ----
-_SPREAD = ((-5, 0, 0), (-3, 0, 0), (-7, 0, 0))
-POSES['net_cast'] = {
-    'root': {'pos': (0, 3.7, 0)},
-    'body': {'rot': _SPREAD[0]},
-    'waist': {'rot': _SPREAD[1]},
-    'chest': {'rot': _SPREAD[2]},
-    # its head bowed over the web it lays
-    'neck': {'rot': (9, 0, 0)},
-    'head': {'rot': (15, 0, 0)},
-    # both arms flung wide and down, straight, a little ahead of it: their hands open, their fingers spread
-    'right_arm': {'rot': arm_to(_SPREAD, (-1, -.62, -.3))},
-    'right_forearm': {'rot': (-5, 0, 0)},
-    'right_hand': {'rot': (-12, 0, 0)},
-    **hand('right', 6, 30, 14),
-    'left_arm': {'rot': arm_to(_SPREAD, (1, -.62, -.3))},
-    'left_forearm': {'rot': (-5, 0, 0)},
-    'left_hand': {'rot': (-12, 0, 0)},
-    **hand('left', 6, 30, 14),
-    # its legs apart, hanging
-    'right_leg': {'rot': (5, 0, 13)},
-    'right_shin': {'rot': (14, 0, 0)},
-    'right_foot': {'rot': (28, 0, 0)},
-    'left_leg': {'rot': (-3, 0, -13)},
-    'left_shin': {'rot': (18, 0, 0)},
-    'left_foot': {'rot': (28, 0, 0)},
+# ---- the lasso's stances (2.209.0) ----
+_TOSS = ((10, -10, 0), (6, -14, 0), (3, -20, 2))
+POSES['lasso_throw'] = {
+    'root': {'pos': (0, 3.0, -1.6)},
+    'body': {'rot': _TOSS[0]},
+    'waist': {'rot': _TOSS[1]},
+    'chest': {'rot': _TOSS[2]},
+    'neck': {'rot': (-10, 14, 0)},
+    'head': {'rot': (-12, 20, -2)},
+    # the arm that throws: whipped out ahead of it and a little up, its hand open (the loop leaves it)
+    'right_arm': {'rot': arm_to(_TOSS, (-.1, .32, -1))},
+    'right_hand': {'rot': (-14, 0, 0)},
+    **hand('right', 10, 26, 12),
+    # the other flung back and out, its hand open
+    'left_arm': {'rot': (32, 0, -50)},
+    'left_forearm': {'rot': (-20, 0, -8)},
+    'left_hand': {'rot': (-10, 0, -6)},
+    **hand('left', 8, 22, 9),
+    # trailing behind it
+    'right_leg': {'rot': (24, 0, 3)},
+    'right_shin': {'rot': (12, 0, 0)},
+    'right_foot': {'rot': (36, 0, 0)},
+    'left_leg': {'rot': (-14, 0, -5)},
+    'left_shin': {'rot': (42, 0, 0)},
+    'left_foot': {'rot': (30, 0, 0)},
 }
-_HAUL = ((-13, 0, 0), (-6, 0, 0), (-8, 0, 0))
-POSES['net_haul'] = {
-    'root': {'pos': (0, 3.0, 1.3)},
-    'body': {'rot': _HAUL[0]},
-    'waist': {'rot': _HAUL[1]},
-    'chest': {'rot': _HAUL[2]},
-    # its head on whom it hauls in (ahead of it and low)
-    'neck': {'rot': (8, 0, 0)},
-    'head': {'rot': (13, 0, 0)},
-    # both fists dragged back past its ribs, the elbows out and behind it: the threads wound on them
-    'right_arm': {'rot': (78, 0, 30)},
-    'right_forearm': {'rot': (-108, 0, 0)},
+_TWIRL = ((-8, 0, 3), (-4, 0, 2), (-6, 0, 4))
+POSES['lasso_swing'] = {
+    'root': {'pos': (0, 3.5, .5)},
+    'body': {'rot': _TWIRL[0]},
+    'waist': {'rot': _TWIRL[1]},
+    'chest': {'rot': _TWIRL[2]},
+    # its head on whom it swings (ahead of it, a little down)
+    'neck': {'rot': (6, 0, 0)},
+    'head': {'rot': (10, 0, 0)},
+    # the arm that swings: straight up over its head, the fist closed on the thread
+    'right_arm': {'rot': arm_to(_TWIRL, (-.14, 1, .1))},
+    'right_forearm': {'rot': (-6, 0, 0)},
+    'right_hand': {'rot': (-4, 0, 0)},
+    **hand('right', *FIST),
+    # the other out to its side for balance, half open
+    'left_arm': {'rot': arm_to(_TWIRL, (1, -.2, -.15))},
+    'left_forearm': {'rot': (-10, 0, 0)},
+    'left_hand': {'rot': (-10, 0, -6)},
+    **hand('left', 20, 20, 8),
+    # braced apart
+    'right_leg': {'rot': (6, 0, 16)},
+    'right_shin': {'rot': (16, 0, 0)},
+    'right_foot': {'rot': (26, 0, 0)},
+    'left_leg': {'rot': (-12, 0, -16)},
+    'left_shin': {'rot': (24, 0, 0)},
+    'left_foot': {'rot': (26, 0, 0)},
+}
+_SMASH = ((22, -6, 0), (14, -8, 0), (12, -10, 0))
+POSES['lasso_slam'] = {
+    'root': {'pos': (0, 2.6, -1.4)},
+    'body': {'rot': _SMASH[0]},
+    'waist': {'rot': _SMASH[1]},
+    'chest': {'rot': _SMASH[2]},
+    'neck': {'rot': (6, 6, 0)},
+    'head': {'rot': (12, 8, 0)},
+    # the arm that slams: brought down hard before it
+    'right_arm': {'rot': arm_to(_SMASH, (-.08, -.55, -1))},
+    'right_forearm': {'rot': (-4, 0, 0)},
     'right_hand': {'rot': (-6, 0, 0)},
     **hand('right', *FIST),
-    'left_arm': {'rot': (78, 0, -30)},
-    'left_forearm': {'rot': (-108, 0, 0)},
-    'left_hand': {'rot': (-6, 0, 0)},
+    # the other fist drawn in
+    'left_arm': {'rot': (30, 0, -40)},
+    'left_forearm': {'rot': (-30, 0, -6)},
+    'left_hand': {'rot': (-8, 0, 0)},
     **hand('left', *FIST),
-    # braced: both knees up before it
-    'right_leg': {'rot': (-30, 0, 7)},
-    'right_shin': {'rot': (50, 0, 0)},
-    'right_foot': {'rot': (24, 0, 0)},
-    'left_leg': {'rot': (-40, 0, -7)},
-    'left_shin': {'rot': (58, 0, 0)},
-    'left_foot': {'rot': (24, 0, 0)},
+    # its right knee up, its left leg long behind
+    'right_leg': {'rot': (-34, 0, 6)},
+    'right_shin': {'rot': (56, 0, 0)},
+    'right_foot': {'rot': (22, 0, 0)},
+    'left_leg': {'rot': (14, 0, -6)},
+    'left_shin': {'rot': (30, 0, 0)},
+    'left_foot': {'rot': (30, 0, 0)},
 }
 ORDER = ('idle', 'hero', 'summon', 'guard', 'rush_l', 'rush_l_hi', 'rush_l_lo', 'rush_r', 'rush_r_hi', 'rush_r_lo', 'punch_wind', 'punch', 'sever_cast',
-         'sever_pull', 'net_cast', 'net_haul')
+         'sever_pull', 'lasso_throw', 'lasso_swing', 'lasso_slam')
 # The thread its arm runs out on is wound round the arm's two ends: how far up each end (units), and how thin a cube
 # (a plate, a stud) is left out of what it is wound round.
 WOUND = .9

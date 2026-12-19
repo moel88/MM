@@ -53,7 +53,7 @@ class StoneFreeMotionTest {
         // (2.199.0) and its rush's: its guard and its six fists; (2.200.0) and its strong punch's: wound up and thrown;
         // (2.205.0) and its severing thread's: its hand thrown out with the thread, and snatched back as the limb comes off;
         // (2.208.0) and its net's: both arms flung out wide as it is thrown, both fists hauled back as it is drawn tight
-        assertEquals(List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","punch_wind","punch","sever_cast","sever_pull","net_cast","net_haul"),StoneFreeStance.NAMES);
+        assertEquals(List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","punch_wind","punch","sever_cast","sever_pull","lasso_throw","lasso_swing","lasso_slam"),StoneFreeStance.NAMES);
         for(String stance:StoneFreeStance.NAMES){
             var turned=poses.getAsJsonObject(stance);assertTrue(turned.size()>20,stance+" poses the whole body");
             for(String bone:turned.keySet()){

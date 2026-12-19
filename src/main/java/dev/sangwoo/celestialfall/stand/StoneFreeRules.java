@@ -87,18 +87,21 @@ package dev.sangwoo.celestialfall.stand;
  * one its site keeps for its paying members; the user, asked about it: "유료 회원이야".) Nothing of what
  * the server judges changed.
  * <p>
- * Its H, the net drawn tight (2.208.0, user request: "스톤프리 H 스킬 추천해줘", four were put to the user and the first
- * was taken: "1번으로 일단은 만들어봐"; then, the user's rule "앞으로 만들때는 질문하고 만들어", four things were asked
- * before it was made, each with what was recommended, and every one was answered as recommended but its sound: "합
- * 30·반경 6·45초", "끌려오되 피해는 막힘", "바닥의 거미줄", "소리 없이 먼저"). With the stand out, H makes it throw its
- * thread out all round its user, and a web of it is laid on the ground at knee height, its user at its middle (server
- * StoneFreeNet). From NET_SPREAD ticks on, for NET_SLOW_TICKS ticks (the user's 1.5 seconds), everyone in it (within
- * NET_RADIUS blocks of its user, {@link #netArea}) walks NET_SLOW slower (40%); then the net is drawn tight: everyone
- * still in it is dragged in to lie before its user (NET_PULL ticks, {@link #netPullAt}; side by side round the
- * bundle's middle, {@link #netSlot}), held bound there NET_BIND ticks (a second), and the net is squeezed on them for
- * NET_DAMAGE (30). One with their guard up as it was drawn tight is dragged in and bound all the same, and their guard
- * takes the squeeze whole (a perfect guard as well, turning no one back). It rests NET_COOLDOWN ticks from its end
- * (45 seconds). It has no sound yet: one will be put in when the user sends a recording of it (Y's way).
+ * Its H, the lasso (2.209.0). It was first a net drawn tight (2.208.0: "스톤프리 H 스킬 추천해줘", the first of four taken,
+ * "1번으로 일단은 만들어봐"); seeing it, the user had it taken away whole for one of their own ("너무 별로다 다 갈아엎고
+ * 새로운 아이디어를 줄게 H를 꾹 누르면 실을 카우보이처럼 공중에 돌리다가 앞에 적이 있을때 놓으면 적이 묶이고 묶인 적을
+ * 크게 원을 그리며 2바퀴 정도 돌리고 광역으로 내려찍게"), and while it was being made, "그냥 H 톡 누르면 바로 실이 나가게":
+ * no holding it, a tap throws it at once. Four things were asked before it was made and answered: "10칸·30·주변 15·45초
+ * (추천)", "머리 위 수평 원 (추천)", "닿으면 맞고 밀려남" (whom the swung body touches are struck and thrown aside), "가드하면
+ * 안 묶임" (a guard up bounces it off). With the stand out, H throws its loop ahead of its user at once (server
+ * StoneFreeLasso). LASSO_CONTACT ticks on it catches the first one in its way as far as LASSO_REACH ({@link #lassoLane},
+ * as T's thread); one with their guard up bounces it off. Whom it catches it binds, yanks into a level swing round its
+ * user ({@link #lassoAt}: LASSO_RADIUS round a middle at their right, their chest high over the ground), swings round
+ * LASSO_LAPS times, faster and faster, and over its middle down onto the ground before its user: LASSO_DAMAGE to them,
+ * LASSO_AREA_DAMAGE to everyone else within LASSO_AREA of where they land. Whoever the swung body touches on its way is
+ * struck LASSO_SWEEP_DAMAGE and thrown aside, once a lap. Its user is held where they stand from the press until the slam
+ * (until it gets there, if it catches no one). It rests LASSO_COOLDOWN ticks from its end (45 seconds), LASSO_MISS_COOLDOWN
+ * having caught no one. It has no sound yet: one will be put in when the user sends a recording of it.
  */
 public final class StoneFreeRules {
     private StoneFreeRules(){}
@@ -226,97 +229,139 @@ public final class StoneFreeRules {
      */
     public static long swing(long start,int combo){return start*64+(combo&63);}
 
-    // ───────────────────────────── H: the net drawn tight (2.208.0) ─────────────────────────────
+    // ───────────────────────────── H: the lasso (2.209.0) ─────────────────────────────
 
-    /** How far round its user the net is laid (blocks, flat from their feet), and how far under and over their feet one may stand and be in it. */
-    public static final double NET_RADIUS=6,NET_LOW=-1.5,NET_HIGH=2.5;
+    /** How far ahead the lasso catches (blocks): the first one in its way as far as this ({@link #lassoLane}). */
+    public static final double LASSO_REACH=10;
     /**
-     * The net's clock (ticks from the press): its thread is thrown out and the web is laid (NET_SPREAD), everyone in it is
-     * slowed NET_SLOW_TICKS ticks (the user's 1.5 seconds), the net is drawn tight (NET_TIGHT) and drags them in
-     * (NET_PULL), holds them bound a second (NET_BIND, from NET_BOUND), is squeezed on them (NET_SQUEEZE: the harm) and is
-     * let go (NET_LOOSE), its end (NET_LENGTH).
+     * The lasso's clock (ticks): its loop leaves the stand's hand at the press and comes to where it catches
+     * LASSO_CONTACT ticks after it. Whom it catches is swung LASSO_SWING ticks from then: yanked into the swing over the
+     * first LASSO_YANK, swung round LASSO_LAPS times and slammed down before its user, the impact at the end of it
+     * (LASSO_IMPACT from the press); the loop springs off and comes home LASSO_LOOSE ticks after. Catching no one, or
+     * bounced off a guard, it comes home LASSO_MISSED ticks after it got there.
      */
-    public static final int NET_SPREAD=7,NET_SLOW_TICKS=30,NET_TIGHT=NET_SPREAD+NET_SLOW_TICKS,NET_PULL=8,NET_BOUND=NET_TIGHT+NET_PULL,
-        NET_BIND=20,NET_SQUEEZE=NET_BOUND+NET_BIND,NET_LOOSE=12,NET_LENGTH=NET_SQUEEZE+NET_LOOSE;
-    /** Its user is held where they stand (the web's middle) from the press until the squeeze (as Crazy Diamond's H holds its own). */
-    public static final int NET_HOLD=NET_SQUEEZE;
+    public static final int LASSO_CONTACT=8,LASSO_YANK=6,LASSO_SWING=36,LASSO_IMPACT=LASSO_CONTACT+LASSO_SWING,LASSO_LOOSE=10,
+        LASSO_LENGTH=LASSO_IMPACT+LASSO_LOOSE,LASSO_MISSED=12;
+    /** Whom it slammed lie bound this long after the impact (ticks): bound from the catch for LASSO_SWING+LASSO_DOWN. */
+    public static final int LASSO_DOWN=12;
     /**
-     * Holding no one (drawn tight on no one, or the last it held let go of before the squeeze), it is over this many ticks
-     * after (its threads hauled home empty, the stand back in its guard), its user let go of at once, its cooldown from
-     * then: as its T, that ends early when its thread catches no one.
+     * The swing (blocks): round a middle LASSO_HUB to its user's right (as they faced at the press: the stand stands
+     * there), LASSO_RADIUS round it, whom it swings with their feet LASSO_HEIGHT over its user's feet (a standing body's
+     * chest high: they strike whoever stands in its way), LASSO_LAPS times round.
      */
-    public static final int NET_EMPTY=16;
-    /** How much slower one in the net walks while it is laid (40%), and how long each tick's slow lasts (ticks: it lapses at once once they are out of it, or it is drawn tight). */
-    public static final double NET_SLOW=.4;
-    public static final int NET_SLOW_HOLD=3;
-    /** The squeeze's harm. */
-    public static final float NET_DAMAGE=30;
-    /** Ticks from its end until it is ready again: 45 seconds. */
-    public static final int NET_COOLDOWN=900;
-    /** Where the net drags them: the bundle's middle this far ahead of its user (blocks), the ones dragged in this far apart round it. */
-    public static final double NET_FRONT=1.8,NET_GAP=.75;
-    /** How high over the straight way in they are lifted at its middle (blocks): the net drags them a little up off the ground. */
-    public static final double NET_ARC=.45;
+    public static final double LASSO_HUB=.9,LASSO_RADIUS=4,LASSO_HEIGHT=1,LASSO_LAPS=2;
+    /** How the swing speeds up: its angle goes as the swing's share of its time to this power (fastest at the slam). */
+    public static final double LASSO_SPEEDUP=1.5;
+    /** How far round either side of the back of its last lap the swing's plane tips up to come over its middle (radians). */
+    public static final double LASSO_TIP=.9;
+    /** The harms: whom it swings, slammed down; everyone else round where they are slammed; everyone the swung body touches on its way, once a lap. */
+    public static final float LASSO_DAMAGE=30,LASSO_AREA_DAMAGE=15,LASSO_SWEEP_DAMAGE=5;
+    /** How far round where they are slammed the slam strikes (blocks flat), and how far under and over the ground there. */
+    public static final double LASSO_AREA=4,LASSO_AREA_LOW=-1.5,LASSO_AREA_HIGH=2.5;
+    /** How near the swung body one must come to be touched (blocks past their two half widths). */
+    public static final double LASSO_TOUCH=.25;
     /**
-     * One dragged in or held bound that comes to be this far off where the net has them (blocks: something else moved
-     * them) is let go of: a player, whom the server sees late, NET_OFF off the way in or their place; anything dragged
-     * by the server, NET_DRIVEN off where it was put the tick before.
+     * How hard whom the swung body touches are thrown out of its way (some 3 blocks: clear of its next lap), and everyone
+     * round the slam out from it (some 4) (blocks a tick, out; up).
      */
-    public static final double NET_OFF=2.5,NET_DRIVEN=1;
+    public static final double LASSO_PUSH=.6,LASSO_PUSH_UP=.3,LASSO_KNOCK=.8,LASSO_KNOCK_UP=.3;
+    /** Its rest from its end (45 seconds); having caught no one, or bounced off a guard, the short one (10 seconds). */
+    public static final int LASSO_COOLDOWN=900,LASSO_MISS_COOLDOWN=200;
     /**
-     * Whether someone stands in the net: {@code dx}, {@code dz} blocks from its user's feet (flat), {@code dy} above
-     * them, {@code halfWidth} half their own width.
+     * One it swings is let go of: a player (their own client swings them) more than LASSO_OFF off where the swing has them
+     * anywhere from LASSO_LAG ticks back (the server sees them late) to LASSO_AHEAD ticks on ({@link #lassoKept}); anything
+     * the server swings, LASSO_BLOCKED short of where it was to be (a wall) or moved off where it was put.
      */
-    public static boolean netArea(double dx,double dy,double dz,double halfWidth){
-        return Math.hypot(dx,dz)<=NET_RADIUS+halfWidth&&dy>=NET_LOW&&dy<=NET_HIGH;
+    public static final double LASSO_OFF=2.5,LASSO_BLOCKED=1;
+    /**
+     * (2.209.0's own check with two clients) A slow client runs the ticks it is behind on in a burst, and its moves reach the
+     * server together: one swung from six blocks off was three ticks ahead of the server's swing, yanked a block a tick, and
+     * was let go of as moved off it. Ahead is never a way out, so the server looks as far on as a client can catch up at once.
+     */
+    public static final int LASSO_LAG=20,LASSO_AHEAD=10;
+
+    /** Whether one stands in the lasso's way: as T's thread's ({@link #severLane}), LASSO_REACH long. */
+    public static boolean lassoLane(double forward,double side,double height,double halfWidth){
+        return forward>=StarPlatinumRules.NEAR-halfWidth&&forward<=LASSO_REACH+halfWidth
+            &&Math.abs(side)<=StarPlatinumRules.HALF_WIDTH+halfWidth&&height>=StarPlatinumRules.LOW&&height<=StarPlatinumRules.HIGH;
     }
-    /** Whether the net slows whoever is in it {@code age} ticks into the cast (laid, not yet drawn tight). */
-    public static boolean netSlows(long age){return age>=NET_SPREAD&&age<NET_TIGHT;}
-    /**
-     * Whether the bind the net put on one it drew tight {@code into} ticks ago is still due (dragged and bound, until the
-     * squeeze): a player no longer bound before then got out by their evasive. At the squeeze it has just run its
-     * length, which is no evasive (2.208.0: the multiplayer check saw the watcher let go of unharmed just then; as its T
-     * cuts before it asks).
-     */
-    public static boolean netBound(long into){return into>=0&&into<NET_PULL+NET_BIND;}
-    /** How far of the way in one dragged by the net is {@code u} of the way through the drag (0 to 1): faster and faster, as a net hauled in. */
-    public static double netPulled(double u){u=Math.max(0,Math.min(1,u));return Math.pow(u,1.8);}
-    /** How far above the straight way in they are lifted {@code u} of the way through it (blocks). */
-    public static double netLifted(double u){u=Math.max(0,Math.min(1,u));return 4*u*(1-u)*NET_ARC;}
-    /** Where one dragged from ({@code fx}, {@code fy}, {@code fz}) to ({@code hx}, {@code hy}, {@code hz}) is {@code u} of the way through the drag. */
-    public static double[] netPullAt(double fx,double fy,double fz,double hx,double hy,double hz,double u){
-        double k=netPulled(u);
-        return new double[]{fx+(hx-fx)*k,fy+(hy-fy)*k+netLifted(u),fz+(hz-fz)*k};
+    /** Whether one ({@code dx, dy, dz} from where whom it swung are slammed) is in the slam's reach. */
+    public static boolean lassoArea(double dx,double dy,double dz,double halfWidth){
+        return Math.hypot(dx,dz)<=LASSO_AREA+halfWidth&&dy>=LASSO_AREA_LOW&&dy<=LASSO_AREA_HIGH;
     }
-    /** How many places there are before its user for the ones dragged in (more are laid on the last). */
-    public static final int NET_SLOTS=96;
-    private static final double[][] SLOTS=slots();
-    /**
-     * The places before its user, nearest the bundle's middle first: a close-packed lattice NET_GAP apart round the middle
-     * (NET_FRONT ahead), none of it nearer its user than one row short of the middle, so that a crowd is laid out ahead
-     * of them, never on or behind them.
-     */
-    private static double[][] slots(){
-        var all=new java.util.ArrayList<double[]>();double row=NET_GAP*Math.sqrt(3)/2;
-        for(int j=-1;j<=12;j++)for(int i=-14;i<=14;i++)all.add(new double[]{NET_GAP*(i+.5*(j&1)),NET_FRONT+row*j});
-        // the nearest the middle first; of two as near, the one in the middle's own row (so that up to three stand side by
-        // side in a line before its user), then the one farther ahead (the row nearer its user stays clear the longest),
-        // then the right
-        all.sort((a,b)->{
-            double da=Math.hypot(a[0],a[1]-NET_FRONT),db=Math.hypot(b[0],b[1]-NET_FRONT);
-            if(Math.abs(da-db)>1e-6)return Double.compare(da,db);
-            double ra=Math.abs(a[1]-NET_FRONT),rb=Math.abs(b[1]-NET_FRONT);
-            if(Math.abs(ra-rb)>1e-6)return Double.compare(ra,rb);
-            if(Math.abs(a[1]-b[1])>1e-6)return Double.compare(b[1],a[1]);
-            return Double.compare(b[0],a[0]);
-        });
-        return all.subList(0,NET_SLOTS).toArray(new double[0][]);
+    /** How far round past the front the slam ends, on the ground (radians). */
+    public static final double LASSO_DROP=Math.asin(LASSO_HEIGHT/LASSO_RADIUS);
+    /** The swing's last angle (radians round from the way its user faced, toward their right): LASSO_LAPS round and down to the ground before them. */
+    public static final double LASSO_LAST=2*Math.PI*LASSO_LAPS+LASSO_DROP;
+    /** The swing's angle {@code u} ticks after the catch, from {@code first} (where whom it caught stood): faster and faster. */
+    public static double lassoAngle(double first,double u){
+        double x=Math.max(0,Math.min(1,u/LASSO_SWING));
+        return first+(LASSO_LAST-first)*Math.pow(x,LASSO_SPEEDUP);
+    }
+    /** How far the swing's plane has tipped up at angle {@code a} (0 level; 1 upright, over its middle and down before it): round the back of its last lap. */
+    public static double lassoTip(double a){
+        double back=2*Math.PI*LASSO_LAPS-Math.PI,k=(a-(back-LASSO_TIP))/(2*LASSO_TIP);
+        k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);
+    }
+    /** Which lap of the swing it is {@code u} ticks after the catch (0 the first). */
+    public static int lassoLap(double first,double u){return (int)Math.floor((lassoAngle(first,u)-first)/(2*Math.PI));}
+    /** Where one standing at ({@code forward}, {@code right}) of its user (as they faced) is round the swing's middle (radians from the way its user faced, toward their right). */
+    public static double lassoFirst(double forward,double right){
+        double r=right-LASSO_HUB;
+        return forward*forward+r*r<1e-8?0:Math.atan2(r,forward);
+    }
+    /** Where the swing has them at angle {@code a}, as {forward, right, up} of its user's feet (as they faced at the press). */
+    public static double[] lassoRound(double a){
+        double tip=lassoTip(a)*Math.PI/2,c=Math.cos(a),s=Math.sin(a);
+        return new double[]{LASSO_RADIUS*c,LASSO_HUB+LASSO_RADIUS*s*Math.cos(tip),LASSO_HEIGHT-LASSO_RADIUS*s*Math.sin(tip)};
     }
     /**
-     * Where the {@code k}th one dragged in lies (from 0): {blocks to its user's right, blocks ahead of them}. The first at
-     * the bundle's middle, NET_FRONT ahead, the rest round it nearest first, no two closer than NET_GAP.
+     * Where whom it caught are {@code u} ticks after the catch (their feet), as {forward, right, up} of its user's feet
+     * (as they faced at the press), from where they stood ({@code f, r, h}, the same way): yanked from there into the swing
+     * over LASSO_YANK ticks (eased in and out of it, already going round), swung round, the last of it over its middle
+     * and down to the ground before its user; there from LASSO_SWING on.
      */
-    public static double[] netSlot(int k){var s=SLOTS[Math.max(0,Math.min(NET_SLOTS-1,k))];return new double[]{s[0],s[1]};}
-    /** The tick it is ready again after ending at {@code end} (let go after the squeeze, or stopped short). */
-    public static long netReady(long end){return end+NET_COOLDOWN;}
+    public static double[] lassoLocal(double f,double r,double h,double u){
+        if(u<=0)return new double[]{f,r,h};
+        double first=lassoFirst(f,r);
+        double[] at=lassoRound(lassoAngle(first,u));
+        if(u>=LASSO_YANK)return at;
+        double k=u/LASSO_YANK;k=k*k*(3-2*k);
+        return new double[]{f+(at[0]-f)*k,r+(at[1]-r)*k,h+(at[2]-h)*k};
+    }
+    /** As {@link #lassoLocal}, in the world: its user's feet at ({@code cx, cy, cz}) facing {@code yaw} as it was thrown, whom it caught at ({@code x, y, z}). */
+    public static double[] lassoAt(double cx,double cy,double cz,float yaw,double x,double y,double z,double u){
+        double a=Math.toRadians(yaw),fx=-Math.sin(a),fz=Math.cos(a),rx=-fz,rz=fx;
+        double dx=x-cx,dz=z-cz;
+        double[] l=lassoLocal(dx*fx+dz*fz,dx*rx+dz*rz,y-cy,u);
+        return new double[]{cx+fx*l[0]+rx*l[1],cy+l[2],cz+fz*l[0]+rz*l[1]};
+    }
+    /**
+     * Whether the swung body (feet going from {@code a} to {@code b} over a tick, {@code width} wide and {@code height}
+     * high) touches one standing at {@code at} ({@code w} wide, {@code h} high): within LASSO_TOUCH of them anywhere along
+     * its way (flat), and the two overlapping up and down.
+     */
+    public static boolean lassoTouches(double ax,double ay,double az,double bx,double by,double bz,double width,double height,double x,double y,double z,double w,double h){
+        double reach=(width+w)*.5+LASSO_TOUCH;
+        for(int i=0;i<=4;i++){
+            double k=i/4.0,px=ax+(bx-ax)*k,py=ay+(by-ay)*k,pz=az+(bz-az)*k;
+            if(Math.hypot(x-px,z-pz)<=reach&&py<y+h&&py+height>y)return true;
+        }
+        return false;
+    }
+    /**
+     * Whether a player it swings (their own client swings them) is still on its way {@code u} ticks after the catch, their
+     * feet at ({@code x, y, z}): within LASSO_OFF of where the swing has them ({@link #lassoAt}: its user's feet at
+     * ({@code cx, cy, cz}) facing {@code yaw}, caught at ({@code fx, fy, fz})) at any tick from LASSO_LAG back to LASSO_AHEAD on.
+     */
+    public static boolean lassoKept(double cx,double cy,double cz,float yaw,double fx,double fy,double fz,long u,double x,double y,double z){
+        for(long k=Math.max(0,u-LASSO_LAG),last=Math.min(LASSO_SWING,u+LASSO_AHEAD);k<=last;k++){
+            double[] a=lassoAt(cx,cy,cz,yaw,fx,fy,fz,k);
+            double dx=x-a[0],dy=y-a[1],dz=z-a[2];
+            if(dx*dx+dy*dy+dz*dz<=LASSO_OFF*LASSO_OFF)return true;
+        }
+        return false;
+    }
+    /** When it is ready again: its rest from its end, the short one if it caught no one. */
+    public static long lassoReady(long end,boolean caught){return end+(caught?LASSO_COOLDOWN:LASSO_MISS_COOLDOWN);}
 }

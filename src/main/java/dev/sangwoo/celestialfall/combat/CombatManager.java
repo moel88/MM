@@ -205,7 +205,7 @@ public final class CombatManager {
         // (2.182.0) its H, from the press until the slam: held where they stand
         if(dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.holding(p))return true;
         // (2.208.0) Stone Free's H, from the press until the squeeze: held where they stand, the web's middle
-        if(dev.sangwoo.celestialfall.stand.StoneFreeNet.holding(p))return true;
+        if(dev.sangwoo.celestialfall.stand.StoneFreeLasso.holding(p))return true;
         // (2.109.0) glowing before a skill with a cutscene is cast (CutsceneGlow): they may only walk
         if(CutsceneGlow.glowing(p))return true;
         var e=STATES.get(p.getUuid());if(e==null)return false;
@@ -219,7 +219,7 @@ public final class CombatManager {
         if(HitStun.stunned(p)||dev.sangwoo.celestialfall.stand.KagenoManager.busy(p)||dev.sangwoo.celestialfall.isosang.IsosangAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaHeal.busy(p)||dev.sangwoo.celestialfall.stand.StarPlatinumRush.rushing(p)
             ||dev.sangwoo.celestialfall.stand.StarPlatinumInhale.inhaling(p)||dev.sangwoo.celestialfall.stand.GoldExperienceHeal.selfing(p)||dev.sangwoo.celestialfall.stand.StoneFreeBody.sewing(p)||dev.sangwoo.celestialfall.stand.StarPlatinumBeatdown.involved(p)||dev.sangwoo.celestialfall.stand.StandArrow.stabbing(p)
             ||CutsceneGlow.glowing(p)||dev.sangwoo.celestialfall.xchara.XCharaUltimate.involved(p)||dev.sangwoo.celestialfall.samurai.SamuraiUltimate.involved(p)
-            ||dev.sangwoo.celestialfall.stand.GoldExperienceTree.holding(p)||dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.held(p)||dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.holding(p)||dev.sangwoo.celestialfall.stand.StoneFreeNet.holding(p))return true;
+            ||dev.sangwoo.celestialfall.stand.GoldExperienceTree.holding(p)||dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.held(p)||dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.holding(p)||dev.sangwoo.celestialfall.stand.StoneFreeLasso.holding(p))return true;
         var e=STATES.get(p.getUuid());return e!=null&&e.entityId==p.getId()&&e.dimension.equals(p.getWorld().getRegistryKey().getValue())&&e.state.locked(p.getWorld().getTime());
     }
     /**
@@ -275,7 +275,7 @@ public final class CombatManager {
         }
         long now=p.getWorld().getTime();var s=state(p);
         s.incapacitate(now,ticks,slowTicks,slow);
-        dev.sangwoo.celestialfall.stand.StarPlatinumAttack.struck(p);dev.sangwoo.celestialfall.stand.StarPlatinumRush.struck(p);dev.sangwoo.celestialfall.stand.GoldExperienceHeal.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeBody.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeSever.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeNet.struck(p);
+        dev.sangwoo.celestialfall.stand.StarPlatinumAttack.struck(p);dev.sangwoo.celestialfall.stand.StarPlatinumRush.struck(p);dev.sangwoo.celestialfall.stand.GoldExperienceHeal.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeBody.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeSever.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeLasso.struck(p);
         dev.sangwoo.celestialfall.stand.StarPlatinumInhale.struck(p);dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.struck(p);
         dev.sangwoo.celestialfall.stand.KagenoManager.disable(p);dev.sangwoo.celestialfall.isosang.IsosangAttack.struck(p);dev.sangwoo.celestialfall.xchara.XCharaAttack.struck(p);dev.sangwoo.celestialfall.xchara.XCharaHeal.struck(p);
         p.clearActiveItem();p.setSprinting(false);if(p.currentScreenHandler!=p.playerScreenHandler)p.closeHandledScreen();
@@ -340,7 +340,7 @@ public final class CombatManager {
         }
         var s=state(p);
         s.stagger(now,until,Stagger.SLOW);
-        dev.sangwoo.celestialfall.stand.StarPlatinumAttack.struck(p);dev.sangwoo.celestialfall.stand.StarPlatinumRush.struck(p);dev.sangwoo.celestialfall.stand.GoldExperienceHeal.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeBody.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeSever.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeNet.struck(p);
+        dev.sangwoo.celestialfall.stand.StarPlatinumAttack.struck(p);dev.sangwoo.celestialfall.stand.StarPlatinumRush.struck(p);dev.sangwoo.celestialfall.stand.GoldExperienceHeal.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeBody.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeSever.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeLasso.struck(p);
         dev.sangwoo.celestialfall.stand.StarPlatinumInhale.struck(p);dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.struck(p);
         dev.sangwoo.celestialfall.stand.KagenoManager.disable(p);dev.sangwoo.celestialfall.isosang.IsosangAttack.struck(p);dev.sangwoo.celestialfall.xchara.XCharaAttack.struck(p);dev.sangwoo.celestialfall.xchara.XCharaHeal.struck(p);
         p.clearActiveItem();p.setSprinting(false);if(p.currentScreenHandler!=p.playerScreenHandler)p.closeHandledScreen();

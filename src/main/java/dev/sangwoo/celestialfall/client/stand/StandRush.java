@@ -509,7 +509,7 @@ public final class StandRush {
         boolean free=StandManager.stoneFree(p)&&StonePresence.out(p)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()
             &&(r==null||!r.on()&&(!r.predicted||r.endHeard))
             // (2.200.0) nor while its strong punch is thrown (the server's StarPlatinumRush.start)
-            &&!StonePunch.localPunching()&&!StoneSever.localSevering()&&!StoneNet.localNetting();
+            &&!StonePunch.localPunching()&&!StoneSever.localSevering()&&!StoneLasso.localLassoing();
         // (the other stands' rushes' cooldowns are not this one's, as on the server)
         long ready=r==null||r.kind!=StarPlatinumRush.STONE||r.ready<=0?Long.MIN_VALUE:r.ready;
         int did=STONE_PREDICTION.press(now,free,ready);

@@ -28,14 +28,15 @@ import java.util.List;
  * behind it, its left hand out ahead and low where the thread ran, its left knee up, its head still on whom the thread
  * holds). The thread itself is not a stance's: it is drawn from the fingers of that hand (client StoneSeverRender).
  * <p>
- * (2.208.0, its H, the net drawn tight; the stances are mine to choose) The net thrown (rising a little and opening out,
- * both arms flung wide and down with their hands open and their fingers spread, its head bowed over the web it lays,
- * its legs apart) and the net hauled in (leaning back, both fists dragged back past its ribs with the elbows out behind
- * it, its knees up, its head on whom it hauls). The net is not a stance's: it is drawn from its two hands (client
- * StoneNetRender).
+ * (2.209.0, its H, the lasso; the stances are mine to choose) The loop thrown (turned into its right arm, which is
+ * whipped out ahead of it and a little up with its hand open, its left arm flung back), the swing (risen, its right arm
+ * straight up over its head with the fist closed on the thread, its left arm out for balance, leaning back from whom
+ * it swings, its legs braced apart) and the slam (its right arm brought down hard before it, its body bent over it, its
+ * knees drawn up). The thread and the loop are not a stance's: they are drawn from its right hand (client
+ * StoneLassoRender).
  */
 public final class StoneFreeStance {
-    public static final List<String> NAMES=List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","punch_wind","punch","sever_cast","sever_pull","net_cast","net_haul");
-    public static final int IDLE=0,HERO=1,SUMMON=2,GUARD=3,RUSH_L=4,RUSH_L_HI=5,RUSH_L_LO=6,RUSH_R=7,RUSH_R_HI=8,RUSH_R_LO=9,PUNCH_WIND=10,PUNCH=11,SEVER_CAST=12,SEVER_PULL=13,NET_CAST=14,NET_HAUL=15;
+    public static final List<String> NAMES=List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","punch_wind","punch","sever_cast","sever_pull","lasso_throw","lasso_swing","lasso_slam");
+    public static final int IDLE=0,HERO=1,SUMMON=2,GUARD=3,RUSH_L=4,RUSH_L_HI=5,RUSH_L_LO=6,RUSH_R=7,RUSH_R_HI=8,RUSH_R_LO=9,PUNCH_WIND=10,PUNCH=11,SEVER_CAST=12,SEVER_PULL=13,LASSO_THROW=14,LASSO_SWING=15,LASSO_SLAM=16;
     private StoneFreeStance(){}
 }

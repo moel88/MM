@@ -475,22 +475,23 @@ public final class SkillShots implements ClientModInitializer {
                 stoneTLast=ts;
             }
         }
-        // (2.208.0) Stone Free's H, the net: as it changes (its clock apart) and every half second while a cast shows, the
-        // cast as drawn here ("t,tight,squeezed,stopped,why,caught,freed,struck,guarded,inside,here,ready,hands,drag"), the
-        // server's (its phase, start, tight, end, ready and how many it holds, and the server's tick), where its user stands
+        // (2.209.0) Stone Free's H, the lasso: as it changes (its clock apart) and every half second while a cast shows, the
+        // cast as drawn here (StoneLasso.describe: caught, bounced, no one, let go of, slammed, stopped and why, whom, whom the
+        // swing and the slam struck, here, ready, hand, drag), the server's (its phase, start, catch, end, ready and whom it
+        // caught, and the server's tick), where its user stands
         // and, for the dummy, a husk and a second player, where each stands from its user (ahead and to the right of the way
         // it faces, and up), its health, how long it is still held (a dummy's) or whether it is incapacitated (a player's)
         // and how fast it may walk
         if(mc.player!=null&&mc.world!=null&&dev.sangwoo.celestialfall.stand.StandManager.stoneFree(mc.player)){
-            String hd=dev.sangwoo.celestialfall.client.stand.StoneNet.describe(mc.player.getUuid());
+            String hd=dev.sangwoo.celestialfall.client.stand.StoneLasso.describe(mc.player.getUuid());
             String hs=hd.replaceAll("^t=[^ ]*","").replaceAll("drag=\\d+","drag=");
             if(!hd.equals("none")&&(!hs.equals(stoneHLast)||age%10==0)){
                 var server=mc.getServer();String sv="no server";StringBuilder who=new StringBuilder();
                 if(server!=null){
                     var sp=server.getPlayerManager().getPlayer(mc.player.getUuid());
-                    long[] sd=sp==null?null:dev.sangwoo.celestialfall.stand.StoneFreeNet.describe(sp);
+                    long[] sd=sp==null?null:dev.sangwoo.celestialfall.stand.StoneFreeLasso.describe(sp);
                     long now=server.getOverworld().getTime();
-                    sv=sd==null?"server none":String.format(Locale.ROOT,"server phase %d, start %d, tight %d, end %d, ready %d, holds %d, now %d",sd[0],sd[1],sd[2],sd[3],sd[4],sd[5],now);
+                    sv=sd==null?"server none":String.format(Locale.ROOT,"server phase %d, start %d, caught %d, end %d, ready %d, whom %d, now %d",sd[0],sd[1],sd[2],sd[3],sd[4],sd[5],now);
                     if(sp!=null){
                         var f=net.minecraft.util.math.Vec3d.fromPolar(0,sp.getYaw());var right=new net.minecraft.util.math.Vec3d(-f.z,0,f.x);var o=sp.getPos();
                         who.append(String.format(Locale.ROOT,"user at (%.3f, %.3f, %.3f), health %.1f",o.x,o.y,o.z,sp.getHealth()));
