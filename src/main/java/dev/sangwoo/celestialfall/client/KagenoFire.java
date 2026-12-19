@@ -85,6 +85,12 @@ public final class KagenoFire {
      */
     public static void dust(Matrix4f m,Vec3d camera,List<Vec3d> pts,List<float[]> cells,float age){cells(m,camera,pts,cells,age,14);}
     /**
+     * (2.212.0) Orange flame cells on the same fixed planes (shader mode 19: Stone Free's beatdown's flame as its user
+     * names it), each {size, alpha, heat, wisp, seed} as the fire cells': heat from black smoke through deep red, orange
+     * and amber to a yellow-white core, laid in flat bands with a thin dark edge.
+     */
+    public static void flames(Matrix4f m,Vec3d camera,List<Vec3d> pts,List<float[]> cells,float age){cells(m,camera,pts,cells,age,19);}
+    /**
      * A ring of blue mist standing round {@code centre} (shader mode 17, 2.82.11: the mist round Lee So-sang's sword
      * formation, as the user's marked screenshot shows it): upright quads fixed in the world, farthest first, between the
      * angles i/n and (i+1)/n of a turn (the world's x to z), {@code radius[i]} out and {@code height[i]} up there (n+1

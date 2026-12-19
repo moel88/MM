@@ -107,12 +107,15 @@ public final class StonePresence {
      * {@code hidden}: none show (a strange space's, a flat frame's or a painted shot's cutscene has the screen).
      */
     static void render(MinecraftClient mc,WorldRenderContext c,boolean hidden,List<StandPresence.Drawn> drawn){
-        frames++;StonePunch.frame();StoneSever.frame();StoneLasso.frame();
+        frames++;StonePunch.frame();StoneSever.frame();StoneLasso.frame();StoneBeatdown.frame();
         for(var s:ALL.values())s.drawn=false;
         if(hidden||ALL.isEmpty())return;
         float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();
+        // (2.212.0) its beatdown's painted shots: only its own stand is in them
+        var painted=StoneStage.standsOut()?StoneBeatdown.onCamera():null;
         for(var s:ALL.values()){
             if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible())continue;
+            if(painted!=null&&!painted.user.equals(s.owner))continue;
             var look=s.puppet.look;
             // its user stopped in a time stop: as it stood on the last frame drawn before, nothing of it stirring
             if(StandTimeStop.stopped(p)&&s.heldAt!=null){
@@ -132,13 +135,13 @@ public final class StonePresence {
             dispatcher.render(s.puppet,at.x-cam.x,at.y-cam.y,at.z-cam.z,yaw,delta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,delta));
             drawn.add(new StandPresence.Drawn(s.puppet,p,delta));
             s.body=new StandPresence.Body(at,yaw,look.scale);s.bodyFrame=frames;
-            // (2.199.0) the rush: the afterimages of its flying arms, pale blue, each a body of its own
-            if(rush!=null){
+            // (2.199.0) the rush: the afterimages of its flying arms, pale blue, each a body of its own (2.212.0: and its beatdown's rush's)
+            if(rush!=null||s.beat!=null){
                 for(int i=0;i<StoneRush.PHANTOMS.length;i++){
                     if(s.arms[i]==null)s.arms[i]=new StonePuppet(mc.world);
                     var arm=s.arms[i];
                     java.util.Arrays.fill(arm.look.weights,0);
-                    float a=StoneRush.phantom(rush,i,delta,arm.look)*look.alpha;if(a<.02f)continue;
+                    float a=(rush!=null?StoneRush.phantom(rush,i,delta,arm.look):StoneBeatdown.phantom(s.beat,i,delta,arm.look))*look.alpha;if(a<.02f)continue;
                     arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
                     arm.look.red=StoneRush.RED;arm.look.green=StoneRush.GREEN;arm.look.blue=StoneRush.BLUE;
                     arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
@@ -202,8 +205,10 @@ public final class StonePresence {
         /** Where it was last drawn and the frame it was drawn in; (2.199.0) the bodies of its rush's flying arms; the rush's place for it this frame. */
         StandPresence.Body body;long bodyFrame=-1;final StonePuppet[] arms=new StonePuppet[StoneRush.PHANTOMS.length];
         final GoldRush.Shape shape=new GoldRush.Shape(),shape2=new GoldRush.Shape();
-        /** (2.205.0) How long each of its skills has been going this frame (its rush, its strong punch, its T; 2.208.0, its H; none: no time at all) and the order they are laid in. */
-        private final float[] ages=new float[4];private final int[] order=new int[4];
+        /** (2.205.0) How long each of its skills has been going this frame (its rush, its strong punch, its T; 2.208.0, its H; 2.212.0, its G; none: no time at all) and the order they are laid in. */
+        private final float[] ages=new float[5];private final int[] order=new int[5];
+        /** (2.212.0) Its beatdown this frame, if its stances are on it (null: not). */
+        StoneBeatdown.Beat beat;
         /** Whether it stands in front of its user this frame (its rush's place: {@code shape}). */
         boolean front;
         final float[] scratch=new float[StoneFreeStance.NAMES.size()];
@@ -246,22 +251,26 @@ public final class StonePresence {
             var sever=out?StoneSever.of(owner):null;
             // (2.209.0) and its H, the lasso (laid with them the same way: begun together, it is the last)
             var lasso=out?StoneLasso.of(owner):null;
+            // (2.212.0) and its G, the beatdown (laid with them the same way: begun together, it is the last)
+            var beatdown=out?StoneBeatdown.of(owner):null;
             ages[0]=rush==null?Float.NEGATIVE_INFINITY:rush.age(delta);ages[1]=punch==null?Float.NEGATIVE_INFINITY:punch.age(delta);ages[2]=sever==null?Float.NEGATIVE_INFINITY:sever.age(delta);
-            ages[3]=lasso==null?Float.NEGATIVE_INFINITY:lasso.age(delta);
-            order[0]=0;order[1]=1;order[2]=2;order[3]=3;
-            for(int i=1;i<4;i++)for(int j=i;j>0&&ages[order[j]]>ages[order[j-1]];j--){int o=order[j];order[j]=order[j-1];order[j-1]=o;}
-            boolean rushing=false,punching=false,severing=false,lassoing=false;
-            for(int n=0;n<4;n++){
+            ages[3]=lasso==null?Float.NEGATIVE_INFINITY:lasso.age(delta);ages[4]=beatdown==null?Float.NEGATIVE_INFINITY:beatdown.age(delta);
+            order[0]=0;order[1]=1;order[2]=2;order[3]=3;order[4]=4;
+            for(int i=1;i<5;i++)for(int j=i;j>0&&ages[order[j]]>ages[order[j-1]];j--){int o=order[j];order[j]=order[j-1];order[j-1]=o;}
+            boolean rushing=false,punching=false,severing=false,lassoing=false,beating=false;
+            var home=p.getLerpedPos(delta);
+            for(int n=0;n<5;n++){
                 int of=order[n];
-                if(of==0?rush==null:of==1?punch==null:of==2?sever==null:lasso==null)continue;
+                if(of==0?rush==null:of==1?punch==null:of==2?sever==null:of==3?lasso==null:beatdown==null)continue;
                 var into=front?shape2:shape;if(front)shape2.clear();
                 if(!(of==0?StoneRush.pose(rush,delta,look,into,scratch):of==1?StonePunch.pose(punch,delta,look,into,scratch):of==2?StoneSever.pose(sever,delta,look,into,scratch)
-                    :StoneLasso.pose(lasso,delta,look,into,scratch)))continue;
+                    :of==3?StoneLasso.pose(lasso,delta,look,into,scratch):StoneBeatdown.pose(beatdown,delta,look,into,scratch,home)))continue;
                 if(front)shape.over(shape2);
                 front=true;
-                if(of==0)rushing=true;else if(of==1)punching=true;else if(of==2)severing=true;else lassoing=true;
+                if(of==0)rushing=true;else if(of==1)punching=true;else if(of==2)severing=true;else if(of==3)lassoing=true;else beating=true;
             }
             if(!rushing)rush=null;
+            beat=beating?beatdown:null;
             float calm=front?1-shape.engage:1;
             float yawNow=(float)follow.yaw(delta);
             double vx=follow.vx(delta),vz=follow.vz(delta);
@@ -279,6 +288,8 @@ public final class StonePresence {
             if(severing)look.glow=Math.max(look.glow,look.out*(1+.6f*StoneSever.glow(sever,sever.age(delta))));
             // (2.209.0) and as its H's lasso is thrown, swung and slammed down
             if(lassoing)look.glow=Math.max(look.glow,look.out*(1+.6f*StoneLasso.glow(lasso,lasso.age(delta))));
+            // (2.212.0) its G: leaning into its rush and its last blow, and burning brighter through it
+            if(beating){float bt=beatdown.age(delta);look.lean+=StoneBeatdown.lean(beatdown,bt)*look.out;look.glow=Math.max(look.glow,look.out*(1+StoneBeatdown.glow(beatdown,bt)));}
             // (2.210.0) and as its H's strip is worn, brighter as it takes blows in
             var strip=out?StoneMobius.of(owner):null;
             if(strip!=null){float st=strip.age(delta);if(strip.shows(st))look.glow=Math.max(look.glow,look.out*(1+(.25f+.55f*strip.charge(st))*strip.shown(st)));}
@@ -289,6 +300,8 @@ public final class StonePresence {
             if(lassoing)StoneLasso.hands(lasso,look,puppet.getPos(),puppet.getYaw());
             // (2.200.0) its strong punch's arm, from where its body now stands: where its fist is thrown to and how far out its cord has run
             if(punching)StonePunch.arm(MinecraftClient.getInstance(),punch,p,delta,look,puppet.getPos(),puppet.getYaw());
+            // (2.212.0) its G's thread arm (its opening punch's and its last blow's), and the hand its threads go out of
+            if(beating){StoneBeatdown.arm(MinecraftClient.getInstance(),beatdown,p,delta,look,puppet.getPos(),puppet.getYaw());StoneBeatdown.hand(beatdown,puppet.getPos(),puppet.getYaw(),look.scale);}
             return rush;
         }
         /**

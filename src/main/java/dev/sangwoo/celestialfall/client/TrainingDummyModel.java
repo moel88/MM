@@ -16,6 +16,8 @@ public final class TrainingDummyModel extends BipedEntityModel<TrainingDummyEnti
         var doubled=dev.sangwoo.celestialfall.client.xchara.CloneClient.doublePose(d);
         if(doubled!=null){MotionRig.apply(this,doubled,0,0);hat.visible=false;return;}
         var beat=dev.sangwoo.celestialfall.client.stand.BeatdownPose.struckOf(d,delta);
+        // (2.212.0) Stone Free's beatdown: pounded, thrown up, wound in its threads and sewn to the wall
+        if(beat==null)beat=dev.sangwoo.celestialfall.client.stand.StoneBeatdown.struckOf(d,delta);
         // (2.125.0) seized by X Chara's double: hanging in the air, flung, held in the wall
         boolean flung=false;
         if(beat==null){beat=dev.sangwoo.celestialfall.client.xchara.CloneClient.struckPose(d,delta);flung=beat!=null;}

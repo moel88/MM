@@ -18,6 +18,8 @@ public abstract class XCharaSpaceMixin {
         int light=dev.sangwoo.celestialfall.client.xchara.XCharaClient.light(entity);
         // (2.177.0; 2.181.0) and Crazy Diamond's beatdown's painted shots
         if(light<0)light=dev.sangwoo.celestialfall.client.stand.DiamondStage.light(entity);
+        // (2.212.0) and Stone Free's
+        if(light<0)light=dev.sangwoo.celestialfall.client.stand.StoneStage.light(entity);
         if(light>=0)ci.setReturnValue(light);
     }
 }

@@ -166,17 +166,21 @@ public final class StandPresence {
         // (2.177.0; 2.181.0) Crazy Diamond's beatdown's painted shots: only its own stand is in them (DiamondPresence); the
         // shot of their hand out of its rock: none
         boolean painted=DiamondStage.standsOut();
+        // (2.212.0) and Stone Free's: only its own stand is in them (StonePresence)
+        boolean stone=StoneStage.standsOut();
         // (2.146.0) every Gold Experience that is out, before the auras are laid
-        GoldPresence.render(mc,c,hidden||painted,DRAWN);
+        GoldPresence.render(mc,c,hidden||painted||stone,DRAWN);
         // (2.170.0) and every Crazy Diamond
-        DiamondPresence.render(mc,c,hidden,DRAWN);
+        DiamondPresence.render(mc,c,hidden||stone,DRAWN);
         // (2.190.0) and every Stone Free
         StonePresence.render(mc,c,hidden||painted,DRAWN);
         // (2.205.0) Stone Free's T: its thread out to the one it has, and the parts it has cut off, lying where they fell
-        StoneSeverRender.render(mc,c,hidden||painted);
+        StoneSeverRender.render(mc,c,hidden||painted||stone);
         // (2.208.0) and its H: the web, and the threads it hauls whom it caught in by
-        StoneLassoRender.render(mc,c,hidden||painted);
-        if(ALL.isEmpty()||hidden||painted){glow(mc,c,new ArrayList<>(),0);return;}
+        StoneLassoRender.render(mc,c,hidden||painted||stone);
+        // (2.212.0) and its G: its threads thrown after the one it struck, and the stitches sewing them to the wall
+        StoneBeatdownRender.render(mc,c,hidden||painted);
+        if(ALL.isEmpty()||hidden||painted||stone){glow(mc,c,new ArrayList<>(),0);return;}
         float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();frames++;
         for(var s:ALL.values()){
             s.drawn=false;
@@ -267,7 +271,7 @@ public final class StandPresence {
     static boolean shows(WorldRenderContext c,PlayerEntity p){
         boolean eyes=p==c.camera().getFocusedEntity()&&!c.camera().isThirdPerson();
         // (2.66.1: nor round its user while a beatdown's camera leaves them undrawn)
-        return !eyes&&!StandBeatdown.hidden(p)&&!(dev.sangwoo.celestialfall.client.xchara.XCharaClient.spaceHidden()||dev.sangwoo.celestialfall.client.samurai.SamuraiClient.flat())&&(c.frustum()==null||c.frustum().isVisible(p.getBoundingBox().expand(1)));
+        return !eyes&&!StandBeatdown.hidden(p)&&!StoneBeatdown.hidden(p)&&!(dev.sangwoo.celestialfall.client.xchara.XCharaClient.spaceHidden()||dev.sangwoo.celestialfall.client.samurai.SamuraiClient.flat())&&(c.frustum()==null||c.frustum().isVisible(p.getBoundingBox().expand(1)));
     }
     /** The aura's bearers, and every body glowing sky blue as it uses a skill with a cutscene (CutsceneFlash), drawn round them. */
     private static void glow(MinecraftClient mc,WorldRenderContext c,List<StandAuraLayer.Bearer> bearers,float flare){

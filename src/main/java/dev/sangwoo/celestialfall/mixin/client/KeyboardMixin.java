@@ -27,6 +27,8 @@ public abstract class KeyboardMixin {
         // (2.208.0) Stone Free's H: the net drawn tight
         // (2.210.0) Stone Free's H is the Möbius strip (the lasso is the OP command's only)
         if(dev.sangwoo.celestialfall.client.stand.StoneMobius.key(window,key,action,modifiers)){ci.cancel();return;}
+        // (2.212.0) Stone Free's G, its beatdown
+        if(dev.sangwoo.celestialfall.client.stand.StoneBeatdown.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.172.0) Crazy Diamond's Y: its restoration mode
         if(dev.sangwoo.celestialfall.client.stand.DiamondMode.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.173.0) Crazy Diamond's T, its blood (its chat on Enter)

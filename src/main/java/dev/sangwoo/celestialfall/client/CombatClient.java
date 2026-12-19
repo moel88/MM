@@ -161,7 +161,9 @@ public final class CombatClient {
             &&!DeathView.active()&&dev.sangwoo.celestialfall.client.engine.EngineClient.evades()
             // (2.180.0) not while Crazy Diamond's beatdown cutscene has them, though its rock is closed round them before it
             // ends (the server lets none out of a cutscene: CombatManager.evadeValid); out of the rock once it has ended
-            &&dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.running(mc.player)==null;
+            &&dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.running(mc.player)==null
+            // (2.212.0) nor while Stone Free's has them (sewn to the wall as it ends)
+            &&dev.sangwoo.celestialfall.client.stand.StoneBeatdown.running(mc.player)==null;
     }
     public static boolean punch() {
         var mc=MinecraftClient.getInstance();

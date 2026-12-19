@@ -27,6 +27,8 @@ public abstract class BeatdownRenderMixin {
         // (2.148.0) their own soul drawn where it walks: none of the body's offsets
         if(dev.sangwoo.celestialfall.client.stand.SoulClient.drawing(e))return;
         var offset=StandBeatdown.offset(e,delta);if(offset!=null)ci.setReturnValue(ci.getReturnValue().add(offset));
+        // (2.212.0) Stone Free's beatdown: the one struck knocked back, thrown up and sewn to the wall where its cutscene shows them
+        var sewn=dev.sangwoo.celestialfall.client.stand.StoneBeatdown.offset(e,delta);if(sewn!=null)ci.setReturnValue(ci.getReturnValue().add(sewn));
         // (2.112.0) X Chara's G's strange space: the one marked hangs across from its user
         var space=dev.sangwoo.celestialfall.client.xchara.XCharaClient.offset(e,delta);if(space!=null)ci.setReturnValue(ci.getReturnValue().add(space));
         // (2.143.0) the samurai's G: its user where the server put them at once (beyond the one marked in its side shots), the one marked where they are held
@@ -51,7 +53,7 @@ public abstract class BeatdownRenderMixin {
     /** No names over anyone's head while this client's camera is a beatdown's cutscene's (2.66.0: its close shots had the one struck's name fill the frame), as its HUD is hidden. */
     @Inject(method="render(Lnet/minecraft/entity/Entity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",at=@At("HEAD"),cancellable=true)
     private void botand$beatdownNames(Entity e,float yaw,float delta,MatrixStack matrices,VertexConsumerProvider vertices,int light,CallbackInfo ci){
-        if(StandBeatdown.cinematic()!=null||dev.sangwoo.celestialfall.client.stand.GoldBeatdown.cinematic()!=null||dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.cinematic()!=null||dev.sangwoo.celestialfall.client.xchara.XCharaClient.cinematic()!=null||dev.sangwoo.celestialfall.client.samurai.SamuraiClient.cinematic()!=null)ci.cancel();
+        if(StandBeatdown.cinematic()!=null||dev.sangwoo.celestialfall.client.stand.GoldBeatdown.cinematic()!=null||dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.cinematic()!=null||dev.sangwoo.celestialfall.client.stand.StoneBeatdown.cinematic()!=null||dev.sangwoo.celestialfall.client.xchara.XCharaClient.cinematic()!=null||dev.sangwoo.celestialfall.client.samurai.SamuraiClient.cinematic()!=null)ci.cancel();
         // (2.127.0) nor over a body drawn again as X Chara's pull's flat silhouette
         else if(dev.sangwoo.celestialfall.client.xchara.PullClient.silhouetting())ci.cancel();
     }
@@ -59,6 +61,8 @@ public abstract class BeatdownRenderMixin {
     private void botand$beatdownSeen(Entity e,Frustum frustum,double x,double y,double z,CallbackInfoReturnable<Boolean> ci){
         // (2.66.0: not drawn while its shot is from their own eyes)
         if(StandBeatdown.hidden(e)){ci.setReturnValue(false);return;}
+        // (2.212.0) Stone Free's beatdown: nobody but its two in its painted shots, nor whoever the camera is inside
+        if(dev.sangwoo.celestialfall.client.stand.StoneBeatdown.hidden(e)){ci.setReturnValue(false);return;}
         // (2.83.0) Lee So-sang's G's own space: nobody else is in it (GStage)
         if(dev.sangwoo.celestialfall.client.isosang.GStage.hides(e)){ci.setReturnValue(false);return;}
         // (2.112.0) X Chara's G's strange space: only its two in it, drawn where it shows them
@@ -83,6 +87,8 @@ public abstract class BeatdownRenderMixin {
         if(dragged!=null&&frustum.isVisible(e.getBoundingBox().offset(dragged).expand(1))){ci.setReturnValue(true);return;}
         var flung=dev.sangwoo.celestialfall.client.stand.DiamondBreak.offset(e,1);
         if(flung!=null&&frustum.isVisible(e.getBoundingBox().offset(flung).expand(1))){ci.setReturnValue(true);return;}
+        var sewn=dev.sangwoo.celestialfall.client.stand.StoneBeatdown.offset(e,1);
+        if(sewn!=null&&frustum.isVisible(e.getBoundingBox().offset(sewn).expand(1.5))){ci.setReturnValue(true);return;}
         var offset=StandBeatdown.offset(e,1);
         if(offset!=null&&frustum.isVisible(e.getBoundingBox().offset(offset).expand(1)))ci.setReturnValue(true);
     }

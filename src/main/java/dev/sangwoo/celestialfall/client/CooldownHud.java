@@ -243,8 +243,10 @@ public final class CooldownHud {
         // (2.176.0) and Crazy Diamond's G's (its own length; not kept in the ledger, as Gold Experience's)
         if(!gold)dev.sangwoo.celestialfall.client.stand.GoldBeatdown.forget(p.getUuid());
         if(!diamond)dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.forget(p.getUuid());
-        long beatdown=gold?dev.sangwoo.celestialfall.client.stand.GoldBeatdown.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.ready(p.getUuid()):!star?0:ledger?LongCooldownsClient.ready(LongCooldowns.Skill.BEATDOWN):dev.sangwoo.celestialfall.client.stand.StandAttack.beatdownReady(p.getUuid());
-        int beatdownLength=gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.BEAT_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BEAT_COOLDOWN:ledger?LongCooldownsClient.length(LongCooldowns.Skill.BEATDOWN):dev.sangwoo.celestialfall.stand.StarPlatinumRules.BEATDOWN_COOLDOWN;
+        // (2.212.0) and Stone Free's G's (its own length; not kept in the ledger, as Crazy Diamond's)
+        if(!stone)dev.sangwoo.celestialfall.client.stand.StoneBeatdown.forget(p.getUuid());
+        long beatdown=gold?dev.sangwoo.celestialfall.client.stand.GoldBeatdown.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.ready(p.getUuid()):stone?dev.sangwoo.celestialfall.client.stand.StoneBeatdown.ready(p.getUuid()):!star?0:ledger?LongCooldownsClient.ready(LongCooldowns.Skill.BEATDOWN):dev.sangwoo.celestialfall.client.stand.StandAttack.beatdownReady(p.getUuid());
+        int beatdownLength=gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.BEAT_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BEAT_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.BEAT_COOLDOWN:ledger?LongCooldownsClient.length(LongCooldowns.Skill.BEATDOWN):dev.sangwoo.celestialfall.stand.StarPlatinumRules.BEATDOWN_COOLDOWN;
         if(beatdown!=beatdownSeen){show(BEATDOWN,gold?SEVEN_PAGES:beatdownName(),beatdown-time,beatdownLength,now);beatdownSeen=beatdown;}
         // its time stop (2.67.0): from when time moves again, or its call was cut short (the server's ready tick, told as it
         // ends; 2.73.0: from its ledger once the server has told it, as the beatdown's)
@@ -368,8 +370,8 @@ public final class CooldownHud {
         if(slot==INHALE&&"stone_free".equals(stand))return true;
         // (2.205.0) and the Star Finger's box its T's, the thread it cuts an arm or a leg off with
         if(slot==FINGER&&"stone_free".equals(stand))return true;
-        // (2.208.0) and the time stop's box its H's, the net drawn tight
-        if(slot==TIME_STOP&&"stone_free".equals(stand))return true;
+        // (2.208.0) and the time stop's box its H's, the net drawn tight; (2.212.0) the beatdown's its G's
+        if((slot==TIME_STOP||slot==BEATDOWN)&&"stone_free".equals(stand))return true;
         if(slot==STONE_SEW)return "stone_free".equals(stand);
         return (slot<DASH?"kageno":"star_platinum").equals(stand);
     }

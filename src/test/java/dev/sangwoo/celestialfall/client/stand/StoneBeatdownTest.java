@@ -1,0 +1,290 @@
+package dev.sangwoo.celestialfall.client.stand;
+
+import dev.sangwoo.celestialfall.client.stand.StandBeatdown.Body;
+import dev.sangwoo.celestialfall.stand.StoneFreeLook;
+import dev.sangwoo.celestialfall.stand.StoneFreeRules;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import org.junit.jupiter.api.Test;
+import static dev.sangwoo.celestialfall.stand.StoneFreeStance.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Stone Free's beatdown as it is drawn (G, 2.212.0, user request: "이제 G스킬 비트다운을 만들자 내가 아이디어가 생각이 안
+ * 나서 그러는데 이 영상을 참고해서 너가 창작해서 비트다운을 만들어줘"; the storyboard asked and answered: "이대로",
+ * "꿰매 붙이기만, 바로 풀림", "크레이지 다이아몬드와 같게", "영상 소리를 쓰는데 자연스럽게"): its stand smooth at 60 fps
+ * through its opening punch (met, no one there, stopped short) and its cutscene (to its end, cut short at any moment, its
+ * cutscene's word heard late); the one struck knocked back, beaten, thrown up, yanked down and sewn to the wall (or the
+ * ground) behind them, never with a jump, sewn snug against it; its threads out of its hand, round them and into what
+ * they are sewn to; its camera's shots steady within each and clear of every body; its moments the server's, and the
+ * clip's sound over before it is over.
+ */
+class StoneBeatdownTest {
+    static final float FRAME=1/60f;
+    static final UUID USER=new UUID(31,32),VICTIM=new UUID(33,34);
+    static final float LANDS=StoneBeatdown.LANDS,FINAL=StoneBeatdown.FINAL,FLIGHT=StoneBeatdown.FLIGHT,YANK=StoneBeatdown.YANK,SLAM=StoneBeatdown.SLAM,END=StoneBeatdown.END;
+
+    /** Sets this client's clock to {@code t} seconds on a beatdown heard at its start; returns the frame's part of a tick. */
+    static float clock(float t){long whole=(long)Math.floor(t*20+1e-4);StoneBeatdown.ticks=whole;return Math.max(0,t*20-whole);}
+    /** An opening punch begun at {@code start}, heard at once, its user facing {@code yaw}, the first one in its way {@code aim} blocks ahead. */
+    static StoneBeatdown.Beat punch(float yaw,long start,float aim){StoneBeatdown.ticks=0;return new StoneBeatdown.Beat(USER,start,0,yaw,aim);}
+    /**
+     * One that struck someone standing three blocks ahead on flat ground: its cutscene as the server tells it (knocked a
+     * little further back; sewn to a wall {@code wall} blocks on past where they are held, their back to it, as
+     * StoneFreeBeatdown.sewnAt has them; NaN: no wall, on the ground further on).
+     */
+    static StoneBeatdown.Beat scene(float yaw,long start,double wall){
+        var b=punch(yaw,start,2.7f);
+        b.scene=true;b.sceneAt=LANDS;b.landedAt=LANDS;b.victim=20;b.victimId=VICTIM;b.met=20;
+        b.from=new Vec3d(4,64,-7);b.victimFrom=b.at(b.from,3,0,0);
+        b.hold=b.at(b.from,StoneFreeRules.beatHold(3),0,0);
+        if(Double.isNaN(wall)){b.pin=b.at(b.hold,StoneFreeRules.BEAT_FLY_GROUND,0,0);b.normal=new Vec3d(0,1,0);}
+        else{b.pin=b.at(b.hold,wall-.3-StoneFreeRules.BEAT_FLY_GAP,0,0);b.normal=b.f.multiply(-1).normalize();}
+        b.damage=60;
+        return b;
+    }
+
+    // ───────────────────────────── the stand ─────────────────────────────
+
+    /** Runs a beatdown frame by frame from the stand at rest beside its user; no bone, arm, place or lean jumps, and it is back at rest at the end. */
+    private void watch(StoneBeatdown.Beat b,float until,float sceneHeard,String what)throws Exception{
+        var names=StoneFreeMotionTest.bones();var poses=new StoneFreePoses();var look=new StoneFreeLook();var shape=new GoldRush.Shape();
+        float[] scratch=new float[NAMES.size()],p=new float[6];float[][] last=new float[names.size()][];
+        float armL=1,armR=1,engage=0,ahead=Float.NaN,raise=Float.NaN,lean=0,glow=0;boolean shown=false,scene=b.scene;
+        if(!Float.isNaN(sceneHeard))b.scene=false;
+        Vec3d home=b.from==null?Vec3d.ZERO:b.from;
+        float most=Math.max(StoneBeatdown.PUNCH_ARMS,Math.max(StoneBeatdown.RUSH_ARMS,StoneBeatdown.FINAL_ARMS))*(1+StoneRush.STRETCH+DiamondRushHits.HEAVY_DRIVE)+1e-4f;
+        for(float t=0;t<=until;t+=FRAME){
+            float delta=clock(t);
+            if(!Float.isNaN(sceneHeard)&&t>=sceneHeard&&!b.scene){b.scene=scene;b.sceneAt=Math.max(LANDS,t);}
+            look.only(IDLE);look.armL=look.armR=1;
+            boolean on=StoneBeatdown.pose(b,delta,look,shape,scratch,home);shown|=on;
+            if(!on)shape.engage=0;
+            float sum=0;for(float w:look.weights){assertTrue(w>=-1e-5,what+" at "+t);sum+=w;}
+            assertEquals(1,sum,1e-4,"weights at "+t+" ("+what+")");
+            for(int k=0;k<names.size();k++){
+                poses.blend(names.get(k),look,t,p);
+                if(last[k]!=null)assertTrue(DiamondRushTest.turn(last[k],p)<45,names.get(k)+" turns "+DiamondRushTest.turn(last[k],p)+" degrees in a frame at "+t+" ("+what+")");
+                if(last[k]!=null)for(int i=3;i<6;i++)assertTrue(Math.abs(p[i]-last[k][i])<2.2f,names.get(k)+" moves "+(p[i]-last[k][i])+" units in a frame at "+t+" ("+what+")");
+                last[k]=p.clone();
+            }
+            assertTrue(look.armL>=1-1e-4&&look.armL<=most&&look.armR>=1-1e-4&&look.armR<=most,"arms "+look.armL+"/"+look.armR+" at "+t+" ("+what+")");
+            assertTrue(Math.abs(look.armL-armL)<.08&&Math.abs(look.armR-armR)<.08,"an arm jumps in size at "+t+" ("+what+"): "+armL+"/"+armR+" to "+look.armL+"/"+look.armR);
+            assertTrue(Math.abs(shape.engage-engage)<.25,"it jumps round at "+t+" ("+what+"): "+engage+" to "+shape.engage);
+            if(on&&!Float.isNaN(ahead)&&shape.engage>.05f){
+                assertTrue(Math.abs(shape.ahead-ahead)<.2,"it jumps "+(shape.ahead-ahead)+" along its way at "+t+" ("+what+")");
+                assertTrue(Math.abs(shape.raise-raise)<.06,"it jumps "+(shape.raise-raise)+" up at "+t+" ("+what+")");
+            }
+            float l=StoneBeatdown.lean(b,t),g=StoneBeatdown.glow(b,t);
+            assertTrue(Math.abs(l-lean)<4.5f,"it leans "+(l-lean)+" degrees in a frame at "+t+" ("+what+")");
+            // (its aura flares with a blow as it lands, over a frame or two; never drops in one)
+            assertTrue(g-glow<.5f&&glow-g<.12f,"its aura jumps "+(g-glow)+" at "+t+" ("+what+")");
+            armL=look.armL;armR=look.armR;engage=shape.engage;lean=l;glow=g;
+            if(on){ahead=shape.ahead;raise=shape.raise;}else ahead=raise=Float.NaN;
+        }
+        assertTrue(shown,what);
+        assertEquals(0,engage,.02,"back at its user's shoulder ("+what+")");assertEquals(1,armL,.01);assertEquals(1,armR,.01);
+        assertEquals(1,look.weights[IDLE],.02,"at rest again ("+what+")");
+        assertEquals(0,lean,.01);
+    }
+    @Test void itsCutsceneToItsEndIsSmoothAt60fps()throws Exception{
+        for(long start:new long[]{1000,1037,2211})watch(scene((start%7)*50-170,start,6),END+.6f,Float.NaN,"to its end against a wall, from "+start);
+        watch(scene(75,1500,Double.NaN),END+.6f,Float.NaN,"to its end on the ground");
+        var b=scene(30,1000,4);b.killed=true;watch(b,END+.6f,Float.NaN,"killed by it");
+    }
+    @Test void cutShortAtAnyMomentItGoesBackWithoutAJump()throws Exception{
+        for(float end:new float[]{.95f,1.35f,1.6f,2.1f,2.9f,3.5f,3.6f,4.6f,5.5f,6.2f,6.45f,6.56f,6.7f,7.4f,7.8f,8.1f,8.8f,8.95f,9.4f,10.2f}){
+            var b=scene(-40,1000,5);b.ended=end;b.cut=true;
+            watch(b,end+1.2f,Float.NaN,"cut short at "+end);
+        }
+    }
+    @Test void itsOpeningPunchMetOrNotOrStoppedShortIsSmooth()throws Exception{
+        watch(punch(0,500,2.7f),StoneBeatdown.GUARDED+1f,Float.NaN,"nothing came of it");
+        watch(punch(90,501,Float.NaN),StoneBeatdown.GUARDED+1f,Float.NaN,"no one in its way");
+        var broke=punch(10,502,2f);broke.landedAt=LANDS;broke.met=3;broke.broke=true;
+        watch(broke,StoneBeatdown.GUARDED+1f,Float.NaN,"a guard broken");
+        for(float s:new float[]{.05f,.3f,.55f,.78f,1.1f}){var b=punch(45,503,2.7f);b.stopped=s;watch(b,s+1.2f,Float.NaN,"stopped short at "+s);}
+    }
+    @Test void itsCutscenesWordHeardLateTakesOverWithoutAJump()throws Exception{
+        for(float late:new float[]{.05f,.15f,.3f})watch(scene(0,1000,6),END+.6f,LANDS+late,"its word "+late+" s late");
+    }
+
+    // ───────────────────────────── the one struck ─────────────────────────────
+
+    /**
+     * Knocked back off the opening blow, beaten through the rush, thrown up off the last blow, yanked down into what they
+     * are sewn to and sewn there, never with a jump: their feet never more than a step a frame (the yank's last frames
+     * the most: faster and faster), never turned through more than a blow's snap in a frame.
+     */
+    @Test void theyAreKnockedThrownYankedAndSewnWithoutAJump(){
+        for(double wall:new double[]{3,5.5,7.9,Double.NaN})for(long start:new long[]{1000,1011,77777}){
+            var b=scene(start%360,start,wall);
+            Body last=null;double fastest=0;
+            for(float t=LANDS-.04f;t<END;t+=FRAME){
+                clock(t);Body v=StoneBeatdown.victim(b,t);
+                if(last!=null){
+                    double moved=v.feet().distanceTo(last.feet());
+                    // (the yank's last frames the fastest; thrown off the last blow, quick off its fist)
+                    boolean yanked=t>YANK&&t<=SLAM+FRAME,thrown=t>FLIGHT&&t<FLIGHT+.2f;
+                    assertTrue(moved<(yanked?.9:thrown?.45:.3),"their feet jump "+moved+" at "+t+" (wall "+wall+")");
+                    if(yanked)fastest=Math.max(fastest,moved);
+                    float dl=Math.abs(MathHelper.wrapDegrees(v.lean()-last.lean()));
+                    // (a blow snaps them back over a frame or two)
+                    assertTrue(dl<32&&Math.abs(v.roll()-last.roll())<25&&Math.abs(v.spin()-last.spin())<25,"they jerk too far in a frame at "+t+": "+dl);
+                    float df=Math.abs(MathHelper.wrapDegrees(StoneBeatdown.facing(b,t)-StoneBeatdown.facing(b,t-FRAME)));
+                    assertTrue(df<15,"they swing round "+df+" degrees in a frame at "+t);
+                }
+                // never through the ground before they are sewn to it (it is flat here): their feet's end, nor their head's
+                if(t<SLAM){
+                    float facing=StoneBeatdown.facing(b,t);
+                    double low=Math.min(StoneBeatdown.onBody(v,facing,0,0,0).y,StoneBeatdown.onBody(v,facing,0,1.8,0).y);
+                    assertTrue(low>b.from.y-.05,"through the ground at "+t+": "+(low-b.from.y));
+                }
+                last=v;
+            }
+            assertTrue(fastest>.2,"yanked down hard: "+fastest+" a frame at the most");
+            assertEquals(0,b.victimFrom.distanceTo(StoneBeatdown.victim(b,LANDS).feet()),1e-6,"where they stood as it lands");
+            // thrown up and along the blow, at the top before the threads have them
+            Body top=StoneBeatdown.victim(b,StoneBeatdown.SPIRAL,false);
+            assertTrue(top.feet().y>b.hold.y+StoneBeatdown.RISE_LEAST-.2,"thrown up: "+(top.feet().y-b.hold.y));
+            assertTrue(top.feet().subtract(b.hold).dotProduct(b.f)>.3,"along the blow");
+            // sewn: against the wall, their middle snug to its face (their back on it); on the ground, flat on their back
+            for(float t=SLAM+.15f;t<END;t+=.1f){
+                Body v=StoneBeatdown.victim(b,t,false);
+                if(b.wall()){
+                    double off=v.feet().subtract(StoneBeatdown.wallAt(b)).dotProduct(b.normal);
+                    assertEquals(StoneBeatdown.SNUG,off,StoneBeatdown.PRESSED+1e-6,"off the wall at "+t);
+                    assertTrue(v.lean()>2&&v.lean()<9,"upright against it: "+v.lean());
+                    // their back's at the wall's face, not in front of it and not through it
+                    Vec3d back=StoneBeatdown.onBody(v,StoneBeatdown.facing(b,t),0,1.1,-.13);
+                    double behind=back.subtract(StoneBeatdown.wallAt(b)).dotProduct(b.normal);
+                    assertTrue(behind>-.08&&behind<.12,"their back "+behind+" off its face at "+t);
+                    assertEquals(0,MathHelper.wrapDegrees(StoneBeatdown.facing(b,t)-b.sewnYaw()),1e-3,"facing out of it");
+                }else{
+                    assertEquals(90,v.lean(),1e-6,"flat on their back");
+                    Vec3d chest=StoneBeatdown.onBody(v,StoneBeatdown.facing(b,t),0,1.1,0);
+                    assertTrue(chest.y-b.pin.y>.1&&chest.y-b.pin.y<.45,"lying on the ground: "+(chest.y-b.pin.y));
+                }
+            }
+        }
+    }
+
+    // ───────────────────────────── its threads ─────────────────────────────
+
+    /**
+     * Its threads: each out of its hand to them, its coil wound round them from where it meets them, drawn tight as they
+     * hang and sprung off them once they are slammed in, never with a jump off where they are; then sewn to what they are
+     * sewn to, every stitch's ends in it and none of it through it.
+     */
+    @Test void itsThreadsGoOutOfItsHandRoundThemAndIntoWhatTheyAreSewnTo(){
+        for(double wall:new double[]{4,7,Double.NaN}){
+            var b=scene(wall==4?20:-130,1000,wall);
+            for(int i=0;i<StoneBeatdownRender.THREADS;i++){
+                float from=StoneBeatdownRender.from(b,i);
+                Vec3d[] last=new Vec3d[9];Vec3d lastBody=null;
+                for(float t=StoneBeatdownRender.leaves(i);t<SLAM+.4f;t+=FRAME){
+                    Body v=StoneBeatdown.victim(b,t);float facing=StoneBeatdown.facing(b,t);
+                    Vec3d hand=StoneBeatdownRender.hand(b,t),to=StoneBeatdownRender.coil(b,i,0,t,v,facing,from);
+                    assertEquals(0,StoneBeatdownRender.cord(b,i,0,t,hand,to).distanceTo(hand),1e-9,"out of its hand");
+                    if(StoneBeatdownRender.flown(i,t)>=1)assertTrue(StoneBeatdownRender.cord(b,i,1,t,hand,to).distanceTo(to)<.2,"its thread on its coil at "+t);
+                    Vec3d body=StoneBeatdown.onBody(v,facing,0,v.pivot(),0);
+                    double moved=lastBody==null?0:body.distanceTo(lastBody);
+                    for(int k=0;k<=8;k++){
+                        Vec3d c=StoneBeatdownRender.coil(b,i,k/8f,t,v,facing,from);
+                        // round them: within reach of their middle
+                        assertTrue(c.distanceTo(body)<1.8,"coil "+i+" "+c.distanceTo(body)+" off them at "+t);
+                        if(last[k]!=null)assertTrue(c.distanceTo(last[k])<moved+.25,"coil "+i+" jumps "+c.distanceTo(last[k])+" at "+t);
+                        last[k]=c;
+                    }
+                    lastBody=body;
+                }
+            }
+            // sewn: every stitch's ends just into what they are sewn to, none of it behind its face
+            Vec3d o=StoneBeatdownRender.surface(b),n=StoneBeatdownRender.out(b);
+            for(float t=StoneBeatdownRender.sewnFrom(0);t<END;t+=.05f){
+                Body v=StoneBeatdown.victim(b,t);float facing=StoneBeatdown.facing(b,t);
+                for(int j=0;j<StoneBeatdownRender.STITCHES;j++){
+                    for(int k=0;k<=10;k++){
+                        Vec3d q=StoneBeatdownRender.stitch(b,j,k/10f,v,facing);
+                        double d=q.subtract(o).dotProduct(n);
+                        if(k==0||k==10)assertEquals(-.01,d,1e-5,"stitch "+j+"'s end into it");
+                        else assertTrue(d>=.01-1e-6,"stitch "+j+" through it at "+k/10f+": "+d);
+                        // and on them: near their body
+                        assertTrue(q.distanceTo(StoneBeatdown.onBody(v,facing,0,v.pivot(),0))<1.6,"stitch "+j+" off them");
+                    }
+                }
+            }
+            for(int j=1;j<StoneBeatdownRender.STITCHES;j++)assertTrue(StoneBeatdownRender.sewnFrom(j)>StoneBeatdownRender.sewnFrom(j-1),"one after another");
+            assertTrue(StoneBeatdownRender.sewnFrom(StoneBeatdownRender.STITCHES-1)+.085f<StoneBeatdown.CLOSE,"all sewn before ⑩");
+        }
+    }
+
+    // ───────────────────────────── its camera ─────────────────────────────
+
+    /** Its shots: each steady within itself (its eye, what it looks at and its lens a little at a time), its eye never in a body. */
+    @Test void itsShotsAreSteadyWithinEachAndClearOfTheBodies(){
+        for(double wall:new double[]{3.5,6,Double.NaN})for(float yaw:new float[]{0,135,-60}){
+            var b=scene(yaw,1000,wall);
+            StoneBeatdown.Shot last=null;int cut=-1;
+            for(float t=LANDS;t<END;t+=FRAME){
+                var s=StoneBeatdown.at(b,t);
+                int c=0;while(c+1<StoneBeatdown.CUTS.length&&t>=StoneBeatdown.CUTS[c+1])c++;
+                if(last!=null&&c==cut){
+                    assertTrue(s.eye().distanceTo(last.eye())<.3,"the eye jumps "+s.eye().distanceTo(last.eye())+" at "+t+" (shot "+c+")");
+                    Vec3d a=s.look().subtract(s.eye()).normalize(),z=last.look().subtract(last.eye()).normalize();
+                    double turned=Math.toDegrees(Math.acos(MathHelper.clamp(a.dotProduct(z),-1,1)));
+                    assertTrue(turned<6,"it swings "+turned+" degrees in a frame at "+t+" (shot "+c+")");
+                    assertTrue(Math.abs(s.fov()-last.fov())<1.5,"its lens jumps at "+t);
+                }
+                // clear of them, of its user and of the stand
+                Body v=StoneBeatdown.victim(b,t,false);float facing=StoneBeatdown.facing(b,t);
+                for(double up:new double[]{.3,.9,1.5})assertTrue(s.eye().distanceTo(StoneBeatdown.onBody(v,facing,0,up,0))>.45,"in them at "+t+" (shot "+c+")");
+                assertTrue(Math.hypot(s.eye().x-b.from.x,s.eye().z-b.from.z)>.4||s.eye().y>b.from.y+2.1,"in its user at "+t+" (shot "+c+")");
+                Vec3d stand=StoneBeatdown.standFeet(b,t,1);
+                assertTrue(s.eye().distanceTo(stand.add(0,1.1,0))>.45,"in the stand at "+t+" (shot "+c+")");
+                last=s;cut=c;
+            }
+        }
+    }
+
+    // ───────────────────────────── its moments ─────────────────────────────
+
+    /** Its moments are the server's, its fists all land through the rush, and the clip's sound is over before it is. */
+    @Test void itsMomentsAreTheServersAndItsSoundFitsIt()throws Exception{
+        assertEquals(StoneFreeRules.BEAT_CUT,Math.round(LANDS*20));
+        assertEquals(StoneFreeRules.BEAT_RUSH_FIRST,Math.round(StoneBeatdown.FIRST*20));
+        assertEquals(StoneFreeRules.BEAT_FINAL,Math.round(FINAL*20));
+        assertEquals(StoneFreeRules.BEAT_SEWN,Math.round(StoneBeatdown.SEWN*20));
+        assertEquals(StoneFreeRules.BEAT_END,Math.round(END*20));
+        assertEquals(StoneFreeRules.BEAT_SOUND,Math.round(StoneBeatdown.SOUND*20));
+        assertEquals(StoneFreeRules.BEAT_RUSH_HITS,StoneBeatdown.FISTS);
+        // the cuts in order, the sewing within its slam's, its stand gone back as it ends
+        for(int i=1;i<StoneBeatdown.CUTS.length;i++)assertTrue(StoneBeatdown.CUTS[i]>StoneBeatdown.CUTS[i-1],"cut "+i);
+        assertTrue(StoneBeatdown.SEWN>=SLAM&&StoneBeatdown.SEWN<SLAM+.1f,"the server sews them as they are slammed in");
+        assertTrue(FINAL>StoneBeatdown.DRAW&&FLIGHT<StoneBeatdown.SPIRAL&&YANK<SLAM);
+        // the rush's fists all land in the rush (between its first and its draw), and the server's blows too
+        var b=scene(0,1000,6);
+        for(int k=0;k<StoneBeatdown.FISTS;k++){
+            float at=StoneBeatdown.fistAt(b,k);
+            assertTrue(at>=StoneBeatdown.FISTS_FROM&&at<StoneBeatdown.DRAW,"fist "+k+" at "+at);
+        }
+        assertTrue((StoneFreeRules.BEAT_RUSH_LAST)/20f<StoneBeatdown.DRAW,"the server's last blow before it draws back");
+        // the clip's sound, begun at the cut to ③, over before the cutscene is
+        byte[] ogg=Files.readAllBytes(Path.of("src/main/resources/assets/celestialfall/sounds/stone_free_beatdown.ogg"));
+        float length=GoldSoundsTest.seconds(ogg);
+        assertTrue(StoneBeatdown.SOUND+length<=END+1e-3,"its sound runs "+(StoneBeatdown.SOUND+length-END)+" s past its end");
+        assertTrue(StoneBeatdown.SOUND+length>END-.3f,"its sound to its end: "+(END-StoneBeatdown.SOUND-length)+" s short");
+        String json=Files.readString(Path.of("src/main/resources/assets/celestialfall/sounds.json"));
+        assertTrue(json.contains("\"stone_free_beatdown\"")&&json.contains("\"celestialfall:stone_free_beatdown\""),"in sounds.json");
+        // every cut of the clip's sound (the tool only cuts and joins it: no tone or noise is made)
+        String tool=Files.readString(Path.of("tools/stand/cut_stone_beatdown.py"));
+        assertFalse(tool.contains("np.random")||tool.contains("chirp("),"no tone or noise is made");
+        // (a sine only as a fade's shape: a quarter of one over the fade's length, in or out)
+        for(String wave:new String[]{"np.sin(","np.cos("})
+            for(int at=tool.indexOf(wave);at>=0;at=tool.indexOf(wave,at+1))
+                assertTrue(tool.startsWith(wave+"np.linspace(0, np.pi / 2,",at),"a wave that is not a fade at "+at);
+    }
+}

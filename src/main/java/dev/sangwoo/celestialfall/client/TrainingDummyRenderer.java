@@ -21,8 +21,8 @@ public final class TrainingDummyRenderer extends software.bernie.geckolib.render
     /** (2.161.0) None of the red of being hurt through Gold Experience's beatdown's rush (GoldBeatdown.unhurt, GoldBeatdownUnhurtMixin's for the rest). */
     @Override public int getPackedOverlay(TrainingDummyEntity d,float u,float delta){
         // (2.161.2) white on its heavy fists (GoldBeatdown.flash)
-        float white=dev.sangwoo.celestialfall.client.stand.GoldBeatdown.flash(d,delta);
-        if(white>0||dev.sangwoo.celestialfall.client.stand.GoldBeatdown.unhurt(d))return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,white)),OverlayTexture.getV(false));
+        float white=Math.max(dev.sangwoo.celestialfall.client.stand.GoldBeatdown.flash(d,delta),dev.sangwoo.celestialfall.client.stand.StoneBeatdown.flash(d,delta));
+        if(white>0||dev.sangwoo.celestialfall.client.stand.GoldBeatdown.unhurt(d)||dev.sangwoo.celestialfall.client.stand.StoneBeatdown.unhurt(d))return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,white)),OverlayTexture.getV(false));
         // (2.170.1) white an instant at each heavy fist of Crazy Diamond's rush (the red of being hurt gives way to it then:
         // the game's overlay draws its red over any white)
         float rushed=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.flash(d,delta);
@@ -33,8 +33,8 @@ public final class TrainingDummyRenderer extends software.bernie.geckolib.render
     }
     @SuppressWarnings("deprecation")
     @Override public int getPackedOverlay(TrainingDummyEntity d,float u){
-        float white=dev.sangwoo.celestialfall.client.stand.GoldBeatdown.flash(d,net.minecraft.client.MinecraftClient.getInstance().getTickDelta());
-        if(white>0||dev.sangwoo.celestialfall.client.stand.GoldBeatdown.unhurt(d))return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,white)),OverlayTexture.getV(false));
+        float white=Math.max(dev.sangwoo.celestialfall.client.stand.GoldBeatdown.flash(d,net.minecraft.client.MinecraftClient.getInstance().getTickDelta()),dev.sangwoo.celestialfall.client.stand.StoneBeatdown.flash(d,net.minecraft.client.MinecraftClient.getInstance().getTickDelta()));
+        if(white>0||dev.sangwoo.celestialfall.client.stand.GoldBeatdown.unhurt(d)||dev.sangwoo.celestialfall.client.stand.StoneBeatdown.unhurt(d))return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,white)),OverlayTexture.getV(false));
         float rushed=dev.sangwoo.celestialfall.client.stand.DiamondRushHits.flash(d,net.minecraft.client.MinecraftClient.getInstance().getTickDelta());
         if(rushed>dev.sangwoo.celestialfall.client.stand.DiamondRushHits.FLASH_SHOWS)return OverlayTexture.packUv(OverlayTexture.getU(Math.max(u,rushed)),OverlayTexture.getV(false));
         if(dev.sangwoo.celestialfall.client.stand.DiamondBloodHits.held(d,net.minecraft.client.MinecraftClient.getInstance().getTickDelta()))return OverlayTexture.packUv(OverlayTexture.getU(u),OverlayTexture.getV(false));
@@ -59,6 +59,7 @@ public final class TrainingDummyRenderer extends software.bernie.geckolib.render
     @Override protected void applyRotations(TrainingDummyEntity d,MatrixStack matrices,float age,float yaw,float delta){
         super.applyRotations(d,matrices,age,yaw,delta);
         dev.sangwoo.celestialfall.client.stand.StandBeatdown.turn(d,delta,yaw,matrices);
+        dev.sangwoo.celestialfall.client.stand.StoneBeatdown.turn(d,delta,yaw,matrices);
         // (2.112.0) X Chara's G's strange space: facing its user, upside down
         dev.sangwoo.celestialfall.client.xchara.XCharaClient.turn(d,delta,yaw,matrices);
         // (2.143.0) the samurai's G: bent over and thrown about by its cuts

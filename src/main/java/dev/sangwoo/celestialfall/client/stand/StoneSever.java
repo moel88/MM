@@ -489,7 +489,7 @@ public final class StoneSever {
      */
     private static int predict(MinecraftClient mc,boolean hold){
         var pl=mc.player;long now=mc.world.getTime();UUID id=pl.getUuid();var old=CASTS.get(id);
-        boolean free=StandManager.stoneFree(pl)&&StonePresence.out(pl)&&EngineClient.free()&&!EngineClient.attacking()&&!StandRush.localRushing()&&!StonePunch.localPunching()&&!StoneBody.localSewing()&&!localSevering()&&!StoneLasso.localLassoing();
+        boolean free=StandManager.stoneFree(pl)&&StonePresence.out(pl)&&EngineClient.free()&&!EngineClient.attacking()&&!StandRush.localRushing()&&!StonePunch.localPunching()&&!StoneBody.localSewing()&&!localSevering()&&!StoneLasso.localLassoing()&&!StoneBeatdown.localOpening();
         int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
         if(GoldCasts.started(did)){
             float yaw=MathHelper.wrapDegrees(pl.getYaw());

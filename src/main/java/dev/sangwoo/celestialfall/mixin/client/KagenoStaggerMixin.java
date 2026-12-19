@@ -32,6 +32,8 @@ public abstract class KagenoStaggerMixin {
         float lean=StandClient.stagger(entity,delta);if(lean>0)matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(lean));
         // Star Platinum's beatdown (2.64.0): the one struck turned as its cutscene shows them
         dev.sangwoo.celestialfall.client.stand.StandBeatdown.turn(entity,delta,net.minecraft.util.math.MathHelper.lerpAngleDegrees(delta,entity.prevBodyYaw,entity.bodyYaw),matrices);
+        // Stone Free's beatdown (2.212.0): the one struck facing its user, thrown back, wound up in its threads and sewn to the wall
+        dev.sangwoo.celestialfall.client.stand.StoneBeatdown.turn(entity,delta,net.minecraft.util.math.MathHelper.lerpAngleDegrees(delta,entity.prevBodyYaw,entity.bodyYaw),matrices);
         // X Chara's G (2.112.0): its two face each other in its strange space, upside down
         dev.sangwoo.celestialfall.client.xchara.XCharaClient.turn(entity,delta,net.minecraft.util.math.MathHelper.lerpAngleDegrees(delta,entity.prevBodyYaw,entity.bodyYaw),matrices);
         // the samurai's G (2.143.0): the one marked bent over and thrown about by its cuts

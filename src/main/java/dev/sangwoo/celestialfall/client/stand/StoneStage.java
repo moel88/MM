@@ -1,0 +1,118 @@
+package dev.sangwoo.celestialfall.client.stand;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.sangwoo.celestialfall.CelestialFall;
+import dev.sangwoo.celestialfall.client.kageno.FxLib;
+import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
+import net.minecraft.entity.Entity;
+
+/**
+ * Stone Free's beatdown's painted backdrops (2.212.0): its two painted shots as the clip's (the storyboard's ⑥ and ⑦;
+ * the rest of it is the world's), drawn anew (shaders/core/stone_beatdown_stage; none of the clip's pictures).
+ * <ul>
+ * <li>The two from the side as the rush ends and both draw back for the last blow (⑥): streaks across in crimson, maroon,
+ * dark violet and rose, a few thin white ones among them, rushing past the way away from the one struck (1).</li>
+ * <li>The last blow throwing them up (⑦): stripes down in violet, deep blue, magenta, a little yellow and white,
+ * rushing down past them, lighter behind them (2).</li>
+ * </ul>
+ * The world is left out of the frame through them (its blocks, sky, weather, particles, shadows, and everyone but its two
+ * and its stand: the mixins ask {@link #hidden}, StoneBeatdown.hidden); the backdrop is laid before anyone is drawn (no
+ * depth), so they and every effect are in front of it, drawn in full light. Only on the cutscene's own camera (its user's
+ * and the one struck's); everyone else sees the world.
+ */
+public final class StoneStage {
+    private static ShaderProgram program;
+    private StoneStage(){}
+
+    public static void initialize(){
+        CoreShaderRegistrationCallback.EVENT.register(c->c.register(CelestialFall.id("stone_beatdown_stage"),VertexFormats.POSITION_TEXTURE_COLOR,p->program=p));
+        WorldRenderEvents.BEFORE_ENTITIES.register(StoneStage::backdrop);
+    }
+
+    /** The beatdown whose painted shot this client's camera shows now (null if none). */
+    static StoneBeatdown.Beat painting(float delta){
+        var b=StoneBeatdown.onCamera();if(b==null)return null;
+        return StoneBeatdown.painted(b,b.age(delta))?b:null;
+    }
+    /** Whether the world is left out of this client's frame now (a painted shot of Stone Free's beatdown is on its camera). */
+    public static boolean hidden(){return painting(MinecraftClient.getInstance().getTickDelta())!=null;}
+    /** Whether no stand is in this client's frame now but its beatdown's own (its painted shots). */
+    public static boolean standsOut(){return hidden();}
+    /** The light the bodies are drawn in through a painted shot (full: it has no sun nor shade), or -1 for the world's own. */
+    public static int light(Entity e){return hidden()?0xF000F0:-1;}
+
+    /** How hard the blows light the backdrop at {@code t} (0 to 1): each fist of the rush as it lands (a heavy one most), its last blow hardest. */
+    static float swell(StoneBeatdown.Beat b,float t){
+        float w=FxLib.kick(t,StoneBeatdown.FINAL,.24f);
+        int n=StoneBeatdown.fists(b,t);
+        for(int k=Math.max(0,n-4);k<n;k++)w+=(DiamondRushHits.heavy(k,b.seed)?.6f:.26f)*FxLib.kick(t,StoneBeatdown.fistAt(b,k),.09f);
+        return Math.min(1,w);
+    }
+    /**
+     * The way the streaks rush on the screen (unit): across it (⑥) away from the one struck, whichever side of the frame
+     * they are on (the way to them is its user's facing); down it (⑦).
+     */
+    static float[] dir(StoneBeatdown.Beat b,int mode,net.minecraft.client.render.Camera camera){
+        if(mode!=1)return new float[]{0,-1};
+        var h=camera.getHorizontalPlane();
+        // the frame's right in the world: the facing turned a quarter to the right
+        double s=b.f.x*-h.z()+b.f.z*h.x();
+        return new float[]{s>0?-1:1,0};
+    }
+
+    /** The backdrop, laid over the cleared frame before anyone is drawn (no depth: everyone drawn after is in front of it). */
+    private static void backdrop(WorldRenderContext c){
+        if(program!=null&&warmed!=program){warm();warmed=program;}
+        float delta=c.tickDelta();var b=painting(delta);if(b==null||program==null)return;
+        float t=b.age(delta);int mode=StoneBeatdown.painting(b,t);if(mode==0)return;
+        var window=MinecraftClient.getInstance().getWindow();
+        set("ScreenSize",window.getFramebufferWidth(),window.getFramebufferHeight());
+        seti("Mode",mode);
+        set("Age",t-(mode==1?StoneBeatdown.SIDE_FROM:StoneBeatdown.FLY));set("Seed",(b.seed&1023)/97f);
+        set("Center",.5f,.5f);set("Glow",swell(b,t));
+        float[] d=dir(b,mode,c.camera());set("Dir",d[0],d[1]);
+        set("Alpha",1);
+        var j=StoneBeatdown.jolt(b,t);set("Jolt",(float)(j.right()*.35),(float)(j.up()*.35));
+        quad(1);
+    }
+    /**
+     * The program drawn once on the first frame of a world after it is (re)loaded, on one pixel and unseen: the driver
+     * builds its code then, not on the first painted frame (Crazy Diamond's: a capture saw the client stop for 0.12 s).
+     */
+    private static ShaderProgram warmed;
+    private static void warm(){
+        var window=MinecraftClient.getInstance().getWindow();
+        set("ScreenSize",window.getFramebufferWidth(),window.getFramebufferHeight());
+        set("Dir",1,0);
+        for(int m=1;m<=2;m++){seti("Mode",m);quad(0);}
+    }
+    /** One quad over the whole screen (or, {@code alpha} 0, over one pixel and unseen), no depth. */
+    private static void quad(float alpha){
+        var window=MinecraftClient.getInstance().getWindow();
+        float x1=alpha>0?1:-1+2f/Math.max(1,window.getFramebufferWidth()),y1=alpha>0?1:-1+2f/Math.max(1,window.getFramebufferHeight());
+        RenderSystem.disableDepthTest();RenderSystem.depthMask(false);RenderSystem.disableCull();
+        RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(()->program);
+        var buf=Tessellator.getInstance().getBuffer();
+        buf.begin(VertexFormat.DrawMode.QUADS,VertexFormats.POSITION_TEXTURE_COLOR);
+        buf.vertex(-1,-1,0).texture(0,0).color(1f,1f,1f,alpha).next();
+        buf.vertex(x1,-1,0).texture(1,0).color(1f,1f,1f,alpha).next();
+        buf.vertex(x1,y1,0).texture(1,1).color(1f,1f,1f,alpha).next();
+        buf.vertex(-1,y1,0).texture(0,1).color(1f,1f,1f,alpha).next();
+        BufferRenderer.drawWithGlobalProgram(buf.end());
+        RenderSystem.enableCull();RenderSystem.depthMask(true);RenderSystem.enableDepthTest();
+    }
+    private static void set(String name,float... v){
+        var u=program.getUniform(name);if(u==null)return;
+        if(v.length==1)u.set(v[0]);else if(v.length==2)u.set(v[0],v[1]);else if(v.length==3)u.set(v[0],v[1],v[2]);else u.set(v[0],v[1],v[2],v[3]);
+    }
+    private static void seti(String name,int v){var u=program.getUniform(name);if(u!=null)u.set(v);}
+}

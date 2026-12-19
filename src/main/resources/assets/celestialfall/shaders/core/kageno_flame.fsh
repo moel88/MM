@@ -329,6 +329,34 @@ void main(){
   rgb*=1.0+Hot*smoothstep(.72,1.1,h)*(1.0-rim*.6);
   rgb.r*=1.0+.13*Hot;
   alpha=body*tint.a;
+ }else if(Mode==19){
+  // (2.212.0) Stone Free's beatdown's flame round its user as it is named (the clip's orange aura before them): mode 13's
+  // cell (the same lobed billow, tint.b turning it to a curling tongue) in a fire's colours, from black smoke through
+  // deep red, red-orange, orange and amber to yellow and a white core, laid in flat bands (a cel's) and edged by a thin
+  // dark line, its edge crisp.
+  float heat=tint.g,wisp=tint.b;
+  vec2 q=p;
+  q.x+=wisp*sin(q.y*2.6+seed+Age*.11)*.3*(q.y+1.0)*.5;
+  q.x*=1.0+wisp*max(0.0,q.y+.2)*1.5;
+  vec2 flow=q*1.55+vec2(seed*.37,-Age*.09);
+  vec2 warp=vec2(noise(flow+3.7),noise(flow-6.1));
+  float n=fbm(flow*1.25+warp*1.9);
+  float r=length(q*vec2(1.0,.94));
+  float edge=.70+(n-.5)*.62+.07*sin(atan(q.y,q.x)*5.0+seed+Age*.06);
+  float aa=max(fwidth(r),.004)*1.5;
+  float body=1.0-smoothstep(edge-aa,edge+aa,r);
+  float core=1.0-smoothstep(.0,edge,r);
+  float h=clamp(heat+(n-.5)*.3+core*.25*heat-max(0.0,-q.y)*.08,0.0,1.25);
+  // flat tones, a little of the smooth left in so the bands are not hard steps of light
+  h=mix(h,(floor(h*6.0)+.5)/6.0,.65);
+  vec3 c0=vec3(.06,.02,.02),c1=vec3(.30,.05,.03),c2=vec3(.62,.08,.03),c3=vec3(.88,.24,.04),c4=vec3(.98,.46,.06),c5=vec3(1.0,.66,.13),c6=vec3(1.0,.86,.36),c7=vec3(1.0,.97,.86);
+  rgb=h<.15?mix(c0,c1,h/.15):h<.32?mix(c1,c2,(h-.15)/.17):h<.47?mix(c2,c3,(h-.32)/.15):h<.62?mix(c3,c4,(h-.47)/.15):h<.78?mix(c4,c5,(h-.62)/.16):h<.95?mix(c5,c6,(h-.78)/.17):mix(c6,c7,clamp((h-.95)/.3,0.0,1.0));
+  // its thin dark edge line
+  float edgeLine=smoothstep(edge-.09,edge-.05,r);
+  rgb=mix(rgb,vec3(.22,.03,.02),edgeLine*.85*smoothstep(.15,.4,heat));
+  // on the effect layer its yellow-white heart burns above white, so it glows
+  rgb*=1.0+Hot*smoothstep(.72,1.1,h)*(1.0-edgeLine);
+  alpha=body*tint.a;
  }else if(Mode==14){
   // Anime dust puff (on the fire cells' fixed planes): three flat tones (shadowed base, middle, lit top), a lobed
   // crisp edge, a violet cast from the effects' light (tint.g) and holes opening as it thins out (tint.b).

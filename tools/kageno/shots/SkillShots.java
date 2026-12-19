@@ -662,7 +662,7 @@ public final class SkillShots implements ClientModInitializer {
         {var server=mc.getServer();var sp=server==null?null:server.getPlayerManager().getPlayer(mc.player.getUuid());
             int skill=sp==null?-1:dev.sangwoo.celestialfall.combat.CutsceneGlow.skill(sp);
             String g=skill+"/"+dev.sangwoo.celestialfall.client.CutsceneFlash.localGlowing();
-            if(!g.equals(glowLogged)){glowLogged=g;log.append(String.format(Locale.ROOT,"  glow %s at %d (world %d): server %s, client %s, speed %.4f, flash %.2f%n",skill<0?"none":new String[]{"Kageno H","beatdown","Lee So-sang G","Gold Experience beatdown","Crazy Diamond beatdown"}[skill],age,mc.world.getTime(),
+            if(!g.equals(glowLogged)){glowLogged=g;log.append(String.format(Locale.ROOT,"  glow %s at %d (world %d): server %s, client %s, speed %.4f, flash %.2f%n",skill<0?"none":new String[]{"Kageno H","beatdown","Lee So-sang G","Gold Experience beatdown","Crazy Diamond beatdown","Stone Free beatdown"}[skill],age,mc.world.getTime(),
                 skill>=0,dev.sangwoo.celestialfall.client.CutsceneFlash.localGlowing(),mc.player.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED),dev.sangwoo.celestialfall.client.CutsceneFlash.local(mc.getTickDelta())));}}
         var gr=mc.gameRenderer;var f=net.minecraft.client.render.GameRenderer.class.getDeclaredField("fovMultiplier");f.setAccessible(true);
         if("SUMMON".equals(current))logStand();
@@ -1136,6 +1136,31 @@ public final class SkillShots implements ClientModInitializer {
                 log.append(String.format(Locale.ROOT,", health %.1f%n",mc.player.getHealth()));
             }
         }
+        // (2.212.0) Stone Free's beatdown (G), as Crazy Diamond's: whenever what this client heard of it changes and every ten
+        // ticks while it shows, whether its camera has this player, where the one struck is drawn (blocks off where it is:
+        // ahead along the beatdown's way, up; its lean), once its cutscene has them where it really is off where it is sewn,
+        // and its health
+        {
+            var sd=dev.sangwoo.celestialfall.client.stand.StoneBeatdown.describe(mc.player,mc.getTickDelta());
+            String key=sd==null?"":sd.substring(sd.indexOf(',')+1);
+            boolean shows=sd!=null&&Float.parseFloat(sd.substring(0,sd.indexOf(',')))<12;
+            if(!key.equals(stoneBeatLogged)||shows&&age%10==0){
+                stoneBeatLogged=key;
+                if(sd!=null){
+                    log.append("  stone G at ").append(age).append(" (age,scene,ended,cut,landed,met,broke,stopped,killed,wall): ").append(sd);
+                    if(dev.sangwoo.celestialfall.client.stand.StoneBeatdown.cinematic()!=null)log.append(", its camera");
+                    var b=dev.sangwoo.celestialfall.client.stand.StoneBeatdown.of(mc.player.getUuid());
+                    var struck=b==null||b.victim<0?null:mc.world.getEntityById(b.victim);
+                    if(struck!=null){
+                        var body=dev.sangwoo.celestialfall.client.stand.StoneBeatdown.shown(struck,mc.getTickDelta());
+                        if(body!=null){var d=body.feet().subtract(struck.getPos());log.append(String.format(Locale.ROOT,", struck drawn %.2f ahead %.2f up, lean %.1f",d.dotProduct(b.f),d.y,body.lean()));}
+                        if(b.scene()&&b.pin!=null){var r=struck.getPos().subtract(b.pin);log.append(String.format(Locale.ROOT,", struck %.2f %.2f %.2f off where it is sewn",r.x,r.y,r.z));}
+                        if(struck instanceof net.minecraft.entity.LivingEntity le)log.append(String.format(Locale.ROOT,", health %.1f",le.getHealth()));
+                    }
+                    log.append('\n');
+                }
+            }
+        }
         // (2.148.0) Gold Experience's overdrive punch and the soul out of the local player's body
         {
             String over=mc.player==null?null:dev.sangwoo.celestialfall.client.stand.GoldPunch.describe(mc.player.getUuid(),0),soul=dev.sangwoo.celestialfall.client.stand.SoulClient.describe();
@@ -1290,7 +1315,7 @@ public final class SkillShots implements ClientModInitializer {
     private final StringBuilder swingRows=new StringBuilder();
     private String punchLogged="";private boolean rushOn;private int rushBlows;private final StringBuilder cameraLog=new StringBuilder();private String worldPass=",,,,,,,";
     private boolean beatOn,beatEnded;
-    private String goldBeatLogged="",diamondBeatLogged="";private float dummyHealth=-1;
+    private String goldBeatLogged="",diamondBeatLogged="",stoneBeatLogged="";private float dummyHealth=-1;
     /** (2.182.0) Where the dummy and the player stood as Crazy Diamond's H began (their heights are logged off these). */
     private double dummyGround=Double.NaN,myGround=Double.NaN;
     /** 2.67.0: the fake Star Platinum user of the shot (server side), and what the log has said of the time stop and the player's health. */

@@ -20,10 +20,10 @@ public abstract class KagenoShadowMixin {
     private static void botand$slideShadow(MatrixStack m,VertexConsumerProvider v,Entity entity,float opacity,float delta,WorldView world,float radius,CallbackInfo ci){
         // H targets kept out of the cutscene leave no shadow behind either, nor does whoever Star Platinum's beatdown
         // shows away from where they are (2.64.0).
-        if(StandClient.cutsceneHidden(entity)||dev.sangwoo.celestialfall.client.stand.StandBeatdown.offset(entity,delta)!=null){ci.cancel();return;}
+        if(StandClient.cutsceneHidden(entity)||dev.sangwoo.celestialfall.client.stand.StandBeatdown.offset(entity,delta)!=null||dev.sangwoo.celestialfall.client.stand.StoneBeatdown.offset(entity,delta)!=null){ci.cancel();return;}
         // (2.83.0) nor anyone in Lee So-sang's G's own space, whose ground the world's is not (GStage): cancelled here,
         // before the push below (its pop at RETURN would not come; a second mixin cancelling first left the stack pushed)
-        if(dev.sangwoo.celestialfall.client.isosang.GStage.hidden()||(dev.sangwoo.celestialfall.client.xchara.XCharaClient.spaceHidden()||dev.sangwoo.celestialfall.client.samurai.SamuraiClient.flat()||dev.sangwoo.celestialfall.client.stand.DiamondStage.hidden())){ci.cancel();return;}
+        if(dev.sangwoo.celestialfall.client.isosang.GStage.hidden()||(dev.sangwoo.celestialfall.client.xchara.XCharaClient.spaceHidden()||dev.sangwoo.celestialfall.client.samurai.SamuraiClient.flat()||dev.sangwoo.celestialfall.client.stand.DiamondStage.hidden()||dev.sangwoo.celestialfall.client.stand.StoneStage.hidden())){ci.cancel();return;}
         var cast=dev.sangwoo.celestialfall.client.kageno.KagenoClips.animated(entity.getUuid());
         // (2.171.0) one dragged home by Crazy Diamond's piece of the floor is drawn on its way (DiamondPunch.offset), ahead
         // of where the game has them: their shadow goes with them (else it lagged on the floor behind)

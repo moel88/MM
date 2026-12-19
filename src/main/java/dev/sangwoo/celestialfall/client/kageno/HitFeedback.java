@@ -44,6 +44,8 @@ public final class HitFeedback {
         // (2.179.0) none on one Crazy Diamond's beatdown draws elsewhere (held up, flying): drawn where the game has them,
         // it was a red streak along the ground under them; its blows have their own
         if(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.offset(e,0)!=null)return;
+        // (2.212.0) nor on one Stone Free's beatdown draws elsewhere (knocked back, thrown up, sewn to the wall)
+        if(dev.sangwoo.celestialfall.client.stand.StoneBeatdown.offset(e,0)!=null)return;
         if(BLOOD.size()>64)BLOOD.remove(0);
         // (2.182.0) and one Crazy Diamond's H throws and slams bleeds where its body is drawn (the game has it some ticks
         // behind: the slam's blood was a red streak up in the sky where it had been)
@@ -81,6 +83,8 @@ public final class HitFeedback {
             if(dev.sangwoo.celestialfall.client.stand.DiamondBloodHits.held(e,delta))continue;
             // (2.180.0) Crazy Diamond's beatdown: off its user's cutscene screen as they hang among the pieces and the rock closes
             if(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.numberHidden(e,delta))continue;
+            // (2.212.0) Stone Free's beatdown: off its user's cutscene screen until they are sewn to the wall
+            if(dev.sangwoo.celestialfall.client.stand.StoneBeatdown.numberHidden(e,delta))continue;
             float since=(now-n.last+delta)/20f,a=1-Ease.smooth(since,COMBO,COMBO+.3f);if(a<=0)continue;
             float pop=1+.35f*(1-Ease.smooth(since,0,.12f));
             // On the chest, but in front of the body as seen from the camera so the model never hides it.
@@ -90,7 +94,9 @@ public final class HitFeedback {
             if(dragged==null)dragged=dev.sangwoo.celestialfall.client.stand.DiamondBreak.offset(e,delta);
             if(dragged!=null)feet=feet.add(dragged);
             // (2.176.0) on one Crazy Diamond's beatdown draws elsewhere (2.180.0: knocked back, pinned against the rock, in it) as they are drawn, and out of the rock
-            else{var shown=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.offset(e,delta);if(shown!=null){feet=feet.add(shown);out=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.clearance(e,delta);}}
+            else{var shown=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.offset(e,delta);if(shown!=null){feet=feet.add(shown);out=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.clearance(e,delta);}
+                // (2.212.0) or on one Stone Free's beatdown draws elsewhere, as they are drawn
+                else{var sewn=dev.sangwoo.celestialfall.client.stand.StoneBeatdown.offset(e,delta);if(sewn!=null)feet=feet.add(sewn);}}
             Vec3d chest=feet.add(0,e.getHeight()*.62,0),toCam=mc.gameRenderer.getCamera().getPos().subtract(chest);
             Vec3d at=toCam.lengthSquared()<1e-4?chest:chest.add(toCam.normalize().multiply(e.getWidth()*.5+.35+out));
             matrices.push();matrices.translate(at.x,at.y,at.z);matrices.multiply(mc.gameRenderer.getCamera().getRotation());
