@@ -239,15 +239,69 @@ class StoneBeatdownTest {
                     assertTrue(turned<6,"it swings "+turned+" degrees in a frame at "+t+" (shot "+c+")");
                     assertTrue(Math.abs(s.fov()-last.fov())<1.5,"its lens jumps at "+t);
                 }
-                // clear of them, of its user and of the stand
+                // clear of them, of its user and of the stand, as its camera draws them ((2.214.0) its user close by them and
+                // the stand behind them in ⑩, the stand at its user's shoulder in ⑥, not at all in ⑦ ⑧)
                 Body v=StoneBeatdown.victim(b,t,false);float facing=StoneBeatdown.facing(b,t);
                 for(double up:new double[]{.3,.9,1.5})assertTrue(s.eye().distanceTo(StoneBeatdown.onBody(v,facing,0,up,0))>.45,"in them at "+t+" (shot "+c+")");
-                assertTrue(Math.hypot(s.eye().x-b.from.x,s.eye().z-b.from.z)>.4||s.eye().y>b.from.y+2.1,"in its user at "+t+" (shot "+c+")");
-                Vec3d stand=StoneBeatdown.standFeet(b,t,1);
-                assertTrue(s.eye().distanceTo(stand.add(0,1.1,0))>.45,"in the stand at "+t+" (shot "+c+")");
+                Vec3d user=StoneBeatdown.framedUser(b,t,b.from);
+                assertTrue(Math.hypot(s.eye().x-user.x,s.eye().z-user.z)>.4||s.eye().y>user.y+2.1,"in its user at "+t+" (shot "+c+")");
+                Vec3d stand=StoneBeatdown.framedFeet(b,t,1,b.from);
+                if(stand!=null)assertTrue(s.eye().distanceTo(stand.add(0,1.1,0))>.45,"in the stand at "+t+" (shot "+c+")");
+                else assertTrue(t>=StoneBeatdown.FLY&&t<YANK,"the stand left out at "+t);
+                // (2.214.0) ⑦ ⑧ from in front of them all the way: they in the middle of the frame, facing it
+                if(t>=StoneBeatdown.FLY&&t<YANK){
+                    // (their middle: the shot looks up them from their hips to their chest, tilting up after them)
+                    Vec3d at=StoneBeatdown.onBody(v,facing,0,StoneBeatdown.MIDDLE,0).subtract(s.eye()).normalize(),look=s.look().subtract(s.eye()).normalize();
+                    double off=Math.toDegrees(Math.acos(MathHelper.clamp(at.dotProduct(look),-1,1)));
+                    assertTrue(off<s.fov()*.4,"they are "+off+" degrees off the middle at "+t);
+                    assertTrue(look.dotProduct(b.f)>.9,"not from in front of them at "+t);
+                }
                 last=s;cut=c;
             }
         }
+    }
+
+    /**
+     * (2.214.0) The clip's shots: through the rush the stand stands at its user's right front, turned in to the one it
+     * pounds (its fists' way at them); ⑥ on its camera it stands at its user's left shoulder; ⑩ on its camera its user
+     * stands on the ground close by them, facing them and looking at their face, the stand behind them, the lens on the
+     * other side of their head from its user, both their faces in the frame (theirs on the left, its user's on the right).
+     */
+    @Test void itsShotsAreTheClips(){
+        for(double wall:new double[]{3.5,6,Double.NaN})for(float yaw:new float[]{0,135,-60}){
+            var b=scene(yaw,1000,wall);
+            float t=(StoneBeatdown.FISTS_FROM+StoneBeatdown.DRAW)/2;
+            Vec3d feet=StoneBeatdown.standFeet(b,t,1);
+            assertTrue(feet.subtract(b.from).dotProduct(b.r)>StoneBeatdown.RUSH_SIDE-.05,"the stand at its user's right through the rush");
+            Vec3d way=Vec3d.fromPolar(0,StoneBeatdown.standYaw(b,t)),to=b.hold.subtract(feet);to=new Vec3d(to.x,0,to.z).normalize();
+            assertTrue(way.dotProduct(to)>.995,"turned in to them through the rush: "+Math.toDegrees(Math.acos(Math.min(1,way.dotProduct(to)))));
+            Vec3d side=StoneBeatdown.framedFeet(b,(StoneBeatdown.SIDE_FROM+StoneBeatdown.DRAW)/2,1,b.from);
+            assertTrue(side.subtract(b.from).dotProduct(b.r)<-.5&&side.subtract(b.from).dotProduct(b.f)<0,"⑥ at its user's left shoulder");
+            var st=StoneBeatdown.stage(b);assertNotNull(st,"room by them");
+            float at=(StoneBeatdown.CLOSE+END)/2;
+            Body v=StoneBeatdown.victim(b,at,false);float facing=StoneBeatdown.facing(b,at);
+            Vec3d head=StoneBeatdown.onBody(v,facing,0,StoneBeatdown.HEAD_MID,0);
+            assertEquals(b.pin.y,st.user().y,1e-9,"its user on the ground");
+            double near=Math.hypot(head.x-st.user().x,head.z-st.user().z);
+            assertTrue(near>.8&&near<1.8,"its user close by them: "+near);
+            assertEquals(0,MathHelper.wrapDegrees(st.yaw()-StoneBeatdown.yawTo(st.user(),head)),1e-3,"facing them");
+            assertTrue(b.wall()?st.pitch()<-15:st.pitch()>20,"looking "+(b.wall()?"up":"down")+" at their face: "+st.pitch());
+            assertTrue(st.stand().subtract(st.user()).dotProduct(st.toThem())<-.4,"the stand behind its user");
+            var shot=StoneBeatdown.at(b,at);
+            Vec3d eyes=st.user().add(0,StoneBeatdown.EYES_UP,0);
+            double[] them=screen(shot,head),it=screen(shot,eyes);
+            assertTrue(them[0]>.02&&them[0]<.45&&them[1]>.05&&them[1]<.95,"their face on the left of the frame: "+them[0]+","+them[1]+" (wall "+wall+")");
+            assertTrue(it[0]>.5&&it[0]<.95&&it[1]>.1&&it[1]<.9,"its user's face on the right of the frame: "+it[0]+","+it[1]+" (wall "+wall+")");
+            assertTrue(head.distanceTo(shot.eye())<eyes.distanceTo(shot.eye()),"theirs the nearer");
+            // going back to where they are as the camera comes back, and there once it has
+            assertEquals(0,StoneBeatdown.framedUser(b,END+StoneBeatdown.HANDBACK,b.from).distanceTo(b.from),1e-9);
+        }
+    }
+    /** Where {@code p} is in the frame of {@code shot} (0 to 1 across from the left, down from the top; 16:9). */
+    static double[] screen(StoneBeatdown.Shot shot,Vec3d p){
+        Vec3d d=shot.look().subtract(shot.eye()).normalize(),right=d.crossProduct(new Vec3d(0,1,0)).normalize(),up=right.crossProduct(d);
+        Vec3d v=p.subtract(shot.eye());double z=v.dotProduct(d),th=Math.tan(Math.toRadians(shot.fov())/2);
+        return new double[]{.5+.5*v.dotProduct(right)/z/(th*16/9),.5-.5*v.dotProduct(up)/z/th};
     }
 
     // ───────────────────────────── its moments ─────────────────────────────

@@ -66,13 +66,16 @@ public final class StoneStage {
     }
     /**
      * The way the streaks rush on the screen (unit): across it (⑥) away from the one struck, whichever side of the frame
-     * they are on (the way to them is its user's facing); down it (⑦, and (2.213.0) ⑤′).
+     * they are on (the way to them is its user's facing; (2.214.0) looking back along it, to the left); down it (⑦ ⑧, and
+     * (2.213.0) ⑤′).
      */
     static float[] dir(StoneBeatdown.Beat b,int mode,net.minecraft.client.render.Camera camera){
         if(mode!=1)return new float[]{0,-1};
         var h=camera.getHorizontalPlane();
         // the frame's right in the world: the facing turned a quarter to the right
         double s=b.f.x*-h.z()+b.f.z*h.x();
+        // ((2.214.0) looking back along the way to them, its user from where they are struck: across it to the left)
+        if(Math.abs(s)<.35)return new float[]{-1,0};
         return new float[]{s>0?-1:1,0};
     }
 

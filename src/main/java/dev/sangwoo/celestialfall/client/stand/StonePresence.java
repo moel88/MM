@@ -139,6 +139,11 @@ public final class StonePresence {
                 flurry(mc,c,s,delta);
                 continue;
             }
+            // (2.214.0) nor from in front of the one struck thrown up and wound round (⑦ ⑧: it is behind the lens)
+            if(s.beat!=null&&StoneBeatdown.outOfFrame(s.beat,delta)){
+                s.body=new StandPresence.Body(s.puppet.getPos(),s.puppet.getYaw(),look.scale);s.bodyFrame=frames;
+                continue;
+            }
             if(c.frustum()!=null&&!c.frustum().isVisible(bounds(s.puppet,look)))continue;
             s.drawn=true;
             var at=s.puppet.getPos();float yaw=s.puppet.getYaw();
