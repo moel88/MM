@@ -1,6 +1,6 @@
 """python3 tools/kageno/shots/film.py SHOT_DIR OUT.mp4 START END TITLE [CSV ACTOR MODE]   (FILM_WIDTH=960 by default)
 FILM_NOTES="a-b:text|..." (2.73.0) adds a line of its own for each stretch (seconds) of a film with no MODE.
-FILM_SKILL=G|GPOSE|GDUMMY|E|EAIM|T|RUSH|RUSHAIM|BASE|R|REND|M1|F picks the stage names in the caption (anything else: none), FILM_SPEED=0.5 plays it at half speed, FILM_FPS sets the frame rate, FILM_CAPTION=center centres the captions at the top, FILM_CAPTION=below puts them in a band under the picture (the HUD's shots, 2.42.0: nothing of the game's screen covered).
+FILM_SKILL=G|GPOSE|GDUMMY|E|EAIM|T|RUSH|RUSHAIM|BASE|R|REND|M1|F picks the stage names in the caption (anything else: none), FILM_SPEED=0.5 plays it at half speed, FILM_FPS sets the frame rate, FILM_CAPTION=center centres the captions at the top, FILM_CAPTION=below puts them in a band under the picture (the HUD's shots, 2.42.0: nothing of the game's screen covered), FILM_CAPTION=none (2.217.0) draws no captions at all.
 MODE motion with the shot's motion.csv (ACTOR -) shows the player's walking speed and the lens's FOV multiplier each tick.
 MODE rush with a SUMMON shot's stand.csv (ACTOR -, 2.57.0) shows Star Platinum's rush: the blows heard, the training
 dummy's health and, from the motion.csv beside it, the player's walking speed while they walk.
@@ -589,6 +589,8 @@ def zoom(img, src, t):
     img.paste(part, (x, y))
 
 def caption(img, t):
+    # FILM_CAPTION=none (2.217.0): no words on the picture at all (the user asked for a film with no debug text)
+    if os.environ.get('FILM_CAPTION') == 'none': return
     d = ImageDraw.Draw(img, 'RGBA')
     speed = '' if SPEED == 1 else f' · {SPEED:g}배속'
     name = stage(t)

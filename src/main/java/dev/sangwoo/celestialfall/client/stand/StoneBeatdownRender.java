@@ -49,6 +49,8 @@ final class StoneBeatdownRender {
     static final float WHIRL=1.2f,CLOSE=.24f;
     /** Each coil's band (their own height: its top, where its thread meets it, and its foot): the chest and arms, the waist, the knees. */
     static final double[][] BANDS={{1.34,1.02},{1.02,.72},{.72,.36}};
+    /** (2.217.0) Their bands as they are yanked into the fence on its cutscene's camera (their shoulders, their waist twice: bundles), and how long they take to draw in (seconds). */
+    static final double[][] BUNDLES={{1.4,1.26},{1.0,.88},{.95,.84}};static final float BUNDLE=.05f;
 
     // ───────────────────────────── when ─────────────────────────────
 
@@ -141,15 +143,23 @@ final class StoneBeatdownRender {
      * each part of it wide as it is laid and closing in on them, all of it drawn tighter as they hang; sprung off them
      * once they are slammed in.
      */
-    static Vec3d coil(Beat b,int i,float s,float t,Body v,float facing,float from){
-        double top=BANDS[i][0],foot=BANDS[i][1];
+    static Vec3d coil(Beat b,int i,float s,float t,Body v,float facing,float from){return coil(b,i,s,t,v,facing,from,false);}
+    /**
+     * (2.217.0) As {@link #coil}; {@code held}: on its cutscene's camera at the fence (StoneBeatdown.gate), the coils kept
+     * wound tight round them, their arms in them (they hang there by them: never sprung off).
+     */
+    static Vec3d coil(Beat b,int i,float s,float t,Body v,float facing,float from,boolean held){
+        // ((2.217.0, the user's notes on the clip's G: "어깨와 허리를 감은 실 다발") held: drawn in to bundles round their
+        // shoulders and their waist as they are yanked (before, wound evenly from their knees to their chest: a spring)
+        float in=held?StoneBeatdown.smooth((t-StoneBeatdown.YANK)/BUNDLE):0;
+        double top=BANDS[i][0]+(BUNDLES[i][0]-BANDS[i][0])*in,foot=BANDS[i][1]+(BUNDLES[i][1]-BANDS[i][1])*in;
         double y=top+(foot-top)*s+.014*Math.sin(s*47+b.seed()*.7+i);
         float laid=reaches(i)+s*WIND;
         double whirl=1+WHIRL*(1-StoneBeatdown.smooth((t-laid)/CLOSE));
-        float spring=StoneBeatdown.smooth(sprung(t));
+        float spring=held?0:StoneBeatdown.smooth(sprung(t));
         double k=whirl*(1-.12*tight(t))*(1+.035*Math.sin(s*37+b.seed()+i*3))*(1+1.4*spring*(.7+.3*Math.sin(s*17+i)));
         double phi=from+2*Math.PI*TURNS*s*(((b.seed()>>4)&1)==0?1:-1);
-        double rt=Math.cos(phi)*across(y,spread(t))*k,fw=Math.sin(phi)*deep(y)*k;
+        double rt=Math.cos(phi)*across(y,held?0:spread(t))*k,fw=Math.sin(phi)*deep(y)*k;
         return StoneBeatdown.onBody(v,facing,rt,y-.35*spring*spring,fw);
     }
     /** How the three threads bow out as they fly to them (around their way: up, and to either side), and how far (of how far they go). */
@@ -174,6 +184,10 @@ final class StoneBeatdownRender {
         double sag=.05*far*taut*(1-tight(t));
         Vec3d mid=hand.add(to).multiply(.5).add(bow).add(0,-sag,0);
         Vec3d p=StoneLassoRender.bezier(hand,mid,to,s*fl);
+        // ((2.217.0, the user's notes on the clip's E: "S자 곡선으로") snaking as it flies: an S across its way, every other
+        // one the other way about, straightened as it is caught
+        double snake=S_CURVE*far*(1-taut)*(i%2==0?1:-1);
+        if(snake!=0)p=p.add(side.multiply(snake*Math.sin(2*Math.PI*s*fl)));
         // ringing as it is caught, and as it is wrenched (the yank)
         float caught=t-reaches(i),yank=t-StoneBeatdown.YANK;
         double ring=0;
@@ -182,6 +196,8 @@ final class StoneBeatdownRender {
         if(ring!=0)p=p.add(side.multiply(ring*Math.sin(Math.PI*s)*.6)).add(up.multiply(ring*Math.sin(Math.PI*s)));
         return p;
     }
+    /** (2.217.0) How far a thread snakes across its way as it flies (of how far it reaches). */
+    static final double S_CURVE=.12;
     /** The face they are sewn to: a point on it, and the way out of it. */
     static Vec3d surface(Beat b){return b.wall()?StoneBeatdown.wallAt(b):b.pin;}
     static Vec3d out(Beat b){return b.wall()?b.normal:new Vec3d(0,1,0);}
@@ -290,13 +306,16 @@ final class StoneBeatdownRender {
         float facing=facing(mc,b,v,delta);
         Vec3d hand=hand(b,t),chest=StoneBeatdown.onBody(v,facing,0,1.1,0);
         int seed=b.seed();
+        // (2.217.0) on its cutscene's camera yanked into the fence (StoneBeatdown.gate): held there by them, the threads
+        // taut from the stand's hand through the fence to their coils till it is over, none sewn
+        boolean held=StoneBeatdown.gateOn(b,t);
         // the threads thrown after them, and their coils
-        if(t<StoneBeatdown.SLAM+.45f){
-            float spring=sprung(t),back=home(t);
+        if(t<StoneBeatdown.SLAM+.45f||held){
+            float spring=held?0:sprung(t),back=held?0:home(t);
             for(int i=0;i<THREADS;i++){
                 if(t<leaves(i))continue;
                 float from=from(b,i),w=wound(i,t);
-                Vec3d to=coil(b,i,0,t,v,facing,from);
+                Vec3d to=coil(b,i,0,t,v,facing,from,held);
                 // the thread: out to them as far as it has flown; caught, taut to its coil; whipped home off them
                 LINE.clear();
                 Vec3d end=to.lerp(hand,back*back);
@@ -314,13 +333,13 @@ final class StoneBeatdownRender {
                 int n=Math.max(2,(int)(TURNS*ROUND*w));
                 for(int k=0;k<=n;k++){
                     float s=w*k/n;
-                    add(pose,coil(b,i,s,t,v,facing,from),cam,1,1,w<1?Math.min(1,(w-s)/.05f):1);
+                    add(pose,coil(b,i,s,t,v,facing,from,held),cam,1,1,w<1?Math.min(1,(w-s)/.05f):1);
                 }
                 lay(mc,ctx,chest,COILS,alpha*(1-spring)*(1-spring),seed*.71f+i*2.3f);
             }
         }
         // sewn to it
-        if(t>=sewnFrom(0)){
+        if(t>=sewnFrom(0)&&!held){
             for(int j=0;j<STITCHES;j++){
                 float g=sewn(j,t);if(g<=0)continue;
                 int n=j<3?SEAM:STITCH;

@@ -45,7 +45,8 @@ class StoneFlurryTest {
             assertFalse(StoneBeatdown.pov(b,StoneBeatdown.POV_FROM-.01f),"the rush's first shot from in front of their face");
             assertFalse(StoneBeatdown.pov(b,StoneBeatdown.POV_TO),"the side shot from in front of their face");
             assertEquals(StoneBeatdown.RUSH2,StoneBeatdown.POV_FROM,1e-6);assertEquals(StoneBeatdown.SIDE_FROM,StoneBeatdown.POV_TO,1e-6);
-            assertEquals(0,StoneBeatdown.tilt(b,StoneBeatdown.POV_FROM-.01f),1e-6);assertEquals(0,StoneBeatdown.tilt(b,StoneBeatdown.POV_TO),1e-6);
+            // ((2.217.0) the rush through the fence tipped as the clip's A is: its bars leaning)
+            assertEquals(StoneBeatdown.A_ROLL,StoneBeatdown.tilt(b,StoneBeatdown.POV_FROM-.01f),1e-6);assertEquals(0,StoneBeatdown.tilt(b,StoneBeatdown.POV_TO),1e-6);
             double near=Double.MAX_VALUE,far=0;
             for(float t=StoneBeatdown.POV_FROM;t<StoneBeatdown.POV_TO;t+=FRAME){
                 clock(t);
@@ -96,10 +97,11 @@ class StoneFlurryTest {
         }
     }
     /**
-     * (2.216.0, the clip's) From the right and the left by turns, mostly from above on the slant (its top corners), one in
-     * four a hook from the side, a little low; never from below; the last from the left, a little low.
+     * (2.216.0, the clip's) From the right and the left by turns, one in four a hook from the side, a little low; never from
+     * below; the last from the left, a little low. (2.217.0, the user's notes: "두 주먹이 이마 가운데서 뿔처럼 만나지 않게")
+     * The rest from the side a little above it, never from its top corners (before: two arms met on their brow).
      */
-    @Test void theyComeFromItsTopCornersByTurns(){
+    @Test void theyComeFromItsSidesByTurns(){
         for(long start:new long[]{1000,1290,30307}){
             var b=scene(0,start);
             int above=0,hooks=0,right=0;
@@ -107,10 +109,10 @@ class StoneFlurryTest {
                 double a=StoneFlurry.angle(b,p);
                 assertEquals(Math.cos(a)>=0?1:-1,StoneFlurry.side(b,p),"fist "+p+"'s side");
                 if(p>0)assertNotEquals(StoneFlurry.side(b,p-1),StoneFlurry.side(b,p),"fists "+(p-1)+" and "+p+" from the same side");
-                assertTrue(Math.abs(Math.cos(a))>.4,"fist "+p+" from too high or low");
+                assertTrue(Math.abs(Math.cos(a))>.8,"fist "+p+" from too high or low");
                 assertTrue(Math.sin(a)>-.2,"fist "+p+" from below");
                 if(StoneFlurry.hook(b,p)){hooks++;assertTrue(Math.sin(a)<.1,"hook "+p+" not from the side");}
-                else{above++;assertTrue(Math.sin(a)>.3,"fist "+p+" not from above");}
+                else{above++;assertTrue(Math.sin(a)>.1&&Math.sin(a)<.6,"fist "+p+" not from the side a little above it");}
                 if(StoneFlurry.side(b,p)>0)right++;
             }
             assertTrue(above>=StoneFlurry.BUTTON*.6,"only "+above+" from above");
@@ -177,8 +179,42 @@ class StoneFlurryTest {
         assertTrue(StoneFlurry.grown(b,StoneFlurry.BUTTON,StoneFlurry.TO)>1.25f,"the last no bigger than the rest");
     }
     /**
-     * Seen from in front of their face: every fist leaves from in front of the lens near the frame's edge the way round it
-     * comes from (on the tipped frame), lands on them, and close to the lens is no bigger on the frame than its share.
+     * (2.217.0, the user's notes on the clip's B: "양쪽에서 온 주먹이 이마 한가운데에 동시에 붙어 두 뿔처럼 보여", "한 번에
+     * 한쪽 주먹이 접촉 지점을 지배하게 해. 반대쪽은 화면 밖으로 빼거나 한 박자 전의 얇은 잔상으로만 남겨") One fist on their
+     * face at a time: as each lands and while it holds, the one before is a faint ghost drawn out toward the frame's edge
+     * and the one after has not left yet (out past the frame's edge); and at no moment are two of them both solid and
+     * well on their way in.
+     */
+    @Test void oneFistHoldsTheirFaceAtATime(){
+        for(long start:new long[]{1000,1290,30307,5}){
+            var b=scene(0,start);
+            for(int p=0;p<StoneFlurry.COUNT;p++){
+                float at=StoneFlurry.lands(b,p),hold=StoneFlurry.hold(b,p);
+                for(float t=at;t<=at+hold-1e-4f;t+=FRAME/8){
+                    for(int q=0;q<StoneFlurry.COUNT;q++){
+                        if(q==p)continue;
+                        float in=StoneFlurry.reach(b,q,t);if(Float.isNaN(in))continue;
+                        if(q<p){
+                            assertTrue(StoneFlurry.shows(b,q,t)<=.3f,"fist "+q+" still "+StoneFlurry.shows(b,q,t)+" solid as fist "+p+" is on them at "+t);
+                            assertTrue(in<=.35f,"fist "+q+" still "+in+" of the way in as fist "+p+" is on them at "+t);
+                        }else assertTrue(in<=.02f,"fist "+q+" already "+in+" of the way in as fist "+p+" is on them at "+t);
+                    }
+                }
+            }
+            for(float t=StoneFlurry.FROM-.05f;t<StoneFlurry.TO+StoneFlurry.SEEN;t+=FRAME/8){
+                int solid=0;
+                for(int q=0;q<StoneFlurry.COUNT;q++){
+                    float in=StoneFlurry.reach(b,q,t);
+                    if(!Float.isNaN(in)&&in>.3f&&StoneFlurry.shows(b,q,t)>.5f)solid++;
+                }
+                assertTrue(solid<=1,solid+" fists solid and on their way in at "+t);
+            }
+        }
+    }
+    /**
+     * Seen from in front of their face: every fist leaves from in front of the lens (2.217.0) just past the frame's edge the
+     * way round it comes from (on the tipped frame), lands on them, and close to the lens is no bigger on the frame than
+     * its share.
      */
     @Test void eachLeavesFromTheFramesEdgeNoBiggerThanItsShare(){
         int seen=0;
@@ -193,7 +229,7 @@ class StoneFlurryTest {
                     seen++;
                     double[] on=view.on(f.from());
                     double r=Math.hypot(on[0],on[1]),a=Math.atan2(on[1],on[0]);
-                    assertTrue(r>.7&&r<1.1,"fist "+f.k()+" leaves from "+r+" out on the frame");
+                    assertTrue(r>1&&r<1.25,"fist "+f.k()+" leaves from "+r+" out on the frame (just past its edge)");
                     double off=Math.abs(MathHelper.wrapDegrees(Math.toDegrees(a-StoneFlurry.angle(b,f.k()))));
                     assertTrue(off<1,"fist "+f.k()+" leaves "+off+" degrees round from where it comes");
                     assertTrue(f.to().distanceTo(StoneFlurry.hit(b,v,facing,f.k()))<1e-9,"fist "+f.k()+" not onto their face");
@@ -254,10 +290,11 @@ class StoneFlurryTest {
     // ───────────────────────────── how hard they hit ─────────────────────────────
 
     /**
-     * The camera kicked by each fist, a heavy one harder and held through its hit-stop, the last hardest; never far; each
-     * kick coming in over a frame or two, not in one (its lens: the kicks summed, not shaken).
+     * (2.217.0, the user's notes: "B는 강한 타에만 충격 방향으로 짧게 밀었다가 빠르게 감쇠시켜") The camera pushed by a heavy
+     * fist alone (before, kicked by each), held through its hit-stop, the last hardest; never far; each push coming in over
+     * a frame or two, not in one (its lens: the pushes summed, not shaken).
      */
-    @Test void eachFistKicksTheCameraAHeavyOneHarder(){
+    @Test void onlyAHeavyFistPushesTheCamera(){
         for(long start:new long[]{1000,1290,30307}){
         var b=scene(0,start);
         double lastL=Double.NaN;
@@ -268,12 +305,12 @@ class StoneFlurryTest {
             if(!Double.isNaN(lastL))assertTrue(Math.abs(j.lens()-lastL)<1.8,"the lens jumps "+(j.lens()-lastL)+" in a quarter frame at "+t);
             lastL=j.lens();
         }
-        // (2.216.0) every fist kicks it as it lands (each felt: twenty a second, not a blur of sixty); a heavy one kicks it
-        // hard (from just before it to just after)
-        // (its kick at its height as it lands: on what is left of a heavy one's before it, or on nothing)
-        for(int p=0;p<StoneFlurry.BUTTON;p++){
-            float at=StoneFlurry.lands(b,p),k=(float)StoneBeatdown.jolt(b,at+.015f).lens();
-            assertTrue(k>.9f,"fist "+p+" does not kick it: "+k);
+        // (2.217.0) a plain fist leaves it be (none before it heavy: their push gone); a heavy one pushes it hard (from
+        // just before it to just after)
+        for(int p=2;p<StoneFlurry.BUTTON;p++){
+            if(StoneFlurry.heavy(b,p)||StoneFlurry.heavy(b,p+1)||StoneFlurry.heavy(b,p-1)||StoneFlurry.heavy(b,p-2))continue;
+            float at=StoneFlurry.lands(b,p),k=(float)(StoneBeatdown.jolt(b,at+.02f).lens()-StoneBeatdown.jolt(b,at-.012f).lens());
+            assertTrue(k<.05f,"plain fist "+p+" kicks it: "+k);
         }
         float heavy=0;int heavies=0;
         for(int p=2;p<StoneFlurry.BUTTON;p++)if(StoneFlurry.heavy(b,p)){
@@ -281,7 +318,7 @@ class StoneFlurryTest {
             assertTrue(k>1.2f,"heavy fist "+p+" does not kick it: "+k);
             heavy+=k;heavies++;
         }
-        assertTrue(heavies>0&&heavy/heavies>2,"the heavy ones do not kick it: "+heavy/heavies);
+        assertTrue(heavies>0&&heavy/heavies>1.4,"the heavy ones do not kick it: "+heavy/heavies);
         float button=(float)StoneBeatdown.jolt(b,StoneFlurry.TO+.02f).lens();
         float heavyLens=0;for(int p=2;p<StoneFlurry.BUTTON;p++)if(StoneFlurry.heavy(b,p))heavyLens=Math.max(heavyLens,(float)StoneBeatdown.jolt(b,StoneFlurry.lands(b,p)+.02f).lens());
         assertTrue(button>=.95f*heavyLens,"the last no harder than a heavy one: "+button+" against "+heavyLens);

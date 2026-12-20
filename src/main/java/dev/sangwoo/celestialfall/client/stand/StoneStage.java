@@ -21,16 +21,15 @@ import net.minecraft.entity.Entity;
  * <ul>
  * <li>(2.216.0) Its user named, the stand leaning in on their left shoulder (③): the clip's red room, crimson wall
  * panels, a pale strip light across the top on the left, darker toward the bottom (5).</li>
- * <li>(2.216.0) The rush from beside its user (⑤): a pink haze, a red chain-link fence over it, thick red posts on the
- * slant before it, thin pale yellow and white lines shooting out from beside its user's face, a new set many times a
- * second (4).</li>
+ * <li>(2.216.0) The rush through the fence (⑤): a pink haze beyond it; (2.217.0) thin pale yellow and white lines drawn
+ * in on where its fists land (their face), a new set many times a second; the fence itself in the world (StoneCage) (4).</li>
  * <li>(2.213.0) Their face beaten from right in front of it (⑤′): upright stripes in salmon red, crimson, maroon and
  * pale pink, thin white ones among them, a few of deep blue and sky blue to one side, rushing down; white flecks drifting
  * over them, a few broad pale streaks of light shooting across on the slant; lighter behind their head (3).</li>
- * <li>The two from the side as the rush ends and both draw back for the last blow (⑥): streaks across in crimson, maroon,
- * dark violet and rose, a few thin white ones among them, rushing past the way away from the one struck (1).</li>
- * <li>The last blow throwing them up (⑦): stripes down in violet, deep blue, magenta, a little yellow and white,
- * rushing down past them, lighter behind them (2).</li>
+ * <li>The two from the side as the rush ends and both draw back for the last blow (⑥): (2.217.0) a dark red-brown, thin
+ * uneven lines rushing across it the way away from the one struck (1).</li>
+ * <li>The last blow throwing them up (⑦ ⑧): (2.217.0) bright behind them, a deep violet out at the sides, thin lines
+ * rushing down over it (2).</li>
  * </ul>
  * The world is left out of the frame through them (its blocks, sky, weather, particles, shadows, and everyone but its two
  * and its stand: the mixins ask {@link #hidden}, StoneBeatdown.hidden); the backdrop is laid before anyone is drawn (no
@@ -60,8 +59,6 @@ public final class StoneStage {
 
     /** How many backdrops it has (StoneBeatdown.painting). */
     static final int MODES=5;
-    /** (2.216.0) Where its user's face is in ⑤'s frame (0 to 1 of the screen, from its bottom left): the lines shoot out from it. */
-    static final float FACE_X=.93f,FACE_Y=.56f;
     /** When the shot of each backdrop starts (its own clock counts from then). */
     static float since(int mode){
         return switch(mode){
@@ -105,8 +102,10 @@ public final class StoneStage {
         set("ScreenSize",window.getFramebufferWidth(),window.getFramebufferHeight());
         seti("Mode",mode);
         set("Age",t-since(mode));set("Seed",(b.seed&1023)/97f);
-        // ((2.216.0) the fence's lines shoot out from beside its user's face, at the frame's right: ⑤)
-        if(mode==4)set("Center",FACE_X,FACE_Y);else set("Center",.5f,.5f);
+        // ((2.217.0) ⑤'s lines drawn in on where its fists land: their face, wherever it is in the frame; before, out from
+        // beside its user's face)
+        if(mode==4){var f=StoneBeatdown.faceInFrame(b,t,window.getFramebufferWidth()/(double)Math.max(1,window.getFramebufferHeight()));set("Center",f[0],f[1]);}
+        else set("Center",.5f,.5f);
         set("Glow",swell(b,t));
         float[] d=dir(b,mode,c.camera());set("Dir",d[0],d[1]);
         set("Alpha",1);

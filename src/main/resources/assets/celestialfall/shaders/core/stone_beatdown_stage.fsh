@@ -2,18 +2,16 @@
 // Stone Free's beatdown's painted shots (2.212.0): the clip's backdrops (the storyboard's ③, ⑤, ⑤′, ⑥, ⑦ and ⑧), drawn
 // anew here (none of the clip's pictures). Flat painted colour in hard-edged streaks, as a cel's backdrop. Screen space
 // (q: the frame's height 2, the centre 0, x out to the aspect).
-//  1 the two from the side, drawing back for the last blow: streaks across (Dir: away from the one struck), wide bands
-//    of crimson, maroon, dark violet and rose, thinner bright red and pink ones, a few thin white ones; dark ink lines
-//    between some; darker toward the top and the bottom
-//  2 the last blow throws them up: stripes down (Dir), violet, deep blue, magenta and dark violet, thinner pink, pale
-//    blue and yellow ones, a few thin white and pale yellow ones; lighter, nearly white, in a column behind them
+//  1 the two from the side, drawing back for the last blow: streaks across (Dir: away from the one struck); (2.217.0) a
+//    dark red-brown, thin uneven lines over it, a few pale ones; darker toward the top and the bottom
+//  2 the last blow throws them up: lines down (Dir); (2.217.0) bright, nearly white, behind them, a deep violet out
+//    toward the sides, thin violet, lilac and pale blue lines over it, a few white ones
 //  3 (2.213.0) their face beaten from right in front of it: upright stripes rushing down (Dir), salmon red, crimson,
 //    maroon and pale pink, thin white ones, a few deep and sky blue ones to the right; white flecks drifting over them;
 //    broad pale streaks of light shooting across on the slant; lighter behind their head
-//  4 (2.216.0) the rush from beside its user (the clip's A): a pink haze behind them (the yard washed out by the rush, a
-//    little rose, lilac and green in it), a red chain-link fence over it, thick red posts on the slant (their tops to
-//    the left) before the fence, cel-shaded round; thin pale yellow and white lines shooting out from beside its user's
-//    face (Center), a new set many times a second
+//  4 (2.216.0) the rush through the fence (the clip's A): a pink haze beyond it (the yard washed out by the rush, a
+//    little rose, lilac and green in it); (2.217.0) thin pale yellow and white lines drawn in on where its fists land
+//    (Center: their face), a new set many times a second (the fence itself is in the world now: client StoneCage)
 //  5 (2.216.0) its user named, the stand leaning in on them (the clip's red room): crimson wall panels (upright seams),
 //    a pale strip light across the top on the left, the wall darker toward the frame's bottom and sides, a slow haze
 // Each blow lights it a moment (Glow).
@@ -55,61 +53,54 @@ vec3 streaks(float across,float along,float n,float fill,vec2 w,float speed,floa
  return vec3(on*dash,h1(id*15.1+seed+7.),h1(id*17.3+seed+8.));
 }
 
-// 1: across. Crimson in the middle of the frame, sinking to a dark violet at its top and bottom.
+// 1: across. (2.217.0, the user's notes on the clip's C: "배경은 어두운 붉은 갈색, 가늘고 불규칙한 속도선") A dark red-brown,
+// sinking darker at its top and bottom; thin lines of every length and speed rushing across it, a few brighter.
 vec4 across(vec2 q,float a,float b){
  float edge=abs(b);
- vec3 col=mix(vec3(.36,.05,.10),vec3(.13,.04,.16),smoothstep(.15,1.,edge));
- // wide bands of colour
- vec3 s=streaks(b,a,4.5,.85,vec2(.5,1.),7.,3.2,1.1,11.);
- vec3 band=s.y<.34?vec3(.60,.07,.13):s.y<.58?vec3(.28,.04,.09):s.y<.8?vec3(.17,.09,.30):vec3(.78,.27,.38);
- col=mix(col,band*(.85+.3*s.z),s.x*.92);
- // a second set over them, finer
- s=streaks(b,a,11.,.6,vec2(.25,.7),10.,2.,1.,23.);
- band=s.y<.3?vec3(.82,.13,.20):s.y<.55?vec3(.48,.04,.09):s.y<.75?vec3(.93,.43,.53):vec3(.38,.20,.56);
- col=mix(col,band*(.85+.3*s.z),s.x*.9);
+ vec3 col=mix(vec3(.25,.06,.06),vec3(.10,.03,.05),smoothstep(.15,1.,edge));
+ // a few soft bands, a little lighter or darker
+ vec3 s=streaks(b,a,3.,.7,vec2(.5,1.),6.,3.6,1.4,11.);
+ vec3 band=s.y<.5?vec3(.33,.08,.07):vec3(.17,.04,.06);
+ col=mix(col,band*(.85+.3*s.z),s.x*.55);
+ // thin lines, uneven: some long and slow, some short and quick
+ s=streaks(b,a,19.,.45,vec2(.08,.3),9.,2.6,1.6,23.);
+ band=s.y<.4?vec3(.55,.10,.10):s.y<.75?vec3(.42,.16,.12):vec3(.62,.24,.22);
+ col=mix(col,band*(.85+.3*s.z),s.x*.85);
+ s=streaks(b,a,31.,.3,vec2(.06,.22),15.,1.1,2.2,41.);
+ band=s.y<.6?vec3(.78,.22,.20):vec3(.86,.46,.40);
+ col=mix(col,band,s.x*.8);
  // dark ink lines between some
- s=streaks(b,a,7.,.35,vec2(.03,.07),8.,4.,.6,37.);
- col=mix(col,vec3(.07,.02,.05),s.x*.85);
- // thin bright red and pink lines
- s=streaks(b,a,26.,.32,vec2(.18,.4),14.,1.4,1.3,41.);
- band=s.y<.5?vec3(1.,.30,.36):vec3(1.,.60,.70);
- col=mix(col,band,s.x*.85);
- // a few thin white ones, fastest
- s=streaks(b,a,40.,.12,vec2(.15,.32),19.,1.1,2.6,53.);
- col=mix(col,s.y<.6?vec3(1.,.95,1.):vec3(1.,.82,.90),s.x*(.8+.2*s.z));
+ s=streaks(b,a,9.,.3,vec2(.03,.07),8.,4.,.6,37.);
+ col=mix(col,vec3(.05,.01,.02),s.x*.8);
+ // a few thin pale ones, fastest
+ s=streaks(b,a,47.,.08,vec2(.1,.25),21.,.9,3.,53.);
+ col=mix(col,vec3(1.,.86,.80),s.x*(.6+.3*s.z));
  // darker toward the top and bottom, the blows lighting it
  col*=mix(1.,.55,smoothstep(.55,1.05,edge));
- col*=1.+.35*Glow;col+=vec3(.20,.06,.10)*Glow*(1.-smoothstep(.2,.9,edge));
+ col*=1.+.35*Glow;col+=vec3(.16,.05,.05)*Glow*(1.-smoothstep(.2,.9,edge));
  return vec4(col,1.);
 }
 
-// 2: down. Dark violet at the sides, lighter toward a pale column behind them.
+// 2: down. (2.217.0, the user's notes on the clip's D: "가운데는 밝고 바깥은 짙은 보라, 가는 세로선") Bright behind
+// them, a deep violet out toward the frame's sides; thin lines rushing down over it.
 vec4 down(vec2 q,float a,float b){
  float side=abs(b);
- vec3 col=mix(vec3(.30,.16,.58),vec3(.13,.05,.28),smoothstep(.2,1.5,side));
- // wide stripes of colour
- vec3 s=streaks(b,a,3.6,.85,vec2(.45,1.),9.,3.6,1.,61.);
- vec3 band=s.y<.3?vec3(.42,.16,.74):s.y<.55?vec3(.15,.14,.62):s.y<.78?vec3(.76,.15,.55):vec3(.20,.05,.36);
- col=mix(col,band*(.85+.3*s.z),s.x*.92);
- // a second set over them, finer
- s=streaks(b,a,9.,.6,vec2(.25,.7),12.,2.4,1.,73.);
- band=s.y<.3?vec3(.93,.33,.72):s.y<.55?vec3(.52,.62,1.):s.y<.72?vec3(.55,.28,.95):vec3(.98,.72,.26);
- col=mix(col,band*(.85+.3*s.z),s.x*.9);
- // dark ink lines between some
- s=streaks(b,a,6.,.3,vec2(.03,.07),10.,4.,.6,83.);
- col=mix(col,vec3(.05,.02,.10),s.x*.8);
- // thin bright pink, blue and yellow lines
- s=streaks(b,a,24.,.3,vec2(.18,.4),16.,1.6,1.3,89.);
- band=s.y<.35?vec3(1.,.55,.85):s.y<.7?vec3(.70,.85,1.):vec3(1.,.88,.42);
- col=mix(col,band,s.x*.85);
- // a few thin white and pale yellow ones, fastest
- s=streaks(b,a,38.,.14,vec2(.15,.32),22.,1.2,2.4,97.);
- col=mix(col,s.y<.65?vec3(1.):vec3(1.,.96,.70),s.x*(.8+.2*s.z));
- // the pale column behind them, its streaks washed lighter
- float column=exp(-side*side/.09);
- col=mix(col,vec3(.93,.90,1.),.42*column);
- col*=mix(1.,.6,smoothstep(.9,1.8,side));
- col*=1.+.3*Glow;col+=vec3(.16,.12,.24)*Glow*column;
+ vec3 col=mix(vec3(.82,.74,.95),vec3(.16,.05,.30),smoothstep(.12,1.2,side));
+ // thin lines of colour, uneven
+ vec3 s=streaks(b,a,17.,.5,vec2(.1,.35),11.,2.8,1.2,61.);
+ vec3 band=s.y<.35?vec3(.45,.20,.78):s.y<.65?vec3(.28,.10,.52):vec3(.70,.30,.70);
+ col=mix(col,band*(.85+.3*s.z),s.x*.7*smoothstep(.05,.5,side));
+ s=streaks(b,a,29.,.35,vec2(.08,.25),15.,1.8,1.6,73.);
+ band=s.y<.5?vec3(.95,.80,1.):vec3(.60,.70,1.);
+ col=mix(col,band,s.x*.75);
+ // dark ink lines between some, out at the sides
+ s=streaks(b,a,10.,.3,vec2(.03,.07),10.,4.,.6,83.);
+ col=mix(col,vec3(.06,.02,.12),s.x*.75*smoothstep(.2,.8,side));
+ // a few thin white ones, fastest
+ s=streaks(b,a,44.,.1,vec2(.1,.25),22.,1.2,2.4,97.);
+ col=mix(col,vec3(1.),s.x*(.7+.3*s.z));
+ col*=mix(1.,.65,smoothstep(.9,1.8,side));
+ col*=1.+.3*Glow;col+=vec3(.16,.12,.24)*Glow*exp(-side*side/.09);
  return vec4(col,1.);
 }
 
@@ -160,33 +151,15 @@ vec4 rain(vec2 q,float a,float b){
  return vec4(col,1.);
 }
 
-// 4: the clip's fence behind the rush (q from beside its user's face: Center).
+// 4: the yard beyond the fence through the rush (q from their face: Center).
 vec4 fence(vec2 p){
  // the haze: pink, deeper toward the frame's left and bottom, soft blotches of lilac, green and rose
  vec3 col=mix(vec3(.93,.71,.71),vec3(.70,.33,.40),smoothstep(-.2,1.6,-p.x*.55-p.y*.45));
  col=mix(col,vec3(.80,.56,.80),smoothstep(.55,.82,vnoise(p*2.2+vec2(Age*.18,0.)))*.45);
  col=mix(col,vec3(.50,.62,.42),smoothstep(.62,.86,vnoise(p*4.+vec2(3.7,1.3)-vec2(0.,Age*.12)))*.35);
  col=mix(col,vec3(.55,.17,.23),smoothstep(.6,.9,vnoise(p*1.3+9.1))*.45);
- // its wire: diamonds of thin dark red lines, a little wavy
- float cell=.17;
- vec2 d=vec2(p.x+p.y,p.x-p.y)/cell+.12*vec2(sin(p.y*3.1),sin(p.x*2.7));
- vec2 e=.5-abs(fract(d)-.5);
- float ln=min(e.x,e.y)*cell*.7071;
- col=mix(col,vec3(.52,.05,.09),(1.-smoothstep(.0032,.0032+px()*1.4,ln))*.8);
- // its posts: thick, red, on the slant (their tops to the left), lit on their left, dark on their right, inked round
- vec2 dn=normalize(vec2(.32,-1.)),ac=vec2(-dn.y,dn.x);
- float x=dot(p,ac);
- for(int i=0;i<5;i++){
-  float c=i==0?-2.05:i==1?-1.35:i==2?-.62:i==3?.2:1.;
-  float w=i==0?.12:i==1?.15:i==2?.09:i==3?.13:.1;
-  float u=(x-c)/w;
-  if(abs(u)<1.){
-   vec3 pc=u<-.35?vec3(.96,.34,.33):u<.45?vec3(.80,.10,.13):vec3(.46,.04,.07);
-   float edge=1.-smoothstep(.82,.82+px()/w*1.5,abs(u));
-   col=mix(vec3(.17,.02,.04),pc,edge);
-  }
- }
- // the lines shooting out from beside its user's face, a new set each frame of theirs
+ // (2.217.0) the lines drawn in on where its fists land (Center: their face), a new set each frame of theirs, none
+ // near it
  float r=length(p),th=atan(p.y,p.x),N=110.,k=th/6.2832*N,id=floor(k),f=fract(k),fr=floor(Age*24.);
  if(h1(id*1.71+fr*13.1)<.34){
   float wd=mix(.1,.34,h1(id*2.33+fr*7.7)),c0=.5+(h1(id*3.17+fr*5.3)-.5)*(1.-wd);

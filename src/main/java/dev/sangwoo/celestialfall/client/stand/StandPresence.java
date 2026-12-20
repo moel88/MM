@@ -179,7 +179,9 @@ public final class StandPresence {
         // (2.208.0) and its H: the web, and the threads it hauls whom it caught in by
         StoneLassoRender.render(mc,c,hidden||painted||stone);
         // (2.212.0) and its G: its threads thrown after the one it struck, and the stitches sewing them to the wall
-        StoneBeatdownRender.render(mc,c,hidden||painted);
+        StoneBeatdownRender.render(mc,c,hidden||painted||StoneBeatdown.BARE);
+        // (2.217.0) and the cell its cutscene is seen in, on its cutscene's camera alone
+        if(!hidden&&!painted)StoneCage.render(mc,c);
         if(ALL.isEmpty()||hidden||painted||stone){glow(mc,c,new ArrayList<>(),0);return;}
         float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();frames++;
         for(var s:ALL.values()){

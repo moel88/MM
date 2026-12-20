@@ -197,7 +197,8 @@ public final class StonePresence {
         var f=cam.getHorizontalPlane();Vec3d look=eye.add(f.x(),f.y(),f.z());
         var window=mc.getWindow();double aspect=window.getFramebufferWidth()/(double)Math.max(1,window.getFramebufferHeight());
         double lens=StoneBeatdown.lens(b,delta),tan=Math.tan(Math.toRadians(lens)/2);Vec3d z=new Vec3d(f.x(),f.y(),f.z());
-        var fists=StoneFlurry.fists(b,t,StoneBeatdown.victim(b,t,false),StoneBeatdown.facing(b,t),eye,look,lens,aspect,Math.toRadians(StoneBeatdown.tilt(b,t)));
+        // (2.217.0) onto them as they are drawn, snapped by the fists (StoneFlurry.seen)
+        var fists=StoneFlurry.fists(b,t,StoneBeatdown.victim(b,t,true),StoneBeatdown.facing(b,t),eye,look,lens,aspect,Math.toRadians(StoneBeatdown.tilt(b,t)));
         var dispatcher=mc.getEntityRenderDispatcher();int i=0;
         for(var fist:fists){
             int stance=fist.side()>0?StoneFreeStance.RUSH_R:StoneFreeStance.RUSH_L,arm=fist.side()>0?1:0;

@@ -86,16 +86,19 @@ public final class StoneBeatdown {
      * The clip's cuts on its sound: ③ its naming (NAME), its boom (FLARE: (2.213.0) the camera shaken), the name said (VOICE
      * to VOICED); ④ its user's eyes (EYES); ⑤ the rush (RUSH, and its face shot, ⑤′, from RUSH2); ⑥ the two from the side
      * (SIDE); ⑦ the last blow throwing them up (FLY); ⑧ its threads winding round them (SPIRAL); ⑨ yanked down and slammed
-     * in (YANK, SLAM); ⑩ close by them bound (CLOSE).
+     * in (YANK, SLAM); ⑩ close by them bound (CLOSE). (2.217.0, the user's notes on the clip: its A, B and C as long as the
+     * clip has them: ⑤ through the fence a second (before, 0.72), ⑤′ their face 0.7, ⑥ from beside its user to the last
+     * blow's swing, cut on it (FLY just after FINAL: before, ⑥ ended on its rearing back, a beat before the last blow).)
      */
-    static final float NAME=SOUND,FLARE=1.45f,VOICE=2.02f,VOICED=2.75f,EYES=2.91f,RUSH=3.53f,RUSH2=4.25f,SIDE_FROM=4.97f,FLY=6.47f,SPIRAL=7.97f,YANK=8.72f,SLAM=8.93f;
+    static final float NAME=SOUND,FLARE=1.45f,VOICE=2.02f,VOICED=2.75f,EYES=2.91f,RUSH=3.53f,RUSH2=4.55f,SIDE_FROM=5.25f,FLY=6.58f,SPIRAL=7.97f,YANK=8.72f,SLAM=8.93f;
     /**
      * (2.216.0, the user: "너가 저 원본 영상을 보고 제대로 분석하고 처음부터 다시 만들어", the clip looked at again cut by cut)
      * The clip's own cuts after the rush: ⑦ and ⑧ are one shot (its D and E, 26.43 to 28.88 s: in front of them all the way
      * up their flight, its threads flying in round them, yanked down out of it); ⑨ its wide shot of them slammed in and
-     * sewn (WIDE: its F, 28.88 s); ⑩ the two faces (CLOSE: its G, 29.83 s; before, 9.72).
+     * sewn (WIDE: its F, 28.88 s); ⑩ the two faces (CLOSE: its G, 29.83 s; before, 9.72). (2.217.0) ⑨ from the hall as
+     * they are yanked face first into the fence (WIDE a moment before they hit it: before, 8.9).
      */
-    static final float WIDE=8.9f,CLOSE=9.85f;
+    static final float WIDE=8.85f,CLOSE=9.85f;
     /** The stand leant in on its user by LEANED, off to the rush by TO_RUSH. */
     static final float LEANED=1.62f,TO_RUSH=2.95f,AT_RUSH=3.45f;
     /**
@@ -107,8 +110,13 @@ public final class StoneBeatdown {
     static float moveFrom(Beat b){return Math.max(MOVE_FROM,b.sceneAt);}
     /** The rush's fists: from FISTS_FROM one every StoneRush.HALF (the first lands as the server's first blow does, FIRST), until it draws back. */
     static final float FIRST=StoneFreeRules.BEAT_RUSH_FIRST/20f,FISTS_FROM=FIRST-.074f;
-    /** Drawn back and loaded for its last blow; the last blow lands (FINAL), held a moment on it (its hit-stop). */
-    static final float DRAW=6.12f,LOADED=6.36f,FINAL=StoneFreeRules.BEAT_FINAL/20f,FINAL_STOP=.06f;
+    /**
+     * Drawn back and loaded for its last blow; the last blow lands (FINAL), held a moment on it (its hit-stop). (2.217.0,
+     * the user's notes: "7.00초 전후 보라색 동심원과 뜸 들이는 자세가 러시를 끊어 ... 강타를 예고하려면 마지막 팔을 한 번만
+     * 더 깊이 당겨") Its fists fly on to the last quarter second and it draws back once, quickly and deeper, into the last
+     * blow (before, 6.12 and 6.36: a third of a second drawn back, loading).
+     */
+    static final float DRAW=6.24f,LOADED=6.36f,FINAL=StoneFreeRules.BEAT_FINAL/20f,FINAL_STOP=.06f;
     /** Its threads thrown after them (from CAST_FROM, out by CAST); its pose once they are sewn (HERO_FROM to HERO_AT). */
     static final float CAST_FROM=7.7f,CAST=7.97f,HERO_FROM=9.2f,HERO_AT=9.6f;
     /** The server sews them (they are put there: StoneFreeRules.BEAT_SEWN). */
@@ -131,6 +139,12 @@ public final class StoneBeatdown {
     // ───────────────────────────── its sizes (blocks) ─────────────────────────────
 
     static final float MIDDLE=StandBeatdown.MIDDLE,FACE=StandBeatdown.FACE;
+    /**
+     * (2.217.0, the user's notes: "1차로 이펙트를 꺼놓고 A, B, C, D, F, G의 자세와 카메라부터 잡아줘") For the capture tools
+     * alone (-Dbotand.shots.nofx): its poses and its camera bare, its light, its threads, its afterimages, its lines and its
+     * jolts left out, its painted shots plain.
+     */
+    static final boolean BARE=Boolean.getBoolean("botand.shots.nofx");
     static final double EYES_UP=1.62,CHEST=1.18;
     /** How far its fist bites into them. */
     static final float BITE=StonePunch.BITE;
@@ -186,8 +200,6 @@ public final class StoneBeatdown {
         Vec3d shoulder,to,fist;float reach;long frame=-1;
         /** Its right hand where it was last drawn (the world's: its threads go out of it), and the frame. */
         Vec3d hand;long handFrame=-1;
-        /** (2.214.0) ⑩ on its cutscene's camera: its user and its stand drawn close by them (found once: staged; null: no room there). */
-        Stage stage;boolean staged;
         boolean is(long s){return start==s||serverStart==s;}
         Beat(UUID user,long start,long serverAge,float yaw,float aim){
             this.user=user;this.start=start;this.serverAge=serverAge;received=ticks;this.yaw=yaw;this.aim=aim;
@@ -413,8 +425,10 @@ public final class StoneBeatdown {
         float t=b.age(MinecraftClient.getInstance().getTickDelta());return t>=LANDS&&t<SLAM+.3f;
     }
     /** How white the one struck flashes this frame (0 to 1): the opening blow, each heavy fist of the rush, the last blow, the slam. */
+    /** (2.217.0) How white a heavy fist turns them through the fence on its cutscene's camera (of the game's white overlay). */
+    static final float FENCED_FLASH=.3f;
     public static float flash(Entity e,float delta){
-        var b=struck(e);if(b==null)return 0;
+        var b=struck(e);if(b==null||BARE)return 0;
         float t=b.age(delta);if(t<LANDS-.05f||t>SLAM+.4f||b.cut&&!Float.isNaN(b.ended)&&t>b.ended)return 0;
         float w=.7f*FxLib.kick(t,LANDS,.07f)+.8f*FxLib.kick(held(t,FINAL,FINAL_STOP),FINAL,.1f)+.55f*FxLib.kick(t,SLAM,.08f);
         // (2.213.0) from right in front of their face on this client's cutscene camera: its flurry's heavy fists (held
@@ -424,8 +438,11 @@ public final class StoneBeatdown {
             return Math.min(1,w);
         }
         int n=fists(b,t);
-        // ((2.216.0) held through its hit-stop)
-        for(int k=Math.max(0,n-3);k<n;k++)if(DiamondRushHits.heavy(k,b.seed)){float at=fistAt(b,k);w+=.75f*FxLib.kick(held(t,at,HEAVY_HOLD),at,.06f);}
+        // ((2.216.0) held through its hit-stop; (2.217.0, the user's notes: "번쩍임은 닿는 순간에만") through the fence on
+        // this client's cutscene camera faint and gone in a frame or two: seen close through the long lens, held white
+        // it greyed their face out)
+        boolean fence=fenced(b,t)&&onCamera()==b;
+        for(int k=Math.max(0,n-3);k<n;k++)if(DiamondRushHits.heavy(k,b.seed)){float at=fistAt(b,k);w+=fence?FENCED_FLASH*FxLib.kick(t,at,.035f):.75f*FxLib.kick(held(t,at,HEAVY_HOLD),at,.06f);}
         return Math.min(1,w);
     }
     /** The cutscene the local player is in (its user, or the one struck), while its camera has them: (2.215.0) cut back to the gameplay camera as it is over. */
@@ -442,8 +459,8 @@ public final class StoneBeatdown {
 
     static float smooth(float v){v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
     static float kick(float t,float at,float tau){return FxLib.kick(t,at,tau);}
-    /** The rush's fists as drawn: one every StoneRush.HALF from FISTS_FROM until it draws back. */
-    static final int FISTS=(int)Math.floor((DRAW-FISTS_FROM)/StoneRush.HALF+1e-4);
+    /** The rush's fists as drawn: one every StoneRush.HALF from FISTS_FROM, the server's (2.217.0: its arms fly on after the last until it draws back). */
+    static final int FISTS=StoneFreeRules.BEAT_RUSH_HITS;
     /** When the rush's fist {@code k} (from 0) lands. */
     static float fistAt(Beat b,int k){return FISTS_FROM+DiamondRushHits.lands(k,b.seed,StoneRush.HALF);}
     /** The rush's fists (from 0) that have landed by {@code t}. */
@@ -566,6 +583,12 @@ public final class StoneBeatdown {
             }
         }
         lean+=rushing*(1.5f+1.5f*(float)Math.sin(t*61));roll+=rushing*1.6f*(float)Math.sin(t*47+1);
+        // (2.217.0, the clip's A) on this client's cutscene camera through the fence: held up against it, their head
+        // knocked down a third of a second in and thrown up after, their body with it
+        if(jolted&&fenced(b,t)&&onCamera()==b){
+            float x=t-RUSH,down=bump(x,A_HEAD_DOWN,.08f),thrown=bump(x,A_HEAD_UP,.07f);
+            up+=A_LIFT-.1*down+.12*thrown;lean+=-16*down+20*thrown;roll+=4*down-3*thrown;fw-=A_TO_FENCE;rt-=A_ASIDE;
+        }
         // pushed back a little through the rush, their head dropping as it draws back
         fw+=.12*Ease.smooth(t,FISTS_FROM,DRAW);
         float slump=Ease.smooth(t,DRAW,DRAW+.16f);lean+=-12*slump*(1-rushing);
@@ -586,6 +609,8 @@ public final class StoneBeatdown {
      * (bobbing); yanked down, faster and faster, upright as they come, into where they are sewn (SLAM), slammed in.
      */
     static Body thrown(Beat b,float t,boolean jolted){
+        // (2.217.0) on this client's cutscene camera, from the yank: yanked face first into the fence (gate)
+        if(jolted&&gateOn(b,t))return gate(b,t);
         float side=(b.seed&1)==0?1:-1;
         Vec3d off=b.at(b.hold,.12,0,0);
         if(t<FLIGHT){float k=Ease.smooth(t,FINAL,FINAL+.04f);return new Body(off.add(b.f.multiply(.08*k)),-14+30*k,3*side*k,6*side*k,MIDDLE,1);}
@@ -635,6 +660,8 @@ public final class StoneBeatdown {
     }
     /** The way the one struck faces at {@code t}: at its user, turned to the way out of what they are sewn to as they are yanked into it. */
     static float facing(Beat b,float t){
+        // (2.217.0) on this client's cutscene camera, at its user all the way into the fence (face first: gate)
+        if(gateOn(b,t))return b.yaw+180;
         float k=Ease.smooth(t,YANK,SLAM);
         return b.yaw+180+MathHelper.wrapDegrees(b.sewnYaw()-(b.yaw+180))*k;
     }
@@ -702,8 +729,6 @@ public final class StoneBeatdown {
         float c=smooth((t-.05f)/.45f)*(1-thrownOut(t));
         return Float.isNaN(b.stopped)?c:c*(1-smooth((t-b.stopped)/STOPPED));
     }
-    /** How far its last blow's light has gathered (0 to 1): as it draws back and loads, gone as it is thrown. */
-    static float load(float t){return Ease.smooth(t,DRAW,LOADED)*(1-Ease.smooth(t,LOADED+.04f,FINAL-.04f));}
     /** How far its last blow is thrown (0 drawn back, 1 landing): quicker and quicker, fastest as it lands. */
     static float strike(float t){return (float)Math.pow(Ease.unit(t,LOADED,FINAL),1.6);}
     /**
@@ -762,7 +787,7 @@ public final class StoneBeatdown {
     /** (2.215.0) How long its stand takes back to its user's shoulder as the cutscene's camera cuts back (seconds: at once). */
     static final float CUT_BACK=1e-3f;
     /** (2.214.0) Whether this client's cutscene camera ends it on ⑩ staged (its user and its stand drawn close by them). */
-    static boolean stagedEnd(Beat b){return b.scene&&b.over()>CLOSE&&onCamera()==b&&stage(b)!=null;}
+    static boolean stagedEnd(Beat b){return b.scene&&b.over()>CLOSE&&onCamera()==b;}
     /** How far round to the front of its user it is (0 at their shoulder, 1 where the beatdown has it). */
     static float engage(Beat b,float t){return StandPunch.burst(t/StandRush.RISE)*(1-smooth((t-leaves(b))/returning(b)));}
     /** How big its arms are at {@code t}. */
@@ -847,25 +872,31 @@ public final class StoneBeatdown {
     }
     /**
      * (2.214.0) Where its feet are drawn at {@code t} on its cutscene's camera, its user really at {@code home} (null: it is
-     * not drawn there): in ⑥ at its user's left shoulder, a little behind them (the clip's: from where they are struck,
-     * its user before it), drawn back and thrown along their way with its last blow; none in ⑦ and ⑧ (from in front of
-     * them: it is behind the lens); in ⑩ behind its user drawn close by them, going with them as they go back; elsewhere
-     * where it is (standFeet). Each eased back to where it is as the camera comes back.
+     * not drawn there): (2.217.0) through the fence (⑤) risen and a little nearer them; in ⑥ at its user's left shoulder,
+     * close behind them (the clip's: from beside its user, its chin over their head), drawn back and thrown along their way
+     * with its last blow; none in ⑦ and ⑧ (from in front of them: it is behind the lens); (2.217.0) in ⑨ where it pounded
+     * them through the fence, its threads in its hands; in ⑩ further back in the cell on the far side of its user (out of
+     * the frame); elsewhere, and once it is over, where it is (standFeet).
      */
     static Vec3d framedFeet(Beat b,float t,float scale,Vec3d home){
-        Vec3d world=standFeet(b,t,scale);float at=Math.min(t,b.over());
-        if(sideShot(b,at))return world.lerp(b.at(b.from,SIDE_STAND_FW+lunge(t),StandPresence.UP+StoneRush.RAISE+SIDE_STAND_UP,SIDE_STAND_RT),1-handback(b,t));
-        if(standOut(b,at))return null;
-        var st=stagedAt(b,at)?stage(b):null;
-        if(st!=null)return st.stand().subtract(st.user().subtract(home).multiply(handback(b,t)));
+        Vec3d world=standFeet(b,t,scale);
+        if(!b.scene||t>=b.over())return world;
+        if(fenced(b,t))return world.add(rushWay(b).multiply(A_STAND_ON)).add(b.r.multiply(A_STAND_ACROSS)).add(0,A_STAND_UP,0);
+        if(sideShot(b,t))return b.at(b.from,SIDE_STAND_FW+lunge(t),StandPresence.UP+StoneRush.RAISE+SIDE_STAND_UP,SIDE_STAND_RT);
+        if(standOut(b,t))return null;
+        if(t>=WIDE&&t<CLOSE)return rushFeet(b,scale).add(0,A_STAND_UP,0);
+        if(t>=CLOSE)return set(b,H_STAND_ALONG,StandPresence.UP+StoneRush.RAISE,H_STAND_ACROSS);
         return world;
     }
-    /** (2.214.0) The way it faces drawn at {@code t} on its cutscene's camera: its user's in ⑥; at them in ⑩. */
+    /** (2.214.0) The way it faces drawn at {@code t} on its cutscene's camera: its user's in ⑥; (2.217.0) turned in to them in ⑨, at them in ⑩. */
     static float framedYaw(Beat b,float t){
-        float at=Math.min(t,b.over()),yaw=standYaw(b,t);
-        if(sideShot(b,at))return yaw+MathHelper.wrapDegrees(b.yaw-yaw)*(1-handback(b,t));
-        var st=stagedAt(b,at)?stage(b):null;
-        return st!=null?st.standYaw():yaw;
+        float yaw=standYaw(b,t);
+        if(!b.scene||t>=b.over())return yaw;
+        if(sideShot(b,t))return b.yaw-SIDE_AIM;
+        if(fenced(b,t))return yawTo(standFeet(b,t,1).add(b.r.multiply(A_STAND_ACROSS)),fencedFace(b,t));
+        if(t>=WIDE&&t<CLOSE)return MathHelper.wrapDegrees(b.yaw-rushTurn());
+        if(t>=CLOSE)return yawTo(set(b,H_STAND_ALONG,0,H_STAND_ACROSS),set(b,GATE_ALONG,0,0));
+        return yaw;
     }
     /** (2.214.0) Whether {@code t} is in ⑥ (the clip's shot of its user and the stand behind them). */
     static boolean sideShot(Beat b,float t){return b.scene&&t>=SIDE_FROM&&t<FLY;}
@@ -884,6 +915,7 @@ public final class StoneBeatdown {
     }
     /** How much brighter its aura burns at {@code t}: as it winds up its punch, on the boom as it is named, through the rush, loading its last blow (held into it), its threads out, the slam. */
     static float glow(Beat b,float t){
+        if(BARE)return 0;
         float open=.55f*wind(t)*(1-smooth((t-LANDS)/.3f));
         if(!b.scene)return open*(Float.isNaN(b.stopped)?1:1-smooth((t-b.stopped)/STOPPED));
         float heard=smooth((t-b.sceneAt)/.15f);
@@ -900,10 +932,15 @@ public final class StoneBeatdown {
         float t=b.age(delta);if(!shows(b,t))return false;
         java.util.Arrays.fill(scratch,0);
         stances(b,t,scratch);
+        // (2.217.0) ⑤ on its cutscene's camera: every fist thrown high, at their face over the fence
+        boolean fence=onCamera()==b&&fenced(b,Math.min(t,b.over()));
+        if(fence)for(int[] arm:new int[][]{StoneRush.LEFT,StoneRush.RIGHT}){scratch[arm[1]]+=scratch[arm[0]]+scratch[arm[2]];scratch[arm[0]]=0;scratch[arm[2]]=0;}
         float in=smooth(t/TAKE)*(1-smooth((t-leaves(b))/returning(b)));
         for(int i=0;i<scratch.length;i++)look.weights[i]=look.weights[i]*(1-in)+scratch[i]*in;
         // (2.215.0) its acting over them
         act(b,t,in,look.act);look.acted=b.scene;
+        // (2.217.0) and its chest drawn up and back, its fists going up into their face (held up against the fence)
+        if(fence){rot(look.act,StoneFreeLook.CHEST,-A_BACK,0,0,in);rot(look.act,StoneFreeLook.ARM,-A_RAISE,0,0,in);rot(look.act,StoneFreeLook.ARM+1,-A_RAISE,0,0,in);}
         float size=armSize(b,t);
         float left=StoneRush.out(scratch,StoneRush.LEFT),right=StoneRush.out(scratch,StoneRush.RIGHT);
         boolean rush=b.scene&&t>=FISTS_FROM&&t<DRAW+.1f;
@@ -912,6 +949,10 @@ public final class StoneBeatdown {
         float stretch=rush?StoneRush.STRETCH:0;
         look.armL=look.armL*(1-in)+size*(1+stretch*left+driveL)*in;
         look.armR=look.armR*(1-in)+size*(1+stretch*right+driveR)*in;
+        if(fence){look.armL*=A_REACH;look.armR*=A_REACH;}
+        // ((2.217.0) ⑥ on its cutscene's camera, through the rush: its arms no longer than SIDE_ARM, its smears carrying
+        // its fists on across the frame (grown longer they were thick blocks over its user's head, so near the lens)
+        if(t<DRAW&&onCamera()==b&&sideShot(b,Math.min(t,b.over()))){look.armL=Math.min(look.armL,SIDE_ARM*size);look.armR=Math.min(look.armR,SIDE_ARM*size);}
         shape.engage=engage(b,t);shape.inward=0;
         if(!b.scene){
             float[] o=opener(b);
@@ -958,6 +999,8 @@ public final class StoneBeatdown {
         var shoulder=StonePunch.shoulder(at,yaw,look.scale);
         Vec3d to;
         if(b.scene&&t>=LOADED-.05f)to=chest(b,victim(b,Math.min(t,FINAL),false),Math.min(t,FINAL)).subtract(b.f.multiply(.25-BITE));
+        // ((2.217.0) ⑥ on its cutscene's camera: thrown round past the lens over the frame's upper left, the clip's C: swingTo)
+        if(b.scene&&t>=LOADED-.05f&&onCamera()==b&&sideShot(b,t))to=swingTo(b,t,shoulder);
         else if(b.scene)to=StonePunch.onBody(shoulder,b.victimFrom,.6f,1.8f);
         else{
             var e=b.met>=0&&mc.world!=null?mc.world.getEntityById(b.met):b.target<0||mc.world==null?null:mc.world.getEntityById(b.target);
@@ -994,17 +1037,23 @@ public final class StoneBeatdown {
     }
     /** Afterimage {@code i} of its flying arms through the rush (pale blue, each throwing its fists a little behind the body's): into {@code into}, and how strongly it shows (0: not). */
     static float phantom(Beat b,int i,float delta,StoneFreeLook into){
-        if(!b.scene||i>=BEAT_PHANTOMS)return 0;
+        if(BARE||!b.scene||i>=BEAT_PHANTOMS)return 0;
         float t=b.age(delta);
         // (2.216.0, the clip's C) its own two arms alone in ⑥ on its cutscene's camera, its many arms' smears thrown across
         // the frame (StoneBeatdownFx): their bodies there piled up round it
         if(onCamera()==b&&sideShot(b,Math.min(t,b.over())))return 0;
-        float show=smooth((t-FISTS_FROM-.06f)/.1f)*(1-smooth((t-DRAW)/.1f))*StoneRush.PHANTOMS[i][4]*StoneRush.PHANTOM_SHOW*PHANTOM_MORE;
+        // ((2.217.0, the user's notes on the clip's A: "잔상은 옅은 보라") ⑤ on its cutscene's camera: two, faint (seen
+        // close through the long lens, six of them, light, piled up white over the face they pound and greyed it out)
+        boolean fence=onCamera()==b&&fenced(b,Math.min(t,b.over()));
+        if(fence&&i>=FENCED_PHANTOMS)return 0;
+        float show=smooth((t-FISTS_FROM-.06f)/.1f)*(1-smooth((t-DRAW)/.1f))*StoneRush.PHANTOMS[i][4]*StoneRush.PHANTOM_SHOW*PHANTOM_MORE*(fence?FENCED_PHANTOM:1);
         if(show<=0)return 0;
         var w=into.weights;java.util.Arrays.fill(w,0);
         StoneRush.barrage(t-FISTS_FROM-StoneRush.PHANTOMS[i][0],b.seed+101*(i+1),w,1);
-        float left=StoneRush.out(w,StoneRush.LEFT),right=StoneRush.out(w,StoneRush.RIGHT);
-        into.armL=RUSH_ARMS*(1+StoneRush.STRETCH*left);into.armR=RUSH_ARMS*(1+StoneRush.STRETCH*right);
+        // ((2.217.0) ⑤ on its cutscene's camera: thrown high at their face, run out as far as its own)
+        if(fence)for(int[] arm:new int[][]{StoneRush.LEFT,StoneRush.RIGHT}){w[arm[1]]+=w[arm[0]]+w[arm[2]];w[arm[0]]=0;w[arm[2]]=0;}
+        float left=StoneRush.out(w,StoneRush.LEFT),right=StoneRush.out(w,StoneRush.RIGHT),reach=fence?A_REACH:1;
+        into.armL=RUSH_ARMS*(1+StoneRush.STRETCH*left)*reach;into.armR=RUSH_ARMS*(1+StoneRush.STRETCH*right)*reach;
         into.showL=smooth(left);into.showR=smooth(right);
         return show;
     }
@@ -1018,6 +1067,8 @@ public final class StoneBeatdown {
      * ten piled up into a heap of arms that hid it and the one it pounds.
      */
     static final int BEAT_PHANTOMS=6;
+    /** (2.217.0) How many of them ⑤ shows on its cutscene's camera, and how strongly (of theirs). */
+    static final int FENCED_PHANTOMS=2;static final float FENCED_PHANTOM=.35f;
     /** (2.215.0) One breath of it as it leans in on its user (seconds). */
     static final double STAND_BREATH=2.3;
     /**
@@ -1135,8 +1186,14 @@ public final class StoneBeatdown {
     static final R6.Pose LIMP=R6.pose().rArm(-62,22).lArm(-64,-20).head(0,28,0);
     /** Folded over the last blow; thrown up, spread out; wound round by the threads (arms pressed to their sides). */
     static final R6.Pose BLASTED=R6.pose().rArm(34,22).lArm(36,-20).head(0,30,0).rLeg(-38,10).lLeg(-34,-10);
-    /** (2.214.0) Thrown up, its arms flung out wide and its legs apart, its head forward (the clip's, from in front: before, spread out with its head back). */
-    static final R6.Pose FLUNG=R6.pose().rArm(6,64).lArm(2,-68).head(0,22,0).rLeg(-74,16).lLeg(-80,-14);
+    /**
+     * (2.214.0) Thrown up, its arms flung out wide and its legs apart, its head forward (the clip's, from in front: before,
+     * spread out with its head back). (2.217.0, the user's notes on the clip's D: "팔꿈치를 어깨보다 높고 넓게, 아래팔은
+     * 바깥 아래로 꺾어 손은 화면 가장자리 가까이, 가슴은 접히고 머리는 한쪽으로 숙여, 무릎 높이는 서로 다르게") The upper
+     * arms up and out over the shoulders, the chest folded, the head down to one side, one knee drawn up (before, the arms
+     * level out to the sides, the forearms bent up: hands up by the ears).
+     */
+    static final R6.Pose FLUNG=R6.pose().rArm(34,100).lArm(30,-104).head(14,26,12).body(0,16,0).rLeg(-62,18).lLeg(-84,-12);
     static final R6.Pose WOUND_ROUND=R6.pose().rArm(-84,4).lArm(-84,-4).head(0,-10,0).rLeg(-88,2).lLeg(-88,-2);
     /** Sewn: to a wall, its arms spread flat on it, its legs apart, its head back; to the ground, flat on their back, spread out. */
     static final R6.Pose SEWN_WALL=R6.pose().rArm(6,96).lArm(6,-96).head(0,-16,0).rLeg(-80,14).lLeg(-80,-14);
@@ -1146,13 +1203,32 @@ public final class StoneBeatdown {
     static Anim struckBody(R6.Pose sewn,R6.Pose spoken){
         return Anim.of(
             Anim.k(LANDS,STAND),Anim.k(LANDS+STOP+.08,STRUCK,Anim.Ease.OUT),Anim.k(KNOCKED+.1,DAZED),Anim.k(FIRST-.1,DAZED),Anim.k(FIRST+.1,POUNDED,Anim.Ease.OUT),
-            Anim.k(DRAW,POUNDED),Anim.k(DRAW+.18,LIMP),Anim.k(FINAL-.035,LIMP),Anim.k(FINAL+.04,BLASTED),Anim.k(FLIGHT+.35,FLUNG),
-            Anim.k(SPIRAL,FLUNG),Anim.k(SPIRAL+.35,WOUND_ROUND),Anim.k(YANK+.1,WOUND_ROUND),Anim.k(SLAM+.06,sewn,Anim.Ease.OUT),Anim.k(CLOSE,sewn),Anim.k(CLOSE+.5,spoken));
+            Anim.k(DRAW,POUNDED),Anim.k(DRAW+.18,LIMP),Anim.k(FINAL-.035,LIMP),Anim.k(FINAL+.04,BLASTED),Anim.k(FLIGHT+.3,FLUNG,Anim.Ease.OUT),
+            // ((2.217.0, the user's notes: "실이 조이는 그 순간에만 팔이 안으로 확 접히는가") spread until its threads draw tight, then clamped at once)
+            Anim.k(YANK-.03,FLUNG),Anim.k(YANK+.04,WOUND_ROUND,Anim.Ease.OUT),Anim.k(YANK+.1,WOUND_ROUND),Anim.k(SLAM+.06,sewn,Anim.Ease.OUT),Anim.k(CLOSE,sewn),Anim.k(CLOSE+.5,spoken));
     }
     static final Anim STRUCK_WALL=struckBody(SEWN_WALL,SEWN_SLUMPED),STRUCK_GROUND=struckBody(SEWN_GROUND,SEWN_GROUND);
-    /** (2.215.0) Thrown up (⑦ ⑧, the clip's): their arms out to their sides and a little back, the forearms bent up (each arm's front turned up), the hands clawed. */
-    static final float[] CLAW_R=R6.angles(R6.limbTurn(R6.dir(6,104),R6.UP)),CLAW_L=R6.angles(R6.limbTurn(R6.dir(6,-104),R6.UP));
-    static final float CLAW_ELBOW=-95;
+    /**
+     * (2.215.0) Thrown up (⑦ ⑧, the clip's): their arms out to their sides and a little back, the hands clawed. (2.217.0)
+     * The upper arms up over the shoulders, the forearms bent out and down (each arm's front turned down: the fingertips
+     * under the elbows; before, bent up, the hands by the ears).
+     */
+    static final float[] CLAW_R=R6.angles(R6.limbTurn(R6.dir(34,100),R6.DOWN)),CLAW_L=R6.angles(R6.limbTurn(R6.dir(30,-104),R6.DOWN));
+    static final float CLAW_ELBOW=-72;
+    /**
+     * (2.217.0, the user's notes on the clip's F and G) On its cutscene's camera, from the yank: snatched as its threads
+     * draw tight (the arms clamped to the ribs, the hands behind the hips, the chest twisted, the head thrown back); at the
+     * fence, hanging there, the hands hanging behind them and the legs crossed; ⑩ their head bent back and turned to the
+     * lens.
+     */
+    static final R6.Pose CLAMPED=R6.pose().rArm(-76,150).lArm(-76,-150).head(-8,-30,-6).body(14,4,0).rLeg(-68,10).lLeg(-82,-6);
+    static final R6.Pose HUNG=R6.pose().rArm(-80,158).lArm(-78,-156).head(0,-10,4).rLeg(-86,-12).lLeg(-84,14);
+    static final R6.Pose FACED=R6.pose().rArm(-80,158).lArm(-78,-156).head(36,-18,-6).rLeg(-86,-12).lLeg(-84,14);
+    static final R6.Pose DIVE=R6.pose().rArm(-74,152).lArm(-76,-150).head(0,-16,0).body(6,0,0).rLeg(-48,174).lLeg(-62,-172);
+    static final Anim GATE_BODY=Anim.of(Anim.k(YANK-.03,FLUNG),Anim.k(YANK+.035,CLAMPED,Anim.Ease.OUT),Anim.k(WIDE-.012,CLAMPED),Anim.k(WIDE+.012,DIVE),Anim.k(SLAM,DIVE),
+        Anim.k(SLAM+.07,HUNG,Anim.Ease.OUT),Anim.k(CLOSE-.05,HUNG),Anim.k(CLOSE+.35,FACED,Anim.Ease.OUT));
+    /** (2.217.0) Whether the one struck is posed on this client's cutscene camera at {@code t}: from just before the yank (GATE_BODY). */
+    static boolean gatePosed(Beat b,float t){return b.scene&&t>=YANK-.03f&&onCamera()==b;}
     static final float[][] STRUCK_ELBOW={{KNOCKED,0},{FIRST+.1f,-26},{DRAW+.18f,-24},{FINAL+.03f,-8},{FLIGHT+.35f,-32},{SPIRAL+.35f,-4},{SLAM+.06f,-6}};
     static final float[][] STRUCK_KNEE={{KNOCKED,0},{FIRST+.1f,14},{DRAW+.18f,30},{FINAL+.03f,58},{FLIGHT+.35f,28},{SPIRAL+.35f,6},{SLAM+.06f,4}};
 
@@ -1249,9 +1325,17 @@ public final class StoneBeatdown {
     }
     /** The one struck's limbs at {@code t}: jerked by each of the rush's fists as it lands, flailing as they fly, straining against the threads, jolted as they are slammed in. */
     public static MotionPose struck(Beat b,float t){
-        var p=(b.wall()?STRUCK_WALL:STRUCK_GROUND).frame(t).joints();
+        boolean gate=gatePosed(b,t);
+        var fr=(gate?GATE_BODY:b.wall()?STRUCK_WALL:STRUCK_GROUND).frame(t);var p=fr.joints();
+        // ((2.217.0) the torso its keys turn, about the hips, as its user's: the chest folded as they are thrown up)
+        float[] torso=p.joint[MotionPose.BODY];torso[0]+=fr.pitch();torso[1]-=fr.yaw();torso[2]-=fr.roll();
         float e=keyed(STRUCK_ELBOW,t),k=keyed(STRUCK_KNEE,t);
         p.elbow[0]=p.elbow[1]=e;p.knee[0]=k;p.knee[1]=k*.85f;
+        // ((2.217.0) thrown up, one knee drawn up and the other hanging: the clip's)
+        float flung=Ease.smooth(t,FLIGHT,FLIGHT+.25f)*(1-Ease.smooth(t,YANK-.03f,YANK+.04f));p.knee[0]+=22*flung;p.knee[1]-=14*flung;
+        // ((2.217.0) on its camera, plunging into the fence: their knees bent, the feet trailing; straightening as their
+        // hips swing on under them)
+        if(gate){float dive=Ease.smooth(t,WIDE-.012f,WIDE+.012f)*(1-Ease.smooth(t,SLAM,SLAM+.12f));p.knee[0]+=58*dive;p.knee[1]+=40*dive;}
         // (2.215.0) their knees giving under the opening blow, their arms thrown up
         float knocked=kick(t,LANDS+STOP,.3f);p.knee[0]+=24*knocked;p.knee[1]+=20*knocked;p.elbow[0]-=18*knocked;p.elbow[1]-=18*knocked;
         float jr=0,jl=0,lr=0,ll=0,pitch=0,yaw=0,roll=0;
@@ -1285,11 +1369,15 @@ public final class StoneBeatdown {
         float slam=kick(t,SLAM,.1f);jr+=8*slam;jl-=8*slam;pitch-=10*slam;
         // (2.215.0) thrown up (the clip's): their arms out to their sides, the forearms bent up, the hands clawed (before,
         // straight out to their sides: a T), flailing
-        float claw=Ease.smooth(t,FLIGHT+.04f,FLIGHT+.3f)*(1-Ease.smooth(t,SPIRAL,SPIRAL+.3f));
+        // ((2.217.0, the user's notes on the clip's D: "날아갈 때 손끝이 팔꿈치보다 낮고") clawed from the last blow on,
+        // all but there as they are cut to (FLY): before, from FLIGHT+.04 to FLIGHT+.3, their hands up by their ears as ⑦ began)
+        float claw=Ease.smooth(t,FINAL,FLIGHT+.1f)*(1-Ease.smooth(t,YANK-.03f,YANK+.04f));
         if(claw>0){
             toward(p.joint[MotionPose.RIGHT_ARM],CLAW_R,claw);toward(p.joint[MotionPose.LEFT_ARM],CLAW_L,claw);
             p.elbow[0]+=(CLAW_ELBOW-p.elbow[0])*claw;p.elbow[1]+=(CLAW_ELBOW-p.elbow[1])*claw;
         }
+        // (2.217.0) at the fence on this client's cutscene camera: trembling (its user still: the clip's)
+        if(gate&&t>=SLAM){float tremble=Ease.smooth(t,SLAM+.2f,SLAM+.6f)*(b.killed?0:1);jr+=tremble*1.4f*(float)Math.sin(t*37);jl+=tremble*1.4f*(float)Math.sin(t*41+1);pitch+=tremble*.9f*(float)Math.sin(t*47+2);roll+=tremble*.7f*(float)Math.sin(t*43);}
         // (2.214.0) breathing hard, sewn there (⑩), unless it killed them
         float breathe=b.killed?0:Ease.smooth(t,CLOSE,CLOSE+.6f);
         if(breathe>0){
@@ -1309,9 +1397,12 @@ public final class StoneBeatdown {
             float t=b.age(delta);
             if(t>=LANDS+.02f&&t<b.over()+.1f){
                 var p=user(t);
-                // (2.214.0) drawn close by them on its cutscene's camera (⑩): looking up (or down) at their face, until it is over
-                var st=stagedAt(b,Math.min(t,b.over()))&&onCamera()==b?stage(b):null;
-                if(st!=null)p.joint[MotionPose.HEAD][0]+=st.pitch()*(1-Ease.smooth(t,b.over()-.35f,b.over()));
+                // (2.217.0) drawn in the cell on its cutscene's camera: their head turned and tipped as it has them
+                var st=onCamera()==b?posed(b,t):null;
+                if(st!=null){p.joint[MotionPose.HEAD][0]+=st.headPitch();p.joint[MotionPose.HEAD][1]+=st.headYaw();}
+                // ((2.217.0) ④ on its cutscene's camera: their eyes swung round to their right, off the frame's left,
+                // toward where ⑤ has the one struck; cut off with ④, ⑤ drawing them in the cell)
+                if(onCamera()==b)p.joint[MotionPose.HEAD][1]+=EYES_AIM*aim(t);
                 return p;
             }
         }
@@ -1351,9 +1442,23 @@ public final class StoneBeatdown {
      * is only its hair), the thread arm coming in from the frame's edge onto it, on the lens's side of it (from the far
      * side their head hid it), their shoulder at the bottom; its eye and what it looks at going with their head as it is
      * knocked back (B_FOLLOW of the way: left where it was, it went past the lens and the frame had the back of their head);
-     * its lens, closing in a little.
+     * its lens, closing in a little. (2.217.0, the user's notes: "도입을 남긴다면 첫 타 때 상대가 왜 철창 반대편에 있게 되는지
+     * 공간을 연결해 줘. 첫 타 직전부터 붉은 세로 창살 또는 철망 그림자를 넣고") Just beyond the fence (B_FORE: before, .6, in
+     * the cell right at it, where its bars would have crossed their face this near the lens): its bars (StoneCage.BARS)
+     * going off to the left of their face, the thread arm coming in between two of them, the yard beyond the fence behind
+     * (the rush's backdrop: StoneStage); the cell's from the first blow (before it lands the server has not said whom it
+     * hits).
      */
-    static final double B_SIDE=.75,B_FORE=.6,B_LOW=.05,B_PAST=.15,B_FOLLOW=.9;static final float B_FOV=56,B_CLOSE=4;
+    /**
+     * (2.217.0) ④: how far its user's head swings round to their right through it (degrees: their look off the frame's left,
+     * as ③'s and ⑤'s cameras have the one struck on it; the lens straight before them, a lens round to their left was in
+     * the stand leaning on that shoulder), between when (seconds into it), and how far its lens pans after it (blocks to
+     * their right: their eyes kept right of the middle).
+     */
+    static final float EYES_AIM=28,EYES_AIM_FROM=.08f,EYES_AIM_TO=.32f;static final double EYES_LEAD=.16;
+    /** How far its user's eyes have swung round in ④ at {@code t} (0 to 1; on its cutscene's camera alone, and only to its cut). */
+    static float aim(float t){return t>=RUSH?0:Ease.smooth(t,EYES+EYES_AIM_FROM,EYES+EYES_AIM_TO);}
+    static final double B_SIDE=.7,B_FORE=.38,B_LOW=.05,B_PAST=.15,B_FOLLOW=.9;static final float B_FOV=56,B_CLOSE=4;
     /**
      * (2.216.0) ③, the clip's: from in front of its user (blocks ahead, from far to near: closing in slowly, short of the one
      * struck behind it), a little to their left (their face turned a little to the frame's left), at their eyes' height;
@@ -1362,26 +1467,58 @@ public final class StoneBeatdown {
      */
     static final double N_FAR=2.4,N_NEAR=1.8,N_SHORT=.95,N_SIDE=.35,N_UP=1.5,N_LOOK=.3,N_LOOK_UP=1.62;static final float N_FOV=44,N_CLOSE=6;
     /**
-     * (2.216.0) ⑤, the clip's first shot of the rush (its A): from its user's left and before their face (each of how far
-     * the one struck is held from them, so the frame is the same however far that is), a little over their eyes: their face
-     * three-quarters on at the right edge of the frame (the back of their head out past it; side on, a skin's head is only
-     * its hair), its stand beyond them pounding the one struck (at their right front, turned in to them) left of the
-     * middle, the one struck at the left edge; looking ahead to their right (of the way to them, how far along; how high;
-     * how far to its user's right, of it too); its lens, closing in a little. (Before, from beside them, behind their face:
-     * the back of their head.)
+     * ⑤, the clip's first shot of the rush (its A). (2.217.0, the user: "붉은 철망에서 때리는 구도도 너무너무 이상함",
+     * their notes on the clip's A and their drawing: "본체와 스탠드는 같은 쪽, 상대는 철망 건너편", "카메라를 스탠드 등
+     * 뒤, 본체 쪽 어깨 가까이로 옮겨. 어깨 높이보다 살짝 낮은 곳에서 상대 얼굴을 비스듬히 올려다봐"; before, from its
+     * user's left and before their face, the fence painted behind all three) From in the cell (StoneCage) behind the
+     * stand's back at its left, a little under its shoulders (the cell's: along from the fence, up, across), looking up
+     * through the fence at the one struck beyond it (degrees right of the way to them, up), the frame turned (degrees: the
+     * bars' tops lean to the left) and its lens (degrees up and down: their face about a quarter of the way across, the
+     * back of the stand's head and its broad shoulders past the middle, its user's face at the right edge, the stand's
+     * waist under the frame). At the cut it is in close on their face and the fists coming in through the fence (A_IN
+     * blocks toward it, its lens A_TIGHT narrower), easing out to the three of them over A_OPEN seconds.
      */
-    static final double A_SIDE=.42,A_FORE=.24,A_UP=1.72,A_ALONG=.41,A_LOOK_UP=1.45,A_RIGHT=.17;static final float A_FOV=70,A_CLOSE=2;
+    static final double A_EYE_ALONG=-3.3,A_EYE_UP=1.35,A_EYE_ACROSS=1,A_YAW=-5,A_PITCH=6.7,A_IN=0;static final float A_ROLL=8,A_LENS=30,A_TIGHT=11,A_OPEN=.2f;
     /**
-     * (2.216.0, the user: "6번이 원본과 너무 달라 원본은 측면에서 때리고") ⑥, the clip's C: from beside its user, out to their
-     * left and a little before them (C_ROUND degrees round from their front, C_FAR blocks from their head), level with the
-     * top of their head: their face between side on and three-quarters on, left of the middle and a little over it, its
-     * stand behind them over their left shoulder on the right, its fists thrown across the frame to the left (side on:
-     * before, from where they are struck, its fists were thrown at the lens); looking between them and its stand (C_TOWARD
-     * of the way), at C_LOOK_UP off the ground (their chest in the frame); its lens, closing in.
+     * (2.217.0) ⑤ on its camera: its user drawn behind the stand at its right (the cell's: along, across), turned toward
+     * them (degrees right of its way) with their head on round to the lens (degrees: their eye, the line of the nose and
+     * the jaw seen) and their chin a little up; the stand drawn risen and a little nearer them (blocks); the one struck held up against the fence
+     * (blocks), their head knocked down a third of a second in and thrown up after (seconds in: the clip's 0.5 and 0.85).
      */
-    static final double C_ROUND=60,C_FAR=2.2,C_UP=1.75,C_TOWARD=.4,C_LOOK_UP=1.6;static final float C_FOV=54,C_CLOSE=4;
-    /** (2.216.0) ⑥ on its camera: its stand behind its user over their left shoulder, risen (blocks ahead, to their right, up). */
-    static final double SIDE_STAND_FW=-1,SIDE_STAND_RT=-.55,SIDE_STAND_UP=.3;
+    static final double A_USER_ALONG=-.8,A_USER_ACROSS=1.85,A_STAND_UP=-.1,A_STAND_ON=.35,A_STAND_ACROSS=.63,A_LIFT=.5,A_TO_FENCE=.18,A_ASIDE=-.1;static final float A_USER_TURN=-80,A_USER_LOOK=-30,A_USER_PITCH=-10,A_HEAD_DOWN=.3f,A_HEAD_UP=.5f,A_BACK=22,A_REACH=1.25f,A_RAISE=12;
+    /** (2.217.0) Their face as ⑤ holds it up against the fence (their head drawn risen, nearer the fence and to the left: the jolt's A_LIFT, A_TO_FENCE, A_ASIDE). */
+    static Vec3d fencedFace(Beat b,float t){return head(b,victim(b,t,false),t).add(0,A_LIFT,0).subtract(b.f.multiply(.25+A_TO_FENCE)).subtract(b.r.multiply(A_ASIDE));}
+    /**
+     * (2.216.0, the user: "6번이 원본과 너무 달라 원본은 측면에서 때리고") ⑥, the clip's C. (2.217.0, the user: "측면에서
+     * 때리는게 너무 이상함 일단 너무 카메라가 멀리있고", their notes: "본체 앞쪽 사선에서 가슴 위를 잡고 약간 올려다봐.
+     * 본체 얼굴 중심은 화면 가로 35~40%, 스탠드 고글은 55~65% 부근") Close, on the slant before its user to their left
+     * (blocks ahead of them, up, to their right: before, 2.2 blocks out from their head, level with its top), a little
+     * under their face, looking up at them and the stand close behind them (blocks ahead, up, to their right): from their
+     * chest up, their face a little left of the middle, the stand's goggles right of it, their lower bodies out of the
+     * frame; its lens (degrees), closing in.
+     */
+    static final double C_EYE_FW=1.15,C_EYE_RT=-1.46,C_UP=1.3,C_LOOK_FW=-.3,C_LOOK_UP=1.6,C_LOOK_RT=.25;static final float C_FOV=34,C_CLOSE=2;
+    /**
+     * (2.216.0) ⑥ on its camera: its stand behind its user over their left shoulder, risen (blocks ahead, to their right,
+     * up). (2.217.0, the user's notes: "스탠드의 턱이 본체 머리 바로 위, 어깨가 본체 어깨 뒤에 겹치도록 거리를 줄여줘")
+     * Close behind them, its chin just over their head (before, a block behind them and further out).
+     */
+    static final double SIDE_STAND_FW=-.8,SIDE_STAND_RT=-.2,SIDE_STAND_UP=-.05;static final float SIDE_AIM=20,SIDE_ARM=1.12f;
+    /**
+     * (2.217.0, the user's notes on the clip's C: "원본 4.05초처럼 마지막 팔이 어깨부터 크게 돌아 왼쪽 위로 프레임을 덮는
+     * 순간 다음 컷으로 잘라줘") Where its last blow is thrown in ⑥ on its cutscene's camera, from its {@code shoulder}: on
+     * past a point SWING_NEAR blocks before the lens, SWING_LEFT left of the middle of the frame and SWING_UP over it
+     * (the frame's upper left, close), SWING_PAST as far as that from its shoulder: its arm over the upper left of the
+     * frame as it lands and as it is cut (FLY), its fist past the lens (they are behind it, out of the frame). Before, at
+     * their chest: its arm straight out across the middle of the frame to its left edge, thin.
+     */
+    static Vec3d swingTo(Beat b,float t,Vec3d shoulder){
+        Vec3d eye=b.at(b.from,C_EYE_FW,C_UP,C_EYE_RT),d=b.at(b.from,C_LOOK_FW,C_LOOK_UP,C_LOOK_RT).subtract(eye).normalize();
+        Vec3d rt=d.crossProduct(new Vec3d(0,1,0)).normalize(),upv=rt.crossProduct(d);
+        Vec3d by=eye.add(d.multiply(SWING_NEAR)).subtract(rt.multiply(SWING_LEFT)).add(upv.multiply(SWING_UP));
+        return shoulder.add(by.subtract(shoulder).multiply(SWING_PAST));
+    }
+    static final double SWING_NEAR=1.1,SWING_LEFT=.42,SWING_UP=.2,SWING_PAST=1.35;
     /**
      * (2.214.0) ⑦, the clip's: its eye in front of them (blocks toward its user) and a little under what it looks at; what
      * it looks at goes up them (blocks off their feet: their hips, then their shoulders, their head in the frame all the
@@ -1389,16 +1526,33 @@ public final class StoneBeatdown {
      * its lens.
      */
     static final double D_FAR=1.55,D_DOWN=.1,D_LOW=.55,D_HIGH=1.3;static final float D_TAU=.36f,D_FOV=58;
+    /**
+     * (2.217.0, the user's notes on the clip's D: "다리에서 상체까지 0.2~0.3초 안에 잡아") What ⑦ looks at goes up them
+     * (blocks off their feet): their knees as it cuts in, their chest D_KEYS seconds on, back down to graze their legs, and
+     * settled on their chest (before, from their hips to their shoulders over half a second).
+     */
+    static final float[][] D_KEYS={{0,.35f},{.22f,1.3f},{.3f,1.12f},{.4f,1.25f}};
     /** (2.214.0) ⑧, the clip's: still in front of them, at their shoulders (blocks off their feet), closing in a little, a little under it; its lens. */
     static final double E_FAR=1.6,E_IN=.15,E_AT=1.3,E_DOWN=.12;static final float E_FOV=60,E_CLOSE=3;
     /** (2.216.0) ⑦ and ⑧ are one shot: how long before its threads catch them (SPIRAL) its framing goes over from ⑦'s to ⑧'s (seconds). */
     static final float D_TO_E=.45f;
     /**
-     * (2.216.0) ⑨, the clip's F: a wide shot, still, from low out before the wall they are slammed into (blocks out from it,
-     * closing in a little), along it to its user's right of them, up; looking at them sewn a little over their middle. On
-     * the ground: from back toward its user, out to their right, over it, looking at them lying there.
+     * (2.217.0, the user's notes on the clip's G, "여기가 최우선이야": "카메라를 복도 쪽, 상대 등 뒤 사선에 두고 허리보다
+     * 낮은 곳에서 올려다봐. 철문은 화면 중앙보다 약간 오른쪽, 회색 복도와 소실점은 왼쪽") ⑨ from the hall (the cell's: along
+     * from the fence, up, across), low behind them at its user's left of them, looking up through the fence into the cell
+     * (at a point of the cell), still but for closing in a little (degrees of its lens). Before, a wide shot of them sewn to
+     * the wall from out before it.
      */
-    static final double F_OUT=4.4,F_IN=.3,F_SIDE=1.4,F_UP=.8,F_AT=1,F_BACK=3.2,F_RIGHT=1.8,F_HIGH=1.3;static final float F_FOV=58,F_CLOSE=3;
+    static final double G_EYE_ALONG=2,G_EYE_UP=.55,G_EYE_ACROSS=-2.6,G_AT_ALONG=.3,G_AT_UP=1.85,G_AT_ACROSS=-.3;static final float G_LENS=50,G_CLOSE=2;
+    /**
+     * (2.217.0, the user's notes: "마지막에 카메라를 두 얼굴 가까이로 바로 전환해 줘. 눈 사이를 굵은 세로 창살 하나가 가르고,
+     * 가는 철망 너머로 본체 눈이 보이면 돼") ⑩ from the hall beside their face at the fence: H_ROUND degrees round from
+     * behind their head to its right (toward the lens's side: its user's left), H_FAR blocks out from the middle of it
+     * (closing in H_IN), H_UP over it; looking H_TURN of the way from its user's eyes to their face, its lens. Its user
+     * drawn in the cell close under their face (along, across), its stand further back on the far side of them (out of the
+     * frame).
+     */
+    static final double H_EYE_ALONG=.2,H_EYE_UP=2.3,H_EYE_ACROSS=-.5,H_IN=.1,H_TURN=.6,H_USER_ALONG=-.65,H_USER_ACROSS=.25,H_USER_UP=.2,H_STAND_ALONG=-1.6,H_STAND_ACROSS=-1.3;static final float H_LENS=46;
     /** The shot at {@code t}, the storyboard's shot for shot; what it looks at goes with the bodies (the one struck without each fist's jolt). */
     static Shot at(Beat b,float t){
         float k;
@@ -1419,36 +1573,40 @@ public final class StoneBeatdown {
             return new Shot(eye,b.at(b.from,0,N_LOOK_UP,-N_LOOK),N_FOV-N_CLOSE*k);
         }
         if(t<CUTS[3]){
-            // ④ its user's eyes, close
+            // ④ its user's eyes, close: (2.217.0, the user's notes: "눈 확대에서 본체가 보는 방향을 다음 컷의 상대 위치와
+            // 맞춰줘") their eyes swung round off the frame's left, where ⑤ has the one struck (drawn so on this camera: EYES_AIM), the
+            // lens panning a little after them so they stay right of the middle
             k=u(t,CUTS[2],CUTS[3]);
-            return new Shot(b.at(b.from,.77-.05*k,EYES_UP,0),b.at(b.from,0,EYES_UP,0),30-3*k);
+            return new Shot(b.at(b.from,.77-.05*k,EYES_UP,0),b.at(b.from,0,EYES_UP,EYES_LEAD*aim(t)),30-3*k);
         }
         if(t<CUTS[4]){
-            // ⑤ (2.216.0, the clip's) the rush from its user's left: their face side on at the right edge of the frame, its
-            // stand in the middle pounding the one struck on the left (the clip's fence and its posts behind them: StoneStage)
-            k=u(t,CUTS[3],CUTS[4]);
-            double far=b.holdAlong();
-            Vec3d eye=b.at(b.from,A_FORE*far,A_UP,-A_SIDE*far);
-            return new Shot(eye,b.at(b.from,A_ALONG*far,A_LOOK_UP,A_RIGHT*far),A_FOV-A_CLOSE*k);
+            // ⑤ (2.217.0, the clip's A) from in the cell behind the stand's back, looking up through the fence at the one
+            // struck beyond it, close in on their face at the cut and out to the three of them
+            Vec3d eye=set(b,A_EYE_ALONG,A_EYE_UP,A_EYE_ACROSS);
+            double yw=Math.toRadians(A_YAW),pt=Math.toRadians(A_PITCH);
+            Vec3d way=b.f.multiply(Math.cos(pt)*Math.cos(yw)).add(b.r.multiply(Math.cos(pt)*Math.sin(yw))).add(0,Math.sin(pt),0);
+            Vec3d face=fencedFace(b,t),to=face.subtract(eye).normalize();
+            float open=Ease.smooth(t,RUSH,RUSH+A_OPEN);
+            Vec3d e=eye.add(to.multiply(A_IN*(1-open)));
+            return new Shot(e,e.add(to.multiply(1-open).add(way.multiply(open)).normalize()),A_LENS-A_TIGHT*(1-open));
         }
         // ⑤′ (2.213.0) their face beaten, from right in front of it: its fists shot into it out of every edge of the
         // frame (the clip's own shot of it; StoneFlurry)
         if(t<CUTS[5])return povShot(b,t);
         if(t<CUTS[6]){
-            // ⑥ (2.216.0, the clip's C) its user from beside them, out to their left: their face three-quarters on left of
-            // the middle, its stand behind them over their left shoulder on the right (drawn there on this camera:
-            // framedFeet), its fists thrown across the frame to the left
+            // ⑥ (2.217.0, the clip's C) its user from before them on the slant to their left, close, from the chest up and
+            // a little under their face: their face left of the middle, its stand close behind their left shoulder on the
+            // right (drawn there on this camera: framedFeet), its chin over their head; its fists across the frame to the
+            // left past the lens (StoneBeatdownFx.fists), its last thrown over the frame's upper left as it is cut (swingTo)
             k=u(t,CUTS[5],CUTS[6]);
-            double a=Math.toRadians(C_ROUND);
-            Vec3d eye=b.at(b.from,Math.cos(a)*C_FAR,C_UP,-Math.sin(a)*C_FAR);
-            return new Shot(eye,b.at(b.from,SIDE_STAND_FW*C_TOWARD,C_LOOK_UP,SIDE_STAND_RT*C_TOWARD),C_FOV-C_CLOSE*k);
+            return new Shot(b.at(b.from,C_EYE_FW,C_UP,C_EYE_RT),b.at(b.from,C_LOOK_FW,C_LOOK_UP,C_LOOK_RT),C_FOV-C_CLOSE*k);
         }
         if(t<CUTS[7]){
             // ⑦ ⑧ (2.216.0: one shot, the clip's D and E) from in front of them, low: struck, thrown up and back, the camera
             // going up after them and up them, never turning, their arms flung out; at the top of their flight closing in on
             // them as its threads fly in and wind round them; held still from the yank, they yanked down out of it
             float at=Math.min(t,YANK);
-            double g=at<FLIGHT?0:1-Math.exp(-(at-FLIGHT)/D_TAU),h=D_LOW+(D_HIGH-D_LOW)*Ease.smooth(at,FLY,FLIGHT+.5f);
+            double g=at<FLIGHT?0:1-Math.exp(-(at-FLIGHT)/D_TAU),h=keyed(D_KEYS,at-FLY);
             Vec3d up=b.at(b.hold,.12,0,0).lerp(apex(b),g).add(0,h,0);
             Shot d=new Shot(up.subtract(b.f.multiply(D_FAR)).add(0,-D_DOWN,0),up,D_FOV-2*u(at,FLY,SPIRAL));
             float e=Ease.smooth(at,SPIRAL-D_TO_E,SPIRAL);
@@ -1459,42 +1617,18 @@ public final class StoneBeatdown {
             return new Shot(d.eye().lerp(w.eye(),e),d.look().lerp(w.look(),e),d.fov()+(w.fov()-d.fov())*e);
         }
         if(t<CUTS[8]){
-            // ⑨ (2.216.0, the clip's F) slammed in and sewn there: a wide shot, still, low before the wall (on the ground,
-            // from back toward its user, over them)
-            k=u(t,CUTS[7],CUTS[8]);
-            if(b.wall()){
-                Vec3d eye=b.pin.add(b.normal.multiply(F_OUT-F_IN*k)).add(sideOf(b).multiply(F_SIDE)).add(0,F_UP,0);
-                return new Shot(eye,b.pin.add(0,UP_WALL+F_AT,0),F_FOV-F_CLOSE*k);
-            }
-            Vec3d eye=b.pin.subtract(b.f.multiply(F_BACK-F_IN*k)).add(b.r.multiply(F_RIGHT)).add(0,F_HIGH,0);
-            return new Shot(eye,b.pin.add(0,.3,0),F_FOV-F_CLOSE*k);
+            // ⑨ (2.217.0, the clip's G: "여기가 최우선이야") from the hall, low behind them at their right: they yanked into
+            // the fence face first, their back and the back of their head to the lens, their threads on into the cell
+            return new Shot(set(b,G_EYE_ALONG,G_EYE_UP,G_EYE_ACROSS),set(b,G_AT_ALONG,G_AT_UP,G_AT_ACROSS),G_LENS-G_CLOSE*u(t,CUTS[7],CUTS[8]));
         }
-        // ⑩ (2.214.0, the clip's, the user: "컷씬 화면에서만 가까이") their two faces: theirs large on the left of the
-        // frame (three-quarters on), from beside it and before it (their right: its side of them along the wall), its
-        // user's beyond on the right, glaring up at them, drawn standing close by them on this camera alone (stage), its
-        // stand behind them; on the ground, from over beside them (their face up, a little more than side on), its user
-        // standing over them on the far side of them
+        // ⑩ (2.217.0, the clip's last shot) from the hall beside their face: theirs on the left, bent back and turned to the
+        // lens, its user's beyond the fence on the right, glaring up at them, a bar between
         k=u(t,CUTS[8],CUTS[9]);
-        Body v=victim(b,Math.min(t,END-.001f),false);
-        var st=stage(b);
-        if(st!=null){
-            float face=facing(b,t);Vec3d middle=onBody(v,face,0,HEAD_MID,0),eyes=st.user().add(0,EYES_UP,0).add(st.toThem().multiply(.1));
-            if(b.wall()){
-                Vec3d eye=middle.add(st.side().multiply(G_SIDE-G_IN*k)).add(b.normal.multiply(G_FORE)).add(0,G_UP,0);
-                return new Shot(eye,onBody(v,face,0,HEAD_MID,.25).multiply(G_TURN).add(eyes.multiply(1-G_TURN)),G_FOV-3*k);
-            }
-            Vec3d eye=middle.subtract(b.f.multiply(L_BACK)).add(st.side().multiply(L_SIDE-G_IN*k)).add(0,L_UP,0);
-            return new Shot(eye,middle.add(0,.25,0).multiply(L_TURN).add(eyes.multiply(1-L_TURN)),L_FOV-3*k);
-        }
-        // (no room by them for its user: from beside them, its user beyond where they are, 2.212.0's)
-        Vec3d head=head(b,v,t);
-        Vec3d eye=b.wall()?head.add(sideOf(b).multiply(CLOSE_SIDE-.1*k)).subtract(b.normal.multiply(CLOSE_BACK)).add(0,CLOSE_UP,0)
-            :head.add(b.f.multiply(LIE_BACK-.05*k)).add(b.r.multiply(LIE_SIDE)).add(0,LIE_UP,0);
-        Vec3d toHead=head.subtract(eye).normalize(),toUser=b.from.add(0,1.1,0).subtract(eye).normalize();
-        Vec3d mid=toHead.add(toUser);if(mid.lengthSquared()<1e-6)mid=toUser;
-        double fov=MathHelper.clamp(lens(eye,mid,new Vec3d[]{head,b.from.add(0,USER_TOP,0),b.from.add(0,.05,0)},
-            new double[]{Math.atan2(HEAD_ROOM,head.distanceTo(eye)),Math.toRadians(4),Math.toRadians(4)}),36,72);
-        return new Shot(eye,eye.add(mid.normalize()),(float)fov-2*k);
+        Body v=gate(b,Math.min(t,END-.001f));
+        Vec3d face=onBody(v,b.yaw+180,0,EYES_UP,FACE_FRONT),user=set(b,H_USER_ALONG,EYES_UP+.08+H_USER_UP,H_USER_ACROSS);
+        Vec3d look=face.multiply(H_TURN).add(user.multiply(1-H_TURN)),eye=set(b,H_EYE_ALONG,H_EYE_UP,H_EYE_ACROSS);
+        eye=eye.add(look.subtract(eye).normalize().multiply(H_IN*k));
+        return new Shot(eye,look,H_LENS-2*k);
     }
     /**
      * The lens (degrees up and down, the frame 16:9) that holds every one of {@code at} looking along {@code look} from
@@ -1512,132 +1646,119 @@ public final class StoneBeatdown {
         }
         return Math.toDegrees(need);
     }
-    /** ⑩ against a wall: how far along it from their head the eye is, how far back toward it (of where they hang), how high over their head. */
-    static final double CLOSE_SIDE=1.35,CLOSE_BACK=.05,CLOSE_UP=.2;
-    /** ⑩ on the ground: how far past their head (away from its user) the eye is, how far to its user's right, how high over it. */
-    static final double LIE_BACK=.95,LIE_SIDE=.62,LIE_UP=.3;
-    /** ⑩: the room kept round their head (blocks), and how high the top of its user and its stand is (blocks off their feet). */
-    static final double HEAD_ROOM=.34,USER_TOP=2.3;
     /** The middle of a head (blocks off the feet). */
     static final double HEAD_MID=1.72;
 
-    // ───────────────────────────── (2.214.0) ⑩ staged: its user drawn close by them on its camera ─────────────────────────────
+    // ───────────────────────────── (2.217.0) the cell its camera sees it in ─────────────────────────────
 
     /**
-     * ⑩ against a wall (the clip's last shot, the user: "원작처럼 길게, 대사 소리까지", "컷씬 화면에서만 가까이"): its eye
-     * beside the middle of their head along the wall (blocks), closing in a little, out from the wall before them and a
-     * little over it, so their face is three-quarters on to it (about 60 degrees off straight on: square from the side a
-     * block head shows only hair); how much of its look is at their face (the rest at its user's eyes); its lens. Its user
-     * drawn standing out from the wall before them (blocks) and to their other side; its stand behind its user (out from
-     * the wall) and further to that side. (2.215.0) Their two faces side by side across it, the clip's: the eye further
-     * along the wall and out from it, under the middle of their head, a little over its user's eyes (they are sewn lower,
-     * UP_WALL), looking past their face (on the left, three-quarters on) at its user (in the middle right, about 40
-     * degrees off straight on as they look up at them, nearly at it), the lens narrower; its stand out of it, the clip's
-     * (back out from the wall beyond its user's right). (Before, the eye just beside their head, over it, and its user
-     * close under it, a block away: its user was seen from over their head, their face in the bottom corner of the frame
-     * under their hair; then, with its user further, its stand stood big beside them and took the eye.)
+     * (2.217.0, the user's notes and their drawing: "철창은 그대로 두고, 카메라를 반대편으로 옮긴다", "붉은 창살은 두 장면을
+     * 연결하는 공간 기준이다. 실제 맵의 블록을 바꿀 필요는 없다") Its cutscene's camera sees the rush through the fence (⑤) and
+     * the one struck yanked into it and the two faces (⑨ ⑩) in a cell (StoneCage): a fence across the way from its user to
+     * them, CAGE_IN blocks short of where they are held (their face a little beyond it), its user and its stand on the near
+     * side, the hall beyond. Nothing of the world changes: the one struck is drawn at the fence, and its user and its stand
+     * in the cell, on that camera alone.
      */
-    static final double G_SIDE=.8,G_IN=.05,G_FORE=1,G_UP=-.3,G_TURN=.5,G_OUT=.8,G_ASIDE=1.1,G_STAND_BACK=2,G_STAND_ASIDE=.3;static final float G_FOV=50;
+    static final double CAGE_IN=.5;
+    /** The cell's origin: on the fence in line with them, on the ground where they are held. */
+    static Vec3d cage(Beat b){return b.hold.subtract(b.f.multiply(CAGE_IN));}
+    /** A point of the cell (blocks: along from the fence toward the hall, up, across to its user's right). */
+    static Vec3d set(Beat b,double along,double up,double across){return b.at(cage(b),along,up,across);}
+    /** Whether {@code t} is the rush through the fence (⑤), and from the one struck at the fence on (⑨ ⑩), while it runs. */
+    static boolean fenced(Beat b,float t){return b.scene&&t>=RUSH&&t<RUSH2&&t<b.over();}
+    static boolean gated(Beat b,float t){return b.scene&&t>=WIDE&&t<b.over();}
+    /** (2.217.0) Whether {@code t} is the first blow's shot (②), while it runs: the fence's bars beside their face. */
+    static boolean firstBlow(Beat b,float t){return b.scene&&t>=LANDS&&t<NAME&&t<b.over();}
+    /** Which of the cell its camera's shot at {@code t} has (StoneCage: its fence, its walls, its hall; 0: none). */
+    static int caged(Beat b,float t){return firstBlow(b,t)?StoneCage.BARS:fenced(b,t)?StoneCage.FENCE:gated(b,t)?StoneCage.FENCE|StoneCage.WALLS|StoneCage.HALL|StoneCage.DOOR:0;}
+    /** A bump of height 1 at {@code at}, about {@code wide} seconds wide (a smooth function of the clock). */
+    static float bump(float t,float at,float wide){float x=(t-at)/wide;return (float)Math.exp(-x*x);}
+    /** Whether the one struck is on its way into the fence or at it at {@code t}, as this client's cutscene camera has them (gate). */
+    static boolean gateOn(Beat b,float t){return b.scene&&t>=YANK&&onCamera()==b;}
     /**
-     * ⑩ on the ground: its eye back toward their feet from the middle of their head (blocks), out to the side away from its
-     * user and over it, so their face (up) is a little more than side on to it (about 65 degrees off straight on: level
-     * with it a block head shows only hair); how much of its look is at their face (the rest at its user's eyes); its
-     * lens. Its user drawn standing beside them (blocks out to the side, back toward their feet), looking down at their
-     * face; its stand behind its user, a little further toward their feet. (2.215.0) More of its look at its user, and its
-     * stand further back and toward their feet (before, its head stood over the top of the frame).
+     * (2.217.0, the user's notes on the clip's F and G, "여기가 최우선이야": "상대가 얼굴부터 철창으로 끌려가야 해. 현재는
+     * 등부터 돌벽에 붙고 카메라를 보며 양팔을 벌려. 이 방향부터 고쳐줘", "상체가 먼저 도착하고 무릎과 발은 화면 왼쪽 뒤로
+     * 날아가", "얼굴이 닿고 약 0.07초 뒤 멈춰", "골반과 다리는 더 나아갔다가 떨어지며 교차") Where the one struck is on this
+     * client's cutscene camera from the yank: yanked out of the air by its threads, down first (GATE_DROP of the way) and in
+     * to the fence faster and faster, their face and chest first (leaning into it, their head leading and their legs
+     * trailing back), facing its user all the way (their face on the bars at SLAM: GATE along from the fence, up); stopped
+     * there, pressed in a moment and sagging, their hips and legs swinging on under them and settling; hanging there by
+     * its threads, swaying a little. (Elsewhere, and on every other camera, slammed into the wall behind them: sewn.)
      */
-    static final double L_BACK=.6,L_SIDE=1,L_UP=.85,L_TURN=.6,L_OUT=1.2,L_ALONG=1,L_STAND_BACK=1.1,L_STAND_ALONG=.6;static final float L_FOV=76;
-    /**
-     * ⑩ as its cutscene's camera has it: where its user is drawn standing close by them (their feet), the way they face and
-     * how far they look down at them (degrees: up less than 0), the way to them (level), where its stand stands (its feet)
-     * and the way it faces, and the side of them the lens is on (level).
-     */
-    record Stage(Vec3d user,float yaw,float pitch,Vec3d toThem,Vec3d stand,float standYaw,Vec3d side){}
-    /** Whether ⑩ (staged on its camera) is on at {@code t}. */
-    static boolean stagedAt(Beat b,float t){return b.scene&&t>=CLOSE&&b.over()>CLOSE;}
-    /**
-     * ⑩ staged (found once): against a wall, its user before them on the ground out from it and to their left, the lens on
-     * their right (or, the way blocked there, the other way about); on the ground, its user beside them on whichever side
-     * there is room, the lens on the other. (2.215.0) Neither where the lens cannot see its user's eyes. Null if its user
-     * has no room to stand by them (⑩ is then from beside them with its user where they are).
-     */
-    static Stage stage(Beat b){
-        if(b.staged)return b.stage;
-        b.staged=true;
-        var mc=MinecraftClient.getInstance();var world=mc==null?null:mc.world;
-        Body v=sewn(b,CLOSE+.5f);float facing=b.sewnYaw();
-        Vec3d head=onBody(v,facing,0,HEAD_MID,0);
-        if(b.wall()){
-            Vec3d n=b.normal,w=new Vec3d(-n.z,0,n.x);
-            for(double out:new double[]{G_OUT,G_OUT-.3})for(int side:new int[]{1,-1}){
-                Vec3d s=w.multiply(side),eye=head.add(s.multiply(G_SIDE)).add(n.multiply(G_FORE)).add(0,G_UP,0);
-                if(blocked(world,head,eye.add(eye.subtract(head).normalize().multiply(.25))))continue;
-                Vec3d feet=footing(world,v.feet().add(n.multiply(out)).subtract(s.multiply(G_ASIDE)),b.pin.y);
-                if(feet==null||blocked(world,eye,feet.add(0,EYES_UP,0)))continue;
-                Vec3d stand=feet.add(n.multiply(G_STAND_BACK)).subtract(s.multiply(G_STAND_ASIDE)).add(0,StandPresence.UP,0);
-                return b.stage=staged(feet,head,head.add(n.multiply(.2)),stand,s);
-            }
-            return null;
+    static final double GATE_ALONG=.08,GATE_UP=2.17,GATE_SNATCH=1.3,GATE_TOWARD=.2,GATE_FROM=.45,GATE_LOW=.14;
+    static final float GATE_DIVE=-34,GATE_HANG=-5,GATE_BACK=24,GATE_PLUNGE=-48;
+    static Body gate(Beat b,float t){
+        float facing=b.yaw+180;
+        Vec3d face=set(b,GATE_ALONG,GATE_UP,0);
+        if(t<WIDE){
+            // F (the clip's 6.35 to 6.53): snatched down where they hang in ⑧'s frame, faster and faster, their hips and
+            // shoulders first and their head last (thrown back), a little in toward its user: by the cut only the top of
+            // their head is left at the frame's foot
+            Body from=thrown(b,YANK-1e-4f,false);
+            float u=Ease.unit(t,YANK,WIDE),down=u*u,back=Ease.smooth(u,0,.6f);
+            Vec3d start=onBody(from,facing,0,EYES_UP,FACE_FRONT);
+            Vec3d at=start.add(0,-GATE_SNATCH*down,0).subtract(b.f.multiply(GATE_TOWARD*down));
+            return faced(at,from.lean()+(GATE_BACK-from.lean())*back,from.roll()*(1-back),from.spin()*(1-back),facing);
         }
-        for(int side:new int[]{1,-1}){
-            Vec3d s=b.r.multiply(side),eye=head.subtract(b.f.multiply(L_BACK)).subtract(s.multiply(L_SIDE)).add(0,L_UP,0);
-            if(blocked(world,head,eye))continue;
-            Vec3d feet=footing(world,head.add(s.multiply(L_OUT)).subtract(b.f.multiply(L_ALONG)),b.pin.y);
-            if(feet==null||blocked(world,eye,feet.add(0,EYES_UP,0)))continue;
-            Vec3d to=new Vec3d(head.x-feet.x,0,head.z-feet.z).normalize();
-            Vec3d stand=feet.subtract(to.multiply(L_STAND_BACK)).subtract(b.f.multiply(L_STAND_ALONG)).add(0,StandPresence.UP,0);
-            return b.stage=staged(feet,head,head.add(0,.2,0),stand,s.multiply(-1));
+        if(t<SLAM){
+            // G (from the cut, the clip's 6.53): the last of it, from just out from the fence and a little under where
+            // their face lands, faster and faster in, plunging into it face first (leaning in hard, their legs trailing
+            // back toward the lens), their face on the bars at SLAM
+            float u=Ease.unit(t,WIDE,SLAM),in=u*u*(1.6f-.6f*u);
+            Vec3d start=face.add(b.f.multiply(GATE_FROM)).add(0,-GATE_LOW,0);
+            Vec3d at=start.lerp(face,in);
+            return faced(at,GATE_PLUNGE+(GATE_DIVE-GATE_PLUNGE)*u,6*u,0,facing);
         }
-        return null;
+        float s=t-SLAM,settle=Ease.smooth(s,.3f,.8f);
+        Vec3d at=face.subtract(b.f.multiply(.03*Ease.smooth(s,0,.07f))).add(0,-.12*Ease.smooth(s,.05f,.4f),0);
+        float swing=(float)(Math.exp(-s/.11)*Math.cos(11*s));
+        float lean=GATE_HANG+(GATE_DIVE-GATE_HANG)*swing+1.5f*settle*(float)Math.sin(t*2.1);
+        float roll=6*(float)Math.exp(-s/.25)+1.2f*settle*(float)Math.sin(t*1.7+.5);
+        return faced(at,lean,roll,0,facing);
     }
-    private static Stage staged(Vec3d feet,Vec3d head,Vec3d face,Vec3d stand,Vec3d side){
-        Vec3d to=new Vec3d(head.x-feet.x,0,head.z-feet.z);
-        double level=Math.max(.1,to.length()),drop=feet.y+EYES_UP-face.y;
-        float pitch=(float)MathHelper.clamp(Math.toDegrees(Math.atan2(drop,level)),-35,50);
-        return new Stage(feet,yawTo(feet,head),pitch,to.multiply(1/level),stand,yawTo(stand,head),side);
+    /** How far before the middle of a head its face is (blocks). */
+    static final double FACE_FRONT=.25;
+    /** A body leaning, rolled and spun so, facing {@code facing}, its face (at its eyes, before its head) at {@code face}. */
+    static Body faced(Vec3d face,float lean,float roll,float spin,float facing){
+        Body o=new Body(Vec3d.ZERO,lean,roll,spin,MIDDLE,1);
+        return new Body(face.subtract(onBody(o,facing,0,EYES_UP,FACE_FRONT)),lean,roll,spin,MIDDLE,1);
     }
+    /**
+     * (2.217.0) Its user as its cutscene's camera draws them: their feet, the way they face (MC yaw), and their head turned
+     * on from it (degrees: to the left less than 0) and tipped (down more than 0).
+     */
+    record Posed(Vec3d feet,float yaw,float headYaw,float headPitch){}
+    /**
+     * Its user drawn at {@code t} on its cutscene's camera (null: where they are): through the fence (⑤) in the cell behind
+     * the stand at its right, turned to them, their head round to the lens; as the one struck is yanked into the fence (⑨)
+     * there still, facing them; the two faces (⑩) close under their face, looking up at it.
+     */
+    static Posed posed(Beat b,float t){
+        if(!b.scene||t>=b.over())return null;
+        if(fenced(b,t)){Vec3d feet=floor(b,set(b,A_USER_ALONG,0,A_USER_ACROSS));return new Posed(feet,b.yaw+A_USER_TURN,A_USER_LOOK,A_USER_PITCH);}
+        if(t<WIDE)return null;
+        Vec3d feet=t<CLOSE?floor(b,set(b,A_USER_ALONG,0,A_USER_ACROSS)):floor(b,set(b,H_USER_ALONG,0,H_USER_ACROSS)).add(0,H_USER_UP,0),face=set(b,GATE_ALONG,GATE_UP,0);
+        Vec3d to=face.subtract(feet.add(0,EYES_UP,0));
+        return new Posed(feet,yawTo(feet,face),0,(float)MathHelper.clamp(-Math.toDegrees(Math.atan2(to.y,Math.hypot(to.x,to.z))),-45,30));
+    }
+    /** {@code at} on the ground its user stands on. */
+    static Vec3d floor(Beat b,Vec3d at){return new Vec3d(at.x,b.from.y,at.z);}
     /** The way (MC yaw, degrees) from {@code a} to {@code b}, level. */
     static float yawTo(Vec3d a,Vec3d b){return (float)Math.toDegrees(Math.atan2(-(b.x-a.x),b.z-a.z));}
-    /** Whether a block is in the way from {@code a} to {@code b} (no world: never). */
-    static boolean blocked(net.minecraft.world.World world,Vec3d a,Vec3d b){
-        if(world==null)return false;
-        var mc=MinecraftClient.getInstance();
-        return world.raycast(new RaycastContext(a,b,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,mc.player)).getType()==HitResult.Type.BLOCK;
-    }
-    /** Feet put down on the ground under {@code at} (near {@code ground} high) with room to stand (null: none; no world: at that height). */
-    static Vec3d footing(net.minecraft.world.World world,Vec3d at,double ground){
-        if(world==null)return new Vec3d(at.x,ground,at.z);
-        var mc=MinecraftClient.getInstance();
-        Vec3d top=new Vec3d(at.x,ground+1.2,at.z);
-        var hit=world.raycast(new RaycastContext(top,top.add(0,-3.2,0),RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,mc.player));
-        if(hit.getType()!=HitResult.Type.BLOCK||hit.isInsideBlock())return null;
-        Vec3d feet=hit.getPos();
-        return world.isSpaceEmpty(new Box(feet.x-.3,feet.y+.02,feet.z-.3,feet.x+.3,feet.y+1.8,feet.z+.3))?feet:null;
-    }
-    /** Where its user's feet are drawn at {@code t} on its cutscene's camera, they really at {@code home}: close by them in ⑩ (staged); (2.215.0) where they are once it is over. */
-    static Vec3d framedUser(Beat b,float t,Vec3d home){
-        var st=stagedAt(b,Math.min(t,b.over()))?stage(b):null;
-        return st==null?home:st.user().lerp(home,handback(b,t));
-    }
-    /** (2.214.0) How far from where the game has its user this client's cutscene camera draws them this frame (⑩ staged; null: where they are). */
+    /** Where its user's feet are drawn at {@code t} on its cutscene's camera, they really at {@code home}: in the cell (posed); where they are once it is over. */
+    static Vec3d framedUser(Beat b,float t,Vec3d home){var p=posed(b,t);return p==null?home:p.feet();}
+    /** (2.214.0) How far from where the game has its user this client's cutscene camera draws them this frame (posed; null: where they are). */
     static Vec3d staged(Entity e,float delta){
         var b=onCamera();if(b==null||!b.user.equals(e.getUuid()))return null;
-        float t=b.age(delta);if(!stagedAt(b,Math.min(t,b.over()))||stage(b)==null||handback(b,t)>=1)return null;
-        Vec3d home=e.getLerpedPos(delta);
-        return framedUser(b,t,home).subtract(home);
+        var p=posed(b,b.age(delta));if(p==null)return null;
+        return p.feet().subtract(e.getLerpedPos(delta));
     }
-    /** (2.214.0) Turns its user drawn close by them on this client's cutscene camera (⑩) to face them; (2.215.0) their own way once it is over. */
+    /** (2.214.0) Turns its user drawn in the cell on this client's cutscene camera the way it has them face; (2.215.0) their own way once it is over. */
     static void userTurn(Entity e,float delta,float bodyYaw,MatrixStack m){
         var b=onCamera();if(b==null||!b.user.equals(e.getUuid()))return;
-        float t=b.age(delta);if(!stagedAt(b,Math.min(t,b.over())))return;
-        var st=stage(b);if(st==null)return;
-        float face=MathHelper.wrapDegrees(bodyYaw-st.yaw())*(1-handback(b,t));
+        var p=posed(b,b.age(delta));if(p==null)return;
+        float face=MathHelper.wrapDegrees(bodyYaw-p.yaw());
         if(face!=0)m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(face));
-    }
-    /** Along the wall they are sewn to, toward its user's right. */
-    static Vec3d sideOf(Beat b){
-        Vec3d s=new Vec3d(-b.normal.z,0,b.normal.x);
-        return s.dotProduct(b.r)<0?s.multiply(-1):s;
     }
     // ───────────────────────────── (2.213.0) ⑤′ the rush from right in front of their face ─────────────────────────────
 
@@ -1655,9 +1776,13 @@ public final class StoneBeatdown {
      * Its eye: how far in front of the middle of their face (blocks: its face is a quarter of a block out of it) at the
      * cut and at its end (pressing in), how far toward its user's right (their left: a little of the side of their face),
      * how high; its lens (degrees) and how much it closes in through the shot; its tilt (degrees: the frame tipped to the
-     * left) and how much further it turns through the shot.
+     * left) and how much further it turns through the shot. (2.217.0, the user's notes on the clip's B: "카메라를 상대 얼굴 바로
+     * 앞까지 붙여 줘. 머리 윗부분이나 턱이 프레임을 벗어나도 돼. 가슴과 배경 면적을 줄이고") Right in front of their face:
+     * their head some four fifths of the frame's height at the cut, more than all of it by the end, the top of it out of
+     * the frame and their jaw still in it (before, .95 to .8 and then .8 to .66: their head about three fifths of it, their
+     * chest under it and the backdrop round it).
      */
-    static final double POV_FAR=.95,POV_NEAR=.8,POV_SIDE=.13,POV_UP=.02;
+    static final double POV_FAR=.74,POV_NEAR=.62,POV_SIDE=.13,POV_UP=.02;
     static final float POV_FOV=60,POV_CLOSE=4,POV_TILT=-9,POV_TURN=-2.5f;
     /** Whether its rush is seen from right in front of their face at {@code t} (its shot, while it runs). */
     static boolean pov(Beat b,float t){return inPov(b,t)&&t<b.over();}
@@ -1675,17 +1800,12 @@ public final class StoneBeatdown {
         Vec3d face=b.at(b.hold,.12*Ease.smooth(t,FISTS_FROM,DRAW),StoneFlurry.FACE,0);
         double far=POV_FAR+(POV_NEAR-POV_FAR)*k;
         Vec3d eye=face.subtract(b.f.multiply(far)).add(b.r.multiply(POV_SIDE)).add(0,POV_UP,0);
-        return new Shot(eye,face.add(b.r.multiply(.04)).add(0,-.02,0),POV_FOV-POV_CLOSE*k);
+        // (2.217.0) at the front of their face (before, at the middle of their head: with the lens closer, their face off
+        // to the left of the frame)
+        return new Shot(eye,face.subtract(b.f.multiply(.25)).add(b.r.multiply(.02)).add(0,-.02,0),POV_FOV-POV_CLOSE*k);
     }
-    /** (2.213.0) The tilt of its shot at {@code t} (degrees of roll; 0 in every other shot). */
-    static float tilt(Beat b,float t){return inPov(b,t)?POV_TILT+POV_TURN*u(t,POV_FROM,POV_TO):0;}
-    /**
-     * How much harder its fists jolt the camera in it (each fist's recoil; their face is near), a heavy one's; heavy ones
-     * close together jolt it at the most this much (of one).
-     */
-    static final float POV_JOLT=2f,POV_HEAVY_JOLT=2.4f,POV_HEAVIES=1.6f;
-    /** How much of those jolts shakes its eye in it (blocks: their face is some 0.8 from the lens, the other shots' faces several), the lens kicked in by all of them. */
-    static final double POV_SHAKE=.35;
+    /** (2.213.0) The tilt of its shot at {@code t} (degrees of roll; 0 in every other shot): (2.217.0) through the fence too, the bars' tops leaning to the left. */
+    static float tilt(Beat b,float t){return inPov(b,t)?POV_TILT+POV_TURN*u(t,POV_FROM,POV_TO):fenced(b,t)?A_ROLL:0;}
     /** How hard each of its fists snaps their head in it (of the rush's own from outside; (2.216.0) a plain one harder, fewer of them: before .95), a heavy one's held through its hit-stop. */
     static final float POV_SNAP=1.35f,POV_HEAVY_SNAP=2.3f;
     /** How every fist of its flurry snaps them at {@code t}: pushed back and lifted (blocks), leaned back, spun and rolled (degrees). */
@@ -1721,9 +1841,7 @@ public final class StoneBeatdown {
         var b=onCamera();if(b==null)return;
         float t=b.age(delta);
         var mc=MinecraftClient.getInstance();int w=mc.getWindow().getScaledWidth(),h=mc.getWindow().getScaledHeight();
-        // (2.216.0, the clip's G) ⑩ through a fence close before the lens, all of it in a deep red
-        if(b.scene&&t>=CLOSE&&t<b.over()){fence(c,w,h);return;}
-        if(!pov(b,t))return;
+        if(BARE||!pov(b,t))return;
         float in=Ease.smooth(t,POV_FROM,POV_FROM+.04f);if(in<=.003f)return;
         float heavy=0;
         for(var x:StoneFlurry.felt(b,t))if(x.heavy())heavy=Math.max(heavy,kick(held(t,x.at(),StoneFlurry.hold(b,x.k())),x.at(),.07f)*(x.k()>=StoneFlurry.BUTTON?1.4f:1));
@@ -1749,32 +1867,6 @@ public final class StoneBeatdown {
         }
     }
     static int argb(int rgb,float a){return Math.round(Math.max(0,Math.min(1,a))*255)<<24|(rgb&0xffffff);}
-    /** (2.216.0) ⑩'s red: over all of it, deeper toward its top and bottom (alpha). */
-    static final float RED=.34f,RED_EDGE=.5f;
-    /**
-     * (2.216.0, the clip's G: the two faces seen through a chain-link fence, the frame in a deep red) A deep red over the
-     * frame, deeper toward its top and its bottom; the fence's wire before the lens, faint dark diamonds; two of its posts
-     * at the frame's right, dark, lit along their left.
-     */
-    static void fence(net.minecraft.client.gui.DrawContext c,int w,int h){
-        c.fill(0,0,w,h,argb(0x6a0a12,RED));
-        c.fillGradient(0,0,w,h/3,argb(0x2a0306,RED_EDGE),argb(0x2a0306,0));
-        c.fillGradient(0,h-h/3,w,h,argb(0x2a0306,0),argb(0x2a0306,RED_EDGE));
-        var m=c.getMatrices();float cell=h/7.5f,reach=(float)Math.hypot(w,h)*.5f+cell;int n=(int)Math.ceil(reach/cell)+1;
-        for(int side=-1;side<=1;side+=2){
-            m.push();m.translate(w*.5f,h*.5f,0);m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side*45));
-            for(int k=-n;k<=n;k++){int x=Math.round(k*cell);c.fill(x,Math.round(-reach),x+1,Math.round(reach),argb(0x1a0204,.3f));}
-            m.pop();
-        }
-        for(float at:new float[]{.885f,.972f}){
-            int x=Math.round(w*at),wd=Math.max(3,Math.round(w*.028f));
-            c.fill(x,0,x+wd,h,argb(0x1c0305,.82f));
-            c.fill(x,0,x+1,h,argb(0x8a2a2e,.6f));
-        }
-    }
-
-    /** (2.216.0) How hard the rush's fists and its heavy ones jolt the camera from beside them (⑤) and from beside its user (⑥) (before: 1.5 and 1.5, .5 and .5). */
-    static final float RUSH_JOLT=2.4f,RUSH_HEAVY_JOLT=2.8f,SIDE_JOLT=1.1f,SIDE_HEAVY_JOLT=1.5f;
     /** A blow's jolt on the camera: the eye shaken (blocks, to the right and up of the view), its roll (degrees) and the lens closing in (degrees). */
     record Jolt(double right,double up,float roll,double lens){static final Jolt NONE=new Jolt(0,0,0,0);}
     /**
@@ -1783,41 +1875,32 @@ public final class StoneBeatdown {
      * front of their face each of its flurry's recoiling into the lens), the last blow (hardest, held), the yank and the slam.
      */
     static Jolt jolt(Beat b,float t){
-        float open=kick(t,LANDS,.12f),boom=kick(t,FLARE,.22f),last=kick(held(t,FINAL,FINAL_STOP),FINAL,.24f),yank=kick(t,YANK+.04f,.12f),slam=kick(t,SLAM,.2f),rush=0,heavy=0;
-        double shake=1;
-        if(pov(b,t)){
-            // (their face a few tenths of a block from the lens: the eye shaken less, or their face is thrown about the
-            // frame by it; the lens kicked in as hard)
-            shake=POV_SHAKE;
-            // (2.213.0) its face shot: each fist felt a little, a heavy one hard (each its own kick: gone by the next), the
-            // last one hardest, held through its hit-stop
-            for(var x:StoneFlurry.felt(b,t)){
-                if(x.k()>=StoneFlurry.BUTTON)heavy+=1.25f*kick(held(t,x.at(),StoneFlurry.BUTTON_HOLD),x.at(),.07f);
-                else if(x.heavy())heavy+=kick(t,x.at(),.06f);
-                else rush+=kick(t,x.at(),.04f);
-            }
-            // (heavy ones close together felt as one harder kick, not piled up)
-            rush*=POV_JOLT;heavy=Math.min(heavy,POV_HEAVIES)*POV_HEAVY_JOLT;
-        }else{
-            int n=fists(b,t);
-            for(int k=Math.max(0,n-3);k<n;k++){
-                float at=fistAt(b,k);
-                if(DiamondRushHits.heavy(k,b.seed))heavy+=kick(held(t,at,HEAVY_HOLD),at,.07f);else rush+=kick(t,at,.045f);
-            }
-            // (2.216.0, the user: "타격감도") each fist felt hard from beside them (⑤), a heavy one harder; from beside
-            // its user (⑥), the fists going by the lens, a little less
-            if(t<POV_FROM){rush*=RUSH_JOLT;heavy*=RUSH_HEAVY_JOLT;}
-            else if(t>=SIDE_FROM&&t<FLY){rush*=SIDE_JOLT;heavy*=SIDE_HEAVY_JOLT;}
+        if(BARE)return Jolt.NONE;
+        float open=kick(t,LANDS,.12f),boom=kick(t,FLARE,.22f),last=kick(held(t,FINAL,FINAL_STOP),FINAL,.24f),yank=kick(t,YANK+.04f,.12f),slam=kick(t,SLAM,SLAM_TAU);
+        // (2.217.0, the user's notes: "A와 C에서는 본체의 눈을 기준으로 구도를 잡고, 주먹이 화면을 움직이게 해. B는 강한 타에만
+        // 충격 방향으로 짧게 밀었다가 빠르게 감쇠시켜. G는 얼굴이 창살에 닿는 한 번만 강하게 떨려야 해. 화면 전체에 지속적인
+        // 무작위 흔들림이나 줌을 걸면 옆얼굴과 타점이 사라져") None for the rush's fists through the fence (⑤) nor beside its
+        // user (⑥): its fists move the frame; in its face shot (⑤′) a heavy one's alone, pushed the way it goes and gone at
+        // once (before, every fist shook the camera about in every shot of the rush)
+        double pushR=0,pushU=0;float heavy=0;
+        if(pov(b,t))for(var x:StoneFlurry.felt(b,t)){
+            if(!x.heavy())continue;
+            float k=(x.k()>=StoneFlurry.BUTTON?1.4f:1)*kick(held(t,x.at(),StoneFlurry.hold(b,x.k())),x.at(),POV_PUSH_TAU);
+            pushR-=x.side()*POV_PUSH*k;pushU+=(x.high()-.5f)*POV_PUSH*.6*k;heavy+=k;
         }
-        if(open+boom+last+yank+slam+rush+heavy<.001f)return Jolt.NONE;
+        if(open+boom+last+yank+slam+heavy<.001f)return Jolt.NONE;
         double ph=t*71;
-        double right=.06*open*Math.cos(ph)+.075*boom*Math.cos(ph*.8)+shake*(.012*rush*Math.cos(ph*1.7)+.034*heavy*Math.cos(ph*1.3))+.16*last*Math.cos(ph*.9)+.05*yank*Math.cos(ph*1.2)+.12*slam*Math.cos(ph*1.05);
-        double up=.035*open*Math.sin(ph*1.2)+.055*boom*Math.sin(ph*.9)+shake*(.01*rush*Math.sin(ph*1.9)+.026*heavy*Math.sin(ph))+.12*last*Math.sin(ph*1.15)+.04*yank*Math.sin(ph*1.4)+.14*slam*Math.sin(ph*.85);
-        // ((2.216.0) a heavy fist rolls it a little too)
-        float roll=2.6f*last*(float)Math.sin(ph*.6)+2.2f*slam*(float)Math.sin(ph*.7)+1.1f*heavy*(float)Math.sin(ph*1.1);
-        double lens=4*open+3.5*boom+.6*rush+2.2*heavy+7*last+1.5*yank+5*slam;
+        double right=.06*open*Math.cos(ph)+.075*boom*Math.cos(ph*.8)+pushR+.16*last*Math.cos(ph*.9)+.05*yank*Math.cos(ph*1.2)+SLAM_SHAKE*slam*Math.cos(ph*.55);
+        double up=.035*open*Math.sin(ph*1.2)+.055*boom*Math.sin(ph*.9)+pushU+.12*last*Math.sin(ph*1.15)+.04*yank*Math.sin(ph*1.4)-SLAM_SHAKE*1.2*slam*Math.cos(ph*.55);
+        float roll=2.6f*last*(float)Math.sin(ph*.6)+2.4f*slam*(float)Math.cos(ph*.55);
+        double lens=4*open+3.5*boom+1.6*Math.min(heavy,1.4f)+7*last+1.5*yank+4*slam;
         return new Jolt(right,up,roll,lens);
     }
+    /**
+     * (2.217.0) A heavy fist's push of the camera in its face shot (blocks: the way the fist goes, a little up or down with
+     * it) and how quickly it is gone (seconds); the slam's one shake (blocks) and how quickly it is gone.
+     */
+    static final double POV_PUSH=.045,SLAM_SHAKE=.11;static final float POV_PUSH_TAU=.05f,SLAM_TAU=.1f;
     /** The time {@code t} as a kick landing at {@code at} sees it, held {@code hold} at its height (just after it lands). */
     static float held(float t,float at,float hold){
         float peak=at+.015f;
@@ -1842,6 +1925,21 @@ public final class StoneBeatdown {
         // (2.213.0) its face shot tipped (a dutch angle)
         shotEye=eye;
         return new CinematicDirector.Pose(eye,sy,sp,jolt.roll()+tilt(b,at));
+    }
+    /**
+     * (2.217.0) Where the one struck's face is in ⑤'s frame (0 to 1 of the screen, from its bottom left; {@code aspect}
+     * its width over its height), the frame turned as its camera turns it: its backdrop's lines are drawn in on it
+     * (StoneStage).
+     */
+    static float[] faceInFrame(Beat b,float t,double aspect){
+        var s=at(b,t);
+        Vec3d d=s.look().subtract(s.eye());if(d.lengthSquared()<1e-6)return new float[]{.5f,.5f};d=d.normalize();
+        Vec3d right=d.crossProduct(new Vec3d(0,1,0)).normalize(),up=right.crossProduct(d);
+        Vec3d p=head(b,victim(b,t,true),t).subtract(b.f.multiply(.25)).subtract(s.eye());
+        double z=p.dotProduct(d);if(z<.05)return new float[]{.5f,.5f};
+        double th=Math.tan(Math.toRadians(s.fov())/2),x=p.dotProduct(right)/z/(th*aspect),y=p.dotProduct(up)/z/th;
+        double a=Math.toRadians(tilt(b,t)),xr=x*Math.cos(a)-y*Math.sin(a)/aspect,yr=x*Math.sin(a)*aspect+y*Math.cos(a);
+        return new float[]{(float)(.5+.5*xr),(float)(.5+.5*yr)};
     }
     /** Where this client's cutscene camera was put last (to tell that the camera really is there). */
     private static Vec3d shotEye;
@@ -1875,20 +1973,21 @@ public final class StoneBeatdown {
     /**
      * Whether the shot at {@code t} paints its own background (the world not drawn: StoneStage): (2.216.0, the clip's)
      * its user named with the stand leaning in (③), the rush from beside them (⑤), (2.213.0) their face beaten (⑤′), its
-     * user and its stand from beside them (⑥), them thrown up and (2.214.0) wound round and yanked down (⑦ ⑧).
+     * user and its stand from beside them (⑥), them thrown up and (2.214.0) wound round and yanked down (⑦ ⑧); (2.217.0,
+     * the user's notes: "컷 사이에 하늘이나 테스트 바닥이 한 프레임도 보이지 않게") every shot from the first blow on (②
+     * too: the yard beyond the fence, as the cell's bars are seen beside their face), its user's eyes (④) and the cell's
+     * (⑤ ⑨ ⑩: StoneCage) too.
      */
     static boolean painted(Beat b,float t){
         if(!b.scene||t>=b.over())return false;
-        return t>=NAME&&t<EYES||t>=RUSH&&t<WIDE;
+        return t>=LANDS;
     }
     /**
-     * The painted background at {@code t}: (2.216.0) 5 the clip's red room behind its user (③), 4 the clip's red fence and
-     * its posts behind the rush (⑤), 3 the red stripes behind their face (⑤′), 1 the speed lines across (⑥), 2 the lines
-     * down (⑦ ⑧), 0 none.
+     * The painted background at {@code t}: (2.216.0) 5 the clip's red room behind its user (③, (2.217.0) ④, and behind the
+     * cell ⑨ ⑩), 4 behind the rush through the fence (⑤; (2.217.0) and the first blow, ②), 3 the red stripes behind their face (⑤′), 1 the speed lines across
+     * (⑥), 2 the lines down (⑦ ⑧), 0 none; (2.217.0) bare (BARE), the red room plain.
      */
-    static int painting(Beat b,float t){return !painted(b,t)?0:t<EYES?5:t<POV_FROM?4:t<POV_TO?3:t<FLY?1:2;}
-    /** (2.215.0) How far back from its cutscene's camera to the gameplay one it is at {@code t}: none while it runs, all once it is over (cut straight back). */
-    static float handback(Beat b,float t){return t<b.over()?0:1;}
+    static int painting(Beat b,float t){return !painted(b,t)?0:BARE?5:t<NAME?4:t<RUSH?5:t<POV_FROM?4:t<POV_TO?3:t<FLY?1:t<WIDE?2:5;}
     public static double fov(double vanilla,float delta){
         var b=cinematic();if(b==null)return vanilla;
         float at=Math.min(b.age(delta),b.over());

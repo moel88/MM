@@ -72,7 +72,9 @@ init.write_text('gradle.projectsEvaluated { rootProject.tasks.named("runClient")
                 f'"-Dbotand.shots.out={out}", "-Dbotand.shots.slow={slow}", "-Dbotand.shots.list={skills}", "-Dfabric.addMods={mods}"'
                 + (f', "-Dbotand.shots.lang={os.environ["SHOTS_LANG"]}"' if os.environ.get('SHOTS_LANG') else '')
                 + (f', "-Dbotand.shots.world={world_name}"' if world_name else '')
-                + (', "-Dbotand.shots.audio=true"' if os.environ.get('SHOTS_RECORD') else '') + '; '
+                + (', "-Dbotand.shots.audio=true"' if os.environ.get('SHOTS_RECORD') else '')
+                # SHOTS_NOFX=1: Stone Free's beatdown bare (its poses and camera alone: StoneBeatdown.BARE)
+                + (', "-Dbotand.shots.nofx=true"' if os.environ.get('SHOTS_NOFX') else '') + '; '
                 f'args "--username", "ShotsQA", "--width", "{w}", "--height", "{h}" }} }}')
 # Sound goes nowhere unless SHOTS_AUDIO names an OpenAL Soft driver: "wave" with ALSOFT_CONF pointing at a config whose
 # [wave] section names a file records what the game plays (in real time, so use SLOW 1 for timing).
