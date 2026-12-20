@@ -115,8 +115,8 @@ class StoneBeatdownTest {
     /**
      * (2.215.0, the user: "아직 너무 모션이 부자연스러워 그리고 전체적으로 너무너무 이상해", what was off: "사용자·스탠드가 굳어
      * 있음") Its user never jumps from one frame to the next at 60 fps (a blow thrown with its stand the quickest), and is
-     * never still through ③, ⑤, ⑥ and ⑩: in every half second there their torso and their head move; nor is its stand
-     * leaning in on them through ③ and at ease behind them through ⑩ (its head turning and its float rising and sinking).
+     * never still through ③, ⑤ and ⑥ (and ⑩ until 2.219.0): in every half second there their torso and their head
+     * move; nor is its stand leaning in on them through ③ (its head turning and its float rising and sinking).
      */
     @Test void itsUserAndItsStandActWithoutAJumpAndAreNeverStill()throws Exception{
         dev.sangwoo.celestialfall.combat.MotionPose last=null;
@@ -132,7 +132,7 @@ class StoneBeatdownTest {
             }
             last=p;
         }
-        float[][] scenes={{StoneBeatdown.NAME,StoneBeatdown.EYES},{StoneBeatdown.RUSH,StoneBeatdown.RUSH2},{StoneBeatdown.SIDE_FROM,StoneBeatdown.DRAW},{StoneBeatdown.CLOSE,END-.4f}};
+        float[][] scenes={{StoneBeatdown.NAME,StoneBeatdown.EYES},{StoneBeatdown.RUSH,StoneBeatdown.RUSH2},{StoneBeatdown.SIDE_FROM,StoneBeatdown.DRAW}};
         for(float[] scene:scenes)for(float a=scene[0];a+.5f<=scene[1]+1e-4f;a+=.25f){
             float[] lo={1e9f,1e9f,1e9f,1e9f},hi={-1e9f,-1e9f,-1e9f,-1e9f};
             for(float t=a;t<=a+.5f;t+=FRAME){
@@ -148,7 +148,7 @@ class StoneBeatdownTest {
         assertTrue(names.contains("head")&&names.contains("root"));
         for(double wall:new double[]{6,Double.NaN}){
             var b=scene(20,1000,wall);
-            for(float[] scene:new float[][]{{StoneBeatdown.LEANED,StoneBeatdown.EYES},{StoneBeatdown.CLOSE,END-.5f}})for(float a=scene[0];a+.5f<=scene[1]+1e-4f;a+=.25f){
+            for(float[] scene:new float[][]{{StoneBeatdown.LEANED,StoneBeatdown.EYES}})for(float a=scene[0];a+.5f<=scene[1]+1e-4f;a+=.25f){
                 float[] headLo={1e9f,1e9f},headHi={-1e9f,-1e9f};float upLo=1e9f,upHi=-1e9f;
                 for(float t=a;t<=a+.5f;t+=FRAME){
                     float delta=clock(t);
@@ -305,7 +305,7 @@ class StoneBeatdownTest {
                 }
             }
             for(int j=1;j<StoneBeatdownRender.STITCHES;j++)assertTrue(StoneBeatdownRender.sewnFrom(j)>StoneBeatdownRender.sewnFrom(j-1),"one after another");
-            assertTrue(StoneBeatdownRender.sewnFrom(StoneBeatdownRender.STITCHES-1)+.085f<StoneBeatdown.CLOSE,"all sewn before ⑩");
+            assertTrue(StoneBeatdownRender.sewnFrom(StoneBeatdownRender.STITCHES-1)+.085f<END,"all sewn before it is over");
         }
     }
 
@@ -351,9 +351,8 @@ class StoneBeatdownTest {
 
     /**
      * (2.214.0) The clip's shots: through the rush the stand stands at its user's right front, turned in to the one it
-     * pounds (its fists' way at them); ⑥ on its camera it stands at its user's left shoulder; ⑩ on its camera its user
-     * stands on the ground close by them, facing them and looking at their face, the stand behind them, the lens on the
-     * other side of their head from its user, both their faces in the frame (theirs on the left, its user's on the right).
+     * pounds (its fists' way at them); ⑥ on its camera it stands at its user's left shoulder; (2.219.0) ⑨ its last, its
+     * user drawn in the cell until it is over (before, ⑩, the two faces).
      */
     @Test void itsShotsAreTheClips(){
         for(double wall:new double[]{3.5,6,Double.NaN})for(float yaw:new float[]{0,135,-60}){
@@ -366,41 +365,16 @@ class StoneBeatdownTest {
             Vec3d side=StoneBeatdown.framedFeet(b,(StoneBeatdown.SIDE_FROM+StoneBeatdown.DRAW)/2,1,b.from);
             // ((2.217.0) close behind their left shoulder, its chin over their head)
             assertTrue(side.subtract(b.from).dotProduct(b.r)<-.1&&side.subtract(b.from).dotProduct(b.f)<-.5,"⑥ at its user's left shoulder");
-            // (2.217.0) ⑩ from the hall beside their face at the fence: its user in the cell close under it, facing it and
-            // looking up at it; their face on the left, its user's on the right beyond the fence, a bar between them
-            float at=(StoneBeatdown.CLOSE+END)/2;
-            var st=StoneBeatdown.posed(b,at);assertNotNull(st,"its user drawn in the cell");
-            Body v=StoneBeatdown.gate(b,at);
-            Vec3d head=StoneBeatdown.onBody(v,b.yaw+180,0,StoneBeatdown.HEAD_MID,0),face=StoneBeatdown.onBody(v,b.yaw+180,0,StoneBeatdown.EYES_UP,StoneBeatdown.FACE_FRONT);
-            // ((2.217.0) raised a little: their eyes level with theirs through the wire; the ground is out of the frame)
-            assertEquals(b.from.y+StoneBeatdown.H_USER_UP,st.feet().y,1e-9,"its user on the ground");
+            // (2.219.0, the user: "마지막에 대사치는 장면은 없애자") ⑨ its last shot: its user drawn in the cell, on the near
+            // side of the fence, facing them, to its end
+            var st=StoneBeatdown.posed(b,END-.01f);assertNotNull(st,"its user drawn in the cell");
+            assertEquals(b.from.y,st.feet().y,1e-9,"its user on the ground");
             assertTrue(along(b,st.feet())<-.3,"its user on the near side of the fence: "+along(b,st.feet()));
-            assertTrue(along(b,face)>0&&along(b,face)<.15,"their face at the fence: "+along(b,face));
-            double near=Math.hypot(head.x-st.feet().x,head.z-st.feet().z);
-            assertTrue(near>.5&&near<1.3,"its user close under them: "+near);
             assertEquals(0,MathHelper.wrapDegrees(st.yaw()-StoneBeatdown.yawTo(st.feet(),StoneBeatdown.set(b,StoneBeatdown.GATE_ALONG,0,0))),1,"facing them");
-            assertTrue(st.headPitch()<-15,"looking up at their face: "+st.headPitch());
-            var shot=StoneBeatdown.at(b,at);
-            assertTrue(along(b,shot.eye())>0,"from the hall");
-            Vec3d eyes=st.feet().add(0,StoneBeatdown.EYES_UP,0);
-            double[] them=screen(shot,face),it=screen(shot,eyes);
-            assertTrue(them[0]>.02&&them[0]<.45&&them[1]>.05&&them[1]<.95,"their face on the left of the frame: "+them[0]+","+them[1]+" (wall "+wall+")");
-            assertTrue(it[0]>.5&&it[0]<.95&&it[1]>.1&&it[1]<.9,"its user's face on the right of the frame: "+it[0]+","+it[1]+" (wall "+wall+")");
-            assertTrue(face.distanceTo(shot.eye())<eyes.distanceTo(shot.eye()),"theirs the nearer");
-            boolean between=false;
-            // (a bar, or a post of the door: the thickest)
-            double[] uprights=new double[15];
-            for(int k=-6;k<=6;k++)uprights[k+6]=StoneCage.DOOR_FIRST+k*StoneCage.BAR_GAP;
-            uprights[13]=StoneCage.DOOR_HALF-StoneCage.POST_HALF;uprights[14]=-uprights[13];
-            StringBuilder xs=new StringBuilder();
-            for(double s:uprights){
-                double x=screen(shot,StoneBeatdown.set(b,0,(face.y+eyes.y)/2-b.hold.y,s))[0];
-                between|=x>them[0]+.04&&x<it[0]-.04;xs.append(String.format(" %.2f@%.2f",x,s));
-            }
-            assertTrue(between,"a bar between their faces (wall "+wall+"): theirs "+them[0]+", its user's "+it[0]+", bars"+xs);
+            assertTrue(along(b,StoneBeatdown.at(b,END-.01f).eye())>1,"⑨ from the hall to its end");
             // (2.215.0) where they are as soon as it is over (the camera cut straight back), not before
             assertEquals(0,StoneBeatdown.framedUser(b,END,b.from).distanceTo(b.from),1e-9);
-            assertTrue(StoneBeatdown.framedUser(b,END-.01f,b.from).distanceTo(b.from)>.5,"close by them until it is over");
+            assertTrue(StoneBeatdown.framedUser(b,END-.01f,b.from).distanceTo(b.from)>.5,"drawn in the cell until it is over");
         }
     }
     /**
@@ -458,7 +432,7 @@ class StoneBeatdownTest {
             // (2.217.0) ⑨ from the hall low behind them, still, looking up: them in the frame on their way into the fence and
             // on it, the fence right of the middle
             Vec3d first=null;
-            for(t=StoneBeatdown.WIDE;t<StoneBeatdown.CLOSE;t+=FRAME){
+            for(t=StoneBeatdown.WIDE;t<END;t+=FRAME){
                 var s=StoneBeatdown.at(b,t);if(first==null)first=s.eye();
                 assertTrue(s.eye().distanceTo(first)<.5,"⑨ still at "+t+w);
                 assertTrue(along(b,s.eye())>1&&s.look().y>s.eye().y,"⑨ from the hall, looking up at "+t+w);

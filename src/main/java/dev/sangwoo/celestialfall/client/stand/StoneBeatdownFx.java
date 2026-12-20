@@ -1251,7 +1251,7 @@ final class StoneBeatdownFx {
         if(!m.light()){
             int tint=dust(mc);float flash=FxLib.kick(since,0,.16f);
             // dust blown out of it all round over its face, and drifting off it (2.212.0: fewer, smaller and gone sooner than
-            // at first, which hid the wall round them through ⑨ and ⑩)
+            // at first, which hid the wall round them through ⑨)
             for(int j=0;j<PUFFS;j++){
                 int sd=seed+j*7+41;float last=.55f+.35f*(float)Ease.hash(sd),u=since/last;if(u>=1)continue;
                 double ang=(j+Ease.hash(sd+1)*.6)*Math.PI*2/PUFFS,rr=.45+1.5*Ease.out(u,0,.55f)*(.7+.3*Ease.hash(sd+2));

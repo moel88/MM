@@ -10,10 +10,10 @@ other, each faded into the next (SEGMENTS, the clip's seconds):
   A  the boom of the flame flaring round her as she names it, its ring faded out before her next line begins;
   B  "스톤 프리" (her voice from the clip's 11.84 s to 12.58 s), the scene's music under it;
   C  the music alone a moment, then the rush ("오라오라…", its fists from the clip's 22.47 s);
-  E  the rest of the rush, the last blow, the man flying, the threads round him and the slam (28.95 s), then (2.214.0,
-     the user: "원작처럼 길게, 대사 소리까지") her line to him sewn there, "이 교도소에 상하 관계가 있다면 따라야지" (her
-     voice from the clip's 30.8 s to 34.26 s), faded out after it, before the clip's own end (34.7 s: a new sound is
-     cut short there, from 34.64 s).
+  E  the rest of the rush, the last blow, the man flying, the threads round him and the slam (28.95 s), its ring faded
+     out as it dies away, to where the clip cuts to the two faces (29.88 s). (2.219.0, the user: "마지막에 대사치는 장면은
+     없애자": from 2.214.0, "원작처럼 길게, 대사 소리까지", it ran on through her line to him sewn there, "이 교도소에
+     상하 관계가 있다면 따라야지", her voice from the clip's 30.8 s to 34.26 s, to 34.6 s; before that, to 30.75 s.)
 
 A second of the rush between C and E is left out (the clip's 23.75 s to 24.75 s): the cut is made where the two sound
 most alike (JOIN: the place in C and the place in E whose sound's bands are nearest, then the one of a few
@@ -42,7 +42,7 @@ SEGMENTS = [
     ('A', 8.85, 9.48, 0.0),
     ('B', 11.60, 12.85, 0.15),
     ('C', 21.85, 23.75, 0.12),
-    ('E', 24.75, 34.60, None),
+    ('E', 24.75, 29.88, None),
 ]
 FADE_IN = 0.04
 TAIL = 0.30

@@ -417,9 +417,9 @@ public final class StoneFreeRules {
     // clip's boom (its "스톤 프리", BEAT_SOUND), the rush pounds them through the clip's "오라오라…" (a blow every
     // BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST), the last blow (BEAT_FINAL) throws them up and back, threads wind round them
     // in the air and sew them to the wall behind them (or to the ground, none there) on the clip's slam (BEAT_SEWN), and at
-    // its end (BEAT_END: (2.214.0, the user: "원작처럼 길게, 대사 소리까지") once its user has said the clip's line to them
-    // sewn there, "이 교도소에 상하 관계가 있다면 따라야지") they are let go there at once. Its damage and cooldown are Crazy
-    // Diamond's beatdown's.
+    // its end (BEAT_END: (2.219.0, the user: "마지막에 대사치는 장면은 없애자") a second after it, where the clip cuts to the
+    // two faces; before, from 2.214.0, once its user had said the clip's line to them sewn there) they are let go there at
+    // once. Its damage and cooldown are Crazy Diamond's beatdown's.
     /** The opening punch lands BEAT_CUT ticks in (every beatdown's), and is over BEAT_OPENER_LENGTH in. */
     public static final int BEAT_CUT=16,BEAT_OPENER_LENGTH=30;
     /** The opening punch's shout (R's recording, stone_free_punch: its blow a tenth of a second in) begins this many ticks in. */
@@ -435,10 +435,10 @@ public final class StoneFreeRules {
     public static final int BEAT_FINAL=131;
     /**
      * They are slammed into the wall (or the ground) and sewn to it (8.95 s: the clip's slam, its 28.95 s, at 8.92 s); it is
-     * over at BEAT_END (14.6 s: the clip's sound faded out after its user's line to them, 14.57 s; (2.214.0) it was 10.75 s,
-     * the sound faded out after the slam).
+     * over at BEAT_END (9.85 s: (2.219.0) where the clip cuts from them sewn to the two faces, its 29.88 s, the sound faded
+     * out on the slam's ring by then; from 2.214.0 it was 14.6 s, after its user's line to them, and before that 10.75 s).
      */
-    public static final int BEAT_SEWN=179,BEAT_END=292;
+    public static final int BEAT_SEWN=179,BEAT_END=197;
     /** Its damage at full health, more the lower it is (beatdownDamage: Crazy Diamond's). */
     public static final float BEAT_DAMAGE=55;
     /** Of it, the rush's blows deal BEAT_RUSH_SHARE between them, the last blow BEAT_FINAL_SHARE, the slam the rest. */

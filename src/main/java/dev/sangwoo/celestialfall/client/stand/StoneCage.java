@@ -21,7 +21,7 @@ import org.joml.Matrix4f;
  * short of where they are held (StoneBeatdown.cage), its user and its stand on the near side, they on the far side; the
  * walls either side of it (dark red in the cell, cold grey in the hall); and the hall beyond it (its ceiling, floor and
  * far wall, grey). The rush through the fence is seen from in the cell (⑤: the fence and the walls), the one struck
- * yanked face first into it and the two faces after from the hall (⑨ ⑩: all of it). Nothing of the world is changed: it
+ * yanked face first into it from the hall (⑨: all of it). Nothing of the world is changed: it
  * is drawn on that camera alone (everyone else sees the world), in full light, its pictures made by
  * tools/stand/make_stone_cage.py.
  */
@@ -32,7 +32,7 @@ final class StoneCage {
         WALL=CelestialFall.id("textures/entity/stone_cage_wall.png");
     /**
      * Which of it a shot has (StoneBeatdown.caged): the fence, the walls either side of it, the hall beyond it; the fence
-     * narrowed to a door (DOOR_HALF: seen from the hall, ⑨ ⑩, the clip's iron door in its wall; from in the cell, ⑤, the
+     * narrowed to a door (DOOR_HALF: seen from the hall, ⑨, the clip's iron door in its wall; from in the cell, ⑤, the
      * fence wide across the frame); (2.217.0) its bars alone, no wire (BARS: the first blow's shot, ②, from just beyond the
      * fence, where its wire would cross the frame in thick lines).
      */
@@ -53,8 +53,8 @@ final class StoneCage {
     static final double[] RAILS={.08,1.05};
     /**
      * (2.217.0, the user's notes on the clip's last shot: "눈 사이를 굵은 세로 창살 하나가 가르고") Where the door's first bar
-     * stands (across): a little left of the line to them, so from beside their face (⑩) one stands between theirs and its
-     * user's (BAR_FIRST's, so near their face, was seen against its edge).
+     * stands (across): a little left of the line to them, so from beside their face (the two faces, ⑩, until 2.219.0) one
+     * stands between theirs and its user's (BAR_FIRST's, so near their face, was seen against its edge).
      */
     static final double DOOR_FIRST=-.12;
     /**
