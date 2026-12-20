@@ -290,11 +290,12 @@ class StoneFlurryTest {
     // ───────────────────────────── how hard they hit ─────────────────────────────
 
     /**
-     * (2.217.0, the user's notes: "B는 강한 타에만 충격 방향으로 짧게 밀었다가 빠르게 감쇠시켜") The camera pushed by a heavy
-     * fist alone (before, kicked by each), held through its hit-stop, the last hardest; never far; each push coming in over
-     * a frame or two, not in one (its lens: the pushes summed, not shaken).
+     * (2.217.0, the user's notes: "B는 강한 타에만 충격 방향으로 짧게 밀었다가 빠르게 감쇠시켜") The camera's lens kicked by a
+     * heavy fist alone (before, by each), held through its hit-stop, the last hardest; never far; each push coming in over
+     * a frame or two, not in one (its lens: the pushes summed, not shaken). (2.218.0, the user: "얼굴 연타도 똑같이 타격감이
+     * 부족해") Every other fist pushes it a little now, the way it goes, its lens left be.
      */
-    @Test void onlyAHeavyFistPushesTheCamera(){
+    @Test void onlyAHeavyFistKicksTheLensEveryFistPushesTheCamera(){
         for(long start:new long[]{1000,1290,30307}){
         var b=scene(0,start);
         double lastL=Double.NaN;
@@ -311,6 +312,8 @@ class StoneFlurryTest {
             if(StoneFlurry.heavy(b,p)||StoneFlurry.heavy(b,p+1)||StoneFlurry.heavy(b,p-1)||StoneFlurry.heavy(b,p-2))continue;
             float at=StoneFlurry.lands(b,p),k=(float)(StoneBeatdown.jolt(b,at+.02f).lens()-StoneBeatdown.jolt(b,at-.012f).lens());
             assertTrue(k<.05f,"plain fist "+p+" kicks it: "+k);
+            var j=StoneBeatdown.jolt(b,at+.012f);
+            assertTrue(Math.hypot(j.right(),j.up())>.004&&Math.hypot(j.right(),j.up())<.04,"plain fist "+p+" pushes it "+j);
         }
         float heavy=0;int heavies=0;
         for(int p=2;p<StoneFlurry.BUTTON;p++)if(StoneFlurry.heavy(b,p)){

@@ -2,6 +2,7 @@ package dev.sangwoo.celestialfall.client.stand;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.sangwoo.celestialfall.CelestialFall;
+import dev.sangwoo.celestialfall.client.kageno.Ease;
 import dev.sangwoo.celestialfall.client.kageno.FxLib;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -75,7 +76,10 @@ public final class StoneStage {
         }
         float w=FxLib.kick(t,StoneBeatdown.FINAL,.24f);
         int n=StoneBeatdown.fists(b,t);
-        for(int k=Math.max(0,n-4);k<n;k++)w+=(DiamondRushHits.heavy(k,b.seed)?.6f:.26f)*FxLib.kick(t,StoneBeatdown.fistAt(b,k),.09f);
+        // ((2.218.0, the user: "타격감이 너무 적고") harder: before, .6 and .26)
+        for(int k=Math.max(0,n-4);k<=Math.min(StoneBeatdown.FISTS-1,n);k++)w+=(DiamondRushHits.heavy(k,b.seed)?.95f:.4f)*FxLib.kick(t,StoneBeatdown.fistAt(b,k),.09f);
+        // (2.218.0) let down as ⑤ cuts to the face shot (it starts dark there)
+        if(t<StoneBeatdown.POV_FROM)w*=1-Ease.smooth(t,StoneBeatdown.POV_FROM-.04f,StoneBeatdown.POV_FROM);
         return Math.min(1,w);
     }
     /**

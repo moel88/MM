@@ -161,13 +161,13 @@ vec4 fence(vec2 p){
  // (2.217.0) the lines drawn in on where its fists land (Center: their face), a new set each frame of theirs, none
  // near it
  float r=length(p),th=atan(p.y,p.x),N=110.,k=th/6.2832*N,id=floor(k),f=fract(k),fr=floor(Age*24.);
- if(h1(id*1.71+fr*13.1)<.34){
+ if(h1(id*1.71+fr*13.1)<.34+.16*Glow){
   float wd=mix(.1,.34,h1(id*2.33+fr*7.7)),c0=.5+(h1(id*3.17+fr*5.3)-.5)*(1.-wd);
   float aa=px()/max(r,.05)*N/6.2832*1.2;
   float on=1.-smoothstep(wd*.5-aa,wd*.5+aa,abs(f-c0));
   float r0=mix(.3,1.,h1(id*4.93+fr*3.3));
   on*=smoothstep(r0,r0+.3,r);
-  col=mix(col,h1(id*6.11+fr*2.9)<.55?vec3(1.,.93,.6):vec3(1.),on*(.6+.3*Glow));
+  col=mix(col,h1(id*6.11+fr*2.9)<.55?vec3(1.,.93,.6):vec3(1.),on*min(1.,.62+.38*Glow));
  }
  col*=1.+.25*Glow;col+=vec3(.3,.22,.12)*Glow*exp(-r*r/.6);
  return vec4(col,1.);

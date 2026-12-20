@@ -221,6 +221,8 @@ public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> 
     /** (2.199.0) A body drawn as its arms alone: no cube of any other bone, each arm's as strong as it shows. */
     @Override public void renderCubesOfBone(MatrixStack matrices,software.bernie.geckolib.cache.object.GeoBone bone,net.minecraft.client.render.VertexConsumer buffer,int light,int overlay,float red,float green,float blue,float alpha){
         var look=drawing;
+        // (2.218.0) its body without its arms (its beatdown's rush draws them after it, a blur)
+        if(look!=null&&look.armless&&!look.armsOnly&&arm(bone)>=0)return;
         if(look!=null&&look.armsOnly){
             int arm=look.forearms?forearm(bone):arm(bone);if(arm<0)return;
             float show=arm==0?look.showL:look.showR;if(show<=.003f)return;

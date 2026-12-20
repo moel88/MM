@@ -18,6 +18,8 @@ public final class StoneFreeLook {
     /** (2.199.0) Each arm's size out from its shoulder, how strongly each shows on a body drawn as its arms alone, and whether it is one. */
     public float armL=1,armR=1,showL=1,showR=1;
     public boolean armsOnly;
+    /** (2.218.0) Its body drawn without its arms (its beatdown's rush on its cutscene's camera draws them after, a blur). */
+    public boolean armless;
     /**
      * (2.213.0) Its arms alone drawn solid, as the rest of it is (not added light), and only its forearms and hands (from
      * its own eyes its upper arms are round the lens): its beatdown's rush seen from its own eyes (client StoneFlurry),
@@ -91,7 +93,7 @@ public final class StoneFreeLook {
         System.arraycopy(o.weights,0,weights,0,weights.length);
         out=o.out;alpha=o.alpha;scale=o.scale;glow=o.glow;red=o.red;green=o.green;blue=o.blue;shadow=o.shadow;lean=o.lean;roll=o.roll;
         trailF=o.trailF;trailS=o.trailS;lagF=o.lagF;lagS=o.lagS;swingF=o.swingF;swingS=o.swingS;lead=o.lead;
-        armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;solid=o.solid;forearms=o.forearms;frame=o.frame;
+        armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;armless=o.armless;solid=o.solid;forearms=o.forearms;frame=o.frame;
         aim=o.aim;reach=o.reach;toX=o.toX;toY=o.toY;toZ=o.toZ;slack=o.slack;spin=o.spin;quiver=o.quiver;ripple=o.ripple;
         acted=o.acted;System.arraycopy(o.act,0,act,0,act.length);
         return this;
@@ -105,7 +107,7 @@ public final class StoneFreeLook {
         lean=a.lean*j+b.lean*k;roll=a.roll*j+b.roll*k;
         trailF=a.trailF*j+b.trailF*k;trailS=a.trailS*j+b.trailS*k;lagF=a.lagF*j+b.lagF*k;lagS=a.lagS*j+b.lagS*k;
         swingF=a.swingF*j+b.swingF*k;swingS=a.swingS*j+b.swingS*k;lead=a.lead*j+b.lead*k;
-        armL=a.armL*j+b.armL*k;armR=a.armR*j+b.armR*k;showL=1;showR=1;armsOnly=false;solid=false;forearms=false;frame=null;
+        armL=a.armL*j+b.armL*k;armR=a.armR*j+b.armR*k;showL=1;showR=1;armsOnly=false;armless=false;solid=false;forearms=false;frame=null;
         // (2.200.0) the punch's arm is one body's alone: a look mixed of two throws none
         aim=0;reach=0;toX=0;toY=0;toZ=0;slack=0;spin=0;quiver=0;ripple=0;
         // (2.215.0) its beatdown's acting likewise

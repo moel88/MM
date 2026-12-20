@@ -147,7 +147,19 @@ public final class StonePresence {
             if(c.frustum()!=null&&!c.frustum().isVisible(bounds(s.puppet,look)))continue;
             s.drawn=true;
             var at=s.puppet.getPos();float yaw=s.puppet.getYaw();
+            // (2.218.0, the clip's A and C; the user: "더 격하게 때려") its beatdown's rush through the fence (⑤) and beside its
+            // user (⑥) on this client's cutscene camera: its own arms a blur, seen through (its body drawn without them,
+            // then they alone, see-through): solid, so near the lens they were great blocks hiding the one it pounds
+            boolean blur=s.beat!=null&&StoneBeatdown.blurred(s.beat,delta);
+            look.armless=blur;
             dispatcher.render(s.puppet,at.x-cam.x,at.y-cam.y,at.z-cam.z,yaw,delta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,delta));
+            look.armless=false;
+            if(blur){
+                float alpha=look.alpha,shadow=look.shadow,showL=look.showL,showR=look.showR;boolean solid=look.solid,forearms=look.forearms;
+                look.armsOnly=true;look.solid=true;look.forearms=false;look.showL=look.showR=1;look.alpha=alpha*StoneBeatdown.BLUR_ARMS;look.shadow=0;
+                dispatcher.render(s.puppet,at.x-cam.x,at.y-cam.y,at.z-cam.z,yaw,delta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,delta));
+                look.armsOnly=false;look.solid=solid;look.forearms=forearms;look.showL=showL;look.showR=showR;look.alpha=alpha;look.shadow=shadow;
+            }
             drawn.add(new StandPresence.Drawn(s.puppet,p,delta));
             s.body=new StandPresence.Body(at,yaw,look.scale);s.bodyFrame=frames;
             // (2.199.0) the rush: the afterimages of its flying arms, pale blue, each a body of its own (2.212.0: and its beatdown's rush's)

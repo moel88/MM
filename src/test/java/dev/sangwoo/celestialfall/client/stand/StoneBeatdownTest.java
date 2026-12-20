@@ -470,6 +470,43 @@ class StoneBeatdownTest {
             }
         }
     }
+    /**
+     * (2.218.0, the user: "타격감이 너무 적고", "옆에서 때리는 장면도 타격감이 엄청 부족하고", "타격감을 엄청 신경써서 살려줘")
+     * Through the fence (⑤) and beside its user (⑥) every fist of the rush pushes the camera for a moment (before, 2.217.0,
+     * none did): a plain one a little, a heavy one harder, its lens closing in, held through its hit-stop; each coming in
+     * over a frame or two and gone before long (no shaking about: never far, still before the first fist and once the
+     * rush is over).
+     */
+    @Test void theRushsFistsPushItsCameraThroughTheFenceAndBesideItsUser(){
+        for(long start:new long[]{1000,1290,30307}){
+            var b=scene(0,start,3.5);
+            assertEquals(0,StoneBeatdown.jolt(b,StoneBeatdown.FISTS_FROM-.05f).right(),1e-9,"pushed before the first fist");
+            var last=StoneBeatdown.jolt(b,StoneBeatdown.RUSH+.01f);
+            for(float t=StoneBeatdown.RUSH+.01f;t<StoneBeatdown.DRAW;t+=FRAME/4){
+                if(StoneBeatdown.pov(b,t)){last=null;continue;}
+                var j=StoneBeatdown.jolt(b,t);
+                assertTrue(Math.abs(j.right())<.09&&Math.abs(j.up())<.09&&j.lens()<3&&Math.abs(j.roll())<2.5f,"pushed too far "+j+" at "+t);
+                if(last!=null){
+                    assertTrue(Math.abs(j.right()-last.right())<.03&&Math.abs(j.up()-last.up())<.03,"pushed in a quarter frame at "+t+": "+last+" to "+j);
+                    assertTrue(Math.abs(j.lens()-last.lens())<.8&&Math.abs(j.roll()-last.roll())<.8f,"its lens or roll jumps at "+t+": "+last+" to "+j);
+                }
+                last=j;
+            }
+            float plain=0,heavy=0;int plains=0,heavies=0;
+            for(int k=1;k<StoneBeatdown.FISTS;k++){
+                float at=StoneBeatdown.fistAt(b,k);
+                if(StoneBeatdown.pov(b,at+.02f)||!(StoneBeatdown.fenced(b,at+.02f)||StoneBeatdown.sideShot(b,at+.02f)))continue;
+                var j=StoneBeatdown.jolt(b,at+.02f);double push=Math.hypot(j.right(),j.up());
+                if(DiamondRushHits.heavy(k,b.seed)){heavy+=push;heavies++;assertTrue(j.lens()>.8,"heavy fist "+k+" closes no lens: "+j);
+                    assertTrue(StoneBeatdown.jolt(b,at+.02f+StoneBeatdown.HEAVY_HOLD*.7f).lens()>.6*j.lens(),"heavy fist "+k+" not held");}
+                else{plain+=push;plains++;assertTrue(push>.004,"plain fist "+k+" pushes nothing: "+j);}
+            }
+            assertTrue(plains>4&&heavies>0,"fists "+plains+"/"+heavies);
+            assertTrue(heavy/heavies>1.8*plain/plains,"a heavy fist no harder: "+heavy/heavies+" against "+plain/plains);
+            var after=StoneBeatdown.jolt(b,StoneBeatdown.DRAW+.25f);
+            assertEquals(0,Math.hypot(after.right(),after.up()),1e-3,"pushed after the rush");
+        }
+    }
     /** (2.217.0) The one struck as its camera draws them at {@code t} (from the yank on, yanked into the fence: StoneBeatdown.gate), without the fists' jolts, and the way they face. */
     static Body drawn(StoneBeatdown.Beat b,float t){return t>=YANK?StoneBeatdown.gate(b,t):StoneBeatdown.victim(b,t,false);}
     static float drawnFacing(StoneBeatdown.Beat b,float t){return t>=YANK?b.yaw+180:StoneBeatdown.facing(b,t);}

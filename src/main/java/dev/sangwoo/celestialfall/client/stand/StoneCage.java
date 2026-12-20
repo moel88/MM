@@ -84,6 +84,8 @@ final class StoneCage {
         o=StoneBeatdown.cage(b);f=b.f;r=b.r;cam=c.camera().getPos();half=(parts&DOOR)!=0?DOOR_HALF:FENCE_HALF;top=(parts&WALLS)!=0?TOP:FENCE_TOP;first=firstBar(parts);
         // (2.217.0, the user's notes on the clip's G: "철창과 머리가 한 번만 떨려") the door rattled once as their face hits it
         if((parts&DOOR)!=0){float s=t-StoneBeatdown.SLAM;if(s>0&&s<.5f)o=o.add(f.multiply(RATTLE*Math.exp(-s/.06)*Math.sin(s*90)));}
+        // (2.218.0) and the fence driven back by each fist of the rush through it (⑤)
+        if((parts&FENCE)!=0)o=o.add(f.multiply(StoneBeatdown.fenceShake(b,t)));
         pose=c.matrixStack().peek().getPositionMatrix();normals=c.matrixStack().peek().getNormalMatrix();
         var consumers=c.consumers();
         if((parts&(FENCE|BARS))!=0){
