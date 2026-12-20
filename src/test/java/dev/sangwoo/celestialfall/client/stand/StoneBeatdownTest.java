@@ -292,14 +292,15 @@ class StoneBeatdownTest {
                     assertTrue(Math.abs(s.fov()-last.fov())<1.5,"its lens jumps at "+t);
                 }
                 // clear of them, of its user and of the stand, as its camera draws them ((2.214.0) its user close by them and
-                // the stand behind them in ⑩, the stand at its user's shoulder in ⑥, not at all in ⑦ ⑧)
+                // the stand behind them in ⑩, the stand at its user's shoulder in ⑥, not at all in ⑦ ⑧ (2.216.0: nor in ⑨,
+                // the wide shot))
                 Body v=StoneBeatdown.victim(b,t,false);float facing=StoneBeatdown.facing(b,t);
                 for(double up:new double[]{.3,.9,1.5})assertTrue(s.eye().distanceTo(StoneBeatdown.onBody(v,facing,0,up,0))>.45,"in them at "+t+" (shot "+c+")");
                 Vec3d user=StoneBeatdown.framedUser(b,t,b.from);
                 assertTrue(Math.hypot(s.eye().x-user.x,s.eye().z-user.z)>.4||s.eye().y>user.y+2.1,"in its user at "+t+" (shot "+c+")");
                 Vec3d stand=StoneBeatdown.framedFeet(b,t,1,b.from);
                 if(stand!=null)assertTrue(s.eye().distanceTo(stand.add(0,1.1,0))>.45,"in the stand at "+t+" (shot "+c+")");
-                else assertTrue(t>=StoneBeatdown.FLY&&t<YANK,"the stand left out at "+t);
+                else assertTrue(t>=StoneBeatdown.FLY&&t<StoneBeatdown.WIDE,"the stand left out at "+t);
                 // (2.214.0) ⑦ ⑧ from in front of them all the way: they in the middle of the frame, facing it
                 if(t>=StoneBeatdown.FLY&&t<YANK){
                     // (their middle: the shot looks up them from their hips to their chest, tilting up after them)
@@ -350,6 +351,62 @@ class StoneBeatdownTest {
             assertTrue(StoneBeatdown.framedUser(b,END-.01f,b.from).distanceTo(b.from)>.5,"close by them until it is over");
         }
     }
+    /**
+     * (2.216.0, the user: "6번이 원본과 너무 달라 원본은 측면에서 때리고 너가 만든건 주먹 효과도 너무 별로야 타격감도 그리고
+     * 전체적으로 아직 너무 이상해 너가 저 원본 영상을 보고 제대로 분석하고 처음부터 다시 만들어") Its shots frame them as the
+     * clip's (side on, a skin's head is only its hair: a face is seen three-quarters on): ② their face from before it on the
+     * side its fist comes in from, in the middle of the frame, going with it as they are knocked back, its user out of the
+     * frame; ③ its user left of the middle; ⑤ its user's face at the right edge of the frame, seen from before it (never
+     * the back of their head), its stand left of the middle, the one struck at the left edge; ⑥ from out to its user's left
+     * and before them, their face left of the middle, the stand's head right of theirs and over it, its fists' way across
+     * the frame to the left (side on, not at the lens); ⑨ still, wide, them in the frame.
+     */
+    @Test void itsShotsFrameTheClipsAsItShowsThem(){
+        for(double wall:new double[]{3.5,6,Double.NaN})for(float yaw:new float[]{0,135,-60}){
+            var b=scene(yaw,1000,wall);
+            String w=" (wall "+wall+", yaw "+yaw+")";
+            Vec3d eyes=b.from.add(0,StoneBeatdown.EYES_UP,0);
+            for(float t=LANDS;t<StoneBeatdown.NAME;t+=FRAME){
+                var s=StoneBeatdown.at(b,t);
+                Vec3d head=StoneBeatdown.head(b,StoneBeatdown.victim(b,t,false),t),to=s.eye().subtract(head);
+                assertTrue(to.dotProduct(b.r)>.5,"② from its user's right of them (their left), its fist's side, at "+t+w);
+                assertTrue(to.dotProduct(b.f)<-.3,"② from before their face at "+t+w);
+                double[] h=screen(s,head);
+                assertTrue(h[0]>.3&&h[0]<.75&&h[1]>.25&&h[1]<.75,"② their face in the middle: "+h[0]+","+h[1]+" at "+t+w);
+                assertTrue(depth(s,eyes)<0||Math.abs(screen(s,eyes)[0]-.5)>.5,"② its user out of the frame at "+t+w);
+            }
+            float t=(StoneBeatdown.NAME+StoneBeatdown.EYES)/2;
+            double[] u=screen(StoneBeatdown.at(b,t),eyes);
+            assertTrue(u[0]>.2&&u[0]<.55&&u[1]>.2&&u[1]<.7,"③ its user left of the middle: "+u[0]+","+u[1]+w);
+            for(t=StoneBeatdown.RUSH;t<StoneBeatdown.RUSH2;t+=.05f){
+                var s=StoneBeatdown.at(b,t);
+                Vec3d face=eyes.add(b.f.multiply(.25)),to=s.eye().subtract(eyes);
+                double[] f=screen(s,face),it=screen(s,StoneBeatdown.standFeet(b,t,1).add(0,1.6,0)),them=screen(s,StoneBeatdown.head(b,StoneBeatdown.victim(b,t,false),t));
+                assertTrue(f[0]>.65&&f[0]<.97&&f[1]>.25&&f[1]<.75,"⑤ its user's face at the right edge: "+f[0]+","+f[1]+" at "+t+w);
+                assertTrue(to.dotProduct(b.f)>.35*to.length(),"⑤ its user's face seen from before it at "+t+w);
+                assertTrue(it[0]>.15&&it[0]<.6,"⑤ its stand left of the middle: "+it[0]+" at "+t+w);
+                assertTrue(them[0]>-.05&&them[0]<.25,"⑤ the one struck at the left edge: "+them[0]+" at "+t+w);
+            }
+            for(t=StoneBeatdown.SIDE_FROM;t<StoneBeatdown.DRAW;t+=.05f){
+                var s=StoneBeatdown.at(b,t);
+                Vec3d out=s.eye().subtract(b.from);
+                assertTrue(out.dotProduct(b.r)<-1.2&&out.dotProduct(b.f)>.5,"⑥ from out to its user's left, before them at "+t+w);
+                double[] f=screen(s,eyes),it=screen(s,StoneBeatdown.framedFeet(b,t,1,b.from).add(0,1.7,0)),on=screen(s,eyes.add(b.f.multiply(.8)));
+                assertTrue(f[0]>.2&&f[0]<.5&&f[1]>.25&&f[1]<.65,"⑥ its user's face left of the middle: "+f[0]+","+f[1]+" at "+t+w);
+                assertTrue(it[0]>f[0]+.1&&it[1]<f[1],"⑥ its stand right of them and over them: "+it[0]+","+it[1]+" at "+t+w);
+                assertTrue(on[0]<f[0]-.08,"⑥ its fists' way across the frame to the left: "+(on[0]-f[0])+" at "+t+w);
+            }
+            Vec3d first=null;
+            for(t=StoneBeatdown.WIDE;t<StoneBeatdown.CLOSE;t+=FRAME){
+                var s=StoneBeatdown.at(b,t);if(first==null)first=s.eye();
+                assertTrue(s.eye().distanceTo(first)<.5,"⑨ still at "+t+w);
+                double[] m=screen(s,StoneBeatdown.onBody(StoneBeatdown.victim(b,t,false),StoneBeatdown.facing(b,t),0,StoneBeatdown.MIDDLE,0));
+                assertTrue(m[0]>.15&&m[0]<.85&&m[1]>.1&&m[1]<.9,"⑨ them in the frame: "+m[0]+","+m[1]+" at "+t+w);
+            }
+        }
+    }
+    /** How far before the lens of {@code shot} {@code p} is (blocks; less than 0: behind it). */
+    static double depth(StoneBeatdown.Shot shot,Vec3d p){return p.subtract(shot.eye()).dotProduct(shot.look().subtract(shot.eye()).normalize());}
     /** Where {@code p} is in the frame of {@code shot} (0 to 1 across from the left, down from the top; 16:9). */
     static double[] screen(StoneBeatdown.Shot shot,Vec3d p){
         Vec3d d=shot.look().subtract(shot.eye()).normalize(),right=d.crossProduct(new Vec3d(0,1,0)).normalize(),up=right.crossProduct(d);

@@ -531,9 +531,31 @@ POSES['beat_lean'] = {
     'left_shin': {'rot': (26, 0, 0)},
     'left_foot': {'rot': (26, 0, 0)},
 }
+
+
+def mirror(pose):
+    """A pose mirrored left for right (its bones' turns and offsets across the model's middle: x turns kept, y and z
+    turns and x offsets turned the other way, each left bone's taking its right one's and back)."""
+    out = {}
+    for bone, v in pose.items():
+        name = 'left_' + bone[6:] if bone.startswith('right_') else 'right_' + bone[5:] if bone.startswith('left_') else bone
+        w = {}
+        if 'rot' in v:
+            x, y, z = v['rot']
+            w['rot'] = (x, -y, -z)
+        if 'pos' in v:
+            x, y, z = v['pos']
+            w['pos'] = (-x, y, z)
+        out[name] = w
+    return out
+
+
+# (2.216.0, the user: "원본 영상을 보고 제대로 분석하고 처음부터 다시 만들어") The clip's own: standing at its user's LEFT,
+# its right arm laid over their left shoulder, its head tipped toward theirs (beat_lean mirrored).
+POSES['beat_lean_l'] = mirror(POSES['beat_lean'])
 ORDER = ('idle', 'hero', 'summon', 'guard', 'rush_l', 'rush_l_hi', 'rush_l_lo', 'rush_r', 'rush_r_hi', 'rush_r_lo', 'punch_wind', 'punch', 'sever_cast',
          'sever_pull', 'lasso_throw', 'lasso_swing', 'lasso_slam', 'lasso_wind', 'lasso_spin', 'lasso_heave',
-         'beat_lean')
+         'beat_lean', 'beat_lean_l')
 # The thread its arm runs out on is wound round the arm's two ends: how far up each end (units), and how thin a cube
 # (a plate, a stud) is left out of what it is wound round.
 WOUND = .9

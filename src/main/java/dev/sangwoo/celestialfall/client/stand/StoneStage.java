@@ -15,9 +15,15 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.entity.Entity;
 
 /**
- * Stone Free's beatdown's painted backdrops (2.212.0): its painted shots as the clip's (the storyboard's ⑤′ (2.213.0),
- * ⑥ and ⑦; the rest of it is the world's), drawn anew (shaders/core/stone_beatdown_stage; none of the clip's pictures).
+ * Stone Free's beatdown's painted backdrops (2.212.0): its painted shots as the clip's (the storyboard's ③ and ⑤
+ * (2.216.0), ⑤′ (2.213.0), ⑥, ⑦ and ⑧; the rest of it is the world's), drawn anew (shaders/core/stone_beatdown_stage;
+ * none of the clip's pictures).
  * <ul>
+ * <li>(2.216.0) Its user named, the stand leaning in on their left shoulder (③): the clip's red room, crimson wall
+ * panels, a pale strip light across the top on the left, darker toward the bottom (5).</li>
+ * <li>(2.216.0) The rush from beside its user (⑤): a pink haze, a red chain-link fence over it, thick red posts on the
+ * slant before it, thin pale yellow and white lines shooting out from beside its user's face, a new set many times a
+ * second (4).</li>
  * <li>(2.213.0) Their face beaten from right in front of it (⑤′): upright stripes in salmon red, crimson, maroon and
  * pale pink, thin white ones among them, a few of deep blue and sky blue to one side, rushing down; white flecks drifting
  * over them, a few broad pale streaks of light shooting across on the slant; lighter behind their head (3).</li>
@@ -52,6 +58,17 @@ public final class StoneStage {
     /** The light the bodies are drawn in through a painted shot (full: it has no sun nor shade), or -1 for the world's own. */
     public static int light(Entity e){return hidden()?0xF000F0:-1;}
 
+    /** How many backdrops it has (StoneBeatdown.painting). */
+    static final int MODES=5;
+    /** (2.216.0) Where its user's face is in ⑤'s frame (0 to 1 of the screen, from its bottom left): the lines shoot out from it. */
+    static final float FACE_X=.93f,FACE_Y=.56f;
+    /** When the shot of each backdrop starts (its own clock counts from then). */
+    static float since(int mode){
+        return switch(mode){
+            case 1->StoneBeatdown.SIDE_FROM;case 2->StoneBeatdown.FLY;case 4->StoneBeatdown.RUSH;case 5->StoneBeatdown.NAME;
+            default->StoneBeatdown.POV_FROM;
+        };
+    }
     /** How hard the blows light the backdrop at {@code t} (0 to 1): each fist of the rush as it lands (a heavy one most; (2.213.0) in its face shot, its flurry's), its last blow hardest. */
     static float swell(StoneBeatdown.Beat b,float t){
         if(StoneBeatdown.pov(b,t)){
@@ -87,8 +104,10 @@ public final class StoneStage {
         var window=MinecraftClient.getInstance().getWindow();
         set("ScreenSize",window.getFramebufferWidth(),window.getFramebufferHeight());
         seti("Mode",mode);
-        set("Age",t-(mode==1?StoneBeatdown.SIDE_FROM:mode==2?StoneBeatdown.FLY:StoneBeatdown.POV_FROM));set("Seed",(b.seed&1023)/97f);
-        set("Center",.5f,.5f);set("Glow",swell(b,t));
+        set("Age",t-since(mode));set("Seed",(b.seed&1023)/97f);
+        // ((2.216.0) the fence's lines shoot out from beside its user's face, at the frame's right: ⑤)
+        if(mode==4)set("Center",FACE_X,FACE_Y);else set("Center",.5f,.5f);
+        set("Glow",swell(b,t));
         float[] d=dir(b,mode,c.camera());set("Dir",d[0],d[1]);
         set("Alpha",1);
         var j=StoneBeatdown.jolt(b,t);set("Jolt",(float)(j.right()*.35),(float)(j.up()*.35));
@@ -103,7 +122,7 @@ public final class StoneStage {
         var window=MinecraftClient.getInstance().getWindow();
         set("ScreenSize",window.getFramebufferWidth(),window.getFramebufferHeight());
         set("Dir",1,0);
-        for(int m=1;m<=3;m++){seti("Mode",m);quad(0);}
+        for(int m=1;m<=MODES;m++){seti("Mode",m);quad(0);}
     }
     /** One quad over the whole screen (or, {@code alpha} 0, over one pixel and unseen), no depth. */
     private static void quad(float alpha){

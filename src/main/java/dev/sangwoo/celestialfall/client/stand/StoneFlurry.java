@@ -12,8 +12,9 @@ import net.minecraft.util.math.Vec3d;
  * 넣지말고 저것도 크레이지 다이아몬드처럼 1인칭으로 때리게 만들자", "그대신 타격감 더 좋게", then "그 전부 1인칭으로
  * 만들지말고 영상처럼 만들어" and "너가 본대로 만드는데 너 저렇게 만들 수 있어? 타격감 좋게? 구도도 좋게?": of the rush only
  * the clip's own shot of their face, the storyboard's ⑤′, from its own side). A flurry of its fists, each its forearm alone
- * (smaller than its own: SIZE), shot one after another out of the frame's edges into their face, one every STEP (about
- * sixty a second), from all round the frame, as Crazy Diamond's from its own eyes (DiamondFlurry).
+ * (SIZE of its own), shot one after another out of the frame's edges into their face, one every STEP ((2.216.0) about
+ * twenty a second, from its top corners by turns: the clip's; before, sixty a second from all round the frame, as
+ * Crazy Diamond's from its own eyes, DiamondFlurry).
  * <ul>
  * <li>Each leaves from just inside the frame's edge (DEPTH in front of the lens), growing out of nothing as it goes
  * (GROW), its arm behind it back out past the frame's edge (StoneBeatdownFx.arms: the clip's blue arm, stitched with its
@@ -35,37 +36,38 @@ final class StoneFlurry {
     // ───────────────────────────── when ─────────────────────────────
 
     /**
-     * The first lands at FROM (already on its way as the shot cuts in), then one every STEP (nearly sixty a second: the
-     * clip's thicket of arms) until TO, the last (BUTTON) just before the shot cuts away.
+     * The first lands at FROM (already on its way as the shot cuts in), then one every STEP until TO, the last (BUTTON)
+     * just before the shot cuts away. (2.216.0, the user: "주먹 효과도 너무 별로야 타격감도", the clip's: a few big arms
+     * crossing the frame, each one felt; before, one every .017 s: a thicket of small ones, none of them felt.)
      */
-    static final float FROM=StoneBeatdown.POV_FROM+.04f,TO=StoneBeatdown.POV_TO-.06f,STEP=.017f;
+    static final float FROM=StoneBeatdown.POV_FROM+.04f,TO=StoneBeatdown.POV_TO-.06f,STEP=.048f;
     static final int COUNT=(int)Math.floor((TO-FROM)/STEP+1e-4)+1;
     /**
      * The last fist (its number): the heaviest, bigger (BUTTON_SIZE of SIZE), thrown a little longer (BUTTON_THRUST), from
      * the left a little low (the clip's big arm), held on them through its hit-stop until the cut (BUTTON_HOLD).
      */
     static final int BUTTON=COUNT-1;
-    static final float BUTTON_SIZE=1.45f,BUTTON_THRUST=.07f,BUTTON_HOLD=.07f;
+    static final float BUTTON_SIZE=1.3f,BUTTON_THRUST=.07f,BUTTON_HOLD=.07f;
     /** How long a fist takes to fly onto them, how long it holds as it lands (a heavy one longer: its hit-stop), how long it takes to draw back and fade (seconds). */
-    static final float THRUST=.055f,HOLD=.028f,HEAVY_HOLD=.06f,BACK=.06f;
+    static final float THRUST=.06f,HOLD=.04f,HEAVY_HOLD=.085f,BACK=.08f;
     /** How long after it lands a fist is seen at the most (seconds). */
     static final float SEEN=BUTTON_HOLD+BACK;
     /** How much further in it drives as it lands (of its flight; a heavy one more), and how far back it is drawn as it fades. */
     static final float DRIVE=.05f,DRAWN=.35f;
     /** How much of its flight it takes to grow out of nothing at the frame's edge. */
     static final float GROW=.5f;
-    /** How big its arm is (of the stand's own): smaller than its own, their face filling the frame. */
-    static final float SIZE=.5f;
+    /** How big its arm is (of the stand's own): (2.216.0) nearly its own, the clip's big arms (before, .5). */
+    static final float SIZE=.85f;
     /** How far in front of the lens it leaves from (blocks, a little more or less each; their face is some 0.6 away). */
-    static final double DEPTH=.3;
-    /** The first heavy fist (the first few are plain), and how many fists from one heavy one's beat to the next. */
-    static final int FIRST_HEAVY=5,BEAT=9;
+    static final double DEPTH=.33;
+    /** The first heavy fist (the first two are plain), and how many fists from one heavy one's beat to the next. */
+    static final int FIRST_HEAVY=2,BEAT=4;
     /**
      * The longest a fist (its forearm and fist) may look on the frame, of the frame's half-height (the last a little
      * more), and how long its forearm and fist are at the stand's own size (blocks): close to the lens it is drawn no
      * bigger than that.
      */
-    static final double MOST=.42,MOST_BUTTON=.7,ARM=.45;
+    static final double MOST=.8,MOST_BUTTON=1.05,ARM=.45;
     /** Its size (of the stand's own) where it is {@code depth} blocks in front of the lens, the frame {@code tan} high a block: {@code size}, no bigger than {@code most} of the frame. */
     static float capped(float size,double depth,double tan,double most){return (float)Math.min(size,most*Math.max(.02,depth)*tan/ARM);}
     /** The same for fist {@code f}. */
@@ -82,26 +84,31 @@ final class StoneFlurry {
         return FROM+STEP*(p+.42f*(float)(hash(b.seed()*31+p*7919+3)-.5));
     }
     /**
-     * Whether fist {@code p} is a heavy one (the last is): on a beat, one every BEAT fists from FIRST_HEAVY (a fist or two
-     * late now and then), each far enough from the last that their head has come back from it before the next throws it
-     * back again; none of the last eight before the last (a run of plain ones up to it: the last its own, not lost in one
-     * just before it).
+     * Whether fist {@code p} is a heavy one (the last is): on a beat, one every BEAT fists from FIRST_HEAVY (a fist late
+     * now and then), each far enough from the last that their head has come back from it before the next throws it back
+     * again; none of the last two before the last (the last its own, not lost in one just before it).
      */
     static boolean heavy(Beat b,int p){
         if(p>=BUTTON)return true;
-        if(p<FIRST_HEAVY||p>=BUTTON-8)return false;
+        if(p<FIRST_HEAVY||p>=BUTTON-2)return false;
         int k=(p-FIRST_HEAVY)/BEAT;
-        return p==FIRST_HEAVY+BEAT*k+(int)(3*hash(b.seed()*17+k*104729+5));
+        return p==FIRST_HEAVY+BEAT*k+(int)(2*hash(b.seed()*17+k*104729+5));
     }
     /**
      * The way round the frame fist {@code p} comes from (radians on the screen: 0 from the right, a quarter turn from the
-     * top): round it by the golden angle, so that each comes from far round from the last; the last from the left, a
-     * little low.
+     * top): (2.216.0, the clip's) from the right and the left by turns, mostly from above on the slant (its arms across the
+     * frame from its top corners), one in four from the side a little low (a hook: onto their jaw, {@link #spot}); the
+     * last from the left, a little low. (Before, round the frame by the golden angle.)
      */
     static double angle(Beat b,int p){
         if(p>=BUTTON)return Math.PI+.25;
-        return p*2.39996323+(b.seed()&1023)*.0061+.5*(hash(b.seed()*13+p*7+11)-.5);
+        int s=b.seed()*13+p*7;
+        boolean right=((p+(b.seed()&1))&1)==0;
+        double up=hook(b,p)?-.15+.2*hash(s+12):.35+.7*hash(s+13);
+        return right?up:Math.PI-up;
     }
+    /** (2.216.0) Whether fist {@code p} is a hook from the side, a little low, onto their jaw (one in four; never the last). */
+    static boolean hook(Beat b,int p){return p<BUTTON&&(p+(b.seed()>>1&3))%4==3;}
     /** Which side of the frame fist {@code p} comes from: -1 the left, 1 the right (which of its arms it is). */
     static int side(Beat b,int p){return Math.cos(angle(b,p))>=0?1:-1;}
     /** How many fists have landed by {@code t}. */
@@ -126,11 +133,11 @@ final class StoneFlurry {
         if(p>=BUTTON)return new double[]{-.03,FACE-.03,OUT};
         int s=b.seed()*29+p*131;
         // on the side it comes from (their brow from above, their jaw from below, a cheek from the side), one in six
-        // near the middle, one in seven of those from the sides or from below on their jaw (a hook, an uppercut)
+        // near the middle; (2.216.0) a hook on their jaw
         double a=angle(b,p),k=.35+.65*hash(s+1);
         if(hash(s+3)<.17)k=.05+.15*hash(s+4);
         double across=Math.cos(a)*ACROSS*k,up=FACE+Math.sin(a)*UP_DOWN*k;
-        if(Math.sin(a)<.3&&hash(s+5)<.14)up=JAW+.05*hash(s+6);
+        if(hook(b,p))up=JAW+.05*hash(s+6);
         return new double[]{across,Math.max(JAW-.02,Math.min(FACE+.2,up)),OUT};
     }
     /** Where fist {@code p} lands on them as they are shown ({@code v}: without its own jolt, facing {@code facing}), in the world. */

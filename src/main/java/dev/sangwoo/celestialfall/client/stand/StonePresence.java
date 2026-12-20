@@ -158,7 +158,9 @@ public final class StonePresence {
                     java.util.Arrays.fill(arm.look.weights,0);
                     float a=(rush!=null?StoneRush.phantom(rush,i,delta,arm.look):StoneBeatdown.phantom(s.beat,i,delta,arm.look))*look.alpha;if(a<.02f)continue;
                     arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
-                    arm.look.red=StoneRush.RED;arm.look.green=StoneRush.GREEN;arm.look.blue=StoneRush.BLUE;
+                    arm.look.red=StoneRush.RED;arm.look.green=StoneRush.GREEN;arm.look.blue=StoneRush.BLUE;arm.look.solid=false;
+                    // (2.216.0, the clip's: its many arms see-through, pale lavender, fainter, no glow) its beatdown's
+                    if(rush==null){arm.look.alpha=a*GHOST_SEEN;arm.look.red=GHOST_ARM_RED;arm.look.green=GHOST_ARM_GREEN;arm.look.blue=GHOST_ARM_BLUE;}
                     arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
                     // (2.215.0) its beatdown's: its flying arms from where its acting has its shoulders
                     arm.look.acted=look.acted;if(look.acted)System.arraycopy(look.act,0,arm.look.act,0,look.act.length);
@@ -250,6 +252,9 @@ public final class StonePresence {
         float flare=0;
         for(var s:ALL.values()){
             if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible()||StandTimeStop.stopped(p))continue;
+            // (2.216.0) none round it and its user through its beatdown's shots on this client's cutscene camera (the
+            // clip's have none: it made blots of light of both)
+            if(StoneBeatdown.unlit(s.owner,mc.getTickDelta()))continue;
             var look=s.puppet.look;float k=MathHelper.clamp(look.glow,0,1);
             if(k<.01f)continue;
             if(s.drawn)into.add(StandAuraLayer.Bearer.blue(s.puppet,StandAuraLayer.STAND,k));
@@ -258,6 +263,9 @@ public final class StonePresence {
         }
         return flare;
     }
+
+    /** (2.216.0) Its beatdown's rush's many arms: how strongly they show (of the E rush's: added light, as its), and their pale lavender (the clip's). */
+    static final float GHOST_SEEN=.48f,GHOST_ARM_RED=.8f,GHOST_ARM_GREEN=.74f,GHOST_ARM_BLUE=1f;
 
     private static final class Presence {
         final int entity;final UUID owner;final StonePuppet puppet;

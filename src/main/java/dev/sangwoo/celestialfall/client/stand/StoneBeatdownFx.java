@@ -70,6 +70,8 @@ final class StoneBeatdownFx {
     static final FxFrame.ImpactLook LOOK=StoneLassoFx.LOOK;
     /** How many sparks: the opening blow's, the last blow's, the slam's; bits of what they are slammed into; loose ends of the coils; puffs of dust off what they are slammed into. */
     static final int OPEN_SPARKS=18,LAST_SPARKS=30,SLAM_SPARKS=28,BITS=16,ENDS=9,PUFFS=10;
+    /** (2.216.0) The opening blow's flash on their face, of its size before. */
+    static final double FLASH=.55;
 
     static Paint sky(float a,float heat){return StonePunchFx.sky(a,heat);}
     static Paint white(float a,float heat){return StonePunchFx.white(a,heat);}
@@ -304,20 +306,22 @@ final class StoneBeatdownFx {
         float life=since/StonePunchFx.BURST;
         if(life<1){
             float gone=1-Ease.smooth(since,StonePunchFx.BURST-.04f,StonePunchFx.BURST+.02f);
-            m.sprite(p,OPEN_HALF,turn,Book.BURST,life,pale(.9f*on*gone).seed(seed));
-            m.sprite(p,OPEN_HALF,turn,Book.BURST,life,sky(.95f*on*gone,1.2f).seed(seed));
+            // ((2.216.0) white, inked, as the clip's: before, sky blue)
+            m.sprite(p,OPEN_HALF,turn,Book.BURST,life,Paint.ink(Palette.INK,.6f*on*gone).seed(seed));
+            m.sprite(p,OPEN_HALF,turn,Book.BURST,life,white(.78f*on*gone,1.08f).seed(seed));
         }
         float inner=(since-.035f)/.3f;
         if(inner>=0&&inner<1)m.sprite(p.add(go.multiply(.15)),OPEN_HALF*.55,turn+1.3,Book.BURST,inner,white(.8f*on,1.25f).seed(seed+1));
         // the flash, held a moment through the hit-stop
         float k=FxLib.kick(StoneBeatdown.held(since,0,StoneBeatdown.STOP),0,.07f);
         if(k>.01f){
-            // (2.212.0: smaller than R's, the camera close on their face: R's size hid it)
-            m.sprite(p,1.25*G,0,Shape.GLOW,sky(.55f*k,1.3f));
-            m.sprite(p,.95*G,turn*.3,Shape.FLARE,white(k,1.8f).seed(seed+2));
-            m.sprite(p,.65*G,turn*.3+.78,Shape.FLARE_B,white(k,1.9f).seed(seed+4));
+            // (2.212.0: smaller than R's, the camera close on their face: R's size hid it; (2.216.0) smaller again, ②'s
+            // lens a block off their face: it went white, the fist in their face lost in it)
+            m.sprite(p,FLASH*1.1*G,0,Shape.GLOW,white(.2f*k,1.1f));
+            m.sprite(p,FLASH*.95*G,turn*.3,Shape.FLARE,white(k,1.8f).seed(seed+2));
+            m.sprite(p,FLASH*.65*G,turn*.3+.78,Shape.FLARE_B,white(k,1.9f).seed(seed+4));
         }
-        m.sprite(p,1.8*G,turn*.7,Shape.RING_LINES,sky(.75f*FxLib.kick(since,0,.1f),1.3f).worn(Ease.smooth(since,.03f,.17f),.2f).seed(seed+3));
+        m.sprite(p,1.8*G,turn*.7,Shape.RING_LINES,white(.75f*FxLib.kick(since,0,.1f),1.25f).worn(Ease.smooth(since,.03f,.17f),.2f).seed(seed+3));
         // the white crescent of air, bowed out past them along the blow, and a thinner one after it
         float cu=since/.26f;
         if(cu<1){
@@ -327,17 +331,17 @@ final class StoneBeatdownFx {
         float cv=(since-.05f)/.24f;
         if(cv>=0&&cv<1){
             double r=.2+1.5*Ease.out(cv,0,.8f);float a=1-Ease.smooth(cv,.35f,1);
-            crescent(m,at.add(go.multiply(.2)),go,r,.14*(1-.5*cv),.9,null,sky(.8f*a,1.4f).worn(Ease.smooth(cv,.4f,1),.2f).seed(seed+9));
+            crescent(m,at.add(go.multiply(.2)),go,r,.14*(1-.5*cv),.9,null,white(.7f*a,1.3f).worn(Ease.smooth(cv,.4f,1),.2f).seed(seed+9));
         }
         if(since<.22f){
             double r=(.2+1.3*SIZE*Ease.out(since,0,.16f))/RING_FRONT;Vec3d c=at.add(go.multiply(.15));
             float w=Ease.smooth(since,.05f,.22f);
             m.plane(c,side.multiply(r),upv.multiply(r),Shape.RING,ink(.45f*on).worn(w,.18f).seed(seed+5));
-            m.plane(c,side.multiply(r),upv.multiply(r),Shape.RING,sky(.9f*on,1.2f).worn(w,.18f).seed(seed+5));
+            m.plane(c,side.multiply(r),upv.multiply(r),Shape.RING,white(.8f*on,1.1f).worn(w,.18f).seed(seed+5));
         }
         if(since<.28f){
             double r1=.3+1.2*SIZE*Ease.out(since,0,.2f),r0=r1*.78;
-            FxMeshes.ring(m,at.add(go.multiply(.25)),side,upv,r0,r1,since*7f,3,.45f*on*(1-Ease.smooth(since,.12f,.28f)),flow(.9f).worn(Ease.smooth(since,.06f,.26f),.2f).seed(seed+81),56);
+            FxMeshes.ring(m,at.add(go.multiply(.25)),side,upv,r0,r1,since*7f,3,.45f*on*(1-Ease.smooth(since,.12f,.28f)),Paint.flow(Palette.WHITE,1,.85f).worn(Ease.smooth(since,.06f,.26f),.2f).seed(seed+81),56);
         }
         float u2=(since-.06f)/.24f;
         if(u2>=0&&u2<1){
@@ -346,21 +350,24 @@ final class StoneBeatdownFx {
         }
         // light out of the back of their head, along the blow
         float sp=on*(1-Ease.smooth(since,.06f,.3f));
-        if(sp>0)for(int j=0;j<12;j++){
+        if(sp>0)for(int j=0;j<7;j++){
             double ang=Ease.hash(j*5+seed+3)*Math.PI*2,spread=.15+.4*Ease.hash(j*7+seed);
             Vec3d d=go.add(side.multiply(Math.cos(ang)*spread)).add(upv.multiply(Math.sin(ang)*spread)).normalize();
             double len=(.6+1.2*Ease.hash(j*11+seed))*SIZE*Ease.out(since,0,.16f);
             Vec3d q=at.add(go.multiply(.45)).add(d.multiply(.25+len*.45));
-            m.stretch(q,q.add(d.multiply(len*.55)),.05*SIZE,Shape.STREAK,(j%4==0?white(sp,1.4f):sky(sp,1.3f)).worn(Ease.smooth(since,.1f,.3f),.2f).seed(seed+j*3));
+            m.stretch(q,q.add(d.multiply(len*.55)),.05*SIZE,Shape.STREAK,white(.8f*sp,1.3f).worn(Ease.smooth(since,.1f,.3f),.2f).seed(seed+j*3));
         }
         // a little blood (matte: its own pass), and a few drops flung on along the blow, falling
         if(!m.light()){
-            float bl=since/.55f;
-            if(bl<1)m.sprite(at.add(go.multiply(.05)).add(0,-.06,0),.24,Ease.hash(seed+31)*6.3,Book.SPLATTER,bl,Paint.matte(Palette.BLOOD,.9f*(1-Ease.smooth(bl,.7f,1))).seed(seed+31));
+            float bl=since/.45f;
+            // ((2.216.0) more of it, burst up and back off their face as the clip's: before, a little; going with their face
+            // as they are knocked back, most of the way: left where it burst, it hung in the air like a stamp)
+            Vec3d moved=s.v==null?Vec3d.ZERO:StoneBeatdown.head(b,s.v,s.t).subtract(StoneBeatdown.head(b,StoneBeatdown.victim(b,StoneBeatdown.LANDS,false),StoneBeatdown.LANDS));
+            if(bl<1)m.sprite(at.add(moved.multiply(.8)).add(go.multiply(.08)).add(0,.02,0),.28,Ease.hash(seed+31)*6.3,Book.SPLATTER,bl,Paint.matte(Palette.BLOOD,.92f*(1-Ease.smooth(bl,.6f,1))).seed(seed+31));
             double floor=b.victimFrom.y+.03;
-            for(int j=0;j<5;j++){
+            for(int j=0;j<11;j++){
                 int sd=seed+j*19+33;float last=.5f+.3f*(float)Ease.hash(sd);if(since>=last)continue;
-                Vec3d d=go.multiply(.8).add(side.multiply((Ease.hash(sd+1)-.5)*1.2)).add(0,.15+.5*Ease.hash(sd+2),0).normalize();
+                Vec3d d=go.multiply(.8).add(side.multiply((Ease.hash(sd+1)-.5)*1.2)).add(0,.35+.7*Ease.hash(sd+2),0).normalize();
                 double[] q=FxToss.over(at.add(go.multiply(.1)),d.multiply(2.2+2*Ease.hash(sd+3)),1.5,GRAVITY,floor,.1,.8).at(since);
                 Vec3d pos=new Vec3d(q[0],q[1],q[2]),vel=new Vec3d(q[3],q[4],q[5]);double vl=vel.length();
                 if(vl<1e-3)continue;Vec3d dir=vel.multiply(1/vl);
@@ -372,7 +379,7 @@ final class StoneBeatdownFx {
             int sd=seed+j*17+51;float last=.4f+.35f*(float)Ease.hash(sd);if(since>=last)continue;
             double az=(Ease.hash(sd+3)-.5)*2.6,el=(Ease.hash(sd+5)-.3)*1.6;
             Vec3d d=go.multiply(Math.cos(el)*Math.cos(az)).add(side.multiply(Math.cos(el)*Math.sin(az))).add(upv.multiply(Math.sin(el))).normalize();
-            StonePunchFx.spark(m,FxToss.over(at.add(go.multiply(.25)),d.multiply((3+4.5*Ease.hash(sd+7))*SIZE*.5),3.0,17,floor,.36,.6),since,last,j%3==0?WHITE:SKY,on,sd,.06);
+            StonePunchFx.spark(m,FxToss.over(at.add(go.multiply(.25)),d.multiply((3+4.5*Ease.hash(sd+7))*SIZE*.5),3.0,17,floor,.36,.6),since,last,WHITE,on,sd,.05);
         }
         // knocked back: a smear of light after their head and a glow on it
         float ks=since-StoneBeatdown.STOP;
@@ -383,7 +390,7 @@ final class StoneBeatdownFx {
                 float a=Ease.smooth(ks,0,.06f)*(1-Ease.smooth(ks,.2f,.55f))*(float)Math.min(1,(far-.5)/.5),wear=Ease.smooth(ks,.15f,.55f);
                 Vec3d tail=now.subtract(dir.multiply(Math.min(far,2.2)));
                 m.stretch(tail,now,.42,Shape.SMEAR_B,ink(.3f*a).worn(wear,.25f).seed(seed+41));
-                m.stretch(tail,now,.42,Shape.SMEAR_B,sky(.65f*a,1.15f).worn(wear,.25f).seed(seed+41));
+                m.stretch(tail,now,.42,Shape.SMEAR_B,white(.45f*a,1.05f).worn(wear,.25f).seed(seed+41));
             }
         }
     }
@@ -454,53 +461,110 @@ final class StoneBeatdownFx {
 
     /** How strongly afterimage {@code i} of its flying arms shows (StoneBeatdown.phantom's). */
     static float phantom(float t,int i){
+        if(i>=StoneBeatdown.BEAT_PHANTOMS)return 0;
         return StoneBeatdown.smooth((t-StoneBeatdown.FISTS_FROM-.06f)/.1f)*(1-StoneBeatdown.smooth((t-StoneBeatdown.DRAW)/.1f))*StoneRush.PHANTOMS[i][4]*StoneRush.PHANTOM_SHOW;
     }
     /**
-     * The rush: a smear after every fist (its body's and its flying arms'), and on them every fist's burst with lines of
-     * air run in to it; (2.213.0) from right in front of their face on this client's camera, its flurry instead ({@link #flurry}).
+     * The rush from outside (⑤ ⑥). (2.216.0, the user: "주먹 효과도 너무 별로야 타격감도"; the clip's) A smear after every
+     * fist, its body's and its many arms' (pale lavender inked: the clip's arms blurred by their speed, not light), and on
+     * them every fist's blow ({@link #blow}: before, Stone Free's own rush's sky-blue bursts and glow, blots of light);
+     * (2.213.0) from right in front of their face on this client's camera, its flurry instead ({@link #flurry}).
      */
     private static void rush(FxTex.Mesh m,Shown s){
         var b=s.b;float t=s.t;
         if(t<StoneBeatdown.FISTS_FROM-.05f||t>StoneBeatdown.DRAW+.6f)return;
         if(pov&&StoneBeatdown.pov(b,t)){if(s.v!=null)flurry(m,s);return;}
+        // (⑥: its user from beside them, its fists thrown on across the frame, longer smears)
+        boolean side=StoneBeatdown.sideShot(b,t);
         if(s.stand!=null&&t<StoneBeatdown.DRAW+.12f){
             float on=StoneBeatdown.barrage(t);
-            fists(m,b,s.stand,t-StoneBeatdown.FISTS_FROM,b.seed(),1,on,true);
+            fists(m,b,s.stand,t-StoneBeatdown.FISTS_FROM,b.seed(),1,on,true,side);
             for(int i=0;i<StoneRush.PHANTOMS.length;i++){
                 float a=phantom(t,i);if(a<.02f)continue;
-                fists(m,b,StoneRush.phantomBody(s.stand,i),t-StoneBeatdown.FISTS_FROM-StoneRush.phantomLag(i),b.seed()+101*(i+1),DiamondRushFx.PHANTOM,a*1.6f,false);
+                fists(m,b,StoneRush.phantomBody(s.stand,i),t-StoneBeatdown.FISTS_FROM-StoneRush.phantomLag(i),b.seed()+101*(i+1),DiamondRushFx.PHANTOM,a*PHANTOM_SMEAR,false,side);
             }
         }
-        if(s.v==null)return;
+        if(s.v==null||side)return;
         for(int k=0;k<StoneBeatdown.FISTS;k++){
             float at=StoneBeatdown.fistAt(b,k),age=t-at;
             if(age<0)break;
-            if(age>=DiamondRushFx.BLOW)continue;
+            if(age>=BLOW_LIVES)continue;
             boolean heavy=DiamondRushHits.heavy(k,b.seed());
-            int h=StoneBeatdown.height(b,k),side=StoneBeatdown.side(k),seed=b.seed()+k*131;
+            int h=StoneBeatdown.height(b,k),sd=StoneBeatdown.side(k),seed=b.seed()+k*131;
             double y=h==1?1.5:h==0?1.18:.95;
-            Vec3d on=StoneBeatdown.onBody(s.v,s.facing,-side*.1,y,.22),p=near(on,.2);
-            Vec3d go=b.f.subtract(b.r.multiply(side*.2)).normalize();
-            float u=age/DiamondRushFx.BLOW;
-            StoneRushFx.struck(m,new DiamondRushFx.Hit(p,RUSH_BLOW*(.85+.3*Ease.hash(seed+5))*(heavy?DiamondRushFx.HEAVY_SIZE:1),age,u,go,false,s.v.feet().y,seed,k,heavy));
-            // lines of air run in to it from about them as it lands (the flying arms' from every side)
-            if(!m.light()||age>=.12f)continue;
-            float la=Ease.smooth(age,0,.01f)*(1-age/.12f);
-            for(int j=0;j<(heavy?5:3);j++){
-                Vec3d d=go.multiply(-1).add(right(go).multiply((Ease.hash(seed+j*7)-.5)*2.4)).add(0,(Ease.hash(seed+j*11)-.45)*1.6,0).normalize();
-                double far=(.6+.9*Ease.hash(seed+j*13))*(1-.5*age/.12f);
-                m.stretch(p.add(d.multiply(far+.5)),p.add(d.multiply(far*.25+.12)),.03,j%2==0?Shape.STREAK:Shape.STREAK_B,(j%3==0?white(.6f*la,1.4f):StoneRushFx.light(.65f*la,1.25f)).seed(seed+j*3));
-            }
+            Vec3d on=StoneBeatdown.onBody(s.v,s.facing,-sd*.1,y,.22),p=near(on,.2);
+            Vec3d go=b.f.subtract(b.r.multiply(sd*.2)).normalize();
+            blow(m,b,p,on,go,age,seed,heavy,s.v.feet().y);
         }
     }
     /**
-     * A body's fists in the rush ({@code u} seconds into it, {@code size} and {@code alpha} of the body's): the one
-     * striking now and the two before it, each trailing a smear of light from where it was drawn back to the fist, worn
-     * away from its tail once it lands (StoneRushFx.fists': every fist lands on them, and bursts there: {@link #rush}),
-     * the body's with a streak shot on ahead.
+     * (2.216.0) How long a fist's blow on them is seen (seconds: longer, those of the fists before it piled up into a white
+     * fog that hid them), how big its burst is (blocks: a heavy one's HEAVY of it), and how strongly its many arms' smears
+     * show (of theirs).
      */
-    private static void fists(FxTex.Mesh m,Beat b,StandPresence.Body body,float u,int seed,float size,float alpha,boolean main){
+    static final float BLOW_LIVES=.2f,PHANTOM_SMEAR=1.1f;
+    static final double BLOW_HALF=.36,HEAVY=1.6;
+    /**
+     * (2.216.0) A fist's blow on them from outside, at {@code p} (just off {@code on}, where it lands), along {@code go},
+     * {@code age} seconds on: a burst in white, inked, and a white flash; lines of air run in to it; a little blood flung
+     * on along it (matte: its own pass). A heavy one's bigger: its burst, its flash held a moment (StoneBeatdown's hit-stop),
+     * lines of impact round it, a white crescent of air bowed out past them, more blood, splashed on them.
+     */
+    static void blow(FxTex.Mesh m,Beat b,Vec3d p,Vec3d on,Vec3d go,float age,int seed,boolean heavy,double feet){
+        float lives=heavy?BLOW_LIVES:BLOW_LIVES*.7f;if(age<0||age>=lives)return;
+        float u=age/lives,in=Ease.smooth(age,0,.012f),a=in*(float)Math.pow(1-u,.8);
+        double half=BLOW_HALF*(heavy?HEAVY:1)*(.85+.3*Ease.hash(seed+5)),turn=Ease.hash(seed)*Math.PI*2;
+        Vec3d side=right(go),upv=up(go,side);
+        if(m.light()){
+            m.sprite(p,half,turn,Book.BURST,u,Paint.ink(Palette.INK,.55f*a).seed(seed));
+            m.sprite(p,half,turn,Book.BURST,u,white(.75f*a,1.05f).seed(seed));
+            float k=heavy?FxLib.kick(StoneBeatdown.held(age,0,StoneBeatdown.HEAVY_HOLD),0,.08f):FxLib.kick(age,0,.05f);
+            m.sprite(p,half*(heavy?1:.55),turn*.3,Shape.FLARE,white(k,1.6f).seed(seed+1));
+            if(heavy){
+                m.sprite(p,half*.6,turn*.3+.78,Shape.FLARE_B,white(k,1.8f).seed(seed+2));
+                m.sprite(p,half*(1.5+1.1*Ease.out(u,0,.5f)),turn*.7,Shape.RING_LINES,white(.8f*a,1.2f).worn(Ease.smooth(u,.25f,.8f),.2f).seed(seed+3));
+                float cu=age/.2f;
+                if(cu<1){
+                    double r=.18+.75*Ease.out(cu,0,.8f),w=.2*(1-.6*cu);float ca=in*(1-Ease.smooth(cu,.45f,1));
+                    crescent(m,on.add(go.multiply(.08)),go,r,w,1.1,ink(.3f*ca).worn(Ease.smooth(cu,.5f,1),.2f),white(.9f*ca,1.5f).worn(Ease.smooth(cu,.5f,1),.2f).seed(seed+8));
+                }
+            }
+            // lines of air run in to it as it lands, from about them
+            if(age<.1f){
+                float la=Ease.smooth(age,0,.01f)*(1-age/.1f);
+                for(int j=0;j<(heavy?6:3);j++){
+                    Vec3d d=go.multiply(-1).add(side.multiply((Ease.hash(seed+j*7)-.5)*2.4)).add(0,(Ease.hash(seed+j*11)-.45)*1.6,0).normalize();
+                    double far=(.5+.8*Ease.hash(seed+j*13))*(1-.5*age/.1f);
+                    m.stretch(p.add(d.multiply(far+.45)),p.add(d.multiply(far*.25+.1)),.026,j%2==0?Shape.STREAK:Shape.STREAK_B,white(.6f*la,1.3f).seed(seed+j*3));
+                }
+            }
+            return;
+        }
+        // its blood, flung on along it off their face, falling; a heavy one's splashed on them too
+        if(heavy){float bl=age/.35f;if(bl<1)m.sprite(on.add(go.multiply(.04)),.16,Ease.hash(seed+31)*6.3,Book.SPLATTER,bl,Paint.matte(Palette.BLOOD,.9f*(1-Ease.smooth(bl,.7f,1))).seed(seed+31));}
+        for(int j=0;j<(heavy?7:2);j++){
+            int sd=seed+j*19+33;float last=.28f+.2f*(float)Ease.hash(sd);if(age>=last)continue;
+            Vec3d d=go.multiply(.7).add(side.multiply((Ease.hash(sd+1)-.5)*1.6)).add(0,.2+.6*Ease.hash(sd+2),0).normalize();
+            blood(m,on.add(go.multiply(.06)),d.multiply((heavy?2.4:1.8)+1.8*Ease.hash(sd+3)),feet,age,last,.016+.01*Ease.hash(sd+4),sd);
+        }
+    }
+    /** A drop of blood thrown from {@code from} at {@code velocity}, {@code since} seconds on, gone by {@code last}, {@code half} thick (matte; falling, on the ground at {@code floor}). */
+    static void blood(FxTex.Mesh m,Vec3d from,Vec3d velocity,double floor,float since,float last,double half,int seed){
+        double[] q=FxToss.over(from,velocity,1.5,GRAVITY,floor+.03,.1,.8).at(since);
+        Vec3d pos=new Vec3d(q[0],q[1],q[2]),vel=new Vec3d(q[3],q[4],q[5]);double vl=vel.length();
+        if(vl<1e-3)return;Vec3d dir=vel.multiply(1/vl);
+        m.stretch(pos.subtract(dir.multiply(Math.min(.12,vl*.022))),pos,half,Shape.DROP,Paint.matte(Palette.BLOOD,.92f*(1-Ease.smooth(since/last,.75f,1))).seed(seed));
+    }
+    /**
+     * A body's fists in the rush ({@code u} seconds into it, {@code size} and {@code alpha} of the body's): the one
+     * striking now and the two before it, each trailing a smear from where it was drawn back to the fist, worn away from
+     * its tail once it lands (StoneRushFx.fists': every fist lands on them, and bursts there: {@link #rush}), the body's
+     * with a streak shot on ahead. (2.216.0, the clip's) Pale lavender light, a thin white core along it (before, sky
+     * light; then lavender inked and matte, which drew a dark smudge after each fist); from beside its user (⑥,
+     * {@code across}) wider and shot on with the fist as it flies on past its arm's reach to them, out of the frame: the
+     * clip's long smears thrown across it.
+     */
+    private static void fists(FxTex.Mesh m,Beat b,StandPresence.Body body,float u,int seed,float size,float alpha,boolean main,boolean across){
         if(u<=0||alpha<=0)return;
         float end=StoneBeatdown.DRAW-StoneBeatdown.FISTS_FROM,arms=StoneRush.ARMS,half=StoneRush.HALF;
         double sz=DiamondRushFx.SIZE*size*arms*body.scale();
@@ -512,21 +576,26 @@ final class StoneBeatdownFx {
             if(along.lengthSquared()<1e-4)continue;
             float struck=Math.min(u,Math.min(lands,end)),strike=(struck-begins)/half;
             float landed=lands<=end?u-lands:u-end;
-            float a=alpha*Ease.smooth(strike/impact,.05f,.3f),wear=Ease.smooth(landed,-.01f,.07f);
-            if(a>0&&wear<1){
-                Vec3d head=from.lerp(stop,DiamondRushHits.out(strike,impact)),tail=from.add(along.multiply(.12));
+            float a=alpha*Ease.smooth(strike/impact,.05f,.3f),wear=Ease.smooth(landed,-.01f,across?.1f:.07f);
+            if(a>0&&wear<1&&m.light()){
+                Vec3d head=from.lerp(across?stop.add(along.multiply(SMEAR_ON)):stop,DiamondRushHits.out(strike,impact)),tail=from.add(along.multiply(across?-.1:.12));
                 if(head.subtract(tail).lengthSquared()>1e-4){
-                    double h=(main?.24:.2)*sz;int sd=seed+k*7;
-                    if(main)m.stretch(tail,head,h,Shape.SMEAR,StoneRushFx.ink(.42f*a).worn(wear,.25f).seed(sd));
-                    m.stretch(tail,head,h,Shape.SMEAR,StoneRushFx.light((main?.75f:.55f)*a,main?1.15f:1.05f).worn(wear,.25f).seed(sd));
+                    double h=(main?.26:.22)*sz*(across?SMEAR_WIDE:1);int sd=seed+k*7;
+                    m.stretch(tail,head,h,Shape.SMEAR,lavender((main?across?.65f:.5f:.32f)*a).worn(wear,.25f).seed(sd));
+                    m.stretch(tail,head,h*.3,Shape.SMEAR_B,white((main?.45f:.28f)*a,1.1f).worn(wear,.25f).seed(sd+1));
                 }
             }
             if(!main||lands>end||landed<0||landed>=DiamondRushFx.FIST)continue;
             float life=landed/DiamondRushFx.FIST,la=alpha*Ease.smooth(landed,0,.012f);
             Vec3d q=stop.add(w.multiply(.1+.9*sz*Ease.out(life,0,1)));
-            m.stretch(q,q.add(w.multiply(.45*sz)),.04*sz,k%3==0?Shape.STREAK_B:Shape.STREAK,StoneRushFx.light(.6f*la*(1-life),1.2f).seed(seed+k*13+3));
+            m.stretch(q,q.add(w.multiply((across?.9:.45)*sz)),.04*sz,k%3==0?Shape.STREAK_B:Shape.STREAK,white(.55f*la*(1-life),1.2f).seed(seed+k*13+3));
         }
     }
+    /** (2.216.0) From beside its user (⑥): how far on past its arm's reach its smear is shot (of its flight), and how much wider it is. */
+    static final double SMEAR_ON=2.2,SMEAR_WIDE=1.8;
+    /** (2.216.0) Pale lavender light (its arms blurred by their speed, the clip's). */
+    static Paint lavender(float alpha){return Paint.light(Palette.WHITE,alpha,.95f).tint(LAVENDER);}
+    static final int LAVENDER=0xc9bfff;
     // ───────────────────────────── ⑤′ (2.213.0) the rush from right in front of their face ─────────────────────────────
 
     /**
@@ -544,17 +613,19 @@ final class StoneBeatdownFx {
             int sd=b.seed()+f.k()*131;
             // fired: a small flash where it leaves (no ring of air: so near the lens it would be a ring across the frame)
             float fired=t-(StoneFlurry.lands(b,f.k())-StoneFlurry.thrust(f.k()));
-            if(fired>=0&&fired<.07f){float k=1-fired/.07f;m.sprite(f.at(.06f),.045+.05*(1-k),fired*20,Shape.FLARE,sky(.55f*k*k,1.5f).seed(sd+3));}
-            // white air along its flight behind it (the clip's pale streaks), gone as it lands
+            if(fired>=0&&fired<.07f){float k=1-fired/.07f;m.sprite(f.at(.06f),.045+.05*(1-k),fired*20,Shape.FLARE,white(.5f*k*k,1.4f).seed(sd+3));}
+            // white air along its flight behind it (the clip's pale streaks), gone as it lands; (2.216.0) its arm blurred
+            // by its speed round it, wide and faint
             if(f.in()>.15f&&f.in()<1){
                 Vec3d head=f.at(f.in()),tail=f.at(Math.max(0,f.in()-.5f));
                 m.stretch(tail,head,AIR_HALF*f.size()/StoneFlurry.SIZE,Shape.STREAK,white(.32f*f.alpha(),1.2f).seed(sd+7));
+                m.stretch(f.at(Math.max(0,f.in()-.8f)),head,ARM_HALF*f.size()*BLUR_WIDE,Shape.SMEAR,white(.2f*f.alpha(),1.05f).seed(sd+9));
             }
         }
         blows(m,s);
     }
-    /** How strongly a flurry fist's white air shows, and its half width at the fist's full size (blocks). */
-    static final double AIR_HALF=.034;
+    /** How strongly a flurry fist's white air shows, and its half width at the fist's full size (blocks); (2.216.0) how much wider than its arm the blur round it is. */
+    static final double AIR_HALF=.034,BLUR_WIDE=2.2;
     /**
      * (2.213.0) The flurry's arms: from where each fist was shot out of the frame's edge to the fist, the clip's blue arm
      * (cel-shaded in three tones, lit from above, its ink round it, stitched along with its thread; the matte pass), a
@@ -613,21 +684,32 @@ final class StoneBeatdownFx {
         var b=s.b;float t=s.t;
         Body v=StoneBeatdown.victim(b,t,false);float facing=StoneBeatdown.facing(b,t);
         for(var w:StoneFlurry.blows(b,t,40)){
-            float age=t-w.at();if(age>=POV_LIVES[2])break;if(age<0)continue;
-            boolean last=w.k()>=StoneFlurry.BUTTON;float lives=POV_LIVES[last?2:w.heavy()?1:0];if(age>=lives)continue;
+            float age=t-w.at();if(age>=POV_BLOOD)break;if(age<0)continue;
+            boolean last=w.k()>=StoneFlurry.BUTTON;float lives=POV_LIVES[last?2:w.heavy()?1:0];
             int seed=b.seed()+w.k()*131+7;
             Vec3d on=StoneFlurry.hit(b,v,facing,w.k()),p=near(on,.05);
             Vec3d go=on.subtract(eye);if(go.lengthSquared()<1e-6)continue;go=go.normalize();
             double size=RUSH_BLOW*(w.heavy()?POV_HEAVY_BLOW:POV_BLOW)*(.85+.3*Ease.hash(seed+5))*(last?POV_LAST:1);
-            burst(m,new DiamondRushFx.Hit(p,size,age,age/lives,go,false,v.feet().y,seed,w.k(),w.heavy()));
-            if(!w.heavy()||!m.light())continue;
+            if(age<lives)burst(m,new DiamondRushFx.Hit(p,size,age,age/lives,go,false,v.feet().y,seed,w.k(),w.heavy()));
+            // (2.216.0) its blood, flung off their face across the frame (a heavy one more, splashed on them; matte)
+            if(!m.light()){
+                Vec3d side=right(go),upv=up(go,side);
+                if(w.heavy()){float bl=age/.3f;if(bl<1)m.sprite(on.subtract(go.multiply(.02)),last?.2:.13,Ease.hash(seed+31)*6.3,Book.SPLATTER,bl,Paint.matte(Palette.BLOOD,.9f*(1-Ease.smooth(bl,.7f,1))).seed(seed+31));}
+                for(int j=0;j<(last?10:w.heavy()?6:2);j++){
+                    int sd=seed+j*19+33;float life=.3f+.2f*(float)Ease.hash(sd);if(age>=life)continue;
+                    double az=Ease.hash(sd+2)*Math.PI*2;
+                    Vec3d d=side.multiply(Math.cos(az)).add(upv.multiply(Math.sin(az)*.8+.25)).subtract(go.multiply(.35*Ease.hash(sd+5))).normalize();
+                    blood(m,on.subtract(go.multiply(.03)),d.multiply(1.1+1.4*Ease.hash(sd+3)),v.feet().y,age,life,.014+.012*Ease.hash(sd+4),sd);
+                }
+            }
+            if(!w.heavy()||!m.light()||age>=lives+.3f)continue;
             // sparks flung out round it (and a little back toward the lens), across the frame
             Vec3d side=right(go),upv=up(go,side);float on0=Ease.smooth(age,0,.01f);
             for(int j=0;j<(last?POV_LAST_SPARKS:POV_SPARKS);j++){
                 int sd=seed+j*17;float life=.28f+.2f*(float)Ease.hash(sd+1);if(age>=life)continue;
                 double az=Ease.hash(sd+2)*Math.PI*2;
                 Vec3d d=side.multiply(Math.cos(az)).add(upv.multiply(Math.sin(az))).subtract(go.multiply(.3+.3*Ease.hash(sd+3))).normalize();
-                StonePunchFx.spark(m,FxToss.over(on.subtract(go.multiply(.04)),d.multiply(1.3+1.6*Ease.hash(sd+4)),3.0,GRAVITY,v.feet().y,.36,.6),age,life,j%3==0?WHITE:SKY,on0,sd,.022);
+                StonePunchFx.spark(m,FxToss.over(on.subtract(go.multiply(.04)),d.multiply(1.3+1.6*Ease.hash(sd+4)),3.0,GRAVITY,v.feet().y,.36,.6),age,life,WHITE,on0,sd,.022);
             }
         }
     }
@@ -642,17 +724,16 @@ final class StoneBeatdownFx {
         Vec3d go=h.way(),side=right(go),upv=up(go,side);
         double turn=Ease.hash(h.seed())*Math.PI*2,half=h.size()/.81*1.05;
         float life=h.u(),kick=a*(1-life)*(1-life);
-        m.sprite(h.at(),half,turn,Book.BURST,life,StoneRushFx.ink(.6f*a).seed(h.seed()));
-        m.sprite(h.at(),half,turn,Book.BURST,life,StoneRushFx.light(.88f*a,1.15f).seed(h.seed()));
-        m.sprite(h.at(),h.size()*.75,turn*.3,Shape.FLARE,StoneRushFx.light(kick,1.55f).seed(h.seed()+1));
-        // (a plain one no more: sixty a second, their glow and rings would be a haze over their face)
+        // ((2.216.0) white, inked: before, Stone Free's rush's sky blue, a haze of light over their face)
+        m.sprite(h.at(),half,turn,Book.BURST,life,Paint.ink(Palette.INK,.6f*a).seed(h.seed()));
+        m.sprite(h.at(),half,turn,Book.BURST,life,white(.9f*a,1.05f).seed(h.seed()));
+        m.sprite(h.at(),h.size()*.75,turn*.3,Shape.FLARE,white(kick,1.5f).seed(h.seed()+1));
         if(!h.heavy())return;
-        m.sprite(h.at(),h.size()*1.5,0,Shape.GLOW,StoneRushFx.light(.3f*a,1.0f));
         double R=h.size()*(.3+.9*Ease.out(life,0,1))/DiamondBeatdownFx.RING_B_FRONT;
-        m.plane(h.at().subtract(go.multiply(.02)),side.multiply(R),upv.multiply(R),Shape.RING_B,StoneRushFx.light(.45f*a*(1-life),1.05f).worn(Ease.smooth(life,.3f,1),.2f).seed(h.seed()+2));
-        m.sprite(h.at(),h.size()*1.15,turn*.7+.8,Shape.FLARE,StoneRushFx.light(.7f*kick,1.7f).seed(h.seed()+10));
-        m.sprite(h.at(),h.size()*.5,turn*1.3,Shape.FLARE_B,StoneRushFx.light(kick,1.8f).seed(h.seed()+11));
-        m.sprite(h.at(),h.size()*(1.4+.9*Ease.out(life,0,.5f)),turn,Shape.RING_LINES,StoneRushFx.light(.7f*a*(1-life),1.25f).worn(Ease.smooth(life,.25f,.8f),.2f).seed(h.seed()+12));
+        m.plane(h.at().subtract(go.multiply(.02)),side.multiply(R),upv.multiply(R),Shape.RING_B,white(.5f*a*(1-life),1.05f).worn(Ease.smooth(life,.3f,1),.2f).seed(h.seed()+2));
+        m.sprite(h.at(),h.size()*1.15,turn*.7+.8,Shape.FLARE,white(.7f*kick,1.6f).seed(h.seed()+10));
+        m.sprite(h.at(),h.size()*.5,turn*1.3,Shape.FLARE_B,white(kick,1.8f).seed(h.seed()+11));
+        m.sprite(h.at(),h.size()*(1.4+.9*Ease.out(life,0,.5f)),turn,Shape.RING_LINES,white(.75f*a*(1-life),1.2f).worn(Ease.smooth(life,.25f,.8f),.2f).seed(h.seed()+12));
     }
     /** How big a fist's burst on them is from outside (blocks: Stone Free's rush's). */
     static final double RUSH_BLOW=.42;
@@ -661,8 +742,10 @@ final class StoneBeatdownFx {
      * a heavy one's), the last's (of a heavy one's); how long a plain one's, a heavy one's and the last's last (seconds:
      * sixty a second, the rush's own would be a cloud over their face); how many sparks a heavy one flings, and the last.
      */
-    static final double POV_BLOW=.15,POV_HEAVY_BLOW=.56,POV_LAST=1.7;
-    static final float[] POV_LIVES={.09f,.2f,.26f};
+    static final double POV_BLOW=.3,POV_HEAVY_BLOW=.62,POV_LAST=1.6;
+    static final float[] POV_LIVES={.14f,.22f,.28f};
+    /** (2.216.0) How long the flurry's blood is seen after its fist lands at the most (seconds). */
+    static final float POV_BLOOD=.5f;
     static final int POV_SPARKS=7,POV_LAST_SPARKS=16;
     /** (2.213.0) A pale glow behind their head (rimming it against the red), flickering with the fists, flaring with a heavy one. */
     static void halo(FxTex.Mesh m,Shown s){
@@ -673,8 +756,9 @@ final class StoneBeatdownFx {
         float heavy=0;
         for(var x:StoneFlurry.felt(b,t))if(x.heavy())heavy=Math.max(heavy,FxLib.kick(t,x.at(),.08f)*(x.k()>=StoneFlurry.BUTTON?1.3f:1));
         float pulse=.85f+.15f*(float)Math.sin(t*41);
-        m.sprite(back,.8*pulse,t*.6,Shape.GLOW,sky(.5f*in,1.15f).seed(b.seed()+899));
-        m.sprite(back,.55+.2*heavy,-t*.9,Shape.GLOW,white((.18f+.45f*heavy)*in,1.3f).seed(b.seed()+901));
+        // ((2.216.0) warm against the red, not sky blue)
+        m.sprite(back,.8*pulse,t*.6,Shape.GLOW,white(.22f*in,1.05f).tint(0xffd6cc).seed(b.seed()+899));
+        m.sprite(back,.55+.2*heavy,-t*.9,Shape.GLOW,white((.14f+.4f*heavy)*in,1.25f).seed(b.seed()+901));
     }
     /**
      * (2.213.0) What of it is solid and drawn like the effects, on the screen before the effect layer: its flurry's arms

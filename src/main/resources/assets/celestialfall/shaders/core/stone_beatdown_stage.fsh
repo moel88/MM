@@ -1,5 +1,5 @@
 #version 150
-// Stone Free's beatdown's painted shots (2.212.0): the clip's two speed-line backdrops (the storyboard's ⑥ and ⑦), drawn
+// Stone Free's beatdown's painted shots (2.212.0): the clip's backdrops (the storyboard's ③, ⑤, ⑤′, ⑥, ⑦ and ⑧), drawn
 // anew here (none of the clip's pictures). Flat painted colour in hard-edged streaks, as a cel's backdrop. Screen space
 // (q: the frame's height 2, the centre 0, x out to the aspect).
 //  1 the two from the side, drawing back for the last blow: streaks across (Dir: away from the one struck), wide bands
@@ -10,6 +10,12 @@
 //  3 (2.213.0) their face beaten from right in front of it: upright stripes rushing down (Dir), salmon red, crimson,
 //    maroon and pale pink, thin white ones, a few deep and sky blue ones to the right; white flecks drifting over them;
 //    broad pale streaks of light shooting across on the slant; lighter behind their head
+//  4 (2.216.0) the rush from beside its user (the clip's A): a pink haze behind them (the yard washed out by the rush, a
+//    little rose, lilac and green in it), a red chain-link fence over it, thick red posts on the slant (their tops to
+//    the left) before the fence, cel-shaded round; thin pale yellow and white lines shooting out from beside its user's
+//    face (Center), a new set many times a second
+//  5 (2.216.0) its user named, the stand leaning in on them (the clip's red room): crimson wall panels (upright seams),
+//    a pale strip light across the top on the left, the wall darker toward the frame's bottom and sides, a slow haze
 // Each blow lights it a moment (Glow).
 in vec2 uv;
 in vec4 tint;
@@ -154,13 +160,74 @@ vec4 rain(vec2 q,float a,float b){
  return vec4(col,1.);
 }
 
+// 4: the clip's fence behind the rush (q from beside its user's face: Center).
+vec4 fence(vec2 p){
+ // the haze: pink, deeper toward the frame's left and bottom, soft blotches of lilac, green and rose
+ vec3 col=mix(vec3(.93,.71,.71),vec3(.70,.33,.40),smoothstep(-.2,1.6,-p.x*.55-p.y*.45));
+ col=mix(col,vec3(.80,.56,.80),smoothstep(.55,.82,vnoise(p*2.2+vec2(Age*.18,0.)))*.45);
+ col=mix(col,vec3(.50,.62,.42),smoothstep(.62,.86,vnoise(p*4.+vec2(3.7,1.3)-vec2(0.,Age*.12)))*.35);
+ col=mix(col,vec3(.55,.17,.23),smoothstep(.6,.9,vnoise(p*1.3+9.1))*.45);
+ // its wire: diamonds of thin dark red lines, a little wavy
+ float cell=.17;
+ vec2 d=vec2(p.x+p.y,p.x-p.y)/cell+.12*vec2(sin(p.y*3.1),sin(p.x*2.7));
+ vec2 e=.5-abs(fract(d)-.5);
+ float ln=min(e.x,e.y)*cell*.7071;
+ col=mix(col,vec3(.52,.05,.09),(1.-smoothstep(.0032,.0032+px()*1.4,ln))*.8);
+ // its posts: thick, red, on the slant (their tops to the left), lit on their left, dark on their right, inked round
+ vec2 dn=normalize(vec2(.32,-1.)),ac=vec2(-dn.y,dn.x);
+ float x=dot(p,ac);
+ for(int i=0;i<5;i++){
+  float c=i==0?-2.05:i==1?-1.35:i==2?-.62:i==3?.2:1.;
+  float w=i==0?.12:i==1?.15:i==2?.09:i==3?.13:.1;
+  float u=(x-c)/w;
+  if(abs(u)<1.){
+   vec3 pc=u<-.35?vec3(.96,.34,.33):u<.45?vec3(.80,.10,.13):vec3(.46,.04,.07);
+   float edge=1.-smoothstep(.82,.82+px()/w*1.5,abs(u));
+   col=mix(vec3(.17,.02,.04),pc,edge);
+  }
+ }
+ // the lines shooting out from beside its user's face, a new set each frame of theirs
+ float r=length(p),th=atan(p.y,p.x),N=110.,k=th/6.2832*N,id=floor(k),f=fract(k),fr=floor(Age*24.);
+ if(h1(id*1.71+fr*13.1)<.34){
+  float wd=mix(.1,.34,h1(id*2.33+fr*7.7)),c0=.5+(h1(id*3.17+fr*5.3)-.5)*(1.-wd);
+  float aa=px()/max(r,.05)*N/6.2832*1.2;
+  float on=1.-smoothstep(wd*.5-aa,wd*.5+aa,abs(f-c0));
+  float r0=mix(.3,1.,h1(id*4.93+fr*3.3));
+  on*=smoothstep(r0,r0+.3,r);
+  col=mix(col,h1(id*6.11+fr*2.9)<.55?vec3(1.,.93,.6):vec3(1.),on*(.6+.3*Glow));
+ }
+ col*=1.+.25*Glow;col+=vec3(.3,.22,.12)*Glow*exp(-r*r/.6);
+ return vec4(col,1.);
+}
+
+// 5: the clip's red room behind its user.
+vec4 room(vec2 q){
+ vec3 col=vec3(.56,.08,.11);
+ // its panels: upright seams, each panel its own shade, a little lighter on its left
+ float pw=.62,x=q.x+.21,id=floor(x/pw),f=fract(x/pw);
+ col*=(.84+.24*h1(id*2.71+5.))*mix(1.07,.9,f);
+ float e=min(f,1.-f)*pw;
+ col=mix(col,vec3(.17,.02,.04),(1.-smoothstep(.005,.005+px()*1.5,e))*.9);
+ col+=vec3(.12,.03,.04)*step(.005,f*pw)*(1.-step(.016,f*pw));
+ // a strip light across the top on the left, its light down the wall
+ float bar=(1.-smoothstep(.022,.022+px()*1.5,abs(q.y-.86)))*smoothstep(-1.7,-1.66,q.x)*(1.-smoothstep(-.3,-.26,q.x));
+ col+=vec3(.36,.08,.10)*exp(-(q.y-.86)*(q.y-.86)/.05)*smoothstep(-2.,-1.,q.x)*(1.-smoothstep(-.5,.3,q.x));
+ col=mix(col,vec3(1.,.84,.86),bar);
+ // darker toward the bottom and the sides; a slow haze
+ col*=mix(.5,1.,smoothstep(-1.,.45,q.y));
+ col*=mix(1.,.68,smoothstep(1.,1.8,abs(q.x)));
+ col*=.92+.16*vnoise(q*1.6+vec2(Age*.1,Age*.05));
+ col*=1.+.3*Glow;col+=vec3(.25,.05,.06)*Glow;
+ return vec4(col,1.);
+}
+
 void main(){
  float A=aspect();
  vec2 q=(uv-Center+Jolt*vec2(1./A,1.))*vec2(A,1.)*2.;
  vec2 d=length(Dir)>.5?normalize(Dir):vec2(1.,0.);
  // along the flow, and across it
  float a=dot(q,d),b=dot(q,vec2(-d.y,d.x));
- vec4 c=Mode==1?across(q,a,b):Mode==2?down(q,a,b):rain(q,a,b);
+ vec4 c=Mode==1?across(q,a,b):Mode==2?down(q,a,b):Mode==4?fence(q):Mode==5?room(q):rain(q,a,b);
  // a faint grain, still (the paint's, not the film's)
  c.rgb*=.97+.06*vnoise(q*vec2(90.,90.));
  fragColor=vec4(c.rgb*tint.rgb,c.a*Alpha*tint.a);
