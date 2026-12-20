@@ -9,7 +9,8 @@ package dev.sangwoo.celestialfall.stand;
  * side it goes). (2.199.0, its rush) How big each arm is drawn, out from its shoulder (they grow as its fists fly), and,
  * for the afterimages of its flying arms, that only its arms are drawn (as added light) and how strongly each shows.
  * (2.200.0, its strong punch) Where its right fist is thrown to and how far its right arm has run out on string to get
- * there.
+ * there. (2.213.0, its beatdown's rush from its own eyes) Its forearms alone, solid, the whole body turned onto a fist's
+ * flight and made smaller.
  */
 public final class StoneFreeLook {
     public final float[] weights=new float[StoneFreeStance.NAMES.size()];
@@ -17,6 +18,17 @@ public final class StoneFreeLook {
     /** (2.199.0) Each arm's size out from its shoulder, how strongly each shows on a body drawn as its arms alone, and whether it is one. */
     public float armL=1,armR=1,showL=1,showR=1;
     public boolean armsOnly;
+    /**
+     * (2.213.0) Its arms alone drawn solid, as the rest of it is (not added light), and only its forearms and hands (from
+     * its own eyes its upper arms are round the lens): its beatdown's rush seen from its own eyes (client StoneFlurry),
+     * as Crazy Diamond's ({@link CrazyDiamondLook#solid}).
+     */
+    public boolean solid,forearms;
+    /**
+     * (2.213.0) The whole body taken about its feet by {@code frame} (null: not): turned and made smaller, so that its arm
+     * runs along a fist's flight from its own eyes, at that fist's size.
+     */
+    public org.joml.Matrix3f frame;
     /**
      * (2.200.0) Its strong punch's arm (client StoneFreeRenderer turns and runs out the model's own right arm by these;
      * nothing of the model is changed). {@code aim}: how much its right arm points at the place its fist is thrown to
@@ -44,7 +56,7 @@ public final class StoneFreeLook {
         System.arraycopy(o.weights,0,weights,0,weights.length);
         out=o.out;alpha=o.alpha;scale=o.scale;glow=o.glow;red=o.red;green=o.green;blue=o.blue;shadow=o.shadow;lean=o.lean;roll=o.roll;
         trailF=o.trailF;trailS=o.trailS;lagF=o.lagF;lagS=o.lagS;swingF=o.swingF;swingS=o.swingS;lead=o.lead;
-        armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;
+        armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;solid=o.solid;forearms=o.forearms;frame=o.frame;
         aim=o.aim;reach=o.reach;toX=o.toX;toY=o.toY;toZ=o.toZ;slack=o.slack;spin=o.spin;quiver=o.quiver;ripple=o.ripple;
         return this;
     }
@@ -57,7 +69,7 @@ public final class StoneFreeLook {
         lean=a.lean*j+b.lean*k;roll=a.roll*j+b.roll*k;
         trailF=a.trailF*j+b.trailF*k;trailS=a.trailS*j+b.trailS*k;lagF=a.lagF*j+b.lagF*k;lagS=a.lagS*j+b.lagS*k;
         swingF=a.swingF*j+b.swingF*k;swingS=a.swingS*j+b.swingS*k;lead=a.lead*j+b.lead*k;
-        armL=a.armL*j+b.armL*k;armR=a.armR*j+b.armR*k;showL=1;showR=1;armsOnly=false;
+        armL=a.armL*j+b.armL*k;armR=a.armR*j+b.armR*k;showL=1;showR=1;armsOnly=false;solid=false;forearms=false;frame=null;
         // (2.200.0) the punch's arm is one body's alone: a look mixed of two throws none
         aim=0;reach=0;toX=0;toY=0;toZ=0;slack=0;spin=0;quiver=0;ripple=0;
         return this;

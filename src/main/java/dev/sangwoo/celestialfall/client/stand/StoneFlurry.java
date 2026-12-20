@@ -1,0 +1,260 @@
+package dev.sangwoo.celestialfall.client.stand;
+
+import dev.sangwoo.celestialfall.client.kageno.Ease;
+import dev.sangwoo.celestialfall.client.stand.StandBeatdown.Body;
+import dev.sangwoo.celestialfall.client.stand.StoneBeatdown.Beat;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.util.math.Vec3d;
+
+/**
+ * Stone Free's beatdown's rush seen from right in front of the face of the one struck (2.213.0, user requests: "불 이펙트는
+ * 넣지말고 저것도 크레이지 다이아몬드처럼 1인칭으로 때리게 만들자", "그대신 타격감 더 좋게", then "그 전부 1인칭으로
+ * 만들지말고 영상처럼 만들어" and "너가 본대로 만드는데 너 저렇게 만들 수 있어? 타격감 좋게? 구도도 좋게?": of the rush only
+ * the clip's own shot of their face, the storyboard's ⑤′, from its own side). A flurry of its fists, each its forearm alone
+ * (smaller than its own: SIZE), shot one after another out of the frame's edges into their face, one every STEP (about
+ * sixty a second), from all round the frame, as Crazy Diamond's from its own eyes (DiamondFlurry).
+ * <ul>
+ * <li>Each leaves from just inside the frame's edge (DEPTH in front of the lens), growing out of nothing as it goes
+ * (GROW), its arm behind it back out past the frame's edge (StoneBeatdownFx.arms: the clip's blue arm, stitched with its
+ * thread).</li>
+ * <li>It flies straight onto their face, quicker and quicker (THRUST: fastest as it lands), drives a little further in,
+ * holds a moment (a heavy one longer: its hit-stop) and is drawn back a little as it fades (BACK).</li>
+ * <li>It lands on their face on the side it comes from (their brow from above, their jaw from below), now and then on its
+ * middle or on their jaw; one in about eight is a heavy one, and the last (BUTTON) is the heaviest and biggest, from the
+ * left a little low (the clip's big arm), held on them until the cut.</li>
+ * </ul>
+ * They snap their head (StoneBeatdown.victim and struck, on this client's cutscene camera only, where they are seen), shake
+ * the camera (StoneBeatdown.jolt), flash them white (a heavy one), light the painted backdrop (StoneStage) and burst on
+ * them (StoneBeatdownFx). Everything a function of the beatdown's clock and seed and of the camera: every frame the same
+ * for the same moment.
+ */
+final class StoneFlurry {
+    private StoneFlurry(){}
+
+    // ───────────────────────────── when ─────────────────────────────
+
+    /**
+     * The first lands at FROM (already on its way as the shot cuts in), then one every STEP (nearly sixty a second: the
+     * clip's thicket of arms) until TO, the last (BUTTON) just before the shot cuts away.
+     */
+    static final float FROM=StoneBeatdown.POV_FROM+.04f,TO=StoneBeatdown.POV_TO-.06f,STEP=.017f;
+    static final int COUNT=(int)Math.floor((TO-FROM)/STEP+1e-4)+1;
+    /**
+     * The last fist (its number): the heaviest, bigger (BUTTON_SIZE of SIZE), thrown a little longer (BUTTON_THRUST), from
+     * the left a little low (the clip's big arm), held on them through its hit-stop until the cut (BUTTON_HOLD).
+     */
+    static final int BUTTON=COUNT-1;
+    static final float BUTTON_SIZE=1.45f,BUTTON_THRUST=.07f,BUTTON_HOLD=.07f;
+    /** How long a fist takes to fly onto them, how long it holds as it lands (a heavy one longer: its hit-stop), how long it takes to draw back and fade (seconds). */
+    static final float THRUST=.055f,HOLD=.028f,HEAVY_HOLD=.06f,BACK=.06f;
+    /** How long after it lands a fist is seen at the most (seconds). */
+    static final float SEEN=BUTTON_HOLD+BACK;
+    /** How much further in it drives as it lands (of its flight; a heavy one more), and how far back it is drawn as it fades. */
+    static final float DRIVE=.05f,DRAWN=.35f;
+    /** How much of its flight it takes to grow out of nothing at the frame's edge. */
+    static final float GROW=.5f;
+    /** How big its arm is (of the stand's own): smaller than its own, their face filling the frame. */
+    static final float SIZE=.5f;
+    /** How far in front of the lens it leaves from (blocks, a little more or less each; their face is some 0.6 away). */
+    static final double DEPTH=.3;
+    /** How often a fist draws a heavy one (not the first few, nor one close after another). */
+    static final double HEAVY=.17;
+    /**
+     * The longest a fist (its forearm and fist) may look on the frame, of the frame's half-height (the last a little
+     * more), and how long its forearm and fist are at the stand's own size (blocks): close to the lens it is drawn no
+     * bigger than that.
+     */
+    static final double MOST=.42,MOST_BUTTON=.7,ARM=.45;
+    /** Its size (of the stand's own) where it is {@code depth} blocks in front of the lens, the frame {@code tan} high a block: {@code size}, no bigger than {@code most} of the frame. */
+    static float capped(float size,double depth,double tan,double most){return (float)Math.min(size,most*Math.max(.02,depth)*tan/ARM);}
+    /** The same for fist {@code f}. */
+    static float capped(Fist f,double depth,double tan){return capped(f.size(),depth,tan,f.k()>=BUTTON?MOST_BUTTON:MOST);}
+
+    static double hash(int k){return Ease.hash(k);}
+    /** How long fist {@code p} takes to fly onto them. */
+    static float thrust(int p){return p>=BUTTON?BUTTON_THRUST:THRUST;}
+    /** How long fist {@code p} holds as it lands (a heavy one longer, the last until the cut). */
+    static float hold(Beat b,int p){return p>=BUTTON?BUTTON_HOLD:heavy(b,p)?HEAVY_HOLD:HOLD;}
+    /** When fist {@code p} lands (seconds on the beatdown's clock): a little off the even beat either way, never past its neighbours; the last right on TO. */
+    static float lands(Beat b,int p){
+        if(p>=BUTTON)return TO;
+        return FROM+STEP*(p+.42f*(float)(hash(b.seed()*31+p*7919+3)-.5));
+    }
+    /**
+     * Whether fist {@code p} is a heavy one (the last is): now and then, never two of them within three fists (each its own
+     * beat, its hit-stop its own), and none of the last eight before the last (a run of plain ones up to it: the last
+     * its own, not lost in one before it).
+     */
+    static boolean heavy(Beat b,int p){
+        if(p>=BUTTON)return true;
+        if(!drawn(b,p)||p>=BUTTON-8)return false;
+        for(int q=Math.max(0,p-3);q<p;q++)if(drawn(b,q))return false;
+        return true;
+    }
+    /** Whether fist {@code p} drew a heavy one (not the first few). */
+    private static boolean drawn(Beat b,int p){return p>=4&&hash(b.seed()*17+p*104729+5)<HEAVY;}
+    /**
+     * The way round the frame fist {@code p} comes from (radians on the screen: 0 from the right, a quarter turn from the
+     * top): round it by the golden angle, so that each comes from far round from the last; the last from the left, a
+     * little low.
+     */
+    static double angle(Beat b,int p){
+        if(p>=BUTTON)return Math.PI+.25;
+        return p*2.39996323+(b.seed()&1023)*.0061+.5*(hash(b.seed()*13+p*7+11)-.5);
+    }
+    /** Which side of the frame fist {@code p} comes from: -1 the left, 1 the right (which of its arms it is). */
+    static int side(Beat b,int p){return Math.cos(angle(b,p))>=0?1:-1;}
+    /** How many fists have landed by {@code t}. */
+    static int landed(Beat b,float t){
+        if(t<FROM-.1f)return 0;
+        int n=Math.max(0,Math.min(COUNT,(int)Math.floor((t-FROM)/STEP)+2));
+        while(n>0&&lands(b,n-1)>t)n--;
+        return n;
+    }
+
+    // ───────────────────────────── where ─────────────────────────────
+
+    /**
+     * Their face: how high its middle is over their feet (blocks: a player's head is from 1.5 to 2), how far out of their
+     * front a fist's knuckles land (the face is a quarter of a block out of their middle), how far across and up or down
+     * from its middle the fists land at the most, and how high their jaw is.
+     */
+    static final double FACE=1.74,OUT=.28,ACROSS=.19,UP_DOWN=.19,JAW=1.55;
+    /** Where fist {@code p} lands on their face: how far across (along {@code b.r}, the frame's right: their left), how high over their feet, how far out of their front. */
+    static double[] spot(Beat b,int p){
+        // the last: the middle of their face, a little low
+        if(p>=BUTTON)return new double[]{-.03,FACE-.03,OUT};
+        int s=b.seed()*29+p*131;
+        // on the side it comes from (their brow from above, their jaw from below, a cheek from the side), one in six
+        // near the middle, one in seven of those from the sides or from below on their jaw (a hook, an uppercut)
+        double a=angle(b,p),k=.35+.65*hash(s+1);
+        if(hash(s+3)<.17)k=.05+.15*hash(s+4);
+        double across=Math.cos(a)*ACROSS*k,up=FACE+Math.sin(a)*UP_DOWN*k;
+        if(Math.sin(a)<.3&&hash(s+5)<.14)up=JAW+.05*hash(s+6);
+        return new double[]{across,Math.max(JAW-.02,Math.min(FACE+.2,up)),OUT};
+    }
+    /** Where fist {@code p} lands on them as they are shown ({@code v}: without its own jolt, facing {@code facing}), in the world. */
+    static Vec3d hit(Beat b,Body v,float facing,int p){
+        double[] s=spot(b,p);
+        return StoneBeatdown.onBody(v,facing,-s[0],s[1],s[2]);
+    }
+    /** How high on their face fist {@code p} lands: -1 their jaw, 0 its middle, 1 their brow. */
+    static float high(Beat b,int p){return (float)Math.max(-1,Math.min(1,(spot(b,p)[1]-FACE)/UP_DOWN));}
+    /**
+     * Where fist {@code p} leaves from: just in front of the lens ({@code eye} looking along {@code z}, {@code x} its
+     * right and {@code y} its up, unturned; the frame {@code tan} high and {@code aspect} wide at a block, turned
+     * {@code roll} radians on the screen), at the frame's edge the way round it comes from (on the turned frame: where it
+     * is on the screen, turned back by the roll into the unturned view).
+     */
+    static Vec3d from(Beat b,int p,Vec3d eye,Vec3d x,Vec3d y,Vec3d z,double tan,double aspect,double roll){
+        int s=b.seed()*53+p*17;double a=angle(b,p),r=p>=BUTTON?.95:.74+.3*hash(s);
+        double d=DEPTH*(.85+.3*hash(s+4));
+        // on the screen (blocks across and up at its depth), then turned back by the roll
+        double sx=Math.cos(a)*r*tan*aspect*d,sy=Math.sin(a)*r*tan*d,c=Math.cos(roll),n=Math.sin(roll);
+        return eye.add(z.multiply(d)).add(x.multiply(sx*c+sy*n)).add(y.multiply(sy*c-sx*n));
+    }
+    /** Where {@code p} is on the frame (-1 to 1 across and up: past 1 off it), seen from {@code eye} as {@link #from} has it; NaN behind the lens. */
+    static double[] onFrame(Vec3d p,Vec3d eye,Vec3d x,Vec3d y,Vec3d z,double tan,double aspect,double roll){
+        Vec3d o=p.subtract(eye);double d=o.dotProduct(z);
+        if(d<=1e-6)return new double[]{Double.NaN,Double.NaN};
+        double vx=o.dotProduct(x),vy=o.dotProduct(y),c=Math.cos(roll),n=Math.sin(roll);
+        return new double[]{(vx*c-vy*n)/(d*tan*aspect),(vx*n+vy*c)/(d*tan)};
+    }
+
+    // ───────────────────────────── a fist this frame ─────────────────────────────
+
+    /** How far along its flight fist {@code p} is at {@code t} (0 leaving, 1 landed, a little more as it drives in, less as it is drawn back); NaN while it is not seen. */
+    static float reach(Beat b,int p,float t){
+        float at=lands(b,p),th=thrust(p),hold=hold(b,p);boolean heavy=heavy(b,p);
+        if(t<at-th||t>=at+hold+BACK)return Float.NaN;
+        // quicker and quicker, fastest as it lands
+        if(t<at)return (float)Math.pow((t-(at-th))/th,1.6);
+        float drive=DRIVE*(heavy?1.6f:1);
+        if(t<at+hold)return 1+drive*(float)Math.sin(Math.PI*Math.min(1,(t-at)/hold));
+        return 1-DRAWN*Ease.smooth((t-at-hold)/BACK,0,1);
+    }
+    /** How solid fist {@code p} is at {@code t} (fading as it is drawn back). */
+    static float shows(Beat b,int p,float t){
+        float at=lands(b,p),hold=hold(b,p);
+        return 1-Ease.smooth((t-at-hold)/BACK,.15f,1);
+    }
+    /** How big fist {@code p} is at {@code t} (of SIZE): out of nothing at the frame's edge as it leaves. */
+    static float grown(Beat b,int p,float t){
+        float th=thrust(p),at=lands(b,p),u=(t-(at-th))/th;
+        float g=.15f+.85f*Ease.smooth(u/GROW,0,1);
+        return p>=BUTTON?g*BUTTON_SIZE:g;
+    }
+    /** A fist this frame: where it left from, where it lands, which side, which, how far along (reach), how big (of the stand's own), how solid, heavy. */
+    record Fist(Vec3d from,Vec3d to,int side,int k,float in,float size,float alpha,boolean heavy){
+        /** Where it is now. */
+        Vec3d at(){return from.add(to.subtract(from).multiply(in));}
+        /** Where it was when it was {@code in} of its flight along (an afterimage of it). */
+        Vec3d at(float in){return from.add(to.subtract(from).multiply(in));}
+    }
+    /**
+     * Every fist seen at {@code t} on a camera at {@code eye} looking at {@code look}, its lens {@code fov} high, the frame
+     * {@code aspect} wide and turned {@code roll} radians; the one struck shown at {@code v} facing {@code facing}.
+     */
+    static List<Fist> fists(Beat b,float t,Body v,float facing,Vec3d eye,Vec3d look,double fov,double aspect,double roll){
+        var out=new ArrayList<Fist>();
+        if(!StoneBeatdown.pov(b,t))return out;
+        Vec3d z=look.subtract(eye);if(z.lengthSquared()<1e-8)return out;z=z.normalize();
+        Vec3d x=z.crossProduct(new Vec3d(0,1,0));if(x.lengthSquared()<1e-8)return out;x=x.normalize();
+        Vec3d y=x.crossProduct(z);
+        double tan=Math.tan(Math.toRadians(fov)/2);
+        int m=landed(b,t+BUTTON_THRUST+.01f);
+        for(int p=Math.max(0,m-18);p<m;p++){
+            float in=reach(b,p,t);if(Float.isNaN(in))continue;
+            out.add(new Fist(from(b,p,eye,x,y,z,tan,aspect,roll),hit(b,v,facing,p),side(b,p),p,in,SIZE*grown(b,p,t),shows(b,p,t),heavy(b,p)));
+        }
+        return out;
+    }
+    /** The fists as this client's camera sees them now (its eye, the way it looks, its lens and its tilt, the window's shape). */
+    static List<Fist> seen(Beat b,float t,float delta){
+        var mc=net.minecraft.client.MinecraftClient.getInstance();var cam=mc.gameRenderer.getCamera();
+        Vec3d eye=cam.getPos();var f=cam.getHorizontalPlane();
+        var window=mc.getWindow();double aspect=window.getFramebufferWidth()/(double)Math.max(1,window.getFramebufferHeight());
+        return fists(b,t,StoneBeatdown.victim(b,t,false),StoneBeatdown.facing(b,t),eye,eye.add(f.x(),f.y(),f.z()),StoneBeatdown.lens(b,delta),aspect,Math.toRadians(StoneBeatdown.tilt(b,t)));
+    }
+
+    // ───────────────────────────── the blows, for the jolts and the bursts ─────────────────────────────
+
+    /** A fist landed: when, which, how high on their face (-1 the jaw to 1 the brow), which side it comes from (+1 toward {@code b.r}), heavy. */
+    record Blow(float at,int k,float high,int side,boolean heavy){}
+    /** The last {@code n} fists landed by {@code t} (latest first). */
+    static List<Blow> blows(Beat b,float t,int n){
+        var out=new ArrayList<Blow>(n);
+        for(int p=landed(b,t)-1;p>=0&&out.size()<n;p--)out.add(new Blow(lands(b,p),p,high(b,p),side(b,p),heavy(b,p)));
+        return out;
+    }
+    /** How long before a fist lands its kick comes in (FxLib.kick: from just before it lands), and how long after it lands it is felt at the most (seconds: its kick and its snap long gone by then). */
+    static final float LEAD=.011f,FELT=.8f;
+    /**
+     * The fists felt at {@code t} (latest first): landed, or about to (a kick comes in from just before its fist lands),
+     * and not long gone; every one whose kick or snap is not yet nothing, so that none comes in nor drops out with a jump.
+     */
+    static List<Blow> felt(Beat b,float t){
+        var out=new ArrayList<Blow>();
+        for(int p=landed(b,t+LEAD)-1;p>=0;p--){
+            float at=lands(b,p);if(at<t-FELT)break;
+            out.add(new Blow(at,p,high(b,p),side(b,p),heavy(b,p)));
+        }
+        return out;
+    }
+    /**
+     * A fist's snap on them at {@code t}, landing at {@code at}: in over a frame or two as it lands (as FxLib.kick), held
+     * {@code hold} (its hit-stop), then back past where they were and settled ((1-cu)e^-u, u its time over {@code tau},
+     * c such that it is nothing in all), so that a flurry of them jerks them about without bending them ever further one
+     * way: a heavy one, held, rebounds the more.
+     */
+    static float snap(float t,float at,float tau,float hold){
+        if(t<at-.01f)return 0;
+        float peak=at+.015f;
+        if(t<peak)return Ease.smooth(t,at-.01f,peak);
+        if(t<peak+hold)return 1;
+        // (its rise, half its width, and its hold, given back)
+        float u=(t-peak-hold)/tau,c=1+(.0125f+hold)/tau;
+        return (1-c*u)*(float)Math.exp(-u);
+    }
+}

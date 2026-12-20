@@ -7,6 +7,9 @@
 //    between some; darker toward the top and the bottom
 //  2 the last blow throws them up: stripes down (Dir), violet, deep blue, magenta and dark violet, thinner pink, pale
 //    blue and yellow ones, a few thin white and pale yellow ones; lighter, nearly white, in a column behind them
+//  3 (2.213.0) their face beaten from right in front of it: upright stripes rushing down (Dir), salmon red, crimson,
+//    maroon and pale pink, thin white ones, a few deep and sky blue ones to the right; white flecks drifting over them;
+//    broad pale streaks of light shooting across on the slant; lighter behind their head
 // Each blow lights it a moment (Glow).
 in vec2 uv;
 in vec4 tint;
@@ -104,13 +107,60 @@ vec4 down(vec2 q,float a,float b){
  return vec4(col,1.);
 }
 
+// 3: upright stripes, salmon red to maroon at the frame's sides, lighter behind their head.
+// White flecks: one in a cell at most (its place, size and twinkle the cell's own), the cells drifting down and aside.
+float flecks(vec2 q,float n,vec2 drift,float most,float seed){
+ vec2 p=q*n+drift*Age,i=floor(p),f=fract(p);
+ if(h2(i*1.31+seed)>.5)return 0.;
+ vec2 c=vec2(h2(i+seed+1.7),h2(i+seed+5.3))*.6+.2;
+ float r=most*mix(.45,1.,h2(i+seed+9.1)),aa=px()*n*.75;
+ float tw=.6+.4*sin(Age*(9.+7.*h2(i+seed+2.9))+h2(i+seed+4.4)*6.28);
+ return (1.-smoothstep(r-aa,r+aa,length(f-c)))*tw;
+}
+vec4 rain(vec2 q,float a,float b){
+ float side=abs(b);
+ vec3 col=mix(vec3(.78,.33,.30),vec3(.40,.07,.10),smoothstep(.25,1.6,side));
+ // wide stripes of colour
+ vec3 s=streaks(b,a,5.,.85,vec2(.5,1.),5.,6.,.6,111.);
+ vec3 band=s.y<.32?vec3(.86,.40,.36):s.y<.55?vec3(.55,.10,.14):s.y<.78?vec3(.70,.18,.22):vec3(.95,.68,.64);
+ col=mix(col,band*(.85+.3*s.z),s.x*.9);
+ // a second set over them, finer
+ s=streaks(b,a,13.,.55,vec2(.25,.7),8.,4.,1.,123.);
+ band=s.y<.35?vec3(.97,.55,.50):s.y<.6?vec3(.40,.05,.09):s.y<.8?vec3(.85,.25,.28):vec3(1.,.82,.78);
+ col=mix(col,band*(.85+.3*s.z),s.x*.85);
+ // deep blue and sky blue to the right (the clip's)
+ float blue=smoothstep(.85,1.45,b);
+ s=streaks(b,a,9.,.65,vec2(.3,.8),9.,4.,1.,131.);
+ band=s.y<.55?vec3(.12,.20,.40):vec3(.45,.68,.86);
+ col=mix(col,band*(.85+.3*s.z),s.x*blue*.9);
+ // dark ink lines between some
+ s=streaks(b,a,8.,.3,vec2(.03,.07),7.,5.,.5,139.);
+ col=mix(col,vec3(.12,.02,.04),s.x*.8);
+ // thin white ones, fastest
+ s=streaks(b,a,34.,.2,vec2(.12,.3),14.,3.,1.2,149.);
+ col=mix(col,s.y<.6?vec3(1.):vec3(1.,.86,.86),s.x*(.75+.25*s.z));
+ // lighter behind their head, darker toward the frame's sides; the blows lighting it
+ float halo=exp(-dot(q,q)/.45);
+ col=mix(col,vec3(1.,.86,.82),.3*halo);
+ col*=mix(1.,.62,smoothstep(1.2,1.9,side));
+ col*=1.+.4*Glow;col+=vec3(.36,.2,.18)*Glow*halo;
+ // broad pale streaks of light shooting across on the slant (up to the right)
+ vec2 sl=normalize(vec2(1.,.62));
+ s=streaks(dot(q,vec2(-sl.y,sl.x)),dot(q,sl),2.4,.55,vec2(.12,.45),11.,2.2,2.4,157.);
+ col=mix(col,vec3(1.,.97,.96),s.x*(.16+.14*s.z));
+ // white flecks drifting over it all
+ float fl=max(flecks(q,6.,vec2(.35,1.3),.11,163.),flecks(q,11.,vec2(-.2,2.1),.1,171.));
+ col=mix(col,vec3(1.),fl*.9);
+ return vec4(col,1.);
+}
+
 void main(){
  float A=aspect();
  vec2 q=(uv-Center+Jolt*vec2(1./A,1.))*vec2(A,1.)*2.;
  vec2 d=length(Dir)>.5?normalize(Dir):vec2(1.,0.);
  // along the flow, and across it
  float a=dot(q,d),b=dot(q,vec2(-d.y,d.x));
- vec4 c=Mode==1?across(q,a,b):down(q,a,b);
+ vec4 c=Mode==1?across(q,a,b):Mode==2?down(q,a,b):rain(q,a,b);
  // a faint grain, still (the paint's, not the film's)
  c.rgb*=.97+.06*vnoise(q*vec2(90.,90.));
  fragColor=vec4(c.rgb*tint.rgb,c.a*Alpha*tint.a);

@@ -8,7 +8,7 @@ flat coloured polygons. All made here from noise and shapes (no images from anyw
                                  in which it wears away (a pixel goes when the wearing passes its value: tips and edges
                                  first, in broken bits), B its ink (the dark edge drawn under the light), A unused (255).
   textures/effect/fx_noise.png   256x256, tiling: R fine noise, G cells, B warped noise, A streaks (detail and flow).
-  textures/effect/fx_ramp.png    256x64: one colour ramp per 4 rows (palettes: FxTex.Palette, 16 at most), banded like cel shading.
+  textures/effect/fx_ramp.png    256x128: one colour ramp per 4 rows (palettes: FxTex.Palette, 32 at most), banded like cel shading.
   effects/fx_atlas.json          where each shape lies in the atlas (pixels) and its proportions.
 
 Everything is drawn twice as large and halved, so its edges are smooth. With FOLDER, writes there and not into the game.
@@ -273,13 +273,15 @@ def smear(w, h, seed):
     return np.clip(R, 0, 1), G, ink
 
 
-def limb(w, h, seed):
+def limb(w, h, seed, stitched=False):
     """
     (2.181.0) An arm thrown in a rush as anime draws it (Crazy Diamond's beatdown from its own eyes: the clip's arms from
     the frame's edges onto them), u along it from its shoulder's side (the tail, cut off) to its wrist (the head,
     rounded): as wide all along (a little narrower to the wrist), three cel tones lit from its one side (+v: its lit
     half, a pale line along it; its middle; a dark band along its other edge), faint streaks along it. Drawn matte: its
     ink (a little outside it) is its outline. It wears away from its tail.
+    (2.213.0, stitched: Stone Free's, the clip's blue arms of thread) A seam along it a little toward its lit side, sewn
+    across with short stitches, in its darkest tone.
     """
     rng = np.random.default_rng(seed)
     x, y = grid(w * SS, h * SS)
@@ -298,6 +300,14 @@ def limb(w, h, seed):
     tone = np.where(across > .1, .95, np.where(across > -.5, .7, .42))
     tone = tone + .1 * np.exp(-((across - .62) / .09) ** 2)
     R = body * np.clip(tone + .06 * (streak - .5), .3, .98)
+    if stitched:
+        # the seam (along it, from near its tail to before its wrist) and the stitches across it, one every STEP of u
+        c, step = .12, .055
+        along = (u > .1) & (u < .87)
+        seam = (np.abs(across - c) < .07) & along
+        k = (u - .1) / step
+        cross = (np.abs(k - np.round(k)) * step < .0055) & (np.abs(across - c) < .34) & along
+        R = np.where((seam | cross) & (body > .5), .1 * body, R)
     ink = below(av, (base * .86 + .085) * cap_ink, aa) * (u > .008)
     G = np.clip(.15 + .8 * u - .18 * (1 - streak) + .06 * (at(FINE, x, y, 2) - .5), 0, 1) * ink
     return np.clip(R, 0, 1), G, ink
@@ -618,6 +628,8 @@ SHAPES = [
     ('smear_b', 512, 128, lambda: smear(512, 128, 502)),
     # (2.181.0) Crazy Diamond's beatdown from its own eyes: an arm thrown in its rush (matte)
     ('limb', 512, 128, lambda: limb(512, 128, 503)),
+    # (2.213.0) Stone Free's beatdown from right in front of their face: its arm, stitched with its thread (matte)
+    ('limb_stitch', 512, 128, lambda: limb(512, 128, 504, True)),
     ('bolt_a', 512, 128, lambda: bolt(512, 128, 601)),
     ('bolt_b', 512, 128, lambda: bolt(512, 128, 602)),
     ('bolt_c', 512, 128, lambda: bolt(512, 128, 603)),
@@ -636,9 +648,14 @@ SIZE = 2048
 PAD = 4
 
 
+# (2.213.0) Shapes put where the shelves left room, once the others are laid on them (so that adding one moves none of the
+# others): the first place from the top, then the left, on a grid of 64 pixels.
+LATE = {'limb_stitch'}
+
+
 def layout():
-    """Shelf packing (by height, then as listed): name -> (x, y, w, h) in pixels."""
-    order = sorted(SHAPES, key=lambda s: -s[2])
+    """Shelf packing (by height, then as listed), then the LATE shapes into the room left: name -> (x, y, w, h) in pixels."""
+    order = sorted((s for s in SHAPES if s[0] not in LATE), key=lambda s: -s[2])
     x = y = shelf = 0
     out = {}
     for name, w, h, _ in order:
@@ -649,6 +666,19 @@ def layout():
         shelf = max(shelf, h)
     if y + shelf > SIZE:
         raise SystemExit('the atlas is full')
+    cell = 64
+    n = SIZE // cell
+    used = np.zeros((n, n), bool)
+    for x, y, w, h in out.values():
+        used[y // cell:(y + h + cell - 1) // cell, x // cell:(x + w + cell - 1) // cell] = True
+    for name, w, h, _ in (s for s in SHAPES if s[0] in LATE):
+        cw, ch = (w + cell - 1) // cell, (h + cell - 1) // cell
+        spot = next(((cx, cy) for cy in range(n - ch + 1) for cx in range(n - cw + 1) if not used[cy:cy + ch, cx:cx + cw].any()), None)
+        if spot is None:
+            raise SystemExit('the atlas is full')
+        cx, cy = spot
+        used[cy:cy + ch, cx:cx + cw] = True
+        out[name] = (cx * cell, cy * cell, w, h)
     return out
 
 
@@ -713,6 +743,10 @@ PALETTES = [
     # glint at the very top (sampled from the clip: the limb shape's three tones .42, .7, .95 land on the shadow, the
     # middle and the light; its lit band on the glint)
     ('arm', [(0, 0x241f0c), (.3, 0x66612a), (.6, 0x8c9a50), (.85, 0xf3e985), (.97, 0xfff8cc)]),
+    # 16 (2.213.0) Stone Free's arms thrown in its beatdown's rush from its own eyes (matte tones, the clip's blue arms,
+    # sampled from its own texture: its ink, the dark blue of its shadow, its blue, the pale sky blue where the light falls,
+    # a white glint at the very top; the limb shape's tones land on them as on Crazy Diamond's)
+    ('stone_arm', [(0, 0x10162e), (.3, 0x2b5a86), (.6, 0x4f9cc8), (.85, 0x93d8f0), (.97, 0xeefaff)]),
 ]
 
 
@@ -738,7 +772,7 @@ def ramp_row(stops, banded=True):
 
 
 def ramps():
-    img = np.zeros((64, 256, 4))
+    img = np.zeros((128, 256, 4))
     img[..., 3] = 1
     for i, (name, stops) in enumerate(PALETTES):
         row = ramp_row(PALETTES[0][1], False) if stops is None else ramp_row(stops)

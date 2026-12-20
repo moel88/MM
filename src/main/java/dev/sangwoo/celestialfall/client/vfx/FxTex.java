@@ -92,7 +92,9 @@ public final class FxTex {
          * along it (narrowing a little to the wrist), cel-shaded in three tones across it with a lit band, a dark ink
          * outline round it, its tail at the left (u 0, cut off at the frame's edge) and its head (the wrist) at the right.
          */
-        LIMB("limb");
+        LIMB("limb"),
+        /** (2.213.0, Stone Free's G) The same arm stitched with its thread: a seam along it a little toward its lit side, sewn across with short stitches, in its darkest tone. */
+        LIMB_STITCH("limb_stitch");
         final String key;
         float u0,v0,u1,v1;
         /** Height over width. */
@@ -152,7 +154,13 @@ public final class FxTex {
          * yellow light): its ink, a dark olive shadow, an olive green middle, a pale yellow where the light falls, a pale
          * cream glint at the very top.
          */
-        ARM("arm");
+        ARM("arm"),
+        /**
+         * (2.213.0) Stone Free's arms thrown in its beatdown's rush from its own eyes (matte tones, the clip's blue arms,
+         * from its own texture): its ink, the dark blue of its shadow, its blue, a pale sky blue where the light falls, a
+         * white glint at the very top.
+         */
+        STONE_ARM("stone_arm");
         final String key;
         Palette(String key){this.key=key;}
         public String key(){return key;}

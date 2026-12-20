@@ -1,12 +1,10 @@
 package dev.sangwoo.celestialfall.client.stand;
 
-import dev.sangwoo.celestialfall.client.KagenoFire;
 import dev.sangwoo.celestialfall.client.kageno.Ease;
 import dev.sangwoo.celestialfall.client.kageno.FxLib;
 import dev.sangwoo.celestialfall.client.stand.StandBeatdown.Body;
 import dev.sangwoo.celestialfall.client.stand.StoneBeatdown.Beat;
 import dev.sangwoo.celestialfall.client.vfx.FxFrame;
-import dev.sangwoo.celestialfall.client.vfx.FxLayer;
 import dev.sangwoo.celestialfall.client.vfx.FxMeshes;
 import dev.sangwoo.celestialfall.client.vfx.FxSolids;
 import dev.sangwoo.celestialfall.client.vfx.FxTex;
@@ -22,7 +20,6 @@ import java.util.Map;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.Vec3d;
-import org.joml.Matrix4f;
 import static dev.sangwoo.celestialfall.client.stand.HeavyPunchFx.RING_B_FRONT;
 import static dev.sangwoo.celestialfall.client.stand.HeavyPunchFx.RING_FRONT;
 import static dev.sangwoo.celestialfall.client.stand.HeavyPunchFx.RING_SOFT_FRONT;
@@ -35,8 +32,8 @@ import static dev.sangwoo.celestialfall.client.stand.StonePunchFx.WHITE;
 /**
  * The light of Stone Free's G (2.212.0; StoneBeatdown has what it is and its clock): drawn as its R's is (the textured
  * effects: pale sky blue and white, a pale layer under the large pieces so that they are seen against a bright sky too),
- * with the violet of its gathering light and the orange of the flame its user names it in. Its threads are
- * StoneBeatdownRender's; this is everything round them.
+ * with the violet of its gathering light. Its threads are StoneBeatdownRender's; this is everything round them. (2.213.0:
+ * no flame as its user names it, at the user's word: the boom of it is the camera's, StoneBeatdown.jolt.)
  * <ul>
  * <li>① its fist cocked: violet and sky light swirled in round it, rings of air closing in, threads of light winding in,
  * motes drawn in, a hard glint as it is cocked;</li>
@@ -44,8 +41,6 @@ import static dev.sangwoo.celestialfall.client.stand.StonePunchFx.WHITE;
  * its way; on their face a burst, a flash, lines of speed, a white crescent of air bowed out past them, rings of shock,
  * light out of the back of their head, a little blood, a smear after them as they are knocked back (no cutscene: a
  * burst in the air, on a guard, or a guard broken);</li>
- * <li>③ the flame (orange, on upright planes fixed in the world as a fire block's: KagenoFire.flames) round its user's
- * sides and back as it is named, flaring up; embers rising, its glow behind them;</li>
  * <li>④ a glint in its user's eyes;</li>
  * <li>⑤⑥ the rush: a smear after every fist, its body's and its flying arms', and on them every fist's burst (Stone
  * Free's rush's: StoneRushFx.struck) with lines of air run in to it from about them; its last blow's light gathered in
@@ -67,8 +62,8 @@ final class StoneBeatdownFx {
     static final double GRAVITY=StoneSeverFx.GRAVITY;
     /** How far all of it is seen from (blocks). */
     static final double FAR=96;
-    /** Its gathering light's violet, its flame's orange and amber. */
-    static final int VIOLET=0xb48cff,FLAME=0xff8a2a,AMBER=0xffc56a;
+    /** Its gathering light's violet. */
+    static final int VIOLET=0xb48cff;
     /** Half the opening blow's burst, the last blow's, the slam's (blocks). */
     static final double OPEN_HALF=StonePunchFx.BURST_HALF*.75,LAST_HALF=StonePunchFx.BURST_HALF*1.3,SLAM_HALF=StonePunchFx.BURST_HALF*1.1;
     /** The last blow's impact frame, in the thread's blue. */
@@ -83,8 +78,6 @@ final class StoneBeatdownFx {
     static Paint ink(float a){return StoneRushFx.ink(a);}
     static Paint violet(float a,float heat){return Paint.light(Palette.WHITE,a,heat).tint(VIOLET);}
     static Paint violetFlow(float heat){return Paint.flow(Palette.WHITE,1,heat).tint(VIOLET);}
-    static Paint flame(float a,float heat){return Paint.light(Palette.WHITE,a,heat).tint(FLAME);}
-    static Paint amber(float a,float heat){return Paint.light(Palette.WHITE,a,heat).tint(AMBER);}
 
     /** A beatdown this frame: its clock, the stand's body (null: not drawn this frame), the one struck as drawn (null: none) and the way they face, and whether its hand and its thread arm are this frame's. */
     record Shown(Beat b,float t,StandPresence.Body stand,Body v,float facing,boolean hand,boolean arm){}
@@ -95,10 +88,16 @@ final class StoneBeatdownFx {
     private static float delta;
 
     static boolean showing(){return !FRAME.isEmpty();}
+    /**
+     * (2.213.0) Whether this client's cutscene camera is in its face shot this frame (StoneBeatdown.povOnCamera: its
+     * flurry is drawn, not its rush from outside), and whether the flurry's arms are on the screen already ({@link #under}).
+     */
+    static boolean pov,armsUnder;
 
     /** Gathers this frame's beatdowns (within 96 blocks of the camera); returns whether anything of them shows. */
     static boolean prepare(MinecraftClient mc,float tickDelta,Vec3d camera){
-        FRAME.clear();eye=camera;delta=tickDelta;
+        FRAME.clear();eye=camera;delta=tickDelta;armsUnder=false;
+        var on=StoneBeatdown.onCamera();pov=on!=null&&StoneBeatdown.povOnCamera(on,tickDelta);
         if(mc.world==null){STRUCK.clear();return false;}
         var all=StoneBeatdown.all();
         if(!STRUCK.isEmpty())STRUCK.keySet().removeIf(k->!all.contains(k));
@@ -150,7 +149,6 @@ final class StoneBeatdownFx {
             if(s.arm)arm(m,s);
             opened(mc,m,s);
             if(!s.b.scene())continue;
-            aura(m,s);
             eyes(m,s);
             rush(m,s);
             if(s.hand)loaded(m,s);
@@ -438,57 +436,8 @@ final class StoneBeatdownFx {
         }
     }
 
-    // ───────────────────────────── ③ the flame, ④ its eyes ─────────────────────────────
+    // ───────────────────────────── ④ its eyes ─────────────────────────────
 
-    /** How strongly its user's flame burns at {@code t} (0 to 1): up as it is named, on through its eyes, gone as the rush gets going. */
-    static float burning(float t){return Ease.smooth(t,StoneBeatdown.NAME-.05f,StoneBeatdown.FLARE)*(1-Ease.smooth(t,StoneBeatdown.FIRST,StoneBeatdown.FIRST+.45f));}
-    /** Its flare as it is named (0 to 1, a kick). */
-    static float flare(float t){return FxLib.kick(t,StoneBeatdown.FLARE,.5f);}
-    /** The flame's light round its user: a glow behind them (kept off them: the effect layer draws over bodies), embers rising round them, and a ring of it run out over the ground as it flares. */
-    private static void aura(FxTex.Mesh m,Shown s){
-        var b=s.b;float t=s.t,on=burning(t);if(on<=.01f||b.from==null||!m.light())return;
-        float fl=flare(t);int seed=b.seed()*5+101;
-        Vec3d back=b.from.subtract(b.f.multiply(.55)).add(0,1.05,0);
-        float flicker=.85f+.15f*(float)Math.sin(t*31)*(float)Math.sin(t*17+1);
-        m.sprite(back,(1.6+.6*fl)*flicker,0,Shape.GLOW,flame(.45f*on*(1+.6f*fl),1.15f));
-        m.sprite(back.add(0,.5,0),(1.1+.4*fl),t*.7,Shape.GLOW,amber(.3f*on,1.25f));
-        for(int k=0;k<26;k++){
-            float period=.7f+.5f*(float)Ease.hash(seed+k*7),u=((t+(float)Ease.hash(seed+k*11)*period)%period)/period;
-            double az=Math.toRadians(80+200*Ease.hash(seed+k*13))+.6*Math.sin(t*1.3+k);
-            Vec3d d=b.f.multiply(Math.cos(az)).add(b.r.multiply(Math.sin(az)));
-            double rad=.45+.45*Ease.hash(seed+k*17)+.25*u;
-            Vec3d p=b.from.add(d.multiply(rad)).add(.06*Math.sin(t*7+k),.1+2.3*u*(.6+.4*Ease.hash(seed+k*19))*(1+.4*fl),.06*Math.cos(t*6+k));
-            float al=on*(float)Math.sin(Math.PI*u)*(.6f+.4f*(float)Math.sin(t*(20+k%7)+k));
-            m.sprite(p,(.05+.04*Ease.hash(seed+k))*(1-.4*u),t*3+k,Shape.FLARE_B,(k%3==0?amber(al,1.6f):flame(al,1.5f)).seed(seed+k*3));
-        }
-        float ru=(t-StoneBeatdown.FLARE)/.55f;
-        if(ru>=0&&ru<1){
-            Vec3d g=new Vec3d(b.from.x,b.from.y+.05,b.from.z);double R=(.4+2.4*Ease.out(ru,0,.8f))/RING_SOFT_FRONT;
-            m.plane(g,new Vec3d(R,0,0),new Vec3d(0,0,R),Shape.RING_SOFT,flame(.55f*(1-ru)*Ease.smooth(ru,0,.05f),1.2f).seed(seed+1));
-            double Q=(.3+1.8*Ease.out(ru,0,.6f))/RING_FRONT;
-            m.plane(g.add(0,.01,0),new Vec3d(Q,0,0),new Vec3d(0,0,Q),Shape.RING,amber(.6f*(1-ru),1.3f).worn(Ease.smooth(ru,.2f,.9f),.2f).seed(seed+2));
-        }
-    }
-    /** The flame round its user (orange cells on upright planes fixed in the world: KagenoFire.flames), born one after another round their sides and back, rising, cooling as they go. */
-    static void flames(Shown s,List<Vec3d> pts,List<float[]> cells){
-        var b=s.b;float t=s.t,on=burning(t);if(on<=.01f||b.from==null)return;
-        float fl=flare(t);int seed=b.seed()*13+7;
-        float rate=.016f,from=StoneBeatdown.NAME-.05f;
-        int first=(int)Math.floor((t-1.0f-from)/rate),last=(int)Math.floor((t-from)/rate);
-        for(int k=Math.max(0,first);k<=last;k++){
-            float born=from+k*rate+(float)Ease.hash(seed+k*3)*rate;
-            float life=.55f+.3f*(float)Ease.hash(seed+k*5),u=(t-born)/life;if(u<0||u>=1)continue;
-            // round their sides and back (not in front of them: the camera is there as it is named)
-            double az=Math.toRadians(80+200*Ease.hash(seed+k*7));
-            double rad=.36+.32*Ease.hash(seed+k*11)+.18*u;
-            Vec3d d=b.f.multiply(Math.cos(az)).add(b.r.multiply(Math.sin(az)));
-            double y=.15+1.55*Ease.hash(seed+k*13)+(.8+.6*Ease.hash(seed+k*17))*u*(1+.7*fl);
-            float size=(float)((.2+.2*Ease.hash(seed+k*19))*(1+.45*fl)*Math.sin(Math.PI*Math.min(1,u*1.25+.12)));
-            float alpha=on*Ease.smooth(u,0,.1f)*(1-Ease.smooth(u,.7f,1));
-            pts.add(b.from.add(d.multiply(rad)).add(0,y,0));
-            cells.add(new float[]{size,alpha,(float)(.95-.62*u),.6f+.4f*(float)Ease.hash(seed+k*23),seed+k*29});
-        }
-    }
     /** A glint in its user's eyes as the camera is on them, and a hard one as the rush begins. */
     private static void eyes(FxTex.Mesh m,Shown s){
         var b=s.b;float t=s.t;if(t<StoneBeatdown.EYES-.05f||t>StoneBeatdown.RUSH+.2f||!m.light()||b.from==null)return;
@@ -507,10 +456,14 @@ final class StoneBeatdownFx {
     static float phantom(float t,int i){
         return StoneBeatdown.smooth((t-StoneBeatdown.FISTS_FROM-.06f)/.1f)*(1-StoneBeatdown.smooth((t-StoneBeatdown.DRAW)/.1f))*StoneRush.PHANTOMS[i][4]*StoneRush.PHANTOM_SHOW;
     }
-    /** The rush: a smear after every fist (its body's and its flying arms'), and on them every fist's burst with lines of air run in to it. */
+    /**
+     * The rush: a smear after every fist (its body's and its flying arms'), and on them every fist's burst with lines of
+     * air run in to it; (2.213.0) from right in front of their face on this client's camera, its flurry instead ({@link #flurry}).
+     */
     private static void rush(FxTex.Mesh m,Shown s){
         var b=s.b;float t=s.t;
         if(t<StoneBeatdown.FISTS_FROM-.05f||t>StoneBeatdown.DRAW+.6f)return;
+        if(pov&&StoneBeatdown.pov(b,t)){if(s.v!=null)flurry(m,s);return;}
         if(s.stand!=null&&t<StoneBeatdown.DRAW+.12f){
             float on=StoneBeatdown.barrage(t);
             fists(m,b,s.stand,t-StoneBeatdown.FISTS_FROM,b.seed(),1,on,true);
@@ -530,7 +483,7 @@ final class StoneBeatdownFx {
             Vec3d on=StoneBeatdown.onBody(s.v,s.facing,-side*.1,y,.22),p=near(on,.2);
             Vec3d go=b.f.subtract(b.r.multiply(side*.2)).normalize();
             float u=age/DiamondRushFx.BLOW;
-            StoneRushFx.struck(m,new DiamondRushFx.Hit(p,.42*(.85+.3*Ease.hash(seed+5))*(heavy?DiamondRushFx.HEAVY_SIZE:1),age,u,go,false,s.v.feet().y,seed,k,heavy));
+            StoneRushFx.struck(m,new DiamondRushFx.Hit(p,RUSH_BLOW*(.85+.3*Ease.hash(seed+5))*(heavy?DiamondRushFx.HEAVY_SIZE:1),age,u,go,false,s.v.feet().y,seed,k,heavy));
             // lines of air run in to it from about them as it lands (the flying arms' from every side)
             if(!m.light()||age>=.12f)continue;
             float la=Ease.smooth(age,0,.01f)*(1-age/.12f);
@@ -574,6 +527,145 @@ final class StoneBeatdownFx {
             m.stretch(q,q.add(w.multiply(.45*sz)),.04*sz,k%3==0?Shape.STREAK_B:Shape.STREAK,StoneRushFx.light(.6f*la*(1-life),1.2f).seed(seed+k*13+3));
         }
     }
+    // ───────────────────────────── ⑤′ (2.213.0) the rush from right in front of their face ─────────────────────────────
+
+    /**
+     * (2.213.0) Its flurry from right in front of their face (StoneFlurry): each fist's arm behind it back out past the
+     * frame's edge it came from (the clip's blue arm, stitched with its thread: {@link #arms}), white air along its flight,
+     * a small flash where it leaves; each one's burst on their face as it lands ({@link #blows}); a pale glow behind their
+     * head, flaring with a heavy fist ({@link #halo}).
+     */
+    static void flurry(FxTex.Mesh m,Shown s){
+        var b=s.b;float t=s.t;
+        // its arms, unless they are on the screen already (drawn before the effect layer: solid, not light)
+        if(m.light()||!armsUnder)arms(m,s);
+        halo(m,s);
+        if(m.light())for(var f:StoneFlurry.seen(b,t,delta)){
+            int sd=b.seed()+f.k()*131;
+            // fired: a small flash where it leaves (no ring of air: so near the lens it would be a ring across the frame)
+            float fired=t-(StoneFlurry.lands(b,f.k())-StoneFlurry.thrust(f.k()));
+            if(fired>=0&&fired<.07f){float k=1-fired/.07f;m.sprite(f.at(.06f),.045+.05*(1-k),fired*20,Shape.FLARE,sky(.55f*k*k,1.5f).seed(sd+3));}
+            // white air along its flight behind it (the clip's pale streaks), gone as it lands
+            if(f.in()>.15f&&f.in()<1){
+                Vec3d head=f.at(f.in()),tail=f.at(Math.max(0,f.in()-.5f));
+                m.stretch(tail,head,AIR_HALF*f.size()/StoneFlurry.SIZE,Shape.STREAK,white(.32f*f.alpha(),1.2f).seed(sd+7));
+            }
+        }
+        blows(m,s);
+    }
+    /** How strongly a flurry fist's white air shows, and its half width at the fist's full size (blocks). */
+    static final double AIR_HALF=.034;
+    /**
+     * (2.213.0) The flurry's arms: from where each fist was shot out of the frame's edge to the fist, the clip's blue arm
+     * (cel-shaded in three tones, lit from above, its ink round it, stitched along with its thread; the matte pass), a
+     * heavy one's streak of sky light down it (the light pass), worn from its tail once it has landed; the far ones first
+     * (they are drawn without depth of their own: the near over them).
+     */
+    static void arms(FxTex.Mesh m,Shown s){
+        var b=s.b;float t=s.t;
+        var fists=new ArrayList<>(StoneFlurry.seen(b,t,delta));
+        Vec3d eye=m.camera();
+        fists.sort((x,y)->Double.compare(y.at(Math.min(1,y.in())).squaredDistanceTo(eye),x.at(Math.min(1,x.in())).squaredDistanceTo(eye)));
+        for(var f:fists){
+            int sd=b.seed()+f.k()*131;float in=Math.min(1,f.in());
+            float since=t-StoneFlurry.lands(b,f.k());
+            float wear=Ease.smooth(since,-.005f,StoneFlurry.SEEN*.55f),a=f.alpha()*(1-wear);
+            if(a<=.01f||in<=ARM_SHOWS)continue;
+            // from out past the frame's edge (on back along its line toward the lens, no nearer than ARM_NEAR) to the fist
+            Vec3d head=f.at(in),tail=armTail(eye,f);
+            Vec3d d=head.subtract(tail),side=d.crossProduct(eye.subtract(tail.add(head).multiply(.5)));
+            if(d.lengthSquared()<=1e-4||side.lengthSquared()<=1e-10)continue;
+            // lit from above: its lit half (the shape's +v) up
+            side=side.normalize();if(side.y<0)side=side.multiply(-1);
+            // as wide as its fist's forearm all along (the frame's perspective widens it toward the lens)
+            double w=ARM_HALF*f.size();
+            m.stretch(tail,head,side,w,ARM_SHAPE,Paint.matte(Palette.STONE_ARM,ARM_SHOWN*a).worn(wear,.3f).seed(sd+5));
+            if(f.heavy())m.stretch(tail,head,side,w*.3,Shape.STREAK,sky(.24f*a,1.4f).worn(wear,.3f).seed(sd+1));
+        }
+    }
+    /** The flurry's arms' shape (the LIMB, stitched with its thread). */
+    static final Shape ARM_SHAPE=Shape.LIMB_STITCH;
+    /**
+     * How far along its flight a flurry fist is before its arm is drawn, and how strongly it shows; its stroke's half width
+     * (blocks, of its fist's size: the arm in the LIMB shape fills .58 of it all along, as wide as the forearm of a fist its
+     * full size); how near the lens its far end may come (blocks) and how far back along its line it reaches past where the
+     * fist was shot (of its flight: out past the frame's edge). Its colours are its own blue's (FxTex.Palette.STONE_ARM).
+     */
+    static final float ARM_SHOWS=.02f,ARM_SHOWN=.96f;
+    static final double ARM_HALF=.135,ARM_NEAR=.13,ARM_BACK=.6;
+    /** Where a flurry fist's arm comes in from: back along its line from where it was shot (toward the lens, out past the frame's edge) as far as ARM_BACK of its flight, but no nearer the lens than ARM_NEAR blocks. */
+    static Vec3d armTail(Vec3d eye,StoneFlurry.Fist f){
+        Vec3d from=f.from(),back=from.subtract(f.to());
+        double lo=0,hi=ARM_BACK;
+        if(from.add(back.multiply(hi)).distanceTo(eye)<ARM_NEAR){
+            if(from.distanceTo(eye)<=ARM_NEAR)return from;
+            for(int i=0;i<12;i++){double mid=(lo+hi)/2;if(from.add(back.multiply(mid)).distanceTo(eye)<ARM_NEAR)hi=mid;else lo=mid;}
+            hi=lo;
+        }
+        return from.add(back.multiply(hi));
+    }
+    /**
+     * (2.213.0) Each flurry fist's burst on their face as it lands (Stone Free's rush's, StoneRushFx.struck: smaller than
+     * from outside, their face is near the lens; the last the biggest), thrown on into their face from the lens; a heavy
+     * one's sparks flung out round it across the frame.
+     */
+    static void blows(FxTex.Mesh m,Shown s){
+        var b=s.b;float t=s.t;
+        Body v=StoneBeatdown.victim(b,t,false);float facing=StoneBeatdown.facing(b,t);
+        for(var w:StoneFlurry.blows(b,t,40)){
+            float age=t-w.at();if(age>=DiamondRushFx.BLOW)break;if(age<0)continue;
+            int seed=b.seed()+w.k()*131+7;boolean last=w.k()>=StoneFlurry.BUTTON;
+            Vec3d on=StoneFlurry.hit(b,v,facing,w.k()),p=near(on,.05);
+            Vec3d go=on.subtract(eye);if(go.lengthSquared()<1e-6)continue;go=go.normalize();
+            double size=RUSH_BLOW*POV_BLOW*(.85+.3*Ease.hash(seed+5))*(w.heavy()?DiamondRushFx.HEAVY_SIZE:1)*(last?POV_LAST:1);
+            StoneRushFx.struck(m,new DiamondRushFx.Hit(p,size,age,age/DiamondRushFx.BLOW,go,false,v.feet().y,seed,w.k(),w.heavy()));
+            if(!w.heavy()||!m.light())continue;
+            // sparks flung out round it (and a little back toward the lens), across the frame
+            Vec3d side=right(go),upv=up(go,side);float on0=Ease.smooth(age,0,.01f);
+            for(int j=0;j<(last?POV_LAST_SPARKS:POV_SPARKS);j++){
+                int sd=seed+j*17;float life=.28f+.2f*(float)Ease.hash(sd+1);if(age>=life)continue;
+                double az=Ease.hash(sd+2)*Math.PI*2;
+                Vec3d d=side.multiply(Math.cos(az)).add(upv.multiply(Math.sin(az))).subtract(go.multiply(.3+.3*Ease.hash(sd+3))).normalize();
+                StonePunchFx.spark(m,FxToss.over(on.subtract(go.multiply(.04)),d.multiply(1.3+1.6*Ease.hash(sd+4)),3.0,GRAVITY,v.feet().y,.36,.6),age,life,j%3==0?WHITE:SKY,on0,sd,.022);
+            }
+        }
+    }
+    /** How big a fist's burst on them is from outside (blocks: Stone Free's rush's). */
+    static final double RUSH_BLOW=.42;
+    /** How big the flurry's bursts are (of its rush's from outside), the last's (of a heavy one's); how many sparks a heavy one flings, and the last. */
+    static final double POV_BLOW=.36,POV_LAST=1.7;
+    static final int POV_SPARKS=7,POV_LAST_SPARKS=16;
+    /** (2.213.0) A pale glow behind their head (rimming it against the red), flickering with the fists, flaring with a heavy one. */
+    static void halo(FxTex.Mesh m,Shown s){
+        if(!m.light())return;
+        var b=s.b;float t=s.t;
+        float in=Ease.smooth(t,StoneBeatdown.POV_FROM,StoneBeatdown.POV_FROM+.08f);if(in<=.003f)return;
+        Vec3d back=StoneBeatdown.onBody(s.v,s.facing,0,StoneFlurry.FACE+.04,-.4);
+        float heavy=0;
+        for(var x:StoneFlurry.felt(b,t))if(x.heavy())heavy=Math.max(heavy,FxLib.kick(t,x.at(),.08f)*(x.k()>=StoneFlurry.BUTTON?1.3f:1));
+        float pulse=.85f+.15f*(float)Math.sin(t*41);
+        m.sprite(back,.8*pulse,t*.6,Shape.GLOW,sky(.5f*in,1.15f).seed(b.seed()+899));
+        m.sprite(back,.55+.2*heavy,-t*.9,Shape.GLOW,white((.18f+.45f*heavy)*in,1.3f).seed(b.seed()+901));
+    }
+    /**
+     * (2.213.0) What of it is solid and drawn like the effects, on the screen before the effect layer: its flurry's arms
+     * from right in front of their face (in the layer their blue over the red would be taken for light added, and bloom
+     * and linger). Tested against the scene's depth (their fists' far ends sink into the face they strike), not written to it.
+     */
+    static void under(org.joml.Matrix4f matrix,Vec3d camera,double ticks){
+        armsUnder=false;
+        if(!pov)return;
+        List<Shown> rushing=new ArrayList<>();
+        for(var s:FRAME)if(s.b.scene()&&s.v!=null&&StoneBeatdown.pov(s.b,s.t))rushing.add(s);
+        if(rushing.isEmpty())return;
+        var m=FxTex.begin(matrix,camera,false,ticks);if(m==null)return;
+        for(var s:rushing)arms(m,s);
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();com.mojang.blaze3d.systems.RenderSystem.depthMask(false);com.mojang.blaze3d.systems.RenderSystem.disableCull();
+        FxTex.end(m,false,1,0);
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(true);com.mojang.blaze3d.systems.RenderSystem.enableCull();
+        armsUnder=true;
+    }
+
     /** Its last blow's light gathered in its fist as it draws it back, quicker and quicker, crackling, gone as it is thrown. */
     private static void loaded(FxTex.Mesh m,Shown s){
         var b=s.b;float t=s.t;if(t<StoneBeatdown.DRAW||t>=StoneBeatdown.FINAL)return;
@@ -922,20 +1014,9 @@ final class StoneBeatdownFx {
         }
     }
 
-    // ───────────────────────────── the flame's cells (the effect layer's anime fire) ─────────────────────────────
-
-    /** The flame round its user as it is named: orange cells on upright planes fixed in the world (KagenoFire.flames). */
-    static void dust(Matrix4f matrix,Vec3d camera){
-        if(FRAME.isEmpty()||!FxLayer.available()||!KagenoFire.ready())return;
-        var world=MinecraftClient.getInstance().world;if(world==null)return;
-        List<Vec3d> pts=new ArrayList<>();List<float[]> cells=new ArrayList<>();
-        for(var s:FRAME)if(s.b.scene())flames(s,pts,cells);
-        if(!pts.isEmpty())KagenoFire.flames(matrix,camera,pts,cells,(float)(world.getTime()+delta));
-    }
-
     // ───────────────────────────── the light it casts ─────────────────────────────
 
-    /** The light its gathering fists, its blows, its flame, its threads and its slam throw on the world round them; its last blow's impact frame; short afterglow as they fly and are yanked. */
+    /** The light its gathering fists, its blows, its threads and its slam throw on the world round them; its last blow's impact frame; short afterglow as they fly and are yanked. */
     static void frame(FxFrame f,Vec3d camera){
         var mc=MinecraftClient.getInstance();if(mc.world==null)return;
         for(var s:FRAME){
@@ -948,8 +1029,6 @@ final class StoneBeatdownFx {
             if(b.scene()){
                 float since=t-StoneBeatdown.LANDS;
                 if(since>=0&&since<.5f)f.light(facePoint(b),0xc8ecff,9,3f*Ease.smooth(since,0,.015f)*(float)Math.pow(1-since/.5f,.8));
-                float on=burning(t);
-                if(on>.01f&&b.from!=null)f.light(b.from.add(0,1.1,0).subtract(b.f.multiply(.4)),FLAME,6.5,(1.3f+1.4f*flare(t))*on*(.88f+.12f*(float)Math.sin(t*29)));
                 float r=StoneBeatdown.barrage(t);
                 if(r>.01f&&s.v!=null)f.light(StoneBeatdown.chest(b,s.v,t),0xa8f0ff,5,.9f*r*(.75f+.25f*(float)Math.sin(t*Math.PI/StoneRush.HALF)));
                 float last=t-StoneBeatdown.FINAL;

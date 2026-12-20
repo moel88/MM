@@ -27,7 +27,10 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * ({@link StoneThreads}: wound on the arm's two ends, coming undone in a spiral, one line between), drawn once the body
  * is, in a layer and with a picture of its own (textures/entity/stone_free_thread.png: pale sky blue and white, its
  * twist drawn on it; smoothed as it is drawn, as a thread a pixel or two wide has to be). The bones are turned and moved
- * for the one body being drawn and put back as they were; the model's cubes and its texture are not changed.
+ * for the one body being drawn and put back as they were; the model's cubes and its texture are not changed. (2.213.0,
+ * its beatdown's rush from its own eyes: StoneFlurry) A fist shot out of the screen is the same model with only its
+ * forearm's cubes drawn (the forearm, the hand and its fingers), solid, the whole body turned onto the fist's flight and
+ * made smaller (its look's frame) before anything else.
  */
 public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> {
     /** Its size: a unit of the model a sixteenth of a block, as it is built (the top of its head 31.68 units: 1.98 blocks; 2.198.0, the user's file V8). */
@@ -66,6 +69,14 @@ public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> 
         if(look==null){shadowOpacity=1;super.render(e,yaw,delta,matrices,buffers,light);return;}
         shadowOpacity=look.alpha*look.shadow;
         matrices.push();
+        // (2.213.0) one of the fists its beatdown's rush shoots from its own eyes: the whole body taken about its feet
+        // (turned onto the fist's flight and made smaller: its normals by the inverse's transpose, of the determinant
+        // MatrixStack.scale keeps), as Crazy Diamond's
+        if(look.frame!=null){
+            var top=matrices.peek();top.getPositionMatrix().mul(new org.joml.Matrix4f(look.frame));
+            var n=new org.joml.Matrix3f(look.frame).invert().transpose();
+            n.scale((float)Math.cbrt(Math.abs(look.frame.determinant())));top.getNormalMatrix().mul(n);
+        }
         if(look.lean!=0||look.roll!=0){
             // forward is (-sin yaw, cos yaw): a turn about (up x forward) tips its head forward, one about forward tips it to its right
             double r=Math.toRadians(yaw);float fx=(float)-Math.sin(r),fz=(float)Math.cos(r);
@@ -84,6 +95,14 @@ public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> 
         for(var b=bone;b!=null;b=b.getParent()){
             if(b.getName().equals("left_arm"))return 0;
             if(b.getName().equals("right_arm"))return 1;
+        }
+        return -1;
+    }
+    /** (2.213.0) Which forearm this bone is of, its hand and fingers with it (0 left, 1 right; -1: none of either). */
+    static int forearm(software.bernie.geckolib.cache.object.GeoBone bone){
+        for(var b=bone;b!=null;b=b.getParent()){
+            if(b.getName().equals("left_forearm"))return 0;
+            if(b.getName().equals("right_forearm"))return 1;
         }
         return -1;
     }
@@ -203,7 +222,7 @@ public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> 
     @Override public void renderCubesOfBone(MatrixStack matrices,software.bernie.geckolib.cache.object.GeoBone bone,net.minecraft.client.render.VertexConsumer buffer,int light,int overlay,float red,float green,float blue,float alpha){
         var look=drawing;
         if(look!=null&&look.armsOnly){
-            int arm=arm(bone);if(arm<0)return;
+            int arm=look.forearms?forearm(bone):arm(bone);if(arm<0)return;
             float show=arm==0?look.showL:look.showR;if(show<=.003f)return;
             red*=show;green*=show;blue*=show;
         }
@@ -223,8 +242,9 @@ public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> 
     /** (2.190.0) A stand fading in or out, or an afterimage coming out or going back, is drawn see-through; otherwise as the figure is. */
     @Override public RenderLayer getRenderType(StoneFreeEntity e,Identifier texture,VertexConsumerProvider buffers,float delta){
         var look=e.look(delta);
-        // (2.199.0) its rush's flying arms: added light, lit by themselves
-        if(look!=null&&look.armsOnly)return RenderLayer.getEyes(texture);
+        // (2.199.0) its rush's flying arms: added light, lit by themselves ((2.213.0) not those its rush from its own eyes
+        // shoots: solid, as the rest of it is)
+        if(look!=null&&look.armsOnly&&!look.solid)return RenderLayer.getEyes(texture);
         if(look!=null&&look.alpha<.999f)return RenderLayer.getEntityTranslucent(texture);
         return super.getRenderType(e,texture,buffers,delta);
     }
@@ -232,7 +252,7 @@ public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> 
         var look=e.look(delta);
         if(look==null)return super.getRenderColor(e,delta,light);
         // (2.199.0) added light is as strong as its colour: its strength is in the colour, not in how solid it is
-        if(look.armsOnly)return Color.ofRGBA(look.red*look.alpha,look.green*look.alpha,look.blue*look.alpha,1f);
+        if(look.armsOnly&&!look.solid)return Color.ofRGBA(look.red*look.alpha,look.green*look.alpha,look.blue*look.alpha,1f);
         return Color.ofRGBA(look.red,look.green,look.blue,look.alpha);
     }
 }

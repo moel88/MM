@@ -15,9 +15,12 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.entity.Entity;
 
 /**
- * Stone Free's beatdown's painted backdrops (2.212.0): its two painted shots as the clip's (the storyboard's ⑥ and ⑦;
- * the rest of it is the world's), drawn anew (shaders/core/stone_beatdown_stage; none of the clip's pictures).
+ * Stone Free's beatdown's painted backdrops (2.212.0): its painted shots as the clip's (the storyboard's ⑤′ (2.213.0),
+ * ⑥ and ⑦; the rest of it is the world's), drawn anew (shaders/core/stone_beatdown_stage; none of the clip's pictures).
  * <ul>
+ * <li>(2.213.0) Their face beaten from right in front of it (⑤′): upright stripes in salmon red, crimson, maroon and
+ * pale pink, thin white ones among them, a few of deep blue and sky blue to one side, rushing down; white flecks drifting
+ * over them, a few broad pale streaks of light shooting across on the slant; lighter behind their head (3).</li>
  * <li>The two from the side as the rush ends and both draw back for the last blow (⑥): streaks across in crimson, maroon,
  * dark violet and rose, a few thin white ones among them, rushing past the way away from the one struck (1).</li>
  * <li>The last blow throwing them up (⑦): stripes down in violet, deep blue, magenta, a little yellow and white,
@@ -49,8 +52,13 @@ public final class StoneStage {
     /** The light the bodies are drawn in through a painted shot (full: it has no sun nor shade), or -1 for the world's own. */
     public static int light(Entity e){return hidden()?0xF000F0:-1;}
 
-    /** How hard the blows light the backdrop at {@code t} (0 to 1): each fist of the rush as it lands (a heavy one most), its last blow hardest. */
+    /** How hard the blows light the backdrop at {@code t} (0 to 1): each fist of the rush as it lands (a heavy one most; (2.213.0) in its face shot, its flurry's), its last blow hardest. */
     static float swell(StoneBeatdown.Beat b,float t){
+        if(StoneBeatdown.pov(b,t)){
+            float w=0;
+            for(var x:StoneFlurry.felt(b,t))w+=(x.heavy()?(x.k()>=StoneFlurry.BUTTON?1f:.7f):.1f)*FxLib.kick(t,x.at(),x.heavy()?.1f:.05f);
+            return Math.min(1,w);
+        }
         float w=FxLib.kick(t,StoneBeatdown.FINAL,.24f);
         int n=StoneBeatdown.fists(b,t);
         for(int k=Math.max(0,n-4);k<n;k++)w+=(DiamondRushHits.heavy(k,b.seed)?.6f:.26f)*FxLib.kick(t,StoneBeatdown.fistAt(b,k),.09f);
@@ -58,7 +66,7 @@ public final class StoneStage {
     }
     /**
      * The way the streaks rush on the screen (unit): across it (⑥) away from the one struck, whichever side of the frame
-     * they are on (the way to them is its user's facing); down it (⑦).
+     * they are on (the way to them is its user's facing); down it (⑦, and (2.213.0) ⑤′).
      */
     static float[] dir(StoneBeatdown.Beat b,int mode,net.minecraft.client.render.Camera camera){
         if(mode!=1)return new float[]{0,-1};
@@ -76,7 +84,7 @@ public final class StoneStage {
         var window=MinecraftClient.getInstance().getWindow();
         set("ScreenSize",window.getFramebufferWidth(),window.getFramebufferHeight());
         seti("Mode",mode);
-        set("Age",t-(mode==1?StoneBeatdown.SIDE_FROM:StoneBeatdown.FLY));set("Seed",(b.seed&1023)/97f);
+        set("Age",t-(mode==1?StoneBeatdown.SIDE_FROM:mode==2?StoneBeatdown.FLY:StoneBeatdown.POV_FROM));set("Seed",(b.seed&1023)/97f);
         set("Center",.5f,.5f);set("Glow",swell(b,t));
         float[] d=dir(b,mode,c.camera());set("Dir",d[0],d[1]);
         set("Alpha",1);
@@ -92,7 +100,7 @@ public final class StoneStage {
         var window=MinecraftClient.getInstance().getWindow();
         set("ScreenSize",window.getFramebufferWidth(),window.getFramebufferHeight());
         set("Dir",1,0);
-        for(int m=1;m<=2;m++){seti("Mode",m);quad(0);}
+        for(int m=1;m<=3;m++){seti("Mode",m);quad(0);}
     }
     /** One quad over the whole screen (or, {@code alpha} 0, over one pixel and unseen), no depth. */
     private static void quad(float alpha){

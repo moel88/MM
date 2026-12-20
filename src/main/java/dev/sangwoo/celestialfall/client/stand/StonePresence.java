@@ -17,6 +17,9 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * Every Stone Free that is out, as this client sees it (2.190.0, user request: "이제 스탠드로 이식하자 화살로 나오게 하고
@@ -129,6 +132,13 @@ public final class StonePresence {
             var rush=s.place(p,delta,look);
             s.held.set(look);s.heldAt=s.puppet.getPos();s.heldYaw=s.puppet.getYaw();s.heldDelta=delta;
             if(look.alpha<.003f)continue;
+            // (2.213.0) its beatdown's rush from right in front of their face on this client's cutscene camera: not it
+            // (behind the lens) but the flurry of its fists shot into their face out of the frame's edges (StoneFlurry)
+            if(s.beat!=null&&StoneBeatdown.povOnCamera(s.beat,delta)){
+                s.body=new StandPresence.Body(s.puppet.getPos(),s.puppet.getYaw(),look.scale);s.bodyFrame=frames;
+                flurry(mc,c,s,delta);
+                continue;
+            }
             if(c.frustum()!=null&&!c.frustum().isVisible(bounds(s.puppet,look)))continue;
             s.drawn=true;
             var at=s.puppet.getPos();float yaw=s.puppet.getYaw();
@@ -168,6 +178,53 @@ public final class StonePresence {
             look.set(ghost);s.put(p,delta,look,s.front?s.shape:null);
         }
     }
+    /**
+     * (2.213.0) Its beatdown's rush from right in front of their face on this client's cutscene camera (StoneFlurry): each
+     * fist its forearm alone, smaller than its own, solid and lit full (its own texture), turned onto its flight; a pale
+     * blue afterimage or two behind it as it flies (added light, as its rush's flying arms).
+     */
+    private static void flurry(MinecraftClient mc,WorldRenderContext c,Presence s,float delta){
+        var b=s.beat;float t=b.age(delta);var cam=c.camera();Vec3d eye=cam.getPos();
+        var f=cam.getHorizontalPlane();Vec3d look=eye.add(f.x(),f.y(),f.z());
+        var window=mc.getWindow();double aspect=window.getFramebufferWidth()/(double)Math.max(1,window.getFramebufferHeight());
+        double lens=StoneBeatdown.lens(b,delta),tan=Math.tan(Math.toRadians(lens)/2);Vec3d z=new Vec3d(f.x(),f.y(),f.z());
+        var fists=StoneFlurry.fists(b,t,StoneBeatdown.victim(b,t,false),StoneBeatdown.facing(b,t),eye,look,lens,aspect,Math.toRadians(StoneBeatdown.tilt(b,t)));
+        var dispatcher=mc.getEntityRenderDispatcher();int i=0;
+        for(var fist:fists){
+            int stance=fist.side()>0?StoneFreeStance.RUSH_R:StoneFreeStance.RUSH_L,arm=fist.side()>0?1:0;
+            float[] fr=StoneRush.fists()[stance][arm],sr=StoneRush.shoulders()[stance][arm];
+            // its arm at rest (its frame facing south): from its shoulder to its fist, turned onto the fist's flight
+            var fistRest=new Vector3f(-fr[1],fr[2],fr[0]);var along=new Vector3f(fistRest).sub(-sr[1],sr[2],sr[0]);
+            if(along.lengthSquared()<1e-8f)continue;along.normalize();
+            Vec3d line=fist.to().subtract(fist.from());double len=line.length();if(len<1e-4)continue;
+            var to=new Vector3f((float)(line.x/len),(float)(line.y/len),(float)(line.z/len));
+            var turn=new Quaternionf().rotationTo(along,to);
+            for(int g=0;g<=FLURRY_GHOSTS;g++){
+                // the fist itself, then its afterimages behind it as it flies
+                float in=fist.in()-g*FLURRY_GAP;
+                if(g>0&&(fist.in()>=1||in<=.08f))continue;
+                // no bigger than its share of the frame where it is (close to the lens, not a slab across it)
+                Vec3d at=fist.at(in);
+                var frame=new Matrix3f().set(turn).scale(StoneFlurry.capped(fist,at.subtract(eye).dotProduct(z),tan));
+                if(i>=s.flurry.length)return;
+                if(s.flurry[i]==null)s.flurry[i]=new StonePuppet(mc.world);
+                var puppet=s.flurry[i++];var l=puppet.look;
+                l.only(stance);l.armL=l.armR=1;l.showL=arm==0?1:0;l.showR=arm==1?1:0;
+                l.armsOnly=true;l.forearms=true;l.solid=g==0;l.frame=frame;l.scale=1;l.out=1;l.shadow=0;l.glow=0;l.lean=l.roll=0;
+                l.alpha=g==0?fist.alpha():fist.alpha()*(g==1?FLURRY_GHOST:FLURRY_GHOST*.45f);
+                if(g==0){l.red=l.green=l.blue=1;}else{l.red=StoneRush.RED;l.green=StoneRush.GREEN;l.blue=StoneRush.BLUE;}
+                l.trailF=l.trailS=l.lagF=l.lagS=l.swingF=l.swingS=l.lead=0;
+                l.aim=0;l.reach=0;l.slack=0;l.spin=0;l.quiver=0;l.ripple=0;
+                puppet.age=s.puppet.age;
+                var off=frame.transform(new Vector3f(fistRest));
+                Vec3d put=at.subtract(off.x,off.y,off.z);
+                puppet.place(put,0);
+                dispatcher.render(puppet,put.x-eye.x,put.y-eye.y,put.z-eye.z,0,delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
+            }
+        }
+    }
+    /** How many afterimages follow each flying fist, how far behind each the next is (of its flight), how strongly the first shows. */
+    static final int FLURRY_GHOSTS=2;static final float FLURRY_GAP=.16f,FLURRY_GHOST=.32f;
     /**
      * (2.200.0) What of a body has to be in sight for it to be drawn: the body itself, and through its strong punch the
      * whole way to where its fist is thrown (its arm reaches far from its body).
@@ -209,6 +266,8 @@ public final class StonePresence {
         private final float[] ages=new float[5];private final int[] order=new int[5];
         /** (2.212.0) Its beatdown this frame, if its stances are on it (null: not). */
         StoneBeatdown.Beat beat;
+        /** (2.213.0) The fists of its beatdown's rush from right in front of their face and their afterimages (StoneFlurry). */
+        final StonePuppet[] flurry=new StonePuppet[72];
         /** Whether it stands in front of its user this frame (its rush's place: {@code shape}). */
         boolean front;
         final float[] scratch=new float[StoneFreeStance.NAMES.size()];

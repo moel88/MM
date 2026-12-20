@@ -16,7 +16,8 @@
   "restore",
   "blood",
   "glass",
-  "arm"
+  "arm",
+  "stone_arm"
  ],
  "shapes": {
   "blade": {
@@ -94,6 +95,12 @@
   "limb": {
    "x": 512,
    "y": 1792,
+   "w": 512,
+   "h": 128
+  },
+  "limb_stitch": {
+   "x": 1536,
+   "y": 1280,
    "w": 512,
    "h": 128
   },

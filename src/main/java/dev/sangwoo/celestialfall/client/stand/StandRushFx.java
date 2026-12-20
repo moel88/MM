@@ -283,14 +283,15 @@ public final class StandRushFx {
     public static void solids(dev.sangwoo.celestialfall.client.vfx.FxSolids s){DiamondPunchFx.solids(s);DiamondBeatdownFx.solids(s);DiamondBreakFx.solids(s);}
     /**
      * (2.181.0) The textured effects that are solid things (FxTex, drawn on the screen before the effect layer, so the
-     * layer's light is added over them, not taken for light): Crazy Diamond's arms thrown in its rush from its own eyes.
+     * layer's light is added over them, not taken for light): Crazy Diamond's arms thrown in its rush from its own eyes,
+     * and (2.213.0) Stone Free's thrown into a face in its beatdown's rush.
      */
-    public static void under(Matrix4f matrix,Vec3d camera,double ticks){DiamondBeatdownFx.under(matrix,camera,ticks);}
+    public static void under(Matrix4f matrix,Vec3d camera,double ticks){DiamondBeatdownFx.under(matrix,camera,ticks);StoneBeatdownFx.under(matrix,camera,ticks);}
     /** (2.170.0) The textured effects' passes (FxTex): Crazy Diamond's rush (DiamondRushFx), its ink and dust in the blended pass, its light in the added one. */
     public static void tex(dev.sangwoo.celestialfall.client.vfx.FxTex.Mesh m){DiamondRushFx.tex(m);StoneRushFx.tex(m);StonePunchFx.tex(m);StoneBodyFx.tex(m);StoneSeverFx.tex(m);StoneLassoFx.tex(m);StoneMobiusFx.tex(m);StoneBeatdownFx.tex(m);DiamondPunchFx.tex(m);DiamondModeFx.tex(m);DiamondBloodFx.tex(m);DiamondBeatdownFx.tex(m);DiamondBreakFx.tex(m);DiamondComboFx.tex(m);}
     /** A little dust kicked up round the feet of whom the rush strikes, now and then (the effect layer's anime dust). */
     public static void dust(Matrix4f matrix,Vec3d camera){
-        GoldRushFx.dust(matrix,camera);GoldBeatdownFx.dust(matrix,camera);GoldComboFx.dust(matrix,camera);StoneBeatdownFx.dust(matrix,camera);
+        GoldRushFx.dust(matrix,camera);GoldBeatdownFx.dust(matrix,camera);GoldComboFx.dust(matrix,camera);
         if(!FxLayer.available()||!KagenoFire.ready())return;
         var world=MinecraftClient.getInstance().world;if(world==null)return;
         List<Vec3d> dust=new ArrayList<>();List<float[]> puffs=new ArrayList<>();

@@ -31,8 +31,9 @@ public final class CinematicHud {
         // (2.176.0) Crazy Diamond's beatdown (2.179.0: nothing over it: its shots are of the world, as they are)
         // (2.181.0: from its own eyes, lines rushing in at them)
         else if(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.cinematic()!=null)dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.overlay(c,delta);
-        // (2.212.0) Stone Free's beatdown: nothing over it (its painted backgrounds are the world's: StoneStage)
-        else if(dev.sangwoo.celestialfall.client.stand.StoneBeatdown.cinematic()!=null){}
+        // (2.212.0) Stone Free's beatdown (its painted backgrounds are the world's: StoneStage); (2.213.0) over its face
+        // shot, lines rushing in from the edges
+        else if(dev.sangwoo.celestialfall.client.stand.StoneBeatdown.cinematic()!=null)dev.sangwoo.celestialfall.client.stand.StoneBeatdown.overlay(c,delta);
         // (Kageno's: nothing over it but its hit count, below as every cutscene's)
         else if(StandClient.cinematic()!=null){}
         // (the samurai's G, 2.143.0: its own frames are drawn above)

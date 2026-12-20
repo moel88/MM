@@ -27,7 +27,7 @@ flat in ivec4 params;
 out vec4 fragColor;
 float dist(float d){return ProjMat[3][2]/(d*2.0-1.0+ProjMat[2][2]);}
 float scene(ivec2 p){return dist(texelFetch(Sampler1,clamp(p,ivec2(0),ivec2(ScreenSize)-1),0).r);}
-vec3 ramp(int palette,float x){return texture(Sampler2,vec2(clamp(x,0.0,1.0)*(254.0/256.0)+1.0/256.0,(float(palette)*4.0+2.0)/64.0)).rgb;}
+vec3 ramp(int palette,float x){return texture(Sampler2,vec2(clamp(x,0.0,1.0)*(254.0/256.0)+1.0/256.0,(float(palette)*4.0+2.0)/128.0)).rgb;}
 // the frame numbered f of a flipbook at row y0 (256 pixels each) whose frames are w pixels square, at l on the frame
 vec2 frameUv(float f,int y0,float w,vec2 l){
     float cols=floor(4096.0/w+.5);
