@@ -413,8 +413,8 @@ public final class StoneFreeRules {
     // forearm run out on thread as R's is, landing BEAT_CUT ticks on on the first one in its way as far as
     // StarPlatinumRules.REACH_BIG (Crazy Diamond's opening punch's reach and lane, {@link #beatLane}); a guard up breaks and
     // nothing more comes of it; no one there, nothing. Landing on one with no guard up, the cutscene: knocked back (as far as
-    // Crazy Diamond's: BEAT_BACK, between BEAT_HOLD_MIN and BEAT_HOLD_MAX ahead of its user), its user names it in a flare of
-    // flame (the clip's "스톤 프리", BEAT_SOUND), the rush pounds them through the clip's "오라오라…" (a blow every
+    // Crazy Diamond's: BEAT_BACK, between BEAT_HOLD_MIN and BEAT_HOLD_MAX ahead of its user), its user names it on the
+    // clip's boom (its "스톤 프리", BEAT_SOUND), the rush pounds them through the clip's "오라오라…" (a blow every
     // BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST), the last blow (BEAT_FINAL) throws them up and back, threads wind round them
     // in the air and sew them to the wall behind them (or to the ground, none there) on the clip's slam (BEAT_SEWN), and at
     // its end (BEAT_END) they are let go there at once. Its damage and cooldown are Crazy Diamond's beatdown's.
@@ -422,7 +422,7 @@ public final class StoneFreeRules {
     public static final int BEAT_CUT=16,BEAT_OPENER_LENGTH=30;
     /** The opening punch's shout (R's recording, stone_free_punch: its blow a tenth of a second in) begins this many ticks in. */
     public static final int BEAT_OPENER_SOUND=BEAT_CUT-2;
-    /** The clip's sound (stone_free_beatdown, tools/stand/cut_stone_beatdown.py) begins this many ticks in: the flame's boom as it is named. */
+    /** The clip's sound (stone_free_beatdown, tools/stand/cut_stone_beatdown.py) begins this many ticks in: its boom as it is named. */
     public static final int BEAT_SOUND=26;
     /**
      * The rush's blows: one every BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST (3.55 s: the clip's rush begins, its 22.47 s,

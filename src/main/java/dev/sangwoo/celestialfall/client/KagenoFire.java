@@ -86,8 +86,9 @@ public final class KagenoFire {
     public static void dust(Matrix4f m,Vec3d camera,List<Vec3d> pts,List<float[]> cells,float age){cells(m,camera,pts,cells,age,14);}
     /**
      * (2.212.0) Orange flame cells on the same fixed planes (shader mode 19: Stone Free's beatdown's flame as its user
-     * names it), each {size, alpha, heat, wisp, seed} as the fire cells': heat from black smoke through deep red, orange
-     * and amber to a yellow-white core, laid in flat bands with a thin dark edge.
+     * names it; since 2.213.0 not drawn there, at the user's word, and nowhere else yet), each {size, alpha, heat, wisp,
+     * seed} as the fire cells': heat from black smoke through deep red, orange and amber to a yellow-white core, laid in
+     * flat bands with a thin dark edge.
      */
     public static void flames(Matrix4f m,Vec3d camera,List<Vec3d> pts,List<float[]> cells,float age){cells(m,camera,pts,cells,age,19);}
     /**

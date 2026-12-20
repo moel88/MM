@@ -280,8 +280,8 @@ def limb(w, h, seed, stitched=False):
     rounded): as wide all along (a little narrower to the wrist), three cel tones lit from its one side (+v: its lit
     half, a pale line along it; its middle; a dark band along its other edge), faint streaks along it. Drawn matte: its
     ink (a little outside it) is its outline. It wears away from its tail.
-    (2.213.0, stitched: Stone Free's, the clip's blue arms of thread) A seam along it a little toward its lit side, sewn
-    across with short stitches, in its darkest tone.
+    (2.213.0, stitched: Stone Free's, the clip's blue arms of thread) A thin seam along it a little toward its lit side,
+    sewn across with short stitches, in a darker blue of its own (not black: drawn black they read as a zip).
     """
     rng = np.random.default_rng(seed)
     x, y = grid(w * SS, h * SS)
@@ -302,12 +302,12 @@ def limb(w, h, seed, stitched=False):
     R = body * np.clip(tone + .06 * (streak - .5), .3, .98)
     if stitched:
         # the seam (along it, from near its tail to before its wrist) and the stitches across it, one every STEP of u
-        c, step = .12, .055
+        c, step = .12, .075
         along = (u > .1) & (u < .87)
-        seam = (np.abs(across - c) < .07) & along
+        seam = (np.abs(across - c) < .045) & along
         k = (u - .1) / step
-        cross = (np.abs(k - np.round(k)) * step < .0055) & (np.abs(across - c) < .34) & along
-        R = np.where((seam | cross) & (body > .5), .1 * body, R)
+        cross = (np.abs(k - np.round(k)) * step < .0042) & (np.abs(across - c) < .27) & along
+        R = np.where((seam | cross) & (body > .5), .34 * body, R)
     ink = below(av, (base * .86 + .085) * cap_ink, aa) * (u > .008)
     G = np.clip(.15 + .8 * u - .18 * (1 - streak) + .06 * (at(FINE, x, y, 2) - .5), 0, 1) * ink
     return np.clip(R, 0, 1), G, ink

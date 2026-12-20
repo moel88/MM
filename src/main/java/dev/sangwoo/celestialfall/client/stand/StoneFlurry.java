@@ -58,8 +58,8 @@ final class StoneFlurry {
     static final float SIZE=.5f;
     /** How far in front of the lens it leaves from (blocks, a little more or less each; their face is some 0.6 away). */
     static final double DEPTH=.3;
-    /** How often a fist draws a heavy one (not the first few, nor one close after another). */
-    static final double HEAVY=.17;
+    /** The first heavy fist (the first few are plain), and how many fists from one heavy one's beat to the next. */
+    static final int FIRST_HEAVY=5,BEAT=9;
     /**
      * The longest a fist (its forearm and fist) may look on the frame, of the frame's half-height (the last a little
      * more), and how long its forearm and fist are at the stand's own size (blocks): close to the lens it is drawn no
@@ -82,18 +82,17 @@ final class StoneFlurry {
         return FROM+STEP*(p+.42f*(float)(hash(b.seed()*31+p*7919+3)-.5));
     }
     /**
-     * Whether fist {@code p} is a heavy one (the last is): now and then, never two of them within three fists (each its own
-     * beat, its hit-stop its own), and none of the last eight before the last (a run of plain ones up to it: the last
-     * its own, not lost in one before it).
+     * Whether fist {@code p} is a heavy one (the last is): on a beat, one every BEAT fists from FIRST_HEAVY (a fist or two
+     * late now and then), each far enough from the last that their head has come back from it before the next throws it
+     * back again; none of the last eight before the last (a run of plain ones up to it: the last its own, not lost in one
+     * just before it).
      */
     static boolean heavy(Beat b,int p){
         if(p>=BUTTON)return true;
-        if(!drawn(b,p)||p>=BUTTON-8)return false;
-        for(int q=Math.max(0,p-3);q<p;q++)if(drawn(b,q))return false;
-        return true;
+        if(p<FIRST_HEAVY||p>=BUTTON-8)return false;
+        int k=(p-FIRST_HEAVY)/BEAT;
+        return p==FIRST_HEAVY+BEAT*k+(int)(3*hash(b.seed()*17+k*104729+5));
     }
-    /** Whether fist {@code p} drew a heavy one (not the first few). */
-    private static boolean drawn(Beat b,int p){return p>=4&&hash(b.seed()*17+p*104729+5)<HEAVY;}
     /**
      * The way round the frame fist {@code p} comes from (radians on the screen: 0 from the right, a quarter turn from the
      * top): round it by the golden angle, so that each comes from far round from the last; the last from the left, a

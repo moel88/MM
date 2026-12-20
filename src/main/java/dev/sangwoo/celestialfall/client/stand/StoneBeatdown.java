@@ -48,9 +48,12 @@ import org.lwjgl.glfw.GLFW;
  * <p>
  * Its scenes, the storyboard's: ① its user glows and the stand draws its right fist back, light swirling into it; ② its
  * forearm runs out on thread (R's) into their face, a white crescent of air and a little blood, and they are knocked back,
- * dazed; ③ its user names it, the stand leaning in on their shoulder, flame flaring up round them (from in front, closing
- * in slowly); ④ its user's eyes, close; ⑤ the rush, its fists and its pale arms run out on thread from every side pounding
- * them, each fist jerking them; ⑥ the two from the side as the rush ends and both draw back for the last blow (its painted
+ * dazed; ③ its user names it, the stand leaning in on their shoulder (from in front, closing in slowly; (2.213.0, the
+ * user: "불 이펙트는 넣지말고") no flame: the camera alone shaken on the boom); ④ its user's eyes, close; ⑤ the rush, its
+ * fists and its pale arms run out on thread from every side pounding them, each fist jerking them, then (2.213.0, the
+ * user: "크레이지 다이아몬드처럼 1인칭으로 때리게", "그 전부 1인칭으로 만들지말고 영상처럼 만들어") ⑤′ the clip's shot
+ * of their face, from right in front of it, its fists shot into it out of every edge of the tipped frame (StoneFlurry);
+ * ⑥ the two from the side as the rush ends and both draw back for the last blow (its painted
  * background: speed lines across it, StoneStage); ⑦ the last blow, its arm run out on thread, throws them up and back, the
  * camera going up with them (lines down it); ⑧ its threads chase them up and wind round them; ⑨ yanked down, they are
  * slammed into the wall behind them (none there: the ground) and sewn to it; ⑩ close by them bound, its user beyond. They
@@ -70,8 +73,8 @@ public final class StoneBeatdown {
     /** The clip's sound begins (StoneFreeRules.BEAT_SOUND: the cut to ③). */
     static final float SOUND=StoneFreeRules.BEAT_SOUND/20f;
     /**
-     * The clip's cuts on its sound: ③ its naming (NAME), the flame flaring up on its boom (FLARE), the name said (VOICE
-     * to VOICED); ④ its user's eyes (EYES); ⑤ the rush (RUSH, and a second shot of it from RUSH2); ⑥ the two from the side
+     * The clip's cuts on its sound: ③ its naming (NAME), its boom (FLARE: (2.213.0) the camera shaken), the name said (VOICE
+     * to VOICED); ④ its user's eyes (EYES); ⑤ the rush (RUSH, and its face shot, ⑤′, from RUSH2); ⑥ the two from the side
      * (SIDE); ⑦ the last blow throwing them up (FLY); ⑧ its threads winding round them (SPIRAL); ⑨ yanked down and slammed
      * in (YANK, SLAM); ⑩ close by them bound (CLOSE).
      */
@@ -188,7 +191,7 @@ public final class StoneBeatdown {
 
     /** The opening punch's: R's own (its blow at its 0.1 s), BEAT_OPENER_SOUND ticks in. */
     static final GoldSounds.Cue[] OPENER_SOUND={new GoldSounds.Cue(StoneFreeRules.BEAT_OPENER_SOUND/20f,"stone_free_punch",1)};
-    /** The cutscene's: the user's clip's own (the name, the flame's boom, "오라오라…", the last blow, the slam), from the cut to ③. */
+    /** The cutscene's: the user's clip's own (the name, its boom, "오라오라…", the last blow, the slam), from the cut to ③. */
     static final GoldSounds.Cue[] SCENE_SOUNDS={new GoldSounds.Cue(SOUND,"stone_free_beatdown",1)};
     /** The opening blow's sound (R's: started BLOW_LEAD before it lands), how loud. */
     static final float BLOW_LEAD=StonePunch.BLOW_LEAD,BLOW_VOLUME=StonePunch.BLOW_VOLUME;
@@ -768,7 +771,7 @@ public final class StoneBeatdown {
         float yank=-8*Ease.smooth(t,YANK,YANK+.08f)*(float)Math.exp(-Math.max(0,t-YANK-.08f)/.25f);
         return (rush+last+yank)*(1-smooth((t-leaves(b))/RETURN));
     }
-    /** How much brighter its aura burns at {@code t}: as it winds up its punch, the flame's flare, through the rush, loading its last blow (held into it), its threads out, the slam. */
+    /** How much brighter its aura burns at {@code t}: as it winds up its punch, on the boom as it is named, through the rush, loading its last blow (held into it), its threads out, the slam. */
     static float glow(Beat b,float t){
         float open=.55f*wind(t)*(1-smooth((t-LANDS)/.3f));
         if(!b.scene)return open*(Float.isNaN(b.stopped)?1:1-smooth((t-b.stopped)/STOPPED));
@@ -1051,7 +1054,7 @@ public final class StoneBeatdown {
             return new Shot(eye,head.lerp(head(b,victim(b,t,false),t),.6).add(0,-.05,0),50-3*k);
         }
         if(t<CUTS[2]){
-            // ③ its user from in front (between them and the one struck), the stand leaning in on them, the flame flaring up; closing in slowly
+            // ③ its user from in front (between them and the one struck), the stand leaning in on them; closing in slowly
             k=u(t,CUTS[1],CUTS[2]);
             Vec3d eye=b.at(b.from,2.6-.7*k,1.45+.05*k,-.6+.15*k);
             return new Shot(eye,b.at(b.from,0,1.45,.45),46-8*k);
@@ -1206,27 +1209,30 @@ public final class StoneBeatdown {
      * close together jolt it at the most this much (of one).
      */
     static final float POV_JOLT=2f,POV_HEAVY_JOLT=2.4f,POV_HEAVIES=1.6f;
+    /** How much of those jolts shakes its eye in it (blocks: their face is some 0.8 from the lens, the other shots' faces several), the lens kicked in by all of them. */
+    static final double POV_SHAKE=.35;
     /** How hard each of its fists snaps their head in it (of the rush's own from outside), a heavy one's held through its hit-stop. */
     static final float POV_SNAP=.95f,POV_HEAVY_SNAP=2.3f;
     /** How every fist of its flurry snaps them at {@code t}: pushed back and lifted (blocks), leaned back, spun and rolled (degrees). */
     record Snap(double fw,double up,float lean,float spin,float roll){}
     /**
-     * Every fist of its flurry felt at {@code t} snapping them (StoneFlurry.snap: jerked about, not bent ever further one
-     * way): pushed back, leaned back (hardest off one under the jaw), spun and rolled round away from the side it comes
-     * from; a heavy one's held through its hit-stop, the last hardest.
+     * Every fist of its flurry felt at {@code t} snapping them: a plain one jerks their head round away from the side it
+     * comes from and a little back (StoneFlurry.snap: jerked about, not bent ever further one way); a heavy one throws it
+     * back and away (hardest off one under the jaw), held through its hit-stop, and it comes back (a kick: never thrown
+     * forward past where it was, into the lens), the last hardest.
      */
     static Snap povSnap(Beat b,float t){
         double fw=0,up=0;float lean=0,spin=0,roll=0;
         for(var w:StoneFlurry.felt(b,t)){
-            float j=w.heavy()?POV_HEAVY_SNAP*StoneFlurry.snap(t,w.at(),.065f,StoneFlurry.hold(b,w.k()))*(w.k()>=StoneFlurry.BUTTON?1.5f:1):POV_SNAP*StoneFlurry.snap(t,w.at(),.045f,0);
+            boolean heavy=w.heavy();
+            float j=heavy?POV_HEAVY_SNAP*kick(held(t,w.at(),StoneFlurry.hold(b,w.k())),w.at(),.045f)*(w.k()>=StoneFlurry.BUTTON?1.5f:1):POV_SNAP*StoneFlurry.snap(t,w.at(),.045f,0);
             if(j==0)continue;
             int s=b.seed+w.k()*7919,in=w.side();
             float x=(float)Ease.hash(s),h=w.high();
-            fw+=.03*j;up+=.008*j;
-            // (a plain one jerks their head; a heavy one throws it back, hardest off one under the jaw)
-            lean+=(w.heavy()?8-3*h+3*x:2.5f-1.5f*h+1.5f*x)*j;
-            spin+=in*(6.5f+2.5f*(float)Ease.hash(s+2))*j;
-            roll-=in*(3+3*(float)Ease.hash(s+1))*j;
+            fw+=(heavy?.03:.01)*j;up+=(heavy?.008:0)*j;
+            lean+=(w.k()>=StoneFlurry.BUTTON?10+2*x:heavy?7-3*h+3*x:1.2f-.8f*h+.8f*x)*j;
+            spin+=in*(heavy?4.5f+2*(float)Ease.hash(s+2):3.5f+1.5f*(float)Ease.hash(s+2))*j;
+            roll-=in*(heavy?2.5f+2.5f*(float)Ease.hash(s+1):1.5f+1.5f*(float)Ease.hash(s+1))*j;
         }
         return new Snap(fw,up,lean,spin,roll);
     }
@@ -1275,7 +1281,11 @@ public final class StoneBeatdown {
      */
     static Jolt jolt(Beat b,float t){
         float open=kick(t,LANDS,.12f),boom=kick(t,FLARE,.22f),last=kick(held(t,FINAL,FINAL_STOP),FINAL,.24f),yank=kick(t,YANK+.04f,.12f),slam=kick(t,SLAM,.2f),rush=0,heavy=0;
+        double shake=1;
         if(pov(b,t)){
+            // (their face a few tenths of a block from the lens: the eye shaken less, or their face is thrown about the
+            // frame by it; the lens kicked in as hard)
+            shake=POV_SHAKE;
             // (2.213.0) its face shot: each fist felt a little, a heavy one hard (each its own kick: gone by the next), the
             // last one hardest, held through its hit-stop
             for(var x:StoneFlurry.felt(b,t)){
@@ -1297,8 +1307,8 @@ public final class StoneBeatdown {
         }
         if(open+boom+last+yank+slam+rush+heavy<.001f)return Jolt.NONE;
         double ph=t*71;
-        double right=.06*open*Math.cos(ph)+.075*boom*Math.cos(ph*.8)+.012*rush*Math.cos(ph*1.7)+.034*heavy*Math.cos(ph*1.3)+.16*last*Math.cos(ph*.9)+.05*yank*Math.cos(ph*1.2)+.12*slam*Math.cos(ph*1.05);
-        double up=.035*open*Math.sin(ph*1.2)+.055*boom*Math.sin(ph*.9)+.01*rush*Math.sin(ph*1.9)+.026*heavy*Math.sin(ph)+.12*last*Math.sin(ph*1.15)+.04*yank*Math.sin(ph*1.4)+.14*slam*Math.sin(ph*.85);
+        double right=.06*open*Math.cos(ph)+.075*boom*Math.cos(ph*.8)+shake*(.012*rush*Math.cos(ph*1.7)+.034*heavy*Math.cos(ph*1.3))+.16*last*Math.cos(ph*.9)+.05*yank*Math.cos(ph*1.2)+.12*slam*Math.cos(ph*1.05);
+        double up=.035*open*Math.sin(ph*1.2)+.055*boom*Math.sin(ph*.9)+shake*(.01*rush*Math.sin(ph*1.9)+.026*heavy*Math.sin(ph))+.12*last*Math.sin(ph*1.15)+.04*yank*Math.sin(ph*1.4)+.14*slam*Math.sin(ph*.85);
         float roll=2.6f*last*(float)Math.sin(ph*.6)+2.2f*slam*(float)Math.sin(ph*.7);
         double lens=4*open+3.5*boom+.5*rush+1.6*heavy+7*last+1.5*yank+5*slam;
         return new Jolt(right,up,roll,lens);

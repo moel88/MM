@@ -587,12 +587,12 @@ final class StoneBeatdownFx {
     static final Shape ARM_SHAPE=Shape.LIMB_STITCH;
     /**
      * How far along its flight a flurry fist is before its arm is drawn, and how strongly it shows; its stroke's half width
-     * (blocks, of its fist's size: the arm in the LIMB shape fills .58 of it all along, as wide as the forearm of a fist its
-     * full size); how near the lens its far end may come (blocks) and how far back along its line it reaches past where the
+     * (blocks, of its fist's size: the arm in the LIMB shape fills .58 of it all along, a little narrower than the forearm
+     * of a fist its full size: the frame full of them, their face between); how near the lens its far end may come (blocks) and how far back along its line it reaches past where the
      * fist was shot (of its flight: out past the frame's edge). Its colours are its own blue's (FxTex.Palette.STONE_ARM).
      */
     static final float ARM_SHOWS=.02f,ARM_SHOWN=.96f;
-    static final double ARM_HALF=.135,ARM_NEAR=.13,ARM_BACK=.6;
+    static final double ARM_HALF=.105,ARM_NEAR=.13,ARM_BACK=.6;
     /** Where a flurry fist's arm comes in from: back along its line from where it was shot (toward the lens, out past the frame's edge) as far as ARM_BACK of its flight, but no nearer the lens than ARM_NEAR blocks. */
     static Vec3d armTail(Vec3d eye,StoneFlurry.Fist f){
         Vec3d from=f.from(),back=from.subtract(f.to());
@@ -605,20 +605,21 @@ final class StoneBeatdownFx {
         return from.add(back.multiply(hi));
     }
     /**
-     * (2.213.0) Each flurry fist's burst on their face as it lands (Stone Free's rush's, StoneRushFx.struck: smaller than
-     * from outside, their face is near the lens; the last the biggest), thrown on into their face from the lens; a heavy
-     * one's sparks flung out round it across the frame.
+     * (2.213.0) Each flurry fist's burst on their face as it lands (Stone Free's rush's, {@link #burst}: smaller than from
+     * outside, their face is near the lens; the last the biggest), thrown on into their face from the lens; a heavy one's
+     * sparks flung out round it across the frame.
      */
     static void blows(FxTex.Mesh m,Shown s){
         var b=s.b;float t=s.t;
         Body v=StoneBeatdown.victim(b,t,false);float facing=StoneBeatdown.facing(b,t);
         for(var w:StoneFlurry.blows(b,t,40)){
-            float age=t-w.at();if(age>=DiamondRushFx.BLOW)break;if(age<0)continue;
-            int seed=b.seed()+w.k()*131+7;boolean last=w.k()>=StoneFlurry.BUTTON;
+            float age=t-w.at();if(age>=POV_LIVES[2])break;if(age<0)continue;
+            boolean last=w.k()>=StoneFlurry.BUTTON;float lives=POV_LIVES[last?2:w.heavy()?1:0];if(age>=lives)continue;
+            int seed=b.seed()+w.k()*131+7;
             Vec3d on=StoneFlurry.hit(b,v,facing,w.k()),p=near(on,.05);
             Vec3d go=on.subtract(eye);if(go.lengthSquared()<1e-6)continue;go=go.normalize();
-            double size=RUSH_BLOW*POV_BLOW*(.85+.3*Ease.hash(seed+5))*(w.heavy()?DiamondRushFx.HEAVY_SIZE:1)*(last?POV_LAST:1);
-            StoneRushFx.struck(m,new DiamondRushFx.Hit(p,size,age,age/DiamondRushFx.BLOW,go,false,v.feet().y,seed,w.k(),w.heavy()));
+            double size=RUSH_BLOW*(w.heavy()?POV_HEAVY_BLOW:POV_BLOW)*(.85+.3*Ease.hash(seed+5))*(last?POV_LAST:1);
+            burst(m,new DiamondRushFx.Hit(p,size,age,age/lives,go,false,v.feet().y,seed,w.k(),w.heavy()));
             if(!w.heavy()||!m.light())continue;
             // sparks flung out round it (and a little back toward the lens), across the frame
             Vec3d side=right(go),upv=up(go,side);float on0=Ease.smooth(age,0,.01f);
@@ -630,10 +631,38 @@ final class StoneBeatdownFx {
             }
         }
     }
+    /**
+     * (2.213.0) A flurry fist's burst on their face: its rush's (StoneRushFx.struck: the burst inked and lit, its flare; a
+     * heavy one's glow, second flare, glint and lines thrown out) but a heavy one's ring of air its own size, and no ring
+     * of pressure nor light sprayed out of their back: thrown out round them from outside, so near the lens they were
+     * rings across the whole frame.
+     */
+    static void burst(FxTex.Mesh m,DiamondRushFx.Hit h){
+        float a=h.alpha();if(a<=0||h.u()>=1)return;
+        Vec3d go=h.way(),side=right(go),upv=up(go,side);
+        double turn=Ease.hash(h.seed())*Math.PI*2,half=h.size()/.81*1.05;
+        float life=h.u(),kick=a*(1-life)*(1-life);
+        m.sprite(h.at(),half,turn,Book.BURST,life,StoneRushFx.ink(.6f*a).seed(h.seed()));
+        m.sprite(h.at(),half,turn,Book.BURST,life,StoneRushFx.light(.88f*a,1.15f).seed(h.seed()));
+        m.sprite(h.at(),h.size()*.75,turn*.3,Shape.FLARE,StoneRushFx.light(kick,1.55f).seed(h.seed()+1));
+        // (a plain one no more: sixty a second, their glow and rings would be a haze over their face)
+        if(!h.heavy())return;
+        m.sprite(h.at(),h.size()*1.5,0,Shape.GLOW,StoneRushFx.light(.3f*a,1.0f));
+        double R=h.size()*(.3+.9*Ease.out(life,0,1))/DiamondBeatdownFx.RING_B_FRONT;
+        m.plane(h.at().subtract(go.multiply(.02)),side.multiply(R),upv.multiply(R),Shape.RING_B,StoneRushFx.light(.45f*a*(1-life),1.05f).worn(Ease.smooth(life,.3f,1),.2f).seed(h.seed()+2));
+        m.sprite(h.at(),h.size()*1.15,turn*.7+.8,Shape.FLARE,StoneRushFx.light(.7f*kick,1.7f).seed(h.seed()+10));
+        m.sprite(h.at(),h.size()*.5,turn*1.3,Shape.FLARE_B,StoneRushFx.light(kick,1.8f).seed(h.seed()+11));
+        m.sprite(h.at(),h.size()*(1.4+.9*Ease.out(life,0,.5f)),turn,Shape.RING_LINES,StoneRushFx.light(.7f*a*(1-life),1.25f).worn(Ease.smooth(life,.25f,.8f),.2f).seed(h.seed()+12));
+    }
     /** How big a fist's burst on them is from outside (blocks: Stone Free's rush's). */
     static final double RUSH_BLOW=.42;
-    /** How big the flurry's bursts are (of its rush's from outside), the last's (of a heavy one's); how many sparks a heavy one flings, and the last. */
-    static final double POV_BLOW=.36,POV_LAST=1.7;
+    /**
+     * How big the flurry's bursts are (of its rush's from outside: a plain one small, their face seen through the flurry;
+     * a heavy one's), the last's (of a heavy one's); how long a plain one's, a heavy one's and the last's last (seconds:
+     * sixty a second, the rush's own would be a cloud over their face); how many sparks a heavy one flings, and the last.
+     */
+    static final double POV_BLOW=.15,POV_HEAVY_BLOW=.56,POV_LAST=1.7;
+    static final float[] POV_LIVES={.09f,.2f,.26f};
     static final int POV_SPARKS=7,POV_LAST_SPARKS=16;
     /** (2.213.0) A pale glow behind their head (rimming it against the red), flickering with the fists, flaring with a heavy one. */
     static void halo(FxTex.Mesh m,Shown s){

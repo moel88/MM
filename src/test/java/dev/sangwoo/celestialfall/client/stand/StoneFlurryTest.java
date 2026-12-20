@@ -291,45 +291,36 @@ class StoneFlurryTest {
         }
     }
     /**
-     * (2.213.0, "타격감 좋게") Every fist snaps them about (in over a frame or two as it lands, a heavy one harder and held,
-     * the last hardest) without bending them ever further one way: their face stays where the shot has it.
+     * (2.213.0, "타격감 좋게") Every fist snaps them (in over a frame or two as it lands): the plain ones jerk their head
+     * about frame after frame without bending it ever further one way, a heavy one throws it back, held, and it comes
+     * back; never thrown forward toward the lens (their face would fill it), and back where it was before each heavy one.
      */
-    @Test void theirSnapsJerkThemAboutWithoutBendingThemOneWay(){
+    @Test void theirSnapsJerkThemAboutAndHeavyOnesThrowThemBack(){
         for(long start:new long[]{1000,1290,30307}){
             var b=scene(0,start);
-            StoneBeatdown.Snap last=null;double sum=0,lo=0,hi=0;int n=0;
+            StoneBeatdown.Snap last=null;double moved=0;int frames=0;
             for(float t=StoneBeatdown.POV_FROM;t<StoneBeatdown.POV_TO;t+=FRAME/4){
                 var s=StoneBeatdown.povSnap(b,t);
                 if(last!=null){
                     assertTrue(Math.abs(s.lean()-last.lean())<11&&Math.abs(s.spin()-last.spin())<11&&Math.abs(s.roll()-last.roll())<7,"they jump at "+t+": "+last+" to "+s);
                     assertTrue(Math.abs(s.fw()-last.fw())<.04&&Math.abs(s.up()-last.up())<.02,"they jump at "+t);
                 }
-                // (through its middle: not its first fists nor its last, theirs still to come back)
-                if(t>=StoneFlurry.FROM+.1f&&t<StoneFlurry.TO-.12f){sum+=s.lean();n++;lo=Math.min(lo,s.lean());hi=Math.max(hi,s.lean());}
+                assertTrue(s.lean()>-4,"thrown forward "+s.lean()+" degrees at "+t);
+                assertTrue(s.fw()>-.02,"thrown "+s.fw()+" toward the lens at "+t);
+                if(t>=StoneFlurry.FROM+.05f&&t<StoneFlurry.TO&&last!=null&&((int)(t*240))%4==0){moved+=Math.abs(s.spin()-last.spin())*4;frames++;}
                 last=s;
             }
-            double mean=sum/n;
-            // (snapped back, not leaned back ever further: before every fist settled back, it was some twenty degrees)
-            assertTrue(Math.abs(mean)<9,"bent "+mean+" degrees back through it on the whole");
-            assertTrue(hi-lo>15,"hardly snapped: "+lo+" to "+hi);
-            // the plain ones (sixty a second, too quick to tell one from the next) keep them jerking about frame after
-            // frame; a heavy one snaps them back as it lands (from just before it to just after, on the whole: the
-            // others' snaps go on meanwhile), the last hardest
-            double moved=0;int frames=0;
-            for(float t=StoneFlurry.FROM+.05f;t<StoneFlurry.TO;t+=FRAME){
-                var a=StoneBeatdown.povSnap(b,t-FRAME);var c=StoneBeatdown.povSnap(b,t);
-                moved+=Math.abs(c.lean()-a.lean())+Math.abs(c.spin()-a.spin());frames++;
-            }
-            assertTrue(moved/frames>2,"hardly jerked about: "+moved/frames+" degrees a frame");
-            float heavy=0;int heavies=0;
+            // the plain ones keep their head jerking (too quick to tell one from the next: sixty a second)
+            assertTrue(moved/frames>1.2,"hardly jerked about: "+moved/frames+" degrees a frame");
+            float hardest=0;
             for(int p=4;p<StoneFlurry.BUTTON;p++)if(StoneFlurry.heavy(b,p)){
                 float at=StoneFlurry.lands(b,p);
-                heavy+=StoneBeatdown.povSnap(b,at+.015f).lean()-StoneBeatdown.povSnap(b,at-.011f).lean();heavies++;
+                float before=StoneBeatdown.povSnap(b,at-.011f).lean(),after=StoneBeatdown.povSnap(b,at+.03f).lean();
+                assertTrue(before<12,"not back before heavy fist "+p+": "+before);
+                assertTrue(after-before>5,"heavy fist "+p+" does not throw them back: "+before+" to "+after);
+                hardest=Math.max(hardest,after);
             }
-            heavy/=heavies;
-            assertTrue(heavy>6,"a heavy one does not snap them back: "+heavy);
-            float button=StoneBeatdown.povSnap(b,StoneFlurry.TO+.015f).lean()-StoneBeatdown.povSnap(b,StoneFlurry.TO-.011f).lean();
-            assertTrue(button>=heavy,"the last not the hardest: "+button+" against "+heavy);
+            assertTrue(StoneBeatdown.povSnap(b,StoneFlurry.TO+.03f).lean()>=hardest,"the last not the hardest");
         }
     }
     /** Their backdrop lights up with the blows (a heavy one more, the last most), never past full; it is the red stripes through the face shot. */
