@@ -38,7 +38,10 @@ final class StoneFreePoses {
         float[] w=look.weights;
         float calm=1-.75f*w[StoneFreeStance.SUMMON]-look.fighting();
         motions.computeIfAbsent(bone,StoneFreeMotion::of).add(out,seconds,Math.max(0,Math.min(1,calm)),Math.max(0,Math.min(1,w[StoneFreeStance.IDLE])));
+        // (2.215.0) its beatdown's acting on top (StoneFreeLook.act)
+        if(look.acted){int part=parts.computeIfAbsent(bone,StoneFreeLook::part);if(part>=0)for(int i=0;i<6;i++)out[i]+=look.act[part*6+i];}
     }
+    private final Map<String,Integer> parts=new HashMap<>();
     /** The stances alone, weighed together, without the bone's own movement. */
     void stance(String bone,StoneFreeLook look,float[] out){
         var all=stances();float[] w=look.weights;

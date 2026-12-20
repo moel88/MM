@@ -47,17 +47,53 @@ public final class StoneFreeLook {
      * afterimage's first frame and as it comes out or goes back.
      */
     public float trailF,trailS,lagF,lagS,swingF,swingS,lead;
+    /**
+     * (2.215.0, user: "아직 너무 모션이 부자연스러워 그리고 전체적으로 너무너무 이상해", what was off picked as "사용자·스탠드가
+     * 굳어 있음", the way "순서는 두고 동작·구도 다시") Its beatdown's acting, laid on top of its stances and its own movement
+     * while {@code acted}: for each part ({@link #ACTS} of them, {@link #part}) a turn x, y, z (degrees, as Blockbench writes
+     * them) and an offset x, y, z (units), set every frame from the beatdown's clock (client StoneBeatdown.act). Its
+     * stances hold a pose; this is how it breathes, floats, leans in and is shaken through it.
+     */
+    public final float[] act=new float[ACTS*6];
+    public boolean acted;
+    /** The parts its acting moves: its root and its spine, then each limb's parts, the right before the left. */
+    public static final int ROOT=0,BODY=1,WAIST=2,CHEST=3,NECK=4,HEAD=5,ARM=6,FOREARM=8,HAND=10,LEG=12,SHIN=14,FOOT=16,ACTS=18;
+    /** The part a bone of the model is for its acting (-1: none; a finger, a pad or its shades go with the bone they are on). */
+    public static int part(String bone){
+        switch(bone){
+            case "root":return ROOT;
+            case "body":return BODY;
+            case "waist":return WAIST;
+            case "chest":return CHEST;
+            case "neck":return NECK;
+            case "head":return HEAD;
+            default:break;
+        }
+        int side=bone.startsWith("right_")?0:bone.startsWith("left_")?1:-1;
+        if(side<0)return -1;
+        String rest=bone.substring(side==0?6:5);
+        switch(rest){
+            case "arm":return ARM+side;
+            case "forearm":return FOREARM+side;
+            case "hand":return HAND+side;
+            case "leg":return LEG+side;
+            case "shin":return SHIN+side;
+            case "foot":return FOOT+side;
+            default:return -1;
+        }
+    }
     public StoneFreeLook(){weights[StoneFreeStance.IDLE]=1;}
 
     /** (2.199.0) How much of it is fighting (the guard and its rush's stances): its own movement at rest is stilled by that much. */
     public float fighting(){float s=0;for(int i=StoneFreeStance.GUARD;i<weights.length;i++)s+=weights[i];return Math.min(1,s);}
-    public StoneFreeLook only(int stance){java.util.Arrays.fill(weights,0);weights[stance]=1;return this;}
+    public StoneFreeLook only(int stance){java.util.Arrays.fill(weights,0);weights[stance]=1;acted=false;return this;}
     public StoneFreeLook set(StoneFreeLook o){
         System.arraycopy(o.weights,0,weights,0,weights.length);
         out=o.out;alpha=o.alpha;scale=o.scale;glow=o.glow;red=o.red;green=o.green;blue=o.blue;shadow=o.shadow;lean=o.lean;roll=o.roll;
         trailF=o.trailF;trailS=o.trailS;lagF=o.lagF;lagS=o.lagS;swingF=o.swingF;swingS=o.swingS;lead=o.lead;
         armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;solid=o.solid;forearms=o.forearms;frame=o.frame;
         aim=o.aim;reach=o.reach;toX=o.toX;toY=o.toY;toZ=o.toZ;slack=o.slack;spin=o.spin;quiver=o.quiver;ripple=o.ripple;
+        acted=o.acted;System.arraycopy(o.act,0,act,0,act.length);
         return this;
     }
     /** This look made {@code a} gone {@code k} of the way to {@code b} (either may be this one). */
@@ -72,6 +108,8 @@ public final class StoneFreeLook {
         armL=a.armL*j+b.armL*k;armR=a.armR*j+b.armR*k;showL=1;showR=1;armsOnly=false;solid=false;forearms=false;frame=null;
         // (2.200.0) the punch's arm is one body's alone: a look mixed of two throws none
         aim=0;reach=0;toX=0;toY=0;toZ=0;slack=0;spin=0;quiver=0;ripple=0;
+        // (2.215.0) its beatdown's acting likewise
+        acted=false;java.util.Arrays.fill(act,0);
         return this;
     }
 }

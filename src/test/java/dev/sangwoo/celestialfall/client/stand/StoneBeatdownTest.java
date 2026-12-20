@@ -112,6 +112,58 @@ class StoneBeatdownTest {
         for(float late:new float[]{.05f,.15f,.3f})watch(scene(0,1000,6),END+.6f,LANDS+late,"its word "+late+" s late");
     }
 
+    /**
+     * (2.215.0, the user: "아직 너무 모션이 부자연스러워 그리고 전체적으로 너무너무 이상해", what was off: "사용자·스탠드가 굳어
+     * 있음") Its user never jumps from one frame to the next at 60 fps (a blow thrown with its stand the quickest), and is
+     * never still through ③, ⑤, ⑥ and ⑩: in every half second there their torso and their head move; nor is its stand
+     * leaning in on them through ③ and at ease behind them through ⑩ (its head turning and its float rising and sinking).
+     */
+    @Test void itsUserAndItsStandActWithoutAJumpAndAreNeverStill()throws Exception{
+        dev.sangwoo.celestialfall.combat.MotionPose last=null;
+        for(float t=LANDS+.05f;t<END;t+=FRAME){
+            var p=StoneBeatdown.user(t);
+            if(last!=null){
+                for(int i=0;i<6;i++)for(int k=0;k<3;k++){
+                    float d=Math.abs(MathHelper.wrapDegrees(p.joint[i][k]-last.joint[i][k]));
+                    assertTrue(d<(i==2||i==3?25:12),"its user's joint "+i+"."+k+" turns "+d+" degrees in a frame at "+t);
+                }
+                for(int i=0;i<2;i++)assertTrue(Math.abs(p.elbow[i]-last.elbow[i])<15&&Math.abs(p.knee[i]-last.knee[i])<8,"an elbow or a knee jumps at "+t);
+                assertTrue(Math.abs(p.shift-last.shift)<.2&&Math.abs(p.bob-last.bob)<.2&&Math.abs(p.lean-last.lean)<.2,"their hips jump at "+t);
+            }
+            last=p;
+        }
+        float[][] scenes={{StoneBeatdown.NAME,StoneBeatdown.EYES},{StoneBeatdown.RUSH,StoneBeatdown.RUSH2},{StoneBeatdown.SIDE_FROM,StoneBeatdown.DRAW},{StoneBeatdown.CLOSE,END-.4f}};
+        for(float[] scene:scenes)for(float a=scene[0];a+.5f<=scene[1]+1e-4f;a+=.25f){
+            float[] lo={1e9f,1e9f,1e9f,1e9f},hi={-1e9f,-1e9f,-1e9f,-1e9f};
+            for(float t=a;t<=a+.5f;t+=FRAME){
+                var p=StoneBeatdown.user(t);
+                float[] v={p.joint[1][0],p.joint[1][2],p.joint[0][0],p.joint[0][1]};
+                for(int i=0;i<4;i++){lo[i]=Math.min(lo[i],v[i]);hi[i]=Math.max(hi[i],v[i]);}
+            }
+            assertTrue(hi[0]-lo[0]+hi[1]-lo[1]>1.2f,"its user's torso still from "+a+": "+(hi[0]-lo[0])+", "+(hi[1]-lo[1]));
+            assertTrue(hi[2]-lo[2]+hi[3]-lo[3]>2f,"its user's head still from "+a+": "+(hi[2]-lo[2])+", "+(hi[3]-lo[3]));
+        }
+        var names=StoneFreeMotionTest.bones();var poses=new StoneFreePoses();var look=new StoneFreeLook();var shape=new GoldRush.Shape();
+        float[] scratch=new float[NAMES.size()],p=new float[6];
+        assertTrue(names.contains("head")&&names.contains("root"));
+        for(double wall:new double[]{6,Double.NaN}){
+            var b=scene(20,1000,wall);
+            for(float[] scene:new float[][]{{StoneBeatdown.LEANED,StoneBeatdown.EYES},{StoneBeatdown.CLOSE,END-.5f}})for(float a=scene[0];a+.5f<=scene[1]+1e-4f;a+=.25f){
+                float[] headLo={1e9f,1e9f},headHi={-1e9f,-1e9f};float upLo=1e9f,upHi=-1e9f;
+                for(float t=a;t<=a+.5f;t+=FRAME){
+                    float delta=clock(t);
+                    look.only(IDLE);look.armL=look.armR=1;
+                    assertTrue(StoneBeatdown.pose(b,delta,look,shape,scratch,b.from));
+                    poses.blend("head",look,t,p);for(int i=0;i<2;i++){headLo[i]=Math.min(headLo[i],p[i]);headHi[i]=Math.max(headHi[i],p[i]);}
+                    poses.blend("root",look,t,p);upLo=Math.min(upLo,p[4]);upHi=Math.max(upHi,p[4]);
+                }
+                float head=headHi[0]-headLo[0]+headHi[1]-headLo[1];
+                assertTrue(head>1.5f,"its stand's head still from "+a+" (wall "+wall+"): "+head);
+                assertTrue(upHi-upLo>.25f,"its stand's float still from "+a+" (wall "+wall+"): "+(upHi-upLo));
+            }
+        }
+    }
+
     // ───────────────────────────── the one struck ─────────────────────────────
 
     /**
@@ -293,8 +345,9 @@ class StoneBeatdownTest {
             assertTrue(them[0]>.02&&them[0]<.45&&them[1]>.05&&them[1]<.95,"their face on the left of the frame: "+them[0]+","+them[1]+" (wall "+wall+")");
             assertTrue(it[0]>.5&&it[0]<.95&&it[1]>.1&&it[1]<.9,"its user's face on the right of the frame: "+it[0]+","+it[1]+" (wall "+wall+")");
             assertTrue(head.distanceTo(shot.eye())<eyes.distanceTo(shot.eye()),"theirs the nearer");
-            // going back to where they are as the camera comes back, and there once it has
-            assertEquals(0,StoneBeatdown.framedUser(b,END+StoneBeatdown.HANDBACK,b.from).distanceTo(b.from),1e-9);
+            // (2.215.0) where they are as soon as it is over (the camera cut straight back), not before
+            assertEquals(0,StoneBeatdown.framedUser(b,END,b.from).distanceTo(b.from),1e-9);
+            assertTrue(StoneBeatdown.framedUser(b,END-.01f,b.from).distanceTo(b.from)>.5,"close by them until it is over");
         }
     }
     /** Where {@code p} is in the frame of {@code shot} (0 to 1 across from the left, down from the top; 16:9). */

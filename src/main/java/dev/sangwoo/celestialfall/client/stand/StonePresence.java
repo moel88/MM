@@ -160,6 +160,8 @@ public final class StonePresence {
                     arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
                     arm.look.red=StoneRush.RED;arm.look.green=StoneRush.GREEN;arm.look.blue=StoneRush.BLUE;
                     arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
+                    // (2.215.0) its beatdown's: its flying arms from where its acting has its shoulders
+                    arm.look.acted=look.acted;if(look.acted)System.arraycopy(look.act,0,arm.look.act,0,look.act.length);
                     arm.age=s.puppet.age;
                     var b=StoneRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
                     // added light, lit by themselves (StoneFreeRenderer), as Crazy Diamond's
@@ -305,6 +307,8 @@ public final class StonePresence {
             look(ticks-1d+delta,look);
             look.armL=look.armR=1;look.showL=look.showR=1;look.armsOnly=false;
             look.aim=0;look.reach=0;look.slack=0;look.spin=0;
+            // (2.215.0) its beatdown's acting is its own frame's (StoneBeatdown.pose sets it while it shows)
+            look.acted=false;
             shape.clear();shape.lean=0;shape2.clear();front=false;
             // (2.199.0) its rush and (2.200.0) its strong punch: their stances over the pose it had and where it stands
             // through them, laid in the order they began, the newer taking over from the older (as Crazy Diamond's: its
