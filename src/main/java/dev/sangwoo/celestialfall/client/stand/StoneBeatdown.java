@@ -114,10 +114,10 @@ public final class StoneBeatdown {
     /**
      * It is over (they are let go), the stand going back from LEAVE; (2.215.0, the user's pick: "끝은 날지 않고 바로
      * 제자리") the camera cut straight back to the gameplay one as it is over, its user and its stand where they are
-     * (before, over HANDBACK the camera swung back and they slid through the air back to their places). HANDBACK is how
-     * long the stand takes back to its user's shoulder staged.
+     * (before, over 0.3 seconds the camera swung back and they slid through the air back to their places, its stand
+     * with them), its stand back at its user's shoulder at once (CUT_BACK).
      */
-    static final float END=StoneFreeRules.BEAT_END/20f,LEAVE=END-.4f,HANDBACK=.3f;
+    static final float END=StoneFreeRules.BEAT_END/20f,LEAVE=END-.4f;
     /** How long they take to be let go to where they are once it is over (seconds), and once it is cut short. */
     static final float RELEASE=.35f,CUT_RELEASE=.25f;
 
@@ -477,8 +477,12 @@ public final class StoneBeatdown {
     }
     /** How far up their flight they are {@code t} seconds in (0 off the blow, 1 at its top): quick off the fist, slowing. */
     static double rise(float t){return t<FLIGHT?0:1-Math.exp(-(t-FLIGHT)/RISE_TAU);}
-    /** How far they sink into what they are sewn to a moment as they are slammed in, and how far up the wall they are sewn (blocks: their feet off the ground). */
-    static final double PRESSED=.04,UP_WALL=.7;
+    /**
+     * How far they sink into what they are sewn to a moment as they are slammed in, and how far up the wall they are sewn
+     * (blocks: their feet off the ground). (2.215.0) Lower (before, .7: their face three quarters of a block over its
+     * user's, ⑩ could not have their two faces side by side, the clip's, without looking down on its user's hair).
+     */
+    static final double PRESSED=.04,UP_WALL=.4;
     /**
      * How far their middle is drawn off the wall they are sewn to (blocks): the back of their head a little into it, their
      * back near it (the server keeps them half their width and a gap off it, StoneFreeBeatdown.sewnAt, which would leave
@@ -742,7 +746,9 @@ public final class StoneBeatdown {
         return Float.isNaN(b.ended)?LEAVE:Math.min(LEAVE,b.ended+.05f);
     }
     /** How long it takes to go back: RETURN; (2.214.0) staged on its cutscene's camera, as long as the camera takes to come back. */
-    static float returning(Beat b){return stagedEnd(b)?HANDBACK:RETURN;}
+    static float returning(Beat b){return stagedEnd(b)?CUT_BACK:RETURN;}
+    /** (2.215.0) How long its stand takes back to its user's shoulder as the cutscene's camera cuts back (seconds: at once). */
+    static final float CUT_BACK=1e-3f;
     /** (2.214.0) Whether this client's cutscene camera ends it on ⑩ staged (its user and its stand drawn close by them). */
     static boolean stagedEnd(Beat b){return b.scene&&b.over()>CLOSE&&onCamera()==b&&stage(b)!=null;}
     /** How far round to the front of its user it is (0 at their shoulder, 1 where the beatdown has it). */
@@ -1467,19 +1473,24 @@ public final class StoneBeatdown {
      * little over it, so their face is three-quarters on to it (about 60 degrees off straight on: square from the side a
      * block head shows only hair); how much of its look is at their face (the rest at its user's eyes); its lens. Its user
      * drawn standing out from the wall before them (blocks) and to their other side; its stand behind its user (out from
-     * the wall) and further to that side. (2.215.0) The eye under the middle of their head (before, over it: its user,
-     * three quarters of a block lower than they are, was seen from over their head, their face hidden under their hair),
-     * between their two faces' heights, and its user a little nearer them.
+     * the wall) and further to that side. (2.215.0) Their two faces side by side across it, the clip's: the eye further
+     * along the wall and out from it, under the middle of their head, a little over its user's eyes (they are sewn lower,
+     * UP_WALL), looking past their face (on the left, three-quarters on) at its user (in the middle right, about 40
+     * degrees off straight on as they look up at them, nearly at it), the lens narrower; its stand out of it, the clip's
+     * (back out from the wall beyond its user's right). (Before, the eye just beside their head, over it, and its user
+     * close under it, a block away: its user was seen from over their head, their face in the bottom corner of the frame
+     * under their hair; then, with its user further, its stand stood big beside them and took the eye.)
      */
-    static final double G_SIDE=.7,G_IN=.05,G_FORE=.7,G_UP=-.35,G_TURN=.6,G_OUT=1.1,G_ASIDE=.4,G_STAND_BACK=.7,G_STAND_ASIDE=.25;static final float G_FOV=68;
+    static final double G_SIDE=.8,G_IN=.05,G_FORE=1,G_UP=-.3,G_TURN=.5,G_OUT=.8,G_ASIDE=1.1,G_STAND_BACK=2,G_STAND_ASIDE=.3;static final float G_FOV=50;
     /**
      * ⑩ on the ground: its eye back toward their feet from the middle of their head (blocks), out to the side away from its
      * user and over it, so their face (up) is a little more than side on to it (about 65 degrees off straight on: level
      * with it a block head shows only hair); how much of its look is at their face (the rest at its user's eyes); its
      * lens. Its user drawn standing beside them (blocks out to the side, back toward their feet), looking down at their
-     * face; its stand behind its user, a little further toward their feet.
+     * face; its stand behind its user, a little further toward their feet. (2.215.0) More of its look at its user, and its
+     * stand further back and toward their feet (before, its head stood over the top of the frame).
      */
-    static final double L_BACK=.6,L_SIDE=1,L_UP=.85,L_TURN=.7,L_OUT=1.2,L_ALONG=1,L_STAND_BACK=.7,L_STAND_ALONG=.15;static final float L_FOV=76;
+    static final double L_BACK=.6,L_SIDE=1,L_UP=.85,L_TURN=.6,L_OUT=1.2,L_ALONG=1,L_STAND_BACK=1.1,L_STAND_ALONG=.6;static final float L_FOV=76;
     /**
      * ⑩ as its cutscene's camera has it: where its user is drawn standing close by them (their feet), the way they face and
      * how far they look down at them (degrees: up less than 0), the way to them (level), where its stand stands (its feet)
@@ -1491,8 +1502,8 @@ public final class StoneBeatdown {
     /**
      * ⑩ staged (found once): against a wall, its user before them on the ground out from it and to their left, the lens on
      * their right (or, the way blocked there, the other way about); on the ground, its user beside them on whichever side
-     * there is room, the lens on the other. Null if its user has no room to stand by them (⑩ is then from beside them with
-     * its user where they are).
+     * there is room, the lens on the other. (2.215.0) Neither where the lens cannot see its user's eyes. Null if its user
+     * has no room to stand by them (⑩ is then from beside them with its user where they are).
      */
     static Stage stage(Beat b){
         if(b.staged)return b.stage;
@@ -1506,7 +1517,7 @@ public final class StoneBeatdown {
                 Vec3d s=w.multiply(side),eye=head.add(s.multiply(G_SIDE)).add(n.multiply(G_FORE)).add(0,G_UP,0);
                 if(blocked(world,head,eye.add(eye.subtract(head).normalize().multiply(.25))))continue;
                 Vec3d feet=footing(world,v.feet().add(n.multiply(out)).subtract(s.multiply(G_ASIDE)),b.pin.y);
-                if(feet==null)continue;
+                if(feet==null||blocked(world,eye,feet.add(0,EYES_UP,0)))continue;
                 Vec3d stand=feet.add(n.multiply(G_STAND_BACK)).subtract(s.multiply(G_STAND_ASIDE)).add(0,StandPresence.UP,0);
                 return b.stage=staged(feet,head,head.add(n.multiply(.2)),stand,s);
             }
@@ -1516,7 +1527,7 @@ public final class StoneBeatdown {
             Vec3d s=b.r.multiply(side),eye=head.subtract(b.f.multiply(L_BACK)).subtract(s.multiply(L_SIDE)).add(0,L_UP,0);
             if(blocked(world,head,eye))continue;
             Vec3d feet=footing(world,head.add(s.multiply(L_OUT)).subtract(b.f.multiply(L_ALONG)),b.pin.y);
-            if(feet==null)continue;
+            if(feet==null||blocked(world,eye,feet.add(0,EYES_UP,0)))continue;
             Vec3d to=new Vec3d(head.x-feet.x,0,head.z-feet.z).normalize();
             Vec3d stand=feet.subtract(to.multiply(L_STAND_BACK)).subtract(b.f.multiply(L_STAND_ALONG)).add(0,StandPresence.UP,0);
             return b.stage=staged(feet,head,head.add(0,.2,0),stand,s.multiply(-1));
