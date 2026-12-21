@@ -65,6 +65,8 @@ public final class CelestialFallClient implements ClientModInitializer {
         // (2.154.0) its basic attack's punches
         dev.sangwoo.celestialfall.client.stand.GoldCombo.initialize();
         dev.sangwoo.celestialfall.client.stand.DiamondCombo.initialize();
+        // (2.222.0) and Stone Free's
+        dev.sangwoo.celestialfall.client.stand.StoneCombo.initialize();
         dev.sangwoo.celestialfall.client.stand.SoulClient.initialize();
         dev.sangwoo.celestialfall.client.stand.GoldHeal.initialize();
         dev.sangwoo.celestialfall.client.stand.StandInhale.initialize();

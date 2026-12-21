@@ -52,6 +52,12 @@ stances are mine to choose):
               out to its side for balance, leaning back from whom it swings, its head on them, its legs braced apart
   lasso_slam  the slam: its right arm brought down hard before it, its body bent over it, its left fist drawn in, its
               right knee up
+Its basic attack's (2.222.0, user request: "평타 만들자 이제", "실 없이 주먹만"; the stances are mine to choose), each punch
+loaded and thrown (client StoneCombo goes guard -> load -> strike -> guard):
+  jab_wind, jab        a short coil, its left fist drawn back to its chin; snapped straight out at a face
+  cross_wind, cross    coiled the other way, its right fist at its ribs; turned right through into its right arm
+  hook_wind, hook      dipped to its left, its left elbow up and out; swung round hard, the left arm bent level
+  finish_wind, finish  wound up high and back on one leg, its right fist past its ear; driven through with its whole body
 It also writes stands/stone_free_threads.json, what the string of its strong punch is laid out by (client StoneThreads;
 2.201.0: one thread, wound on the arm's two ends, "실을 한 줄로 만들어"): "arm", the units from the right shoulder to the
 knuckles with the arm straight, and from the shoulder to where the upper arm ends and the forearm begins (where the
@@ -553,9 +559,137 @@ def mirror(pose):
 # (2.216.0, the user: "원본 영상을 보고 제대로 분석하고 처음부터 다시 만들어") The clip's own: standing at its user's LEFT,
 # its right arm laid over their left shoulder, its head tipped toward theirs (beat_lean mirrored).
 POSES['beat_lean_l'] = mirror(POSES['beat_lean'])
+
+
+# ---- its basic attack's stances (2.222.0, user request: "평타 만들자 이제"; asked and answered: "실 없이 주먹만": the four
+# punches every stand throws, 1 a left jab, 2 a right straight, 3 a left hook, 4 a right with the whole body behind it that
+# sends them flying; the stances are mine to choose). Each its load (coiled away from the blow) and its strike (client
+# StoneCombo goes guard -> load -> strike -> guard): the jab short and snapped out, the straight turned through from the
+# right foot, the hook swung round from a dip to its left with the elbow up, the fourth wound up high and back on one
+# leg and driven down through with everything behind it.
+def limb_to(parents, direction):
+    """The turn of a limb's next part (a forearm under its upper arm, its upper arm under the spine) that points it along
+    {@code direction} (model space: front -z, its left +x, up +y), whatever its parents' turns are (outermost first)."""
+    return arm_to(parents, direction)
+
+
+LOAD_LEGS = {
+    # sunk on its knees, coiled: the left knee drawn up, the right leg under it
+    'right_leg': {'rot': (14, 0, 5)},
+    'right_shin': {'rot': (40, 0, 0)},
+    'right_foot': {'rot': (30, 0, 0)},
+    'left_leg': {'rot': (-30, 0, -7)},
+    'left_shin': {'rot': (60, 0, 0)},
+    'left_foot': {'rot': (24, 0, 0)},
+}
+
+
+def guard_fist(side, out=1.0):
+    """A fist held up by its chin, the elbow down in front of its ribs ({@code out}: how far the guard's turn takes it
+    out to the side)."""
+    s = 1 if side == 'right' else -1
+    return {f'{side}_arm': {'rot': (-24, -s * 6, s * 16 * out)}, f'{side}_forearm': {'rot': (-136, 0, 0)},
+            f'{side}_hand': {'rot': (-8, 0, 0)}, **hand(side, *FIST)}
+
+
+# 1, the jab: a short coil (turned a little away from it, its left fist drawn back to its chin), then snapped straight out
+# at a face with its shoulder behind it, the right fist kept up at its chin
+_JW = ((12, 8, 0), (8, 3, 0), (6, 2, 2))
+POSES['jab_wind'] = {
+    'root': {'pos': (0, 2.6, .2)},
+    'body': {'rot': _JW[0]}, 'waist': {'rot': _JW[1]}, 'chest': {'rot': _JW[2]},
+    'neck': {'rot': (-5, -4, 0)}, 'head': {'rot': (-7, -6, 0)},
+    **guard_fist('left', .6), **guard_fist('right'),
+    **LOAD_LEGS,
+}
+_JAB = ((14, 16, 0), (9, 12, 0), (6, 18, -3))
+POSES['jab'] = {
+    'root': {'pos': (0, 3.1, -3.2)},
+    'body': {'rot': _JAB[0]}, 'waist': {'rot': _JAB[1]}, 'chest': {'rot': _JAB[2]},
+    'neck': {'rot': (-9, -15, 0)}, 'head': {'rot': (-12, -22, 2)},
+    'left_arm': {'rot': arm_to(_JAB, (-.06, math.sin(math.radians(-4)), -math.cos(math.radians(-4))))},
+    'left_forearm': {'rot': (-3, 0, 0)}, 'left_hand': {'rot': (-6, 0, 0)}, **hand('left', *FIST),
+    **guard_fist('right'),
+    **LEGS,
+}
+# 2, the straight: coiled the other way (its right shoulder drawn back, the right fist at its ribs with the elbow behind
+# it, the left held out ahead), then turned right through into its right arm, its right leg driven back long
+_CW = ((12, 28, 0), (8, 14, 0), (6, 12, 2))
+POSES['cross_wind'] = {
+    'root': {'pos': (0, 2.6, .5)},
+    'body': {'rot': _CW[0]}, 'waist': {'rot': _CW[1]}, 'chest': {'rot': _CW[2]},
+    'neck': {'rot': (-6, -17, 0)}, 'head': {'rot': (-9, -25, 0)},
+    'right_arm': {'rot': (38, 0, 12)}, 'right_forearm': {'rot': (-130, 0, 0)}, 'right_hand': {'rot': (-6, 0, 0)}, **hand('right', *FIST),
+    'left_arm': {'rot': arm_to(_CW, (.2, -.18, -1))}, 'left_forearm': {'rot': (-50, 0, 0)}, 'left_hand': {'rot': (-10, 0, 0)}, **hand('left', *FIST),
+    **LOAD_LEGS,
+}
+_CROSS = ((14, -18, 0), (9, -15, 0), (6, -21, 3))
+POSES['cross'] = {
+    'root': {'pos': (0, 3.0, -3.6)},
+    'body': {'rot': _CROSS[0]}, 'waist': {'rot': _CROSS[1]}, 'chest': {'rot': _CROSS[2]},
+    'neck': {'rot': (-9, 15, 0)}, 'head': {'rot': (-12, 22, -2)},
+    'right_arm': {'rot': arm_to(_CROSS, (.06, math.sin(math.radians(-4)), -math.cos(math.radians(-4))))},
+    'right_forearm': {'rot': (-3, 0, 0)}, 'right_hand': {'rot': (-6, 0, 0)}, **hand('right', *FIST),
+    **guard_fist('left'),
+    'right_leg': {'rot': (32, 0, 3)}, 'right_shin': {'rot': (8, 0, 0)}, 'right_foot': {'rot': (40, 0, 0)},
+    'left_leg': {'rot': (-22, 0, -5)}, 'left_shin': {'rot': (42, 0, 0)}, 'left_foot': {'rot': (26, 0, 0)},
+}
+# 3, the hook: dipped to its left and turned away (its left elbow up and out at its shoulder, the forearm pointing ahead),
+# then swung round hard to its right, the left arm bent at a right angle and level, its fist coming in across a face
+_HW = ((14, -20, -6), (10, -14, -6), (6, -10, -4))
+_HW_ARM = limb_to(_HW, (.86, -.12, .3))
+POSES['hook_wind'] = {
+    'root': {'pos': (0, 2.3, .6)},
+    'body': {'rot': _HW[0]}, 'waist': {'rot': _HW[1]}, 'chest': {'rot': _HW[2]},
+    'neck': {'rot': (-6, 16, 4)}, 'head': {'rot': (-9, 24, 5)},
+    'left_arm': {'rot': _HW_ARM},
+    'left_forearm': {'rot': limb_to(_HW + (_HW_ARM,), (.15, .1, -1))}, 'left_hand': {'rot': (-6, 0, 0)}, **hand('left', *FIST),
+    **guard_fist('right'),
+    **LOAD_LEGS,
+}
+_HOOK = ((14, 26, 4), (9, 18, 3), (6, 20, 0))
+_HOOK_ARM = limb_to(_HOOK, (.62, -.04, -.78))
+POSES['hook'] = {
+    'root': {'pos': (0, 2.9, -2.6)},
+    'body': {'rot': _HOOK[0]}, 'waist': {'rot': _HOOK[1]}, 'chest': {'rot': _HOOK[2]},
+    'neck': {'rot': (-9, -24, 0)}, 'head': {'rot': (-12, -34, 0)},
+    'left_arm': {'rot': _HOOK_ARM},
+    'left_forearm': {'rot': limb_to(_HOOK + (_HOOK_ARM,), (-.82, .02, -.57))}, 'left_hand': {'rot': (-6, 0, 0)}, **hand('left', *FIST),
+    **guard_fist('right'),
+    'right_leg': {'rot': (28, 0, 9)}, 'right_shin': {'rot': (22, 0, 0)}, 'right_foot': {'rot': (40, 0, 0)},
+    'left_leg': {'rot': (-28, 0, -5)}, 'left_shin': {'rot': (34, 0, 0)}, 'left_foot': {'rot': (14, 0, 0)},
+}
+# 4, the finisher: wound up high and back on one leg (turned far to its right and leaning back, its right fist drawn
+# back past its ear with the elbow behind, its left arm out ahead as a sight, its left knee up), then driven down through
+# with its whole body (lunged far forward and bent over it, its right arm straight out and level, the left fist pulled
+# back to its hip, its right leg straight out behind)
+_FW = ((-6, 34, 0), (-4, 18, 2), (-4, 16, 4))
+_FW_ARM = limb_to(_FW, (-.36, -.1, .93))
+POSES['finish_wind'] = {
+    'root': {'pos': (0, 3.6, 1.6)},
+    'body': {'rot': _FW[0]}, 'waist': {'rot': _FW[1]}, 'chest': {'rot': _FW[2]},
+    'neck': {'rot': (2, -21, 0)}, 'head': {'rot': (4, -31, 0)},
+    'right_arm': {'rot': _FW_ARM},
+    'right_forearm': {'rot': limb_to(_FW + (_FW_ARM,), (.1, .8, -.6))}, 'right_hand': {'rot': (-6, 0, 0)}, **hand('right', *FIST),
+    'left_arm': {'rot': arm_to(_FW, (.28, -.08, -1))}, 'left_forearm': {'rot': (-16, 0, 0)}, 'left_hand': {'rot': (-22, 0, 0)},
+    **hand('left', 22, 15, 9),
+    'right_leg': {'rot': (10, 0, 8)}, 'right_shin': {'rot': (56, 0, 0)}, 'right_foot': {'rot': (34, 0, 0)},
+    'left_leg': {'rot': (-54, 0, -6)}, 'left_shin': {'rot': (78, 0, 0)}, 'left_foot': {'rot': (16, 0, 0)},
+}
+_FIN = ((24, -26, 0), (12, -14, 0), (8, -14, 3))
+POSES['finish'] = {
+    'root': {'pos': (0, 2.5, -4.8)},
+    'body': {'rot': _FIN[0]}, 'waist': {'rot': _FIN[1]}, 'chest': {'rot': _FIN[2]},
+    'neck': {'rot': (-15, 18, 0)}, 'head': {'rot': (-19, 25, 0)},
+    'right_arm': {'rot': arm_to(_FIN, (.04, math.sin(math.radians(-6)), -math.cos(math.radians(-6))))},
+    'right_forearm': {'rot': (-2, 0, 0)}, 'right_hand': {'rot': (-6, 0, 0)}, **hand('right', *FIST),
+    'left_arm': {'rot': (40, 0, -12)}, 'left_forearm': {'rot': (-118, 0, 0)}, 'left_hand': {'rot': (-6, 0, 0)}, **hand('left', *FIST),
+    'right_leg': {'rot': (54, 0, 6)}, 'right_shin': {'rot': (4, 0, 0)}, 'right_foot': {'rot': (46, 0, 0)},
+    'left_leg': {'rot': (-50, 0, -4)}, 'left_shin': {'rot': (40, 0, 0)}, 'left_foot': {'rot': (6, 0, 0)},
+}
 ORDER = ('idle', 'hero', 'summon', 'guard', 'rush_l', 'rush_l_hi', 'rush_l_lo', 'rush_r', 'rush_r_hi', 'rush_r_lo', 'punch_wind', 'punch', 'sever_cast',
          'sever_pull', 'lasso_throw', 'lasso_swing', 'lasso_slam', 'lasso_wind', 'lasso_spin', 'lasso_heave',
-         'beat_lean', 'beat_lean_l')
+         'beat_lean', 'beat_lean_l', 'jab_wind', 'jab', 'cross_wind', 'cross', 'hook_wind', 'hook', 'finish_wind', 'finish')
 # The thread its arm runs out on is wound round the arm's two ends: how far up each end (units), and how thin a cube
 # (a plate, a stud) is left out of what it is wound round.
 WOUND = .9

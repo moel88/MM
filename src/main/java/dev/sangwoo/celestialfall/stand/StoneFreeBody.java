@@ -144,7 +144,8 @@ public final class StoneFreeBody {
     /** Y held: the sewing starts now, if it may. Returns whether it did. */
     public static boolean sew(ServerPlayerEntity p){
         if(!bodies(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p))return false;
-        if(StarPlatinumRush.rushing(p)||StoneFreePunch.punching(p)||StoneFreeSever.severing(p)||StoneFreeLasso.lassoing(p)||StoneFreeBeatdown.opening(p))return false;
+        // ((2.222.0) nor while a punch of its basic attack is thrown: the rule's "러시·강펀치·평타 도중에는 안 되는 것")
+        if(StarPlatinumRush.rushing(p)||StoneFreePunch.punching(p)||StoneFreeAttack.punching(p)||StoneFreeSever.severing(p)||StoneFreeLasso.lassoing(p)||StoneFreeBeatdown.opening(p))return false;
         var s=state(p);long now=p.getWorld().getTime();
         if(s.sewing||now<s.sewReady&&!NoCooldownState.enabled(p))return false;
         s.sewing=true;s.sewStart=now;

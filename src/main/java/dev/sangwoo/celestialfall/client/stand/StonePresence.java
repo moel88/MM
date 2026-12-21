@@ -42,8 +42,14 @@ import org.joml.Vector3f;
  * they face, throws its fists, afterimages of its arms flying with it (each a body of its own: GeckoLib poses a body once
  * a frame), and goes back, as Crazy Diamond does through its own (DiamondPresence).
  * <p>
- * What it has none of: its rush is its one skill; and it is silent coming and going (the other stands' calls are cut
- * from recordings the user sent, and none was sent for it).
+ * (2.222.0, user request: "평타 만들자 이제", asked and answered: "실 없이 주먹만") Its basic attack's four punches
+ * ({@link StoneCombo}): it comes round to the front of its user as through its rush and throws each fist, faint blue
+ * afterimages of its whole body a moment behind each strike (each a body of its own), as Crazy Diamond does through its
+ * own. Its rush, its strong punch, its T, the lasso, its G and its punches are laid over the pose it has in the order
+ * they began, the newer taking over from the older.
+ * <p>
+ * It is silent coming and going (the other stands' calls are cut from recordings the user sent, and none was sent for
+ * it).
  */
 public final class StonePresence {
     private static final Map<UUID,Presence> ALL=new HashMap<>();
@@ -182,6 +188,24 @@ public final class StonePresence {
                     dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
                 }
             }
+            // (2.222.0) its basic attack's strikes: faint blue afterimages of the whole stand a moment behind it, each a body
+            // of its own, lit by themselves as its rush's arms are (Crazy Diamond's)
+            float strike=s.combo?StoneCombo.ghost(s.owner,delta)*look.alpha:0;
+            if(strike>.02f)for(int i=0;i<s.ghosts.length;i++){
+                if(s.ghosts[i]==null)s.ghosts[i]=new StonePuppet(mc.world);
+                var ghostPuppet=s.ghosts[i];var gl=ghostPuppet.look;
+                s.look(ticks-1d+delta,gl);gl.armL=gl.armR=1;gl.showL=gl.showR=1;gl.armsOnly=false;gl.armless=false;gl.solid=false;gl.forearms=false;gl.frame=null;
+                // an afterimage throws no fist on a string and has no acting: its arms as its stances hold them
+                gl.aim=0;gl.reach=0;gl.slack=0;gl.spin=0;gl.quiver=0;gl.ripple=0;gl.acted=false;
+                s.ghostShape.clear();
+                if(!StoneCombo.pose(s.owner,delta,StoneCombo.GHOST_BACK[i],gl,s.ghostShape,s.scratch))continue;
+                gl.alpha=strike*StoneCombo.GHOST_ALPHA[i];gl.out=look.out;gl.scale=look.scale;gl.shadow=0;gl.glow=0;gl.lean=look.lean;gl.roll=look.roll;
+                gl.red=StoneRush.RED;gl.green=StoneRush.GREEN;gl.blue=StoneRush.BLUE;
+                gl.trailF=gl.trailS=gl.lagF=gl.lagS=gl.swingF=gl.swingS=gl.lead=0;
+                ghostPuppet.age=s.puppet.age;
+                var b=s.where(p,delta,gl,s.ghostShape);ghostPuppet.place(b.at(),b.yaw());
+                dispatcher.render(ghostPuppet,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
+            }
             // coming out or going back: faint blue afterimages where it was a moment ago (the same pose: GeckoLib poses a
             // body once a frame)
             float main=look.out;ghost.set(look);
@@ -290,8 +314,11 @@ public final class StonePresence {
         /** Where it was last drawn and the frame it was drawn in; (2.199.0) the bodies of its rush's flying arms; the rush's place for it this frame. */
         StandPresence.Body body;long bodyFrame=-1;final StonePuppet[] arms=new StonePuppet[StoneRush.PHANTOMS.length];
         final GoldRush.Shape shape=new GoldRush.Shape(),shape2=new GoldRush.Shape();
-        /** (2.205.0) How long each of its skills has been going this frame (its rush, its strong punch, its T; 2.208.0, its H; 2.212.0, its G; none: no time at all) and the order they are laid in. */
-        private final float[] ages=new float[5];private final int[] order=new int[5];
+        /** (2.205.0) How long each of its skills has been going this frame (its rush, its strong punch, its T; 2.208.0, its H; 2.212.0, its G; 2.222.0, its basic attack's newest punch; none: no time at all) and the order they are laid in. */
+        private final float[] ages=new float[6];private final int[] order=new int[6];
+        /** (2.222.0) Whether its user's basic attack shows this frame, and the bodies of a strike's afterimages and where they stand. */
+        boolean combo;final StonePuppet[] ghosts=new StonePuppet[StoneCombo.GHOST_BACK.length];
+        final GoldRush.Shape ghostShape=new GoldRush.Shape();
         /** (2.212.0) Its beatdown this frame, if its stances are on it (null: not). */
         StoneBeatdown.Beat beat;
         /** (2.213.0) The fists of its beatdown's rush from right in front of their face and their afterimages (StoneFlurry). */
@@ -344,19 +371,22 @@ public final class StonePresence {
             var beatdown=out?StoneBeatdown.of(owner):null;
             ages[0]=rush==null?Float.NEGATIVE_INFINITY:rush.age(delta);ages[1]=punch==null?Float.NEGATIVE_INFINITY:punch.age(delta);ages[2]=sever==null?Float.NEGATIVE_INFINITY:sever.age(delta);
             ages[3]=lasso==null?Float.NEGATIVE_INFINITY:lasso.age(delta);ages[4]=beatdown==null?Float.NEGATIVE_INFINITY:beatdown.age(delta);
-            order[0]=0;order[1]=1;order[2]=2;order[3]=3;order[4]=4;
-            for(int i=1;i<5;i++)for(int j=i;j>0&&ages[order[j]]>ages[order[j-1]];j--){int o=order[j];order[j]=order[j-1];order[j-1]=o;}
-            boolean rushing=false,punching=false,severing=false,lassoing=false,beating=false;
+            // (2.222.0) and its basic attack's punches (StoneCombo: its newest punch's age, NaN when none shows)
+            float newest=out?StoneCombo.newest(owner,delta):Float.NaN;ages[5]=Float.isNaN(newest)?Float.NEGATIVE_INFINITY:newest;
+            order[0]=0;order[1]=1;order[2]=2;order[3]=3;order[4]=4;order[5]=5;
+            for(int i=1;i<6;i++)for(int j=i;j>0&&ages[order[j]]>ages[order[j-1]];j--){int o=order[j];order[j]=order[j-1];order[j-1]=o;}
+            boolean rushing=false,punching=false,severing=false,lassoing=false,beating=false;combo=false;
             var home=p.getLerpedPos(delta);
-            for(int n=0;n<5;n++){
+            for(int n=0;n<6;n++){
                 int of=order[n];
-                if(of==0?rush==null:of==1?punch==null:of==2?sever==null:of==3?lasso==null:beatdown==null)continue;
+                if(of==0?rush==null:of==1?punch==null:of==2?sever==null:of==3?lasso==null:of==4?beatdown==null:Float.isNaN(newest))continue;
                 var into=front?shape2:shape;if(front)shape2.clear();
                 if(!(of==0?StoneRush.pose(rush,delta,look,into,scratch):of==1?StonePunch.pose(punch,delta,look,into,scratch):of==2?StoneSever.pose(sever,delta,look,into,scratch)
-                    :of==3?StoneLasso.pose(lasso,delta,look,into,scratch):StoneBeatdown.pose(beatdown,delta,look,into,scratch,home)))continue;
+                    :of==3?StoneLasso.pose(lasso,delta,look,into,scratch):of==4?StoneBeatdown.pose(beatdown,delta,look,into,scratch,home)
+                    :StoneCombo.pose(owner,delta,0,look,into,scratch)))continue;
                 if(front)shape.over(shape2);
                 front=true;
-                if(of==0)rushing=true;else if(of==1)punching=true;else if(of==2)severing=true;else if(of==3)lassoing=true;else beating=true;
+                if(of==0)rushing=true;else if(of==1)punching=true;else if(of==2)severing=true;else if(of==3)lassoing=true;else if(of==4)beating=true;else combo=true;
             }
             if(!rushing)rush=null;
             beat=beating?beatdown:null;
@@ -382,6 +412,8 @@ public final class StonePresence {
             // (2.210.0) and as its H's strip is worn, brighter as it takes blows in
             var strip=out?StoneMobius.of(owner):null;
             if(strip!=null){float st=strip.age(delta);if(strip.shows(st))look.glow=Math.max(look.glow,look.out*(1+(.25f+.55f*strip.charge(st))*strip.shown(st)));}
+            // (2.222.0) its basic attack: leaning into its blows, a little brighter as the light gathers in its fist for the fourth
+            if(combo){look.lean+=shape.lean*shape.engage;look.glow=Math.max(look.glow,look.out*(1+.5f*StoneCombo.charge(owner,delta)));}
             put(p,delta,look,front?shape:null);
             // (2.205.0) its T's thread, from where its fingers now are
             if(severing)StoneSever.hand(sever,look,puppet.getPos(),puppet.getYaw());

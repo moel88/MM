@@ -501,7 +501,9 @@ public final class StonePunch {
     private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&engine();}
     /**
      * R pressed here: the punch begins at once if it may as far as this client knows (the stand out, its user free as the
-     * engine has it, no rush and no punch of its on, it ready again; the cooldown's edge left to the server). What it did.
+     * engine has it, no rush and no punch of its on, it ready again; the cooldown's edge left to the server); (2.222.0) a
+     * punch of its basic attack in flight stops short (StoneCombo.yieldTo, as the server's StoneFreeAttack.yieldTo). What
+     * it did.
      */
     private static int predict(MinecraftClient mc){
         changed(mc);
@@ -509,6 +511,7 @@ public final class StonePunch {
         boolean free=StandManager.stoneFree(pl)&&StonePresence.out(pl)&&EngineClient.free()&&!StandRush.localRushing()&&!localPunching()&&!StoneSever.localSevering()&&!StoneLasso.localLassoing()&&!StoneBeatdown.localOpening();
         int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
         if(GoldCasts.started(did)){
+            StoneCombo.yieldTo(now);
             float yaw=MathHelper.wrapDegrees(pl.getYaw());
             if(old!=null){old.sound.cut();if(old.blow!=null)old.blow.fade();}
             var first=first(mc,pl,yaw);

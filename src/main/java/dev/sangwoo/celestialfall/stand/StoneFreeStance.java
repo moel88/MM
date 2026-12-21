@@ -40,13 +40,23 @@ import java.util.List;
  * together on the thread, leaning back and sat into it, deeper and lower the faster it goes: {@code lasso_spin}); heaved
  * up over its head (both arms, arched back, risen on its toes: {@code lasso_heave}) and slammed down before it (both
  * arms, bent over, lunged down into it).
+ * <p>
+ * (2.222.0, user request: "평타 만들자 이제"; asked and answered: "실 없이 주먹만") Its basic attack's four punches, each
+ * its load (coiled away from the blow) and its strike (the stances are mine to choose): the jab a short coil, its left
+ * fist drawn back to its chin, snapped straight out at a face; the straight coiled the other way, its right fist at its
+ * ribs and its left held out ahead, turned right through into its right arm; the hook dipped to its left with its left
+ * elbow up and out, swung round hard to its right, its left arm bent at a right angle and level; the fourth wound up
+ * high and back on one leg, its right fist past its ear, and driven down through with its whole body, lunged far forward.
  */
 public final class StoneFreeStance {
-    public static final List<String> NAMES=List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","punch_wind","punch","sever_cast","sever_pull","lasso_throw","lasso_swing","lasso_slam","lasso_wind","lasso_spin","lasso_heave","beat_lean","beat_lean_l");
+    public static final List<String> NAMES=List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","punch_wind","punch","sever_cast","sever_pull","lasso_throw","lasso_swing","lasso_slam","lasso_wind","lasso_spin","lasso_heave","beat_lean","beat_lean_l",
+        "jab_wind","jab","cross_wind","cross","hook_wind","hook","finish_wind","finish");
     public static final int IDLE=0,HERO=1,SUMMON=2,GUARD=3,RUSH_L=4,RUSH_L_HI=5,RUSH_L_LO=6,RUSH_R=7,RUSH_R_HI=8,RUSH_R_LO=9,PUNCH_WIND=10,PUNCH=11,SEVER_CAST=12,SEVER_PULL=13,LASSO_THROW=14,LASSO_SWING=15,LASSO_SLAM=16,LASSO_WIND=17,LASSO_SPIN=18,LASSO_HEAVE=19,
         /** (2.212.0) Its beatdown's ③ (its naming; from 2.220.0 its user's "やれやれだわ"): leaning in on its user, its left arm over their right shoulder (tools/stand/make_stone_free.py). */
         BEAT_LEAN=20,
         /** (2.216.0) The same at its user's left (the clip's own): its right arm over their left shoulder (beat_lean mirrored). */
-        BEAT_LEAN_L=21;
+        BEAT_LEAN_L=21,
+        /** (2.222.0) Its basic attack's four punches, each loaded and thrown (client StoneCombo): a left jab, a right straight, a left hook and a right finisher. */
+        JAB_WIND=22,JAB=23,CROSS_WIND=24,CROSS=25,HOOK_WIND=26,HOOK=27,FINISH_WIND=28,FINISH=29;
     private StoneFreeStance(){}
 }

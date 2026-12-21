@@ -115,6 +115,13 @@ package dev.sangwoo.celestialfall.stand;
  * MOBIUS_REGEN a second the while. The first blow of another's to come slides along it (no harm, stagger,
  * incapacitation, hold or throw) and it is let go at once: MOBIUS_BLAST and that blow's harm to everyone within
  * MOBIUS_REACH, and it is over. It rests MOBIUS_COOLDOWN ticks from its end.
+ * <p>
+ * Its basic attack (2.222.0, user request: "평타 만들자 이제"; four things asked and answered: "실 없이 주먹만", "날려 보냄
+ * (추천)", "크레이지 다이아몬드와 같게 (추천)", "주먹 소리만 (추천)"). Until then the attack key was its user's bare-handed
+ * punch, stand out or not. With the stand out it now throws the four punches every stand throws (server StoneFreeAttack):
+ * a left jab, a right straight, a left hook and a finisher that throws whom it strikes some nine blocks, through any
+ * guard; no thread in them. Its numbers are Crazy Diamond's (M1_CONTACT and those after it), and its sound is its fists'
+ * alone, the swing and the blow, no shout.
  */
 public final class StoneFreeRules {
     private StoneFreeRules(){}
@@ -482,4 +489,38 @@ public final class StoneFreeRules {
     public static double beatHold(double ahead){return Math.max(BEAT_HOLD_MIN,Math.min(BEAT_HOLD_MAX,ahead+BEAT_BACK));}
     /** The tick it is ready again after ending at {@code end}. */
     public static long beatReady(long end){return end+BEAT_COOLDOWN;}
+
+    // ───────────────────────────── M1: the basic attack (2.222.0) ─────────────────────────────
+    // (user request: "평타 만들자 이제"; four things asked and answered: where its thread comes in, "실 없이 주먹만"; its
+    // fourth, "날려 보냄 (추천)"; its numbers, "크레이지 다이아몬드와 같게 (추천)"; its sound, "주먹 소리만 (추천)".) With the
+    // stand out, the attack key makes it throw the four punches every stand throws (server StoneFreeAttack; Star Platinum's
+    // StarPlatinumAttack, Crazy Diamond's CrazyDiamondAttack): a left jab, a right straight, a left hook and a finisher, no
+    // thread in them. The punch lands M1_CONTACT ticks in on everyone in its way (Star Platinum's punches' way,
+    // StarPlatinumRules.lane, the fourth's 4.2 blocks). The first three a guard takes, and they stagger whom they strike; the
+    // fourth no guard takes and it throws them along it (Star Platinum's finisher's throw, some nine blocks). The next may
+    // start M1_STEP ticks after one began (a press up to M1_BUFFER ticks before is kept); begun later than M1_GRACE after
+    // that, the combo is broken and rests M1_REST ticks; after the fourth it rests that long once it is over. Every number
+    // is Crazy Diamond's (the user's answer), written out here so that a change to one stand's does not change the other's.
+
+    /** Ticks into each punch (1 to 4) its blow lands (Crazy Diamond's). */
+    public static final int[] M1_CONTACT={0,4,4,10,10};
+    /** Ticks from a punch's start until the next may start (none after the fourth: the rest). */
+    public static final int[] M1_STEP={0,7,7,13,0};
+    /** How long each punch is (ticks): its stand back in its guard. */
+    public static final int[] M1_LENGTH={0,10,10,18,24};
+    /** Each punch's damage (23.5 in all, Crazy Diamond's; Star Platinum's 26, Gold Experience's 21). */
+    public static final float[] M1_DAMAGE={0,4.5f,4.5f,5.5f,9};
+    /** A press this many ticks before the next punch may start is kept for it; begun no later than M1_GRACE after it may, the combo holds; it rests M1_REST (Star Platinum's). */
+    public static final int M1_BUFFER=StarPlatinumRules.BUFFER,M1_GRACE=StarPlatinumRules.GRACE,M1_REST=StarPlatinumRules.REST;
+    /** The fourth's throw (blocks a tick, along it and up: Star Platinum's finisher's). */
+    public static final double M1_FLY=StarPlatinumRules.FLY,M1_FLY_UP=StarPlatinumRules.FLY_UP;
+    /** Whether a body ahead along a punch (blocks from its user's feet) is in its way: Star Platinum's punches' (the fourth's longer). */
+    public static boolean m1Lane(int combo,double forward,double side,double height,double halfWidth){return StarPlatinumRules.lane(combo>=4?4:combo,forward,side,height,halfWidth);}
+    /**
+     * Until when punch {@code combo} begun at {@code start} and landing {@code now} staggers whom it strikes: until the
+     * next could land if it came as soon as it may, and {@code past} ticks more; the fourth, which throws them, {@code last}.
+     */
+    public static long m1Stagger(int combo,long start,long now,int past,int last){
+        return combo>=1&&combo<4?Math.max(now,start+M1_STEP[combo]+M1_CONTACT[combo+1])+past:now+last;
+    }
 }

@@ -116,6 +116,8 @@ public final class StoneFreePunch {
         if(s.flying(now)||now<s.ready&&!free)return false;
         s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
         s.ready=free?now+PUNCH_LENGTH:punchReady(now+PUNCH_LENGTH);
+        // (2.222.0) its basic attack's punch in flight gives way to it
+        StoneFreeAttack.yieldTo(p);
         send(p,s,PUNCH,null,NOBODY);
         return true;
     }

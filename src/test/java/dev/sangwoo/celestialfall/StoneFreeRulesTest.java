@@ -156,7 +156,7 @@ class StoneFreeRulesTest {
     @Test void everyBasicAttackAsksTheThreadBodyFirst()throws Exception{
         String root="src/main/java/dev/sangwoo/celestialfall/";
         for(String file:new String[]{"combat/CombatManager.java","training/TrainingDummyEntity.java","stand/StarPlatinumAttack.java","stand/GoldExperienceAttack.java",
-            "stand/CrazyDiamondAttack.java","stand/KagenoManager.java","isosang/IsosangAttack.java","xchara/XCharaAttack.java","mixin/LivingCombatMixin.java"}){
+            "stand/CrazyDiamondAttack.java","stand/StoneFreeAttack.java","stand/KagenoManager.java","isosang/IsosangAttack.java","xchara/XCharaAttack.java","mixin/LivingCombatMixin.java"}){
             String source=java.nio.file.Files.readString(java.nio.file.Path.of(root+file));
             assertTrue(source.contains("StoneFreeBody.passes("),file+" lets its basic attack through a body come undone into thread");
         }
@@ -462,5 +462,56 @@ class StoneFreeRulesTest {
         assertTrue(read.apply("stand/StoneFreeLasso.java").contains("literal(\"lasso\").requires(source->source.hasPermissionLevel(2))"));
         assertTrue(read.apply("CelestialFall.java").contains("StoneFreeLasso.command()"));
         assertFalse(read.apply("stand/StoneFreeLasso.java").contains("SkillKeys.H"),"H is not the lasso's");
+    }
+    /**
+     * Its basic attack (2.222.0, user request: "평타 만들자 이제"; asked and answered: "실 없이 주먹만", "날려 보냄 (추천)",
+     * "크레이지 다이아몬드와 같게 (추천)", "주먹 소리만 (추천)"): the four punches, every number Crazy Diamond's, its own.
+     */
+    @Test void itsPunchesAreCrazyDiamondsNumbers(){
+        assertArrayEquals(CrazyDiamondRules.M1_CONTACT,M1_CONTACT);assertArrayEquals(CrazyDiamondRules.M1_STEP,M1_STEP);
+        assertArrayEquals(CrazyDiamondRules.M1_LENGTH,M1_LENGTH);assertArrayEquals(CrazyDiamondRules.M1_DAMAGE,M1_DAMAGE,1e-6f);
+        assertNotSame(CrazyDiamondRules.M1_CONTACT,M1_CONTACT,"its own, written out: a change to one stand's is not the other's");
+        assertArrayEquals(new int[]{0,4,4,10,10},M1_CONTACT);assertArrayEquals(new int[]{0,7,7,13,0},M1_STEP);assertArrayEquals(new int[]{0,10,10,18,24},M1_LENGTH);
+        float all=0;for(int c=1;c<=4;c++)all+=M1_DAMAGE[c];assertEquals(23.5f,all,1e-6f);
+        assertEquals(CrazyDiamondRules.M1_BUFFER,M1_BUFFER);assertEquals(CrazyDiamondRules.M1_GRACE,M1_GRACE);assertEquals(CrazyDiamondRules.M1_REST,M1_REST);
+        // ("날려 보냄") the fourth throws them as the other stands' fourth punches do, some nine blocks
+        assertEquals(CrazyDiamondRules.M1_FLY,M1_FLY,1e-9);assertEquals(CrazyDiamondRules.M1_FLY_UP,M1_FLY_UP,1e-9);
+        for(int c=1;c<=4;c++)for(long start:new long[]{0,100})for(long now:new long[]{start+M1_CONTACT[c],start+M1_CONTACT[c]+3})
+            assertEquals(CrazyDiamondRules.m1Stagger(c,start,now,2,6),m1Stagger(c,start,now,2,6),"punch "+c+"'s stagger");
+        // its way is every stand's: the fourth's the longer
+        for(int c=1;c<=4;c++)for(double f=0;f<=5;f+=.25)for(double side:new double[]{0,.8,1.4})
+            assertEquals(CrazyDiamondRules.m1Lane(c,f,side,0,.3),m1Lane(c,f,side,0,.3),"punch "+c+" at "+f+","+side);
+        assertTrue(m1Lane(4,4,0,0,.3)&&!m1Lane(1,4,0,0,.3));
+        // the server's machine and the engine's moves run these numbers
+        var rules=dev.sangwoo.celestialfall.stand.StandSwings.STONE;
+        assertSame(M1_CONTACT,rules.contact());assertSame(M1_STEP,rules.step());assertSame(M1_LENGTH,rules.length());assertFalse(rules.skills());
+        var chain=dev.sangwoo.celestialfall.engine.Moves.STONE;assertEquals(4,chain.size());
+        for(int c=1;c<=4;c++){
+            var m=chain.move(c);assertTrue(dev.sangwoo.celestialfall.engine.Moves.number(m)>=0,"punch "+c+" has a number");
+            assertTrue(dev.sangwoo.celestialfall.engine.Moves.number(m)>dev.sangwoo.celestialfall.engine.Moves.number(dev.sangwoo.celestialfall.engine.Moves.STAR_BEATDOWN),"added at the end: the others keep their numbers");
+        }
+        assertTrue(new dev.sangwoo.celestialfall.stand.StoneSwings().yieldsTo(2,dev.sangwoo.celestialfall.engine.Swings.CAST),"its punch gives way to the stand's skills");
+    }
+    /** (2.222.0) The rest of the server knows its punches: the attack key, the skills that take over from them, the rush, a boss. */
+    @Test void theRestOfTheServerAsksItsPunches()throws Exception{
+        String root="src/main/java/dev/sangwoo/celestialfall/";
+        java.util.function.Function<String,String> read=f->{try{return java.nio.file.Files.readString(java.nio.file.Path.of(root+f));}catch(java.io.IOException e){throw new RuntimeException(e);}};
+        String combat=read.apply("combat/CombatManager.java"),attack=read.apply("stand/StoneFreeAttack.java");
+        assertTrue(combat.contains("if(dev.sangwoo.celestialfall.stand.StoneFreeAttack.punches(player)){"),"the attack key throws them");
+        assertTrue(combat.contains("&&!dev.sangwoo.celestialfall.stand.StoneFreeAttack.punches(p)&&"),"and is no bare-handed punch then");
+        assertTrue(read.apply("stand/StandManager.java").contains("StoneFreeAttack.initialize();"));
+        assertTrue(read.apply("stand/StandManager.java").contains("{StoneFreeAttack.forget(p);"),"forgotten with the stand");
+        assertTrue(read.apply("stand/StarPlatinumAttack.java").contains("StoneFreeAttack.struck(p);"),"stopped short as its user is struck");
+        // R, T and G's opening punch take over from a punch in flight; the rush waits for the stand to turn back to its guard
+        for(String f:new String[]{"stand/StoneFreePunch.java","stand/StoneFreeSever.java","stand/StoneFreeBeatdown.java"})assertTrue(read.apply(f).contains("StoneFreeAttack.yieldTo(p);"),f);
+        String rush=read.apply("stand/StarPlatinumRush.java");
+        assertTrue(rush.contains("else if(kind==STONE)StoneFreeAttack.yieldTo(p);")&&rush.contains("kind==STONE?StoneFreeAttack.guardAt(p)"));
+        // no punch over its other skills that use its hands, and one in flight stops as one begins (the command's lasso as well)
+        assertTrue(attack.contains("return StoneFreePunch.punching(p)||StoneFreeSever.severing(p)||StoneFreeLasso.lassoing(p)||StoneFreeBeatdown.opening(p)||StoneFreeBeatdown.involved(p);"));
+        assertTrue(attack.contains("||CombatManager.actionLocked(p)||other(p)){stop(p,s,now);continue;}"));
+        // ("러시·강펀치·평타 도중에는 안 되는 것") no sewing during a punch
+        assertTrue(read.apply("stand/StoneFreeBody.java").contains("||StoneFreeAttack.punching(p)||"));
+        assertTrue(attack.contains("Stagger.stone(combo,s.start,now)")&&attack.contains("Moves.STONE.move(combo)"));
+        assertTrue(read.apply("boss/BossThreats.java").contains("StoneFreeAttack.punch(p)"),"a boss sees them coming");
     }
 }

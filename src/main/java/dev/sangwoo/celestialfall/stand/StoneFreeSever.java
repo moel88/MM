@@ -163,6 +163,8 @@ public final class StoneFreeSever {
         s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
         // (shown resting from the press on as if it cut: its end is known as it catches no one, cuts or snaps)
         s.end=now+SEVER_LENGTH;s.ready=free?s.end:severReady(s.end);
+        // (2.222.0) its basic attack's punch in flight gives way to it
+        StoneFreeAttack.yieldTo(p);
         send(p,s,CAST,null,0);
         return true;
     }

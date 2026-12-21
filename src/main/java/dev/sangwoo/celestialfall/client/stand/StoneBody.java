@@ -334,10 +334,15 @@ public final class StoneBody {
         }
         return did;
     }
-    /** Y held here: the sewing begins at once if it may as far as this client knows (as the tap, and no rush and no strong punch of the stand's on). What it did. */
+    /**
+     * Y held here: the sewing begins at once if it may as far as this client knows (as the tap, and no rush and no strong
+     * punch of the stand's on; (2.222.0) nor a punch of its basic attack, which the server's sewing waits for:
+     * StoneFreeBody.sew). What it did.
+     */
     private static int predictSew(MinecraftClient mc){
         var pl=mc.player;long now=mc.world.getTime();UUID id=pl.getUuid();var old=SEWINGS.get(id);
-        boolean free=StandManager.stoneFree(pl)&&StonePresence.out(pl)&&EngineClient.free()&&!EngineClient.attacking()&&!StandRush.localRushing()&&!StonePunch.localPunching()&&!localSewing()&&!StoneSever.localSevering()&&!StoneLasso.localLassoing()&&!StoneBeatdown.localOpening();
+        boolean free=StandManager.stoneFree(pl)&&StonePresence.out(pl)&&EngineClient.free()&&!EngineClient.attacking()&&!StandRush.localRushing()&&!StonePunch.localPunching()&&!localSewing()&&!StoneSever.localSevering()&&!StoneLasso.localLassoing()&&!StoneBeatdown.localOpening()
+            &&!StoneCombo.localPunching();
         int did=SEW_PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
         if(GoldCasts.started(did)){
             var sewing=new Sewing(now,0,StandRush.ticks,seed(now,id)^0x5e3);

@@ -193,9 +193,12 @@ public final class CooldownHud {
         // (2.154.0) the punches' box is Gold Experience's basic attack's too (its rest after a combo; its own name)
         if(!"gold_experience".equals(stand))dev.sangwoo.celestialfall.client.stand.GoldCombo.forget(p.getUuid());
         if(!"crazy_diamond".equals(stand))dev.sangwoo.celestialfall.client.stand.DiamondCombo.forget(p.getUuid());
+        // (2.222.0) and Stone Free's basic attack's, as Crazy Diamond's (its box is not in Stone Free's list: shows)
+        if(!"stone_free".equals(stand))dev.sangwoo.celestialfall.client.stand.StoneCombo.forget(p.getUuid());
         long punches=star?dev.sangwoo.celestialfall.client.stand.StandAttack.ready(p.getUuid()):"gold_experience".equals(stand)?dev.sangwoo.celestialfall.client.stand.GoldCombo.ready(p.getUuid())
-            :"crazy_diamond".equals(stand)?dev.sangwoo.celestialfall.client.stand.DiamondCombo.ready(p.getUuid()):0;
-        if(punches!=punchesSeen){show(PUNCHES,"gold_experience".equals(stand)||"crazy_diamond".equals(stand)?GOLD_PUNCHES:punchesName(),punches-time,dev.sangwoo.celestialfall.stand.StarPlatinumRules.REST,now);punchesSeen=punches;}
+            :"crazy_diamond".equals(stand)?dev.sangwoo.celestialfall.client.stand.DiamondCombo.ready(p.getUuid())
+            :"stone_free".equals(stand)?dev.sangwoo.celestialfall.client.stand.StoneCombo.ready(p.getUuid()):0;
+        if(punches!=punchesSeen){show(PUNCHES,"gold_experience".equals(stand)||"crazy_diamond".equals(stand)||"stone_free".equals(stand)?GOLD_PUNCHES:punchesName(),punches-time,dev.sangwoo.celestialfall.stand.StarPlatinumRules.REST,now);punchesSeen=punches;}
         // its rush (2.57.0): from when it is over (the server's ready tick, told as it ends)
         // ((2.170.0) and Crazy Diamond's: its own name; (2.199.0) and Stone Free's)
         boolean stone="stone_free".equals(stand);

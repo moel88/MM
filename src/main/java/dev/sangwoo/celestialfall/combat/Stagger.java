@@ -58,6 +58,13 @@ public final class Stagger {
         return dev.sangwoo.celestialfall.stand.CrazyDiamondRules.m1Stagger(combo,start,now,PAST,LAST);
     }
     /**
+     * (2.222.0) Stone Free's punch {@code combo} that started at {@code start} and lands {@code now}: as Crazy Diamond's,
+     * on its own times (StoneFreeRules.M1_STEP, M1_CONTACT).
+     */
+    public static long stone(int combo,long start,long now){
+        return dev.sangwoo.celestialfall.stand.StoneFreeRules.m1Stagger(combo,start,now,PAST,LAST);
+    }
+    /**
      * Lee So-sang's sword (2.77.0): blow {@code blow} of hit {@code combo} that started at {@code start} and lands
      * {@code now}. The next blow is the hit's own next one (the third hit lands four), else the next hit's first, started
      * as soon as it may (IsosangRules.STEP); the fourth hit's blow throws no one (user request: "평타는 넉백이 없게") and

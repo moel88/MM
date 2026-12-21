@@ -501,8 +501,9 @@ public final class StandRush {
     /**
      * (2.199.0) E pressed here by Stone Free's user: its rush begins at once if it may as far as this client knows (the
      * stand out, its user free: not guarding, dashing, held or punching with their bare hands, as the server's busy has it;
-     * no other rush on; it ready again, the cooldown's edge left to the server). It has no punches of its own to turn back
-     * from, so it starts on the press's tick (the server's StarPlatinumRush.start: now). What it did.
+     * no other rush on; it ready again, the cooldown's edge left to the server); (2.222.0) a punch of its basic attack in
+     * flight stops short and the rush starts once the stand is back in its guard (StoneCombo.yieldTo, the server's
+     * StoneFreeAttack.guardAt, as Crazy Diamond's). What it did.
      */
     private static int predictStone(MinecraftClient mc){
         var p=mc.player;long now=mc.world.getTime();var r=RUSHES.get(p.getUuid());
@@ -514,8 +515,9 @@ public final class StandRush {
         long ready=r==null||r.kind!=StarPlatinumRush.STONE||r.ready<=0?Long.MIN_VALUE:r.ready;
         int did=STONE_PREDICTION.press(now,free,ready);
         if(did==dev.sangwoo.celestialfall.engine.Prediction.STARTED){
+            long start=StoneCombo.yieldTo(now);
             if(r!=null)stopSounds(mc,r);
-            var rush=new Rush(now,0,ticks,(int)(now*31+p.getUuid().getLeastSignificantBits()));
+            var rush=new Rush(start,now-start,ticks,(int)(start*31+p.getUuid().getLeastSignificantBits()));
             rush.aim=rush.prevAim=net.minecraft.util.math.MathHelper.wrapDegrees(p.getHeadYaw());rush.kind=StarPlatinumRush.STONE;rush.predicted=true;rush.pressedAt=now;
             RUSHES.put(p.getUuid(),rush);
             // its fists land on whoever stands in its way, until its blows are heard (as Crazy Diamond's)

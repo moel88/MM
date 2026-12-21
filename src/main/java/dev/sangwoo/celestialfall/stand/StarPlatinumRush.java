@@ -193,11 +193,13 @@ public final class StarPlatinumRush {
         else if(kind==GOLD)GoldExperienceAttack.yieldTo(p);
         // (2.184.0) and Crazy Diamond's
         else if(kind==DIAMOND)CrazyDiamondAttack.yieldTo(p);
+        // (2.222.0) and Stone Free's
+        else if(kind==STONE)StoneFreeAttack.yieldTo(p);
         s.kind=kind;s.ready=0;
         // (2.172.0) its blows heal, begun in the restoration mode (kept so to its end: Y is not heard while it is on)
         s.heal=kind==DIAMOND&&CrazyDiamondMode.on(p);
         // ((2.170.0) Crazy Diamond had no punches of its own to turn back from; since 2.184.0 it turns back as the others do)
-        s.on=true;s.start=Math.max(now,kind==STAR?StarPlatinumAttack.guardAt(p):kind==GOLD?GoldExperienceAttack.guardAt(p):kind==DIAMOND?CrazyDiamondAttack.guardAt(p):now);s.struck.clear();
+        s.on=true;s.start=Math.max(now,kind==STAR?StarPlatinumAttack.guardAt(p):kind==GOLD?GoldExperienceAttack.guardAt(p):kind==DIAMOND?CrazyDiamondAttack.guardAt(p):kind==STONE?StoneFreeAttack.guardAt(p):now);s.struck.clear();
         // (2.159.0) as far behind on its presser's clock as the press came (the wait for the guard the same there)
         s.timed=s.delta>=0;s.startPressed=s.timed?s.start-s.delta:s.start;
         p.setSprinting(false);p.clearActiveItem();slow(p,true);

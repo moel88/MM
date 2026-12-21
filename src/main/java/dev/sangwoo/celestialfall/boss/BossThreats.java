@@ -142,6 +142,13 @@ public final class BossThreats {
             if(now<=hit)out.add(new Threat(p,"diamond_punch"+c,Math.min(dp.start(),now),hit,hit,Zone.lane(p.getPos(),dp.yaw(),StarPlatinumRules.NEAR,c>=4?StarPlatinumRules.REACH_BIG:StarPlatinumRules.REACH,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
                 c<=3,false,false,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.M1_DAMAGE[c],false,false));
         }
+        // (2.222.0) and Stone Free's, the same way
+        var sp=dev.sangwoo.celestialfall.stand.StoneFreeAttack.punch(p);
+        if(sp!=null&&sp.combo()>=1&&!sp.landed()){
+            int c=sp.combo();long hit=sp.start()+dev.sangwoo.celestialfall.stand.StoneFreeRules.M1_CONTACT[c];
+            if(now<=hit)out.add(new Threat(p,"stone_punch"+c,Math.min(sp.start(),now),hit,hit,Zone.lane(p.getPos(),sp.yaw(),StarPlatinumRules.NEAR,c>=4?StarPlatinumRules.REACH_BIG:StarPlatinumRules.REACH,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
+                c<=3,false,false,dev.sangwoo.celestialfall.stand.StoneFreeRules.M1_DAMAGE[c],false,false));
+        }
         long rush=StarPlatinumRush.startedAt(p);
         // (2.172.0) Crazy Diamond's rush begun in its restoration mode heals: no threat
         if(rush!=Long.MIN_VALUE&&!StarPlatinumRush.heals(p)){

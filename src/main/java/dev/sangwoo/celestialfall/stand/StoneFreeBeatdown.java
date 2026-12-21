@@ -159,8 +159,8 @@ public final class StoneFreeBeatdown {
         var s=state(p);long now=p.getWorld().getTime();
         s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;
         s.ready=NoCooldownState.enabled(p)?now+BEAT_OPENER_LENGTH:beatReady(now+BEAT_OPENER_LENGTH);
-        // a punch of its user's basic attack in flight gives way to it
-        StarPlatinumAttack.yieldTo(p);
+        // a punch of its user's basic attack in flight gives way to it ((2.222.0) the stand's own since it has some)
+        StarPlatinumAttack.yieldTo(p);StoneFreeAttack.yieldTo(p);
         send(p,s,OPEN,null,false);
         return true;
     }

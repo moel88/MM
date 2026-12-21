@@ -2157,14 +2157,18 @@ public final class StoneBeatdown {
         }
         return true;
     }
-    /** G pressed here: the local player's glow begins at once if the beatdown may be begun as far as this client knows. What it did. */
+    /**
+     * G pressed here: the local player's glow begins at once if the beatdown may be begun as far as this client knows;
+     * (2.222.0) a punch of its basic attack in flight stops short (StoneCombo.yieldTo, as Crazy Diamond's). What it did.
+     */
     private static int predict(MinecraftClient mc){
         var pl=mc.player;long now=mc.world.getTime();var old=BEATS.get(pl.getUuid());
         boolean free=StandManager.stoneFree(pl)&&StonePresence.out(pl)&&dev.sangwoo.celestialfall.client.engine.EngineClient.free()
-            &&!dev.sangwoo.celestialfall.client.engine.EngineClient.attacking()&&!StandRush.localRushing()&&!StonePunch.localPunching()
+            &&(!dev.sangwoo.celestialfall.client.engine.EngineClient.attacking()||StoneCombo.mine(mc))&&!StandRush.localRushing()&&!StonePunch.localPunching()
             &&!StoneSever.localSevering()&&!StoneLasso.localLassoing()&&!StoneBody.localSewing()&&glowAt==Long.MIN_VALUE&&(old==null||!old.scene||old.ended())&&!localOpening();
         int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
         if(GoldCasts.started(did)){
+            StoneCombo.yieldTo(now);
             dev.sangwoo.celestialfall.client.CutsceneFlash.predict(pl.getUuid());
             glowAt=now;glowPrior=old==null?0:old.ready;
         }

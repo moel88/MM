@@ -485,13 +485,15 @@ public final class StoneSever {
     /**
      * T asked for here: the cast begins at once if it may as far as this client knows (the stand out, its user free as
      * the engine has it, no rush, no strong punch, no sewing and no other cast of the stand's on, it ready again: the
-     * cooldown's edge left to the server). What it did.
+     * cooldown's edge left to the server); (2.222.0) a punch of its basic attack in flight stops short (StoneCombo.yieldTo,
+     * as the server's StoneFreeAttack.yieldTo: the bare hands' attack bars it only while the stand is not out). What it did.
      */
     private static int predict(MinecraftClient mc,boolean hold){
         var pl=mc.player;long now=mc.world.getTime();UUID id=pl.getUuid();var old=CASTS.get(id);
-        boolean free=StandManager.stoneFree(pl)&&StonePresence.out(pl)&&EngineClient.free()&&!EngineClient.attacking()&&!StandRush.localRushing()&&!StonePunch.localPunching()&&!StoneBody.localSewing()&&!localSevering()&&!StoneLasso.localLassoing()&&!StoneBeatdown.localOpening();
+        boolean free=StandManager.stoneFree(pl)&&StonePresence.out(pl)&&EngineClient.free()&&(!EngineClient.attacking()||StoneCombo.mine(mc))&&!StandRush.localRushing()&&!StonePunch.localPunching()&&!StoneBody.localSewing()&&!localSevering()&&!StoneLasso.localLassoing()&&!StoneBeatdown.localOpening();
         int did=PREDICTION.press(now,free,GoldCasts.ready(old==null?0:old.ready));
         if(GoldCasts.started(did)){
+            StoneCombo.yieldTo(now);
             float yaw=MathHelper.wrapDegrees(pl.getYaw());
             if(old!=null){old.sound.cut();old.hush();}
             var first=first(mc,pl,yaw);
