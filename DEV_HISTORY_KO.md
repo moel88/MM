@@ -3496,3 +3496,18 @@
 - 확인: 녹음 실행의 `sounds.csv`(장면 시계): 소환 목소리 7.04, 사라지는 소리 76.32, G 항목의 오라 63.10·타격음 63.10·노래 65.16·컷씬 소리 75.10. 영상에서 목소리는 스탠드가 나오기 시작하는 7틱, 사라지는 소리는 들어가기 시작하는 77틱, 오라는 64틱(주먹이 닿는 65.5틱 바로 앞)에 있다. 멀티플레이는 하지 않았다(서버 규칙과 네트워크는 그대로).
 - 테스트: 전체 1732개 통과(`StandCallTest.stoneFreeIsCalledByItsOwnCallAndGoesAsTheOthersDo`(새): 제 목소리로 나오고 다른 스탠드와 같은 소리로 들어감, 부르지 않으면 조용함, `StonePresence`가 부름. `theRecordingsAreTheMods`에 스톤 프리(모노 48kHz 1.207초). `StoneBeatdownTest.itsOpeningPunchShoutsTheUsersOra`(새): 여는 주먹이 사용자의 '오라'를 R의 소리가 나던 때에 내고, 녹음이 모노 48kHz 1.426초이며 `stream`이 아니고, 도구가 소리를 만들지 않음).
 - 이번에도 세션의 지시대로 GitHub의 `claude/nice-maxwell-ox3cfo` 브랜치에 올렸다.
+
+### 2.225.0 — 킹 크림슨 모델: 사용자가 보낸 스킨 그대로의 몸에 원작의 갑옷과 살벌한 눈, 모두 마인크래프트의 네모, 조각상 `/botand crimson`
+- 요청(사용자의 말 그대로): "킹크림슨으로 가자 원작을 참고해서 모델링을 만들어줘 이거 기반으로 만들면 되는데 저 스킨은 눈이 너무 착하거든 원작 킹크림슨은 눈이 ㅈㄴ 살벌하니까 그거 반영해서 만들어줘"(스킨 `6224.png`, 64×64, 클래식 팔), 이어서 "이번 킹크림슨 모델링을 잘 짜보자 유튜버들이 봤을때 와 모델링에 신경을 많이 썼네 하면서 신경을 좀 많이 써서 만들어줘 모델링을 난 자러 갈테니까 질문 ㄴㄴ", "마크 네모의 틀을 벗어나면 안돼 진짜 자러갈게". 그 전에 다음 스탠드로 더 월드와 킹 크림슨 가운데 무엇을 추천하는지 물었다.
+- 바탕: 2.224.0(`2cc7a9ab`).
+- 새로 만든 것:
+  - 엔티티 `celestialfall:king_crimson`(조각상, OP 명령어 `/botand crimson [idle|stand|summon|clear]`), 클라이언트 모델·렌더러(크레이지 다이아몬드의 조각상과 같은 방식: 스킨으로 만든 몸을 GeckoLib의 뼈대로 스키닝).
+  - 몸 도구 `tools/stand/import_king_crimson.py`(`skin_body.py`를 씀): 스킨 그대로의 몸, 겉옷 층을 픽셀마다 솟게(원작의 갑옷 두께로: 이마의 에피타프 테두리 1.25칸, 어깨 패드 1.0~1.25, 손목 띠·엉덩이 판·장화 1.0), 원작에서 갑옷이 두꺼운 곳은 바탕 픽셀을 겉옷으로 올림(어깨 패드, 엉덩이 판, 허벅지 판, 장화), 머리 위는 평평하게(스킨이 머리 위 겉옷에 그린 에피타프 테두리를 바탕에 칠함), 얼굴은 4배로 촘촘하게 칠해 원작의 눈(초록 눈에 작은 눈동자, 코 쪽으로 기운 검은 눈꺼풀과 그늘, 눈 밑 주름과 뺨의 선, 악문 이), 장식(배의 마디 판, 무릎의 마름모 보호대, 발목의 초록 보석, 손톱)을 0.25칸 블록으로.
+  - 자세 도구 `tools/stand/make_king_crimson.py`: 대기(3.9칸 떠서 웅크리고 턱을 당겨 노려봄, 오른쪽을 앞으로), 서 있음, 소환(웅크림).
+  - 촬영 도구: `figure=crimson`, 항목마다 스톤 프리·킹 크림슨의 조각상도 치움.
+- 원작 참고: JoJo Wiki의 King Crimson·Epitaph 문서와 그림, JoJo Fandom의 King Crimson 문서와 그림 모음(TimeSkip1). 얼굴의 눈은 'sharp orifices of a steep inward slant', 작은 눈동자, 입은 늘 이를 보임. 몸은 큰 둥근 어깨 패드, 마디진 흰 배, 엉덩이 판, 뾰족한 무릎 보호대, 손목 보호대, 초록 밑창의 흰 장화와 발목의 초록 보석, 초록 손톱.
+- 내가 정한 것(질문하지 말라고 해서. 바꿀 수 있다고 알린다): 눈의 모양(기울기 36°, 초록 눈과 작은 검은 눈동자 하나, 눈꺼풀 선과 그늘), 입(윗니·아랫니 다섯씩, 물린 선이 입꼬리까지: 첫 사진의 세 칸짜리 입이 환기구처럼 보여 바꿈), 겉옷 층의 두께, 바탕 픽셀을 겉옷으로 올린 자리, 장식 넷의 모양과 색, 대기 자세(사용자는 모델만 말했다), 크기(머리끝 2블록, 다른 스탠드와 같음), 지금은 골드 익스피리언스 원본의 움직임을 빌려 씀. 스탠드(Q 소환)·체력·스킬·얻는 법은 만들지 않았다.
+- 고친 파일: `stand/KingCrimson`·`KingCrimsonEntity`·`KingCrimsonStance`(새), `client/stand/KingCrimsonModel`·`KingCrimsonPoses`·`KingCrimsonRenderer`(새), `CelestialFall`·`CelestialFallClient`, 언어 파일 둘, 리소스 `geo/entity/king_crimson.geo.json`·`textures/entity/king_crimson.png`·`stands/king_crimson_mesh.bin`·`stands/king_crimson_poses.json`·`stands/king_crimson_fists.json`·`animations/entity/king_crimson.animation.json`(새), 도구 `tools/stand/import_king_crimson.py`·`make_king_crimson.py`(새)·`tools/kageno/shots/SkillShots.java`, 테스트 `KingCrimsonModelTest`(새), 규칙 `rules/king-crimson/model.md`(새), `CLAUDE.md`(차례표), `SHOOTING_KO.md`, `gradle.properties`. 받은 스킨은 저장소에 넣지 않았다.
+- 사진: 모델만 바꾼 것이라 영상 없이 실제 게임 화면 사진 아홉 장(소프트웨어 렌더링, 1280×720): 앞·비스듬히·옆·뒤(대기 자세), 선 자세 앞, 얼굴 가까이·얼굴 비스듬히, 머리 위, 1인칭(HUD 있음).
+- 첫 사진에서 고친 것: 촬영 도구가 앞 항목의 킹 크림슨 조각상을 치우지 않아 겹쳐 찍혔다(얼굴이 둘로 보임). 입이 세 칸짜리 구멍으로 환기구처럼 보여 악문 이로 바꿨다.
+- 테스트: `KingCrimsonModelTest`(새, 13개): 모든 삼각형이 칠한 칸 위, 뼈와 무게, 골드 익스피리언스의 뼈대와 자세 이름, 2블록과 머리 위, 모든 면이 축에 반듯함(네모), 얼굴(앞면이 4배 얼굴에서 그려짐, 초록 눈과 작은 눈동자, 눈꺼풀이 코 쪽으로 4칸 넘게 내려감, 두 눈이 거울), 갑옷 장식(에피타프, 배 앞뒤, 무릎, 발목, 손톱, 어깨 패드), 스키닝, 안 쓰는 칸, 그늘, 자세 바꾸기, 떠 있는 움직임, 대기 자세가 땅에 닿지 않음.

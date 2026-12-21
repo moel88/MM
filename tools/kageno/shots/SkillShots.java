@@ -101,6 +101,7 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * more), in "stance=idle" or "stance=hero". Its clock is the shot's own (client ticks from its start); film it with
  * "orbit=" centred on it (FW = sfw) and "fov=" for that camera. "STANCE_HERO@n" and "STANCE_IDLE@n" change its stance.
  * (2.189.0) "figure=stonefree" stands Stone Free's figure instead (no stances).
+ * (2.225.0) "figure=crimson" stands King Crimson's figure instead ("stance=idle|stand|summon").
  * (2.168.0) "figure=diamond" stands Crazy Diamond's figure instead; "figure=three" stands Gold Experience, Crazy
  * Diamond and Star Platinum side by side ("gap" blocks apart) to see their sizes together.
  *
@@ -1462,6 +1463,9 @@ public final class SkillShots implements ClientModInitializer {
         for(var f:p.getServerWorld().getEntitiesByClass(dev.sangwoo.celestialfall.stand.StarPlatinumEntity.class,p.getBoundingBox().expand(64),e->true))f.discard();
         for(var f:p.getServerWorld().getEntitiesByClass(dev.sangwoo.celestialfall.stand.GoldExperienceEntity.class,p.getBoundingBox().expand(64),e->true))f.discard();
         for(var f:p.getServerWorld().getEntitiesByClass(dev.sangwoo.celestialfall.stand.CrazyDiamondEntity.class,p.getBoundingBox().expand(64),e->true))f.discard();
+        // (2.225.0) Stone Free's and King Crimson's too (2.225.0's first photos had each entry's King Crimson over the last's)
+        for(var f:p.getServerWorld().getEntitiesByClass(dev.sangwoo.celestialfall.stand.StoneFreeEntity.class,p.getBoundingBox().expand(64),e->true))f.discard();
+        for(var f:p.getServerWorld().getEntitiesByClass(dev.sangwoo.celestialfall.stand.KingCrimsonEntity.class,p.getBoundingBox().expand(64),e->true))f.discard();
         boolean figure="STAND".equals(current);p.setInvisible(figure);
         // the stand of the entry: none for the figure, Star Platinum (in) for SUMMON, Kageno for the rest
         String stand=figure?"none":"SUMMON".equals(current)?"star_platinum":"kageno";
@@ -2441,6 +2445,13 @@ public final class SkillShots implements ClientModInitializer {
                 // stands Gold Experience, Crazy Diamond and Star Platinum side by side ("gap" blocks apart), in that order from
                 // the camera's left
                 // 2.189.0: "figure=stonefree" stands Stone Free's figure there (the model the user made; it has no stances)
+                // 2.225.0: "figure=crimson" stands King Crimson's figure there (stance=idle|stand|summon)
+                if("crimson".equals(opts.get("figure"))){
+                    var crimson=dev.sangwoo.celestialfall.stand.KingCrimson.TYPE.create(w);
+                    crimson.refreshPositionAndAngles(at.x,at.y,at.z,yaw,0);crimson.setHeadYaw(yaw);crimson.setBodyYaw(yaw);
+                    crimson.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.KingCrimsonStance.NAMES.indexOf(opts.getOrDefault("stance","idle"))));
+                    log.append("  king crimson figure ").append(w.spawnEntity(crimson)?"stands":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",at.x,at.y,at.z,yaw));return;
+                }
                 if("stonefree".equals(opts.get("figure"))){
                     var stone=dev.sangwoo.celestialfall.stand.StoneFree.TYPE.create(w);
                     stone.refreshPositionAndAngles(at.x,at.y,at.z,yaw,0);stone.setHeadYaw(yaw);stone.setBodyYaw(yaw);
