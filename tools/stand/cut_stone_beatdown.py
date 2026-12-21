@@ -19,7 +19,10 @@ Two sounds are made, played together from their own moments on the beatdown's cl
         opening punch lands and the cutscene begins) to the cutscene's end (OST_AT: its 72.125 s, the hit after a rest,
         on the boom at 1.46 s, and so its 74.185 s, the next hit, on the rush's first fist at 3.52 s; its theme loud from
         75 s through the rush to the end), faded in over OST_FADE_IN and out over OST_FADE_OUT. It is put OST_REL below
-        the clip's voices (the rush's shouts and the theme about as loud as each other, the line well above it).
+        the clip's line (its speech), as loud against the voices as it was in 2.220.0 (2.5 LU below all of them then,
+        the line 1.9 LU above them: the rush's shouts and the theme about as loud as each other, the line well above
+        it), measured as then from SOUND_AT on. The separation puts the rush's shouts in the clip's effects, with its
+        fists (80 to 98% of their strongest sound), so that its speech is the line alone.
   stone_free_beatdown  the clip less its music from SOUND_AT (StoneFreeRules.BEAT_SOUND: the cut to ③), four pieces
         of it (SEGMENTS, the clip's seconds), each laid where it was before and faded into the next:
 
@@ -72,11 +75,12 @@ SEGMENTS = [
 BOOM_AT = 0.0
 # where C is laid on the sound (seconds): where it was (the rush's fists on it)
 C_AT = 1.61
-# the OST: its second at the beatdown clock's t is t + OST_AT; faded in and out (seconds); OST_REL below the voices (LU)
+# the OST: its second at the beatdown clock's t is t + OST_AT; faded in and out (seconds); OST_REL below the line (LU:
+# 2.220.0's, its OST 2.48 LU below its voices and they 1.89 below their line)
 OST_AT = 70.665
 OST_FADE_IN = 0.03
 OST_FADE_OUT = 0.45
-OST_REL = -2.5
+OST_REL = -4.37
 # the cut from C into E: searched for this far either side of the pieces' ends (seconds), in steps of SEARCH_STEP
 SEARCH = 0.10
 SEARCH_STEP = 0.005
@@ -185,15 +189,15 @@ def main():
             sound[i:i + len(y)] += y
             if s == 'speech':
                 speech[i:i + len(y)] += y
-    # the OST, one stretch from MUSIC_AT, put OST_REL below the clip's voices
+    # the OST, one stretch from MUSIC_AT, put OST_REL below the clip's line (measured from SOUND_AT on, as in 2.220.0)
     o = decode(ost)
     length = int(round((END_AT - MUSIC_AT) * RATE))
     i = int(round((MUSIC_AT + OST_AT) * RATE))
     music = faded(o[i:i + length], int(round(OST_FADE_IN * RATE)), int(round(OST_FADE_OUT * RATE)))
-    lv, lm = loudness(speech), loudness(music)
+    lead = int(round((SOUND_AT - MUSIC_AT) * RATE))
+    lv, lm = loudness(speech), loudness(music[lead:])
     music *= 10 ** ((lv + OST_REL - lm) / 20)
     # the two as they are heard together
-    lead = int(round((SOUND_AT - MUSIC_AT) * RATE))
     z = music.copy()
     z[lead:lead + total] += sound
     g = 10 ** ((LOUDNESS - loudness(z)) / 20)
@@ -202,8 +206,8 @@ def main():
     write(sound * g, out / f'{NAME}.ogg')
     write(music * g, out / f'{MUSIC_NAME}.ogg')
     print(f'together: gain {20 * np.log10(g):+.2f} dB, {loudness(z * g):.1f} LUFS, peak {20 * np.log10(np.abs(z * g).max()):.1f} dB')
-    print(f'{NAME}.ogg: {total / RATE:.3f} s, {loudness(sound * g):.1f} LUFS (its voices {lv + 20 * np.log10(g):.1f})')
-    print(f'{MUSIC_NAME}.ogg: {length / RATE:.3f} s, {loudness(music * g):.1f} LUFS (put {OST_REL:+.1f} LU from the voices)')
+    print(f'{NAME}.ogg: {total / RATE:.3f} s, {loudness(sound * g):.1f} LUFS (its line {lv + 20 * np.log10(g):.1f})')
+    print(f'{MUSIC_NAME}.ogg: {length / RATE:.3f} s, {loudness(music * g):.1f} LUFS (put {OST_REL:+.2f} LU from the line)')
     print(f'cut from C at {c_end:.4f} s into E at {e_start:.4f} s of the clip (bands {d:.2f} dB apart, waves agreeing {agree:.2f})')
     for (name, a, b, *_), at in zip(segs, places):
         # a moment u of the clip in this piece is at u + (at - a) + SOUND_AT on the beatdown's clock

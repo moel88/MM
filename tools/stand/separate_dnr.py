@@ -7,8 +7,8 @@ The model is Bandit Plus (a band-split RNN by Karn Watcharasupat et al., trained
 and effects), as github.com/ZFTurbo/Music-Source-Separation-Training gives it: DIR is a checkout of that repository
 (its models/bandit code is used, nothing else of it: made with dfb586a1), MODEL and CONFIG its release v.1.0.3's
 model_bandit_plus_dnr_sdr_11.47.chpt and config_dnr_bandit_bsrnn_multi_mus64.yaml. It needs PyTorch and torchaudio
-(made with PyTorch 2.14.1 and torchaudio 2.11.1 for the CPU, conda-forge's: about a minute for the 34.7 s clip on four
-cores) and ffmpeg. The checkout's training code is not loaded: the libraries only it needs are stood in for here.
+(made with PyTorch 2.14.1 and torchaudio 2.11.1 for the CPU, conda-forge's: about five minutes for the 34.7 s clip on
+four cores) and ffmpeg. The checkout's training code is not loaded: the libraries only it needs are stood in for here.
 
 IN is anything ffmpeg reads; it is taken at 44.1 kHz in two channels (the model's), cut into overlapping pieces and put
 back together as the repository's own inference does (each piece faded in and out over a tenth of it, the first and
