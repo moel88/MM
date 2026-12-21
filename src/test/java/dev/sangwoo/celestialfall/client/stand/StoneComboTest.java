@@ -135,8 +135,9 @@ class StoneComboTest {
         assertFalse(new StoneFreeLook().mix(look,look,.5f).afterimage,"a look mixed of two is no afterimage");
         assertFalse(new StoneFreeLook().afterimage,"the stand itself is none");
         String renderer=Files.readString(Path.of("src/main/java/dev/sangwoo/celestialfall/client/stand/StoneFreeRenderer.java"));
-        int layer=renderer.indexOf("if(look!=null&&look.afterimage)return RenderLayer.getEntityTranslucentEmissive(texture);");
-        assertTrue(layer>0,"drawn see-through without writing depth (the game's entity_translucent_emissive writes colour alone)");
+        // ((2.223.0) in the layer every stand's afterimages are drawn in: StandAfterimageTest)
+        int layer=renderer.indexOf("if(look!=null&&look.afterimage)return StandAfterimage.of(texture);");
+        assertTrue(layer>0,"drawn see-through without writing depth");
         assertTrue(layer<renderer.indexOf("if(look!=null&&look.alpha<.999f)return RenderLayer.getEntityTranslucent(texture);"),"before the see-through layer that writes depth");
         String presence=Files.readString(Path.of("src/main/java/dev/sangwoo/celestialfall/client/stand/StonePresence.java"));
         int pose=presence.indexOf("StoneCombo.GHOST_BACK[i],gl,s.ghostShape"),set=presence.indexOf("gl.afterimage=true;",pose);

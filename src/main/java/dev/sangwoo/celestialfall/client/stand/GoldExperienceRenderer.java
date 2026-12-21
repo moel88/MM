@@ -125,6 +125,8 @@ public final class GoldExperienceRenderer extends GeoEntityRenderer<GoldExperien
     }
     @Override public RenderLayer getRenderType(GoldExperienceEntity e,Identifier texture,VertexConsumerProvider buffers,float delta){
         var look=e.look(delta);
+        // (2.223.0) an afterimage as it comes out or goes back: see-through, leaving no depth (StandAfterimage)
+        if(look!=null&&look.afterimage)return StandAfterimage.of(texture);
         if(look!=null&&look.alpha<.999f)return look.ghost?RenderLayer.getEntityTranslucentCull(texture):RenderLayer.getEntityTranslucent(texture);
         return super.getRenderType(e,texture,buffers,delta);
     }

@@ -27,11 +27,12 @@ public final class StoneFreeLook {
      */
     public boolean solid,forearms;
     /**
-     * (2.222.0, its basic attack) An afterimage of its whole body a moment behind it as it strikes (client StonePresence):
-     * drawn see-through without leaving its depth on the screen (StoneFreeRenderer). The aura's masks are drawn against
-     * the screen's depth, so a see-through body that left its own there cut its shape out of the mask of whatever stood
-     * behind it (its user, or the stand itself), and the aura's nearly white heart filled the hole: its user went white
-     * where an afterimage lay across them, and a white patch showed on the stand's chest.
+     * (2.222.0, its basic attack; 2.223.0, also those that follow it as it comes out and goes back) An afterimage of its
+     * whole body (client StonePresence): drawn see-through without leaving its depth on the screen (the layer every
+     * stand's afterimages are drawn in, client/stand/StandAfterimage). The aura's masks are drawn against the screen's
+     * depth, so a see-through body that left its own there cut its shape out of the mask of whatever stood behind it (its
+     * user, or the stand itself), and the aura's nearly white heart filled the hole: its user went white where an
+     * afterimage lay across them.
      */
     public boolean afterimage;
     /**

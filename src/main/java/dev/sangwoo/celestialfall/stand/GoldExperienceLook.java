@@ -22,6 +22,12 @@ public final class GoldExperienceLook {
      */
     public boolean ghost;
     /**
+     * (2.223.0) An afterimage that follows it as it comes out or goes back (client GoldPresence): drawn in the layer that
+     * leaves no depth on the screen (client/stand/StandAfterimage), so it cuts no hole in the aura of whoever stands
+     * behind it.
+     */
+    public boolean afterimage;
+    /**
      * (2.162.0) What trails and swings on it as it follows its user (client/stand/GoldFollow): how fast it goes forward
      * and to its right in its own frame (blocks a second), the same followed slowly (its legs' follow-through), how far the
      * things hanging from it swing back and to its right (degrees), and how far round its head looks ahead of its body
@@ -44,7 +50,7 @@ public final class GoldExperienceLook {
     public GoldExperienceLook set(GoldExperienceLook o){
         System.arraycopy(o.weights,0,weights,0,weights.length);
         out=o.out;alpha=o.alpha;scale=o.scale;glow=o.glow;red=o.red;green=o.green;blue=o.blue;shadow=o.shadow;lean=o.lean;roll=o.roll;
-        armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;ghost=o.ghost;
+        armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;armsOnly=o.armsOnly;ghost=o.ghost;afterimage=o.afterimage;
         trailF=o.trailF;trailS=o.trailS;lagF=o.lagF;lagS=o.lagS;swingF=o.swingF;swingS=o.swingS;lead=o.lead;
         headYaw=o.headYaw;headPitch=o.headPitch;headRoll=o.headRoll;neckYaw=o.neckYaw;chestYaw=o.chestYaw;chestPitch=o.chestPitch;
         System.arraycopy(o.actWeights,0,actWeights,0,actWeights.length);act=o.act;
@@ -56,7 +62,7 @@ public final class GoldExperienceLook {
         out=a.out+(b.out-a.out)*k;alpha=a.alpha+(b.alpha-a.alpha)*k;scale=a.scale+(b.scale-a.scale)*k;glow=a.glow+(b.glow-a.glow)*k;
         red=a.red+(b.red-a.red)*k;green=a.green+(b.green-a.green)*k;blue=a.blue+(b.blue-a.blue)*k;shadow=a.shadow+(b.shadow-a.shadow)*k;
         lean=a.lean+(b.lean-a.lean)*k;roll=a.roll+(b.roll-a.roll)*k;
-        armL=a.armL+(b.armL-a.armL)*k;armR=a.armR+(b.armR-a.armR)*k;showL=1;showR=1;armsOnly=false;ghost=false;
+        armL=a.armL+(b.armL-a.armL)*k;armR=a.armR+(b.armR-a.armR)*k;showL=1;showR=1;armsOnly=false;ghost=false;afterimage=false;
         trailF=a.trailF+(b.trailF-a.trailF)*k;trailS=a.trailS+(b.trailS-a.trailS)*k;lagF=a.lagF+(b.lagF-a.lagF)*k;lagS=a.lagS+(b.lagS-a.lagS)*k;
         swingF=a.swingF+(b.swingF-a.swingF)*k;swingS=a.swingS+(b.swingS-a.swingS)*k;lead=a.lead+(b.lead-a.lead)*k;
         headYaw=a.headYaw+(b.headYaw-a.headYaw)*k;headPitch=a.headPitch+(b.headPitch-a.headPitch)*k;headRoll=a.headRoll+(b.headRoll-a.headRoll)*k;

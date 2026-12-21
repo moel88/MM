@@ -183,7 +183,10 @@ public final class StarPlatinumRenderer extends GeoEntityRenderer<StarPlatinumEn
 
     @Override public RenderLayer getRenderType(StarPlatinumEntity e,Identifier texture,VertexConsumerProvider buffers,float delta){
         if(shell>=0)return RenderLayer.getEyes(texture);
-        return e.look(delta).alpha<.999f?RenderLayer.getEntityTranslucent(texture):super.getRenderType(e,texture,buffers,delta);
+        var look=e.look(delta);
+        // (2.223.0) an afterimage as it comes out or goes back: see-through, leaving no depth (StandAfterimage)
+        if(look.afterimage)return StandAfterimage.of(texture);
+        return look.alpha<.999f?RenderLayer.getEntityTranslucent(texture):super.getRenderType(e,texture,buffers,delta);
     }
     @Override public Color getRenderColor(StarPlatinumEntity e,float delta,int light){
         if(shell>=0)return Color.ofRGBA(AURA_R*shell,AURA_G*shell,AURA_B*shell,1);

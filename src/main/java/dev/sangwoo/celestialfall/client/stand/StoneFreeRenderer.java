@@ -247,10 +247,11 @@ public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> 
         // (2.199.0) its rush's flying arms: added light, lit by themselves ((2.213.0) not those its rush from its own eyes
         // shoots: solid, as the rest of it is)
         if(look!=null&&look.armsOnly&&!look.solid)return RenderLayer.getEyes(texture);
-        // (2.222.0) its basic attack's afterimages: see-through as the others, but leaving no depth on the screen (the
-        // aura's masks are drawn against it: one that did cut its shape out of the aura of whoever stood behind it, and
-        // the aura's white heart filled the hole). Lit by themselves already, so the emissive light changes nothing.
-        if(look!=null&&look.afterimage)return RenderLayer.getEntityTranslucentEmissive(texture);
+        // (2.222.0) its basic attack's afterimages ((2.223.0) and those as it comes out or goes back): see-through as the
+        // others, but leaving no depth on the screen (the aura's masks are drawn against it: one that did cut its shape
+        // out of the aura of whoever stood behind it, and the aura's white heart filled the hole). (2.223.0) In the layer
+        // every stand's afterimages are drawn in (StandAfterimage).
+        if(look!=null&&look.afterimage)return StandAfterimage.of(texture);
         if(look!=null&&look.alpha<.999f)return RenderLayer.getEntityTranslucent(texture);
         return super.getRenderType(e,texture,buffers,delta);
     }

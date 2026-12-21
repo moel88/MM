@@ -36,6 +36,12 @@ public final class StarPlatinumLook {
     public float wind,gust,out=1,alpha=1,scale=1,lean,roll,speed,over=1,over2=1;
     public float red=1,green=1,blue=1,shadow=1,glow;
     public boolean armsOnly;
+    /**
+     * (2.223.0) An afterimage that follows it as it comes out or goes back (client StandPresence): drawn in the layer
+     * that leaves no depth on the screen (client/stand/StandAfterimage), so it cuts no hole in the aura of whoever stands
+     * behind it.
+     */
+    public boolean afterimage;
     public float armL=1,armR=1,showL=1,showR=1;
     public float fingerOpen,fingerExt;
     public double fingerX,fingerY,fingerZ;public boolean hasTip;
@@ -44,12 +50,12 @@ public final class StarPlatinumLook {
     public StarPlatinumLook(){weights[StarPlatinumStance.IDLE]=1;}
     /** Wholly in one stance, standing still, nothing else on. */
     public StarPlatinumLook only(int stance){
-        Arrays.fill(weights,0);weights[stance]=1;Arrays.fill(under,0);Arrays.fill(under2,0);over=over2=1;wind=stance==StarPlatinumStance.HERO?1:0;gust=lean=roll=speed=glow=0;out=alpha=scale=1;red=green=blue=shadow=1;armsOnly=false;armL=armR=showL=showR=1;fingerOpen=fingerExt=0;hasTip=false;
+        Arrays.fill(weights,0);weights[stance]=1;Arrays.fill(under,0);Arrays.fill(under2,0);over=over2=1;wind=stance==StarPlatinumStance.HERO?1:0;gust=lean=roll=speed=glow=0;out=alpha=scale=1;red=green=blue=shadow=1;armsOnly=false;afterimage=false;armL=armR=showL=showR=1;fingerOpen=fingerExt=0;hasTip=false;
         headYaw=headPitch=headRoll=neckYaw=chestYaw=chestPitch=lid=act=0;Arrays.fill(actWeights,0);return this;
     }
     public StarPlatinumLook set(StarPlatinumLook o){
         System.arraycopy(o.weights,0,weights,0,weights.length);System.arraycopy(o.under,0,under,0,under.length);System.arraycopy(o.under2,0,under2,0,under2.length);over=o.over;over2=o.over2;
-        wind=o.wind;gust=o.gust;out=o.out;alpha=o.alpha;scale=o.scale;lean=o.lean;roll=o.roll;speed=o.speed;red=o.red;green=o.green;blue=o.blue;shadow=o.shadow;glow=o.glow;armsOnly=o.armsOnly;armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;
+        wind=o.wind;gust=o.gust;out=o.out;alpha=o.alpha;scale=o.scale;lean=o.lean;roll=o.roll;speed=o.speed;red=o.red;green=o.green;blue=o.blue;shadow=o.shadow;glow=o.glow;armsOnly=o.armsOnly;afterimage=o.afterimage;armL=o.armL;armR=o.armR;showL=o.showL;showR=o.showR;
         fingerOpen=o.fingerOpen;fingerExt=o.fingerExt;fingerX=o.fingerX;fingerY=o.fingerY;fingerZ=o.fingerZ;hasTip=o.hasTip;
         headYaw=o.headYaw;headPitch=o.headPitch;headRoll=o.headRoll;neckYaw=o.neckYaw;chestYaw=o.chestYaw;chestPitch=o.chestPitch;lid=o.lid;
         System.arraycopy(o.actWeights,0,actWeights,0,actWeights.length);act=o.act;return this;
@@ -69,7 +75,7 @@ public final class StarPlatinumLook {
     /** This look becomes {@code a} taken {@code k} of the way (0 to 1) to {@code b}; either may be this one (any pose under either is taken into its stances). */
     public StarPlatinumLook mix(StarPlatinumLook a,StarPlatinumLook b,float k){
         for(int i=0;i<weights.length;i++){float wa=a.share(i),wb=b.share(i);weights[i]=wa+(wb-wa)*k;}
-        Arrays.fill(under,0);Arrays.fill(under2,0);over=over2=1;
+        Arrays.fill(under,0);Arrays.fill(under2,0);over=over2=1;afterimage=false;
         wind=a.wind+(b.wind-a.wind)*k;gust=a.gust+(b.gust-a.gust)*k;out=a.out+(b.out-a.out)*k;alpha=a.alpha+(b.alpha-a.alpha)*k;
         scale=a.scale+(b.scale-a.scale)*k;lean=a.lean+(b.lean-a.lean)*k;roll=a.roll+(b.roll-a.roll)*k;speed=a.speed+(b.speed-a.speed)*k;
         red=a.red+(b.red-a.red)*k;green=a.green+(b.green-a.green)*k;blue=a.blue+(b.blue-a.blue)*k;shadow=a.shadow+(b.shadow-a.shadow)*k;glow=a.glow+(b.glow-a.glow)*k;

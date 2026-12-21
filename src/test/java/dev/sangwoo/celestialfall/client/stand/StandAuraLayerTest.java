@@ -133,4 +133,28 @@ class StandAuraLayerTest {
         }
         assertEquals(4,kinds);
     }
+    /**
+     * (2.223.0, user request: "응 둘 다 고쳐줘", to whether the white by a stand's chest as its basic attack struck should be
+     * made less white) What hides a body hides its aura: the masks share the scene's depth and leave out what is hidden,
+     * so a part of a body hidden by something in front and ringed by the rest of it was a hole in them, which the aura's
+     * nearly white heart filled (a training dummy's arm across the stand it was struck by went white). The stands and their
+     * users are drawn once more whole, against no depth but their own, and the aura is not drawn where they are but hidden.
+     */
+    @Test void whatHidesABodyHidesItsAura()throws Exception{
+        String frag=shader(),f=flames();
+        assertTrue(frag.contains("uniform sampler2D MaskF;"),"the shader takes the bodies whole");
+        int keep=f.indexOf("float keep=(1.0-cov.x)*(1.0-cov.y);"),hidden=f.indexOf("keep*=1.0-smoothstep(0.02,0.08,texture(MaskF,texCoord).a);");
+        assertTrue(keep>0&&hidden>keep,"none anywhere in a body whole: where it is not seen (the part of it something in front hides) as well");
+        assertTrue(hidden<f.indexOf("strength=mix(gain.y,gain.x,whose)*keep;"),"before anything is drawn by it: the glow, its puffs and its marks");
+        String layer=new String(java.nio.file.Files.readAllBytes(java.nio.file.Path.of("src/main/java/dev/sangwoo/celestialfall/client/stand/StandAuraLayer.java")),java.nio.charset.StandardCharsets.UTF_8);
+        int pass=layer.indexOf("GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER,fullFbo);");
+        assertTrue(pass>0,"drawn into a framebuffer of their own");
+        int clear=layer.indexOf("RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT,",pass),bodies=layer.indexOf("for(var b:bearers)if(b.kind()!=GLOW)body(mc,c,b.body(),1f,delta,masks);",pass);
+        assertTrue(clear>pass&&bodies>clear,"cleared first, then the stands and their users, solid however faint their aura (a stand coming out, see-through, "
+            +"in front of its user while its aura is faint: a mask as faint as the aura filled the hole only in part, and the user's legs glowed)");
+        assertTrue(layer.contains("fullTex=texture(w,h);fullFbo=framebuffer(fullTex,true);"),"against no depth: every part of them drawn, in any order");
+        assertFalse(layer.contains("attachDepth(fullFbo"),"not the screen's depth either");
+        assertTrue(layer.contains("bind(6,fullTex);")&&layer.contains("i(auraProg,\"MaskF\",6);"),"laid on the screen with the rest");
+        assertTrue(layer.contains("if(fullFbo!=0)GlStateManager._glDeleteFramebuffers(fullFbo);if(fullTex!=0)TextureUtil.releaseTextureId(fullTex);"),"and let go of with the rest");
+    }
 }

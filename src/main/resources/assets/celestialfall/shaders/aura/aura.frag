@@ -10,6 +10,7 @@
 uniform sampler2D MaskA;     // the stands (alpha: how solid)
 uniform sampler2D MaskB;     // their users
 uniform sampler2D MaskC;     // the bodies glowing sky blue
+uniform sampler2D MaskF;     // (2.223.0) the stands and their users whole and solid, hidden or not (alpha: something of them there)
 uniform sampler2D Halo;      // all three, blurred: red the stands, green the users, the glowing blue (wide) and alpha (close) (half size)
 uniform sampler2D Wide;      // (2.191.0) the stands (red) and their users (green) blurred wide (quarter size): since 2.194.0 the glow's haze, and where the puffs and marks drift
 uniform sampler2D Noise;     // tiling noise: red smooth, green finer
@@ -132,6 +133,13 @@ vec4 flames(vec2 px){
     vec2 cov=smoothstep(vec2(0.02),vec2(0.18),m);
     // only outside the bodies, a stand's and its user's alike: neither's light is drawn on the other
     float keep=(1.0-cov.x)*(1.0-cov.y);
+    // (2.223.0) nor anywhere in their bodies whole: where something in front of them hides them (what hides a body hides
+    // its aura), and where one is seen through another. The masks share the scene's depth and leave out what is hidden,
+    // and are as faint as the aura, so a part of a body hidden and ringed by the rest of it was a hole in them, and the
+    // aura's nearly white heart filled it (a training dummy's arm across the stand it was struck by went white; a user's
+    // legs glowed through their stand as it came out, see-through in front of them). Whatever of them is drawn there
+    // is at least 0.1 solid (the entity shaders drop what is fainter)
+    keep*=1.0-smoothstep(0.02,0.08,texture(MaskF,texCoord).a);
     // a stand's and its user's are one glow where they meet (the users' a little smaller, and fainter)
     vec2 size=vec2(1.0,0.86);
     vec2 gain=Gain*(1.0+0.25*Flare);

@@ -96,6 +96,9 @@ public final class CrazyDiamondRenderer extends GeoEntityRenderer<CrazyDiamondEn
     @Override public RenderLayer getRenderType(CrazyDiamondEntity e,Identifier texture,VertexConsumerProvider buffers,float delta){
         var look=e.look(delta);
         if(look!=null&&look.armsOnly&&!look.solid)return RenderLayer.getEyes(texture);
+        // (2.223.0) an afterimage of its basic attack's strikes, or as it comes out or goes back: see-through, leaving no
+        // depth (StandAfterimage)
+        if(look!=null&&look.afterimage)return StandAfterimage.of(texture);
         if(look!=null&&look.alpha<.999f)return RenderLayer.getEntityTranslucent(texture);
         return super.getRenderType(e,texture,buffers,delta);
     }

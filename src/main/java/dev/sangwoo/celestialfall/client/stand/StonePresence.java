@@ -219,6 +219,8 @@ public final class StonePresence {
                 float a=ghost.alpha*Math.min(1,Math.abs(main-trail.out)*6)*(.42f-.11f*i);
                 if(a<.02f)continue;
                 look.set(ghost);look.out=trail.out;look.alpha=a;look.red=GHOST_RED;look.green=GHOST_GREEN;look.blue=GHOST_BLUE;look.shadow=0;look.glow=0;
+                // (2.223.0) leaving no depth on the screen, so no hole in the aura of its user behind it (StandAfterimage)
+                look.afterimage=true;
                 // (2.200.0) an afterimage throws no fist: its arm as its stance holds it
                 look.aim=0;look.reach=0;
                 s.put(p,delta,look,s.front?s.shape:null);

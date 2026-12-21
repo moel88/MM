@@ -45,6 +45,15 @@ import org.lwjgl.opengl.GL30;
  * brightest right at it, with a little light along the body's edges just inside its outline; its colours are left as
  * they are.
  * <p>
+ * (2.223.0) The stands and their users are drawn once more into a fourth mask, whole and solid: against no depth, and
+ * not faded by the aura's strength, so it holds every part of them, what something in front of them hides as well, and
+ * what is seen through one of them. The aura is drawn nowhere in it (user request: "응 둘 다 고쳐줘", to whether the
+ * white seen by a stand's chest as its basic attack struck should be made less white). The masks that share the
+ * scene's depth leave out what is hidden, so a part of a body hidden by something in front of it and ringed by the rest
+ * of it was a hole in them, which the aura's nearly white heart filled: a training dummy's arm across the stand it was
+ * struck by went white, and a user's legs glowed through their stand as it came out, see-through in front of them, while
+ * the aura was still faint (the masks are as faint as it is, and a fourth mask as faint filled the hole only in part).
+ * <p>
  * While a time stop shows (2.75.1) the auras are drawn once more on their own, into a texture of their own: the
  * stopped world takes its look under them and lays them back over it in their own colours (TimeStopView), as it keeps
  * the colours of the bodies they wrap, which move in it (none wraps one stopped).
@@ -117,6 +126,8 @@ public final class StandAuraLayer {
     private static Masks masks;
     /** The auras alone (premultiplied), and whether they were drawn there this frame (2.75.1, TimeStopView). */
     private static int layerTex,layerFbo;private static boolean layered;
+    /** (2.223.0) The stands and their users whole and solid, hidden or not (alpha: something of them there). */
+    private static int fullTex,fullFbo;
 
     /** Whether the aura can be drawn: post-processing on and no shader pack (which draws the world its own way). */
     public static boolean available(){
@@ -220,6 +231,13 @@ public final class StandAuraLayer {
                 for(var b:bearers)if(b.kind()==k){body(mc,c,b.body(),b.strength(),delta,masks);if(k==GLOW)glowedLast++;else drawnLast++;}
                 masks.inner.draw();
             }
+            // (2.223.0) and the stands and their users whole and solid, against no depth (none is attached: every part of
+            // them is drawn, in any order) and as solid however faint their aura: everywhere they are, hidden or seen
+            // through one another or not (the aura is drawn nowhere there, aura.frag)
+            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER,fullFbo);GlStateManager._viewport(0,0,w,h);
+            RenderSystem.clearColor(0,0,0,0);RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT,MinecraftClient.IS_SYSTEM_MAC);
+            for(var b:bearers)if(b.kind()!=GLOW)body(mc,c,b.body(),1f,delta,masks);
+            masks.inner.draw();
             RenderSystem.clearColor(clear[0],clear[1],clear[2],clear[3]);
             // the glow: half size, blurred across and up
             RenderSystem.disableBlend();RenderSystem.disableDepthTest();RenderSystem.depthMask(false);RenderSystem.disableCull();RenderSystem.colorMask(true,true,true,true);
@@ -256,8 +274,8 @@ public final class StandAuraLayer {
             // the aura, on the screen
             RenderSystem.enableScissor(sx,sy,ex-sx,ey-sy);
             use(auraProg);target(main.fbo,w,h);
-            bind(0,maskTex[0]);bind(1,maskTex[1]);bind(2,haloTex[0]);bind(3,noiseTex);bind(4,maskTex[2]);bind(5,wideTex[1]);
-            i(auraProg,"Wide",5);i(auraProg,"MaskA",0);i(auraProg,"MaskB",1);i(auraProg,"Halo",2);i(auraProg,"Noise",3);i(auraProg,"MaskC",4);f(auraProg,"Glow",glows?1f:0f);
+            bind(0,maskTex[0]);bind(1,maskTex[1]);bind(2,haloTex[0]);bind(3,noiseTex);bind(4,maskTex[2]);bind(5,wideTex[1]);bind(6,fullTex);
+            i(auraProg,"Wide",5);i(auraProg,"MaskA",0);i(auraProg,"MaskB",1);i(auraProg,"Halo",2);i(auraProg,"Noise",3);i(auraProg,"MaskC",4);i(auraProg,"MaskF",6);f(auraProg,"Glow",glows?1f:0f);
             f2(auraProg,"Texel",1f/w,1f/h);f(auraProg,"Scale",pixels);f2(auraProg,"Anchor",px,py);
             float[] phase=flow(seconds);f3(auraProg,"Phase",phase[0],phase[1],phase[2]);
             GL20.glUniform4f(GL20.glGetUniformLocation(auraProg,"GlitchBox"),glitch?gx0:0,glitch?gy0:0,glitch?gx1:-1,glitch?gy1:-1);f(auraProg,"GlitchTime",(float)(seconds%600));
@@ -369,6 +387,8 @@ public final class StandAuraLayer {
         int qw=Math.max(1,w/4),qh=Math.max(1,h/4);
         for(int k=0;k<2;k++){wideTex[k]=texture(qw,qh);wideFbo[k]=framebuffer(wideTex[k],true);}
         layerTex=texture(w,h);layerFbo=framebuffer(layerTex,true);
+        // (2.223.0) the bodies whole: no depth
+        fullTex=texture(w,h);fullFbo=framebuffer(fullTex,true);
     }
     private static int noise(){
         int[] px=VfxNoise.abgr();int n=VfxNoise.SIZE;
@@ -425,6 +445,8 @@ public final class StandAuraLayer {
         }
         if(layerFbo!=0)GlStateManager._glDeleteFramebuffers(layerFbo);if(layerTex!=0)TextureUtil.releaseTextureId(layerTex);
         layerFbo=layerTex=0;layered=false;
+        if(fullFbo!=0)GlStateManager._glDeleteFramebuffers(fullFbo);if(fullTex!=0)TextureUtil.releaseTextureId(fullTex);
+        fullFbo=fullTex=0;
         width=height=0;
     }
 

@@ -193,6 +193,8 @@ public final class DiamondPresence {
                 s.ghostShape.clear();
                 if(!DiamondCombo.pose(s.owner,delta,DiamondCombo.GHOST_BACK[i],gl,s.ghostShape,s.scratch))continue;
                 gl.alpha=strike*DiamondCombo.GHOST_ALPHA[i];gl.out=look.out;gl.scale=look.scale;gl.shadow=0;gl.glow=0;gl.lean=look.lean;gl.roll=look.roll;
+                // (2.223.0) leaving no depth on the screen, so no hole in the aura of its user or the stand behind it (StandAfterimage)
+                gl.afterimage=true;
                 gl.red=DiamondRush.RED;gl.green=DiamondRush.GREEN;gl.blue=DiamondRush.BLUE;
                 gl.trailF=gl.trailS=gl.lagF=gl.lagS=gl.swingF=gl.swingS=gl.lead=0;
                 ghostPuppet.age=s.puppet.age;
@@ -209,6 +211,8 @@ public final class DiamondPresence {
                 // (2.172.0) yellow in its restoration mode
                 float y=DiamondMode.amount(p,delta);
                 look.set(ghost);look.out=trail.out;look.alpha=a;look.red=GHOST_RED;look.green=GHOST_GREEN+(YELLOW_GREEN-GHOST_GREEN)*y;look.blue=GHOST_BLUE+(YELLOW_BLUE-GHOST_BLUE)*y;look.shadow=0;look.glow=0;
+                // (2.223.0) leaving no depth on the screen, so no hole in the aura of its user behind it (StandAfterimage)
+                look.afterimage=true;
                 s.put(p,delta,look,s.front?s.shape:null);
                 var g=s.puppet.getPos();
                 dispatcher.render(s.puppet,g.x-cam.x,g.y-cam.y,g.z-cam.z,yaw,delta,c.matrixStack(),c.consumers(),dispatcher.getLight(s.puppet,delta));
