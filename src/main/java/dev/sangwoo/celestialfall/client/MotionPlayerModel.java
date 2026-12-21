@@ -37,7 +37,7 @@ public final class MotionPlayerModel extends PlayerEntityModel<AbstractClientPla
         var stab=dev.sangwoo.celestialfall.client.stand.StandArrowClient.frame(player,animationProgress-player.age);
         // Star Platinum's beatdown's cutscene (2.64.0): its user's body ("yare yare", a hand on the head) and the one struck's
         var beat=stab!=null?null:dev.sangwoo.celestialfall.client.stand.BeatdownPose.of(player,animationProgress-player.age);
-        // Stone Free's beatdown's (2.212.0): its user naming it, jabbing at the air, yanking its threads; the one struck, sewn to the wall
+        // Stone Free's beatdown's (2.212.0): its user at ③ (naming it; from 2.220.0 its "やれやれだわ"), jabbing at the air, yanking its threads; the one struck, sewn to the wall
         if(stab==null&&beat==null)beat=dev.sangwoo.celestialfall.client.stand.StoneBeatdown.of(player,animationProgress-player.age);
         // X Chara's double (2.125.0): seized by it, hanging in the air, flung, held in the wall
         var flung=stab!=null||beat!=null?null:dev.sangwoo.celestialfall.client.xchara.CloneClient.struckPose(player,animationProgress-player.age);

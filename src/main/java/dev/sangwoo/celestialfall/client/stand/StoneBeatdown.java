@@ -44,12 +44,15 @@ import org.lwjgl.glfw.GLFW;
  * 자연스럽게".) The server says when its opening punch begins, whether anything came of it, when the cutscene starts (its
  * user, the one struck, where everyone is: where they are knocked, where they are sewn and the way out of what they are
  * sewn to) and ends (StoneFreeBeatdown); everything between is drawn from the beatdown's own clock (seconds from the
- * punch's start), every part of it on the clip's sound (stone_free_beatdown, tools/stand/cut_stone_beatdown.py).
+ * punch's start), every part of it on its sound (stone_free_beatdown, tools/stand/cut_stone_beatdown.py: (2.220.0) the
+ * clip's voices alone over the OST the user sent, one stretch of it without a cut).
  * <p>
  * Its scenes, the storyboard's: ① its user glows and the stand draws its right fist back, light swirling into it; ② its
  * forearm runs out on thread (R's) into their face, a white crescent of air and a little blood, and they are knocked back,
- * dazed; ③ its user names it, the stand leaning in on their shoulder (from in front, closing in slowly; (2.213.0, the
- * user: "불 이펙트는 넣지말고") no flame: the camera alone shaken on the boom); ④ its user's eyes, close; ⑤ the rush, its
+ * dazed; ③ its user says "やれやれだわ" ((2.220.0, the user: "처음에 스톤프리라고 말하지 말고 그냥 야레야레다와 라고
+ * 말하게": before, they named it, "스톤 프리"), the stand leaning in on their shoulder (from in front, closing in slowly;
+ * (2.213.0, the user: "불 이펙트는 넣지말고") no flame: the camera alone shaken on the boom, (2.220.0) the OST's hit); ④
+ * its user's eyes, close; ⑤ the rush, its
  * fists and its pale arms run out on thread from every side pounding them, each fist jerking them, then (2.213.0, the
  * user: "크레이지 다이아몬드처럼 1인칭으로 때리게", "그 전부 1인칭으로 만들지말고 영상처럼 만들어") ⑤′ the clip's shot
  * of their face, from right in front of it, its fists shot into it out of every edge of the tipped frame (StoneFlurry);
@@ -80,17 +83,19 @@ public final class StoneBeatdown {
     static final float STOPPED=.15f,LINGER=.12f,RETURN=.4f,TAKE=.1f;
     /** The opening blow's hit-stop, and when they have been knocked back to where they are held. */
     static final float STOP=.06f,KNOCKED=LANDS+.42f;
-    /** The clip's sound begins (StoneFreeRules.BEAT_SOUND: the cut to ③). */
+    /** Its sound begins (StoneFreeRules.BEAT_SOUND: the cut to ③). */
     static final float SOUND=StoneFreeRules.BEAT_SOUND/20f;
     /**
-     * The clip's cuts on its sound: ③ its naming (NAME), its boom (FLARE: (2.213.0) the camera shaken), the name said (VOICE
-     * to VOICED); ④ its user's eyes (EYES); ⑤ the rush (RUSH, and its face shot, ⑤′, from RUSH2); ⑥ the two from the side
+     * The clip's cuts on its sound: ③ (NAME), its boom (FLARE: (2.213.0) the camera shaken; (2.220.0) the OST's hit after
+     * a rest), its user's line, "やれやれだわ" (VOICE, its "だわ" from DAWA, to VOICED: (2.220.0) the clip's own, said as its
+     * red room's shot begins, its "わ" out on the cut to ④; before, the name, "스톤 프리", from 2.02 s to 2.75 s); ④ its
+     * user's eyes (EYES); ⑤ the rush (RUSH, and its face shot, ⑤′, from RUSH2); ⑥ the two from the side
      * (SIDE); ⑦ the last blow throwing them up (FLY); ⑧ its threads winding round them (SPIRAL); ⑨ yanked down and slammed
      * in (YANK, SLAM), to its end. (2.217.0, the user's notes on the clip: its A, B and C as long as the
      * clip has them: ⑤ through the fence a second (before, 0.72), ⑤′ their face 0.7, ⑥ from beside its user to the last
      * blow's swing, cut on it (FLY just after FINAL: before, ⑥ ended on its rearing back, a beat before the last blow).)
      */
-    static final float NAME=SOUND,FLARE=1.45f,VOICE=2.02f,VOICED=2.75f,EYES=2.91f,RUSH=3.53f,RUSH2=4.55f,SIDE_FROM=5.25f,FLY=6.58f,SPIRAL=7.97f,YANK=8.72f,SLAM=8.93f;
+    static final float NAME=SOUND,FLARE=1.45f,VOICE=1.70f,DAWA=2.605f,VOICED=3.05f,EYES=2.91f,RUSH=3.53f,RUSH2=4.55f,SIDE_FROM=5.25f,FLY=6.58f,SPIRAL=7.97f,YANK=8.72f,SLAM=8.93f;
     /**
      * (2.216.0, the user: "너가 저 원본 영상을 보고 제대로 분석하고 처음부터 다시 만들어", the clip looked at again cut by cut)
      * The clip's own cuts after the rush: ⑦ and ⑧ are one shot (its D and E, 26.43 to 28.88 s: in front of them all the way
@@ -245,7 +250,12 @@ public final class StoneBeatdown {
 
     /** The opening punch's: R's own (its blow at its 0.1 s), BEAT_OPENER_SOUND ticks in. */
     static final GoldSounds.Cue[] OPENER_SOUND={new GoldSounds.Cue(StoneFreeRules.BEAT_OPENER_SOUND/20f,"stone_free_punch",1)};
-    /** The cutscene's: the user's clip's own (the name, its boom, "오라오라…", the last blow, the slam), from the cut to ③. */
+    /**
+     * The cutscene's, from the cut to ③: (2.220.0, the user: "노래를 없애고 목소리만 추출해 그리고 이 노래를 덮어써서 노래가
+     * 안 끊기게") the voices of the user's clip ("やれやれだわ", "오라오라…", the cries as they fly) over the OST the user
+     * sent, one stretch of it (before, the clip's own sound: the name, its boom, the rush, the last blow, the slam, its music
+     * jumping where its pieces met).
+     */
     static final GoldSounds.Cue[] SCENE_SOUNDS={new GoldSounds.Cue(SOUND,"stone_free_beatdown",1)};
     /** The opening blow's sound (R's: started BLOW_LEAD before it lands), how loud. */
     static final float BLOW_LEAD=StonePunch.BLOW_LEAD,BLOW_VOLUME=StonePunch.BLOW_VOLUME;
@@ -552,8 +562,8 @@ public final class StoneBeatdown {
     public static Body victim(Beat b,float t){return victim(b,t,true);}
     /**
      * Where the one struck is shown at {@code t}, with the fists' jolts or without them: held still through the opening
-     * punch's hit-stop, turned to face its user; knocked back, bent back over the blow; dazed, swaying, as its user names
-     * it; pounded through the rush, wrenched by every fist; sagging as it draws back; then the last blow ({@link #thrown}).
+     * punch's hit-stop, turned to face its user; knocked back, bent back over the blow; dazed, swaying, as its user
+     * speaks; pounded through the rush, wrenched by every fist; sagging as it draws back; then the last blow ({@link #thrown}).
      */
     static Body victim(Beat b,float t,boolean jolted){
         float face=smooth((t-LANDS)/FACE);
@@ -689,7 +699,7 @@ public final class StoneBeatdown {
         float k=Ease.smooth(t,YANK,SLAM);
         return b.yaw+180+MathHelper.wrapDegrees(b.sewnYaw()-(b.yaw+180))*k;
     }
-    /** Whether the number on {@code e} is kept off this frame: on its cutscene's camera, from its naming until it is over. */
+    /** Whether the number on {@code e} is kept off this frame: on its cutscene's camera, from ③ until it is over. */
     public static boolean numberHidden(Entity e,float delta){
         var b=struck(e);if(b==null||b.cut||cinematic()!=b)return false;
         // (2.212.0: none on them sewn either, Crazy Diamond's way: its "55" stood over them sewn)
@@ -757,7 +767,7 @@ public final class StoneBeatdown {
     static float strike(float t){return (float)Math.pow(Ease.unit(t,LOADED,FINAL),1.6);}
     /**
      * Adds its stances at {@code t} into {@code w}: the opening punch (R's: wound up, thrown, held, its guard again); in the
-     * cutscene its punch held as they are knocked away, its guard, leaning in on its user's shoulder as it is named, the
+     * cutscene its punch held as they are knocked away, its guard, leaning in on its user's shoulder as they speak, the
      * rush, drawn back and loaded, its last blow thrown and held, its threads thrown after them, wrenched to yank them down,
      * standing over them sewn.
      */
@@ -949,7 +959,7 @@ public final class StoneBeatdown {
         float yank=-8*Ease.smooth(t,YANK,YANK+.08f)*(float)Math.exp(-Math.max(0,t-YANK-.08f)/.25f);
         return (rush+last+yank)*(1-smooth((t-leaves(b))/returning(b)));
     }
-    /** How much brighter its aura burns at {@code t}: as it winds up its punch, on the boom as it is named, through the rush, loading its last blow (held into it), its threads out, the slam. */
+    /** How much brighter its aura burns at {@code t}: as it winds up its punch, on the boom, through the rush, loading its last blow (held into it), its threads out, the slam. */
     static float glow(Beat b,float t){
         if(BARE)return 0;
         float open=.55f*wind(t)*(1-smooth((t-LANDS)/.3f));
@@ -1132,8 +1142,9 @@ public final class StoneBeatdown {
      * into {@code a} (StoneFreeLook.act: for each part a turn in degrees as Blockbench writes it and an offset in units).
      * Its stances hold a pose and its own movement is stilled while it fights; this is how it moves through them: it
      * swoops back from its opening punch to its user's shoulder, its legs swung under it, and settles onto it; through ③
-     * it breathes and floats there, its legs swinging, puffs up on the boom, leans in further, its head coming round from
-     * its user to the front as it is named and nodding the name out; off to the rush leaning into the way; through the
+     * it breathes and floats there, its legs swinging, puffs up on the boom, leans in further, its head on its user through
+     * their "やれやれ" and round to the front on their "だわ", nodding with each (2.220.0: before, round as it was named,
+     * nodding the name out); off to the rush leaning into the way; through the
      * rush it rides its fists, driven forward into each, the shoulder that throws it twisted forward and its head kept on
      * them, a heavy one crunching it, its legs trailing behind it fluttering (before, its left knee drawn up under it); the
      * yank throws it back on its heels, its legs kicked out; at ease behind its user once they are sewn (its idle, alive),
@@ -1151,7 +1162,7 @@ public final class StoneBeatdown {
         float lean=Ease.smooth(t,MOVE_TO-.1f,LEANED)*(1-Ease.smooth(t,TO_RUSH-.05f,TO_RUSH+.25f));
         if(lean>0){
             float k=lean*in,br=(float)Math.sin(2*Math.PI*(t-NAME)/STAND_BREATH),boom=kick(t,FLARE,.3f);
-            float front=Ease.smooth(t,VOICE-.08f,VOICE+.3f),nod=kick(t,VOICE+.03f,.22f)+kick(t,VOICE+.38f,.22f),sink=Ease.smooth(t,LEANED-.2f,EYES);
+            float front=Ease.smooth(t,DAWA-.08f,DAWA+.3f),nod=kick(t,VOICE+.03f,.22f)+kick(t,DAWA+.03f,.22f),sink=Ease.smooth(t,LEANED-.2f,EYES);
             double w=2*Math.PI*(t-NAME)/STAND_BREATH;
             pos(a,StoneFreeLook.ROOT,.22f*(float)Math.sin(t*1.7+.4),.55f*br+1.3f*boom,.18f*(float)Math.sin(t*1.2),k);
             rot(a,StoneFreeLook.BODY,.4f*br,0,1.1f*(float)Math.sin(t*2.03+.6),k);
@@ -1234,7 +1245,7 @@ public final class StoneBeatdown {
     static final R6.Pose STAND=R6.pose().rArm(-84,10).lArm(-84,-10);
     /** As its punch lands: fists clenched at their sides. */
     static final R6.Pose BRACED=R6.pose().rArm(-72,22).lArm(-72,-22).head(0,2,0);
-    /** Naming it: squared up, chest out, chin up. */
+    /** At ③ (2.212.0: naming it; from 2.220.0 its "やれやれだわ"): squared up, chest out, chin up. */
     static final R6.Pose NAMED=R6.pose().rArm(-66,28).lArm(-68,-24).head(0,-10,0).body(0,-4,0);
     /** Through the rush: fists up at their sides, glaring. */
     static final R6.Pose GLARING=R6.pose().rArm(-58,26).lArm(-58,-26).head(0,4,0);
@@ -1322,8 +1333,8 @@ public final class StoneBeatdown {
      * (2.215.0, the user: "사용자·스탠드가 굳어 있음") Its user's acting over its keys: alive all through it (breathing hard
      * after the fight; the weight going from one leg to the other, the shoulders tipping
      * against the hips, the feet kept where they are; the head never quite still); a little lean into the opening blow;
-     * ③ glancing round at the stand on their shoulder and back for the name, squared up on the boom (chest out, chin up,
-     * arms flared), the name nodded out a syllable at a time; ④ all but still before the lens, glaring from under the
+     * ③ glancing round at the stand on their shoulder, held there through their "やれやれ" and back to the front for "だわ"
+     * (2.220.0: before, back for the name), squared up on the boom (chest out, chin up, arms flared), nodding on each; ④ all but still before the lens, glaring from under the
      * brow; ⑤ and ⑥ shouting with its rush, leaning into it, the head jerked by each shout and the shoulders working
      * (before, in ⑥ jabbing at the lens); thrown into its last blow with it. (Until 2.219.0, ⑩: a hand on the hip through
      * its line to them.)
@@ -1345,10 +1356,10 @@ public final class StoneBeatdown {
         float landed=kick(t,LANDS,.3f);body[0]+=4*landed;head[0]+=3*landed;
         // ③
         // ((2.216.0) round to their left, where it leans in now)
-        float glance=Ease.smooth(t,NAME,NAME+.35f)*(1-Ease.smooth(t,VOICE-.35f,VOICE));
+        float glance=Ease.smooth(t,NAME,NAME+.35f)*(1-Ease.smooth(t,DAWA-.35f,DAWA));
         head[1]-=10*glance;head[2]+=3*glance;
         float boom=kick(t,FLARE,.35f);body[0]-=4*boom;head[0]-=5*boom;ra[2]+=6*boom;la[2]-=6*boom;
-        float said=kick(t,VOICE+.03f,.18f)+kick(t,VOICE+.38f,.2f);head[0]+=5*said;body[0]+=2*said;
+        float said=kick(t,VOICE+.03f,.18f)+kick(t,DAWA+.03f,.2f);head[0]+=5*said;body[0]+=2*said;
         // ④
         head[0]+=4*Ease.smooth(t,EYES-.1f,RUSH)*(1-Ease.smooth(t,RUSH+.3f,RUSH+.6f));
         // ⑤ ⑥
@@ -1467,7 +1478,7 @@ public final class StoneBeatdown {
     record Shot(Vec3d eye,Vec3d look,double fov){}
     static float u(float t,float a,float b){return smooth((t-a)/(b-a));}
     /**
-     * The cuts: ② the opening blow on their face, ③ its naming, ④ its user's eyes, ⑤ the rush (two: (2.213.0) the second,
+     * The cuts: ② the opening blow on their face, ③ its user's line, ④ its user's eyes, ⑤ the rush (two: (2.213.0) the second,
      * ⑤′, from right in front of their face), ⑥ its user and the stand from where they are struck, ⑦ thrown up, ⑧ the
      * threads, ⑨ sewn, to its end. (2.214.0, the user: "이 장면은 다 넣었으면 좋겠는데", the clip's last 12 seconds:
      * ⑤ ⑥ ⑦ ⑧ are the clip's own shots of them; (2.219.0, the user: "마지막에 대사치는 장면은 없애자") its ⑩, the two
@@ -1955,8 +1966,8 @@ public final class StoneBeatdown {
     /** A blow's jolt on the camera: the eye shaken (blocks, to the right and up of the view), its roll (degrees) and the lens closing in (degrees). */
     record Jolt(double right,double up,float roll,double lens){static final Jolt NONE=new Jolt(0,0,0,0);}
     /**
-     * The jolts at {@code t}: the opening blow, the boom as its user names it (2.213.0: the flame's was; harder, the camera
-     * alone, at the user's word), the rush's fists (a heavy one more, held; (2.213.0) harder from outside, and from right in
+     * The jolts at {@code t}: the opening blow, the boom (2.213.0: the flame's was, as its user named it; harder, the camera
+     * alone, at the user's word; (2.220.0) the OST's hit), the rush's fists (a heavy one more, held; (2.213.0) harder from outside, and from right in
      * front of their face each of its flurry's recoiling into the lens), the last blow (hardest, held), the yank and the slam.
      */
     static Jolt jolt(Beat b,float t){
@@ -2085,7 +2096,7 @@ public final class StoneBeatdown {
     }
     /**
      * Whether the shot at {@code t} paints its own background (the world not drawn: StoneStage): (2.216.0, the clip's)
-     * its user named with the stand leaning in (③), the rush from beside them (⑤), (2.213.0) their face beaten (⑤′), its
+     * its user with the stand leaning in (③), the rush from beside them (⑤), (2.213.0) their face beaten (⑤′), its
      * user and its stand from beside them (⑥), them thrown up and (2.214.0) wound round and yanked down (⑦ ⑧); (2.217.0,
      * the user's notes: "컷 사이에 하늘이나 테스트 바닥이 한 프레임도 보이지 않게") every shot from the first blow on (②
      * too: the yard beyond the fence, as the cell's bars are seen beside their face), its user's eyes (④) and the cell's

@@ -524,7 +524,7 @@ class StoneBeatdownTest {
         assertTrue(StoneBeatdown.SOUND+length>END-.3f,"its sound to its end: "+(END-StoneBeatdown.SOUND-length)+" s short");
         String json=Files.readString(Path.of("src/main/resources/assets/celestialfall/sounds.json"));
         assertTrue(json.contains("\"stone_free_beatdown\"")&&json.contains("\"celestialfall:stone_free_beatdown\""),"in sounds.json");
-        // every cut of the clip's sound (the tool only cuts and joins it: no tone or noise is made)
+        // (2.220.0) the clip's voices and the OST, cut and laid together (the tool makes no tone or noise of its own)
         String tool=Files.readString(Path.of("tools/stand/cut_stone_beatdown.py"));
         assertFalse(tool.contains("np.random")||tool.contains("chirp("),"no tone or noise is made");
         // (a sine only as a fade's shape: a quarter of one over the fade's length, in or out)

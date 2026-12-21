@@ -44,7 +44,7 @@ import java.util.List;
 public final class StoneFreeStance {
     public static final List<String> NAMES=List.of("idle","hero","summon","guard","rush_l","rush_l_hi","rush_l_lo","rush_r","rush_r_hi","rush_r_lo","punch_wind","punch","sever_cast","sever_pull","lasso_throw","lasso_swing","lasso_slam","lasso_wind","lasso_spin","lasso_heave","beat_lean","beat_lean_l");
     public static final int IDLE=0,HERO=1,SUMMON=2,GUARD=3,RUSH_L=4,RUSH_L_HI=5,RUSH_L_LO=6,RUSH_R=7,RUSH_R_HI=8,RUSH_R_LO=9,PUNCH_WIND=10,PUNCH=11,SEVER_CAST=12,SEVER_PULL=13,LASSO_THROW=14,LASSO_SWING=15,LASSO_SLAM=16,LASSO_WIND=17,LASSO_SPIN=18,LASSO_HEAVE=19,
-        /** (2.212.0) Its beatdown's naming: leaning in on its user, its left arm over their right shoulder (tools/stand/make_stone_free.py). */
+        /** (2.212.0) Its beatdown's ③ (its naming; from 2.220.0 its user's "やれやれだわ"): leaning in on its user, its left arm over their right shoulder (tools/stand/make_stone_free.py). */
         BEAT_LEAN=20,
         /** (2.216.0) The same at its user's left (the clip's own): its right arm over their left shoulder (beat_lean mirrored). */
         BEAT_LEAN_L=21;
