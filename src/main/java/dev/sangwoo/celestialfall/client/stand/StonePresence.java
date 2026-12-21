@@ -199,7 +199,12 @@ public final class StonePresence {
                 gl.aim=0;gl.reach=0;gl.slack=0;gl.spin=0;gl.quiver=0;gl.ripple=0;gl.acted=false;
                 s.ghostShape.clear();
                 if(!StoneCombo.pose(s.owner,delta,StoneCombo.GHOST_BACK[i],gl,s.ghostShape,s.scratch))continue;
-                gl.alpha=strike*StoneCombo.GHOST_ALPHA[i];gl.out=look.out;gl.scale=look.scale;gl.shadow=0;gl.glow=0;gl.lean=look.lean;gl.roll=look.roll;
+                // none across its user while it still comes round for the first punch (StoneCombo.settled)
+                gl.alpha=strike*StoneCombo.GHOST_ALPHA[i]*StoneCombo.settled(s.owner,delta,StoneCombo.GHOST_BACK[i]);
+                if(gl.alpha<.004f)continue;
+                gl.out=look.out;gl.scale=look.scale;gl.shadow=0;gl.glow=0;gl.lean=look.lean;gl.roll=look.roll;
+                // leaving no depth on the screen, so no hole in the aura of its user or the stand behind it (StoneFreeLook.afterimage)
+                gl.afterimage=true;
                 gl.red=StoneRush.RED;gl.green=StoneRush.GREEN;gl.blue=StoneRush.BLUE;
                 gl.trailF=gl.trailS=gl.lagF=gl.lagS=gl.swingF=gl.swingS=gl.lead=0;
                 ghostPuppet.age=s.puppet.age;

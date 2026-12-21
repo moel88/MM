@@ -193,7 +193,7 @@ public final class CooldownHud {
         // (2.154.0) the punches' box is Gold Experience's basic attack's too (its rest after a combo; its own name)
         if(!"gold_experience".equals(stand))dev.sangwoo.celestialfall.client.stand.GoldCombo.forget(p.getUuid());
         if(!"crazy_diamond".equals(stand))dev.sangwoo.celestialfall.client.stand.DiamondCombo.forget(p.getUuid());
-        // (2.222.0) and Stone Free's basic attack's, as Crazy Diamond's (its box is not in Stone Free's list: shows)
+        // (2.222.0) and Stone Free's basic attack's, as Crazy Diamond's (named as theirs; this box does not ask shows)
         if(!"stone_free".equals(stand))dev.sangwoo.celestialfall.client.stand.StoneCombo.forget(p.getUuid());
         long punches=star?dev.sangwoo.celestialfall.client.stand.StandAttack.ready(p.getUuid()):"gold_experience".equals(stand)?dev.sangwoo.celestialfall.client.stand.GoldCombo.ready(p.getUuid())
             :"crazy_diamond".equals(stand)?dev.sangwoo.celestialfall.client.stand.DiamondCombo.ready(p.getUuid())

@@ -479,6 +479,20 @@ public final class StoneCombo {
         if(pair[1]!=null)g=Math.max(g,ghost(pair[1],pair[1].age(delta)));
         return g;
     }
+    /**
+     * (2.222.0) How much of an afterimage {@code back} seconds behind shows for where the stand was then (0 to 1). The
+     * first punch of a combo (none before it still showing) brings the stand round from beside its user, and its strike
+     * starts before it is out in front: an afterimage of it then lies across its user, and its added light turned its
+     * user white in the first film. None while it comes round, all once it is out ({@link #SETTLED} of the way: about
+     * 0.14 s in); always all for the punches after the first, which strike from where the last one left it.
+     */
+    static float settled(UUID id,float delta,float back){
+        var pair=pair(id,delta,back);if(pair==null)return 0;
+        if(pair[1]!=null)return 1;
+        return smooth((burst((pair[0].age(delta)-back)/RISE)-SETTLED)/(1-SETTLED));
+    }
+    /** How far round from its user's shoulder the stand is (StandPunch.burst of its rise) before a first punch's afterimages begin to show. */
+    static final float SETTLED=.8f;
     /** How much light gathers in the fourth's fist this frame (its aura burns brighter with it). */
     static float charge(UUID id,float delta){var pair=pair(id,delta,0);return pair==null?0:charge(pair[0],pair[0].age(delta));}
     /** The age of this player's newest punch this frame (seconds), or NaN if none shows: the stand's skills are laid in the order they began. */

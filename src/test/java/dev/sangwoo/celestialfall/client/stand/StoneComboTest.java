@@ -113,6 +113,35 @@ class StoneComboTest {
         assertTrue(fists[JAB_WIND][0][0]<fists[JAB][0][0]-.4f&&fists[CROSS_WIND][1][0]<fists[CROSS][1][0]-.8f&&fists[FINISH_WIND][1][0]<fists[FINISH][1][0]-1.5f);
         for(int s:new int[]{JAB,CROSS,HOOK,FINISH}){float up=(float)(fists[s][s==JAB||s==HOOK?0:1][2]+StoneCombo.RAISE+StandPresence.UP);assertTrue(up>1.2f&&up<1.8f,NAMES.get(s)+" "+up+" blocks up");}
     }
+    @Test void theFirstPunchsAfterimagesWaitTillTheStandIsOutInFront(){
+        // the first of a combo: none while the stand still comes round from its user's shoulder (they would lie across
+        // its user, and their added light turned its user white in the first film)
+        StoneCombo.put(USER,punch(1,0,Float.NaN));
+        float delta=StoneRushTest.clock(StoneCombo.strikeFrom(1)+.02f);
+        for(float back:StoneCombo.GHOST_BACK)assertEquals(0,StoneCombo.settled(USER,delta,back),1e-6,"coming round, "+back+" s behind");
+        delta=StoneRushTest.clock(StoneCombo.HIT[1]);
+        assertTrue(StoneCombo.settled(USER,delta,StoneCombo.GHOST_BACK[0])>.99f,"out in front as it lands");
+        assertTrue(StoneCombo.settled(USER,delta,StoneCombo.GHOST_BACK[2])>.5f,"even the last afterimage mostly shows as it lands");
+        // the punches after it strike from where the last one left the stand: all of theirs
+        StoneCombo.put(USER,punch(1,0,Float.NaN),punch(2,7,Float.NaN));
+        delta=StoneRushTest.clock(7/20f+StoneCombo.strikeFrom(2)+.02f);
+        for(float back:StoneCombo.GHOST_BACK)assertEquals(1,StoneCombo.settled(USER,delta,back),1e-6,"the second, "+back+" s behind");
+    }
+    @Test void itsAfterimagesLeaveNoDepthToCutTheAuraOfWhoeverIsBehindThem()throws Exception{
+        // (the second film) a see-through body that left its depth on the screen cut its shape out of the aura's mask of
+        // its user (or the stand) behind it, and the aura's nearly white heart filled the hole: its user went white
+        var look=new StoneFreeLook();look.afterimage=true;
+        assertTrue(new StoneFreeLook().set(look).afterimage,"copied with the rest of a look");
+        assertFalse(new StoneFreeLook().mix(look,look,.5f).afterimage,"a look mixed of two is no afterimage");
+        assertFalse(new StoneFreeLook().afterimage,"the stand itself is none");
+        String renderer=Files.readString(Path.of("src/main/java/dev/sangwoo/celestialfall/client/stand/StoneFreeRenderer.java"));
+        int layer=renderer.indexOf("if(look!=null&&look.afterimage)return RenderLayer.getEntityTranslucentEmissive(texture);");
+        assertTrue(layer>0,"drawn see-through without writing depth (the game's entity_translucent_emissive writes colour alone)");
+        assertTrue(layer<renderer.indexOf("if(look!=null&&look.alpha<.999f)return RenderLayer.getEntityTranslucent(texture);"),"before the see-through layer that writes depth");
+        String presence=Files.readString(Path.of("src/main/java/dev/sangwoo/celestialfall/client/stand/StonePresence.java"));
+        int pose=presence.indexOf("StoneCombo.GHOST_BACK[i],gl,s.ghostShape"),set=presence.indexOf("gl.afterimage=true;",pose);
+        assertTrue(pose>0&&set>pose&&set<presence.indexOf("dispatcher.render(ghostPuppet",pose),"each strike's afterimage is one");
+    }
     @Test void afterimagesShowOnlyThroughTheStrikes(){
         for(int c=1;c<=4;c++){
             var p=punch(c,0,Float.NaN);
