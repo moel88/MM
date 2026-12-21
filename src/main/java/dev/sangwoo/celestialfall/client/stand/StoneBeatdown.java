@@ -191,8 +191,8 @@ public final class StoneBeatdown {
         long ready;
         /** Its opening punch drawn here as its user's glow ended (the local player's): its press's tick here, the server's start once told (MIN_VALUE: not yet), and the ready it had before. */
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
-        /** Its sounds: the opening punch's (R's), and the cutscene's (the clip's). */
-        final GoldSounds.Run opener=new GoldSounds.Run(OPENER_SOUND),sounds=new GoldSounds.Run(SCENE_SOUNDS);
+        /** Its sounds: the opening punch's (R's), and the cutscene's (its music and the clip's: heard late, begun where they would be by then). */
+        final GoldSounds.Run opener=new GoldSounds.Run(OPENER_SOUND);final SceneSounds sounds=new SceneSounds(SCENE_SOUNDS);
         /** The opening blow's sound (R's: StandAttack.Heavy), whether it was asked for, and whether this client judged if it strikes. */
         StandAttack.Heavy blow;boolean blowAsked,blowJudged;
         /** Whom this client found first in its way as it began (entity id, -1 no one). */
@@ -257,9 +257,10 @@ public final class StoneBeatdown {
      * The cutscene's (2.221.0, the user: "처음부터 노래가 나오고 목소리만 추출하지말고 타격음도 같이 추출했야함", asked when
      * the song begins: "여는 주먹이 맞을 때부터"): the OST the user sent, one stretch of it without a cut, from the moment the
      * opening punch lands (MUSIC), and from the cut to ③ (SOUND) the user's clip less its music, its voices and its blows
-     * (the boom, "やれやれだわ", "오라오라…" and its fists, the last blow, the cries as they fly, the slam). Two sounds so
-     * that the clip's blows stay on the cutscene's: the music may begin late on a client that hears of the cutscene late,
-     * the rest is still on time. ((2.220.0, "노래를 없애고 목소리만 추출해 그리고 이 노래를 덮어써서 노래가 안 끊기게") the
+     * (the boom, "やれやれだわ", "오라오라…" and its fists, the last blow, the cries as they fly, the slam), each begun at
+     * its own moment. Both go with the cutscene's clock: a client that hears of it late begins each where it would be by
+     * then (SceneSounds; the music's moment is the cutscene's first, so as a GoldSounds.Run's cue it would be let go
+     * wherever the cutscene is heard of more than GoldSounds.LATE late). ((2.220.0, "노래를 없애고 목소리만 추출해 그리고 이 노래를 덮어써서 노래가 안 끊기게") the
      * clip's voices alone over the OST, one sound from the cut to ③; before, the clip's own sound: the name, its boom, the
      * rush, the last blow, the slam, its music jumping where its pieces met.)
      */

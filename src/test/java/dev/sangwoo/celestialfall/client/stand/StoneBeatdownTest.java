@@ -531,6 +531,12 @@ class StoneBeatdownTest {
         String json=Files.readString(Path.of("src/main/resources/assets/celestialfall/sounds.json"));
         assertTrue(json.contains("\"stone_free_beatdown\"")&&json.contains("\"celestialfall:stone_free_beatdown\""),"in sounds.json");
         assertTrue(json.contains("\"stone_free_beatdown_music\"")&&json.contains("\"celestialfall:stone_free_beatdown_music\""),"its music in sounds.json");
+        // (2.221.0) both streamed: heard late, each is begun where it would be by then (SceneSounds reads past its stream's start)
+        var sounds=com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+        for(var cue:StoneBeatdown.SCENE_SOUNDS){
+            var entry=sounds.getAsJsonObject(cue.sound()).getAsJsonArray("sounds").get(0).getAsJsonObject();
+            assertTrue(entry.has("stream")&&entry.get("stream").getAsBoolean(),cue.sound()+" is streamed");
+        }
         // the cutscene plays the two, the music first
         assertEquals(2,StoneBeatdown.SCENE_SOUNDS.length);
         assertEquals("stone_free_beatdown_music",StoneBeatdown.SCENE_SOUNDS[0].sound());
