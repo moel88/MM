@@ -1885,5 +1885,13 @@
         "stream": true
       }
     ]
+  },
+  "stone_free_beatdown_music": {
+    "sounds": [
+      {
+        "name": "celestialfall:stone_free_beatdown_music",
+        "stream": true
+      }
+    ]
   }
 }

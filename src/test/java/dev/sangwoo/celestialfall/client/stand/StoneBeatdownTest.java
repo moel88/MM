@@ -505,6 +505,8 @@ class StoneBeatdownTest {
         assertEquals(StoneFreeRules.BEAT_SEWN,Math.round(StoneBeatdown.SEWN*20));
         assertEquals(StoneFreeRules.BEAT_END,Math.round(END*20));
         assertEquals(StoneFreeRules.BEAT_SOUND,Math.round(StoneBeatdown.SOUND*20));
+        assertEquals(StoneFreeRules.BEAT_MUSIC,Math.round(StoneBeatdown.MUSIC*20));
+        assertEquals(LANDS,StoneBeatdown.MUSIC,1e-6f,"(2.221.0) its music begins as the opening punch lands");
         assertEquals(StoneFreeRules.BEAT_RUSH_HITS,StoneBeatdown.FISTS);
         // the cuts in order, the sewing within its slam's, its stand gone back as it ends
         for(int i=1;i<StoneBeatdown.CUTS.length;i++)assertTrue(StoneBeatdown.CUTS[i]>StoneBeatdown.CUTS[i-1],"cut "+i);
@@ -522,9 +524,20 @@ class StoneBeatdownTest {
         float length=GoldSoundsTest.seconds(ogg);
         assertTrue(StoneBeatdown.SOUND+length<=END+1e-3,"its sound runs "+(StoneBeatdown.SOUND+length-END)+" s past its end");
         assertTrue(StoneBeatdown.SOUND+length>END-.3f,"its sound to its end: "+(END-StoneBeatdown.SOUND-length)+" s short");
+        // (2.221.0) its music, the OST, begun as the opening punch lands, over before the cutscene is too
+        float music=GoldSoundsTest.seconds(Files.readAllBytes(Path.of("src/main/resources/assets/celestialfall/sounds/stone_free_beatdown_music.ogg")));
+        assertTrue(StoneBeatdown.MUSIC+music<=END+1e-3,"its music runs "+(StoneBeatdown.MUSIC+music-END)+" s past its end");
+        assertTrue(StoneBeatdown.MUSIC+music>END-.3f,"its music to its end: "+(END-StoneBeatdown.MUSIC-music)+" s short");
         String json=Files.readString(Path.of("src/main/resources/assets/celestialfall/sounds.json"));
         assertTrue(json.contains("\"stone_free_beatdown\"")&&json.contains("\"celestialfall:stone_free_beatdown\""),"in sounds.json");
-        // (2.220.0) the clip's voices and the OST, cut and laid together (the tool makes no tone or noise of its own)
+        assertTrue(json.contains("\"stone_free_beatdown_music\"")&&json.contains("\"celestialfall:stone_free_beatdown_music\""),"its music in sounds.json");
+        // the cutscene plays the two, the music first
+        assertEquals(2,StoneBeatdown.SCENE_SOUNDS.length);
+        assertEquals("stone_free_beatdown_music",StoneBeatdown.SCENE_SOUNDS[0].sound());
+        assertEquals(StoneBeatdown.MUSIC,StoneBeatdown.SCENE_SOUNDS[0].at(),1e-6f);
+        assertEquals("stone_free_beatdown",StoneBeatdown.SCENE_SOUNDS[1].sound());
+        assertEquals(StoneBeatdown.SOUND,StoneBeatdown.SCENE_SOUNDS[1].at(),1e-6f);
+        // (2.221.0) the clip less its music, and the OST, cut and laid together (the tool makes no tone or noise of its own)
         String tool=Files.readString(Path.of("tools/stand/cut_stone_beatdown.py"));
         assertFalse(tool.contains("np.random")||tool.contains("chirp("),"no tone or noise is made");
         // (a sine only as a fade's shape: a quarter of one over the fade's length, in or out)

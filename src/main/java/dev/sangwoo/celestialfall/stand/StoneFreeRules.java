@@ -413,10 +413,13 @@ public final class StoneFreeRules {
     // forearm run out on thread as R's is, landing BEAT_CUT ticks on on the first one in its way as far as
     // StarPlatinumRules.REACH_BIG (Crazy Diamond's opening punch's reach and lane, {@link #beatLane}); a guard up breaks and
     // nothing more comes of it; no one there, nothing. Landing on one with no guard up, the cutscene: knocked back (as far as
-    // Crazy Diamond's: BEAT_BACK, between BEAT_HOLD_MIN and BEAT_HOLD_MAX ahead of its user), its user says "やれやれだわ"
-    // over the OST (BEAT_SOUND: (2.220.0, the user: "처음에 스톤프리라고 말하지 말고 그냥 야레야레다와 라고 말하게",
-    // "노래를 없애고 목소리만 추출해 그리고 이 노래를 덮어써서 노래가 안 끊기게"; before, they named it on the clip's boom,
-    // its "스톤 프리"), the rush pounds them through the clip's "오라오라…" (a blow every
+    // Crazy Diamond's: BEAT_BACK, between BEAT_HOLD_MIN and BEAT_HOLD_MAX ahead of its user), the OST the user sent under
+    // it all from that moment (BEAT_MUSIC: (2.221.0, the user: "처음부터 노래가 나오고 목소리만 추출하지말고 타격음도 같이
+    // 추출했야함", asked when it begins: "여는 주먹이 맞을 때부터"; in 2.220.0 from the cut to ③), its user says
+    // "やれやれだわ" after the clip's boom (BEAT_SOUND: the clip's voices and blows, its music taken out; (2.220.0, the user:
+    // "처음에 스톤프리라고 말하지 말고 그냥 야레야레다와 라고 말하게", "노래를 없애고 목소리만 추출해 그리고 이 노래를 덮어써서
+    // 노래가 안 끊기게"; before, they named it on the clip's boom, its "스톤 프리")), the rush pounds them through the clip's
+    // "오라오라…" and its fists (a blow every
     // BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST), the last blow (BEAT_FINAL) throws them up and back, threads wind round them
     // in the air and sew them to the wall behind them (or to the ground, none there) on the clip's slam (BEAT_SEWN), and at
     // its end (BEAT_END: (2.219.0, the user: "마지막에 대사치는 장면은 없애자") a second after it, where the clip cuts to the
@@ -426,7 +429,12 @@ public final class StoneFreeRules {
     public static final int BEAT_CUT=16,BEAT_OPENER_LENGTH=30;
     /** The opening punch's shout (R's recording, stone_free_punch: its blow a tenth of a second in) begins this many ticks in. */
     public static final int BEAT_OPENER_SOUND=BEAT_CUT-2;
-    /** Its sound (stone_free_beatdown, tools/stand/cut_stone_beatdown.py: (2.220.0) the clip's voices over the OST) begins this many ticks in, at the cut to ③. */
+    /**
+     * (2.221.0) Its music (stone_free_beatdown_music, tools/stand/cut_stone_beatdown.py: the OST the user sent, one stretch
+     * of it to the cutscene's end) begins this many ticks in, as the opening punch lands and the cutscene begins.
+     */
+    public static final int BEAT_MUSIC=BEAT_CUT;
+    /** Its sound (stone_free_beatdown, tools/stand/cut_stone_beatdown.py: (2.221.0) the clip's voices and blows, its music taken out; (2.220.0) its voices alone) begins this many ticks in, at the cut to ③. */
     public static final int BEAT_SOUND=26;
     /**
      * The rush's blows: one every BEAT_RUSH_EVERY ticks from BEAT_RUSH_FIRST (3.55 s: the clip's rush begins, its 22.47 s,

@@ -3,9 +3,9 @@ usage: python3 -I tools/stand/shots/mux_stone_beatdown.py AUDIO_DIR FILM_DIR ENT
 (ENTRY may be SOUND_ENTRY:FILM_ENTRY when the two runs' lists differ: the entry's name in each.)
 
 As tools/stand/shots/mux_diamond_beatdown.py, for Stone Free's: all of its sounds (the opening punch's, R's own; the
-cutscene's, the user's clip's voices over the OST the user sent (2.220.0), from the cut to ③ to its end: client/stand/StoneBeatdown) go by its
+cutscene's, (2.221.0) the OST the user sent from the moment the opening punch lands and the user's clip less its music, its voices and blows, from the cut to ③ to its end: client/stand/StoneBeatdown) go by its
 own clock, which starts as the opening punch is thrown. The recording is laid at one of them, found in the recording
-by its own waveform and laid where the film run's beatdown started: the cutscene's sound (StoneFreeRules.BEAT_SOUND,
+by its own waveform and laid where the film run's beatdown started: the cutscene's sound (the clip's, not its music: StoneFreeRules.BEAT_SOUND,
 26 ticks in: "scene", the default) or, for a punch with no cutscene after it (a guard broken, no one there), the
 opening punch's (BEAT_OPENER_SOUND, 14 ticks in: "opener"). Each run's log.txt says, in the entry's part of it, on
 which tick of the shot's clock the beatdown's punch began on the client ("stone G at T (...): AGE,...": T less AGE

@@ -44,14 +44,17 @@ import org.lwjgl.glfw.GLFW;
  * 자연스럽게".) The server says when its opening punch begins, whether anything came of it, when the cutscene starts (its
  * user, the one struck, where everyone is: where they are knocked, where they are sewn and the way out of what they are
  * sewn to) and ends (StoneFreeBeatdown); everything between is drawn from the beatdown's own clock (seconds from the
- * punch's start), every part of it on its sound (stone_free_beatdown, tools/stand/cut_stone_beatdown.py: (2.220.0) the
- * clip's voices alone over the OST the user sent, one stretch of it without a cut).
+ * punch's start), every part of it on its sound (tools/stand/cut_stone_beatdown.py: (2.221.0) the OST the user sent, one
+ * stretch of it without a cut from the moment the opening punch lands, stone_free_beatdown_music, and the clip's voices
+ * and blows, its music taken out, from the cut to ③, stone_free_beatdown; (2.220.0) the clip's voices alone over the OST
+ * from the cut to ③).
  * <p>
  * Its scenes, the storyboard's: ① its user glows and the stand draws its right fist back, light swirling into it; ② its
  * forearm runs out on thread (R's) into their face, a white crescent of air and a little blood, and they are knocked back,
  * dazed; ③ its user says "やれやれだわ" ((2.220.0, the user: "처음에 스톤프리라고 말하지 말고 그냥 야레야레다와 라고
  * 말하게": before, they named it, "스톤 프리"), the stand leaning in on their shoulder (from in front, closing in slowly;
- * (2.213.0, the user: "불 이펙트는 넣지말고") no flame: the camera alone shaken on the boom, (2.220.0) the OST's hit); ④
+ * (2.213.0, the user: "불 이펙트는 넣지말고") no flame: the camera alone shaken on the boom, the clip's boom on the OST's
+ * hit ((2.220.0) the OST's hit alone)); ④
  * its user's eyes, close; ⑤ the rush, its
  * fists and its pale arms run out on thread from every side pounding them, each fist jerking them, then (2.213.0, the
  * user: "크레이지 다이아몬드처럼 1인칭으로 때리게", "그 전부 1인칭으로 만들지말고 영상처럼 만들어") ⑤′ the clip's shot
@@ -83,11 +86,11 @@ public final class StoneBeatdown {
     static final float STOPPED=.15f,LINGER=.12f,RETURN=.4f,TAKE=.1f;
     /** The opening blow's hit-stop, and when they have been knocked back to where they are held. */
     static final float STOP=.06f,KNOCKED=LANDS+.42f;
-    /** Its sound begins (StoneFreeRules.BEAT_SOUND: the cut to ③). */
-    static final float SOUND=StoneFreeRules.BEAT_SOUND/20f;
+    /** Its sound begins (StoneFreeRules.BEAT_SOUND: the cut to ③), and (2.221.0) its music (BEAT_MUSIC: as the opening punch lands). */
+    static final float SOUND=StoneFreeRules.BEAT_SOUND/20f,MUSIC=StoneFreeRules.BEAT_MUSIC/20f;
     /**
-     * The clip's cuts on its sound: ③ (NAME), its boom (FLARE: (2.213.0) the camera shaken; (2.220.0) the OST's hit after
-     * a rest), its user's line, "やれやれだわ" (VOICE, its "だわ" from DAWA, to VOICED: (2.220.0) the clip's own, said as its
+     * The clip's cuts on its sound: ③ (NAME), its boom (FLARE: (2.213.0) the camera shaken; the clip's boom on the OST's
+     * hit after a rest ((2.220.0) the OST's hit alone)), its user's line, "やれやれだわ" (VOICE, its "だわ" from DAWA, to VOICED: (2.220.0) the clip's own, said as its
      * red room's shot begins, its "わ" out on the cut to ④; before, the name, "스톤 프리", from 2.02 s to 2.75 s); ④ its
      * user's eyes (EYES); ⑤ the rush (RUSH, and its face shot, ⑤′, from RUSH2); ⑥ the two from the side
      * (SIDE); ⑦ the last blow throwing them up (FLY); ⑧ its threads winding round them (SPIRAL); ⑨ yanked down and slammed
@@ -251,12 +254,16 @@ public final class StoneBeatdown {
     /** The opening punch's: R's own (its blow at its 0.1 s), BEAT_OPENER_SOUND ticks in. */
     static final GoldSounds.Cue[] OPENER_SOUND={new GoldSounds.Cue(StoneFreeRules.BEAT_OPENER_SOUND/20f,"stone_free_punch",1)};
     /**
-     * The cutscene's, from the cut to ③: (2.220.0, the user: "노래를 없애고 목소리만 추출해 그리고 이 노래를 덮어써서 노래가
-     * 안 끊기게") the voices of the user's clip ("やれやれだわ", "오라오라…", the cries as they fly) over the OST the user
-     * sent, one stretch of it (before, the clip's own sound: the name, its boom, the rush, the last blow, the slam, its music
-     * jumping where its pieces met).
+     * The cutscene's (2.221.0, the user: "처음부터 노래가 나오고 목소리만 추출하지말고 타격음도 같이 추출했야함", asked when
+     * the song begins: "여는 주먹이 맞을 때부터"): the OST the user sent, one stretch of it without a cut, from the moment the
+     * opening punch lands (MUSIC), and from the cut to ③ (SOUND) the user's clip less its music, its voices and its blows
+     * (the boom, "やれやれだわ", "오라오라…" and its fists, the last blow, the cries as they fly, the slam). Two sounds so
+     * that the clip's blows stay on the cutscene's: the music may begin late on a client that hears of the cutscene late,
+     * the rest is still on time. ((2.220.0, "노래를 없애고 목소리만 추출해 그리고 이 노래를 덮어써서 노래가 안 끊기게") the
+     * clip's voices alone over the OST, one sound from the cut to ③; before, the clip's own sound: the name, its boom, the
+     * rush, the last blow, the slam, its music jumping where its pieces met.)
      */
-    static final GoldSounds.Cue[] SCENE_SOUNDS={new GoldSounds.Cue(SOUND,"stone_free_beatdown",1)};
+    static final GoldSounds.Cue[] SCENE_SOUNDS={new GoldSounds.Cue(MUSIC,"stone_free_beatdown_music",1),new GoldSounds.Cue(SOUND,"stone_free_beatdown",1)};
     /** The opening blow's sound (R's: started BLOW_LEAD before it lands), how loud. */
     static final float BLOW_LEAD=StonePunch.BLOW_LEAD,BLOW_VOLUME=StonePunch.BLOW_VOLUME;
 
@@ -1967,7 +1974,7 @@ public final class StoneBeatdown {
     record Jolt(double right,double up,float roll,double lens){static final Jolt NONE=new Jolt(0,0,0,0);}
     /**
      * The jolts at {@code t}: the opening blow, the boom (2.213.0: the flame's was, as its user named it; harder, the camera
-     * alone, at the user's word; (2.220.0) the OST's hit), the rush's fists (a heavy one more, held; (2.213.0) harder from outside, and from right in
+     * alone, at the user's word; the clip's boom on the OST's hit), the rush's fists (a heavy one more, held; (2.213.0) harder from outside, and from right in
      * front of their face each of its flurry's recoiling into the lens), the last blow (hardest, held), the yank and the slam.
      */
     static Jolt jolt(Beat b,float t){
