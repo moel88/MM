@@ -434,7 +434,10 @@ public final class StoneFreeRules {
     // once. Its damage and cooldown are Crazy Diamond's beatdown's.
     /** The opening punch lands BEAT_CUT ticks in (every beatdown's), and is over BEAT_OPENER_LENGTH in. */
     public static final int BEAT_CUT=16,BEAT_OPENER_LENGTH=30;
-    /** The opening punch's shout (R's recording, stone_free_punch: its blow a tenth of a second in) begins this many ticks in. */
+    /**
+     * The opening punch's shout begins this many ticks in: (2.224.0) the user's "오라" (stone_free_beatdown_ora, loud from
+     * its 0.03 s), so it comes on the blow; until then R's recording (stone_free_punch: its blow a tenth of a second in).
+     */
     public static final int BEAT_OPENER_SOUND=BEAT_CUT-2;
     /**
      * (2.221.0) Its music (stone_free_beatdown_music, tools/stand/cut_stone_beatdown.py: the OST the user sent, one stretch

@@ -551,4 +551,34 @@ class StoneBeatdownTest {
             for(int at=tool.indexOf(wave);at>=0;at=tool.indexOf(wave,at+1))
                 assertTrue(tool.startsWith(wave+"np.linspace(0, np.pi / 2,",at),"a wave that is not a fade at "+at);
     }
+    /**
+     * (2.224.0, the user: "여는 G스킬 오라 소리 저걸로 바꿔", their recording ora_heavy.ogg) The opening punch shouts the
+     * user's "오라", not R's recording any more, from where R's began: two ticks before the blow, the shout loud from its
+     * 0.03 s, so on the blow. It is the recording cut and nothing more (tools/stand/cut_stone_sounds.py), one channel at
+     * 48 kHz, played whole (not streamed).
+     */
+    @Test void itsOpeningPunchShoutsTheUsersOra()throws Exception{
+        assertEquals("stone_free_beatdown_ora",StoneBeatdown.OPENER_SHOUT);
+        assertEquals(1,StoneBeatdown.OPENER_SOUND.length);
+        var shout=StoneBeatdown.OPENER_SOUND[0];
+        assertEquals(StoneBeatdown.OPENER_SHOUT,shout.sound());assertNotEquals("stone_free_punch",shout.sound(),"no longer R's");
+        assertEquals(1,shout.volume(),1e-6f);
+        assertEquals(StoneFreeRules.BEAT_OPENER_SOUND/20f,shout.at(),1e-6f);
+        assertEquals(StoneFreeRules.BEAT_CUT-2,StoneFreeRules.BEAT_OPENER_SOUND,"where R's began");
+        // loud from its 0.03 s (cut_stone_sounds.py): on the blow, within two frames of a tick
+        assertEquals(LANDS,shout.at()+.031f,.1f,"its shout on the blow");
+        Path ogg=Path.of("src/main/resources/assets/celestialfall/sounds/"+StoneBeatdown.OPENER_SHOUT+".ogg");
+        byte[] b=Files.readAllBytes(ogg);
+        assertEquals(1.426f,GoldSoundsTest.seconds(b),.01f,"the recording to the end of its ring");
+        int id=-1;
+        for(int i=0;i+16<b.length&&id<0;i++)if(b[i]==1&&b[i+1]=='v'&&b[i+2]=='o'&&b[i+3]=='r'&&b[i+4]=='b'&&b[i+5]=='i'&&b[i+6]=='s')id=i;
+        assertTrue(id>=0);assertEquals(1,b[id+11],"one channel");
+        assertEquals(48000,(b[id+12]&255)|(b[id+13]&255)<<8|(b[id+14]&255)<<16|(b[id+15]&255)<<24,"at 48 kHz");
+        var entry=com.google.gson.JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/celestialfall/sounds.json"))).getAsJsonObject()
+            .getAsJsonObject(StoneBeatdown.OPENER_SHOUT).getAsJsonArray("sounds").get(0).getAsJsonObject();
+        assertEquals("celestialfall:"+StoneBeatdown.OPENER_SHOUT,entry.get("name").getAsString());
+        assertFalse(entry.get("stream").getAsBoolean(),"played whole: it is short and heard from its start");
+        String tool=Files.readString(Path.of("tools/stand/cut_stone_sounds.py"));
+        for(String made:new String[]{"np.random","chirp(","np.sin(","np.cos("})assertFalse(tool.contains(made),"no sound is made: "+made);
+    }
 }

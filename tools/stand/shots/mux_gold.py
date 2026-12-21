@@ -44,6 +44,13 @@ of the same entry (the frog's return, the fly's, the tree's withering) is laid b
          laid by the entry's clock instead
   gcall  (2.188.0) Gold Experience called out (Q): its call (the user's recording), as dcall, from the shots' 'call
          sound gold_experience_summon at' line; the sound of it going back comes with it
+  scall  (2.224.0) Stone Free called out (Q): its call (the user's recording, "Stone Free") on the tick it starts to
+         come out, from the shots' 'call sound stone_free_summon at' line: that tick itself, not the one before as for
+         dcall (StonePresence's tick comes before the shots' line in the same tick: the log's 'stone free at N: ... S s
+         since it came out' puts the start on the line's own tick in both runs); the sound of it going back comes with it
+  sgone  (2.224.0) Stone Free called back (Q): the sound the other stands go with (star_platinum_dismiss) on the tick it
+         starts to go, from the shots' 'call sound star_platinum_dismiss at' line (its own tick, as scall): a film of
+         the same entry from a moment after its call has ended, so that the going is on its own tick in both runs
   mobius (2.211.0) Stone Free's H, the Möbius strip: a blow stopped by it (stone_free_mobius_block, the user's recording,
          played as the server's word of the blow comes: client/stand/StoneMobiusSounds), on the tick the shots' 'stone M
          at' lines first count a blow slid along it and draw it (an entry's first lines can still count the entry
@@ -99,6 +106,10 @@ KINDS = {
     'dcall': ('crazy_diamond_summon', -1, r'call sound crazy_diamond_summon at (\d+)'),
     # (2.188.0) Gold Experience's call as Q brings it out, the same way
     'gcall': ('gold_experience_summon', -1, r'call sound gold_experience_summon at (\d+)'),
+    # (2.224.0) Stone Free's call as Q brings it out: on its line's own tick (StonePresence ticks before the line is written)
+    'scall': ('stone_free_summon', 0, r'call sound stone_free_summon at (\d+)'),
+    # and the sound of it going back, the same way (a later stretch of the entry laid by its own sound)
+    'sgone': ('star_platinum_dismiss', 0, r'call sound star_platinum_dismiss at (\d+)'),
     # (2.211.0) Stone Free's H: a blow stopped by its Möbius strip, the tick the shots' line first counts one slid
     # ('on,clock,taken,slid,drawn slides,...': on 0 from then, the blow letting it go at once) and draws it (an entry's
     # first lines still hold the entry before's strip, slid 1 but drawn 0), and its going round from its start

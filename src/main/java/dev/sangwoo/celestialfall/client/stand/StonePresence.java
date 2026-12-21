@@ -48,8 +48,10 @@ import org.joml.Vector3f;
  * own. Its rush, its strong punch, its T, the lasso, its G and its punches are laid over the pose it has in the order
  * they began, the newer taking over from the older.
  * <p>
- * It is silent coming and going (the other stands' calls are cut from recordings the user sent, and none was sent for
- * it).
+ * (2.224.0, user request: "q활성화는 스톤프리라고 작게 말하는거 저 소리 쓰면 되고 q비활성화는 다른 스탠드들 비활성화 소리랑
+ * 똑같이") Called out (Q), its own call is heard as it starts to come out, "Stone Free" said softly (the user's
+ * recording); called back, the sound the other stands go with, as it starts to go (StandCall, as the other stands').
+ * Until then it was silent coming and going, no recording having been sent for it.
  */
 public final class StonePresence {
     private static final Map<UUID,Presence> ALL=new HashMap<>();
@@ -98,10 +100,14 @@ public final class StonePresence {
                 // out before this body came into sight (a respawned or newly seen player): already at rest
                 s.since=seen.contains(p.getId())?ticks-1:Long.MIN_VALUE/4;
                 ALL.put(p.getUuid(),s);
+                // (2.224.0) coming out in sight: its call heard as it starts (if its user called it), as the other stands'
+                if(seen.contains(p.getId()))StandCall.changed(mc,p,true,StandCall.STONE_SUMMON);
             }else if(out!=s.out){
                 // the frames to come show the tick before this one to this one: the change starts where they start,
                 // from the look the last one had got to there, so nothing jumps
                 s.look(ticks-1,trail);s.from.set(trail);s.hasFrom=true;s.out=out;s.since=ticks-1;
+                // (2.224.0) and so does its sound: its call, or the sound the other stands go with, if its user called it so
+                StandCall.changed(mc,p,out,StandCall.STONE_SUMMON);
             }
             // its user stopped in a time stop: it stands as it stood, neither following nor stirring
             if(StandTimeStop.stopped(p))continue;

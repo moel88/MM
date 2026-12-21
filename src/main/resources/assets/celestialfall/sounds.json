@@ -1215,6 +1215,15 @@
       }
     ]
   },
+  "stone_free_summon": {
+    "sounds": [
+      {
+        "name": "celestialfall:stone_free_summon",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
   "isosang_m1_1": {
     "sounds": [
       {
@@ -1945,6 +1954,15 @@
     "sounds": [
       {
         "name": "celestialfall:stone_free_mobius_block",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "stone_free_beatdown_ora": {
+    "sounds": [
+      {
+        "name": "celestialfall:stone_free_beatdown_ora",
         "stream": false,
         "preload": true
       }

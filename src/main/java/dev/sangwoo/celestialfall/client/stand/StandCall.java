@@ -29,6 +29,11 @@ import net.minecraft.entity.player.PlayerEntity;
  * with the same sound: "넣기"; then "Q활성화 소리도 아예 없는거야?" and the user's recording "Stand Summon (VOICED)" of
  * Gold Experience) Gold Experience called out and back is heard the same way too (GoldPresence): its own call as it
  * comes out (tools/stand/cut_gold_summon.py), and going back the same sound Star Platinum goes with.
+ * <p>
+ * (2.224.0, user request: "일단 q부터 q활성화는 스톤프리라고 작게 말하는거 저 소리 쓰면 되고 q비활성화는 다른 스탠드들 비활성화
+ * 소리랑 똑같이", the user's recording stone_free.ogg) Stone Free, silent coming and going until then, is heard the same
+ * way too (StonePresence): its own call, "Stone Free" said softly, as it comes out (tools/stand/cut_stone_sounds.py), and
+ * going back the same sound the other stands go with.
  */
 public final class StandCall {
     static final String SUMMON="star_platinum_summon",DISMISS="star_platinum_dismiss";
@@ -36,6 +41,8 @@ public final class StandCall {
     static final String DIAMOND_SUMMON="crazy_diamond_summon";
     /** (2.188.0) Gold Experience's own call; going back it sounds as Star Platinum does ({@link #DISMISS}). */
     static final String GOLD_SUMMON="gold_experience_summon";
+    /** (2.224.0) Stone Free's own call; going back it sounds as the other stands do ({@link #DISMISS}). */
+    static final String STONE_SUMMON="stone_free_summon";
     static final float VOLUME=1f,CARRY=40;
     /** Each user's last call heard, while it may still be sounding. */
     private static final Map<UUID,StandAttack.Shout> PLAYING=new HashMap<>();
@@ -57,7 +64,7 @@ public final class StandCall {
     static void changed(MinecraftClient mc,PlayerEntity p,boolean out){changed(mc,p,out,SUMMON);}
     /**
      * (2.187.0) The same for a stand whose call is {@code summon} (Crazy Diamond's: {@link #DIAMOND_SUMMON}; Gold
-     * Experience's: {@link #GOLD_SUMMON}, 2.188.0).
+     * Experience's: {@link #GOLD_SUMMON}, 2.188.0; Stone Free's: {@link #STONE_SUMMON}, 2.224.0).
      */
     static void changed(MinecraftClient mc,PlayerEntity p,boolean out,String summon){
         var last=PLAYING.remove(p.getUuid());

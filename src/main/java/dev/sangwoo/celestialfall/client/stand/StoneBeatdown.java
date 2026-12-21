@@ -191,7 +191,7 @@ public final class StoneBeatdown {
         long ready;
         /** Its opening punch drawn here as its user's glow ended (the local player's): its press's tick here, the server's start once told (MIN_VALUE: not yet), and the ready it had before. */
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;
-        /** Its sounds: the opening punch's (R's), and the cutscene's (its music and the clip's: heard late, begun where they would be by then). */
+        /** Its sounds: the opening punch's shout, and the cutscene's (its music and the clip's: heard late, begun where they would be by then). */
         final GoldSounds.Run opener=new GoldSounds.Run(OPENER_SOUND);final SceneSounds sounds=new SceneSounds(SCENE_SOUNDS);
         /** The opening blow's sound (R's: StandAttack.Heavy), whether it was asked for, and whether this client judged if it strikes. */
         StandAttack.Heavy blow;boolean blowAsked,blowJudged;
@@ -251,8 +251,13 @@ public final class StoneBeatdown {
 
     // ───────────────────────────── its sounds ─────────────────────────────
 
-    /** The opening punch's: R's own (its blow at its 0.1 s), BEAT_OPENER_SOUND ticks in. */
-    static final GoldSounds.Cue[] OPENER_SOUND={new GoldSounds.Cue(StoneFreeRules.BEAT_OPENER_SOUND/20f,"stone_free_punch",1)};
+    /**
+     * The opening punch's shout, BEAT_OPENER_SOUND ticks in: (2.224.0, the user: "여는 G스킬 오라 소리 저걸로 바꿔", their
+     * recording ora_heavy.ogg, tools/stand/cut_stone_sounds.py) "오라" held for a second, loud from its 0.03 s, so on the
+     * blow as it lands two ticks on. Until then it was R's own (stone_free_punch, its blow at its 0.1 s).
+     */
+    static final String OPENER_SHOUT="stone_free_beatdown_ora";
+    static final GoldSounds.Cue[] OPENER_SOUND={new GoldSounds.Cue(StoneFreeRules.BEAT_OPENER_SOUND/20f,OPENER_SHOUT,1)};
     /**
      * The cutscene's (2.221.0, the user: "처음부터 노래가 나오고 목소리만 추출하지말고 타격음도 같이 추출했야함", asked when
      * the song begins: "여는 주먹이 맞을 때부터"): the OST the user sent, one stretch of it without a cut, from the moment the

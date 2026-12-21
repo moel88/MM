@@ -2,12 +2,12 @@
 usage: python3 -I tools/stand/shots/mux_stone_beatdown.py AUDIO_DIR FILM_DIR ENTRY START END FILM.mp4 OUT.mp4 [scene|opener]
 (ENTRY may be SOUND_ENTRY:FILM_ENTRY when the two runs' lists differ: the entry's name in each.)
 
-As tools/stand/shots/mux_diamond_beatdown.py, for Stone Free's: all of its sounds (the opening punch's, R's own; the
-cutscene's, (2.221.0) the OST the user sent from the moment the opening punch lands and the user's clip less its music, its voices and blows, from the cut to ③ to its end: client/stand/StoneBeatdown) go by its
+As tools/stand/shots/mux_diamond_beatdown.py, for Stone Free's: all of its sounds (the opening punch's shout, (2.224.0)
+the user's "오라" (until then R's own); the cutscene's, (2.221.0) the OST the user sent from the moment the opening punch lands and the user's clip less its music, its voices and blows, from the cut to ③ to its end: client/stand/StoneBeatdown) go by its
 own clock, which starts as the opening punch is thrown. The recording is laid at one of them, found in the recording
 by its own waveform and laid where the film run's beatdown started: the cutscene's sound (the clip's, not its music: StoneFreeRules.BEAT_SOUND,
 26 ticks in: "scene", the default) or, for a punch with no cutscene after it (a guard broken, no one there), the
-opening punch's (BEAT_OPENER_SOUND, 14 ticks in: "opener"). Each run's log.txt says, in the entry's part of it, on
+opening punch's shout (BEAT_OPENER_SOUND, 14 ticks in: "opener"). Each run's log.txt says, in the entry's part of it, on
 which tick of the shot's clock the beatdown's punch began on the client ("stone G at T (...): AGE,...": T less AGE
 ticks, up to the whole tick).
 """
@@ -22,7 +22,7 @@ from mux_heavy import main  # noqa: E402
 
 ANCHORS = {
     'scene': {'lead': 26, 'file': 'stone_free_beatdown.ogg', 'sound': 'celestialfall:stone_free_beatdown', 'name': "stone beatdown's cutscene"},
-    'opener': {'lead': 14, 'file': 'stone_free_punch.ogg', 'sound': 'celestialfall:stone_free_punch', 'name': "stone beatdown's opening punch"},
+    'opener': {'lead': 14, 'file': 'stone_free_beatdown_ora.ogg', 'sound': 'celestialfall:stone_free_beatdown_ora', 'name': "stone beatdown's opening punch"},
 }
 
 
