@@ -455,15 +455,23 @@ class StandAuraLayerTest {
 
     /** Its clock as crimson.glsl and crimson.vert have it. */
     private static final class Dial {
-        static final double LAPS=24,LAP=10,SKIPPED=4;
-        final double clock,seed;
+        static final double LAPS=24,LAP=10,SKIPPED=4,WHIRL=.50;
+        final double clock,seed;double cut=StandAuraLayer.NEVER;
         Dial(double seconds,double seed){clock=((seconds%StandAuraLayer.PERIOD)+StandAuraLayer.PERIOD)%StandAuraLayer.PERIOD/StandAuraLayer.PERIOD;this.seed=seed;}
+        /** (its stand erased time itself so many seconds ago) */
+        Dial(double seconds,double seed,double cut){this(seconds,seed);this.cut=cut;}
         double turn(){double x=clock*LAPS+seed;return x-Math.floor(x);}
         double lap(int ago){return (Math.floor(clock*LAPS+seed)%LAPS-ago+LAPS)%LAPS;}
         double gone(int ago){return 1+(lap(ago)*5)%7;}
         double since(int ago){return (turn()+ago-gone(ago)/(12-SKIPPED))*LAP;}
         double hand(){return turn()*(12-SKIPPED)+(since(0)<0?0:SKIPPED);}
-        double shock(){double a=since(0),b=since(1);return Math.max(smooth(-.10,.05,a)*Math.exp(-1.7*Math.max(a,0)),Math.exp(-1.7*Math.max(b,0)));}
+        double shock(){double a=since(0),b=since(1);return Math.max(Math.max(smooth(-.10,.05,a)*Math.exp(-1.7*Math.max(a,0)),Math.exp(-1.7*Math.max(b,0))),smooth(-.10,.05,cut)*Math.exp(-1.7*Math.max(cut,0)));}
+        static double mod(double x,double y){return x-y*Math.floor(x/y);}
+        double stood(double ago){double x=clock*LAPS+seed-ago/LAP,u=(x-Math.floor(x))*(12-SKIPPED),g=1+mod(mod(Math.floor(x),LAPS)*5,7);return u+(u<g?0:SKIPPED);}
+        double whirled(){double x=Math.max(0,Math.min(1,cut/WHIRL+1));return x*x;}
+        double ahead(double hour){return mod(hour-stood(cut+WHIRL),12);}
+        static double whirl(double far){return WHIRL*(Math.sqrt(far/12)-1);}
+        boolean all(){return cut>-WHIRL&&cut<3;}
         static double ease(double x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
         /** How much of an hour is there (0 to 1). */
         double there(double hour){
@@ -473,6 +481,7 @@ class StandAuraLayerTest {
                 if(h>.4&&h<SKIPPED-.4){if(t<.8){gone=ease((t+.88-.09*h)/.55);back=1;}else{gone=0;back=Math.min(back,ease((t-1.30-.17*h)/.50));}}
                 if(gone>0||back<1)break;
             }
+            if(all()){double far=ahead(hour);if(cut<.95)gone=Math.max(gone,ease((cut-whirl(far))/.30));else back=Math.min(back,ease((cut-1.05-.07*far)/.45));}
             return (1-gone)*back;
         }
         double passed(double hour){
@@ -482,11 +491,13 @@ class StandAuraLayerTest {
                 if(h>0&&h<SKIPPED)t=since(k);
                 if(h<.4||h>SKIPPED-.4)b=Math.max(b,smooth(0,.07,t)*Math.exp(-Math.max(t,0)));
             }
+            if(all()){double t=cut-whirl(ahead(hour));b=Math.max(b,smooth(0,.07,t)*Math.exp(-2*Math.max(t,0)));}
             return b;
         }
         /** How much of the haze is gone so high beside the body (blocks from its middle). */
-        double erased(double y){
-            double t=since(0),front=y-(-1.5+4.1*smooth(0,.90,t));
+        double erased(double y){return Math.max(goneBy(since(0),y),goneBy(cut,y));}
+        static double goneBy(double t,double y){
+            double front=y-(-1.5+4.1*smooth(0,.90,t));
             return t>0&&t<1.5?(1-smooth(0,.06,front))*smooth(-.80,-.10,front):0;
         }
     }
@@ -495,11 +506,15 @@ class StandAuraLayerTest {
         String g=code("crimson.glsl"),v=code("crimson.vert"),h=code("haze_crimson.frag");
         for(String line:new String[]{"const float LAPS=24.0,LAP=10.0,SKIPPED=4.0;","float lap(float ago){return mod(round_(24.0,Seed)-ago+LAPS,LAPS);}","float gone(float ago){return 1.0+mod(lap(ago)*5.0,7.0);}",
                 "float since(float ago){return (turn(24.0,Seed)+ago-gone(ago)/(12.0-SKIPPED))*LAP;}","float hand(){return turn(24.0,Seed)*(12.0-SKIPPED)+(since(0.0)<0.0?0.0:SKIPPED);}",
-                "return max(smoothstep(-0.10,0.05,a)*exp(-1.7*max(a,0.0)),exp(-1.7*max(b,0.0)));"})assertTrue(g.contains(line),line);
+                "return max(max(smoothstep(-0.10,0.05,a)*exp(-1.7*max(a,0.0)),exp(-1.7*max(b,0.0))),smoothstep(-0.10,0.05,Cut)*exp(-1.7*max(Cut,0.0)));",
+                "float u=turn(24.0,Seed-ago/LAP)*(12.0-SKIPPED),g=1.0+mod(round_(24.0,Seed-ago/LAP)*5.0,7.0);","return u+(u<g?0.0:SKIPPED);","const float WHIRL=0.50;",
+                "float whirled(){float x=clamp(Cut/WHIRL+1.0,0.0,1.0);return x*x;}","float ahead(float hour){return mod(hour-stood(Cut+WHIRL),12.0);}","float whirl(float far){return WHIRL*(sqrt(far/12.0)-1.0);}"})assertTrue(g.contains(line),line);
         for(String line:new String[]{"if(h>0.4&&h<SKIPPED-0.4)e=t<0.8?vec2(ease((t+0.88-0.09*h)/0.55),1.0):vec2(0.0,min(e.y,ease((t-1.30-0.17*h)/0.50)));","if(e.x>0.0||e.y<1.0)break;",
                 "float h=hour-gone(float(k)),t=(turn(24.0,Seed)+float(k)-(hour-(h>SKIPPED?SKIPPED:0.0))/(12.0-SKIPPED))*LAP;","if(h>0.0&&h<SKIPPED)t=since(float(k));",
-                "if(h<0.4||h>SKIPPED-0.4)b=max(b,smoothstep(0.0,0.07,t)*exp(-max(t,0.0)));"})assertTrue(v.contains(line),line);
-        for(String line:new String[]{"float t=since(0.0),front=q.y-(-1.5+4.1*smoothstep(0.0,0.90,t));","float erased=(t>0.0&&t<1.5)?(1.0-smoothstep(0.0,0.06,front))*smoothstep(-0.80,-0.10,front):0.0;"})assertTrue(h.contains(line),line);
+                "if(h<0.4||h>SKIPPED-0.4)b=max(b,smoothstep(0.0,0.07,t)*exp(-max(t,0.0)));",
+                "e=Cut<0.95?vec2(max(e.x,ease((Cut-whirl(far))/0.30)),e.y):vec2(e.x,min(e.y,ease((Cut-1.05-0.07*far)/0.45)));","float now=hand()+12.0*whirled(),",
+                "if(Cut>-WHIRL&&Cut<3.0){float t=Cut-whirl(ahead(hour));b=max(b,smoothstep(0.0,0.07,t)*exp(-2.0*max(t,0.0)));}"})assertTrue(v.contains(line),line);
+        for(String line:new String[]{"float front=y-(-1.5+4.1*smoothstep(0.0,0.90,t));","return (t>0.0&&t<1.5)?(1.0-smoothstep(0.0,0.06,front))*smoothstep(-0.80,-0.10,front):0.0;","float erased=max(gone_by(since(0.0),q.y),gone_by(Cut,q.y));"})assertTrue(h.contains(line),line);
         assertEquals(StandAuraLayer.PERIOD,Dial.LAPS*Dial.LAP,1e-9,"a round of the hand is ten seconds");
     }
     /**
@@ -553,6 +568,43 @@ class StandAuraLayerTest {
         }
     }
     /**
+     * As King Crimson erases time itself (its act at rest) the hand whirls once round the whole dial, every hour crumbles as it
+     * is passed, nothing of the dial is left as time is gone, and all of it stands there again before the act is over; over
+     * several frames each, whenever it is and wherever the hand was (the end of its round, and of the clock, as well).
+     */
+    @Test void asItErasesTimeItselfTheWholeClockBreaks()throws Exception{
+        double last=CrimsonIdle.LENGTHS[CrimsonIdle.ERASE]-CrimsonIdle.GONE_FROM;
+        assertTrue(CrimsonIdle.GONE_FROM>Dial.WHIRL+.05,"the whirl begins within the act");assertTrue(last>2.6,"and all of it is there again well before its end");
+        // (no moment at which the hand would stand on an hour to the last digit: there the hour is the first to go or the last)
+        for(double seed:new double[]{.0011,.137,.62})for(double at=.0173;at<30;at+=.3719)for(double from:new double[]{at,StandAuraLayer.PERIOD-2+at*.1}){
+            double whirled=0,shock=new Dial(from-.6,seed,-.6).shock();var there=new double[72];var passed=new double[72];var gone=new double[32];
+            for(int k=0;k<72;k++){var d=new Dial(from-.6,seed,-.6);there[k]=d.there(k/6.0);passed[k]=d.passed(k/6.0);}
+            for(int f=1;f<=60*3.8;f++){
+                double cut=-.6+f/60.0;var d=new Dial(from+cut,seed,cut);var plain=new Dial(from+cut,seed);
+                double w=d.whirled();assertTrue(w>=whirled&&(w-whirled)*12<.85,"the hand goes round once, "+(w-whirled)*12+" hours in a frame");whirled=w;
+                assertTrue(Math.abs(d.shock()-shock)<.2);shock=d.shock();
+                for(int k=0;k<72;k++){
+                    double a=d.there(k/6.0),b=d.passed(k/6.0);
+                    assertTrue(Math.abs(a-there[k])<.09,"hour "+k/6.0+" by "+(a-there[k])+" in a frame, "+cut);assertTrue(b-passed[k]<.36&&passed[k]-b<.05,"its light by "+(b-passed[k])+", "+cut);
+                    if(cut>=.30&&cut<=1.05)assertTrue(a<1e-6,"nothing of the dial is left: "+a);
+                    if(cut<=-Dial.WHIRL||cut>=2.4)assertEquals(plain.there(k/6.0),a,1e-6,"as if it had never been, at "+cut);
+                    there[k]=a;passed[k]=b;
+                }
+                for(int k=0;k<32;k++){double now=d.erased(-1.4+k*.1);assertTrue(gone[k]-now<.26,"the light comes back by "+(gone[k]-now));gone[k]=now;}
+            }
+            assertEquals(1,whirled,1e-9);
+        }
+        // the figure tells its aura when: the moment its body is on the other side of what it erased; no other act does, nor a figure at rest
+        var look=new dev.sangwoo.celestialfall.stand.KingCrimsonLook();assertEquals(StandAuraLayer.NEVER,CrimsonFigure.cut(look));
+        for(int act=0;act<CrimsonIdle.LENGTHS.length;act++){
+            look.act=act;look.into=CrimsonIdle.GONE_FROM+.25f;
+            assertEquals(act==CrimsonIdle.ERASE?.25f:StandAuraLayer.NEVER,CrimsonFigure.cut(look),1e-5,CrimsonIdle.NAMES[act]);
+        }
+        assertTrue(StandAuraLayer.NEVER<-60);
+        String layer=layer();
+        assertTrue(layer.contains("p.f(\"Cut\",b.cut());")&&layer.contains("p.f(\"Cut\",g.one().cut());"),"both its light and its dial are told");
+    }
+    /**
      * (2.234.0, user request: "나 자러갈거니까 킹크림슨 아우라 까지 만들어놔 질문은 하지 말고") King Crimson is so far only its figure:
      * its figure is wrapped in it, wherever what it does at rest has its body glide, and no other stand's figure in anything.
      */
@@ -566,7 +618,7 @@ class StandAuraLayerTest {
         String renderer=Files.readString(stands.resolve("KingCrimsonRenderer.java")),presence=Files.readString(stands.resolve("StandPresence.java"));
         assertTrue(presence.contains("KingCrimsonRenderer.bearers(bearers);"));
         assertTrue(renderer.contains("WorldRenderEvents.START.register(c->SHOWN.clear());"),"those drawn this frame alone");
-        assertTrue(renderer.contains("if(!StandAuraLayer.masking)SHOWN.add(new Shown(e,look.alpha,CrimsonFigure.flare(e,delta,look),off));"),"not once more as it is drawn into the masks");
+        assertTrue(renderer.contains("if(!StandAuraLayer.masking)SHOWN.add(new Shown(e,look.alpha,CrimsonFigure.flare(e,delta,look),CrimsonFigure.cut(look),off));"),"not once more as it is drawn into the masks");
         assertTrue(renderer.contains("!s.body().isInvisible()&&!StandTimeStop.stopped(s.body())"));
         // wherever a body is asked for, it is where it has glided to
         String layer=layer();int from=layer.indexOf("Vec3d at(float delta){return body.getLerpedPos(delta).add(off);}");assertTrue(from>0);

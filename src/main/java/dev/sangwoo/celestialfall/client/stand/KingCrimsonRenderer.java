@@ -46,8 +46,8 @@ public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEnti
     /** The look of the body being drawn, and its phantoms' this frame. */
     private final KingCrimsonLook look=new KingCrimsonLook();private final List<KingCrimsonLook> phantoms=new ArrayList<>();
     private final KingCrimsonModel body;
-    /** (2.234.0) A figure drawn this frame, whose aura goes round it: how strong, how much brighter it burns, how far its body has glided from where it stands. */
-    private record Shown(KingCrimsonEntity body,float strength,float flare,Vec3d off){}
+    /** (2.234.0) A figure drawn this frame, whose aura goes round it: how strong, how much brighter it burns, the seconds since it erased time itself, how far its body has glided from where it stands. */
+    private record Shown(KingCrimsonEntity body,float strength,float flare,float cut,Vec3d off){}
     private static final List<Shown> SHOWN=new ArrayList<>();
 
     public KingCrimsonRenderer(EntityRendererFactory.Context context){
@@ -63,7 +63,7 @@ public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEnti
      */
     static void bearers(List<StandAuraLayer.Bearer> into){
         for(var s:SHOWN)if(s.strength()>=.01f&&!s.body().isInvisible()&&!StandTimeStop.stopped(s.body()))
-            into.add(StandAuraLayer.Bearer.figure(s.body(),s.strength(),StandAuraLayer.Look.CRIMSON,s.flare(),s.off()));
+            into.add(StandAuraLayer.Bearer.figure(s.body(),s.strength(),StandAuraLayer.Look.CRIMSON,s.flare(),s.off(),s.cut()));
     }
     static GoldExperienceMesh mesh(){if(mesh==null){mesh=GoldExperienceMesh.load(MESH,true);mesh.painted=true;}return mesh;}
     @Override public void render(KingCrimsonEntity e,float yaw,float delta,MatrixStack matrices,VertexConsumerProvider buffers,int light){
@@ -74,7 +74,7 @@ public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEnti
         // (how far an act has its body glided from where the entity is: its shadow and its aura go with it)
         var off=Vec3d.ZERO;
         if(look.act>=0){var at=body.glided(look).rotateY((float)Math.toRadians(180-MathHelper.lerpAngleDegrees(delta,e.prevBodyYaw,e.bodyYaw)));off=new Vec3d(at.x,0,at.z);}
-        if(!StandAuraLayer.masking)SHOWN.add(new Shown(e,look.alpha,CrimsonFigure.flare(e,delta,look),off));
+        if(!StandAuraLayer.masking)SHOWN.add(new Shown(e,look.alpha,CrimsonFigure.flare(e,delta,look),CrimsonFigure.cut(look),off));
         matrices.push();matrices.scale(look.scale,look.scale,look.scale);
         super.render(e,yaw,delta,matrices,buffers,light);
         matrices.pop();

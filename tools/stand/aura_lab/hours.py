@@ -30,6 +30,6 @@ if __name__=='__main__':
     cells,first,wide=tables();most=max(b-a for a,b in zip(first,first[1:]))
     n=dict((k,int(v)) for k,v in re.findall(r'\b(HOURS|BLOCKS|PARTS|PIECES)=(\d+)',t))
     each=18*n['PARTS']+18*most
-    print('blocks',len(cells),'most in an hour',most,'VERTICES',18*n['PIECES']+n['HOURS']*each+24,'' if most==n['BLOCKS'] else '(the shader says BLOCKS=%d)'%n['BLOCKS'])
+    print('blocks',len(cells),'most in an hour',most,'VERTICES',18*n['PIECES']+n['HOURS']*each+30,'' if most==n['BLOCKS'] else '(the shader says BLOCKS=%d)'%n['BLOCKS'])
     if '--check' in sys.argv:print('as here' if new==t else 'DIFFERENT');sys.exit(new!=t)
     if new!=t:SHADER.write_text(new);print('written')

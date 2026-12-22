@@ -95,7 +95,7 @@ public final class StandAuraLayer {
         LIFE("life",1488,2.20f,.58f,.34f),
         GEM("gem",420,2.20f,.60f,.36f),
         THREAD("thread",5760,2.10f,.52f,.32f),
-        CRIMSON("crimson",12588,2.05f,.50f,.30f),
+        CRIMSON("crimson",12594,2.05f,.50f,.30f),
         /** X Chara the boss's torn glow (torn.frag): nothing goes round it. */
         GLITCH(null,0,1.8f,.5f,.3f);
         final String key;final int vertices;final float height,wide,deep;
@@ -110,17 +110,20 @@ public final class StandAuraLayer {
      * Something wrapped in an aura this frame (a stand's body or its user's) or glowing sky blue, and how strongly (0 to 1):
      * whose aura, how far it has turned to its other colour (Crazy Diamond's restoration mode), how much brighter it burns (0
      * to 1, as a stand bursts into its pose), whose the two bodies are (their user's id: they are wrapped as one) and how far
-     * its body is from where it stands (2.234.0: King Crimson's figure glides in what it does at rest).
+     * its body is from where it stands (2.234.0: King Crimson's figure glides in what it does at rest), and the seconds since
+     * it erased time itself (below zero: before it; NEVER: it does not), which breaks the clock in King Crimson's.
      */
-    record Bearer(Entity body,int kind,float strength,Look look,float turned,float flare,int owner,Vec3d off){
-        static Bearer stand(Entity body,Entity user,float strength,Look look,float turned,float flare){return new Bearer(body,STAND,strength,look,turned,flare,user.getId(),Vec3d.ZERO);}
-        static Bearer user(Entity user,float strength,Look look,float turned,float flare){return new Bearer(user,USER,strength,look,turned,flare,user.getId(),Vec3d.ZERO);}
-        static Bearer glow(Entity body,float strength){return new Bearer(body,GLOW,strength,null,0,0,body.getId(),Vec3d.ZERO);}
+    record Bearer(Entity body,int kind,float strength,Look look,float turned,float flare,int owner,Vec3d off,float cut){
+        static Bearer stand(Entity body,Entity user,float strength,Look look,float turned,float flare){return new Bearer(body,STAND,strength,look,turned,flare,user.getId(),Vec3d.ZERO,NEVER);}
+        static Bearer user(Entity user,float strength,Look look,float turned,float flare){return new Bearer(user,USER,strength,look,turned,flare,user.getId(),Vec3d.ZERO,NEVER);}
+        static Bearer glow(Entity body,float strength){return new Bearer(body,GLOW,strength,null,0,0,body.getId(),Vec3d.ZERO,NEVER);}
         /** (2.234.0) A stand's figure, nobody's: wrapped alone. */
-        static Bearer figure(Entity body,float strength,Look look,float flare,Vec3d off){return new Bearer(body,STAND,strength,look,0,flare,body.getId(),off);}
+        static Bearer figure(Entity body,float strength,Look look,float flare,Vec3d off,float cut){return new Bearer(body,STAND,strength,look,0,flare,body.getId(),off,cut);}
         /** Where its body is at the moment {@code delta} of the tick. */
         Vec3d at(float delta){return body.getLerpedPos(delta).add(off);}
     }
+    /** No time erased (Bearer.cut): so long before it that nothing of it shows. */
+    static final float NEVER=-99;
     /** The kinds of bearer, each its own mask: a stand, its user, a body glowing sky blue (CutsceneFlash). */
     static final int STAND=0,USER=1,GLOW=2;
     /** The users' aura beside the stands' (a little fainter). */
@@ -383,7 +386,7 @@ public final class StandAuraLayer {
         bind(0,maskTex[0]);bind(1,maskTex[1]);bind(2,haloTex[0]);bind(3,noiseTex);bind(5,wideTex[1]);bind(6,fullTex);
         p.i("MaskA",0);p.i("MaskB",1);p.i("Halo",2);p.i("Noise",3);p.i("Wide",5);p.i("MaskF",6);
         p.f("Texel",1f/w,1f/h);p.f("Scale",g.pixels);p.f("Anchor",g.x,g.y);p.f("Round",g.round*LIES);
-        p.f("Clock",clock(seconds));p.f("Seed",seed(owner(b)));p.f("Flare",MathHelper.clamp(b.flare(),0,1));p.f("Turned",b.turned());p.f("Gain",1f,USER_GAIN);p.f("Room",g.box.room(w,h));
+        p.f("Clock",clock(seconds));p.f("Seed",seed(owner(b)));p.f("Flare",MathHelper.clamp(b.flare(),0,1));p.f("Turned",b.turned());p.f("Cut",b.cut());p.f("Gain",1f,USER_GAIN);p.f("Room",g.box.room(w,h));
         if(b.look()==Look.GLITCH){float[] phase=flow(seconds);p.f("Phase",phase[0],phase[1],phase[2]);p.f("GlitchTime",(float)(seconds%600));}
         // (all of it as far as something just before the two: a wall or somebody nearer than that hides it)
         RenderSystem.enableDepthTest();RenderSystem.depthFunc(GL11.GL_LEQUAL);GL11.glDepthRange(g.depth,g.depth);
@@ -399,7 +402,7 @@ public final class StandAuraLayer {
         var look=g.one().look();var p=THINGS.get(look);if(p==null)return;
         use(p);target(fbo,w,h);
         RenderSystem.enableDepthTest();RenderSystem.depthFunc(GL11.GL_LEQUAL);RenderSystem.depthMask(false);RenderSystem.disableCull();laid();
-        p.f("View",view);p.f("Proj",projection);p.f("Clock",clock(seconds));p.f("Screen",w,h);p.f("Seed",seed(owner(g.one())));
+        p.f("View",view);p.f("Proj",projection);p.f("Clock",clock(seconds));p.f("Screen",w,h);p.f("Seed",seed(owner(g.one())));p.f("Cut",g.one().cut());
         bind(0,noiseTex);p.i("Noise",0);
         face(p,"FaceA",g.stand,view,cam,delta);face(p,"FaceB",g.user,view,cam,delta);
         for(var b:new Bearer[]{g.user,g.stand}){

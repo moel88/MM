@@ -77,6 +77,11 @@ final class CrimsonIdle {
             default->0;
         };
     }
+    /**
+     * (2.234.0) The seconds since an act {@code u} seconds in erased time itself (below zero: before it), which breaks the
+     * clock in its aura to pieces (crimson.glsl's Cut): only the time erasure does.
+     */
+    static float cut(int act,float u){return act==ERASE?u-GONE_FROM:StandAuraLayer.NEVER;}
     /** Up from {@code from} to {@code top}, and gone {@code fall} seconds after. */
     private static float pulse(float u,float from,float top,float fall){return smooth((u-from)/(top-from))*(1-smooth((u-top)/fall));}
 

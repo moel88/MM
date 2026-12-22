@@ -2,11 +2,12 @@
 // What goes round King Crimson and its user (2.234.0): the dial of a clock about its waist, a band of dark glass between
 // two bright rims with its twelve hours made of blocks; and its hand going round, the band and each hour burning as they are
 // passed. Again and again some hours are erased: the band breaks off there and they crumble, the hand is past them in the
-// same moment, and a while later they are there again. And blocks of the body's light coming away, rising and burning out.
+// same moment, and a while later they are there again (all of them as its stand erases time itself). And blocks of the
+// body's light coming away, rising and burning out.
 //#include things.glsl
 //#include crimson.glsl
 const int HOURS=12,BLOCKS=50,PARTS=6,PIECES=26;
-const int EACH=18*PARTS+18*BLOCKS,VERTICES=18*PIECES+HOURS*EACH+6+6+12;
+const int EACH=18*PARTS+18*BLOCKS,VERTICES=18*PIECES+HOURS*EACH+6+6+18;
 out vec2 at;                 // where on the shape (-1 to 1)
 flat out int what;           // 0 a block's face, 1 soft light, 2 the band's glass, 3 the hand, 4 the band's rim, 5 the light where the hand meets it
 flat out vec4 form;          // how it shows, how hot it is, how the light falls on it, half its width in pixels
@@ -35,6 +36,11 @@ vec2 erased(float hour){
         if(h>0.4&&h<SKIPPED-0.4)e=t<0.8?vec2(ease((t+0.88-0.09*h)/0.55),1.0):vec2(0.0,min(e.y,ease((t-1.30-0.17*h)/0.50)));
         if(e.x>0.0||e.y<1.0)break;
     }
+    if(Cut>-WHIRL&&Cut<3.0){
+        // (time itself: every one as the hand whirls by, and there again one after another)
+        float far=ahead(hour);
+        e=Cut<0.95?vec2(max(e.x,ease((Cut-whirl(far))/0.30)),e.y):vec2(e.x,min(e.y,ease((Cut-1.05-0.07*far)/0.45)));
+    }
     return e;
 }
 // How it still burns from the hand's passing it: 1 as it passes.
@@ -45,6 +51,7 @@ float passed(float hour){
         if(h>0.0&&h<SKIPPED)t=since(float(k)); // (the ends of what is erased: as the hand leaps over it)
         if(h<0.4||h>SKIPPED-0.4)b=max(b,smoothstep(0.0,0.07,t)*exp(-max(t,0.0)));
     }
+    if(Cut>-WHIRL&&Cut<3.0){float t=Cut-whirl(ahead(hour));b=max(b,smoothstep(0.0,0.07,t)*exp(-2.0*max(t,0.0)));}
     return b;
 }
 // One of the three faces of a block that are seen from here (0 to its right or left, 1 above or below, 2 before or behind):
@@ -124,7 +131,7 @@ void main(){
         gl_Position=Proj*vec4(v,1.0);return;
     }
     n-=HOURS*EACH;
-    float now=hand(),t=since(0.0),shown=1.0-smoothstep(-0.10,0.0,t)*(1.0-smoothstep(0.0,0.14,t));
+    float now=hand()+12.0*whirled(),t=since(0.0),shown=1.0-smoothstep(-0.10,0.0,t)*(1.0-smoothstep(0.0,0.14,t));
     if(n<6){
         // the hand
         float l0=0.40*reach,l1=reach-0.03,x=k.x*0.5+0.5,l=mix(l0,l1,x*shown);
@@ -143,11 +150,12 @@ void main(){
         gl_Position=Proj*vec4(v,1.0);return;
     }
     n-=6;
-    if(n<12){
-        // a flash where it leaves the time it was in, and one where it comes back
-        vec3 C=seen(out_(dial(gone(0.0)+(n<6?0.0:SKIPPED),reach,0.0)));
+    if(n<18){
+        // a flash where it leaves the time it was in, and one where it comes back; and a bigger one where it is as time itself is gone
+        bool all_=n>=12;if(all_)t=Cut;
+        vec3 C=seen(out_(dial(all_?now:gone(0.0)+(n<6?0.0:SKIPPED),reach,0.0)));
         float f=smoothstep(-0.06,0.03,t)*exp(-6.0*max(t,0.0));if(f<0.01)return;
-        v=C+vec3(k*0.21*(0.6+0.4*f),0.02);what=1;form=vec4(Here*clear(C)*f,1.0,1.0,1.0);
+        v=C+vec3(k*(all_?0.34:0.21)*(0.6+0.4*f),0.02);what=1;form=vec4(Here*clear(C)*f,1.0,1.0,1.0);
         gl_Position=Proj*vec4(v,1.0);
     }
 }

@@ -47,6 +47,8 @@ public final class CrimsonFigure {
         double t=seconds(e,delta);
         return coming(e,t)?CrimsonTimeline.flare((float)t):look.act<0?0:look.go*CrimsonIdle.flare(look.act,look.into);
     }
+    /** (2.234.0) The seconds since it erased time itself, which breaks the clock in its aura ({@link CrimsonIdle#cut}). */
+    static float cut(KingCrimsonLook look){return look.act<0?StandAuraLayer.NEVER:CrimsonIdle.cut(look.act,look.into);}
     /** For the capture tools' logs: what a figure does this tick, and how many phantoms the last frame drew. */
     public static String now(KingCrimsonEntity e){
         var l=look(e,0,new KingCrimsonLook());double t=seconds(e,0);

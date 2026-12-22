@@ -1,10 +1,17 @@
 #version 150
 // King Crimson's haze (2.234.0): time being erased. Crimson light in tongues, but built of small squares, as its body is:
 // close along it they stand side by side, and farther out one after another burns, shrinks and is gone while the light
-// rises on through them. Each time its clock skips, a front runs up through all of it and leaves nothing for a moment.
+// rises on through them. Each time its clock skips, and as its stand erases time itself, a front runs up through all of it
+// and leaves nothing for a moment.
 //#include haze.glsl
 //#include crimson.glsl
 const float CELL=0.03125; // (two of the squares its body is painted in)
+// How much of it is gone (0 to 1) so high beside the body, t seconds after time was erased: nothing there where the front has
+// just been, and all that was there coming back after it.
+float gone_by(float t,float y){
+    float front=y-(-1.5+4.1*smoothstep(0.0,0.90,t));
+    return (t>0.0&&t<1.5)?(1.0-smoothstep(0.0,0.06,front))*smoothstep(-0.80,-0.10,front):0.0;
+}
 void main(){
     float keep=outside();if(keep<=0.004)discard;
     vec2 px=gl_FragCoord.xy,q=(px-Anchor)/max(Scale,1.0),s=pattern(q);
@@ -23,9 +30,7 @@ void main(){
     float d=min(a.x,b.x+0.35*lift),strong=max(here.y,b.y);
     float reach=mix(0.07,0.30,smoothstep(0.30,0.70,tongue))*(1.0+0.35*Flare);
     float lit=1.0-smoothstep(0.0,reach*(1.0+0.20*shaken),d);
-    // the front the erased time runs up in: nothing there, and all that was there coming back after it
-    float t=since(0.0),front=q.y-(-1.5+4.1*smoothstep(0.0,0.90,t));
-    float erased=(t>0.0&&t<1.5)?(1.0-smoothstep(0.0,0.06,front))*smoothstep(-0.80,-0.10,front):0.0;
+    float erased=max(gone_by(since(0.0),q.y),gone_by(Cut,q.y));
     // the square: as big as there is still of it, burning as it goes
     float left=clamp((lit*1.22-1.03*own)/0.40-2.0*erased,0.0,1.0),burn=4.0*left*(1.0-left)*smoothstep(0.02,0.18,lit);
     float aa=1.0/max(size*Scale,1.0),half_=mix(0.0,0.5+aa,left);

@@ -101,7 +101,8 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * more), in "stance=idle" or "stance=hero". Its clock is the shot's own (client ticks from its start); film it with
  * "orbit=" centred on it (FW = sfw) and "fov=" for that camera. "STANCE_HERO@n" and "STANCE_IDLE@n" change its stance.
  * (2.189.0) "figure=stonefree" stands Stone Free's figure instead (no stances; 2.230.0, "skin=pixel" in that skin).
- * (2.225.0) "figure=crimson" stands King Crimson's figure instead ("stance=idle|stand|summon|hero"; 2.232.0 "fresh=1" coming out, "crimsonidle=A/B/…|none").
+ * (2.225.0) "figure=crimson" stands King Crimson's figure instead ("stance=idle|stand|summon|hero"; 2.232.0 "fresh=1" coming out, "crimsonidle=A/B/…|none";
+ * 2.234.0 "skip=T" with the hand of its aura's clock leaping T ticks into the shot, over the hours straight ahead of the figure).
  * (2.168.0) "figure=diamond" stands Crazy Diamond's figure instead; "figure=three" stands Gold Experience, Crazy
  * Diamond and Star Platinum side by side ("gap" blocks apart) to see their sizes together. (2.229.0) "figure=sculpted"
  * stands those whose bodies are sculpted out of blocks side by side: from the camera's left King Crimson, Star
@@ -296,6 +297,32 @@ public final class SkillShots implements ClientModInitializer {
             Object n=((java.util.Map<?,?>)f.get(null)).get(entity);if(n==null)return 0;
             var t=n.getClass().getDeclaredField("total");t.setAccessible(true);return t.getDouble(n);
         }catch(ReflectiveOperationException e){return -1;}
+    }
+    /**
+     * (2.234.0, "skip=T") An id for King Crimson's figure with which the hand of its aura's clock leaps {@code ticks} from now over
+     * the four hours straight ahead of the figure. The dial goes round by the client's clock, whoever's it is: that clock is put on
+     * to where it comes to that (by less than its four minutes; nothing else in such a shot goes by it). When in a round, and over which
+     * hours, is each figure's own: shaders/aura/crimson.glsl, StandAuraLayer.seed.
+     */
+    private static java.util.UUID leaping(double ticks){
+        try{
+            var clock=dev.sangwoo.celestialfall.client.stand.StandPresence.class.getDeclaredField("ticks");clock.setAccessible(true);long now=clock.getLong(null);
+            for(long on=0;on<4800;on++){
+                double c=(now+on+ticks)/20/240;c-=Math.floor(c);
+                for(int next=0;next<2;next++){
+                    double round=Math.floor(c*24)+next,first=1+(round%24*5)%7,seed=round+first/8-c*24,off=((first+2)/12+c*4)%1;
+                    if(seed<0||seed>=1||Math.min(off,1-off)>.01)continue;
+                    clock.setLong(null,now+on);
+                    var random=new java.util.Random(7);java.util.UUID best=null;double least=9;
+                    for(int i=0;i<20000;i++){
+                        var id=new java.util.UUID(random.nextLong(),random.nextLong());double d=Math.abs(((id.hashCode()*0x9E3779B1>>>9)&0x3fff)/16384.0-seed);
+                        if(d<least){least=d;best=id;}
+                    }
+                    return best;
+                }
+            }
+            throw new IllegalStateException("no such moment");
+        }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
     }
     /** The camera circling the cast ("orbit=..."), at its angle on this frame of the cast clock. */
     private static dev.sangwoo.celestialfall.client.CinematicDirector.Pose orbitPose(){
@@ -2480,6 +2507,7 @@ public final class SkillShots implements ClientModInitializer {
                     crimson.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.KingCrimsonStance.NAMES.indexOf(opts.getOrDefault("stance","idle"))));
                     // (2.232.0) "fresh=1": as the command summons it, coming out
                     crimson.setFresh(opt("fresh",0)>0);
+                    if(opts.containsKey("skip"))crimson.setUuid(leaping(opt("skip",120)));
                     log.append("  king crimson figure ").append(w.spawnEntity(crimson)?"stands":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",at.x,at.y,at.z,yaw));return;
                 }
                 if("stonefree".equals(opts.get("figure"))){
