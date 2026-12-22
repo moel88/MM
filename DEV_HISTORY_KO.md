@@ -3545,3 +3545,16 @@
 - 고친 파일: 도구 `tools/stand/sculpt.py`·`sculpt_king_crimson.py`(새), `make_king_crimson.py`, `preview_mesh.py`(투명한 칸을 그리지 않음), `import_king_crimson.py`(지움), `client/stand/GoldExperienceMesh`(빛나는 눈, `tips`도 팔)·`KingCrimsonModel`(바깥쪽만 그림)·`KingCrimsonRenderer`, `stand/KingCrimsonEntity`·`KingCrimsonStance`(설명만), 리소스 `geo/entity/king_crimson.geo.json`·`textures/entity/king_crimson.png`·`stands/king_crimson_mesh.bin`·`stands/king_crimson_poses.json`·`stands/king_crimson_fists.json`, 테스트 `KingCrimsonModelTest`, 규칙 `rules/king-crimson/model.md`, `CLAUDE.md`(차례표), `SHOOTING_KO.md`, `gradle.properties`.
 - 테스트: `KingCrimsonModelTest`를 새 몸에 맞게 다시 썼다(17개): 텍스처와 꼭짓점, 뼈와 무게, 골드 익스피리언스의 뼈대와 자세 이름, 2블록과 머리 위, 모두 한 격자의 네모, 모든 면이 바깥을 봄, 왼쪽이 오른쪽의 거울, 눈(동그란 21칸, 한 평면, 1칸짜리 눈동자, 머리 너비의 6분의 1, 눈 위로 솟은 것 없음, 코 쪽으로 내려오는 검은 선), 눈만 어둠에서 빛나고 옆의 살색은 같이 빛나지 않음(고치기 전의 몸으로는 실패하는 것을 확인), 갑옷, 격자가 온몸을 두름, 칠한 빛과 줄무늬 없음, 스키닝, 손가락과 주먹, 자세 바꾸기, 떠 있는 움직임, 대기 자세가 땅에 닿지 않음. 전체 1749개 통과.
 - 사진: 모델만 바꾼 것이라 영상 없이 실제 게임 화면 사진(소프트웨어 렌더링, 1920×1080) 열셋: 얼굴 비스듬히·정면, 대기 자세 비스듬히 양쪽·옆·뒤, 선 자세, 가슴과 손, 다리, 밤, 소환 자세, 1인칭(HUD 있음), 낮은 곳에서 올려다봄. 눈 그림 셋은 같은 자리에서 찍어 나란히 놓아 사용자가 고를 수 있게 했다.
+
+### 2.226.1 — 킹 크림슨: 손가락과 신발을 빼고 팔과 다리의 끝을 블록으로 마감
+- 요청(사용자의 말 그대로): "눈은 지금꺼가 제일 낫고 그리고 마크 스킨으로 신발 손가락 넣으니까 존나 짜치는데 빼는 대신에 자연스럽게 마감해줘"
+- 바탕: 2.226.0(`d8513c80`).
+- 눈: 지금 것(`A`)으로 정해졌다. 건드리지 않았다.
+- 뺀 것: 마디마다 나뉜 손가락 넷과 엄지, 흰 구두(앞코·솔기·뒤축)와 초록 밑창, 그 뼈 여섯(양손의 `fingers`·`tips`, 두 `foot`). 뼈대는 23개에서 17개가 됐다. `GoldExperienceMesh`가 `tips`를 팔로 보던 것도 뺐다(그 이름의 뼈가 이제 없다).
+- 마감: 팔과 다리가 스킨처럼 팔다리 굵기의 흰 블록 하나(3.5×3.5칸)로 끝난다. 뚝 잘린 것처럼 보이지 않게 손목 보호대가 손등으로, 발목 덮개가 다리 끝의 앞뒤로 V자로 내려와 덮는다(허리띠와 에피타프 테두리의 V자와 같은 모양). 블록은 위가 밝고 아래가 그늘인데 그 경계가 모서리로 갈수록 올라가고, 갑옷 밑에 그늘 한 줄이 있다.
+- 손등 아래 가장자리의 초록 보석 넷은 남겼다(손가락이 아니라 손등의 장식). 간격이 고르지 않아 게임 사진에서 둘씩 붙어 보여 똑같은 간격으로 다시 놓았다. 발목 양옆의 초록 보석도 그대로다.
+- 자세: 손가락 뼈로 쥐던 주먹이 없어져 세 자세의 팔을 다시 맞췄다. 두 팔을 바깥으로 돌려 손등이 앞에서도 보인다(전에는 손목만 돌려, 네모난 손이 손목 띠에서 비틀려 보였다). 소환 자세의 두 주먹은 0.64칸 파고들어 나란히 벌렸다. 신발 앞코가 없어져 대기 자세의 몸이 그만큼 땅에서 멀어져, 떠 있는 높이를 5.1칸에서 2.9칸으로 낮췄다(가장 낮은 곳은 2.6칸으로 2.226.0과 같다).
+- 내가 정한 것(바꿀 수 있다고 알린다): 손과 발의 흰색, V자 갑옷, 남긴 초록 보석, 자세와 떠 있는 높이.
+- 고친 파일: 도구 `tools/stand/sculpt_king_crimson.py`·`make_king_crimson.py`, `client/stand/GoldExperienceMesh`, `stand/KingCrimsonStance`(설명만), 리소스 `geo/entity/king_crimson.geo.json`·`textures/entity/king_crimson.png`·`stands/king_crimson_mesh.bin`·`stands/king_crimson_poses.json`·`stands/king_crimson_fists.json`, 테스트 `KingCrimsonModelTest`, 규칙 `rules/king-crimson/model.md`, `CLAUDE.md`(차례표), `SHOOTING_KO.md`, `gradle.properties`.
+- 테스트: `KingCrimsonModelTest` 18개. 새로: 팔과 다리의 끝이 틈도 층도 없는 블록 하나이고 끝이 평평하며 튀어나온 것이 없음, 두 주먹이 배 앞에서 만나되 서로 파고들지 않음. 고친 것: 뼈대(짝 다섯, 골드 익스피리언스에 없는 뼈는 `eyes`뿐), 갑옷(손등 보석 넷이 따로 떨어져 있음, 밑창 없음). 2.226.0의 몸으로는 이 넷이 실패하는 것을 확인했다. 전체 1750개 통과.
+- 사진: 모델만 바꾼 것이라 영상 없이 실제 게임 화면 사진(소프트웨어 렌더링, 1920×1080): 열(대기 자세 비스듬히 양쪽·옆·뒤, 선 자세, 소환 자세, 손 가까이, 다리 가까이, 낮은 곳에서 올려다봄, 1인칭(HUD 있음)).

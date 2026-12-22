@@ -5,8 +5,8 @@ import java.util.List;
 /** King Crimson's stances (2.225.0): their names in the poses file and how the figure goes over from one to another. */
 public final class KingCrimsonStance {
     /**
-     * Floating at rest, hunched forward and glaring from under its brow, its right hand half clenched before it and its left
-     * hanging open; standing straight as the model is built, for looking at it; curled up with its fists together as a stand
+     * Floating at rest, hunched forward and glaring from under its brow, its right fist held before it and its left hanging
+     * by its thigh; standing straight as the model is built, for looking at it; curled up with its fists together as a stand
      * comes out of its user (tools/stand/make_king_crimson.py writes them).
      */
     public static final List<String> NAMES=List.of("idle","stand","summon");

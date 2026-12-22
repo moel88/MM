@@ -7,8 +7,7 @@ usage: python3 tools/stand/sculpt_king_crimson.py [OUT] [EYES]
 It writes under src/main/resources/assets/celestialfall, or under OUT (then run tools/stand/make_king_crimson.py [OUT]: its
 stances are fitted to this skeleton):
 
-  geo/entity/king_crimson.geo.json   its skeleton: Gold Experience's own look's joints, the eyes, and two joints to a hand's
-                                     fingers, so that it can make a fist
+  geo/entity/king_crimson.geo.json   its skeleton: Gold Experience's own look's joints (all but the feet's) and the eyes
   stands/king_crimson_mesh.bin       its body
   textures/entity/king_crimson.png   its texture, the light painted in
 
@@ -21,7 +20,8 @@ and its face, which is drawn a letter a block (FACE_ART). Then the paint: per pi
 
 The user's rules it keeps: everything Minecraft's squares ("마크 네모의 틀을 벗어나면 안돼"); nothing standing on the head's top
 ("저 대가리 위에 저거 뭐 얹히지 말라고", on Crazy Diamond); the eyes round ("원본 킹크림슨은 동그란데"), small ("눈이 너무 크다") and
-fierce ("원작 킹크림슨은 눈이 ㅈㄴ 살벌하니까").
+fierce ("원작 킹크림슨은 눈이 ㅈㄴ 살벌하니까"), as they are ("눈은 지금꺼가 제일 낫고"); no fingers and no shoes: an arm and a leg end in a
+plain block, as a skin's do ("마크 스킨으로 신발 손가락 넣으니까 존나 짜치는데 빼는 대신에 자연스럽게 마감해줘", 2.226.1).
 """
 import sys
 import time
@@ -39,7 +39,7 @@ NAME = 'king_crimson'
 EYE = sys.argv[2] if len(sys.argv) > 2 else 'A'         # which drawing of its eyes (EYE_DRAWINGS)
 
 # ---------------------------------------------------------------- materials
-CRIMSON, LATTICE, WHITE, MAUVE, PINK, GEM, SOLE, FACE, HOLE = range(1, 10)
+CRIMSON, LATTICE, WHITE, MAUVE, PINK, GEM, FACE, HOLE = range(1, 9)
 
 
 def hexes(*h):
@@ -53,7 +53,6 @@ RAMP = {
     MAUVE: hexes('1a1525', '322b3f', '4c4460', '6a607c', '887e99', 'a69db4', 'c5becf', 'e6e2ec'),
     PINK: hexes('3c1530', '6e2a4e', 'a34a72', 'd0769a', 'eb9fbb', 'fac3d6', 'ffdfe9', 'fff2f6'),
     GEM: hexes('07200f', '0f4420', '1b7031', '2f9e40', '55c54f', '8fe56a', 'c9f99c', 'f3ffe0'),
-    SOLE: hexes('07200f', '0f4420', '1c6a2e', '33913a', '55b548', '86d65f', 'b9ee8a', 'e4fbc4'),
 }
 RAMP[FACE] = RAMP[WHITE]
 RAMP[HOLE] = hexes('1d050e', '2c0716', '3e0a1b', '560e25', '6e122c', '861734', '9c1b3a', 'b02040')
@@ -80,8 +79,8 @@ def arm_weights(p):
 
 def leg_weights(p):
     y = p[:, 1]
-    hp, k, a = smooth(10.4, 12.0, y), smooth(4.4, 7.6, y), smooth(1.2, 2.8, y)
-    return {'hips': hp, 'right_leg': (1 - hp) * k, 'right_shin': (1 - hp) * (1 - k) * a, 'right_foot': (1 - hp) * (1 - k) * (1 - a)}
+    hp, k = smooth(10.4, 12.0, y), smooth(4.4, 7.6, y)
+    return {'hips': hp, 'right_leg': (1 - hp) * k, 'right_shin': (1 - hp) * (1 - k)}
 
 
 S = Sculpt(44, 132, 60, -7.5)
@@ -97,10 +96,10 @@ PAD = S.add(Part('pad', carried({'right_arm': .6, 'chest': .4}), 'arm'))
 ELBOW = S.add(Part('elbow', carried({'right_arm': .5, 'right_forearm': .5}), 'arm'))
 WRIST = S.add(Part('wrist', carried('right_forearm'), 'arm'))
 HAND = S.add(Part('hand', carried('right_hand'), 'arm'))
-LEG = S.add(Part('leg', leg_weights, 'leg', ((10.4, 12.0), (4.4, 7.6), (1.2, 2.8))))
+LEG = S.add(Part('leg', leg_weights, 'leg', ((10.4, 12.0), (4.4, 7.6))))
 KNEE = S.add(Part('knee', carried({'right_leg': .5, 'right_shin': .5}), 'leg'))
 CUFF = S.add(Part('cuff', carried('right_shin'), 'leg'))
-SHOE = S.add(Part('shoe', carried('right_foot'), 'leg'))
+END = S.add(Part('end', carried('right_shin'), 'leg'))       # (no ankle: the leg's end goes with its shin)
 
 
 def prof(y, *pts):
@@ -209,19 +208,23 @@ S.fill(poly(U, Y, ((-1, 8.5), (.25, 8.5), (.75, 7.75), (1.25, 7.25), (1.62, 6.75
        & poly(Z, Y, ((-1.0, 8.75), (-1.75, 8.75), (-1.75, 8.0), (-2.0, 8.0), (-2.0, 7.5), (-2.25, 7.5), (-2.25, 7.0), (-2.5, 7.0), (-2.5, 6.25),
                      (-2.25, 6.25), (-2.25, 5.5), (-2.0, 5.5), (-2.0, 4.5), (-1.0, 4.5)))
        & ~((U > 1.25) & (Z < -2.0)) & ~((U > .9) & (Z < -2.25)), KNEE, MAUVE, 11)
-# the ankle's cuff: flared at its top, cut open at its sides
-cw = line(Y, (1.5, 1.6), (2.0, 1.5), (3.0, 1.5), (3.5, 1.75), (4.0, 2.0))
+# its end: a plain white block as broad as the leg, no shoe. The ankle's cuff, flared at its top and at its lower edge, comes
+# down over it to a point before and behind, and is cut open at its sides
+S.fill(S.box(.25, 3.75, 0, 2.0, -1.75, 1.75) & ~((U > 1.5) & (np.abs(Z) > 1.5)), END, WHITE, 14)
+cw = line(Y, (2.0, 1.7), (2.45, 1.7), (2.55, 1.5), (3.0, 1.5), (3.5, 1.75), (4.0, 2.0))
 S.fill(tube(2.0, 0, cw, cw + .1, cw + .1, 7) & (Y > 1.75) & (Y < 3.75 + .25 * (U > 1.0) - 1.75 * np.clip(1 - np.abs(Z) / 1.2, 0, 1)), CUFF, MAUVE, 12)
+
+
+def down(z, across, front, back):
+    """The lower edge of a plate that comes down to a point, a block up for a block across: so high at its middle."""
+    return np.where(z < 0, front, back) + np.floor(np.abs(across) / STEP) * STEP
+
+
+S.fill(S.box(.25, 3.75, 0, 2.5, -2.0, 2.0) & (np.abs(Z) > 1.75) & (Y > down(Z, U, .5, 1.0)) & (U < 1.5), CUFF, MAUVE, 16)
 # a green stone in the cut
 for ca, sg in ((3.375, 1), (.625, -1)):
     g = (np.abs(Z) / .75 + np.abs(Y - 2.6) / 1.1 <= 1.05) & ((A - ca) * sg > -.2) & ((A - ca) * sg < .2 + .25 * ((np.abs(Z) < .3) & (np.abs(Y - 2.6) < .6)))
     S.fill(g, CUFF, GEM, 13)
-# the shoe, and its sole and heel
-plan = ((-1, -4.25), (.75, -4.25), (1.25, -3.75), (1.5, -3.0), (1.62, -2.0), (1.45, -.5), (1.45, 1.25), (1.2, 2.0), (-1, 2.0))
-S.fill(poly(U, Z, plan) & poly(Z, Y, ((-4.25, .4), (-4.25, 1.0), (-4.0, 1.25), (-2.5, 1.25), (-2.5, 1.5), (2.0, 1.5), (2.0, .4))), SHOE, WHITE, 14)
-S.fill(poly(U, Z, ((-1, -2.0), (1.0, -2.0), (1.25, -1.25), (1.25, 1.75), (-1, 1.75))) & poly(Z, Y, ((-2.0, 1.4), (-2.0, 1.75), (-1.5, 1.75), (-1.5, 2.25), (1.75, 2.25), (1.75, 1.4))), SHOE, WHITE, 16)
-plan = ((-1, -4.5), (.75, -4.5), (1.25, -4.0), (1.5, -3.25), (1.62, -2.0), (1.45, -.5), (1.45, 1.5), (1.2, 2.25), (-1, 2.25))
-S.fill(poly(U, Z, plan) & (Y < .5) & ~((Z > -.75) & (Z < .5) & (Y < .25)), SHOE, SOLE, 15)
 
 # ================================================================ torso
 tw = prof(Y, (11.5, 3.5), (13.5, 3.2), (15.2, 2.9), (16.5, 3.1), (18.5, 3.8), (20, 4.0), (22.3, 4.0), (23.3, 3.5))
@@ -279,21 +282,13 @@ S.fill(hull(front=((6.75, 13.5), (8.0, 13.5), (8.25, 14.0), (8.0, 14.75), (7.75,
             side=even((.25, 16.25), (.75, 15.5), (1.25, 15.0), (1.75, 14.5), (1.75, 14.0), (1.25, 13.5))), WRIST, MAUVE, 44)
 
 # ================================================================ hands
-# the back of the hand looks outwards, the fingers half closed, each joint a step further in; a green stone on every
-# knuckle. The fingers turn at their knuckles and at their middle joint (right_fingers, right_tips): a fist can be made
-hf = prof(Y, (14.25, 1.1), (13.75, 1.2), (13.5, 1.9), (12.5, 1.9))     # narrower where it goes into the wrist's band
-S.fill(tube(6.1, -.1, .9, hf, hf, 7) & (Y > 12.5) & (Y < 14.25), HAND, WHITE, 51)
-FINGERS = (('index', -2.0, (12.75, 11.75, 11.0, 10.25)), ('middle', -1.0, (12.75, 11.5, 10.75, 10.0)),
-           ('ring', 0.0, (12.75, 11.75, 11.0, 10.25)), ('pinky', 1.0, (12.75, 12.0, 11.25, 10.75)))
-for n, (name, z0, joints) in enumerate(FINGERS):
-    for k in range(3):
-        a0 = (5.75, 5.5, 5.0)[k]
-        S.fill(S.box(a0, a0 + (1.0, .75, .75)[k], joints[k + 1], joints[k], z0, z0 + .75),
-               S.add(Part(f'{name}_{k + 1}', carried('right_fingers' if k == 0 else 'right_tips'), 'arm')), WHITE, 52 + n)
-    for w, y0, y1, a1 in ((.125, 12.0, 13.25, 7.0), (.375, 12.25, 13.0, 7.0), (.125, 12.25, 13.0, 7.25)):
-        S.fill(S.box(6.5, a1, y0, y1, z0 + .375 - w, z0 + .375 + w), HAND, GEM, 56)
-# the thumb before the palm
-S.fill(S.box(5.0, 5.75, 12.5, 13.75, -2.5, -1.75) | S.box(4.75, 5.5, 11.5, 12.5, -2.75, -2.0), HAND, WHITE, 57)
+# a plain white block as broad as the arm, no fingers. Its back looks outwards: the wrist's guard comes down over it to a
+# point, and along its lower edge there is a green stone on each knuckle
+S.fill(S.box(4.25, 7.75, 11.5, 13.75, -1.75, 1.75) & ~((np.abs(A - 6) > 1.5) & (np.abs(Z) > 1.5)), HAND, WHITE, 51)
+S.fill(S.box(5.0, 7.0, 13.75, 14.25, -1.0, 1.0), HAND, WHITE, 51)              # (up into the wrist's band)
+S.fill(S.box(7.75, 8.0, 12.5, 13.75, -1.25, 1.25) & (Y > down(Z, Z, 12.5, 12.5)), HAND, MAUVE, 45)
+for z0 in (-1.75, -.75, .25, 1.25):
+    S.fill(S.box(7.5, 8.0, 11.75, 12.25, z0, z0 + .5), HAND, GEM, 56)
 
 # ================================================================ the shoulder pads
 S.fill(hull(front=((4.25, 21.0), (4.25, 23.75), (4.75, 24.25), (5.25, 24.75), (5.75, 25.0), (7.25, 25.0), (7.75, 24.75), (8.25, 24.25),
@@ -545,8 +540,18 @@ def knee(q):
 
 @paints(12)
 def cuffs(q):
-    t = 3 + steps(q.y, 2.4, 3.4) + .6 * q.top - 1.0 * (q.y < 2.0)
-    return t + 1.0 * ((np.abs(q.a - 2.75) < .38) & (q.y > 2.0) & (q.y < 3.5) & (q.d == FRONT))
+    t = 3 + steps(q.y, 2.75, 3.4) + .6 * q.top - 1.0 * q.under
+    return t + 1.0 * ((np.abs(q.a - 2.75) < .38) & (q.y > 2.5) & (q.y < 3.5) & (q.d == FRONT))
+
+
+@paints(16, 45)
+def points(q):
+    # the plates that come down to a point: one side in the light, the lower edge bright
+    leg = q.y < 5
+    across = np.where(leg, q.a - 2, q.z)
+    low = np.where(leg, down(q.z, across, .5, 1.0), 12.5 + np.floor(np.abs(across) / STEP) * STEP)
+    t = np.where(q.y - low < .3, 5, np.where(across < 0, 4, 3))
+    return t + .6 * q.top - 1.0 * (q.flank & (leg | (q.d == IN))) - 1.5 * q.under
 
 
 @paints(41, 43)
@@ -565,14 +570,16 @@ def guards(q):
     return np.where(tri, 0, t)
 
 
-@paints(51, 52, 53, 54, 55, 57)
-def hands(q):
-    t = 5 - 1.0 * (q.d == IN) + .6 * q.top - 1.2 * q.under
-    joint = np.zeros(len(q.y), bool)
-    for y0 in (11.75, 11.0):
-        joint |= np.abs(q.y - y0 + .125) < .13
-    t = np.where(joint & (q.y < 12.5) & ~q.top, 3, t)
-    return t - 1.0 * (q.y < 10.8)
+@paints(14, 51)
+def ends(q):
+    # the blocks the limbs end in: lit from above, their lower part in shade with its border rising towards the corners, a
+    # line of shade under the armour they come out of
+    hand = q.y > 8
+    foot, top = np.where(hand, 11.5, 0), np.where(hand, 13.5, 1.75)
+    across = np.floor(np.abs(np.where(q.flank, q.z, q.a - np.where(hand, 6, 2))) / STEP) * STEP
+    t = 5 - 1.0 * (q.y - foot < .5 + .5 * across) - 1.4 * q.under
+    t = np.where((q.y > top) & ~q.top, 3, t)
+    return t - 1.0 * (hand & (q.d == IN)) - .6 * (~hand & (q.d == BACK))
 
 
 @paints(82)
@@ -604,30 +611,15 @@ def throat(q):
 
 @paints(56, 13)
 def stones(q):
-    # cut stones: their upper half bright, their lower half deep, a glint
-    y = q.y - np.where(q.y > 8, 12.625, 2.6)
-    t = 3 + steps(y, -.13, .13)
-    return t + 1.5 * ((y > .13) & (y < .38)) * (q.a > 7.0) - .8 * (q.deep == 0) * (y < 0)
+    # cut stones: their upper half bright, their lower half deep
+    hand = q.y > 8
+    y = q.y - np.where(hand, 12.0, 2.6)
+    return 3 + steps(y, -.13, .13) + 1.0 * (hand & (y > 0)) - .8 * (~hand & (q.deep == 0) & (y < 0))
 
 
 @paints(25, 26, 27)
 def scales(q):
     return 3 + 1.0 * q.top + 1.0 * (q.a < .25) + 1.0 * (q.z > 2.75)
-
-
-@paints(14, 16)
-def shoes(q):
-    u = np.abs(q.a - 2)
-    t = 5 + 1.0 * q.top - .8 * (q.side > .75) - 1.0 * (q.y < .75) * ~q.top - .6 * (q.d == BACK)
-    # the seam round its toe, and the edge of the tongue
-    seam = q.top & (q.y < 1.6) & (((np.abs(u - .875) < .13) & (q.z > -3.7) & (q.z < -1.6)) | ((np.abs(q.z + 3.625) < .13) & (u < 1)))
-    t = np.where(seam, 3, t)
-    return np.where((q.y > 1.5) & (q.y < 1.75) & (q.d == FRONT), 3, t)
-
-
-@paints(15)
-def soles(q):
-    return 4 - 1.0 * (q.y < .25) + 1.0 * q.top
 
 
 def paint(f):
@@ -695,11 +687,9 @@ SKELETON = [
     ('root', None, (0, 0, 0)), ('hips', 'root', (0, 13, 0)), ('torso', 'hips', (0, 15.6, 0)), ('chest', 'torso', (0, 19, 0)),
     ('neck', 'chest', (0, 24, 0)), ('head', 'neck', (0, 24.2, 0)), ('eyes', 'head', (0, 24.2, 0)),
     ('right_arm', 'chest', (-6, 22, 0)), ('right_forearm', 'right_arm', (-6, 18, 0)), ('right_hand', 'right_forearm', (-6, 14.5, 0)),
-    ('right_fingers', 'right_hand', (-6.25, 12.5, 0)), ('right_tips', 'right_fingers', (-6, 11.5, 0)),
     ('left_arm', 'chest', (6, 22, 0)), ('left_forearm', 'left_arm', (6, 18, 0)), ('left_hand', 'left_forearm', (6, 14.5, 0)),
-    ('left_fingers', 'left_hand', (6.25, 12.5, 0)), ('left_tips', 'left_fingers', (6, 11.5, 0)),
-    ('right_leg', 'hips', (-2, 12, 0)), ('right_shin', 'right_leg', (-2, 6, 0)), ('right_foot', 'right_shin', (-2, 2, 0)),
-    ('left_leg', 'hips', (2, 12, 0)), ('left_shin', 'left_leg', (2, 6, 0)), ('left_foot', 'left_shin', (2, 2, 0)),
+    ('right_leg', 'hips', (-2, 12, 0)), ('right_shin', 'right_leg', (-2, 6, 0)),
+    ('left_leg', 'hips', (2, 12, 0)), ('left_shin', 'left_leg', (2, 6, 0)),
 ]
 
 if __name__ == '__main__':

@@ -144,7 +144,7 @@ class KingCrimsonModelTest {
     }
     /**
      * Gold Experience's own look's skeleton (the same joints at the same places), mirrored side to side, with the eyes on the
-     * head and two joints to each hand's fingers besides; the stances name only its bones.
+     * head besides and without ankles (its legs end in one piece with their shins); the stances name only its bones.
      */
     @Test void itsSkeletonIsGoldExperiencesAndItsStancesNameOnlyItsBones()throws Exception{
         var bones=bones();
@@ -157,27 +157,27 @@ class KingCrimsonModelTest {
             assertEquals(-a.get(0).getAsDouble(),b.get(0).getAsDouble(),1e-3);assertEquals(a.get(1).getAsDouble(),b.get(1).getAsDouble(),1e-3);assertEquals(a.get(2).getAsDouble(),b.get(2).getAsDouble(),1e-3);
             pairs++;
         }
-        assertEquals(8,pairs,"arms, forearms, hands, fingers, their tips, legs, shins and feet");
+        assertEquals(5,pairs,"arms, forearms, hands, legs and shins");
         var gold=json("/assets/celestialfall/geo/entity/gold_experience.geo.json").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones");
         var own=new java.util.TreeSet<>(bones.keySet());
         for(var g:gold){var o=g.getAsJsonObject();var mine=bones.get(o.get("name").getAsString());if(mine==null)continue;
             for(int i=0;i<3;i++)assertEquals(o.getAsJsonArray("pivot").get(i).getAsDouble(),mine.getAsJsonArray("pivot").get(i).getAsDouble(),1e-3,o.get("name")+"'s joint");
             own.remove(o.get("name").getAsString());}
-        assertEquals(Set.of("eyes","left_fingers","left_tips","right_fingers","right_tips"),own,"every other joint where Gold Experience's own look has it");
+        assertEquals(Set.of("eyes"),own,"every other joint where Gold Experience's own look has it, no fingers");
         assertEquals("head",bones.get("eyes").get("parent").getAsString());assertEquals(bones.get("head").getAsJsonArray("pivot"),bones.get("eyes").getAsJsonArray("pivot"));
         var poses=json("/assets/celestialfall/stands/king_crimson_poses.json");
         assertEquals(new java.util.TreeSet<>(KingCrimsonStance.NAMES),new java.util.TreeSet<>(poses.keySet()));
         for(var stance:poses.entrySet())for(var bone:stance.getValue().getAsJsonObject().keySet())assertTrue(bones.containsKey(bone),stance.getKey()+" turns "+bone);
-        assertEquals(Set.of("right_arm","left_arm","right_forearm","left_forearm","right_hand","left_hand"),poses.getAsJsonObject("stand").keySet(),"standing, it is as it is built, its arms a little off its hips and the backs of its hands ahead");
+        assertEquals(Set.of("right_arm","left_arm","right_forearm","left_forearm"),poses.getAsJsonObject("stand").keySet(),"standing, it is as it is built, its arms a little off its hips and turned out");
     }
     /**
-     * It stands on its soles, the top of its head two blocks up (as the other stands), and nothing stands on its head: its
+     * It stands on the flat ends of its legs, the top of its head two blocks up (as the other stands), and nothing stands on its head: its
      * top is flat (the user's rule for Crazy Diamond, "저 대가리 위에 저거 뭐 얹히지 말라고"), nothing of the body higher.
      */
     @Test void itStandsTwoBlocksTallAndNothingStandsOnItsHead(){
         var m=mesh();float low=1e9f,high=-1e9f;
         for(int v=0;v<m.vertices();v++){low=Math.min(low,gy(m,v));high=Math.max(high,gy(m,v));}
-        assertEquals(0,low,1e-3,"on its soles");
+        assertEquals(0,low,1e-3,"on the ends of its legs");
         assertEquals(32,high,1e-3,"the top of the head is the top of it all");
         assertEquals(2.0,high/16*KingCrimsonRenderer.SCALE,1e-3,"two blocks tall");
         for(int v=0;v<m.vertices();v++)if(gy(m,v)>31){
@@ -307,11 +307,11 @@ class KingCrimsonModelTest {
      * It wears the original's armour: Epitaph's pink face in a frame standing out over its brow, wide shoulder pads with a dark
      * hole before and behind, a belly of white plates before and behind, green scales down the small of its back, a belt whose
      * wings stand out past its waist, a cut stone on either knee, a pointed guard with a black triangle on either elbow and
-     * wrist, four green stones on the knuckles of either hand, green stones on its ankles and green soles.
+     * wrist, four green stones along the knuckles of either hand, green stones on its ankles.
      */
     @Test void itWearsItsArmour()throws Exception{
-        int pink=0,plates=0,behind=0,scales=0;int[] pads=new int[2],holes=new int[2],wings=new int[2],knees=new int[2],elbows=new int[2],wrists=new int[2],stones=new int[2],ankles=new int[2],soles=new int[2];
-        var knuckles=new java.util.TreeMap<Integer,Integer>();
+        int pink=0,plates=0,behind=0,scales=0;int[] pads=new int[2],holes=new int[2],wings=new int[2],knees=new int[2],elbows=new int[2],wrists=new int[2],stones=new int[2],ankles=new int[2];
+        var knuckles=new java.util.TreeSet<Integer>();
         for(var t:texels()){
             int s=t.x<0?0:1,r=t.rgb>>16&255,g=t.rgb>>8&255,b=t.rgb&255;float x=Math.abs(t.x);boolean white=Math.min(r,Math.min(g,b))>140,ink=sum(t.rgb)<90;
             if(t.y>28&&t.z<-3.9f&&x<1.6f&&r>b+25&&b>g+15&&r>140)pink++;
@@ -323,17 +323,17 @@ class KingCrimsonModelTest {
             if(t.y>4.4f&&t.y<8.6f&&t.z<-1.9f&&x<3.7f)knees[s]++;
             if(x>7.9f&&t.y>16.9f&&t.y<19.8f&&ink)elbows[s]++;
             if(x>7.4f&&t.y>13.4f&&t.y<16.3f&&ink)wrists[s]++;
-            if(x>6.4f&&t.y>11.9f&&t.y<13.4f&&green(t.rgb)){stones[s]++;if(t.axis==0&&s==0)knuckles.merge(Math.round((t.z+1.625f)/1f),1,Integer::sum);}
+            if(x>7.4f&&t.y>11.6f&&t.y<12.4f&&green(t.rgb)){stones[s]++;if(t.axis==0&&s==0)knuckles.add((int)Math.floor(t.z*4));}
             if(t.y>1.4f&&t.y<3.8f&&green(t.rgb))ankles[s]++;
-            if(t.y<.5f&&green(t.rgb))soles[s]++;
         }
+        int row=0;for(int z:knuckles)if(!knuckles.contains(z-1))row++;
         assertTrue(pink>90,"Epitaph's face: "+pink);assertTrue(plates>200,"the belly's plates: "+plates);assertTrue(behind>200,"and behind: "+behind);assertTrue(scales>60,"scales: "+scales);
-        assertEquals(4,knuckles.size(),"a stone on each of the four knuckles: "+knuckles);
+        assertEquals(4,row,"a stone on each of the four knuckles: "+knuckles);
         for(int s=0;s<2;s++){
             String which=s==0?"right ":"left ";
             assertTrue(pads[s]>600,which+"shoulder pad: "+pads[s]);assertTrue(holes[s]>60,which+"pad's holes: "+holes[s]);assertTrue(wings[s]>60,which+"wing of the belt: "+wings[s]);
             assertTrue(knees[s]>150,which+"knee: "+knees[s]);assertTrue(elbows[s]>=20,which+"elbow's black triangle: "+elbows[s]);assertTrue(wrists[s]>=20,which+"wrist's: "+wrists[s]);
-            assertTrue(stones[s]>60,which+"hand's stones: "+stones[s]);assertTrue(ankles[s]>40,which+"ankle's stones: "+ankles[s]);assertTrue(soles[s]>300,which+"sole: "+soles[s]);
+            assertTrue(stones[s]>=32,which+"hand's stones: "+stones[s]);assertTrue(ankles[s]>40,which+"ankle's stones: "+ankles[s]);
         }
     }
     /** The original's diamonds: its crimson lies between the lines of a raised white lattice, on its head, chest, arms and legs, before and behind. */
@@ -382,15 +382,46 @@ class KingCrimsonModelTest {
         m.skin(poses,normals,seen);
         for(int v=0;v<m.vertices();v++)assertEquals(m.pos[v*3+1]+weight(m,v,"head"),m.y(v),1e-4,"vertex "+v);
     }
-    /** Its hands and their fingers are its arms' (a rush's afterimage of an arm draws them), and coming out of its user it clenches them. */
-    @Test void itsFingersAreItsArmsAndCanMakeAFist()throws Exception{
-        for(String side:new String[]{"right","left"})for(String b:new String[]{"_arm","_forearm","_hand","_fingers","_tips"})
-            assertEquals(side.equals("left")?GoldExperienceMesh.LEFT_ARM:GoldExperienceMesh.RIGHT_ARM,GoldExperienceMesh.arm(side+b),side+b);
-        var summon=json("/assets/celestialfall/stands/king_crimson_poses.json").getAsJsonObject("summon");
-        for(String side:new String[]{"right","left"}){
-            double closed=0;for(String b:new String[]{"_fingers","_tips"})closed+=Math.abs(summon.getAsJsonObject(side+b).getAsJsonArray("rot").get(2).getAsDouble());
-            assertTrue(closed>140&&closed<180,side+" fist closed "+closed+" degrees");
+    /**
+     * No fingers and no shoes (2.226.1, user request: "마크 스킨으로 신발 손가락 넣으니까 존나 짜치는데 빼는 대신에 자연스럽게
+     * 마감해줘"): an arm and a leg each end in one plain block about as broad as the limb, as a skin's do. Seen from ahead and
+     * from its side the block is whole at every height, with no gap in it and no step from height to height, its end is flat,
+     * and a leg's reaches no further ahead than behind (no toe).
+     */
+    @Test void itsArmsAndLegsEndInPlainBlocks()throws Exception{
+        for(int side=-1;side<=1;side+=2)for(boolean leg:new boolean[]{false,true}){
+            String which=(side<0?"right ":"left ")+(leg?"leg":"arm");float end=leg?0:11.5f,high=leg?1.75f:13.25f,middle=side*(leg?2:6);
+            var ahead=new java.util.TreeMap<Integer,java.util.TreeSet<Integer>>();var aside=new java.util.TreeMap<Integer,java.util.TreeSet<Integer>>();
+            int flat=0;float front=0,back=0;
+            for(var t:texels()){
+                if(t.y>high||Math.abs(t.x-middle)>2.2f)continue;
+                if(!leg&&!carrier(mesh(),t.quad).endsWith("_hand"))continue;
+                assertTrue(t.y>end-1e-3,which+" goes on under its end: "+t.y);
+                front=Math.min(front,t.z);back=Math.max(back,t.z);
+                if(t.axis==1){if(t.y<end+.01f)flat++;continue;}
+                int row=(int)Math.floor(t.y*4);
+                if(t.axis==2)ahead.computeIfAbsent(row,k->new java.util.TreeSet<>()).add((int)Math.floor(t.x*4));
+                else aside.computeIfAbsent(row,k->new java.util.TreeSet<>()).add((int)Math.floor(t.z*4));
+            }
+            assertEquals(7,ahead.size(),which+"'s end from its foot up");
+            for(var view:java.util.List.of(ahead,aside))for(var row:view.entrySet()){
+                var across=row.getValue();int wide=across.last()-across.first()+1;
+                assertEquals(wide,across.size(),which+" has no gap at "+row.getKey()/4f+" units up: "+across);
+                assertTrue(wide>=14&&wide<=16,which+" is as broad as the limb at "+row.getKey()/4f+" units up: "+wide+" blocks");
+            }
+            assertEquals(14*14-4,flat,which+"'s end is one flat face, its corners off");
+            assertTrue(front>-2.01f&&back<2.01f,which+"'s end goes from "+front+" to "+back+": nothing sticks out of it");
         }
+    }
+    /** Its hands are its arms' (a rush's afterimage of an arm draws them), and coming out of its user it holds its two fists before it, side by side, not in each other. */
+    @Test void itsHandsAreItsArmsAndItsFistsMeetBeforeIt()throws Exception{
+        for(String side:new String[]{"right","left"})for(String b:new String[]{"_arm","_forearm","_hand"})
+            assertEquals(side.equals("left")?GoldExperienceMesh.LEFT_ARM:GoldExperienceMesh.RIGHT_ARM,GoldExperienceMesh.arm(side+b),side+b);
+        var summon=fists("summon");double apart=0;
+        for(int i=0;i<3;i++)apart+=Math.pow(summon.getAsJsonArray("left").get(i).getAsDouble()-summon.getAsJsonArray("right").get(i).getAsDouble(),2);
+        apart=Math.sqrt(apart);
+        assertTrue(apart>3&&apart<5,"its fists "+apart+" units apart, each 3.5 across");
+        for(String side:new String[]{"right","left"})assertTrue(summon.getAsJsonArray(side).get(2).getAsDouble()<-6,side+" fist before its belly");
     }
     /** Going over from one stance to another every bone turns the short way, never more than 12 degrees in a 60 fps frame, and ends in the stance. */
     @Test void aChangeOfStanceTurnsEveryBoneTheShortWayWithoutAJump()throws Exception{
@@ -424,7 +455,7 @@ class KingCrimsonModelTest {
     }
     /**
      * Floating at rest it glares and looms (my own, the user asked for the model only): its head below level, its right
-     * hand ahead of its left and lower, each by its own side below its shoulder; however it bobs, nothing of it comes down
+     * hand ahead of its left, each by its own side below its shoulder; however it bobs, nothing of it comes down
      * to the ground (its lowest point in the stance higher than its float sinks, with room for its legs swinging).
      */
     @Test void atRestItLoomsClearOfTheGround()throws Exception{

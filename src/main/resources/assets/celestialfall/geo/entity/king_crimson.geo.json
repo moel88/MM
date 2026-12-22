@@ -105,24 +105,6 @@
      "parent": "right_forearm"
     },
     {
-     "name": "right_fingers",
-     "pivot": [
-      -6.25,
-      12.5,
-      0.0
-     ],
-     "parent": "right_hand"
-    },
-    {
-     "name": "right_tips",
-     "pivot": [
-      -6.0,
-      11.5,
-      0.0
-     ],
-     "parent": "right_fingers"
-    },
-    {
      "name": "left_arm",
      "pivot": [
       6.0,
@@ -150,24 +132,6 @@
      "parent": "left_forearm"
     },
     {
-     "name": "left_fingers",
-     "pivot": [
-      6.25,
-      12.5,
-      0.0
-     ],
-     "parent": "left_hand"
-    },
-    {
-     "name": "left_tips",
-     "pivot": [
-      6.0,
-      11.5,
-      0.0
-     ],
-     "parent": "left_fingers"
-    },
-    {
      "name": "right_leg",
      "pivot": [
       -2.0,
@@ -186,15 +150,6 @@
      "parent": "right_leg"
     },
     {
-     "name": "right_foot",
-     "pivot": [
-      -2.0,
-      2.0,
-      0.0
-     ],
-     "parent": "right_shin"
-    },
-    {
      "name": "left_leg",
      "pivot": [
       2.0,
@@ -211,15 +166,6 @@
       0.0
      ],
      "parent": "left_leg"
-    },
-    {
-     "name": "left_foot",
-     "pivot": [
-      2.0,
-      2.0,
-      0.0
-     ],
-     "parent": "left_shin"
     }
    ]
   }

@@ -168,7 +168,7 @@ final class GoldExperienceMesh {
         if(!left&&!right)return BODY;
         if(bone.endsWith("_finger")||bone.endsWith("_lid"))return FINGER;
         String rest=bone.substring(left?5:6);
-        boolean arm=rest.equals("arm")||rest.equals("forearm")||rest.equals("hand")||rest.equals("fingers")||rest.equals("tips")||rest.equals("wing")
+        boolean arm=rest.equals("arm")||rest.equals("forearm")||rest.equals("hand")||rest.equals("fingers")||rest.equals("wing")
             ||rest.startsWith("index_")||rest.startsWith("middle_")||rest.startsWith("ring_")||rest.startsWith("pinky_");
         return !arm?BODY:left?LEFT_ARM:RIGHT_ARM;
     }
