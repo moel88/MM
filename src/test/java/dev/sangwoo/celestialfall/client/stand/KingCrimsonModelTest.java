@@ -152,10 +152,10 @@ class KingCrimsonModelTest {
         assertTrue(on>.9*m.vertices(),"corners on the grid across their faces: "+on+" of "+m.vertices());
     }
     /**
-     * Its face is painted four times finer than the skin (the skin's own, its eyes made the original's: "살벌하게", and
-     * round as the original's are, 2.225.1: "원본 킹크림슨은 동그란데"): the front of its head is drawn from the face, a
-     * texel a quarter of a unit; its eyes are round, green in a black ring with a small black pupil, each the other's
-     * mirror, and nothing of the head stands out over them.
+     * Its face is painted four times finer than the skin (the skin's own, its eyes made the original's: "살벌하게", round
+     * as the original's are, 2.225.1: "원본 킹크림슨은 동그란데", and small, 2.225.2: "눈이 너무 크다"): the front of its
+     * head is drawn from the face, a texel a quarter of a unit; its eyes are round and small, green in a black ring with a
+     * small black pupil, each the other's mirror, and nothing of the head stands out over them.
      */
     @Test void itsFaceGlaresWithTheOriginalsRoundEyes()throws Exception{
         var m=mesh();var tex=texture();
@@ -190,10 +190,11 @@ class KingCrimsonModelTest {
                     assertTrue(green(n)||n==pupil||n==ring,"the eye's ring open beside "+x+", "+y);
                 }
             }
-            assertTrue(greens>=24,"a green eye: "+greens);
+            assertTrue(greens>=6,"a green eye: "+greens);
             assertTrue(pupils>=1&&pupils*6<=greens,"a small pupil: "+pupils+" in "+greens+" of green");
             int w=x1-x0+1,h=y1-y0+1;
-            assertTrue(w>=6&&Math.abs(w-h)<=1,"a round eye, not a slit: "+w+" x "+h);
+            assertTrue(w>=5&&Math.abs(w-h)<=1,"a round eye, not a slit: "+w+" x "+h);
+            assertTrue(w<=6,"a small eye, as the original's (at most about a fifth of the face across): "+w);
             // nothing of the head stands out over it: Epitaph's frame comes down beside it, the nose beside it
             float ex0=x0/4f-4,ex1=(x1+1)/4f-4,ey0=32-(y1+1-64)/4f,ey1=32-(y0-64)/4f;
             for(int t=0;t<m.tri.length/3;t++){

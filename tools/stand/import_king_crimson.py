@@ -30,10 +30,11 @@ on the crown itself.
 
 The face (the user's request: the skin's eyes "too kind", the original's "ㅈㄴ 살벌") is painted four texels a pixel as
 Star Platinum's (2.164.0): the original's eyes as the anime draws them, round (2.225.1, the user: "눈이 너무 위로
-째졌어 원본 킹크림슨은 동그란데": 2.225.0's slanting lids made slits of them): each a circle of green two pixels across
-in a heavy black ring, "sclera-less" with a small pupil (JoJo Wiki), the green dark under the brow and lit at its
-bottom, nested under Epitaph's frame where it comes down to its point between the eyes (the skin's grey over each eye's
-inner top is gone with the skin's own eyes, so that the round eyes show whole). Under each eye a crease runs down and
+째졌어 원본 킹크림슨은 동그란데": 2.225.0's slanting lids made slits of them) and small (2.225.2: "눈이 너무 크다", the
+2.225.1 eyes two pixels across): each a circle of green five texels across in a black ring, "sclera-less" with a
+small pupil (JoJo Wiki), the green dark under the brow and lit at its bottom, nested under Epitaph's frame where it
+comes down to its point between the eyes (the skin's grey over each eye's inner top is gone with the skin's own eyes,
+so that the round eyes show whole). Under each eye a crease runs down and
 out and a line down the cheek, as the anime's; its "small mouth constantly shows its teeth": clenched in a grimace, five
 upper teeth over five lower with the bite between them drawn out to the corners, between the raised lip and the raised
 chin (2.225.0's first photos had three teeth in a slot, which read as a vent).
@@ -292,24 +293,22 @@ FACE_AT, FACE_K = (0, 64), 4
 LID, SOCKET, SHADOW = hexrgb('16131c'), INK, PLUM
 PUPIL, GLINT = hexrgb('000000'), hexrgb('dcffc8')
 # the right eye (the left its mirror about the face's middle), texels of the 32 x 32 face from EYE_AT (2.225.1, the
-# user: the original's eyes are round): a circle two of the skin's pixels across where the skin draws its own eyes, in a
-# black ring heavier over its top corners, the green dark under the brow and lit at its bottom, a small pupil at its
-# middle (a quarter of the eye across); the frame's point between the eyes beside its top, the nose beside its bottom
-EYE_AT = (4, 12)
-EYE = ('. . O O O O . .',
-       '. O O d d O O .',
-       'O d d g g d d O',
-       'O g g p p g g O',
-       'O g g p p g g O',
-       'O h g g g g h O',
-       '. O h h h h O .',
-       '. . O O O O . .')
+# user: the original's eyes are round; 2.225.2: "눈이 너무 크다", the 2.225.1 eye two of the skin's pixels across): a
+# circle five texels across (as the anime's, about a sixth of the face across) in a black ring, the green dark under the
+# brow and lit at its bottom, a pupil of a texel at its middle (a third of the green across, as the anime's); high where
+# the skin draws its own eyes, under Epitaph's frame where it comes down to its point between the eyes
+EYE_AT = (6, 13)
+EYE = ('. O O O .',
+       'O d d d O',
+       'O g p g O',
+       'O h h h O',
+       '. O O O .')
 EYE_COLOURS = {'O': LID, 'd': GREEN_LOW, 'g': GREEN, 'h': GREEN_HI, 'p': PUPIL}
 # the grey the skin's outer layer lays over its eyes' inner tops (the head's front, column and row of its 8 x 8): gone
 # with the skin's own eyes, so that the round ones show whole under Epitaph's frame (unlid)
 LIDS = {(2, 3), (5, 3)}
 # under each eye a crease running down and out and a line down the cheek (texels, the right side's)
-CREASES = ((7, 21), (6, 22), (5, 23), (4, 25), (4, 26), (4, 27))
+CREASES = ((8, 19), (7, 20), (6, 21), (5, 22), (4, 24), (4, 25), (4, 26))
 # the mouth (2.225.0, after the first photos: three teeth in a slot read as a vent): the original's grimace, its teeth
 # clenched, the upper row over the lower with the bite between them, five across with the middle one on the face's
 # middle, the bite drawn out to the corners (texels from (8, 24); the raised muzzle over it, the chin under it)
