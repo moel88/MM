@@ -41,7 +41,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * made smaller (its look's frame) before anything else.
  */
 public final class StoneFreeRenderer extends GeoEntityRenderer<StoneFreeEntity> {
-    /** Its size in either skin: a unit of the model a sixteenth of a block (the top of its head 31.5 units, 1.97 blocks; its skin "픽셀"'s, the user's file V8, 31.68). */
+    /** Its size in either skin: a unit of the model a sixteenth of a block (the top of its head 31.25 units, 1.95 blocks; its skin "픽셀"'s, the user's file V8, 31.68). */
     public static final float SCALE=1.0f;
     static final float SHADOW=.45f;
     /** (2.190.0) The height it leans about as it follows its user (blocks above its feet at its size): its hips (the "body" bone, 12 units up in either skin). */

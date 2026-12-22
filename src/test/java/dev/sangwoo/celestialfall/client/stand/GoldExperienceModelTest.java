@@ -26,7 +26,8 @@ class GoldExperienceModelTest {
     private static boolean orange(int c){return r(c)>150&&r(c)-g(c)>38&&g(c)-b(c)>35;}
     private static boolean purple(int c){return b(c)>r(c)+15&&b(c)>g(c)+40;}
     private static boolean silver(int c){return Math.min(r(c),Math.min(g(c),b(c)))>130&&b(c)>=r(c);}
-    private static boolean cream(int c){return r(c)>180&&r(c)-g(c)<40&&g(c)-b(c)>25;}
+    /** Pale as skin is, not the full gold of metal. */
+    private static boolean cream(int c){return r(c)>200&&b(c)>.5f*r(c)&&r(c)>b(c)+20;}
     private static boolean red(int c){return r(c)>80&&r(c)<175&&r(c)>1.8f*g(c)&&r(c)>1.8f*b(c);}
     private static boolean ink(int c){return SculptedBody.sum(c)<130;}
     private static String side(int s){return s==0?"right ":"left ";}
@@ -53,15 +54,17 @@ class GoldExperienceModelTest {
             for(int i=0;i<3;i++)assertEquals(was.get(i).getAsDouble(),is.get(i).getAsDouble(),1e-6,name+"'s joint");
         }
         assertEquals(22,same,"root, hips, torso, chest, neck, head, two arms of three, two legs of two, two wings, two straps, the hide's two");
-        assertEquals(22,bones.size());
-        for(String b:body().m.bones)assertNotEquals(GoldExperienceMotion.STILL,GoldExperienceMotion.of(b).kind(),"a bone with no motion: "+b);
+        // (2.230.1) its eyes, on its head's joint, are a bone of their own only because they shine in the dark: nothing turns it but its head
+        assertEquals(23,bones.size(),"and its eyes'");assertFalse(old.containsKey("eyes"));
+        assertEquals("head",bones.get("eyes").get("parent").getAsString());assertEquals(bones.get("head").getAsJsonArray("pivot"),bones.get("eyes").getAsJsonArray("pivot"));
+        for(String b:body().m.bones)if(!b.equals("eyes"))assertNotEquals(GoldExperienceMotion.STILL,GoldExperienceMotion.of(b).kind(),"a bone with no motion: "+b);
         for(var e:bones.entrySet())if(e.getKey().startsWith("right")){
             var is=e.getValue().getAsJsonArray("pivot");var left=bones.get(e.getKey().replace("right","left")).getAsJsonArray("pivot");
             assertEquals(-is.get(0).getAsDouble(),left.get(0).getAsDouble(),1e-6,e.getKey());for(int i=1;i<3;i++)assertEquals(is.get(i).getAsDouble(),left.get(i).getAsDouble(),1e-6,e.getKey());
         }
         var poses=body().poses();
         assertEquals(new java.util.TreeSet<>(GoldExperienceStance.NAMES),new java.util.TreeSet<>(poses.keySet()));
-        for(var stance:poses.entrySet())for(var bone:stance.getValue().getAsJsonObject().keySet())assertTrue(bones.containsKey(bone),stance.getKey()+" turns "+bone);
+        for(var stance:poses.entrySet())for(var bone:stance.getValue().getAsJsonObject().keySet())assertTrue(bones.containsKey(bone)&&!bone.equals("eyes"),stance.getKey()+" turns "+bone);
         assertEquals(Set.of("right_arm","left_arm"),poses.getAsJsonObject("stand").keySet(),"standing, it is as it is built, its arms held a little off its hips");
     }
     @Test void everythingIsBlocksOnOneGrid(){body().isBlocksOnOneGrid(q->false);}
@@ -106,34 +109,42 @@ class GoldExperienceModelTest {
         assertEquals(1.92,GoldSkin.ORIGINAL.drawnHeight(),.01);
     }
     /**
-     * Its face: two narrow purple eyes with sparks of light, open (it has no eyelids to close: "골익은 눈 감지말고"), glaring
-     * out of one dark band right under the helmet's brow; a silver line down either cheek, a purple stone on its chin, round
-     * orange plugs over its ears; the brow a broad polished arch that ends over the eyes (reaching down between them it read
-     * as a big nose), and lines coiling away from it over the helmet.
+     * Its face: two purple eyes, open (it has no eyelids to close: "골익은 눈 감지말고"), that glare (2.230.1, user request:
+     * "골익하고 스톤프리만 이상하네", of its first cut's eyes, two thin lines: "얼굴과 눈"): cut off slanting by the helmet's brow,
+     * their outer ends high and their inner ones low, a dark pupil with a spark of light in each, framed in black all round;
+     * they shine by themselves in the dark, as King Crimson's do (GoldExperienceMesh.quadShines). A silver line down either
+     * cheek, a purple stone on its chin, round orange plugs over its ears; the brow a broad polished arch that ends over the
+     * eyes (reaching down between them it read as a big nose), and lines coiling away from it over the helmet.
      */
-    @Test void itsPurpleEyesGlareOutOfADarkBandUnderItsHelmet(){
-        var b=body();var front=b.front("head");
+    @Test void itsPurpleEyesGlareFromUnderItsHelmet(){
+        var b=body();var front=b.front("head","eyes");
         for(String bone:b.m.bones)assertFalse(bone.endsWith("_lid"),"no eyelids");
-        int[] eyes=new int[2],sparks=new int[2],tears=new int[2],plugs=new int[2];int stone=0,arch=0;float foot=99,broad=0;
-        int[][] eye={{99,-99,999,-999},{99,-99,999,-999}};
+        int[] eyes=new int[2],pupils=new int[2],sparks=new int[2],tears=new int[2],plugs=new int[2];int stone=0,arch=0;float foot=99,broad=0;
+        int[][] eye={{99,-99,999,-999},{99,-99,999,-999}};float[][] slant={{0,0,0,0},{0,0,0,0}};
         for(var t:front.values()){
             int s=t.x()<0?0:1,cx=(int)Math.floor(Math.abs(t.x())*4),cy=(int)Math.floor(t.y()*4);float x=Math.abs(t.x()),y=t.y();
-            if(y>26.4f&&y<27.8f&&x<2.9f&&purple(t.rgb())){eyes[s]++;eye[s][0]=Math.min(eye[s][0],cx);eye[s][1]=Math.max(eye[s][1],cx);eye[s][2]=Math.min(eye[s][2],cy);eye[s][3]=Math.max(eye[s][3],cy);}
-            if(y>26.7f&&y<27.3f&&x>.7f&&x<2.4f&&t.z()>-3.8f&&SculptedBody.sum(t.rgb())>600&&b(t.rgb())>g(t.rgb())+8)sparks[s]++;
-            if(y>24.7f&&y<27.1f&&x>1.7f&&x<3&&silver(t.rgb()))tears[s]++;
+            boolean shines=b.carrier(t.quad()).equals("eyes");assertEquals(shines,b.m.quadShines[t.quad()],"its eyes shine, nothing else of it");
+            if(shines){
+                eyes[s]++;eye[s][0]=Math.min(eye[s][0],cx);eye[s][1]=Math.max(eye[s][1],cx);eye[s][2]=Math.min(eye[s][2],cy);eye[s][3]=Math.max(eye[s][3],cy);
+                if(ink(t.rgb()))pupils[s]++;else if(SculptedBody.sum(t.rgb())>690)sparks[s]++;else assertTrue(purple(t.rgb()),"a purple eye: "+Integer.toHexString(t.rgb()));
+                int half=x<1.6f?0:2;slant[s][half]+=y;slant[s][half+1]++;
+            }
+            if(y>24.7f&&y<27.3f&&x>1.7f&&x<3.3f&&silver(t.rgb()))tears[s]++;
             if(y>23.7f&&y<24.8f&&x<.6f&&purple(t.rgb()))stone++;
             if(y>26.4f&&y<29.6f&&t.z()<-3.9f&&x<2.3f&&!purple(t.rgb())&&!ink(t.rgb())){arch++;foot=Math.min(foot,y);broad=Math.max(broad,x);}
         }
         for(var t:b.texels())if(b.carrier(t.quad()).equals("head")&&t.axis()==0&&orange(t.rgb()))plugs[t.x()<0?0:1]++;
         for(int s=0;s<2;s++){
-            assertTrue(eyes[s]>=12&&sparks[s]>=1,side(s)+"eye: "+eyes[s]+" purple, "+sparks[s]+" bright");
-            assertTrue(eye[s][1]-eye[s][0]+1<=8&&eye[s][3]-eye[s][2]+1<=4,side(s)+"eye no larger than two units by one: "+(eye[s][1]-eye[s][0]+1)/4f+" by "+(eye[s][3]-eye[s][2]+1)/4f);
-            // dark over it or under it all along
+            assertTrue(eyes[s]>=28&&pupils[s]==4&&sparks[s]==1,side(s)+"eye: "+eyes[s]+", of its pupil "+pupils[s]+", its spark "+sparks[s]);
+            assertTrue(eye[s][1]-eye[s][0]+1<=9&&eye[s][3]-eye[s][2]+1<=6,side(s)+"eye no larger than two and a quarter units by one and a half: "+(eye[s][1]-eye[s][0]+1)/4f+" by "+(eye[s][3]-eye[s][2]+1)/4f);
+            float inner=slant[s][0]/slant[s][1],outer=slant[s][2]/slant[s][3];
+            assertTrue(outer>inner+.3f,side(s)+"eye rises outwards: a glare, from "+inner+" to "+outer);
+            // black under it all along
             for(int cx=eye[s][0];cx<=eye[s][1];cx++){
-                int over=0,x=s==0?-1-cx:cx;for(int cy=eye[s][2]-1;cy<=eye[s][3]+2;cy++)if(ink(front.get(SculptedBody.cell(x,cy)).rgb()))over++;
-                assertTrue(over>0,side(s)+"eye lies in the dark at "+cx/4f);
+                int x=s==0?-1-cx:cx,foot_=999;for(int cy=eye[s][2];cy<=eye[s][3];cy++)if(b.carrier(front.get(SculptedBody.cell(x,cy)).quad()).equals("eyes"))foot_=Math.min(foot_,cy);
+                assertTrue(foot_<999&&ink(front.get(SculptedBody.cell(x,foot_-1)).rgb()),side(s)+"eye is framed in black at "+cx/4f);
             }
-            assertTrue(tears[s]>=6,side(s)+"cheek's silver line: "+tears[s]);assertTrue(plugs[s]>=50,side(s)+"ear's plug: "+plugs[s]);
+            assertTrue(tears[s]>=8,side(s)+"cheek's silver line: "+tears[s]);assertTrue(plugs[s]>=50,side(s)+"ear's plug: "+plugs[s]);
         }
         assertTrue(stone>=8,"the stone on its chin: "+stone);assertTrue(arch>=80&&broad>1.6f,"the arch on its brow: "+arch+", "+broad+" to either side");
         assertTrue(foot>27.25f,"it ends over the eyes: at "+foot);
@@ -171,6 +182,29 @@ class GoldExperienceModelTest {
         for(int i=0;i<what.length;i++)for(int s=0;s<2;s++)assertTrue(n[i][s]>least[i],side(s)+what[i]+": "+n[i][s]);
         assertTrue(vest>1600,"the vest: "+vest);assertTrue(hide>1000&&hem<5.6f,"the hide: "+hide+", down to "+hem);
         assertTrue(tip>27&&tip<28.4f,"its wings rise beside its head, no higher than it: "+tip);
+    }
+    /** They shine alone, and no line of its gold round them does. */
+    @Test void onlyItsEyesShineInTheDark(){body().onlyItsEyesShine(c->purple(c)||ink(c)||SculptedBody.sum(c)>690);}
+    /**
+     * Its body is armour of polished gold, not bare skin (2.230.1, user request: "골익하고 스톤프리만 이상하네", of its first
+     * cut's cream: "맨살 같은 몸"): a full gold, nearly black right beside the light where its limbs turn away, and hardly any of
+     * it as pale as skin, from before and from behind.
+     */
+    @Test void itsBodyIsPolishedGoldNotBareSkin(){
+        var b=body();String[][] limbs={{"right_arm","right_forearm"},{"left_arm","left_forearm"},{"torso","hips"},{"right_leg"},{"left_leg"},{"right_hand"},{"left_hand"}};
+        for(var limb:limbs)for(int looks=-1;looks<2;looks+=2){
+            var seen=new HashMap<Long,SculptedBody.Texel>();var of=Set.of(limb);final int way=looks;
+            for(var t:b.texels())if(t.axis()==2&&t.sign()==way&&of.contains(b.carrier(t.quad())))seen.merge(SculptedBody.cell(t.x(),t.y()),t,(a,c)->a.z()*way>=c.z()*way?a:c);
+            int all=seen.size(),dark=0,pale=0;double full=0;
+            for(var t:seen.values()){
+                int c=t.rgb(),most=Math.max(r(c),Math.max(g(c),b(c)));full+=(most-Math.min(r(c),Math.min(g(c),b(c))))/(double)most;
+                if(ink(c)&&r(c)>=b(c))dark++;if(cream(c))pale++;
+            }
+            String what=limb[0]+(looks<0?" from before":" from behind");boolean end=limb[0].endsWith("_hand");
+            assertTrue(all>150,what+": "+all);assertTrue(pale<(end?.35f:.15f)*all,what+" as pale as skin: "+pale+" of "+all);
+            if(!end)assertTrue(dark>.07f*all,what+" in black shade: "+dark+" of "+all);
+            assertTrue(full/all>.56,what+", how full its colours are: "+full/all);
+        }
     }
     @Test void itsLightIsPaintedAndItsStepsAreNotStriped(){body().lightIsPaintedAndStepsAreNotStriped(60);}
     @Test void itGoesWhereItsBonesTakeIt(){body().goesWhereItsBonesTakeIt();}

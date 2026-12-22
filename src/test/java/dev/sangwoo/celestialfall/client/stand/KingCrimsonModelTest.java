@@ -141,8 +141,9 @@ class KingCrimsonModelTest {
         assertTrue(m.dual,"skinned with dual quaternions, as the other stands' bodies built from skins");
     }
     /**
-     * Gold Experience's own look's skeleton (the same joints at the same places), mirrored side to side, with the eyes on the
-     * head besides and without ankles (its legs end in one piece with their shins); the stances name only its bones.
+     * Gold Experience's own look's skeleton (the same joints at the same places, the eyes that shine in the dark on the
+     * head's too: 2.230.1), mirrored side to side, without ankles (its legs end in one piece with their shins); the stances
+     * name only its bones.
      */
     @Test void itsSkeletonIsGoldExperiencesAndItsStancesNameOnlyItsBones()throws Exception{
         var bones=bones();
@@ -161,7 +162,7 @@ class KingCrimsonModelTest {
         for(var g:gold){var o=g.getAsJsonObject();var mine=bones.get(o.get("name").getAsString());if(mine==null)continue;
             for(int i=0;i<3;i++)assertEquals(o.getAsJsonArray("pivot").get(i).getAsDouble(),mine.getAsJsonArray("pivot").get(i).getAsDouble(),1e-3,o.get("name")+"'s joint");
             own.remove(o.get("name").getAsString());}
-        assertEquals(Set.of("eyes"),own,"every other joint where Gold Experience's own look has it, no fingers");
+        assertEquals(Set.of(),own,"every joint where Gold Experience's own look has it, no fingers");
         assertEquals("head",bones.get("eyes").get("parent").getAsString());assertEquals(bones.get("head").getAsJsonArray("pivot"),bones.get("eyes").getAsJsonArray("pivot"));
         var poses=json("/assets/celestialfall/stands/king_crimson_poses.json");
         assertEquals(new java.util.TreeSet<>(KingCrimsonStance.NAMES),new java.util.TreeSet<>(poses.keySet()));
@@ -269,7 +270,11 @@ class KingCrimsonModelTest {
             assertNotNull(other);assertEquals(t.rgb,other.rgb,"the face each half the other's mirror at "+t.x+", "+t.y);
         }
     }
-    /** Its eyes (its own and Epitaph's) shine by themselves: as bright in the dark as by day, and nothing else of it does; no other stand's do. */
+    /**
+     * Its eyes (its own and Epitaph's) shine by themselves: as bright in the dark as by day, and nothing else of it does. Of
+     * the other stands' own looks Gold Experience's eyes (2.230.1) and Stone Free's lenses (2.230.0) do, Star Platinum's and
+     * Crazy Diamond's do not.
+     */
     @Test void onlyItsEyesShineInTheDark()throws Exception{
         var m=mesh();int shining=0;for(boolean s:m.quadShines)if(s)shining++;
         assertTrue(shining>=4&&shining<m.quads()/20,"the eyes: "+shining);
@@ -277,7 +282,8 @@ class KingCrimsonModelTest {
         var dark=new Lights();m.draw(dark,0,0,1,1,1,1,false,1,1);
         assertEquals(m.quads()*4,dark.seen.size());
         for(int q=0;q<m.quads();q++)for(int c=0;c<4;c++)assertEquals(m.quadShines[q]?0xF000F0:0,dark.seen.get(q*4+c),"quad "+q);
-        for(boolean s:GoldExperienceMesh.get(GoldSkin.ORIGINAL).quadShines)assertFalse(s,"Gold Experience has none");
+        for(boolean s:GoldExperienceMesh.get(StarPlatinumSkin.ORIGINAL).quadShines)assertFalse(s,"Star Platinum has none");
+        for(boolean s:GoldExperienceMesh.get(DiamondSkin.ORIGINAL).quadShines)assertFalse(s,"Crazy Diamond has none");
         // and no line of its skin shines round them: what of a shining face reaches past the eye is clear
         var tex=texture();int tw=tex.getWidth(),th=tex.getHeight();
         for(int q=0;q<m.quads();q++)if(m.quadShines[q]){

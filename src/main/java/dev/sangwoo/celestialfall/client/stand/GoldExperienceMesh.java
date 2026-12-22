@@ -53,7 +53,7 @@ final class GoldExperienceMesh {
     final int[] quadBone;
     /** (2.181.0) Whether each quad is its arm's upper arm's (to the shoulder, its pad), drawn without from its own eyes. */
     final boolean[] quadUpper;
-    /** (2.226.0) Whether each quad shines by itself, as bright in the dark as by day: those a bone named "eyes" carries (King Crimson's and Epitaph's; 2.230.0, Stone Free's goggles). */
+    /** (2.226.0) Whether each quad shines by itself, as bright in the dark as by day: those a bone named "eyes" carries (King Crimson's and Epitaph's; 2.230.0, Stone Free's goggles; 2.230.1, Gold Experience's own). */
     final boolean[] quadShines;
     /**
      * (2.230.0) Per quad: which end of an arm parted at its elbow it closes ({@link #UPPER_END} its upper arm's, {@link

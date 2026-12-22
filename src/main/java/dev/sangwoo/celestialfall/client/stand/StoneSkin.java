@@ -18,7 +18,7 @@ import net.minecraft.util.Identifier;
  * reach and timing are the stand's.
  */
 public enum StoneSkin {
-    /** The body sculpted out of blocks: 31.5 units to the top of its head, 1.97 blocks. */
+    /** The body sculpted out of blocks: 31.25 units to the top of its head, 1.95 blocks. */
     ORIGINAL(StandSkins.ORIGINAL,"stone_free",true),
     /** The model the user made (its file V8): 31.68 units, 1.98 blocks. */
     PIXEL(StandSkins.STONE_PIXEL,"stone_free_pixel",false);

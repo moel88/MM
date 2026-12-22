@@ -310,6 +310,23 @@ final class SculptedBody {
     private static int[] place(Texel t){
         float[] p={t.x,t.y,t.z};int[] c=new int[3];for(int i=0;i<3;i++)c[i]=i==t.axis?Math.round(p[i]*4):(int)Math.floor(p[i]*4);return c;
     }
+    /**
+     * What shines of it in the dark is its eyes alone (GoldExperienceMesh.quadShines), and no line of its skin shines round
+     * them: what of a shining face reaches past the eye's own cells is clear there, or of its eye's colours. (own: whether a
+     * colour is an eye's)
+     */
+    void onlyItsEyesShine(IntPredicate own){
+        int tw=texture.getWidth(),th=texture.getHeight(),shining=0;
+        for(int q=0;q<m.quads();q++){
+            assertEquals(carrier(q).equals("eyes"),m.quadShines[q],"quad "+q);if(!m.quadShines[q])continue;
+            shining++;float[] lo={9,9},hi={-9,-9};
+            for(int c=0;c<4;c++)for(int i=0;i<2;i++){float u=m.uv[m.quad[q*4+c]*2+i];lo[i]=Math.min(lo[i],u);hi[i]=Math.max(hi[i],u);}
+            for(int y=(int)Math.floor(lo[1]*th+1e-3);y<hi[1]*th-1e-3;y++)for(int x=(int)Math.floor(lo[0]*tw+1e-3);x<hi[0]*tw-1e-3;x++){
+                int c=texture.getRGB(x,y);assertTrue(c>>>24==0||own.test(c&0xffffff),"its skin shines round its eyes: "+Integer.toHexString(c));
+            }
+        }
+        assertTrue(shining>0,"its eyes");
+    }
     /** Its left is its right's mirror, block for block and texel for texel (but: the quads that are not of its two halves; least: how many are at the least). */
     void leftIsRightsMirror(int least,IntPredicate but){
         var count=new HashMap<String,Integer>();int halves=0;

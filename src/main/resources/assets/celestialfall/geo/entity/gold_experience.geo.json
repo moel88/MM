@@ -69,6 +69,15 @@
      "parent": "neck"
     },
     {
+     "name": "eyes",
+     "pivot": [
+      0.0,
+      24.2,
+      0.0
+     ],
+     "parent": "head"
+    },
+    {
      "name": "right_arm",
      "pivot": [
       -6.0,
