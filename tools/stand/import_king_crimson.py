@@ -29,13 +29,14 @@ Diamond's, the user's request then): the outer layer's crown (Epitaph's frame ru
 on the crown itself.
 
 The face (the user's request: the skin's eyes "too kind", the original's "ㅈㄴ 살벌") is painted four texels a pixel as
-Star Platinum's (2.164.0): the original's eyes, "sharp orifices of a steep inward slant", "sunken, sclera-less" with
-small pupils (JoJo Wiki): each a green wedge slanting down towards the nose under a black lid that runs on up and out as
-the brow's crease, a small black pupil against the lid, the green lit at its bottom; under the brow of Epitaph's frame
-(the skin's own raised pixel over each eye's inner top, standing a unit out: the eye sunk under it). Under each eye a
-crease runs down towards the nose and a line down the cheek, as the original's; its "small mouth constantly shows its
-teeth": clenched in a grimace, five upper teeth over five lower with the bite between them drawn out to the corners,
-between the raised lip and the raised chin (2.225.0's first photos had three teeth in a slot, which read as a vent).
+Star Platinum's (2.164.0): the original's eyes as the anime draws them, round (2.225.1, the user: "눈이 너무 위로
+째졌어 원본 킹크림슨은 동그란데": 2.225.0's slanting lids made slits of them): each a circle of green two pixels across
+in a heavy black ring, "sclera-less" with a small pupil (JoJo Wiki), the green dark under the brow and lit at its
+bottom, nested under Epitaph's frame where it comes down to its point between the eyes (the skin's grey over each eye's
+inner top is gone with the skin's own eyes, so that the round eyes show whole). Under each eye a crease runs down and
+out and a line down the cheek, as the anime's; its "small mouth constantly shows its teeth": clenched in a grimace, five
+upper teeth over five lower with the bite between them drawn out to the corners, between the raised lip and the raised
+chin (2.225.0's first photos had three teeth in a slot, which read as a vent).
 
 Its ornaments, blocks a quarter of a unit on the skin's grid, each the skin's own colours, shaded as the body is
 (skin_ao):
@@ -177,7 +178,7 @@ def thickness(part, face, col, row, rgb, hole, groove=False):
     original wears:
 
       the head     Epitaph's frame a rim a unit and a quarter, its face within it a unit, its eyes three quarters; the
-                   frame's brow over the eyes a unit (the eyes sunk under it); the nose's bridge three quarters, the lip
+                   frame's point between the eyes a unit (the eyes nested by it); the nose's bridge three quarters, the lip
                    and the chin half a unit; the collar round the jaw (the sides' and the back's two bottom rows) three
                    quarters, a quarter more along its top; nothing on the crown (laid on it: crown)
       the body     the chest's crimson plates three quarters, the white lattice between them half; the hips' plate three
@@ -207,7 +208,7 @@ def thickness(part, face, col, row, rgb, hole, groove=False):
             elif (col, row) in EPITAPH_EYES:
                 t = .75
             elif row <= BROW_ROW:
-                t = 1.0         # Epitaph's face, and its frame's brow over the eyes
+                t = 1.0         # Epitaph's face, and its frame's point between the eyes
             elif (col, row) in NOSE:
                 t = .75
             else:
@@ -290,16 +291,25 @@ def crown(skin):
 FACE_AT, FACE_K = (0, 64), 4
 LID, SOCKET, SHADOW = hexrgb('16131c'), INK, PLUM
 PUPIL, GLINT = hexrgb('000000'), hexrgb('dcffc8')
-# the right eye (the left mirrored about the face's middle), in texels of the 32 x 32 face: its lid a line through
-# (LID_X, LID_Y) slanting down towards the nose SLANT degrees, LID_W texels thick, a shadow SHADOW_W over it (the brow's
-# crease, running on up and out past the eye); the green an ellipse round (EYE_X, EYE_Y) under the lid, its pupil a
-# texel at PUPIL_AT from its middle; the eye's region (between the face's edge and its middle) EYE_X0 to EYE_X1
-SLANT, LID_X, LID_Y, LID_W, SHADOW_W = 36.0, 4.0, 13.0, 1.0, 1.8
-EYE_X, EYE_Y, EYE_RX, EYE_RY, EYE_RIM = 7.4, 17.2, 3.2, 2.7, .6
-PUPIL_AT, PUPIL_SIZE = (.2, -.2), (1.0, 1.0)
-EYE_X0, EYE_X1 = 3.4, 12.0
-# under each eye a crease towards the nose and a line down the cheek (texels, the right side's)
-CREASES = ((5, 21), (6, 22), (7, 23), (4, 23), (4, 24), (4, 25))
+# the right eye (the left its mirror about the face's middle), texels of the 32 x 32 face from EYE_AT (2.225.1, the
+# user: the original's eyes are round): a circle two of the skin's pixels across where the skin draws its own eyes, in a
+# black ring heavier over its top corners, the green dark under the brow and lit at its bottom, a small pupil at its
+# middle (a quarter of the eye across); the frame's point between the eyes beside its top, the nose beside its bottom
+EYE_AT = (4, 12)
+EYE = ('. . O O O O . .',
+       '. O O d d O O .',
+       'O d d g g d d O',
+       'O g g p p g g O',
+       'O g g p p g g O',
+       'O h g g g g h O',
+       '. O h h h h O .',
+       '. . O O O O . .')
+EYE_COLOURS = {'O': LID, 'd': GREEN_LOW, 'g': GREEN, 'h': GREEN_HI, 'p': PUPIL}
+# the grey the skin's outer layer lays over its eyes' inner tops (the head's front, column and row of its 8 x 8): gone
+# with the skin's own eyes, so that the round ones show whole under Epitaph's frame (unlid)
+LIDS = {(2, 3), (5, 3)}
+# under each eye a crease running down and out and a line down the cheek (texels, the right side's)
+CREASES = ((7, 21), (6, 22), (5, 23), (4, 25), (4, 26), (4, 27))
 # the mouth (2.225.0, after the first photos: three teeth in a slot read as a vent): the original's grimace, its teeth
 # clenched, the upper row over the lower with the bite between them, five across with the middle one on the face's
 # middle, the bite drawn out to the corners (texels from (8, 24); the raised muzzle over it, the chin under it)
@@ -311,39 +321,27 @@ MOUTH = ('. . S S S S S S S S S S S S . .',
 MOUTH_COLOURS = {'S': SOCKET, 'W': WHITE, 'w': LIGHT}
 
 
-def eye(img, mirror):
-    """One eye painted over the face (img: the face, four texels a pixel), the right one or (mirror) the left."""
-    s = math.tan(math.radians(SLANT))
-    for y_ in range(8, 24):
-        for x_ in range(0, 13):
-            x, y = x_ + .5, y_ + .5
-            lid = y - (LID_Y + s * (x - LID_X))             # how far under the lid's line
-            dx, dy = x - EYE_X, y - EYE_Y
-            r = math.hypot(dx / EYE_RX, dy / EYE_RY)
-            col = None
-            if -LID_W <= lid < 0 and EYE_X0 <= x <= EYE_X1:
-                col = LID
-            elif -LID_W - SHADOW_W <= lid < -LID_W and EYE_X0 <= x <= EYE_X1 - 1:
-                col = SOCKET if lid > -LID_W - SHADOW_W / 2 else SHADOW
-            elif lid >= 0 and r <= 1.0:
-                # the green: darker under the lid, lit at its bottom; the pupil against the lid
-                if lid < 1.0:
-                    col = GREEN_LOW
-                elif (dy / EYE_RY + 1) / 2 > .72:
-                    col = GREEN_HI
-                else:
-                    col = GREEN
-                if abs(dx - PUPIL_AT[0]) < PUPIL_SIZE[0] / 2 and abs(dy - PUPIL_AT[1]) < PUPIL_SIZE[1] / 2:
-                    col = PUPIL
-            elif lid >= 0 and r <= 1.0 + EYE_RIM / min(EYE_RX, EYE_RY):
-                col = SOCKET if dy > 0 or x > EYE_X else SHADOW
-            if col is not None:
-                img[y_, 31 - x_ if mirror else x_] = (*col, 255)
+def paint(img, at, rows, colours, mirror=False):
+    """A picture of letters (rows of them, a space between) painted over the face from texel at, or (mirror) its mirror
+    about the face's middle; a letter colours lacks leaves the face as it is."""
+    for j, row in enumerate(rows):
+        for i, ch in enumerate(row.split()):
+            if ch in colours:
+                x = at[0] + i
+                img[at[1] + j, 31 - x if mirror else x] = (*colours[ch], 255)
+
+
+def unlid(skin):
+    """The skin without the grey its outer layer lays over its eyes' inner tops (LIDS)."""
+    out = skin.copy()
+    for c, r in LIDS:
+        out[8 + r, 40 + c] = 0
+    return out
 
 
 def face(skin):
-    """The head's front as the texture holds it (FACE_K texels a pixel): the skin's, its eyes the original's (eye), a
-    crease under either eye and a line down either cheek, its teeth clenched in the mouth."""
+    """The head's front as the texture holds it (FACE_K texels a pixel): the skin's, its eyes the original's round ones
+    (EYE), a crease under either eye and a line down either cheek, its teeth clenched in the mouth."""
     base = skin[8:16, 8:16]
     k = FACE_K
     img = np.repeat(np.repeat(base, k, axis=0), k, axis=1).copy()
@@ -351,14 +349,11 @@ def face(skin):
     for c, r in ((1, 3), (2, 3), (1, 4), (2, 4)):
         img[r * k:(r + 1) * k, c * k:(c + 1) * k] = (*WHITE, 255)
         img[r * k:(r + 1) * k, (7 - c) * k:(8 - c) * k] = (*WHITE, 255)
-    eye(img, False)
-    eye(img, True)
+    paint(img, EYE_AT, EYE, EYE_COLOURS)
+    paint(img, EYE_AT, EYE, EYE_COLOURS, mirror=True)
     for x, y in CREASES:
         img[y, x] = img[y, 31 - x] = (*SHADOW, 255)
-    for j, row in enumerate(MOUTH):
-        for i, ch in enumerate(row.split()):
-            if ch in MOUTH_COLOURS:
-                img[MOUTH_AT[1] + j, MOUTH_AT[0] + i] = (*MOUTH_COLOURS[ch], 255)
+    paint(img, MOUTH_AT, MOUTH, MOUTH_COLOURS)
     return img
 
 
@@ -563,7 +558,7 @@ BONES = [n for n, _, _ in SKELETON]
 
 
 def build(skin):
-    painted = crown(skin)
+    painted = unlid(crown(skin))
     raised_skin = promote(painted)
     atlas = Atlas(painted, BODY.used())
     atlas.reserve(*FACE_AT, face(skin))

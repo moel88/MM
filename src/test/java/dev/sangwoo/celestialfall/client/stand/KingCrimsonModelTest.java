@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * The files of King Crimson's body (2.225.0, user request: "킹크림슨으로 가자 원작을 참고해서 모델링을 만들어줘 이거 기반으로
  * 만들면 되는데 저 스킨은 눈이 너무 착하거든 원작 킹크림슨은 눈이 ㅈㄴ 살벌하니까 그거 반영해서 만들어줘", then "마크 네모의
  * 틀을 벗어나면 안돼", with the skin they sent): the skin as it is, its outer layer standing out pixel by pixel as the
- * original's armour, its face painted four times finer with the original's glaring eyes, its ornaments of quarter-unit
+ * original's armour, its face painted four times finer with the original's round eyes, its ornaments of quarter-unit
  * blocks and nothing on the head's top, tools/stand/import_king_crimson.py, on the skeleton its stances turn,
  * tools/stand/make_king_crimson.py.
  */
@@ -152,11 +152,12 @@ class KingCrimsonModelTest {
         assertTrue(on>.9*m.vertices(),"corners on the grid across their faces: "+on+" of "+m.vertices());
     }
     /**
-     * Its face is painted four times finer than the skin (the skin's own, its eyes made the original's: "살벌하게"): the
-     * front of its head is drawn from the face, whose eyes are green with a small black pupil under a dark lid that slants
-     * down towards the nose, each eye the other's mirror.
+     * Its face is painted four times finer than the skin (the skin's own, its eyes made the original's: "살벌하게", and
+     * round as the original's are, 2.225.1: "원본 킹크림슨은 동그란데"): the front of its head is drawn from the face, a
+     * texel a quarter of a unit; its eyes are round, green in a black ring with a small black pupil, each the other's
+     * mirror, and nothing of the head stands out over them.
      */
-    @Test void itsFaceGlaresWithTheOriginalsEyes()throws Exception{
+    @Test void itsFaceGlaresWithTheOriginalsRoundEyes()throws Exception{
         var m=mesh();var tex=texture();
         int front=0;
         for(int t=0;t<m.tri.length/3;t++){
@@ -164,29 +165,47 @@ class KingCrimsonModelTest {
             if(m.normal[a*3+2]>-.999f||Math.abs(gz(m,a)+4)>1e-3||gy(m,a)<24-1e-3||weight(m,a,"head")<.99f)continue;
             float u=0,w=0;for(int c=0;c<3;c++){u+=m.uv[m.tri[t*3+c]*2]/3;w+=m.uv[m.tri[t*3+c]*2+1]/3;}
             assertTrue(u<32/128f&&w>64/128f&&w<96/128f,"the head's front drawn from the face ("+u*128+", "+w*128+")");
+            // the face's texel x from the head's right side (x -4), its y down from the top (32)
+            for(int c=0;c<3;c++){
+                int v=m.tri[t*3+c];
+                assertEquals(m.uv[v*2]*128/4-4,gx(m,v),1e-3,"the face's x");assertEquals(32-(m.uv[v*2+1]*128-64)/4,gy(m,v),1e-3,"the face's y");
+            }
             front++;
         }
         assertTrue(front>=2,"the head's front: "+front);
-        final int lid=0x16131c,pupil=0x000000;
+        final int ring=0x16131c,pupil=0x000000;
         for(int y=64;y<96;y++)for(int x=0;x<32;x++)assertEquals(255,tex.getRGB(x,y)>>>24,"the face is all painted");
         for(int side=0;side<2;side++){
-            int greens=0,pupils=0;
+            int greens=0,pupils=0,x0=99,x1=-1,y0=999,y1=-1;
             for(int y=64;y<96;y++)for(int x=side*16;x<side*16+16;x++){
-                int c=tex.getRGB(x,y)&0xffffff,r=c>>16&255,g=c>>8&255,b=c&255;
-                if(g>r+40&&g>b+40)greens++;
-                if(c==pupil)pupils++;
+                int c=tex.getRGB(x,y)&0xffffff;
                 assertEquals(c,tex.getRGB(31-x,y)&0xffffff,"the eyes each other's mirror at "+x+", "+y);
+                if(green(c))greens++;
+                if(c==pupil)pupils++;
+                if(!green(c)&&c!=pupil&&c!=ring)continue;
+                x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+                // the ring closes round the eye: beside its green or its pupil only the green, the pupil or the ring
+                if(c!=ring)for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){
+                    int n=tex.getRGB(x+d[0],y+d[1])&0xffffff;
+                    assertTrue(green(n)||n==pupil||n==ring,"the eye's ring open beside "+x+", "+y);
+                }
             }
-            assertTrue(greens>=12,"a green eye: "+greens);
-            assertTrue(pupils>=1&&pupils<=2,"a small pupil: "+pupils);
+            assertTrue(greens>=24,"a green eye: "+greens);
+            assertTrue(pupils>=1&&pupils*6<=greens,"a small pupil: "+pupils+" in "+greens+" of green");
+            int w=x1-x0+1,h=y1-y0+1;
+            assertTrue(w>=6&&Math.abs(w-h)<=1,"a round eye, not a slit: "+w+" x "+h);
+            // nothing of the head stands out over it: Epitaph's frame comes down beside it, the nose beside it
+            float ex0=x0/4f-4,ex1=(x1+1)/4f-4,ey0=32-(y1+1-64)/4f,ey1=32-(y0-64)/4f;
+            for(int t=0;t<m.tri.length/3;t++){
+                int a=m.tri[t*3];
+                if(m.normal[a*3+2]>-.999f||gz(m,a)>-4.01f||weight(m,a,"head")<.99f)continue;
+                float lx=99,hx=-99,ly=99,hy=-99;
+                for(int c=0;c<3;c++){int v=m.tri[t*3+c];lx=Math.min(lx,gx(m,v));hx=Math.max(hx,gx(m,v));ly=Math.min(ly,gy(m,v));hy=Math.max(hy,gy(m,v));}
+                assertFalse(lx<ex1-1e-3&&hx>ex0+1e-3&&ly<ey1-1e-3&&hy>ey0+1e-3,"something stands out over the eye: "+lx+".."+hx+", "+ly+".."+hy);
+            }
         }
-        // the right eye's lid (the left of the face as one looks at it): its top row at each column, the nose at x = 16
-        int outer=-1,inner=-1;
-        for(int y=64;y<96&&outer<0;y++)if((tex.getRGB(4,y)&0xffffff)==lid)outer=y;
-        for(int y=64;y<96&&inner<0;y++)if((tex.getRGB(10,y)&0xffffff)==lid)inner=y;
-        assertTrue(outer>0&&inner>0,"a lid over the eye");
-        assertTrue(inner-outer>=4,"the lid slants down towards the nose: from row "+outer+" outside to "+inner+" inside");
     }
+    private static boolean green(int c){int r=c>>16&255,g=c>>8&255,b=c&255;return g>r+40&&g>b+40;}
     /**
      * It wears the original's armour where the skin draws it or the original has it: Epitaph's frame standing out over
      * its brow, a ribbed belly of plates before and behind, a diamond guard on either knee, a green stone on the outside
