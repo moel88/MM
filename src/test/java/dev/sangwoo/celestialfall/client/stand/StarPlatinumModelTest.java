@@ -91,7 +91,7 @@ class StarPlatinumModelTest {
     }
     @Test void everythingIsBlocksOnOneGrid(){body().isBlocksOnOneGrid(StarPlatinumModelTest::lid);}
     @Test void itsFacesTurnOutwards(){body().facesTurnOutwards();}
-    @Test void noDotShowsWhereItsBlocksMeet(){body().nothingShowsAtTheFootOfWhatRises(60000,200);}
+    @Test void noDotShowsWhereItsBlocksMeet(){var body=body();body.nothingShowsAtTheFootOfWhatRises(60000,200);body.noEdgeCarriesAnotherLimbsColour(30);}
     @Test void whatLooksDownOnItIsNoDarkLine(){body().undersidesAreNoDarkLines(3500);}
     /**
      * Its left is its right's mirror, but for what the wind blows about (the mane and what lies between its locks, the

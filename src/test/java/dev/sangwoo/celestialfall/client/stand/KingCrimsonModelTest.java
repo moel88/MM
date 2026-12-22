@@ -352,12 +352,12 @@ class KingCrimsonModelTest {
             }
         }
     }
+    @Test void noDotShowsWhereItsBlocksMeet(){var body=new SculptedBody("king_crimson",mesh());body.nothingShowsAtTheFootOfWhatRises(40000,170);body.noEdgeCarriesAnotherLimbsColour(0);}
     /**
      * The light on it is painted, in a few flat tones, not baked into its vertices; and the game lights its upright faces
      * alike whichever way they look (its two lamps, DiffuseLighting's for a level, the shader's sum of them): a round form made
      * of steps is not striped.
      */
-    @Test void noDotShowsWhereItsBlocksMeet(){new SculptedBody("king_crimson",mesh()).nothingShowsAtTheFootOfWhatRises(40000,170);}
     @Test void itsLightIsPaintedAndItsStepsAreNotStriped(){new SculptedBody("king_crimson",mesh()).lightIsPaintedAndStepsAreNotStriped(110);}
     /** Skinned by bones that stand still it is where it is at rest; a bone moved takes what it carries with it, as much as its weight. */
     @Test void itGoesWhereItsBonesTakeIt(){

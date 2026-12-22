@@ -64,7 +64,7 @@ class CrazyDiamondModelTest {
     }
     @Test void everythingIsBlocksOnOneGrid(){body().isBlocksOnOneGrid(q->false);}
     @Test void itsFacesTurnOutwards(){body().facesTurnOutwards();}
-    @Test void noDotShowsWhereItsBlocksMeet(){body().nothingShowsAtTheFootOfWhatRises(30000,160);}
+    @Test void noDotShowsWhereItsBlocksMeet(){var body=body();body.nothingShowsAtTheFootOfWhatRises(30000,160);body.noEdgeCarriesAnotherLimbsColour(0);}
     @Test void whatLooksDownOnItIsNoDarkLine(){body().undersidesAreNoDarkLines(2000);}
     @Test void itsLeftIsItsRightsMirror(){body().leftIsRightsMirror(9000,q->false);}
     /**

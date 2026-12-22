@@ -66,7 +66,7 @@ class GoldExperienceModelTest {
     }
     @Test void everythingIsBlocksOnOneGrid(){body().isBlocksOnOneGrid(q->false);}
     @Test void itsFacesTurnOutwards(){body().facesTurnOutwards();}
-    @Test void noDotShowsWhereItsBlocksMeet(){body().nothingShowsAtTheFootOfWhatRises(24000,230);}
+    @Test void noDotShowsWhereItsBlocksMeet(){var body=body();body.nothingShowsAtTheFootOfWhatRises(24000,230);body.noEdgeCarriesAnotherLimbsColour(0);}
     @Test void whatLooksDownOnItIsNoDarkLine(){body().undersidesAreNoDarkLines(1100);}
     /** Its left is its right's mirror, but for the arch on its brow, which the light catches on one side, and the torn hide behind its hips. */
     @Test void itsLeftIsItsRightsMirror(){

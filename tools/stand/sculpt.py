@@ -597,9 +597,9 @@ def rectangles(faces, rgb, atlas):
     and rows in blocks along the plane's axes (PLANE).
 
     So that nothing shows between two of them a surface goes on a cell under the blocks that rise from it, and every picture
-    has a texel more on each side: what goes on there in its plane, or where nothing does the edge's own colour (the two
-    faces that meet there cross). A rectangle reaches LAP into them, on a side where a block rises UNDER (and there it is
-    clear where nothing goes on: so far out it would show). Nobody sees what goes on under a block (from before the block
+    has a texel more on each side: what of its own body goes on there in its plane, or where nothing does the edge's own
+    colour (the two faces that meet there cross). A rectangle reaches LAP into them, on a side where a block rises UNDER
+    (and there it is clear where nothing goes on: so far out it would show). Nobody sees what goes on under a block (from before the block
     covers it, and the game does not draw a face's back), but where the block ends with that cell its far end would show, a
     hair past the block's own side: no rectangle lies over such a cell. Nor does one of a part whose faces lie outside its
     blocks over a cell that is not its own: at an edge inside a picture they would not cross.
@@ -651,11 +651,13 @@ def rectangles(faces, rgb, atlas):
             from_ = shifted(shifted(near, 0, dv), 1, du)
             put = under & (from_[..., 3] > 0) & (pic[..., 3] == 0) & shifted(shifted(own, 0, dv, False), 1, du, False)
             pic[put] = from_[put]
-        # and beyond a rectangle's edge what other parts, or the body's other half, show in the same plane
+        # and beyond a rectangle's edge what the body's other parts, or its other half, show in the same plane. (Not another
+        # body's: that moves on its own, and its colour would go along on this one's edge as a line of dots)
         f = _look(s, c.reshape(-1, 3), at[..., d], -1).reshape(shape)
         mirrored = (c[..., 0] < 0) & ~middle[behind] & s.half
         other = (f >= 0) & ~mirrored & ~own & (not shines[part])
         lit = other & shines[faces.part[f]]
+        other &= faces.one[faces.part[f]] == faces.one[part]
         edge = pic.copy()
         edge[other, :3], edge[other, 3] = rgb[f[other]], 255
         bare = edge[..., 3] == 0
@@ -668,8 +670,7 @@ def rectangles(faces, rgb, atlas):
         # a block rises there: its own body's, or another's of its limb (an arm out of its shoulder pad)
         rises = (under & (pic[..., 3] > 0)) | (bare & (edge[..., 3] > 0) & (before > 0) & (limb[before] == limb[part]))
         pic[never] = 0
-        # (what belongs to another body moves on its own)
-        far = (bare & ~rises) | (other & (faces.one[faces.part[f]] != faces.one[part]))
+        far = bare & ~rises
         sink = s.parts[part].sink
         for r0, r1, c0, c1 in cover(own, never, *((1.0, 0) if sink is not None and sink < 0 else ())):
             tile = edge[r0 - 1:r1 + 1, c0 - 1:c1 + 1].copy()

@@ -254,6 +254,43 @@ final class SculptedBody {
         assertTrue(feet>corners,feet+" texels at a foot");
         assertTrue(shorts<apart,shorts+" of "+feet+" stop short: "+where);
     }
+    /**
+     * No edge of it carries the colour of what only lies beside it at rest and moves on its own, a hose's behind its
+     * shoulder pad: once they had moved apart that hair's breadth showed as a line of dots (2.229.0). (most: how many texels
+     * past an edge may, where the two are as good as one: a lock of hair on its head)
+     */
+    void noEdgeCarriesAnotherLimbsColour(int most){
+        var at=new HashMap<String,Texel>();
+        for(var t:texels()){int[] c=place(t);at.put(t.axis+" "+t.sign+" "+c[0]+" "+c[1]+" "+c[2],t);}
+        int tw=texture.getWidth(),th=texture.getHeight(),edges=0,bad=0;var where=new java.util.TreeMap<String,Integer>();
+        var first=new HashMap<Integer,Texel>();for(var t:texels())first.putIfAbsent(t.quad,t);
+        for(int q=0;q<m.quads();q++){
+            var any=first.get(q);if(any==null)continue;
+            float[] lo={9,9},hi={-9,-9};float[][] corner=new float[4][];
+            for(int c=0;c<4;c++){int v=m.quad[q*4+c];for(int i=0;i<2;i++){lo[i]=Math.min(lo[i],m.uv[v*2+i]);hi[i]=Math.max(hi[i],m.uv[v*2+i]);}}
+            for(int c=0;c<4;c++){int v=m.quad[q*4+c];corner[(m.uv[v*2]>(lo[0]+hi[0])/2?1:0)+(m.uv[v*2+1]>(lo[1]+hi[1])/2?2:0)]=new float[]{gx(v),gy(v),gz(v)};}
+            int x0=Math.round(lo[0]*tw),x1=Math.round(hi[0]*tw),y0=Math.round(lo[1]*th),y1=Math.round(hi[1]*th);
+            for(int y=y0-1;y<=y1;y++)for(int x=x0-1;x<=x1;x++){
+                boolean side=x<x0||x>=x1,end=y<y0||y>=y1;if(side==end||x<0||y<0||x>=tw||y>=th)continue;      // (the texels round it, without the corners)
+                int c=texture.getRGB(x,y);if(c>>>24==0)continue;edges++;
+                int in=texture.getRGB(Math.max(x0,Math.min(x1-1,x)),Math.max(y0,Math.min(y1-1,y)));if(in==c)continue;
+                float s=((x+.5f)/tw-lo[0])/(hi[0]-lo[0]),u=((y+.5f)/th-lo[1])/(hi[1]-lo[1]);float[] w=new float[3];
+                for(int i=0;i<3;i++)w[i]=corner[0][i]+s*(corner[1][i]-corner[0][i])+u*(corner[2][i]-corner[0][i]);
+                int[] b=place(new Texel(w[0],w[1],w[2],any.axis,any.sign,0,q));
+                var there=at.get(any.axis+" "+any.sign+" "+b[0]+" "+b[1]+" "+b[2]);if(there==null||there.rgb!=(c&0xffffff))continue;
+                var mine=new java.util.HashSet<>(bonesOf(q));mine.retainAll(bonesOf(there.quad));if(!mine.isEmpty())continue;
+                bad++;where.merge(carrier(q)+" with "+carrier(there.quad)+"'s",1,Integer::sum);
+            }
+        }
+        assertTrue(edges>10000,"texels past its edges: "+edges);
+        assertTrue(bad<=most,bad+" of "+edges+" texels past an edge have another limb's colour: "+where);
+    }
+    /** The bones a quad goes with by a quarter at the least (its first corner). */
+    private Set<String> bonesOf(int q){
+        int v=m.quad[q*4];var out=new java.util.HashSet<String>();
+        for(int k=0;k<4;k++)if(m.bone[v*4+k]>=0&&m.weight[v*4+k]>.25f)out.add(m.bones[m.bone[v*4+k]]);
+        return out;
+    }
     private float g(int v,int axis){return axis==0?gx(v):axis==1?gy(v):gz(v);}
     /** Where a texel is, in blocks: the plane it lies in along its axis, the block along the others. */
     private static int[] place(Texel t){
