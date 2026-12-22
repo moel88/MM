@@ -22,6 +22,10 @@ The user's rules it keeps: everything Minecraft's squares ("마크 네모의 틀
 ("저 대가리 위에 저거 뭐 얹히지 말라고", on Crazy Diamond); the eyes round ("원본 킹크림슨은 동그란데"), small ("눈이 너무 크다") and
 fierce ("원작 킹크림슨은 눈이 ㅈㄴ 살벌하니까"), as they are ("눈은 지금꺼가 제일 낫고"); no fingers and no shoes: an arm and a leg end in a
 plain block, as a skin's do ("마크 스킨으로 신발 손가락 넣으니까 존나 짜치는데 빼는 대신에 자연스럽게 마감해줘", 2.226.1).
+
+Its build (2.226.2, "뭐지 어깨가 너무 넓나 좀 뭔가 애가 뚱뚱하냐"): slim and drawn together at the waist, by the proportions of the anime's
+King Crimson. Drawn with a chest as wide as this one's (8.5 units) that one's pads are 15 across together, its waist 5.4,
+its belt's wings 8.2, an arm 2.7 and a leg 3 to 4. Here: 16 (twice the head, as wide as a player), 6, 8.5, 3 and 3 to 3.5.
 """
 import sys
 import time
@@ -198,20 +202,19 @@ def lattice(part, where, ca, cz, w, df, db, cross, period=P, band=B, piece=0, qu
 
 # ================================================================ legs
 U = np.abs(A - 2.0)                         # how far from the leg's middle
-lw = prof(Y, (12.5, 1.75), (10, 1.75), (8.3, 1.5), (6.5, 1.5), (4.5, 1.5), (3, 1.25), (1.5, 1.25))
-lf = prof(Y, (12.5, 1.75), (10.5, 1.9), (8.5, 1.75), (7, 1.5), (5.5, 1.3), (2.5, 1.15))
-lb = prof(Y, (12.5, 1.9), (10.5, 1.75), (8.5, 1.5), (7, 1.3), (5.2, 1.8), (4.4, 1.8), (3, 1.3), (1.5, 1.25))
-S.fill(tube(2.0, 0, lw, lf, lb, 6) & (Y > 1.0) & (Y < 12.75), LEG, CRIMSON)
-lattice(LEG, (Y > 2.0) & (Y < 12.5) & (A > .25), 2.0, 0, lw, lf, lb, 9.75, band=2, quarter=16)
+lw = prof(Y, (13, 1.5), (10.5, 1.5), (8.3, 1.4), (6.5, 1.25), (4.5, 1.25), (3, 1.25), (1.5, 1.25))
+lf = prof(Y, (13, 1.6), (10.5, 1.75), (8.5, 1.6), (7, 1.4), (5.5, 1.25), (2.5, 1.15))
+lb = prof(Y, (13, 1.75), (10.5, 1.6), (8.5, 1.4), (7, 1.25), (5.2, 1.6), (4.4, 1.6), (3, 1.25), (1.5, 1.25))
+S.fill(tube(2.0, 0, lw, lf, lb, 6) & (Y > 1.0) & (Y < 13.25), LEG, CRIMSON)
+lattice(LEG, (Y > 2.0) & (Y < 13.0) & (A > .25), 2.0, 0, lw, lf, lb, 9.75, band=2, quarter=16)
 # the knee's guard: a cut stone, terraced up to a ridge across its middle
-S.fill(poly(U, Y, ((-1, 8.5), (.25, 8.5), (.75, 7.75), (1.25, 7.25), (1.62, 6.75), (1.62, 6.25), (1.25, 5.5), (.75, 4.75), (-1, 4.75)))
-       & poly(Z, Y, ((-1.0, 8.75), (-1.75, 8.75), (-1.75, 8.0), (-2.0, 8.0), (-2.0, 7.5), (-2.25, 7.5), (-2.25, 7.0), (-2.5, 7.0), (-2.5, 6.25),
-                     (-2.25, 6.25), (-2.25, 5.5), (-2.0, 5.5), (-2.0, 4.5), (-1.0, 4.5)))
-       & ~((U > 1.25) & (Z < -2.0)) & ~((U > .9) & (Z < -2.25)), KNEE, MAUVE, 11)
+S.fill(poly(U, Y, ((-1, 8.5), (.25, 8.5), (.62, 7.75), (1.0, 7.25), (1.37, 6.75), (1.37, 6.25), (1.0, 5.5), (.62, 4.75), (-1, 4.75)))
+       & poly(Z, Y, ((-1.0, 8.75), (-1.75, 8.75), (-1.75, 8.0), (-2.0, 8.0), (-2.0, 7.25), (-2.25, 7.25), (-2.25, 5.75), (-2.0, 5.75), (-2.0, 4.5), (-1.0, 4.5)))
+       & ~((U > 1.12) & (Z < -2.0)), KNEE, MAUVE, 11)
 # its end: a plain white block as broad as the leg, no shoe. The ankle's cuff, flared at its top and at its lower edge, comes
 # down over it to a point before and behind, and is cut open at its sides
 S.fill(S.box(.25, 3.75, 0, 2.0, -1.75, 1.75) & ~((U > 1.5) & (np.abs(Z) > 1.5)), END, WHITE, 14)
-cw = line(Y, (2.0, 1.7), (2.45, 1.7), (2.55, 1.5), (3.0, 1.5), (3.5, 1.75), (4.0, 2.0))
+cw = line(Y, (2.0, 1.7), (2.45, 1.7), (2.55, 1.5), (3.4, 1.5), (3.5, 1.75), (4.0, 1.75))
 S.fill(tube(2.0, 0, cw, cw + .1, cw + .1, 7) & (Y > 1.75) & (Y < 3.75 + .25 * (U > 1.0) - 1.75 * np.clip(1 - np.abs(Z) / 1.2, 0, 1)), CUFF, MAUVE, 12)
 
 
@@ -227,29 +230,35 @@ for ca, sg in ((3.375, 1), (.625, -1)):
     S.fill(g, CUFF, GEM, 13)
 
 # ================================================================ torso
-tw = prof(Y, (11.5, 3.5), (13.5, 3.2), (15.2, 2.9), (16.5, 3.1), (18.5, 3.8), (20, 4.0), (22.3, 4.0), (23.3, 3.5))
-tf = prof(Y, (11.5, 1.8), (14, 1.7), (16, 1.7), (18, 2.1), (19.3, 2.2), (20.6, 2.35), (22.0, 2.3), (23.3, 1.8))
-tb = prof(Y, (11.5, 2.0), (14, 1.5), (16, 1.6), (18, 2.0), (20.5, 2.4), (22, 2.4), (23.3, 1.9))
+tw = prof(Y, (11.5, 3.25), (13.5, 2.75), (15.0, 2.4), (16.25, 2.5), (17.5, 2.9), (19.0, 3.6), (20.25, 4.0), (22.3, 4.0), (23.3, 3.5))
+tf = prof(Y, (11.5, 1.6), (14, 1.4), (16, 1.4), (17.5, 1.7), (19.3, 2.2), (20.6, 2.35), (22.0, 2.3), (23.3, 1.8))
+tb = prof(Y, (11.5, 1.75), (14, 1.35), (16, 1.35), (18, 1.9), (20.5, 2.4), (22, 2.4), (23.3, 1.9))
 S.fill(tube(0, 0, tw, tf, tb, 6) & (Y > 11.5) & (Y < 23.25), BODY, CRIMSON)
 low = 19.5 + .5 * (np.abs(A - 2.1) / 2.1) ** 2
 pec = (np.abs((A - 2.0) / 1.9) ** 4 + np.abs((Y - 21.1) / 1.8) ** 4 <= 1) & (Z < 0) & (Z > -tf - .5) & (Y > low)
 S.fill(pec, BODY, CRIMSON)
 
 
-def arched(a, y, z):
-    """The belly's plates hang one over the next, arched up in the middle: a place's height as if their edges were straight."""
-    drop = np.where(z < 0, line(np.floor(a / .25) * .25, (.75, 0), (1.0, .25), (1.25, .5), (1.5, .75), (1.75, 1.0), (2.0, 1.25), (2.5, 1.5)), 1.5 - .5 * (a < 1.0) * (z > 1))
-    return y + np.floor(drop / .25) * .25
+# the belly's plates, one hung over the next: each one's upper edge from the middle outwards (arched up before, steepest at the
+# top one, whose sides draw together to the waist)
+ARCHES = (((.75, 18.75), (1.0, 18.5), (1.25, 18.25), (1.5, 17.75), (1.75, 17.25), (2.0, 17.0), (2.5, 16.5)),
+          ((.75, 17.5), (1.0, 17.25), (1.25, 17.0), (1.75, 16.5), (2.0, 16.25), (2.5, 15.75)),
+          ((1.0, 16.25), (1.25, 16.0), (1.75, 15.5), (2.0, 15.25), (2.25, 15.0)))
 
 
-yy = arched(A, Y, Z)
-lattice(BODY, (yy > 18.5) & (Y < 23.25), 0, 0, tw, tf + .5 * ((Y > 19.6) & (Y < 22.8)), tb, 21.25)
+def arches(a, z):
+    """How high the three plates' upper edges are at a place: level behind."""
+    behind = .5 * ((a < 1.0) & (z > 1))
+    return [np.floor(np.where(z < 0, line(np.floor(a / STEP) * STEP, *p), p[-1][1] + behind) / STEP + .01) * STEP for p in ARCHES]
+
+
+edges = arches(A, Z)
+lattice(BODY, (Y > edges[0]) & (Y < 23.25), 0, 0, tw, tf + .5 * ((Y > 19.6) & (Y < 22.8)), tb, 21.25)
 # (where the chest leans back over the crossing, and beside the throat)
 S.clear((S.part == BODY) & (S.mat == LATTICE) & (Z < 0) & (((A < .25) & (Y > 21.75)) | ((A < 2.25) & (Y > 22.75))))
-PLATES = ((18.5, 17.25), (17.25, 16.0), (16.0, 13.0))
-for n, (hi, lo_) in enumerate(PLATES):
-    t = .25 + .25 * (hi - yy > .5) + .25 * ((A < 1.5) & (Z < 0) & (hi - yy > .5))
-    m = tube(0, 0, tw + t, np.where(Y < 18, 1.75, tf) + t, tb + t, 6) & (yy <= hi) & (yy > lo_) & (Y > 13.0)
+for n, (hi, lo_) in enumerate(zip(edges, edges[1:] + [np.full_like(Y, 13.0)])):
+    t = .25 + .25 * ((A < 1.5) & (Z < 0) & (hi - Y > .5))
+    m = tube(0, 0, tw + .25, np.where(Y < 17.5, 1.5, tf) + t, tb + .25, 6) & (Y < hi) & (Y > lo_)
     S.fill(m, BODY, WHITE, 21 + n)
 # the green scales down the small of the back
 for n, y0 in enumerate((17.5, 16.25, 15.0)):
@@ -258,58 +267,61 @@ for n, y0 in enumerate((17.5, 16.25, 15.0)):
 
 # ================================================================ the belt
 fore, aft = Z < 0, Z >= 0
-b1 = np.where(fore, poly(A, Y, ((-1, 13.75), (1.0, 13.75), (2.0, 14.0), (3.0, 14.75), (3.75, 15.5), (4.25, 15.75), (4.75, 15.75), (5.0, 15.5), (5.0, 15.0),
-                               (4.5, 14.25), (3.75, 13.75), (2.75, 13.0), (1.75, 12.25), (1.0, 12.0), (-1, 12.0))),
-              poly(A, Y, ((-1, 14.25), (1.5, 14.25), (3.0, 14.75), (3.75, 15.5), (4.25, 15.75), (4.75, 15.75), (5.0, 15.5), (5.0, 15.0), (4.5, 14.25), (3.75, 13.75), (1.5, 13.0), (-1, 12.75))))
-S.fill(b1 & (tube(0, 0, 5.2, 2.75, 2.75, 6)) & ~((A > 4.4) & (np.abs(Z) > 1.9)), BELT, MAUVE, 31)
-b2 = np.where(fore, poly(A, Y, ((-1, 10.5), (.5, 10.5), (1.0, 11.0), (1.75, 11.75), (2.75, 12.5), (4.25, 13.25), (4.25, 14.0), (-1, 13.5))),
-              poly(A, Y, ((-1, 11.25), (.25, 10.75), (1.0, 10.25), (3.0, 10.25), (3.75, 11.0), (4.25, 12.25), (4.25, 14.0), (-1, 14.0))))
-S.fill(b2 & tube(0, 0, 4.3, 2.5, 2.55, 6), BELT, MAUVE, 32, over=False)
-S.clear((S.part == BELT) & (A < .25) & (Z > 2.25) & (Y < 12.75))
+b1 = np.where(fore, poly(A, Y, ((-1, 14.0), (2.0, 14.0), (2.75, 14.25), (3.0, 14.75), (3.25, 15.25), (3.5, 15.75), (4.0, 15.75), (4.25, 15.5),
+                               (4.25, 15.0), (3.75, 14.25), (3.25, 13.75), (2.5, 13.25), (1.75, 12.75), (1.0, 12.5), (-1, 12.5))),
+              poly(A, Y, ((-1, 14.25), (1.5, 14.25), (2.5, 14.75), (3.0, 15.5), (3.5, 15.75), (4.0, 15.75), (4.25, 15.5), (4.25, 15.0),
+                          (3.75, 14.25), (3.25, 13.75), (1.5, 13.25), (-1, 13.0))))
+S.fill(b1 & tube(0, 0, 4.4, 2.45, 2.5, 6) & ~((A > 3.6) & (np.abs(Z) > 1.6)), BELT, MAUVE, 31)
+b2 = np.where(fore, poly(A, Y, ((-1, 11.0), (.5, 11.0), (1.0, 11.5), (1.75, 12.25), (2.75, 13.0), (4.0, 13.5), (4.0, 14.25), (-1, 13.75))),
+              poly(A, Y, ((-1, 11.5), (.25, 11.0), (1.0, 10.5), (2.75, 10.5), (3.5, 11.25), (4.0, 12.5), (4.0, 14.25), (-1, 14.25))))
+S.fill(b2 & tube(0, 0, 4.0, 2.2, 2.3, 6), BELT, MAUVE, 32, over=False)
+S.clear((S.part == BELT) & (A < .25) & (Z > 2.0) & (Y < 13.0))
 
 # ================================================================ arms
-aw = prof(Y, (23.5, 1.5), (21.5, 1.75), (19.6, 1.75), (18, 1.5), (16.6, 1.75), (15.8, 1.75), (14.6, 1.25), (13.5, 1.25))
-af = prof(Y, (23.5, 1.5), (20.5, 1.75), (18, 1.4), (16.6, 1.75), (15, 1.35), (13.5, 1.25))
-S.fill(tube(6.0, 0, aw, af, af, 6) & (Y > 13.75) & (Y < 23.75), ARM, CRIMSON)
-lattice(ARM, (Y > 14.75) & (Y < 23.5), 6.0, 0, aw, af, af, 19.5, band=2, quarter=16)
+AX = 5.75                                   # an arm's middle (its joints lie a quarter further out)
+aw = prof(Y, (23.5, 1.25), (21.5, 1.5), (19.6, 1.5), (18, 1.2), (16.6, 1.4), (15.8, 1.4), (14.6, 1.1), (13.5, 1.1))
+af = prof(Y, (23.5, 1.5), (20.5, 1.6), (18, 1.3), (16.6, 1.6), (15, 1.3), (13.5, 1.2))
+S.fill(tube(AX, 0, aw, af, af, 6) & (Y > 13.75) & (Y < 23.75), ARM, CRIMSON)
+lattice(ARM, (Y > 14.75) & (Y < 23.5), AX, 0, aw, af, af, 19.5, band=2, quarter=16)
 # the elbow's guard: a band round it, a pointed plate on its outer side
-S.fill(tube(6.0, 0, 1.8, 1.8, 1.8, 6) & (Y > 17.5) & (Y < 18.25), ELBOW, MAUVE, 41)
-S.fill(hull(front=((7.0, 17.0), (8.25, 17.0), (8.5, 17.5), (8.5, 18.0), (8.0, 19.0), (7.75, 19.75), (7.0, 19.75)),
+S.fill(tube(AX, 0, 1.5, 1.75, 1.75, 6) & (Y > 17.5) & (Y < 18.25), ELBOW, MAUVE, 41)
+S.fill(hull(front=((6.5, 17.0), (7.5, 17.0), (7.75, 17.5), (7.75, 18.0), (7.5, 18.75), (7.25, 19.75), (6.5, 19.75)),
             side=even((.25, 19.75), (.75, 19.0), (1.25, 18.5), (1.75, 18.0), (1.75, 17.5), (1.25, 17.0))), ELBOW, MAUVE, 42)
 # the wrist's
-S.fill(tube(6.0, 0, 1.7, 1.7, 1.7, 6) & (Y > 13.75) & (Y < 14.75), WRIST, MAUVE, 43)
-S.fill(hull(front=((6.75, 13.5), (8.0, 13.5), (8.25, 14.0), (8.0, 14.75), (7.75, 15.75), (7.5, 16.25), (6.75, 16.25)),
+S.fill(tube(AX, 0, 1.5, 1.7, 1.7, 6) & (Y > 13.75) & (Y < 14.75), WRIST, MAUVE, 43)
+S.fill(hull(front=((6.5, 13.5), (7.25, 13.5), (7.5, 14.0), (7.5, 14.5), (7.25, 15.25), (7.0, 16.25), (6.5, 16.25)),
             side=even((.25, 16.25), (.75, 15.5), (1.25, 15.0), (1.75, 14.5), (1.75, 14.0), (1.25, 13.5))), WRIST, MAUVE, 44)
 
 # ================================================================ hands
 # a plain white block as broad as the arm, no fingers. Its back looks outwards: the wrist's guard comes down over it to a
 # point, and along its lower edge there is a green stone on each knuckle
-S.fill(S.box(4.25, 7.75, 11.5, 13.75, -1.75, 1.75) & ~((np.abs(A - 6) > 1.5) & (np.abs(Z) > 1.5)), HAND, WHITE, 51)
-S.fill(S.box(5.0, 7.0, 13.75, 14.25, -1.0, 1.0), HAND, WHITE, 51)              # (up into the wrist's band)
-S.fill(S.box(7.75, 8.0, 12.5, 13.75, -1.25, 1.25) & (Y > down(Z, Z, 12.5, 12.5)), HAND, MAUVE, 45)
+S.fill(S.box(AX - 1.5, AX + 1.5, 11.5, 13.75, -1.75, 1.75) & ~((np.abs(A - AX) > 1.25) & (np.abs(Z) > 1.5)), HAND, WHITE, 51)
+S.fill(S.box(AX - 1.0, AX + 1.0, 13.75, 14.25, -1.0, 1.0), HAND, WHITE, 51)              # (up into the wrist's band)
+S.fill(S.box(AX + 1.5, AX + 1.75, 12.5, 13.75, -1.25, 1.25) & (Y > down(Z, Z, 12.5, 12.5)), HAND, MAUVE, 45)
 for z0 in (-1.75, -.75, .25, 1.25):
-    S.fill(S.box(7.5, 8.0, 11.75, 12.25, z0, z0 + .5), HAND, GEM, 56)
+    S.fill(S.box(AX + 1.25, AX + 1.75, 11.75, 12.25, z0, z0 + .5), HAND, GEM, 56)
 
 # ================================================================ the shoulder pads
-S.fill(hull(front=((4.25, 21.0), (4.25, 23.75), (4.75, 24.25), (5.25, 24.75), (5.75, 25.0), (7.25, 25.0), (7.75, 24.75), (8.25, 24.25),
-                   (8.75, 23.5), (9.0, 22.5), (9.0, 21.0), (9.25, 20.5), (9.5, 20.0), (9.5, 19.5), (9.0, 19.5), (7.5, 20.0), (6.0, 20.5)),
-            side=even((1.75, 25.0), (2.25, 24.75), (2.75, 24.25), (3.0, 23.5), (3.0, 20.75), (3.25, 20.25), (3.25, 19.0)),
-            top=((4, -2.0), (4.5, -2.25), (5, -2.75), (5.5, -3.25), (8.25, -3.25), (8.75, -2.75), (9.25, -2.25), (9.5, -1.75),
-                 (9.5, 1.75), (9.25, 2.25), (8.75, 2.75), (8.25, 3.25), (5.5, 3.25), (5, 2.75), (4.5, 2.25), (4, 2.0))), PAD, WHITE, 61)
-S.clear((S.part == PAD) & hull(front=((4.5, 19), (4.5, 22.5), (5, 23.25), (8, 23.25), (8.5, 22.5), (8.5, 19)), side=even((2.5, 23.5), (2.5, 19)))
-        & (Y < line(A, (4, 21.5), (6, 21.25), (9, 20.5))))
+W = 8.0                                     # how far out they reach
+S.fill(hull(front=((4.25, 21.0), (4.25, 23.5), (4.5, 24.0), (4.75, 24.25), (W - 2.0, 24.25), (W - 1.25, 24.0), (W - .75, 23.5),
+                   (W - .5, 23.0), (W - .25, 22.0), (W - .25, 21.0), (W, 20.75), (W, 20.25), (W - .5, 20.25), (6.5, 20.5), (5.5, 20.75)),
+            side=even((1.5, 24.25), (2.0, 24.0), (2.5, 23.5), (2.75, 22.75), (2.75, 21.0), (3.0, 20.5), (3.0, 19.5)),
+            top=((4, -2.0), (4.5, -2.25), (5, -2.75), (5.5, -3.0), (W - 1.0, -3.0), (W - .5, -2.5), (W, -2.0),
+                 (W, 2.0), (W - .5, 2.5), (W - 1.0, 3.0), (5.5, 3.0), (5, 2.75), (4.5, 2.25), (4, 2.0))), PAD, WHITE, 61)
+S.clear((S.part == PAD) & hull(front=((4.5, 19), (4.5, 22.5), (5, 23.25), (W - 1.0, 23.25), (W - .5, 22.5), (W - .5, 19)), side=even((2.25, 23.5), (2.25, 19)))
+        & (Y < line(A, (4, 21.5), (6, 21.25), (W, 20.75))))
 # the round holes before and behind, open towards the chest between two hooks; dark red inside
-hole = ((A - 5.1) / .95) ** 2 + ((Y - 21.75) / .95) ** 2 <= 1
-S.clear(hole & (np.abs(Z) > 2.2) & (S.part == PAD))
-S.fill(hole & (np.abs(Z) > 2.0) & (np.abs(Z) < 2.5), PAD, HOLE, 62)
+hole = ((A - 5.0) / .82) ** 2 + ((Y - 21.75) / .82) ** 2 <= 1
+S.clear(hole & (np.abs(Z) > 2.0) & (S.part == PAD))
+S.fill(hole & (np.abs(Z) > 1.75) & (np.abs(Z) < 2.25), PAD, HOLE, 62)
 
 # ================================================================ the collar and the yoke
 # before, two lapels turned out over the chest; at the sides and behind, a wall round the neck
-lapel = poly(A, Y, ((4.5, 25.5), (4.5, 22.75), (4.25, 22.25), (4.0, 22.0), (3.0, 22.0), (2.5, 22.25), (2.25, 22.75), (2.5, 23.25), (2.75, 24.0), (3.25, 24.75), (3.5, 25.5)))
+lapel = poly(A, Y, ((4.5, 25.0), (4.5, 22.75), (4.25, 22.25), (4.0, 22.0), (3.0, 22.0), (2.5, 22.25), (2.25, 22.75), (2.5, 23.25), (2.75, 24.0), (3.25, 24.75), (3.5, 25.0)))
 S.fill(lapel & (Z > -3.0) & (Z < -2.0), YOKE, WHITE, 71, over=False)
-S.fill(S.box(3.75, 4.5, 22.25, 25.5, -2.0, 1.5) | S.box(3.75, 4.5, 22.25, 25.0, 1.5, 2.25) | S.box(3.25, 4.25, 22.25, 24.5, 2.0, 3.0), YOKE, WHITE, 71, over=False)
+S.fill(S.box(3.75, 4.5, 22.25, 25.0, -2.0, 1.5) | S.box(3.75, 4.5, 22.25, 24.75, 1.5, 2.25) | S.box(3.25, 4.25, 22.25, 24.5, 2.0, 3.0), YOKE, WHITE, 71, over=False)
 S.fill(S.box(-1, 3.5, 22.25, 24.25, 2.5, 3.25), YOKE, WHITE, 71, over=False)
-S.fill(S.box(4.5, 4.75, 24.75, 25.5, -2.75, 1.5) | S.box(4.5, 4.75, 23.5, 24.75, -1.75, 1.5), YOKE, WHITE, 71, over=False)
+S.fill(S.box(4.5, 4.75, 23.5, 24.75, -1.75, 1.5), YOKE, WHITE, 71, over=False)
 # the mauve lining that shows inside it, behind up to the head (no sky shows past the chin)
 lining = poly(A, Y, ((3.75, 25.0), (3.75, 23.0), (2.25, 22.75), (1.75, 23.0), (1.75, 23.5), (2.25, 24.0), (2.5, 24.5), (3.0, 25.0)))
 S.fill(lining & (Z > -2.5) & (Z < -2.0), YOKE, MAUVE, 74, over=False)
@@ -449,16 +461,14 @@ def steps(x, *cuts):
 
 @paints(61)
 def pads(q):
-    light = dome(q, 6.4, 21.0, 2.9, 3.8, 3.3)
+    light = dome(q, W - 2.1, 20.8, 2.3, 3.4, 3.0)
     t = 3 + steps(light, .02, .40, .70)
     # the flared rim: a line of shade over it, its lip bright
-    rim = line(q.a, (4.0, 20.75), (6.0, 20.5), (9.5, 20.25))
+    rim = line(q.a, (4.0, 21.25), (6.0, 21.0), (W, 20.75))
     t = np.where((q.y < rim + .25) & (q.y > rim), 2.6, t)
     t = np.where(q.y < rim, 5, t)
-    t = np.where(q.top, 5 - 1.0 * (q.y < 24.0) + 1.0 * (q.y > 24.9), t)
+    t = np.where(q.top, 5 - 1.0 * (q.y < 23.5) + 1.0 * (q.y > 24.2), t)
     t = np.where((q.a < 4.75) & ~q.top, np.minimum(t, 3), t)            # turned away towards the collar
-    # the fold from the hole down to the rim
-    t -= 1.0 * ((np.abs(q.z) > 2.5) & (q.a > 4.6) & (q.a < 7.0) & (q.y < 21.25 - .45 * (q.a - 4.6)) & (q.y > rim + .25))
     return t
 
 
@@ -488,45 +498,44 @@ def lining(q):
 
 @paints(21, 22, 23)
 def belly(q):
-    h = arched(q.a, q.y, q.z)
-    top = np.select([h > 17.25, h > 16.0], [18.5, 17.25], 16.0)
-    s = top - h                                         # how far under its upper edge
+    e = arches(q.a, q.z)
+    low = q.y < e[2]
+    s = np.where(low, e[2], np.where(q.y < e[1], e[1], e[0])) - q.y         # how far under its upper edge
     t = 2 + steps(s, .25, .5, .75)
-    t = t + 1.0 * ((s > .9) & (q.a < 1.0))
-    # its middle bulges between two seams
-    seam = 1.375 - .25 * (h < 14.75) - .5 * (h < 14.25)
-    t = np.where((np.abs(q.a - seam) < .13) & (s > .5) & q.front & ~q.flank, 3, t)
-    t = np.where((q.a > seam) & (q.a < 1.5) & q.front & ~q.flank & (h < 14.75), 4, t)
-    t = t - 1.0 * (q.side > .8) * (q.a > 2.5)
-    return np.where(q.front | (q.a > 2.5), t, np.where(q.a < .25, 2, t))
+    # the lowest turns away under itself towards the belt; all of them turn away towards the flanks
+    t = np.where(low & (s > .5), 5 - steps(s, 1.0, 1.75), t)
+    t = t - steps(q.a, 1.75, 2.5) * (s > .25)
+    # down its middle, a line between two muscles
+    t = np.where((q.a < .25) & (s > .5) & q.front & ~q.flank, np.minimum(t, 4) - 1, t)
+    return np.where(q.front | (q.a > 2.0), t, np.where(q.a < .25, 2, t))
 
 
-BELT_LOW = (0, 12), (1, 12), (1.75, 12.25), (2.75, 13), (3.75, 13.75), (4.5, 14.25), (5, 15)
-BELT_HIGH = (0, 13.75), (1, 13.75), (2, 14), (3, 14.75), (3.75, 15.5), (4.25, 15.75)
+BELT_LOW = (0, 12.5), (1, 12.5), (1.75, 12.75), (2.5, 13.25), (3.25, 13.75), (3.75, 14.25), (4.25, 15)
+BELT_HIGH = (0, 14), (2, 14), (2.75, 14.25), (3, 14.75), (3.25, 15.25), (3.5, 15.75)
 
 
 @paints(31)
 def belt(q):
     # polished metal: pale wings, a dark reflection and a streak of light down either side of its middle, its edges bright
-    x = q.a - .35 * (q.y - 13)
-    front = np.select([x < .8, x < 1.35, x < 2.0, x < 2.9, x < 3.8], [4, 3, 5, 4, 5], 6)
+    x = q.a - .35 * (q.y - 13.5)
+    front = np.select([x < .8, x < 1.2, x < 1.75, x < 2.4, x < 3.1], [4, 3, 5, 4, 5], 6)
     low, high = line(q.a, *BELT_LOW), line(q.a, *BELT_HIGH)
-    front = np.where((q.y - low < .3) & (q.a < 3.6), 5 + 1.0 * (x > 1.35) * (x < 2.0), front)
-    front = np.where((high - q.y < .3) & (q.a < 3.0), 5 + 1.0 * (x > 1.35) * (x < 2.0), front)
-    back = 4 + steps(q.y + .35 * q.a, 14.9, 16.2) + 1.0 * (np.abs(x - 1.9) < .38)
-    return np.where(q.front, front - 1.0 * q.flank * (q.a < 3), back - 1.0 * (q.deep == 0)) + .6 * q.top
+    front = np.where((q.y - low < .3) & (q.a < 3.1), 5 + 1.0 * (x > 1.2) * (x < 1.75), front)
+    front = np.where((high - q.y < .3) & (q.a < 3.0), 5 + 1.0 * (x > 1.2) * (x < 1.75), front)
+    back = 4 + steps(q.y + .35 * q.a, 15.1, 16.2) + 1.0 * (np.abs(x - 1.7) < .38)
+    return np.where(q.front, front - 1.0 * q.flank * (q.a < 2.5), back - 1.0 * (q.deep == 0)) + .6 * q.top
 
 
 @paints(32)
 def girdle(q):
     # before: in the belt's shadow, a streak, a pale tip
-    x = q.a - .35 * (q.y - 11)
+    x = q.a - .35 * (q.y - 11.5)
     front = np.select([x < .9, x < 1.3, x < 1.8], [3, 4, 5], 3)
     front = np.where(line(q.a, *BELT_LOW) - q.y < .55, 2 + 1.0 * (x > .9) * (x < 1.8), front)
-    front = np.where((q.y < 11.1) & (q.a < .8), 4 + 1.0 * (q.y < 10.8), front)
+    front = np.where((q.y < 11.6) & (q.a < .8), 4 + 1.0 * (q.y < 11.3), front)
     # behind, two shells with a groove between them
-    back = 4 - 1.0 * (q.y < 11.4) - 1.0 * (q.y < 10.75) - 1.0 * (q.a > 3.5) + 1.0 * ((q.y > 12.4) & (q.y < 13.1) & (np.abs(q.a - 1.9) < 1.3))
-    back = np.where(q.a < .5, 2, back) - 1.0 * (q.deep == 0)
+    back = 4 - 1.0 * (q.y < 11.65) - 1.0 * (q.y < 11.0) - 1.0 * (q.a > 3.25) + 1.0 * ((q.y > 12.65) & (q.y < 13.35) & (np.abs(q.a - 1.8) < 1.2))
+    back = np.where(q.a < .5, 2, back - 1.0 * (q.deep == 0))
     return np.where(q.front, front, back) + .6 * q.top
 
 
@@ -534,7 +543,7 @@ def girdle(q):
 def knee(q):
     # a cut stone: its upper half pale, its lower half mauve, one side of each in the light, its rim turned away
     t = np.where(q.y > 6.5, np.where(q.a < 2.0, 6, 5), np.where(q.a < 2.0, 4, 3))
-    t = np.where(np.abs(q.a - 2) > 1.25, t - 1, t)
+    t = np.where(np.abs(q.a - 2) > 1.0, t - 1, t)
     return t - .6 * ((q.y < 5.25) & (q.d == FRONT)) + .6 * q.top
 
 
@@ -576,7 +585,7 @@ def ends(q):
     # line of shade under the armour they come out of
     hand = q.y > 8
     foot, top = np.where(hand, 11.5, 0), np.where(hand, 13.5, 1.75)
-    across = np.floor(np.abs(np.where(q.flank, q.z, q.a - np.where(hand, 6, 2))) / STEP) * STEP
+    across = np.floor(np.abs(np.where(q.flank, q.z, q.a - np.where(hand, AX, 2))) / STEP) * STEP
     t = 5 - 1.0 * (q.y - foot < .5 + .5 * across) - 1.4 * q.under
     t = np.where((q.y > top) & ~q.top, 3, t)
     return t - 1.0 * (hand & (q.d == IN)) - .6 * (~hand & (q.d == BACK))

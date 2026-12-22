@@ -304,7 +304,7 @@ class KingCrimsonModelTest {
         @Override public void vertex(float x,float y,float z,float r,float g,float b,float a,float u,float v,int overlay,int light,float nx,float ny,float nz){seen.add(light);}
     }
     /**
-     * It wears the original's armour: Epitaph's pink face in a frame standing out over its brow, wide shoulder pads with a dark
+     * It wears the original's armour: Epitaph's pink face in a frame standing out over its brow, round shoulder pads with a dark
      * hole before and behind, a belly of white plates before and behind, green scales down the small of its back, a belt whose
      * wings stand out past its waist, a cut stone on either knee, a pointed guard with a black triangle on either elbow and
      * wrist, four green stones along the knuckles of either hand, green stones on its ankles.
@@ -315,15 +315,15 @@ class KingCrimsonModelTest {
         for(var t:texels()){
             int s=t.x<0?0:1,r=t.rgb>>16&255,g=t.rgb>>8&255,b=t.rgb&255;float x=Math.abs(t.x);boolean white=Math.min(r,Math.min(g,b))>140,ink=sum(t.rgb)<90;
             if(t.y>28&&t.z<-3.9f&&x<1.6f&&r>b+25&&b>g+15&&r>140)pink++;
-            if(x>8&&t.y>20&&white)pads[s]++;
+            if(x>6&&t.y>20&&white)pads[s]++;
             if(x>4&&x<6.2f&&t.y>20.7f&&t.y<22.8f&&Math.abs(t.z)>1.9f&&Math.abs(t.z)<2.6f&&t.axis==2&&crimson(t.rgb|0x500000)&&sum(t.rgb)<230)holes[s]++;
             if(t.y>14&&t.y<18.6f&&x<2.9f&&white){if(t.z<-1.6f)plates++;if(t.z>1.6f)behind++;}
             if(t.y>13.9f&&t.y<18.1f&&x<.6f&&t.z>2.2f&&green(t.rgb))scales++;
-            if(x>4.3f&&x<5.1f&&t.y>13.9f&&t.y<15.9f&&!white&&!crimson(t.rgb)&&Math.abs(t.z)<2.9f)wings[s]++;
+            if(x>3.3f&&x<4.3f&&t.y>13.9f&&t.y<15.9f&&!white&&!crimson(t.rgb)&&Math.abs(t.z)<2.6f)wings[s]++;
             if(t.y>4.4f&&t.y<8.6f&&t.z<-1.9f&&x<3.7f)knees[s]++;
-            if(x>7.9f&&t.y>16.9f&&t.y<19.8f&&ink)elbows[s]++;
-            if(x>7.4f&&t.y>13.4f&&t.y<16.3f&&ink)wrists[s]++;
-            if(x>7.4f&&t.y>11.6f&&t.y<12.4f&&green(t.rgb)){stones[s]++;if(t.axis==0&&s==0)knuckles.add((int)Math.floor(t.z*4));}
+            if(x>7.2f&&t.y>16.9f&&t.y<19.8f&&ink)elbows[s]++;
+            if(x>6.9f&&t.y>13.4f&&t.y<16.3f&&ink)wrists[s]++;
+            if(x>6.9f&&t.y>11.6f&&t.y<12.4f&&green(t.rgb)){stones[s]++;if(t.axis==0&&s==0)knuckles.add((int)Math.floor(t.z*4));}
             if(t.y>1.4f&&t.y<3.8f&&green(t.rgb))ankles[s]++;
         }
         int row=0;for(int z:knuckles)if(!knuckles.contains(z-1))row++;
@@ -331,8 +331,8 @@ class KingCrimsonModelTest {
         assertEquals(4,row,"a stone on each of the four knuckles: "+knuckles);
         for(int s=0;s<2;s++){
             String which=s==0?"right ":"left ";
-            assertTrue(pads[s]>600,which+"shoulder pad: "+pads[s]);assertTrue(holes[s]>60,which+"pad's holes: "+holes[s]);assertTrue(wings[s]>60,which+"wing of the belt: "+wings[s]);
-            assertTrue(knees[s]>150,which+"knee: "+knees[s]);assertTrue(elbows[s]>=20,which+"elbow's black triangle: "+elbows[s]);assertTrue(wrists[s]>=20,which+"wrist's: "+wrists[s]);
+            assertTrue(pads[s]>600,which+"shoulder pad: "+pads[s]);assertTrue(holes[s]>40,which+"pad's holes: "+holes[s]);assertTrue(wings[s]>60,which+"wing of the belt: "+wings[s]);
+            assertTrue(knees[s]>120,which+"knee: "+knees[s]);assertTrue(elbows[s]>=20,which+"elbow's black triangle: "+elbows[s]);assertTrue(wrists[s]>=20,which+"wrist's: "+wrists[s]);
             assertTrue(stones[s]>=32,which+"hand's stones: "+stones[s]);assertTrue(ankles[s]>40,which+"ankle's stones: "+ankles[s]);
         }
     }
@@ -386,11 +386,12 @@ class KingCrimsonModelTest {
      * No fingers and no shoes (2.226.1, user request: "마크 스킨으로 신발 손가락 넣으니까 존나 짜치는데 빼는 대신에 자연스럽게
      * 마감해줘"): an arm and a leg each end in one plain block about as broad as the limb, as a skin's do. Seen from ahead and
      * from its side the block is whole at every height, with no gap in it and no step from height to height, its end is flat,
-     * and a leg's reaches no further ahead than behind (no toe).
+     * and a leg's reaches no further ahead than behind (no toe). An arm's is as a slim skin's, narrower across than it is deep
+     * (2.226.2).
      */
     @Test void itsArmsAndLegsEndInPlainBlocks()throws Exception{
         for(int side=-1;side<=1;side+=2)for(boolean leg:new boolean[]{false,true}){
-            String which=(side<0?"right ":"left ")+(leg?"leg":"arm");float end=leg?0:11.5f,high=leg?1.75f:13.25f,middle=side*(leg?2:6);
+            String which=(side<0?"right ":"left ")+(leg?"leg":"arm");float end=leg?0:11.5f,high=leg?1.75f:13.25f,middle=side*(leg?2:5.75f);int broad=leg?14:12;
             var ahead=new java.util.TreeMap<Integer,java.util.TreeSet<Integer>>();var aside=new java.util.TreeMap<Integer,java.util.TreeSet<Integer>>();
             int flat=0;float front=0,back=0;
             for(var t:texels()){
@@ -405,13 +406,43 @@ class KingCrimsonModelTest {
             }
             assertEquals(7,ahead.size(),which+"'s end from its foot up");
             for(var view:java.util.List.of(ahead,aside))for(var row:view.entrySet()){
-                var across=row.getValue();int wide=across.last()-across.first()+1;
+                var across=row.getValue();int wide=across.last()-across.first()+1,least=view==ahead?broad:14;
                 assertEquals(wide,across.size(),which+" has no gap at "+row.getKey()/4f+" units up: "+across);
-                assertTrue(wide>=14&&wide<=16,which+" is as broad as the limb at "+row.getKey()/4f+" units up: "+wide+" blocks");
+                assertTrue(wide>=least&&wide<=least+2,which+" is as broad as the limb at "+row.getKey()/4f+" units up: "+wide+" blocks");
             }
-            assertEquals(14*14-4,flat,which+"'s end is one flat face, its corners off");
+            assertEquals(broad*14-4,flat,which+"'s end is one flat face, its corners off");
             assertTrue(front>-2.01f&&back<2.01f,which+"'s end goes from "+front+" to "+back+": nothing sticks out of it");
         }
+    }
+    /**
+     * Slim, by the proportions of the anime's (2.226.2, user request: "뭐지 어깨가 너무 넓나 좀 뭔가 애가 뚱뚱하냐"): its shoulder pads
+     * together no wider than twice its head, a player's shoulders (they were 19 units; the anime's come to 15 with a chest as
+     * wide as this one's), and nothing else of it wider than they are; its trunk drawn in from its chest to a waist two thirds
+     * as wide, its belly behind its chest (no paunch); its belt's wings no wider than its chest; its arms as slim as a slim
+     * skin's under the lattice.
+     */
+    @Test void itIsSlimAndDrawnInAtTheWaist()throws Exception{
+        String[] trunk={"hips","torso","chest"};
+        float head=2*reach(25,31.9f,0,"head"),pads=2*reach(20,24.5f,0,"right_arm","left_arm"),chest=2*reach(20,22,0,trunk);
+        assertTrue(pads>=15&&pads<=2*head+.1f,"its shoulders "+pads+" across, its head "+head);
+        for(var t:texels())assertTrue(Math.abs(t.x)<=pads/2,"as wide as its shoulders at the widest: "+t.x+" at "+t.y);
+        float waist=2*reach(16,16.5f,0,trunk),wings=2*reach(14,16,0,trunk),last=waist;
+        assertTrue(waist<.7f*chest,"its waist "+waist+", its chest "+chest);
+        assertTrue(wings>waist+2&&wings<=chest+.1f,"its belt's wings "+wings+", its waist "+waist+", its chest "+chest);
+        for(float y=16.5f;y<20;y+=.5f){float wide=2*reach(y,y+.5f,0,trunk);assertTrue(wide>=last-.01f,"wider and wider up to its chest: "+wide+" at "+y+" over "+last);last=wide;}
+        float belly=reach(14,18,2,trunk),breast=reach(19.5f,22,2,trunk);
+        assertTrue(belly<breast-.4f,"its belly "+belly+" out before it, its chest "+breast);
+        for(int side=-1;side<=1;side+=2){
+            float in=9,out=0;
+            for(var t:texels())if(t.x*side>0&&t.y>15&&t.y<17.4f&&t.axis==0&&(crimson(t.rgb)||sum(t.rgb)>660)&&carrier(mesh(),t.quad).endsWith("_forearm")){in=Math.min(in,Math.abs(t.x));out=Math.max(out,Math.abs(t.x));}
+            assertTrue(out-in>=2.5f&&out-in<=3.51f,(side<0?"right":"left")+" arm "+(out-in)+" across");
+        }
+    }
+    /** How far the body reaches out from its middle (axis 0) or out before it (axis 2) between two heights: what these bones carry most of. */
+    private static float reach(float low,float high,int axis,String... bones)throws Exception{
+        var m=mesh();var of=Set.of(bones);float far=0;
+        for(var t:texels())if(t.axis==axis&&t.y>low&&t.y<high&&of.contains(carrier(m,t.quad)))far=Math.max(far,axis==0?Math.abs(t.x):-t.z);
+        return far;
     }
     /** Its hands are its arms' (a rush's afterimage of an arm draws them), and coming out of its user it holds its two fists before it, side by side, not in each other. */
     @Test void itsHandsAreItsArmsAndItsFistsMeetBeforeIt()throws Exception{
@@ -420,7 +451,7 @@ class KingCrimsonModelTest {
         var summon=fists("summon");double apart=0;
         for(int i=0;i<3;i++)apart+=Math.pow(summon.getAsJsonArray("left").get(i).getAsDouble()-summon.getAsJsonArray("right").get(i).getAsDouble(),2);
         apart=Math.sqrt(apart);
-        assertTrue(apart>3&&apart<5,"its fists "+apart+" units apart, each 3.5 across");
+        assertTrue(apart>3&&apart<5,"its fists "+apart+" units apart, each 3 across");
         for(String side:new String[]{"right","left"})assertTrue(summon.getAsJsonArray(side).get(2).getAsDouble()<-6,side+" fist before its belly");
     }
     /** Going over from one stance to another every bone turns the short way, never more than 12 degrees in a 60 fps frame, and ends in the stance. */
@@ -465,7 +496,7 @@ class KingCrimsonModelTest {
         for(var side:new String[]{"left","right"}){
             var f=idle.getAsJsonArray(side);var s=idle.getAsJsonArray(side+"_shoulder");
             assertTrue(f.get(1).getAsDouble()<s.get(1).getAsDouble()-6,side+" hand hanging below its shoulder");
-            assertTrue(Math.abs(f.get(0).getAsDouble())>5.5||f.get(2).getAsDouble()<-3.5&&Math.abs(f.get(0).getAsDouble())>5,side+" hand by its side, beside its hips or ahead of them: "+f);
+            assertTrue(Math.abs(f.get(0).getAsDouble())>5.5||f.get(2).getAsDouble()<-3.5&&Math.abs(f.get(0).getAsDouble())>4,side+" hand by its side, beside its hips or ahead of them: "+f);
         }
         assertTrue(idle.getAsJsonArray("right").get(2).getAsDouble()<idle.getAsJsonArray("left").get(2).getAsDouble()-2,"its right hand the further ahead");
         var poses=json("/assets/celestialfall/stands/king_crimson_poses.json").getAsJsonObject("idle");

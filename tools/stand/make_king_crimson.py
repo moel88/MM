@@ -1,6 +1,6 @@
-"""King Crimson's stances (2.225.0, fitted to its new body 2.226.0, its hands and feet plain blocks 2.226.1): the body
-tools/stand/sculpt_king_crimson.py makes, with the skeleton the game turns (Gold Experience's own look's: the same joints at
-the same places, as Crazy Diamond's, but no ankles, and the eyes besides).
+"""King Crimson's stances (2.225.0, fitted to its new body 2.226.0, its hands and feet plain blocks 2.226.1, slimmer with
+its arms closer to it 2.226.2): the body tools/stand/sculpt_king_crimson.py makes, with the skeleton the game turns (Gold
+Experience's own look's: the same joints at the same places, as Crazy Diamond's, but no ankles, and the eyes besides).
 
 usage: python3 tools/stand/make_king_crimson.py [OUT]
 
@@ -69,9 +69,11 @@ BODY = load_mesh(ROOT / f'stands/{NAME}_mesh.bin')
 
 # where the stances are written from (units): the top of the shoulders, 1.1 over the shoulder's joint
 SY = float(PIVOT['left_arm'][1]) + 1.1
-# an arm reaches with the middle of its fist, the block it ends in; it strikes with that block's end
-GRIPS = {s: (float(PIVOT[s + '_hand'][0]), 12.6, 0.0) for s in ('left', 'right')}
-KNUCKLES = {s: (float(PIVOT[s + '_hand'][0]), 11.5, 0.0) for s in ('left', 'right')}
+# an arm reaches with the middle of its fist, the block it ends in; it strikes with that block's end (an arm's middle lies a
+# quarter of a unit further in than its joints do)
+MIDDLE = {'left': 5.75, 'right': -5.75}
+GRIPS = {s: (x, 12.6, 0.0) for s, x in MIDDLE.items()}
+KNUCKLES = {s: (x, 11.5, 0.0) for s, x in MIDDLE.items()}
 # an arm's length from the shoulder's joint to the middle of its fist (units): a held arm's grip is written in these
 ARM = float(np.linalg.norm(PIVOT['left_forearm'] - PIVOT['left_arm']) + np.linalg.norm(np.array(GRIPS['left']) - PIVOT['left_forearm']))
 
@@ -79,7 +81,7 @@ ARM = float(np.linalg.norm(PIVOT['left_forearm'] - PIVOT['left_arm']) + np.linal
 POSES = {
     # standing as it is built, for looking at the model: its arms a little off its belt's wings and turned out, so that the
     # backs of its hands (their guards' points, the green stones on their knuckles) are seen from ahead
-    'stand': {'right_arm': {'rot': (0, -16, 11)}, 'left_arm': {'rot': (0, 16, -11)},
+    'stand': {'right_arm': {'rot': (0, -16, 7)}, 'left_arm': {'rot': (0, 16, -7)},
               'right_forearm': {'rot': (-6, -14, 0)}, 'left_forearm': {'rot': (-6, 14, 0)}},
     # floating at rest (my own, the user asked for the model only: "질문 ㄴㄴ"): the boss's stand looming behind him, a
     # predator about to strike. Hunched forward over its chest with its chin down, to glare from under Epitaph's brow;
@@ -92,8 +94,8 @@ POSES = {
         'chest': {'rot': (5, 2, 0)},
         'neck': {'rot': (-4, 1, 0)},
         'head': {'rot': (0, 2, 0)},
-        'right_arm': {'rot': (-14, -20, 17)}, 'right_forearm': {'rot': (-34, -16, 0)}, 'right_hand': {'rot': (-4, 0, 0)},
-        'left_arm': {'rot': (-4, 20, -16)}, 'left_forearm': {'rot': (-18, 16, 0)}, 'left_hand': {'rot': (-2, 0, 0)},
+        'right_arm': {'rot': (-14, -20, 12)}, 'right_forearm': {'rot': (-34, -16, 0)}, 'right_hand': {'rot': (-4, 0, 0)},
+        'left_arm': {'rot': (-4, 20, -12)}, 'left_forearm': {'rot': (-18, 16, 0)}, 'left_hand': {'rot': (-2, 0, 0)},
         'right_leg': {'rot': (-10, 0, 4)}, 'right_shin': {'rot': (26, 0, 0)},
         'left_leg': {'rot': (4, 0, -3)}, 'left_shin': {'rot': (20, 0, 0)},
     },
