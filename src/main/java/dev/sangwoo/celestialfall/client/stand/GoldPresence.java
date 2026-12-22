@@ -25,8 +25,8 @@ import net.minecraft.util.math.Vec3d;
  * its pose, floats at their right shoulder a little behind them and goes back ({@link GoldTimeline}). One already out
  * when its user comes into sight is simply there. It follows its user once a tick and is drawn between ticks from the
  * tick before and the tick after, its look worked out for the frame's own moment. Coming out and going back, faint
- * golden afterimages trail it. While it is out it and its user are wrapped in a golden aura (StandAuraLayer's gold),
- * which comes and goes with its glow. Called out or back by its user (Q) it is heard as Star Platinum is (2.188.0,
+ * golden afterimages trail it. While it is out it and its user are wrapped in its golden aura (StandAuraLayer.Look.LIFE:
+ * vines of light growing round them), which comes and goes with its glow. Called out or back by its user (Q) it is heard as Star Platinum is (2.188.0,
  * StandCall; it had no sound till then, the user's answer at 2.146.0): its own call as it starts to come out (the
  * user's recording), the sound Star Platinum goes with as it starts to go back (the user's answer "넣기").
  * <p>
@@ -225,19 +225,16 @@ public final class GoldPresence {
     }
     /**
      * The golden aura's bearers this frame: each stand that shows and its user, as strong as its glow (none round one
-     * stopped in a time stop: its flames would stir). Returns how much brighter it burns as one opens into its pose.
+     * stopped in a time stop: its flames would stir).
      */
-    static float bearers(MinecraftClient mc,WorldRenderContext c,List<StandAuraLayer.Bearer> into){
-        float flare=0;
+    static void bearers(MinecraftClient mc,WorldRenderContext c,List<StandAuraLayer.Bearer> into){
         for(var s:ALL.values()){
             if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible()||StandTimeStop.stopped(p))continue;
             var look=s.puppet.look;float k=MathHelper.clamp(look.glow,0,1);
             if(k<.01f)continue;
-            if(s.drawn)into.add(new StandAuraLayer.Bearer(s.puppet,StandAuraLayer.STAND,k,false,true));
-            if(StandPresence.shows(c,p))into.add(new StandAuraLayer.Bearer(p,StandAuraLayer.USER,k,false,true));
-            flare=Math.max(flare,look.glow-1);
+            if(s.drawn)into.add(StandAuraLayer.Bearer.stand(s.puppet,p,k,StandAuraLayer.Look.LIFE,0,look.glow-1));
+            if(StandPresence.shows(c,p))into.add(StandAuraLayer.Bearer.user(p,k,StandAuraLayer.Look.LIFE,0,look.glow-1));
         }
-        return flare;
     }
 
     private static final class Presence {

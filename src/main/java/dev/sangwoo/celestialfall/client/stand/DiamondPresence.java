@@ -29,8 +29,8 @@ import net.minecraft.util.math.Vec3d;
  * little behind them breathing heavily (its own idle) and goes back ({@link DiamondTimeline}). One already out when its
  * user comes into sight is simply there. It follows its user once a tick by a critically damped spring and is drawn
  * between ticks (GoldFollow), its look worked out for the frame's own moment. Coming out and going back, faint pink
- * afterimages trail it. While it is out it and its user are wrapped in a pink aura (StandAuraLayer's pink), which comes
- * and goes with its glow. (2.187.0, user request: "이번에는 Q소환 효과음 q해제 효과음은 스타플래티나랑 골익이랑 똑같이")
+ * afterimages trail it. While it is out it and its user are wrapped in its aura (StandAuraLayer.Look.GEM: pink, light
+ * cut as a gem is), which comes and goes with its glow. (2.187.0, user request: "이번에는 Q소환 효과음 q해제 효과음은 스타플래티나랑 골익이랑 똑같이")
  * Called out or back by its user (Q) it is heard as Star Platinum is (StandCall): its own call as it starts to come
  * out, the same sound as Star Platinum's as it starts to go back; out or back otherwise, it is silent.
  * <p>
@@ -274,10 +274,9 @@ public final class DiamondPresence {
     static final float FLURRY_RED=1f,FLURRY_GREEN=.98f,FLURRY_BLUE=.9f;
     /**
      * The pink aura's bearers this frame: each stand that shows and its user, as strong as its glow (none round one
-     * stopped in a time stop: its flames would stir). Returns how much brighter it burns as one opens into its pose.
+     * stopped in a time stop: its flames would stir).
      */
-    static float bearers(MinecraftClient mc,WorldRenderContext c,List<StandAuraLayer.Bearer> into){
-        float flare=0;
+    static void bearers(MinecraftClient mc,WorldRenderContext c,List<StandAuraLayer.Bearer> into){
         for(var s:ALL.values()){
             if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible()||StandTimeStop.stopped(p))continue;
             var look=s.puppet.look;float k=MathHelper.clamp(look.glow,0,1);
@@ -285,11 +284,9 @@ public final class DiamondPresence {
             // (2.172.0) yellow as far as its restoration mode has turned it
             float yellow=DiamondMode.amount(p,c.tickDelta());
             // (2.181.0) none round its arms seen from its own eyes (round the lens it would wash the frame)
-            if(s.drawn&&!(s.beat!=null&&DiamondBeatdown.povOnCamera(s.beat,c.tickDelta())))into.add(new StandAuraLayer.Bearer(s.puppet,StandAuraLayer.STAND,k,false,false,true,yellow));
-            if(StandPresence.shows(c,p))into.add(new StandAuraLayer.Bearer(p,StandAuraLayer.USER,k,false,false,true,yellow));
-            flare=Math.max(flare,look.glow-1);
+            if(s.drawn&&!(s.beat!=null&&DiamondBeatdown.povOnCamera(s.beat,c.tickDelta())))into.add(StandAuraLayer.Bearer.stand(s.puppet,p,k,StandAuraLayer.Look.GEM,yellow,look.glow-1));
+            if(StandPresence.shows(c,p))into.add(StandAuraLayer.Bearer.user(p,k,StandAuraLayer.Look.GEM,yellow,look.glow-1));
         }
-        return flare;
     }
 
     private static final class Presence {

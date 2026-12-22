@@ -31,7 +31,7 @@
 
 - 전투 공통 `rules/common/`: `engine.md` 전투 엔진(퍼펙트 가드·회피·판정·지연 보정·예측, 엔진으로 옮긴 평타와 스킬) · `cooldowns.md` 쿨타임은 스킬이 끝난 뒤에 돈다, 긴 쿨타임(아토믹·시간 정지·비트다운) · `hit-reactions.md` 무력화, 평타 경직 · `cutscene-glow.md` 컷씬 스킬은 하늘색으로 빛난 뒤 시전 · `health.md` 캐릭터마다 다른 체력 · `death-respawn.md` 죽음과 자동 부활 · `base-motion.md` 기본 모션(서기·걷기·달리기·대시·맨손 평타) · `shift-lock.md` 시프트 잠금 · `view.md` 시야 배율과 맞을 때의 화면
 - 화면 `rules/ui/`: `hit-counter.md` 히트 수 표시 · `cooldown-hud.md` 쿨타임 표시 · `danger-banner.md` 인컴뱃(위험) 배너 · `gacha.md` 스탠드 뽑기 · `menu.md` ESC 메뉴와 왼쪽 아래 메뉴 버튼 · `player-list.md` 플레이어 목록
-- 스탠드 공통 `rules/stands/`: `skins.md` 스탠드 스킨 · `idle.md` 스탠드가 쉬는 동안의 동작 · `arrow.md` 스탠드 화살(가슴에 꽂아 스탠드를 얻음)
+- 스탠드 공통 `rules/stands/`: `skins.md` 스탠드 스킨 · `idle.md` 스탠드가 쉬는 동안의 동작 · `aura.md` 스탠드마다 다른 아우라(별과 성운·생명의 덩굴·깎은 보석·실) · `arrow.md` 스탠드 화살(가슴에 꽂아 스탠드를 얻음)
 - 월드 `rules/world/`: `map.md` 맵(Azure Garden, 해안 마을, 모래시계 섬, 셰이더, 트인 정도) · `meteor.md` 운석·운석 곡괭이·제작소·스탠드 화살 제작 · `vanilla-command.md` `/botand vanilla`
 - 카게노: `rules/kageno.md` 평타 4타, E, R, T홀드, 아토믹(G)과 아토믹 더미, 평타·E 소리
 - 스타플래티나 `rules/star-platinum/`: `model.md` 모델(2.227.0에 킹 크림슨처럼 처음부터 새로 만듦: 원작의 디자인을 0.25칸 블록으로 깎고 빛을 칠함, 손가락·신발 없음, 갈기·스카프 꼬리·허리천은 흩날림. 2.227.1부터 머리는 킹 크림슨처럼 네모난 작은 블록이고 얼굴은 깔끔하게, 몸은 넓고 굵은 근육질('못생기게 나왔어', '얼굴도 너무 크고', '너무 말랐어'). 전 모습은 스킨 '픽셀') · `summon.md` 스탠드(Q 소환) · `m1.md` 평타 · `e-rush.md` E 러시 · `r-punch.md` R 강펀치 · `t-finger.md` T 스타 핑거 · `y-inhale.md` Y 흡입 · `g-beatdown.md` G 비트다운 · `h-timestop.md` H 시간 정지

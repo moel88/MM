@@ -29,8 +29,8 @@ import org.joml.Vector3f;
  * of its user, floats at their right shoulder a little behind them and goes back ({@link StoneTimeline}). One already out
  * when its user comes into sight is simply there. It follows its user once a tick by a critically damped spring and is
  * drawn between ticks (GoldFollow), its look worked out for the frame's own moment, its whole body leaning as it goes.
- * Coming out and going back, faint blue afterimages trail it. While it is out it and its user are wrapped in a blue aura
- * (StandAuraLayer's blue: the blue of its body), which comes and goes with its glow.
+ * Coming out and going back, faint blue afterimages trail it. While it is out it and its user are wrapped in its blue aura
+ * (StandAuraLayer.Look.THREAD: threads winding round them), which comes and goes with its glow.
  * <p>
  * (2.197.0, user request: "스톤프리도 다른 스탠드들 처럼 생기를 넣어주자") It is alive as the others are: it comes out curled
  * up, opens into a pose and settles into floating at rest, where it breathes, sways and ripples its fingers (StoneTimeline,
@@ -297,10 +297,9 @@ public final class StonePresence {
     }
     /**
      * The blue aura's bearers this frame: each stand that shows and its user, as strong as its glow (none round one
-     * stopped in a time stop: its flames would stir). Returns how much brighter it burns just after one has come out.
+     * stopped in a time stop: its flames would stir).
      */
-    static float bearers(MinecraftClient mc,WorldRenderContext c,List<StandAuraLayer.Bearer> into){
-        float flare=0;
+    static void bearers(MinecraftClient mc,WorldRenderContext c,List<StandAuraLayer.Bearer> into){
         for(var s:ALL.values()){
             if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible()||StandTimeStop.stopped(p))continue;
             // (2.216.0) none round it and its user through its beatdown's shots on this client's cutscene camera (the
@@ -308,11 +307,9 @@ public final class StonePresence {
             if(StoneBeatdown.unlit(s.owner,mc.getTickDelta()))continue;
             var look=s.puppet.look;float k=MathHelper.clamp(look.glow,0,1);
             if(k<.01f)continue;
-            if(s.drawn)into.add(StandAuraLayer.Bearer.blue(s.puppet,StandAuraLayer.STAND,k));
-            if(StandPresence.shows(c,p))into.add(StandAuraLayer.Bearer.blue(p,StandAuraLayer.USER,k));
-            flare=Math.max(flare,look.glow-1);
+            if(s.drawn)into.add(StandAuraLayer.Bearer.stand(s.puppet,p,k,StandAuraLayer.Look.THREAD,0,look.glow-1));
+            if(StandPresence.shows(c,p))into.add(StandAuraLayer.Bearer.user(p,k,StandAuraLayer.Look.THREAD,0,look.glow-1));
         }
-        return flare;
     }
 
     /** (2.216.0) Its beatdown's rush's many arms: how strongly they show (of the E rush's: added light, as its), and their pale lavender (the clip's). */

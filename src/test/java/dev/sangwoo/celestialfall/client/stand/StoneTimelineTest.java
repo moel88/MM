@@ -117,15 +117,16 @@ class StoneTimelineTest {
     }
     /** It is Stone Free's user's Q, and its aura is its own blue, apart from the other stands' colours. */
     @Test void itsAuraIsItsOwnBlue()throws Exception{
-        String frag;
-        try(var in=getClass().getResourceAsStream("/assets/celestialfall/shaders/aura/aura.frag")){assertNotNull(in);frag=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);}
-        assertTrue(frag.contains("uniform vec4 BlueBox;"),"the shader takes the blue ones' box");
-        // (2.191.0) its flames' tones: deep at the tips, its colour, bright along the body
-        var m=java.util.regex.Pattern.compile("within\\(BlueBox,px\\)\\)\\{kind=3;deep=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\);main=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\);lite=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)").matcher(frag);
-        assertTrue(m.find(),"the blue ones' colours");
-        for(int i=0;i<3;i++){
-            float r=Float.parseFloat(m.group(1+3*i)),g=Float.parseFloat(m.group(2+3*i)),b=Float.parseFloat(m.group(3+3*i));
-            assertTrue(b>g&&g>r,"blue: "+r+", "+g+", "+b);
+        // (2.233.0) its haze's and its threads' colours, from the deepest to the palest
+        for(String file:new String[]{"haze_thread.frag","thread.frag"}){
+            String frag;
+            try(var in=getClass().getResourceAsStream("/assets/celestialfall/shaders/aura/"+file)){assertNotNull(in);frag=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);}
+            var m=java.util.regex.Pattern.compile("(navy|azure|sky|pale)=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(frag);int seen=0;
+            while(m.find()){
+                float r=Float.parseFloat(m.group(2)),g=Float.parseFloat(m.group(3)),b=Float.parseFloat(m.group(4));
+                assertTrue(b>g&&g>r,"blue: "+m.group());seen++;
+            }
+            assertEquals(4,seen,file+"'s colours");
         }
         assertTrue(StonePresence.GHOST_BLUE>StonePresence.GHOST_GREEN&&StonePresence.GHOST_GREEN>StonePresence.GHOST_RED,"its afterimages a paler blue");
     }

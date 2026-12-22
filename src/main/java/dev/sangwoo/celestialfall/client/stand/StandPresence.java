@@ -33,7 +33,7 @@ import org.lwjgl.glfw.GLFW;
  * (swinging round as they turn, trailing a little as they move, never inside them) and is drawn between ticks from the
  * tick before and the tick after, with its look worked out for the frame's own moment, so it moves at the frame rate.
  * Coming out and going back, faint blue afterimages trail it. While it is out it and its user are wrapped in its aura
- * (StandAuraLayer, 2.53.0), which comes and goes with its glow. Rushing (2.57.0, StandRush), afterimages of its flying
+ * (StandAuraLayer.Look.STAR), which comes and goes with its glow. Rushing (2.57.0, StandRush), afterimages of its flying
  * arms alone, see-through and violet, throw their own fists beside it. Called out or back (Q, 2.72.0), it is heard as
  * it starts to (StandCall). Floating at rest beside a still user (2.166.0) it does something now and then and blinks
  * (StarIdle; when, StandIdle: on its own look's body alone).
@@ -182,7 +182,7 @@ public final class StandPresence {
         StoneBeatdownRender.render(mc,c,hidden||painted||StoneBeatdown.BARE);
         // (2.217.0) and the cell its cutscene is seen in, on its cutscene's camera alone
         if(!hidden&&!painted)StoneCage.render(mc,c);
-        if(ALL.isEmpty()||hidden||painted||stone){glow(mc,c,new ArrayList<>(),0);return;}
+        if(ALL.isEmpty()||hidden||painted||stone){glow(mc,c,new ArrayList<>());return;}
         float delta=c.tickDelta();var cam=c.camera().getPos();var dispatcher=mc.getEntityRenderDispatcher();frames++;
         for(var s:ALL.values()){
             s.drawn=false;
@@ -258,18 +258,18 @@ public final class StandPresence {
         }
         // the aura round each stand that shows and round its user, as strong as its glow (not the user the camera looks
         // out of: their body is not drawn)
-        var bearers=new ArrayList<StandAuraLayer.Bearer>();float flare=0;
+        var bearers=new ArrayList<StandAuraLayer.Bearer>();
         for(var s:ALL.values()){
             if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible())continue;
             // (none round one stopped in a time stop, 2.67.0: its flames would stir)
             if(StandTimeStop.stopped(p))continue;
             var look=s.puppet.look;float k=auraOf(look);
             if(k<.01f)continue;
-            if(s.drawn)bearers.add(new StandAuraLayer.Bearer(s.puppet,StandAuraLayer.STAND,k));
-            if(shows(c,p))bearers.add(new StandAuraLayer.Bearer(p,StandAuraLayer.USER,k));
-            flare=Math.max(flare,look.glow-1);
+            float flare=look.glow-1;
+            if(s.drawn)bearers.add(StandAuraLayer.Bearer.stand(s.puppet,p,k,StandAuraLayer.Look.STAR,0,flare));
+            if(shows(c,p))bearers.add(StandAuraLayer.Bearer.user(p,k,StandAuraLayer.Look.STAR,0,flare));
         }
-        glow(mc,c,bearers,flare);
+        glow(mc,c,bearers);
     }
     /** Whether this player's body shows to the camera (not the one it looks out of in the first person, and in view). */
     static boolean shows(WorldRenderContext c,PlayerEntity p){
@@ -278,18 +278,18 @@ public final class StandPresence {
         return !eyes&&!StandBeatdown.hidden(p)&&!StoneBeatdown.hidden(p)&&!(dev.sangwoo.celestialfall.client.xchara.XCharaClient.spaceHidden()||dev.sangwoo.celestialfall.client.samurai.SamuraiClient.flat())&&(c.frustum()==null||c.frustum().isVisible(p.getBoundingBox().expand(1)));
     }
     /** The aura's bearers, and every body glowing sky blue as it uses a skill with a cutscene (CutsceneFlash), drawn round them. */
-    private static void glow(MinecraftClient mc,WorldRenderContext c,List<StandAuraLayer.Bearer> bearers,float flare){
+    private static void glow(MinecraftClient mc,WorldRenderContext c,List<StandAuraLayer.Bearer> bearers){
         for(var g:dev.sangwoo.celestialfall.client.CutsceneFlash.glowing(mc,c.tickDelta()))
-            if(shows(c,g.player()))bearers.add(new StandAuraLayer.Bearer(g.player(),StandAuraLayer.GLOW,g.strength()));
-        // (2.137.0) X Chara the boss is wrapped in it too, its glow torn across as a glitch (StandAuraLayer's Glitch)
-        // (2.146.0) Gold Experience and its user, in gold
-        flare=Math.max(flare,GoldPresence.bearers(mc,c,bearers));
-        // (2.170.0) Crazy Diamond and its user, in pink
-        flare=Math.max(flare,DiamondPresence.bearers(mc,c,bearers));
-        // (2.190.0) Stone Free and its user, in blue
-        flare=Math.max(flare,StonePresence.bearers(mc,c,bearers));
-        dev.sangwoo.celestialfall.client.xchara.BossAura.bearers(mc,(e,k)->{if(e instanceof PlayerEntity p&&shows(c,p))bearers.add(new StandAuraLayer.Bearer(p,StandAuraLayer.USER,k,true));});
-        StandAuraLayer.draw(c,bearers,(ticks-1d+c.tickDelta())/20,flare);
+            if(shows(c,g.player()))bearers.add(StandAuraLayer.Bearer.glow(g.player(),g.strength()));
+        // (2.146.0) Gold Experience and its user
+        GoldPresence.bearers(mc,c,bearers);
+        // (2.170.0) Crazy Diamond and its user
+        DiamondPresence.bearers(mc,c,bearers);
+        // (2.190.0) Stone Free and its user
+        StonePresence.bearers(mc,c,bearers);
+        // (2.137.0) X Chara the boss is wrapped in it too, its glow torn across as a glitch
+        dev.sangwoo.celestialfall.client.xchara.BossAura.bearers(mc,(e,k)->{if(e instanceof PlayerEntity p&&shows(c,p))bearers.add(StandAuraLayer.Bearer.user(p,k,StandAuraLayer.Look.GLITCH,0,0));});
+        StandAuraLayer.draw(c,bearers,(ticks-1d+c.tickDelta())/20);
     }
 
     private static final class Presence {

@@ -25,8 +25,19 @@ class DiamondModeTest {
         assertTrue(tool.contains("NAME = '"+DiamondMode.SOUND+"'"),"the tool that cut it writes it");
     }
     @Test void theAurasYellowIsInItsShaderAndTheBurstIsTheFlaresLength()throws Exception{
-        var frag=Files.readString(GoldSoundsTest.ASSETS.resolve("shaders/aura/aura.frag"));
-        assertTrue(frag.contains("uniform vec4 YellowBox")&&frag.contains("uniform float Yellow"),"the aura's shader takes the yellow");
+        // (2.233.0) its haze's and its diamonds' colours, each going over from pink to yellow
+        for(String file:new String[]{"haze_gem.frag","gem.frag"}){
+            var frag=Files.readString(GoldSoundsTest.ASSETS.resolve("shaders/aura/"+file));
+            var turns=java.util.regex.Pattern.compile("(\\w+)=mix\\(vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\),vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\),Turned\\)").matcher(frag);
+            int seen=0;
+            while(turns.find()){
+                seen++;
+                if(turns.group(1).equals("ice"))continue;
+                float g=Float.parseFloat(turns.group(3)),b=Float.parseFloat(turns.group(4)),g2=Float.parseFloat(turns.group(6)),b2=Float.parseFloat(turns.group(7));
+                assertTrue(b>g,"pink, its blue over its green: "+turns.group());assertTrue(g2>b2,"yellow, its green over its blue: "+turns.group());
+            }
+            assertEquals(4,seen,file+": every one of its colours turns");
+        }
         assertEquals(DiamondMode.BURST,DiamondModeFx.LIFE,1e-6);
         assertTrue(DiamondMode.TURN<DiamondMode.BURST,"the aura has turned before its burst is over");
         assertTrue(CrazyDiamondRules.MODE_RATE<=2,"no cooldown on Y, only a double press's guard");
