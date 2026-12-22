@@ -26,9 +26,9 @@ public final class KingCrimson {
         FabricDefaultAttributeRegistry.register(TYPE,KingCrimsonEntity.attributes());
     }
     /**
-     * "/botand crimson" summons the figure three blocks ahead, facing you, floating at rest; "/botand crimson stand"
-     * standing straight, "/botand crimson summon" curled up as it comes out of its user; "/botand crimson clear" removes
-     * the figures within 32 blocks.
+     * "/botand crimson" summons the figure three blocks ahead, facing you: it comes out as a stand does and floats at rest
+     * (2.232.0); "/botand crimson stand" standing straight, "/botand crimson summon" curled up as it comes out of its user,
+     * "/botand crimson hero" in the emperor's pose; "/botand crimson clear" removes the figures within 32 blocks.
      */
     public static LiteralArgumentBuilder<ServerCommandSource> commands(){
         var root=literal("crimson").requires(source->source.hasPermissionLevel(2)).executes(c->summon(c.getSource(),0));
@@ -39,7 +39,7 @@ public final class KingCrimson {
     private static int summon(ServerCommandSource source,int stance){
         var world=source.getWorld();var figure=TYPE.create(world);if(figure==null)return 0;
         Vec3d at=source.getPosition().add(Vec3d.fromPolar(0,source.getRotation().y).multiply(3));float yaw=source.getRotation().y+180;
-        figure.refreshPositionAndAngles(at.x,at.y,at.z,yaw,0);figure.setHeadYaw(yaw);figure.setBodyYaw(yaw);figure.setStance(stance);
+        figure.refreshPositionAndAngles(at.x,at.y,at.z,yaw,0);figure.setHeadYaw(yaw);figure.setBodyYaw(yaw);figure.setStance(stance);figure.setFresh(true);
         if(!world.spawnEntity(figure))return 0;
         source.sendFeedback(()->Text.translatable("message.botand.crimson_spawned",figure.getName()),true);return 1;
     }

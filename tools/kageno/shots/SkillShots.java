@@ -101,7 +101,7 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * more), in "stance=idle" or "stance=hero". Its clock is the shot's own (client ticks from its start); film it with
  * "orbit=" centred on it (FW = sfw) and "fov=" for that camera. "STANCE_HERO@n" and "STANCE_IDLE@n" change its stance.
  * (2.189.0) "figure=stonefree" stands Stone Free's figure instead (no stances; 2.230.0, "skin=pixel" in that skin).
- * (2.225.0) "figure=crimson" stands King Crimson's figure instead ("stance=idle|stand|summon").
+ * (2.225.0) "figure=crimson" stands King Crimson's figure instead ("stance=idle|stand|summon|hero"; 2.232.0 "fresh=1" coming out, "crimsonidle=A/B/…|none").
  * (2.168.0) "figure=diamond" stands Crazy Diamond's figure instead; "figure=three" stands Gold Experience, Crazy
  * Diamond and Star Platinum side by side ("gap" blocks apart) to see their sizes together. (2.229.0) "figure=sculpted"
  * stands those whose bodies are sculpted out of blocks side by side: from the camera's left King Crimson, Star
@@ -398,6 +398,9 @@ public final class SkillShots implements ClientModInitializer {
             if(star!=null)log.append("  idle at ").append(age).append(": star platinum ").append(star).append('\n');
             if(gold!=null)log.append("  idle at ").append(age).append(": gold experience ").append(gold).append('\n');
         }
+        // (2.232.0) King Crimson's figure, every quarter of a second: how long it has been there, what it does at rest and its phantoms
+        if("crimson".equals(opts.get("figure"))&&mc.player!=null&&age%5==0)
+            for(var e:mc.world.getEntitiesByClass(dev.sangwoo.celestialfall.stand.KingCrimsonEntity.class,mc.player.getBoundingBox().expand(16),x->true))log.append("  crimson at ").append(age).append(": ").append(dev.sangwoo.celestialfall.client.stand.CrimsonFigure.now(e)).append('\n');
         // (2.170.0) Crazy Diamond beside its user: every half second, where it is drawn from them and its look (how far out,
         // how solid, its aura, how much of its fighting stances, its arms' sizes, its lean) and how long since Q
         if(mc.player!=null&&age%10==0&&dev.sangwoo.celestialfall.stand.StandManager.crazyDiamond(mc.player)){
@@ -1787,7 +1790,11 @@ public final class SkillShots implements ClientModInitializer {
                      for(String[] k:new String[][]{{"staridle","demoStar","demoStarFrom"},{"goldidle","demoGold","demoGoldFrom"}}){
                         int[] acts=null;if(opts.containsKey(k[0])){String[] v=opts.get(k[0]).split("/");acts=new int[v.length];for(int i=0;i<v.length;i++)acts[i]=Integer.parseInt(v[i].trim());log.append("  ").append(k[0]).append(' ').append(opts.get(k[0])).append('\n');}
                         var f=idle.getDeclaredField(k[1]);f.setAccessible(true);f.set(null,acts);
-                        var from=idle.getDeclaredField(k[2]);from.setAccessible(true);from.setDouble(null,Double.NaN);}}
+                        var from=idle.getDeclaredField(k[2]);from.setAccessible(true);from.setDouble(null,Double.NaN);}
+                     // (2.232.0) "crimsonidle=A/B/…": King Crimson's figure's (epitaph 0, erase 1, emperor 2, grip 3, loom 4), one after
+                     // another from a moment after it is at rest; "crimsonidle=none": none of them (for a photo) (CrimsonFigure.demo)
+                     {int[] acts=null;if(opts.containsKey("crimsonidle")){String o=opts.get("crimsonidle");String[] v=o.equals("none")?new String[0]:o.split("/");acts=new int[v.length];for(int i=0;i<v.length;i++)acts[i]=Integer.parseInt(v[i].trim());log.append("  crimsonidle ").append(o).append('\n');}
+                      var f=Class.forName("dev.sangwoo.celestialfall.client.stand.CrimsonFigure").getDeclaredField("demo");f.setAccessible(true);f.set(null,acts);}}
                     // "clearchat=1" (2.70.0): the chat emptied (none of the last entries' lines in this one's picture)
                     if(opts.containsKey("clearchat")&&!"0".equals(opts.get("clearchat")))mc.inGameHud.getChatHud().clear(false);
                     server(this::reset);
@@ -2448,7 +2455,7 @@ public final class SkillShots implements ClientModInitializer {
                 // stands Gold Experience, Crazy Diamond and Star Platinum side by side ("gap" blocks apart), in that order from
                 // the camera's left
                 // 2.189.0: "figure=stonefree" stands Stone Free's figure there (it has no stances)
-                // 2.225.0: "figure=crimson" stands King Crimson's figure there (stance=idle|stand|summon)
+                // 2.225.0: "figure=crimson" stands King Crimson's figure there (stance=idle|stand|summon|hero; 2.232.0 "fresh=1" coming out)
                 // 2.229.0: "figure=sculpted" stands those whose bodies are sculpted out of blocks there side by side ("gap"
                 // blocks apart), from the camera's left King Crimson, Star Platinum, Gold Experience, Crazy Diamond and (2.230.0) Stone Free
                 if("sculpted".equals(opts.get("figure"))){
@@ -2471,6 +2478,8 @@ public final class SkillShots implements ClientModInitializer {
                     var crimson=dev.sangwoo.celestialfall.stand.KingCrimson.TYPE.create(w);
                     crimson.refreshPositionAndAngles(at.x,at.y,at.z,yaw,0);crimson.setHeadYaw(yaw);crimson.setBodyYaw(yaw);
                     crimson.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.KingCrimsonStance.NAMES.indexOf(opts.getOrDefault("stance","idle"))));
+                    // (2.232.0) "fresh=1": as the command summons it, coming out
+                    crimson.setFresh(opt("fresh",0)>0);
                     log.append("  king crimson figure ").append(w.spawnEntity(crimson)?"stands":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",at.x,at.y,at.z,yaw));return;
                 }
                 if("stonefree".equals(opts.get("figure"))){

@@ -426,6 +426,25 @@ final class GoldExperienceMesh {
             }
         }
     }
+    /** (2.232.0) How far inside the block it bounds a phantom's point says it is (blocks), and how many of what it says it in go to a block. */
+    static final float INSIDE=.0075f,FINE=2048;
+    /**
+     * (2.232.0) The whole body as a phantom ({@link StandPhantoms}): each corner in the phantom's colour, its alpha {@code
+     * there} (how much of it there is), and in place of its overlay and light where on the body it is at rest and whether it
+     * shines (the shader stand_phantom).
+     */
+    void drawPhantom(VertexConsumer out,float red,float green,float blue,float there){
+        int count=quadPart.length;
+        for(int q=0;q<count;q++){
+            if(quadPart[q]==FINGER||quadCut[q]!=0)continue;
+            for(int c=0;c<4;c++){
+                int v=quad[q*4+c];
+                out.vertex(px[v],py[v],pz[v],red,green,blue,there,uv[v*2],uv[v*2+1],at(v,0)&0xffff|at(v,1)<<16,at(v,2)&0xffff|(quadShines[q]?1:0)<<16,nx[v],ny[v],nz[v]);
+            }
+        }
+    }
+    /** Where a corner is at rest along {@code axis}, just inside its face, in FINEs of a block. */
+    int at(int v,int axis){return Math.round((pos[v*3+axis]-normal[v*3+axis]*INSIDE)*FINE);}
     /**
      * (2.170.0) The same drawn as added light (an afterimage that glows, Crazy Diamond's rush's arms): its colour already
      * scaled by how strongly it shows, each arm's scaled again by how far it shows ({@code showL}, {@code showR}), its

@@ -5,14 +5,18 @@ import java.util.List;
 /** King Crimson's stances (2.225.0): their names in the poses file and how the figure goes over from one to another. */
 public final class KingCrimsonStance {
     /**
-     * Floating at rest, hunched forward and glaring from under its brow, its right fist held before it and its left hanging
-     * by its thigh; standing straight as the model is built, for looking at it; curled up with its fists together as a stand
-     * comes out of its user (tools/stand/make_king_crimson.py writes them).
+     * Floating at rest, bent forward over its hanging arms and glaring from under its brow; standing straight as the model
+     * is built, for looking at it; curled up with its fists together as a stand comes out of its user; (2.232.0) the
+     * emperor's pose, which it opens into as it comes out and strikes now and then at rest; and the stances its acts at
+     * rest go through (client/stand/CrimsonIdle): its fist to its brow, on its way down before its shoulder, drawn back at
+     * its ribs, half the way ahead and driven all of it (what Epitaph shows it, and then what it does); its arm raised at
+     * one side and swung down at the other (the time between erased); its fist held up before its face; leaning in close
+     * (tools/stand/make_king_crimson.py writes them).
      */
-    public static final List<String> NAMES=List.of("idle","stand","summon");
-    public static final int IDLE=0,STAND=1,SUMMON=2;
-    /** The stances the figure ("/botand crimson") can be summoned in. */
-    public static final int FIGURES=3;
+    public static final List<String> NAMES=List.of("idle","stand","summon","hero","idle_brow","idle_lower","idle_draw","idle_drive","idle_pierce","idle_raise","idle_cut","idle_grip","idle_loom");
+    public static final int IDLE=0,STAND=1,SUMMON=2,HERO=3,BROW=4,LOWER=5,DRAW=6,DRIVE=7,PIERCE=8,RAISE=9,CUT=10,GRIP=11,LOOM=12;
+    /** The stances the figure ("/botand crimson") can be summoned in (the first of them: the rest are its acts'). */
+    public static final int FIGURES=4;
     /** How long the figure takes to go over from one stance to another (ticks). */
     public static final float CROSSFADE=12;
     private KingCrimsonStance(){}

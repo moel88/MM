@@ -2,22 +2,30 @@ package dev.sangwoo.celestialfall.client.stand;
 
 import dev.sangwoo.celestialfall.stand.KingCrimson;
 import dev.sangwoo.celestialfall.stand.KingCrimsonEntity;
+import dev.sangwoo.celestialfall.stand.KingCrimsonLook;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.core.object.Color;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
  * Draws King Crimson's figure (2.225.0): the body sculpted out of blocks (2.226.0: stands/king_crimson_mesh.bin, {@link
  * GoldExperienceMesh}: as Crazy Diamond's is drawn), skinned with dual quaternions by the bones' places as GeckoLib goes
- * down its skeleton. Its eyes shine in the dark (GoldExperienceMesh.quadShines).
+ * down its skeleton. Its eyes shine in the dark (GoldExperienceMesh.quadShines). (2.232.0) It is drawn as its look says
+ * ({@link CrimsonFigure}), and after it the phantoms of it there are this frame ({@link StandPhantoms}): the same body
+ * posed as each of them stands.
  */
 public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEntity> {
     /** Its size: the top of its head (32 units) two blocks up, as the other stands'. */
@@ -31,27 +39,59 @@ public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEnti
     /** For the capture tools: how many bodies have been drawn. */
     public static long drawn;
 
+    /** (2.232.0) The colour of its phantoms: its crimson. */
+    static final float RED=.8f,GREEN=.03f,BLUE=.157f;
+    /** The look of the body being drawn, and its phantoms' this frame. */
+    private final KingCrimsonLook look=new KingCrimsonLook();private final List<KingCrimsonLook> phantoms=new ArrayList<>();
+    private final KingCrimsonModel body;
+
     public KingCrimsonRenderer(EntityRendererFactory.Context context){
-        super(context,new KingCrimsonModel());withScale(SCALE);shadowRadius=SHADOW;
+        super(context,new KingCrimsonModel());body=(KingCrimsonModel)getGeoModel();withScale(SCALE);shadowRadius=SHADOW;
     }
     public static void initialize(){EntityRendererRegistry.register(KingCrimson.TYPE,KingCrimsonRenderer::new);}
     static GoldExperienceMesh mesh(){if(mesh==null){mesh=GoldExperienceMesh.load(MESH,true);mesh.painted=true;}return mesh;}
     @Override public void render(KingCrimsonEntity e,float yaw,float delta,MatrixStack matrices,VertexConsumerProvider buffers,int light){
-        drawn++;GoldExperienceMesh.up(matrices,up);super.render(e,yaw,delta,matrices,buffers,light);
+        drawn++;GoldExperienceMesh.up(matrices,up);
+        CrimsonFigure.look(e,delta,look);CrimsonFigure.phantoms(e,delta,look,phantoms);
+        body.look=look;body.seconds=CrimsonFigure.seconds(e,delta);shadowOpacity=look.alpha;
+        if(look.alpha<.003f)return;
+        matrices.push();matrices.scale(look.scale,look.scale,look.scale);
+        super.render(e,yaw,delta,matrices,buffers,light);
+        matrices.pop();
+        // (the game draws its shadow next, where the entity is: it goes with the body as an act has it glide)
+        if(look.act<0||dispatcher.shouldRenderHitboxes())return;
+        var at=body.glided(look).rotateY((float)Math.toRadians(180-MathHelper.lerpAngleDegrees(delta,e.prevBodyYaw,e.bodyYaw)));
+        matrices.translate(at.x,0,at.z);
     }
+    /** Solid it is drawn as a block is; fading in, see-through, the outsides of its faces alone. */
+    @Override public RenderLayer getRenderType(KingCrimsonEntity e,Identifier texture,VertexConsumerProvider buffers,float delta){
+        return look.alpha<.999f?RenderLayer.getEntityTranslucentCull(texture):RenderLayer.getEntityCutout(texture);
+    }
+    @Override public Color getRenderColor(KingCrimsonEntity e,float delta,int light){return Color.ofRGBA(look.red,look.green,look.blue,look.alpha);}
     /** Where GeckoLib would draw a bone's cubes (it has none), the matrix that takes the body's rest pose to the screen for that bone is kept. */
     @Override public void renderCubesOfBone(MatrixStack matrices,GeoBone bone,VertexConsumer buffer,int light,int overlay,float red,float green,float blue,float alpha){
         var m=mesh();if(poses==null)places(m);
         int i=m.bone(bone.getName());if(i<0)return;
         poses[i].set(matrices.peek().getPositionMatrix());normals[i].set(matrices.peek().getNormalMatrix());seen[i]=true;
     }
-    /** Goes down the skeleton (placing every bone), then draws the body skinned by those places. */
+    /**
+     * Goes down the skeleton (placing every bone), then draws the body skinned by those places; (2.232.0) and so for each
+     * phantom of it, its bones turned to the phantom's look, and back to its own.
+     */
     @Override public void actuallyRender(MatrixStack matrices,KingCrimsonEntity e,BakedGeoModel model,RenderLayer layer,VertexConsumerProvider buffers,VertexConsumer buffer,boolean reRender,float delta,int light,int overlay,float red,float green,float blue,float alpha){
         var m=mesh();if(poses==null)places(m);
         java.util.Arrays.fill(seen,false);
         super.actuallyRender(matrices,e,model,layer,buffers,buffer,reRender,delta,light,overlay,red,green,blue,alpha);
         m.skin(poses,normals,seen,false,up);
         m.draw(buffer,light,overlay,red,green,blue,alpha,false,1,1);
+        if(reRender||phantoms.isEmpty()||StandAuraLayer.masking)return;
+        for(var p:phantoms){
+            body.show(p);java.util.Arrays.fill(seen,false);
+            super.actuallyRender(matrices,e,model,layer,buffers,buffer,true,delta,light,overlay,red,green,blue,alpha);
+            m.skin(poses,normals,seen,false,up);
+            StandPhantoms.add(buffers,m,KingCrimsonModel.TEXTURE,overlay,RED,GREEN,BLUE,p.alpha);
+        }
+        body.show(look);
     }
     private void places(GoldExperienceMesh m){
         int n=m.bones.length;poses=new Matrix4f[n];normals=new Matrix3f[n];seen=new boolean[n];

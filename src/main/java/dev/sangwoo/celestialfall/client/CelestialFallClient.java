@@ -38,6 +38,8 @@ public final class CelestialFallClient implements ClientModInitializer {
         dev.sangwoo.celestialfall.client.stand.CrazyDiamondRenderer.initialize();
         dev.sangwoo.celestialfall.client.stand.StoneFreeRenderer.initialize();
         dev.sangwoo.celestialfall.client.stand.KingCrimsonRenderer.initialize();
+        // (before the auras: they are drawn round the phantoms' stands over them)
+        dev.sangwoo.celestialfall.client.stand.StandPhantoms.initialize();
         dev.sangwoo.celestialfall.client.stand.StandPresence.initialize();
         dev.sangwoo.celestialfall.client.stand.GoldPresence.initialize();
         // (2.170.0) Crazy Diamond beside its user

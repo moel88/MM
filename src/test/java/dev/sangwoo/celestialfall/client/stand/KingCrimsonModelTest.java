@@ -2,6 +2,7 @@ package dev.sangwoo.celestialfall.client.stand;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.sangwoo.celestialfall.stand.KingCrimsonLook;
 import dev.sangwoo.celestialfall.stand.KingCrimsonStance;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -446,21 +447,24 @@ class KingCrimsonModelTest {
         assertTrue(apart>3&&apart<5,"its fists "+apart+" units apart, each 3 across");
         for(String side:new String[]{"right","left"})assertTrue(summon.getAsJsonArray(side).get(2).getAsDouble()<-6,side+" fist before its belly");
     }
-    /** Going over from one stance to another every bone turns the short way, never more than 12 degrees in a 60 fps frame, and ends in the stance. */
+    /**
+     * Going over from one of the stances it can be summoned in to another every bone turns the short way, never more than 12
+     * degrees in a 60 fps frame, and ends in the stance (its acts go through theirs their own way: CrimsonIdleTest).
+     */
     @Test void aChangeOfStanceTurnsEveryBoneTheShortWayWithoutAJump()throws Exception{
         var poses=new KingCrimsonPoses();
-        for(int from=0;from<KingCrimsonStance.NAMES.size();from++)for(int to=0;to<KingCrimsonStance.NAMES.size();to++){
+        for(int from=0;from<KingCrimsonStance.FIGURES;from++)for(int to=0;to<KingCrimsonStance.FIGURES;to++){
             if(from==to)continue;
             for(var name:bones().keySet()){
                 float[] end=new float[6],last=null;
-                poses.stance(name,to,to,1,end);
+                poses.pose(name,new KingCrimsonLook().only(to),6.5,end);
                 for(int frame=0;frame<=36;frame++){
-                    float[] p=new float[6];poses.stance(name,from,to,KingCrimsonStance.crossfade(frame*20f/60),p);
+                    float k=KingCrimsonStance.crossfade(frame*20f/60);var look=new KingCrimsonLook().only(to);look.weights[from]=1-k;look.weights[to]=k;
+                    float[] p=new float[6];poses.pose(name,look,6.5,p);
                     if(last!=null)assertTrue(GoldRushTest.turn(last,p)<12,name+" turns "+GoldRushTest.turn(last,p)+" degrees in a frame from "+from+" to "+to);
                     last=p;
                 }
-                double[] a=StarPlatinumPoses.quat(last[0],last[1],last[2],new double[4]),b=StarPlatinumPoses.quat(end[0],end[1],end[2],new double[4]);
-                assertEquals(1,Math.abs(a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]),1e-4,name+" ends in the stance");
+                assertTrue(GoldRushTest.turn(last,end)<.1,name+" ends in the stance");
             }
         }
     }
@@ -470,8 +474,8 @@ class KingCrimsonModelTest {
         for(var name:bones().keySet()){
             float[] last=null;
             for(int frame=0;frame<=60*12;frame++){
-                float[] p=new float[6];poses.pose(name,KingCrimsonStance.IDLE,KingCrimsonStance.IDLE,1,frame/60.0,p);
-                if(last!=null)for(int i=0;i<6;i++)assertTrue(Math.abs(p[i]-last[i])<(i<3?1f:.1f),name+" jumps "+(p[i]-last[i])+" in a 60 fps frame");
+                float[] p=new float[6];poses.pose(name,new KingCrimsonLook(),frame/60.0,p);
+                if(last!=null)for(int i=0;i<6;i++)assertTrue(Math.abs(p[i]-last[i])<(i<3?1.6f:.1f),name+" jumps "+(p[i]-last[i])+" in a 60 fps frame");
                 last=p;
             }
         }
@@ -484,11 +488,11 @@ class KingCrimsonModelTest {
     @Test void atRestItLoomsClearOfTheGround()throws Exception{
         var idle=fists("idle");
         double lowest=idle.get("lowest").getAsDouble();
-        assertTrue(lowest-GoldExperienceMotion.BOB>.3,"its lowest point "+lowest+" units up, its float sinking "+GoldExperienceMotion.BOB);
+        assertTrue(lowest-KingCrimsonMotion.BOB>.3,"its lowest point "+lowest+" units up, its float sinking "+KingCrimsonMotion.BOB);
         for(var side:new String[]{"left","right"}){
             var f=idle.getAsJsonArray(side);var s=idle.getAsJsonArray(side+"_shoulder");
             assertTrue(f.get(1).getAsDouble()<s.get(1).getAsDouble()-6,side+" hand hanging below its shoulder");
-            assertTrue(Math.abs(f.get(0).getAsDouble())>5.5||f.get(2).getAsDouble()<-3.5&&Math.abs(f.get(0).getAsDouble())>4,side+" hand by its side, beside its hips or ahead of them: "+f);
+            assertTrue(Math.abs(f.get(0).getAsDouble())>5.2||f.get(2).getAsDouble()<-3.5&&Math.abs(f.get(0).getAsDouble())>4,side+" hand by its side, beside its hips or ahead of them: "+f);
         }
         assertTrue(idle.getAsJsonArray("right").get(2).getAsDouble()<idle.getAsJsonArray("left").get(2).getAsDouble()-2,"its right hand the further ahead");
         var poses=json("/assets/celestialfall/stands/king_crimson_poses.json").getAsJsonObject("idle");

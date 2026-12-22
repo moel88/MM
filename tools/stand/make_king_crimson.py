@@ -1,6 +1,7 @@
 """King Crimson's stances (2.225.0, fitted to its new body 2.226.0, its hands and feet plain blocks 2.226.1, slimmer with
-its arms closer to it 2.226.2): the body tools/stand/sculpt_king_crimson.py makes, with the skeleton the game turns (Gold
-Experience's own look's: the same joints at the same places, as Crazy Diamond's, but no ankles, and the eyes besides).
+its arms closer to it 2.226.2, stances of its own at rest and in what it does there 2.232.0): the body
+tools/stand/sculpt_king_crimson.py makes, with the skeleton the game turns (Gold Experience's own look's: the same joints
+at the same places, as Crazy Diamond's, but no ankles, and the eyes besides).
 
 usage: python3 tools/stand/make_king_crimson.py [OUT]
 
@@ -12,11 +13,13 @@ src/main/resources/assets/celestialfall, or under OUT, and writes beside them:
   stands/king_crimson_fists.json   where each fist's knuckles and each shoulder are in each stance (for the effects its
                                    skills will have), and the lowest point of the body in it
 
-So far it is a figure to look at ("/botand crimson", OP): it floats at rest, stands straight to be looked at, and curls up
-as a stand does coming out of its user. Its skills, and their stances, are made as the user names them. A stance is
-written as Crazy Diamond's are (tools/stand/make_crazy_diamond.py, sharing tools/stand/rig.py): every bone turned outright
-or aimed, an arm reaching its grip to a place (model units, soles at 0, the front towards -z and the left side towards +x
-as the geo.json has them) with the point of its elbow out one way.
+So far it is a figure to look at ("/botand crimson", OP): it comes out curled up as a stand does ('summon'), opens into the
+emperor's pose ('hero') and floats at rest ('idle'), now and then doing something of its own (client/stand/CrimsonIdle:
+the stances 'idle_brow' and on, which its acts go through); or it stands straight to be looked at ('stand'). Its skills,
+and their stances, are made as the user names them. A stance is written as Crazy Diamond's are
+(tools/stand/make_crazy_diamond.py, sharing tools/stand/rig.py): every bone turned outright or aimed, an arm reaching its
+grip to a place (model units, soles at 0, the front towards -z and the left side towards +x as the geo.json has them) with
+the point of its elbow out one way.
 """
 import json
 import math
@@ -78,26 +81,27 @@ KNUCKLES = {s: (x, 11.5, 0.0) for s, x in MIDDLE.items()}
 ARM = float(np.linalg.norm(PIVOT['left_forearm'] - PIVOT['left_arm']) + np.linalg.norm(np.array(GRIPS['left']) - PIVOT['left_forearm']))
 
 # ---------------------------------------------------------------- stances
+# A head can be given its "gaze" instead of a turn (2.232.0): which way it faces, down, to its right and tipped to its left
+# (degrees), whatever its body does: its eyes are what it is looked at for. An arm's "hold" is written in the chest's frame,
+# its "out" in the model's: where the grip is from the shoulder in arm lengths, and the way the point of its elbow faces;
+# its "face" says where the grip is by its head, in the head's own units.
 POSES = {
     # standing as it is built, for looking at the model: its arms a little off its belt's wings and turned out, so that the
     # backs of its hands (their guards' points, the green stones on their knuckles) are seen from ahead
     'stand': {'right_arm': {'rot': (0, -16, 7)}, 'left_arm': {'rot': (0, 16, -7)},
               'right_forearm': {'rot': (-6, -14, 0)}, 'left_forearm': {'rot': (-6, 14, 0)}},
-    # floating at rest (my own, the user asked for the model only: "질문 ㄴㄴ"): the boss's stand looming behind him, a
-    # predator about to strike. Hunched forward over its chest with its chin down, to glare from under Epitaph's brow;
-    # its right side a little forward, the right fist held lower and further out ahead, ready to drive through a chest; the
-    # left hanging by its thigh; its legs hanging loose, bent at the knees alone, the right one forward
+    # floating at rest (2.232.0, after the original's own picture, JOJO A-GO-GO!: bent forward over its hanging arms, its
+    # head up, staring): the boss's stand looming behind him, a predator about to strike. Hunched forward, its chin down to
+    # glare from under Epitaph's brow; its right side a little forward, its elbows drawn back and its fists hanging by its
+    # hips, the right one ready to drive through a chest; its right knee forward, its left leg trailing
     'idle': {
-        'root': {'pos': (0, 2.9, 0)},
-        'hips': {'rot': (3, -6, 0)},
-        'torso': {'rot': (4, 2, 0)},
-        'chest': {'rot': (5, 2, 0)},
-        'neck': {'rot': (-4, 1, 0)},
-        'head': {'rot': (0, 2, 0)},
-        'right_arm': {'rot': (-14, -20, 12)}, 'right_forearm': {'rot': (-34, -16, 0)}, 'right_hand': {'rot': (-4, 0, 0)},
-        'left_arm': {'rot': (-4, 20, -12)}, 'left_forearm': {'rot': (-18, 16, 0)}, 'left_hand': {'rot': (-2, 0, 0)},
-        'right_leg': {'rot': (-10, 0, 4)}, 'right_shin': {'rot': (26, 0, 0)},
-        'left_leg': {'rot': (4, 0, -3)}, 'left_shin': {'rot': (20, 0, 0)},
+        'root': {'pos': (0, 3.0, 0)},
+        'hips': {'rot': (6, -8, 0)}, 'torso': {'rot': (6, 3, 0)}, 'chest': {'rot': (7, 3, 0)},
+        'neck': {'rot': (-4, 0, 0)}, 'head': {'gaze': (7, 0, 0)},
+        'right_arm': {'rot': (-2, -16, 10)}, 'right_forearm': {'rot': (-38, -10, 0)}, 'right_hand': {'rot': (-6, 0, 0)},
+        'left_arm': {'rot': (6, 16, -10)}, 'left_forearm': {'rot': (-26, 10, 0)}, 'left_hand': {'rot': (-4, 0, 0)},
+        'right_leg': {'rot': (-20, 0, 3)}, 'right_shin': {'rot': (34, 0, 0)},
+        'left_leg': {'rot': (2, 0, -3)}, 'left_shin': {'rot': (24, 0, 0)},
     },
     # coming out of its user and going back into them: curled up, its fists together before its belly, its knees drawn up,
     # its head down (Gold Experience's and Crazy Diamond's; their crossed forearms would lie inside this one's deeper chest)
@@ -109,6 +113,106 @@ POSES = {
         'left_arm': {'hold': ((-.40, -.32, -.74), (1, -.5, -.5))},
         'right_leg': {'rot': (-69, 0, 5)}, 'right_shin': {'rot': (100, 0, 0)},
         'left_leg': {'rot': (-50, 0, -5)}, 'left_shin': {'rot': (92, 0, 0)},
+    },
+    # the emperor: its arms flung low and wide, its chest out, its chin up, looking down on whoever stands before it
+    'hero': {
+        'root': {'pos': (0, 4.2, 0)},
+        'hips': {'rot': (-6, 8, 0)}, 'torso': {'rot': (-6, -3, 0)}, 'chest': {'rot': (-8, -4, 0)},
+        'head': {'gaze': (-6, 0, 0)},
+        'right_arm': {'rot': (12, -30, 28)}, 'right_forearm': {'rot': (-26, -16, 6)}, 'right_hand': {'rot': (-8, 0, 0)},
+        'left_arm': {'rot': (12, 30, -28)}, 'left_forearm': {'rot': (-26, 16, -6)}, 'left_hand': {'rot': (-8, 0, 0)},
+        'right_leg': {'rot': (8, 0, 5)}, 'right_shin': {'rot': (12, 0, 0)},
+        'left_leg': {'rot': (-34, 0, -4)}, 'left_shin': {'rot': (62, 0, 0)},
+    },
+    # Epitaph shows it what is to come: its head bowed, its fist to its brow
+    'idle_brow': {
+        'root': {'pos': (0, 2.6, 0)},
+        'hips': {'rot': (8, 4, 0)}, 'torso': {'rot': (8, 3, 0)}, 'chest': {'rot': (10, 6, 0)},
+        'head': {'gaze': (15, 6, -8)},
+        'right_arm': {'face': ((-6.8, 28.4, -2.4), (-.6, -1, -.5))},
+        'left_arm': {'rot': (22, 14, -12)}, 'left_forearm': {'rot': (-30, 10, 0)},
+        'right_leg': {'rot': (-12, 0, 3)}, 'right_shin': {'rot': (30, 0, 0)},
+        'left_leg': {'rot': (-4, 0, -3)}, 'left_shin': {'rot': (34, 0, 0)},
+    },
+    # between the two: its fist on its way down before its shoulder to its ribs (never round behind its head)
+    'idle_lower': {
+        'root': {'pos': (0, 2.5, 1.2)},
+        'hips': {'rot': (6, 9, 0)}, 'torso': {'rot': (7, 6, 0)}, 'chest': {'rot': (9, 10, 0)},
+        'head': {'gaze': (11, 3, -4)},
+        'right_arm': {'hold': ((-.26, -.06, -.44), (-.6, -.8, .5))},
+        'left_arm': {'out': ((.20, -.62, -.50), (1, -.3, .5))},
+        'right_leg': {'rot': (-3, 0, 3.5)}, 'right_shin': {'rot': (30, 0, 0)},
+        'left_leg': {'rot': (-15, 0, -3.5)}, 'left_shin': {'rot': (39, 0, 0)},
+    },
+    # its fist drawn back by its ribs, its other arm out to aim it
+    'idle_draw': {
+        'root': {'pos': (0, 2.4, 2.5)},
+        'hips': {'rot': (4, 14, 0)}, 'torso': {'rot': (6, 8, 0)}, 'chest': {'rot': (8, 14, 0)},
+        'head': {'gaze': (8, 0, 0)},
+        'right_arm': {'out': ((-.16, -.56, -.06), (-.3, -.45, 1))},
+        'left_arm': {'out': ((.05, -.12, -.86), (1, -.6, 0))},
+        'right_leg': {'rot': (6, 0, 4)}, 'right_shin': {'rot': (30, 0, 0)},
+        'left_leg': {'rot': (-26, 0, -4)}, 'left_shin': {'rot': (44, 0, 0)},
+    },
+    # half the way of the blow: its hips have turned into it, its fist goes straight ahead from its ribs
+    'idle_drive': {
+        'root': {'pos': (0, 2.3, -5)},
+        'hips': {'rot': (6, -6, 0)}, 'torso': {'rot': (7, -1, 0)}, 'chest': {'rot': (8, 0, 0)},
+        'head': {'gaze': (7, 0, 0)},
+        'right_arm': {'out': ((-.02, -.34, -.52), (-.45, -.9, .4))},
+        'left_arm': {'hold': ((.12, -.34, -.40), (1, -.7, .3))},
+        'right_leg': {'rot': (16, 0, 3.5)}, 'right_shin': {'rot': (24, 0, 0)},
+        'left_leg': {'rot': (-33, 0, -3.5)}, 'left_shin': {'rot': (52, 0, 0)},
+    },
+    # and driven right through what stood there
+    'idle_pierce': {
+        'root': {'pos': (0, 2.2, -12)},
+        'hips': {'rot': (8, -16, 0)}, 'torso': {'rot': (8, -8, 0)}, 'chest': {'rot': (8, -18, 0)},
+        'head': {'gaze': (6, 0, 0)},
+        'right_arm': {'out': ((.12, -.06, -.985), (-.3, -1, 0))},
+        'left_arm': {'hold': ((.10, -.50, .20), (.4, 0, 1))},
+        'right_leg': {'rot': (24, 0, 3)}, 'right_shin': {'rot': (18, 0, 0)},
+        'left_leg': {'rot': (-38, 0, -3)}, 'left_shin': {'rot': (58, 0, 0)},
+    },
+    # at its right, its arm raised to swing
+    'idle_raise': {
+        'root': {'pos': (-12, 3.2, 1.5)},
+        'hips': {'rot': (2, 10, 0)}, 'torso': {'rot': (2, 6, 0)}, 'chest': {'rot': (0, 12, 0)},
+        'head': {'gaze': (4, 0, 0)},
+        'right_arm': {'hold': ((-.42, .72, .20), (-1, -.1, .5))},
+        'left_arm': {'out': ((.20, -.40, -.60), (1, -.4, 0))},
+        'right_leg': {'rot': (4, 0, 4)}, 'right_shin': {'rot': (26, 0, 0)},
+        'left_leg': {'rot': (-18, 0, -4)}, 'left_shin': {'rot': (40, 0, 0)},
+    },
+    # at its left, its arm swung down through what stood between
+    'idle_cut': {
+        'root': {'pos': (12, 2.0, -3)},
+        'hips': {'rot': (8, -14, 0)}, 'torso': {'rot': (8, -8, 0)}, 'chest': {'rot': (10, -16, 0)},
+        'head': {'gaze': (8, 0, 0)},
+        'right_arm': {'out': ((.42, -.58, -.60), (-.6, -.2, -1))},
+        'left_arm': {'rot': (30, 18, -22)}, 'left_forearm': {'rot': (-20, 10, 0)},
+        'right_leg': {'rot': (18, 0, 3)}, 'right_shin': {'rot': (24, 0, 0)},
+        'left_leg': {'rot': (-36, 0, -3)}, 'left_shin': {'rot': (54, 0, 0)},
+    },
+    # its fist held up before its face, under its eyes
+    'idle_grip': {
+        'root': {'pos': (0, 2.8, 0)},
+        'hips': {'rot': (4, -10, 0)}, 'torso': {'rot': (6, -6, 0)}, 'chest': {'rot': (8, -10, 0)},
+        'head': {'gaze': (14, 6, 0)},
+        'right_arm': {'reach': ((-3.4, 25.6, -11.0), (-.6, -1, .2))},
+        'left_arm': {'rot': (14, 14, -14)}, 'left_forearm': {'rot': (-30, 10, 0)},
+        'right_leg': {'rot': (-14, 0, 3)}, 'right_shin': {'rot': (34, 0, 0)},
+        'left_leg': {'rot': (0, 0, -3)}, 'left_shin': {'rot': (28, 0, 0)},
+    },
+    # leaning in close, its arms trailing behind it
+    'idle_loom': {
+        'root': {'pos': (0, 2.2, -6.5)},
+        'hips': {'rot': (12, 0, 0)}, 'torso': {'rot': (10, 0, 0)}, 'chest': {'rot': (12, 0, 0)},
+        'head': {'gaze': (4, 0, 0)},
+        'right_arm': {'rot': (16, -14, 10)}, 'right_forearm': {'rot': (-30, -10, 0)},
+        'left_arm': {'rot': (16, 14, -10)}, 'left_forearm': {'rot': (-30, 10, 0)},
+        'right_leg': {'rot': (4, 0, 4)}, 'right_shin': {'rot': (30, 0, 0)},
+        'left_leg': {'rot': (-10, 0, -4)}, 'left_shin': {'rot': (44, 0, 0)},
     },
 }
 
@@ -123,18 +227,31 @@ def chest_at(spec):
 
 def reaching(spec):
     """A stance with its held arms placed (2.170.0, "hold": where its grip is from its shoulder in arm lengths and which way
-    the point of its elbow faces, both in the stance's chest's frame), as Gold Experience's are."""
+    the point of its elbow faces, both in the stance's chest's frame; 2.232.0, "out": both in the model's; "face": where its
+    grip is by its head, in the head's own units and frame), as Gold Experience's are, and (2.232.0) its head turned to its
+    gaze."""
     chest = chest_at(spec)
+    neck = chest @ rig.bone_matrix(rig.BONES['neck'], spec.get('neck', {}))
+
+    def gazing(e):
+        if 'gaze' not in e:
+            return e
+        turn = rig.euler_of(neck[:3, :3].T @ rig.rot_matrix(e['gaze']))
+        return {**{k: v for k, v in e.items() if k != 'gaze'}, 'rot': tuple(float(v) for v in turn)}
 
     def placed_arm(e, name):
-        if 'hold' not in e:
+        held = next((k for k in ('hold', 'out', 'face') if k in e), None)
+        if held is None:
             return e
-        (rel, elbow), arm = e['hold'], rig.BONES[name]
-        shoulder = chest @ np.array([*arm.pivot, 1.0])
-        at = shoulder[:3] + chest[:3, :3] @ (np.array(rel, dtype=np.float64) * ARM)
-        pole = chest[:3, :3] @ np.array(elbow, dtype=np.float64)
-        return {**{k: v for k, v in e.items() if k != 'hold'}, 'reach': (tuple(float(v) for v in at), tuple(float(v) for v in pole))}
-    return {n: placed_arm(e, n) for n, e in spec.items()}
+        (rel, elbow), arm = e[held], rig.BONES[name]
+        frame = chest[:3, :3] if held == 'hold' else np.eye(3)
+        if held == 'face':
+            at = (neck @ rig.bone_matrix(rig.BONES['head'], gazing(spec.get('head', {}))) @ np.array([*rel, 1.0]))[:3]
+        else:
+            at = (chest @ np.array([*arm.pivot, 1.0]))[:3] + frame @ (np.array(rel, dtype=np.float64) * ARM)
+        pole = frame @ np.array(elbow, dtype=np.float64)
+        return {**{k: v for k, v in e.items() if k != held}, 'reach': (tuple(float(v) for v in at), tuple(float(v) for v in pole))}
+    return {n: gazing(e) if n == 'head' else placed_arm(e, n) for n, e in spec.items()}
 
 
 def placed(spec):

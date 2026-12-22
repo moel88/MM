@@ -2,6 +2,7 @@ package dev.sangwoo.celestialfall.client.stand;
 
 import com.google.gson.JsonParser;
 import dev.sangwoo.celestialfall.CelestialFall;
+import dev.sangwoo.celestialfall.stand.KingCrimsonLook;
 import dev.sangwoo.celestialfall.stand.KingCrimsonStance;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -13,43 +14,56 @@ import java.util.Objects;
 
 /**
  * King Crimson's stances as the poses file gives them (tools/stand/make_king_crimson.py writes it), and a bone's pose in a
- * frame (2.225.0): going over from one stance to the next its whole turn goes the short way from the one to the other, as
- * Crazy Diamond's do ({@link CrazyDiamondPoses}, whose arithmetic of turns this shares: {@link StarPlatinumPoses}), and its
- * own movement comes on top: so far Gold Experience's own look's ({@link GoldExperienceMotion}, the same skeleton), as Crazy
- * Diamond's figure first had.
+ * frame (2.225.0). (2.232.0, user request: "이제 킹크림슨에게 생기를 넣자") Its look's stances are weighed together, each turn
+ * taken the short way to the next; the stance at rest among them is first turned by what it does at rest ({@link
+ * CrimsonIdle}); and the bone's own movement ({@link KingCrimsonMotion}: before that Gold Experience's, whose skeleton it
+ * has) turns the whole of it in its parent's frame, as it does the stance at rest: however far an act has turned an arm,
+ * the breath moves it as smoothly. (The arithmetic of turns is {@link StarPlatinumPoses}'.)
  */
 final class KingCrimsonPoses {
     static final String FILE="/assets/celestialfall/stands/king_crimson_poses.json";
     private static final float[] REST=new float[6];
     /** Per stance: each bone's turn (degrees, as Blockbench writes it) and offset (units). */
     private static List<Map<String,float[]>> stances;
-    private final Map<String,GoldExperienceMotion> motions=new HashMap<>();
-    private final double[] qa=new double[4],qb=new double[4],e=new double[3];
+    private final Map<String,KingCrimsonMotion> motions=new HashMap<>();
+    private final double[] q=new double[4],other=new double[4],home=new double[4],moved=new double[4],acted=new double[6],e=new double[3];
+    private final float[] own=new float[6];
 
-    /**
-     * The bone's turn x, y, z (degrees, Blockbench's way) and offset x, y, z (units) at {@code seconds} on the clock,
-     * the share {@code k} of the way over from the stance {@code from} to the stance {@code to}: standing to be looked at
-     * it does not float, curled up it hardly does.
-     */
-    void pose(String bone,int from,int to,float k,double seconds,float[] out){
-        stance(bone,from,to,k,out);
-        float calm=1-share(KingCrimsonStance.STAND,from,to,k)-.75f*share(KingCrimsonStance.SUMMON,from,to,k);
-        motions.computeIfAbsent(bone,GoldExperienceMotion::of).add(out,seconds,Math.max(0,Math.min(1,calm)));
+    /** The bone's turn x, y, z (degrees, Blockbench's way) and offset x, y, z (units) in {@code look}, at {@code seconds} on the clock. */
+    void pose(String bone,KingCrimsonLook look,double seconds,float[] out){
+        var all=stances();float[] idle=all.get(KingCrimsonStance.IDLE).getOrDefault(bone,REST);
+        float held=0,x=0,y=0,z=0;
+        for(int i=0;i<look.weights.length;i++){
+            float w=look.weights[i];if(w<=1e-4f)continue;
+            float[] a=all.get(i).getOrDefault(bone,REST);
+            StarPlatinumPoses.quat(a[0],a[1],a[2],other);float ax=a[3],ay=a[4],az=a[5];
+            if(i==KingCrimsonStance.IDLE&&look.act>=0&&look.go>1e-4f){
+                CrimsonIdle.track(look.act).at(bone,look.into,acted);
+                StanceTrack.turned(other,acted,look.go);ax+=acted[3]*look.go;ay+=acted[4]*look.go;az+=acted[5]*look.go;
+            }
+            if(held==0){System.arraycopy(other,0,q,0,4);x=ax;y=ay;z=az;held=w;continue;}
+            float k=w/(held+w);StarPlatinumPoses.slerp(q,other,k);x+=(ax-x)*k;y+=(ay-y)*k;z+=(az-z)*k;held+=w;
+        }
+        if(held==0)StarPlatinumPoses.quat(0,0,0,q);
+        // its own movement: curled up it hardly moves, standing to be looked at it only breathes; its habit is its rest's alone
+        java.util.Arrays.fill(own,0);
+        float calm=Math.max(0,1-look.weights[KingCrimsonStance.STAND]-.75f*look.weights[KingCrimsonStance.SUMMON]);
+        float rest=look.weights[KingCrimsonStance.IDLE]*(look.act<0?1:1-look.go*CrimsonIdle.busy(look.act,look.into));
+        motions.computeIfAbsent(bone,KingCrimsonMotion::of).add(own,seconds,calm,rest);
+        if(look.act>=0)CrimsonIdle.add(bone,look,seconds,own);
+        // as it turns the stance at rest, in the bone's parent's frame
+        StarPlatinumPoses.quat(idle[0],idle[1],idle[2],home);
+        StarPlatinumPoses.quat(idle[0]+own[0],idle[1]+own[1],idle[2]+own[2],moved);
+        home[1]=-home[1];home[2]=-home[2];home[3]=-home[3];
+        mul(moved,home,other);mul(other,q,moved);
+        StarPlatinumPoses.euler(moved,e);
+        out[0]=(float)e[0];out[1]=(float)e[1];out[2]=(float)e[2];out[3]=x+own[3];out[4]=y+own[4];out[5]=z+own[5];
     }
-    private static float share(int stance,int from,int to,float k){return (to==stance?k:0)+(from==stance?1-k:0);}
-    /** The stances alone, without the bone's own movement (its own turn in the model is none: the skeleton has no turns). */
-    void stance(String bone,int from,int to,float k,float[] out){
-        var all=stances();
-        float[] a=all.get(Math.floorMod(from,all.size())).getOrDefault(bone,REST),b=all.get(Math.floorMod(to,all.size())).getOrDefault(bone,REST);
-        if(from==to||k>=1){System.arraycopy(b,0,out,0,6);return;}
-        if(k<=0){System.arraycopy(a,0,out,0,6);return;}
-        for(int i=0;i<6;i++)out[i]=a[i]+(b[i]-a[i])*k;
-        StarPlatinumPoses.quat(a[0],a[1],a[2],qa);StarPlatinumPoses.quat(b[0],b[1],b[2],qb);
-        StarPlatinumPoses.slerp(qa,qb,k);StarPlatinumPoses.euler(qa,e);
-        // written as angles on the branch nearest the angles blended directly
-        double[] near={out[0],out[1],out[2]},other={e[0]+180,180-e[1],e[2]+180};
-        double[] pick=StarPlatinumPoses.distance(e,near)<=StarPlatinumPoses.distance(other,near)?e:other;
-        for(int i=0;i<3;i++)out[i]=(float)(near[i]+StarPlatinumPoses.wrap(pick[i]-near[i]));
+    /** {@code out} = {@code a} after {@code b}. */
+    private static void mul(double[] a,double[] b,double[] out){
+        double w=a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],x=a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+            y=a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],z=a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0];
+        out[0]=w;out[1]=x;out[2]=y;out[3]=z;
     }
     static List<Map<String,float[]>> stances(){
         if(stances!=null)return stances;
