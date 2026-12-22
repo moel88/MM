@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexConsumer;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -51,6 +52,8 @@ final class GoldExperienceMesh {
     final int[] quadBone;
     /** (2.181.0) Whether each quad is its arm's upper arm's (to the shoulder, its pad), drawn without from its own eyes. */
     final boolean[] quadUpper;
+    /** (2.226.0) Whether each quad shines by itself, as bright in the dark as by day: those a bone named "eyes" carries (King Crimson's and Epitaph's). */
+    final boolean[] quadShines;
     /**
      * (2.165.0) Per vertex: the light baked into it (tools/stand/skin_ao.py: ambient occlusion, 1 where the sky is all
      * open), which its colour is multiplied by as it is drawn; 1 for a body that has none (GEM1).
@@ -120,7 +123,7 @@ final class GoldExperienceMesh {
         boolean[] upper=new boolean[bones.length];
         for(int i=0;i<bones.length;i++)upper[i]=upper(bones[i]);
         int count=quad.length/4;
-        quadPart=new byte[count];quadBone=new int[count];quadUpper=new boolean[count];
+        quadPart=new byte[count];quadBone=new int[count];quadUpper=new boolean[count];quadShines=new boolean[count];int eyes=bone("eyes");
         for(int q=0;q<count;q++){
             // the side that carries most of its corners; a finger's (or an eyelid's) if any of them goes with one, shown
             // by the bone that carries most of it
@@ -132,6 +135,7 @@ final class GoldExperienceMesh {
             float up=0,down=0;
             for(int c=0;c<(quads?4:3);c++){int v=quad[q*4+c];for(int k=0;k<4;k++){int b=bone[v*4+k];if(b>=0&&side[b]!=BODY&&side[b]!=FINGER){if(upper[b])up+=weight[v*4+k];else down+=weight[v*4+k];}}}
             quadUpper[q]=up>down;
+            quadShines[q]=eyes>=0&&bone[quad[q*4]*4]==eyes;
         }
         // the triangles (each quad's two), and their parts
         int per=quads?2:1;
@@ -164,7 +168,7 @@ final class GoldExperienceMesh {
         if(!left&&!right)return BODY;
         if(bone.endsWith("_finger")||bone.endsWith("_lid"))return FINGER;
         String rest=bone.substring(left?5:6);
-        boolean arm=rest.equals("arm")||rest.equals("forearm")||rest.equals("hand")||rest.equals("fingers")||rest.equals("wing")
+        boolean arm=rest.equals("arm")||rest.equals("forearm")||rest.equals("hand")||rest.equals("fingers")||rest.equals("tips")||rest.equals("wing")
             ||rest.startsWith("index_")||rest.startsWith("middle_")||rest.startsWith("ring_")||rest.startsWith("pinky_");
         return !arm?BODY:left?LEFT_ARM:RIGHT_ARM;
     }
@@ -314,9 +318,10 @@ final class GoldExperienceMesh {
             if(armsOnly&&forearms&&quadUpper[q])continue;
             float a=alpha*(!armsOnly?1:p==LEFT_ARM?showL:showR);
             if(a<=.004f)continue;
+            int l=quadShines[q]?LightmapTextureManager.MAX_LIGHT_COORDINATE:light;
             for(int c=0;c<4;c++){
                 int v=quad[q*4+c];float k=shade[v];
-                out.vertex(px[v],py[v],pz[v],red*k,green*k,blue*k,a,uv[v*2],uv[v*2+1],overlay,light,nx[v],ny[v],nz[v]);
+                out.vertex(px[v],py[v],pz[v],red*k,green*k,blue*k,a,uv[v*2],uv[v*2+1],overlay,l,nx[v],ny[v],nz[v]);
             }
         }
     }

@@ -5,15 +5,16 @@ Everything lies on one grid: a block is a quarter of a unit across (STEP), and s
 place of the body is finer or coarser than another and every edge is square to the body's axes. A model says which blocks
 are there (Sculpt.fill: masks over the grid), what each is made of and which part carries it, and then paints every face
 a block shows (Faces), a colour a texel. The light is painted into the texture as a hand would paint it, not baked into
-the vertices: how open to the sky a face is, how the form under it is turned, whether an edge stands out or lies in a
-corner (Faces.ao, .form, .edge) pick a tone out of a short ramp of colours.
+the vertices: where a face lies on its piece, how open the room before it is and how the form under it is turned (Faces.ao,
+.form) pick a tone out of a short ramp of colours.
 
 Only the right half is sculpted; the left is its mirror, and both take the same texels.
 
 Faces lying in one plane are drawn as one rectangle whatever their colours, the texels no face of it covers left clear
 (the game's cutout layer draws nothing there), so that a lattice standing out of the body costs a few rectangles and not
 one for every step of its lines (cover). A part that bends (Part.bends: spans of its height) has its rectangles cut into
-rows along those spans, all at the same heights, so that it bends without a gap.
+rows along those spans, all at the same heights, so that it bends without a gap. Where faces meet, nothing shows between
+them however the game rounds them to its pixels: PULL, LAP and rectangles say how.
 
 Coordinates: the grid's a runs outwards from the body's middle on its right side (the geo frame's x is -a there), y up from
 the soles, z from the front backwards; units of a sixteenth of a block. The files are the ones client/stand/
@@ -27,7 +28,10 @@ import numpy as np
 from PIL import Image
 
 STEP = .25
-INSET = .02                 # how far inside its texels a rectangle's corners look (texels)
+PULL = .005                 # how far an upright face lies inside its blocks (units): at an outer edge two faces cross instead of
+                            # just meeting, so that no pixel falls between them. (What reaches past the crossing is seen from
+                            # its back alone: the body must be drawn with its faces' backs left out)
+LAP = .01                   # how far a rectangle reaches past its cells, over its neighbours in its plane (units)
 CROSS = .5                  # how much another limb's blocks hide the sky (they move apart in the stances)
 # the six ways a face looks: (axis, sign) in the grid's a, y, z
 WAYS = ((0, -1), (0, 1), (1, -1), (1, 1), (2, -1), (2, 1))
@@ -106,14 +110,6 @@ def shifted(arr, axis, by, fill=0):
 
 
 # ---------------------------------------------------------------- the faces, and what light falls on them
-def _sphere(n):
-    i = np.arange(n) + .5
-    y = 1 - 2 * i / n
-    r = np.sqrt(1 - y * y)
-    phi = math.pi * (3 - math.sqrt(5)) * i
-    return np.column_stack([r * np.cos(phi), y, r * np.sin(phi)])
-
-
 def _box_blur(x, r, times=3):
     """x blurred along every axis by a box 2r+1 long, several times over."""
     for _ in range(times):
@@ -132,14 +128,13 @@ class Faces:
     """Every face the blocks show, one entry each: its block (i, j, k), the way it looks (d), its part, material and piece,
     its middle (a, y, z), and
       form   the way the form under it faces, smoothed over about a unit (a, y, z)
-      bulge  how much the form stands out round it (over 0: an edge or a tip; under 0: a hollow)
       ao     how much of the sky it sees (0..1)
-      wall   per side of it (towards lower and higher first in-plane axis, then the second's): the piece of the block that
-             rises there from its plane (-1: none)
-      edge   per side: whether its plane ends there
+      beside per side of it (towards lower and higher first in-plane axis, then the second's): the face the surface goes on
+             to there, straight on, up a block that rises or round an edge (-1: none; the body's middle: itself)
+      turn   per side: 0 straight on, 1 up a block that rises there, 2 round an edge
     """
 
-    def __init__(self, s, form=2, rays=56):
+    def __init__(self, s, form=2):
         self.s = s
         filled = s.part > 0
         middle = np.array([False] + [p.middle for p in s.parts[1:]])
@@ -157,13 +152,13 @@ class Faces:
         at = (self.i, self.j, self.k)
         self.part, self.mat, self.piece = s.part[at], s.mat[at], s.piece[at]
         self.a, self.y, self.z = s.a[at], s.y[at], s.z[at]
-        self._light(form, rays)
+        self._light(form)
         self._sides()
 
     def __len__(self):
         return len(self.i)
 
-    def _light(self, form, rays):
+    def _light(self, form):
         s = self.s
         na, ny, nz = s.shape
         limbs = [None] + [p.limb for p in s.parts[1:]]
@@ -173,110 +168,102 @@ class Faces:
         right = code[s.part]
         left = np.where(middle[s.part] | (s.part == 0), right, right + 50)[::-1]
         full = np.concatenate([left, right])
-        # the sky each face sees
+        # how open the room before each face is: how much of it, near and a little farther, other blocks fill. (Not rays out
+        # over the face alone: on a slope made of steps each step would hide half the sky from the next, and the slope come
+        # out striped. The room before a slope is as open as before a wall.)
         R = 12
-        pad = np.pad(full, R)
-        flat = pad.ravel()
-        ny2, nz2 = pad.shape[1], pad.shape[2]
-        dirs = _sphere(rays * 2)
-        # (a step a block high is a stroke of the brush, not a corner: what is that near hides little)
-        reach = np.array([1.5, 2.4, 3.5, 4.8, 6.6, 8.8, 11.0])
-        fall = np.array([.55, .85, .9, .75, .52, .32, .18])
         self.ao = np.ones(len(self))
         own = code[self.part]
-        mid = np.column_stack([self.i + na + .5, self.j + .5, self.k + .5]).astype(np.float64) + R
-        for d, (axis, sign) in enumerate(WAYS):
-            sel = np.flatnonzero(self.d == d)
+        axis = np.array([w[0] for w in WAYS])[self.d]
+        sign = np.array([w[1] for w in WAYS])[self.d]
+        step = np.zeros((3, len(self)), int)
+        step[axis, np.arange(len(self))] = sign
+        for c in range(1, len(names) + 1):
+            sel = np.flatnonzero(own == c)
             if not len(sel):
                 continue
-            n = np.zeros(3)
-            n[axis] = sign
-            p = mid[sel] + n * .56
-            cos = dirs @ n
-            use = np.flatnonzero(cos > .06)
-            total = np.zeros(len(sel))
-            for r in use:
-                best = np.zeros(len(sel))
-                for t, w in zip(reach, fall):
-                    q = np.floor(p + dirs[r] * t).astype(np.int64)
-                    c = flat[(q[:, 0] * ny2 + q[:, 1]) * nz2 + q[:, 2]]
-                    best = np.maximum(best, np.where(c == 0, 0.0, np.where(c == own[sel], w, w * CROSS)))
-                total += best * cos[r]
-            self.ao[sel] = 1 - total / cos[use].sum()
+            room = np.pad(np.where(full == c, 1.0, np.where(full > 0, CROSS, 0.0)).astype(np.float32), R)
+            q = tuple(x + R + step[n][sel] for n, x in enumerate((self.i[sel] + na, self.j[sel], self.k[sel])))
+            hid = np.zeros(len(sel))
+            for r, share in ((1, .40), (2, .35), (4, .25)):
+                # (before a wall that much of it is full: the wall itself)
+                wall = {1: .37, 2: .42, 4: .45}[r]
+                hid += share * np.clip((_box_blur(room, r)[q] - wall) / (1 - wall), 0, 1)
+            self.ao[sel] = 1 - hid
         # the form under it, each limb's by itself
         self.form = np.zeros((len(self), 3))
-        self.bulge = np.zeros(len(self))
         for c in range(1, len(names) + 1):
             sel = np.flatnonzero(own == c)
             if not len(sel):
                 continue
             solid = np.pad((full == c).astype(np.float32), R)
-            wide, fine = _box_blur(solid, form), _box_blur(solid, 1)
+            wide = _box_blur(solid, form)
             q = (self.i[sel] + na + R, self.j[sel] + R, self.k[sel] + R)
             g = np.stack([_grad(wide, ax)[q] for ax in range(3)], 1)
             self.form[sel] = -g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-6)
-            axis = np.array([w[0] for w in WAYS])[self.d[sel]]
-            sign = np.array([w[1] for w in WAYS])[self.d[sel]]
-            step = np.zeros((3, len(sel)), int)
-            step[axis, np.arange(len(sel))] = sign
-            out = tuple(q[x] + step[x] for x in range(3))
-            self.bulge[sel] = 1 - (fine[q] + fine[out])
 
     def _sides(self):
         s = self.s
         n = len(self)
-        self.wall = np.full((n, 4), -1, np.int64)
-        self.edge = np.zeros((n, 4), bool)
+        at = np.full(s.shape + (6,), -1, np.int32)
+        at[self.i, self.j, self.k, self.d] = np.arange(n)
+        self.beside = np.full((n, 4), -1, np.int64)
+        self.turn = np.zeros((n, 4), np.int8)
         base = np.column_stack([self.i, self.j, self.k])
-        way = np.array(WAYS)
-        for d in range(6):
+        for d, (axis, sign) in enumerate(WAYS):
             sel = np.flatnonzero(self.d == d)
             if not len(sel):
                 continue
             out = np.zeros(3, int)
-            out[way[d][0]] = way[d][1]
+            out[axis] = sign
             for side in range(4):
+                way = PLANE[d][side // 2] * 2 + side % 2
                 t = np.zeros(3, int)
-                t[PLANE[d][side // 2]] = -1 if side % 2 == 0 else 1
-                beside, over = base[sel] + t, base[sel] + t + out
-                self.edge[sel, side] = _look(s, beside, s.part) == 0
-                self.wall[sel, side] = np.where(_look(s, over, s.part) > 0, _look(s, over, s.piece), -1)
+                t[way // 2] = 1 if way % 2 else -1
+                on, over = base[sel] + t, base[sel] + t + out
+                rises = _look(s, over, s.part) > 0
+                goes = _look(s, on, s.part) > 0
+                b = np.where(rises, _look(s, over, at[..., way ^ 1], -1), np.where(goes, _look(s, on, at[..., d], -1), at[base[sel, 0], base[sel, 1], base[sel, 2], way]))
+                self.beside[sel, side] = np.where(on[:, 0] < 0, sel, b)
+                self.turn[sel, side] = np.where(rises, 1, np.where(goes, 0, 2))
 
-
-def inset(s, piece, axis, most=9):
-    """How far each place of a piece lies inside its outline looked at along an axis (blocks: 0 on the outline, up to most):
-    an array over the other two axes, -1 outside it. The body's middle is no outline."""
-    m = (s.piece == piece).any(axis)
-    grown = np.pad(m, most + 1)
-    if axis != 0:                                   # the first of the two axes is the grid's a: its other half beside it
-        k = most + 1
-        grown[:k] = grown[k:2 * k][::-1]
-    out = np.where(grown, 0, -1)
-    for step in range(1, most + 1):
-        grown = grown & shifted(grown, 0, 1, False) & shifted(grown, 0, -1, False) & shifted(grown, 1, 1, False) & shifted(grown, 1, -1, False)
-        out[grown] = step
-    return out[most + 1:-most - 1, most + 1:-most - 1]
+    def spread(self, seeds, most, within=None):
+        """How many faces along the surface each face is from the nearest of the seeds (a mask; most + 1: farther), going
+        only from face to face of one kind (within: a number per face)."""
+        far = np.where(seeds, 0, most + 1)
+        ok = self.beside >= 0
+        if within is not None:
+            ok &= within[self.beside] == within[:, None]
+        for step in range(1, most + 1):
+            near = (np.where(ok, far[self.beside], most + 1) == step - 1).any(1)
+            far = np.where(near & (far > step), step, far)
+        return far
 
 
 def _grad(x, axis):
     return shifted(x, axis, 1) - shifted(x, axis, -1)
 
 
-def _look(s, c, arr):
-    """arr at the blocks c (n x 3), the body's other half its mirror, nothing beyond the grid."""
+def _look(s, c, arr, none=0):
+    """arr at the blocks c (n x 3), the body's other half its mirror, none beyond the grid."""
     c = c.copy()
     c[:, 0] = np.where(c[:, 0] < 0, -1 - c[:, 0], c[:, 0])
     ok = np.all((c >= 0) & (c < np.array(s.shape)), axis=1)
     c = np.where(ok[:, None], c, 0)
-    return np.where(ok, arr[c[:, 0], c[:, 1], c[:, 2]], 0)
+    return np.where(ok, arr[c[:, 0], c[:, 1], c[:, 2]], none)
 
 
 # ---------------------------------------------------------------- the rectangles and the texture
-def cover(mask, full=.4, small=40):
+def cover(mask, never, full=.4, small=40):
     """Rectangles (row0, row1, col0, col1) over every True cell of a mask, each True cell in just one: a rectangle may lie
     over cells that are not (they stay clear) while they are not too many (full: the least share covered; small: a
-    rectangle this small is never split)."""
+    rectangle this small is never split for them), but over none of the cells of never."""
     out = []
+    total = np.pad(np.cumsum(np.cumsum(never, 0), 1), ((1, 0), (1, 0)))
+
+    def nevers(r0, r1, c0, c1):
+        return total[r1, c1] - total[r0, c1] - total[r1, c0] + total[r0, c0]
+
     todo = [(0, mask.shape[0], 0, mask.shape[1])]
     while todo:
         r0, r1, c0, c1 = todo.pop()
@@ -287,7 +274,8 @@ def cover(mask, full=.4, small=40):
         r0, r1, c0, c1 = r0 + rows[0], r0 + rows[-1] + 1, c0 + cols[0], c0 + cols[-1] + 1
         m = mask[r0:r1, c0:c1]
         h, w = m.shape
-        if h * w <= small or m.sum() >= full * h * w:
+        crossed = nevers(r0, r1, c0, c1) > 0
+        if not crossed and (h * w <= small or m.sum() >= full * h * w):
             out.append((r0, r1, c0, c1))
             continue
         best = None
@@ -300,6 +288,14 @@ def cover(mask, full=.4, small=40):
             lo2, hi2 = np.minimum.accumulate(lo[::-1])[::-1], np.maximum.accumulate(hi[::-1])[::-1]
             cut = np.arange(1, n)
             area = cut * np.maximum(hi1[:-1] - lo1[:-1], 0) + (n - cut) * np.maximum(hi2[1:] - lo2[1:], 0)
+            if crossed and len(area):
+                # the cut that leaves the fewest of them inside the two halves' bounds
+                b1, b2 = (lo1[:-1], np.maximum(hi1[:-1], lo1[:-1])), (lo2[1:], np.maximum(hi2[1:], lo2[1:]))
+                if axis == 0:
+                    left = nevers(r0, r0 + cut, c0 + b1[0], c0 + b1[1]) + nevers(r0 + cut, r1, c0 + b2[0], c0 + b2[1])
+                else:
+                    left = nevers(r0 + b1[0], r0 + b1[1], c0, c0 + cut) + nevers(r0 + b2[0], r0 + b2[1], c0 + cut, c1)
+                area = area + 8.0 * left
             if len(area):
                 at = int(np.argmin(area + 1e-3 * np.abs(cut - n / 2)))
                 if best is None or area[at] < best[0]:
@@ -348,9 +344,19 @@ class Atlas:
 
 def rectangles(faces, rgb, atlas):
     """Every plane of every part's faces as rectangles with their picture on the atlas: a list of (part, way, plane, columns
-    from-to, rows from-to, picture), columns and rows in blocks along the plane's axes (PLANE)."""
+    from-to, rows from-to, picture), columns and rows in blocks along the plane's axes (PLANE).
+
+    So that nothing shows between two of them a surface goes on a cell under the blocks that rise from it, and every picture
+    has a texel more on each side: what goes on there in its plane, clear where nothing does. A rectangle reaches LAP into
+    them. Nobody sees what goes on under a block (from before the block covers it, and the game does not draw a face's
+    back), but where the block ends with that cell its far end would show, a hair past the block's own side: there the
+    surface goes on by LAP alone (no rectangle lies over such a cell)."""
+    s = faces.s
     out = []
     cells = np.column_stack([faces.i, faces.j, faces.k])
+    at = np.full(s.shape + (6,), -1, np.int32)
+    at[faces.i, faces.j, faces.k, faces.d] = np.arange(len(faces))
+    middle = np.array([False] + [p.middle for p in s.parts[1:]])
     key = faces.part.astype(np.int64) * 6 + faces.d
     axis_of = np.array([w[0] for w in WAYS])
     plane = cells[np.arange(len(faces)), axis_of[faces.d]]
@@ -359,18 +365,48 @@ def rectangles(faces, rgb, atlas):
     starts = np.flatnonzero(np.r_[True, k2[1:] != k2[:-1]])
     for a, b in zip(starts, np.r_[starts[1:], len(order)]):
         sel = order[a:b]
-        part, d = int(faces.part[sel[0]]), int(faces.d[sel[0]])
-        cu, cv = PLANE[d]
+        part, d, level = int(faces.part[sel[0]]), int(faces.d[sel[0]]), int(plane[sel[0]])
+        (axis, sign), (cu, cv) = WAYS[d], PLANE[d]
         u, v = cells[sel, cu], cells[sel, cv]
-        u0, v0 = u.min(), v.min()
-        pic = np.zeros((v.max() - v0 + 1, u.max() - u0 + 1, 4), np.uint8)
+        u0, v0 = u.min() - 1, v.min() - 1
+        shape = (v.max() - v0 + 2, u.max() - u0 + 2)
+        own = np.zeros(shape, bool)
+        own[v - v0, u - u0] = True
+        pic = np.zeros(shape + (4,), np.uint8)
         pic[v - v0, u - u0, :3] = rgb[sel]
         pic[v - v0, u - u0, 3] = 255
-        for r0, r1, c0, c1 in cover(pic[..., 3] > 0):
-            tile = pic[r0:r1, c0:c1]
+        # the block behind each cell of the plane and the one before it (the body's other half its mirror)
+        gv, gu = np.mgrid[0:shape[0], 0:shape[1]]
+        c = np.zeros(shape + (3,), int)
+        c[..., axis], c[..., cu], c[..., cv] = level, gu + u0, gv + v0
+        ahead = c.copy()
+        ahead[..., axis] += sign
+        behind, before = (_look(s, x.reshape(-1, 3), s.part).reshape(shape) for x in (c, ahead))
+        # what goes on under a block that rises: the colour of the cell it goes on from (a face may be carried by another
+        # part than its block, as the eyes are)
+        under = ~own & (before == int(s.part[tuple(cells[sel[0]])]))
+        closed = under.copy()
+        for dv, du in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            closed &= shifted(shifted(own | under, 0, dv, False), 1, du, False)
+        near = pic.astype(np.int32)
+        for dv, du in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            from_ = shifted(shifted(near, 0, dv), 1, du)
+            put = under & (from_[..., 3] > 0) & (pic[..., 3] == 0) & shifted(shifted(own, 0, dv, False), 1, du, False)
+            pic[put] = from_[put]
+        # and beyond a rectangle's edge what other parts, or the body's other half, show in the same plane
+        f = _look(s, c.reshape(-1, 3), at[..., d], -1).reshape(shape)
+        mirrored = (c[..., 0] < 0) & ~middle[behind]
+        other = (f >= 0) & ~mirrored & ~own
+        edge = pic.copy()
+        edge[other, :3], edge[other, 3] = rgb[f[other]], 255
+        never = under & ~closed & (pic[..., 3] > 0)
+        pic[never] = 0
+        for r0, r1, c0, c1 in cover(own, never):
+            tile = edge[r0 - 1:r1 + 1, c0 - 1:c1 + 1].copy()
+            tile[1:-1, 1:-1] = pic[r0:r1, c0:c1]
             if cv == 1:
                 tile = tile[::-1]           # upright faces: the picture's top row is the highest
-            out.append((part, d, int(plane[sel[0]]), (int(u0 + c0), int(u0 + c1)), (int(v0 + r0), int(v0 + r1)),
+            out.append((part, d, level, (int(u0 + c0), int(u0 + c1)), (int(v0 + r0), int(v0 + r1)),
                         atlas.add(np.ascontiguousarray(tile))))
     return out
 
@@ -385,6 +421,7 @@ def build(sculpt, faces, rgb, normals, size):
     atlas = Atlas(*size)
     rects = rectangles(faces, rgb, atlas)
     places = atlas.pack()
+    ground, height = faces.j.min() * STEP, (faces.j.max() + 1) * STEP
     bones = {}
     pos, nor, uv, wei, quads = [], [], [], [], []
     count = 0
@@ -402,14 +439,14 @@ def build(sculpt, faces, rgb, normals, size):
         x, y = places[pic]
         ring = []
         for r in rows:
-            for u, side in ((u0, 0), (u1, 1)):
+            v = r + LAP / STEP * ((r == v1) - float(r == v0))
+            if cv == 1:
+                v = min(max(v, ground / STEP), height / STEP)
+            for u in (u0 - LAP / STEP, u1 + LAP / STEP):
                 c = [0.0] * 3
-                c[axis], c[cu], c[cv] = level, u, r
-                ring.append((c[0] * STEP, c[1] * STEP, c[2] * STEP + sculpt.z0))
-                tu = x + (INSET if side == 0 else (u1 - u0) - INSET)
-                tv = (v1 - r) if cv == 1 else (r - v0)
-                tv = min(max(tv, INSET), v1 - v0 - INSET)
-                uv.append((tu / atlas.w, (y + tv) / atlas.h))
+                c[axis], c[cu], c[cv] = level * STEP - (0 if axis == 1 else sign * PULL), u * STEP, v * STEP
+                ring.append((c[0], c[1], c[2] + sculpt.z0))
+                uv.append(((x + 1 + u - u0) / atlas.w, (y + 1 + ((v1 - v) if cv == 1 else (v - v0))) / atlas.h))
         q = np.array(ring)
         n = len(rows)
         strips = [(2 * r, 2 * r + 1, 2 * r + 3, 2 * r + 2) for r in range(n - 1)]

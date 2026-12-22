@@ -15,9 +15,9 @@ import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
- * Draws King Crimson's figure (2.225.0): the body built from the skin the user sent (stands/king_crimson_mesh.bin,
- * {@link GoldExperienceMesh}: as Crazy Diamond's is drawn), skinned with dual quaternions by the bones' places as GeckoLib
- * goes down its skeleton.
+ * Draws King Crimson's figure (2.225.0): the body sculpted out of blocks (2.226.0: stands/king_crimson_mesh.bin, {@link
+ * GoldExperienceMesh}: as Crazy Diamond's is drawn), skinned with dual quaternions by the bones' places as GeckoLib goes
+ * down its skeleton. Its eyes shine in the dark (GoldExperienceMesh.quadShines).
  */
 public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEntity> {
     /** Its size: the top of its head (32 units) two blocks up, as the other stands'. */

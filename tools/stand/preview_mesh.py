@@ -5,7 +5,7 @@ usage: python3 tools/stand/preview_mesh.py OUT.png [STANCE] [YAW,...] [ROOT] [NA
 
 It reads the skeleton (geo/entity/NAME.geo.json), the body (stands/NAME_mesh.bin), its texture and the stances
 (stands/NAME_poses.json) under ROOT (the game's resources by default; NAME gold_experience_hq by default: since 2.166.0
-any body made of triangles or quads, gold_experience or star_platinum too), turns the bones as
+any body made of triangles or quads, gold_experience, star_platinum or king_crimson too), turns the bones as
 the generator's rig does (tools/stand/rig.py: as GeckoLib does) and skins the body by them, then draws it from the
 front (yaw 0, its left side on the right of the picture), from its left (90), from behind (180) and so on: an
 orthographic view, every texel as the texture has it, lit from one side. Grey lines every 8 units up from the soles.
@@ -105,6 +105,8 @@ def draw(pos, nor, uv, tri, tex, yaw, size, centre, scale):
         u = l0 * uv[a, 0] + l1 * uv[b, 0] + l2 * uv[c, 0]
         v = l0 * uv[a, 1] + l1 * uv[b, 1] + l2 * uv[c, 1]
         col = tex[np.clip((v * th).astype(int), 0, th - 1), np.clip((u * tw).astype(int), 0, tw - 1)].astype(float)
+        take &= col[..., 3] > 0                     # a clear texel shows what lies behind it (the game's cutout layer)
+        col = col[..., :3]
         nn = l0[..., None] * n[a] + l1[..., None] * n[b] + l2[..., None] * n[c]
         nn /= np.maximum(np.linalg.norm(nn, axis=-1, keepdims=True), 1e-9)
         col *= (.55 + .45 * np.abs(nn @ light))[..., None]
@@ -124,7 +126,7 @@ def main():
         stance = json.loads((root / f'stands/{name}_poses.json').read_text())[sys.argv[2]]
     yaws = [float(a) for a in (sys.argv[3] if len(sys.argv) > 3 else '0,90,180,270').split(',')]
     pos, nor, uv, tri = posed(root, stance, name)
-    tex = np.asarray(Image.open(root / f'textures/entity/{name}.png').convert('RGB'))
+    tex = np.asarray(Image.open(root / f'textures/entity/{name}.png').convert('RGBA'))
     size, centre = (360, 560), np.array([0, 21, 0])
     scale = .92 * size[1] / 46.0
     img = Image.fromarray(np.concatenate([draw(pos, nor, uv, tri, tex, y, size, centre, scale) for y in yaws], 1))

@@ -4,13 +4,13 @@
   {
    "description": {
     "identifier": "geometry.botand.king_crimson",
-    "texture_width": 128,
-    "texture_height": 128,
-    "visible_bounds_width": 6,
-    "visible_bounds_height": 5,
+    "texture_width": 512,
+    "texture_height": 512,
+    "visible_bounds_width": 5,
+    "visible_bounds_height": 4,
     "visible_bounds_offset": [
      0,
-     2.0,
+     1.5,
      0
     ]
    },
@@ -69,6 +69,15 @@
      "parent": "neck"
     },
     {
+     "name": "eyes",
+     "pivot": [
+      0.0,
+      24.2,
+      0.0
+     ],
+     "parent": "head"
+    },
+    {
      "name": "right_arm",
      "pivot": [
       -6.0,
@@ -96,6 +105,24 @@
      "parent": "right_forearm"
     },
     {
+     "name": "right_fingers",
+     "pivot": [
+      -6.25,
+      12.5,
+      0.0
+     ],
+     "parent": "right_hand"
+    },
+    {
+     "name": "right_tips",
+     "pivot": [
+      -6.0,
+      11.5,
+      0.0
+     ],
+     "parent": "right_fingers"
+    },
+    {
      "name": "left_arm",
      "pivot": [
       6.0,
@@ -121,6 +148,24 @@
       0.0
      ],
      "parent": "left_forearm"
+    },
+    {
+     "name": "left_fingers",
+     "pivot": [
+      6.25,
+      12.5,
+      0.0
+     ],
+     "parent": "left_hand"
+    },
+    {
+     "name": "left_tips",
+     "pivot": [
+      6.0,
+      11.5,
+      0.0
+     ],
+     "parent": "left_fingers"
     },
     {
      "name": "right_leg",

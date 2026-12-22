@@ -1,5 +1,6 @@
-"""King Crimson's stances (2.225.0): the body tools/stand/import_king_crimson.py builds from the skin the user sent, with
-the skeleton the game turns (Gold Experience's own look's: the same joints at the same places, as Crazy Diamond's).
+"""King Crimson's stances (2.225.0, fitted to its new body 2.226.0): the body tools/stand/sculpt_king_crimson.py makes, with
+the skeleton the game turns (Gold Experience's own look's: the same joints at the same places, as Crazy Diamond's, and the
+eyes and the fingers besides).
 
 usage: python3 tools/stand/make_king_crimson.py [OUT]
 
@@ -68,42 +69,55 @@ BODY = load_mesh(ROOT / f'stands/{NAME}_mesh.bin')
 
 # where the stances are written from (units): the top of the shoulders, 1.1 over the shoulder's joint
 SY = float(PIVOT['left_arm'][1]) + 1.1
-# an arm reaches with the middle of its fist (the last three units of the arm); the knuckles are on the fist's end
-GRIPS = {s: (float(PIVOT[s + '_hand'][0]), 13.0, 0.0) for s in ('left', 'right')}
-KNUCKLES = {s: (float(PIVOT[s + '_hand'][0]), 12.2, -.2) for s in ('left', 'right')}
+# an arm reaches with the middle of its closed fist; the knuckles are at its end
+GRIPS = {s: (float(PIVOT[s + '_hand'][0]), 12.9, 0.0) for s in ('left', 'right')}
+KNUCKLES = {s: (float(PIVOT[s + '_hand'][0]), 12.1, -.2) for s in ('left', 'right')}
 # an arm's length from the shoulder's joint to the middle of its fist (units): a held arm's grip is written in these
 ARM = float(np.linalg.norm(PIVOT['left_forearm'] - PIVOT['left_arm']) + np.linalg.norm(np.array(GRIPS['left']) - PIVOT['left_forearm']))
 
+
+def fingers(side, knuckles, middle):
+    """A hand's fingers closed that much more than they are built (degrees, at the knuckles and at the middle joints)."""
+    s = -1 if side == 'right' else 1
+    return {side + '_fingers': {'rot': (0, 0, s * knuckles)}, side + '_tips': {'rot': (0, 0, s * middle)}}
+
+
+FISTS = {**fingers('right', 82, 72), **fingers('left', 82, 72)}
+
 # ---------------------------------------------------------------- stances
 POSES = {
-    # standing as it is built: for looking at the model (its arms a little further out than Crazy Diamond's: its
-    # shoulder pads are bigger)
-    'stand': {'right_arm': {'rot': (0, 0, 10)}, 'left_arm': {'rot': (0, 0, -10)}},
+    # standing as it is built, for looking at the model: its arms a little off its belt's wings, the backs of its hands
+    # turned ahead (the green stones on its knuckles)
+    'stand': {'right_arm': {'rot': (0, -14, 11)}, 'left_arm': {'rot': (0, 14, -11)},
+              'right_forearm': {'rot': (-6, -12, 0)}, 'left_forearm': {'rot': (-6, 12, 0)},
+              'right_hand': {'rot': (0, -34, 0)}, 'left_hand': {'rot': (0, 34, 0)}},
     # floating at rest (my own, the user asked for the model only: "질문 ㄴㄴ"): the boss's stand looming behind him, a
     # predator about to strike. Hunched forward over its chest with its chin down, to glare from under Epitaph's brow;
     # its right side a little forward, the right hand held lower and further out ahead, half clenched, ready to drive
-    # through a chest; the left hanging by its thigh; its legs hanging loose, the right knee forward, the toes down
+    # through a chest; the left hanging open by its thigh; its legs hanging loose, the right knee forward, the toes down
     'idle': {
-        'root': {'pos': (0, 3.9, 0)},
+        'root': {'pos': (0, 5.1, 0)},
         'hips': {'rot': (3, -6, 0)},
         'torso': {'rot': (4, 2, 0)},
         'chest': {'rot': (5, 2, 0)},
         'neck': {'rot': (-4, 1, 0)},
         'head': {'rot': (0, 2, 0)},
-        'right_arm': {'rot': (-14, 0, 13)}, 'right_forearm': {'rot': (-30, 0, 0)},
-        'left_arm': {'rot': (-4, 0, -11)}, 'left_forearm': {'rot': (-14, 0, 0)},
+        'right_arm': {'rot': (-14, -16, 17)}, 'right_forearm': {'rot': (-30, -14, 0)}, 'right_hand': {'rot': (-8, -36, 0)},
+        'left_arm': {'rot': (-4, 16, -16)}, 'left_forearm': {'rot': (-16, 14, 0)}, 'left_hand': {'rot': (-4, 36, 0)},
+        **fingers('right', 20, 26), **fingers('left', -8, -6),
         'right_leg': {'rot': (-10, 0, 4)}, 'right_shin': {'rot': (22, 0, 0)}, 'right_foot': {'rot': (24, 0, 0)},
         'left_leg': {'rot': (4, 0, -3)}, 'left_shin': {'rot': (16, 0, 0)}, 'left_foot': {'rot': (28, 0, 0)},
     },
-    # coming out of its user and going back into them: curled up, its forearms crossed before its chest, its knees drawn
-    # up, its head down (Gold Experience's and Crazy Diamond's)
+    # coming out of its user and going back into them: curled up, its fists together before its belly, its knees drawn up,
+    # its head down (Gold Experience's and Crazy Diamond's; their crossed forearms would lie inside this one's deeper chest)
     'summon': {
         'root': {'pos': (0, 2.5, 0)},
         'hips': {'rot': (6, 0, 0)}, 'torso': {'rot': (14, 0, 0)}, 'chest': {'rot': (12, 0, 0)},
         'head': {'rot': (16, 0, 0)},
-        'right_arm': {'reach': ((1.0, SY - 2.5, -4.6), (-1, -.6, .3))},
-        'left_arm': {'reach': ((-1.0, SY - 3.5, -5.0), (1, -.6, .3))},
-        'right_leg': {'rot': (-64, 0, 5)}, 'right_shin': {'rot': (98, 0, 0)}, 'right_foot': {'rot': (28, 0, 0)},
+        'right_arm': {'hold': ((.52, -.17, -.71), (-1, -.5, -.5))},
+        'left_arm': {'hold': ((-.47, -.40, -.68), (1, -.5, -.5))},
+        **FISTS,
+        'right_leg': {'rot': (-69, 0, 5)}, 'right_shin': {'rot': (100, 0, 0)}, 'right_foot': {'rot': (28, 0, 0)},
         'left_leg': {'rot': (-50, 0, -5)}, 'left_shin': {'rot': (92, 0, 0)}, 'left_foot': {'rot': (28, 0, 0)},
     },
 }

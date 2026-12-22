@@ -22,7 +22,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * 스킨은 눈이 너무 착하거든 원작 킹크림슨은 눈이 ㅈㄴ 살벌하니까 그거 반영해서 만들어줘", with the skin they sent). So far only its
  * looks: as an entity it is a figure that stands where it is summoned ("/botand crimson [idle|stand|summon|clear]", OP) and
  * holds a stance, as Crazy Diamond's figure does ({@link CrazyDiamondEntity}); its body, texture and stances come from
- * tools/stand/import_king_crimson.py and make_king_crimson.py, its motion from the client's KingCrimsonModel.
+ * tools/stand/sculpt_king_crimson.py and make_king_crimson.py (2.226.0, user request: "모델링을 전체적으로 갈아엎고 새로
+ * 만들어서": a body of its own in place of the one built from that skin), its motion from the client's KingCrimsonModel.
  */
 public class KingCrimsonEntity extends MobEntity implements GeoEntity {
     private static final TrackedData<Integer> STANCE=DataTracker.registerData(KingCrimsonEntity.class,TrackedDataHandlerRegistry.INTEGER);
