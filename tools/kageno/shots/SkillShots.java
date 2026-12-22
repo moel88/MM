@@ -103,7 +103,9 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * (2.189.0) "figure=stonefree" stands Stone Free's figure instead (no stances).
  * (2.225.0) "figure=crimson" stands King Crimson's figure instead ("stance=idle|stand|summon").
  * (2.168.0) "figure=diamond" stands Crazy Diamond's figure instead; "figure=three" stands Gold Experience, Crazy
- * Diamond and Star Platinum side by side ("gap" blocks apart) to see their sizes together.
+ * Diamond and Star Platinum side by side ("gap" blocks apart) to see their sizes together. (2.229.0) "figure=sculpted"
+ * stands the four whose bodies are sculpted out of blocks side by side: from the camera's left King Crimson, Star
+ * Platinum, Gold Experience and Crazy Diamond.
  *
  * <p>"slamfollow=1" (2.128.1): the "orbit=" camera goes with the slam's body as it is drawn, up its rise and down its dive
  * (to see the body's motion from near all the way).
@@ -182,7 +184,8 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * "skin=hq" (2.156.0) puts the entry's stand (and a Gold Experience figure) in that skin (StandSkins), its own look without;
  * "SKIN@t" runs the operator's "/botand skin @s <skinto>" as the player, its answer in their chat ("skinto=status" asks;
  * "SKIN_hq@t", "SKIN_original@t" and "SKIN_status@t" name it in the step). (2.164.0) "skin=classic" puts Star Platinum's
- * figure (and a Star Platinum stand) in its skin "클래식" (2.166.0; "pixel" until then); "figure=platinums" stands its figure in each of its skins side by
+ * figure (and a Star Platinum stand) in its skin "클래식" (2.166.0; "pixel" until then); (2.229.0) "skin=pixel" Crazy Diamond's
+ * figure (and its stand) in its skin "픽셀"; "figure=platinums" stands its figure in each of its skins side by
  * side ("gap" blocks apart), its own look on the camera's left.
  * Star Platinum's call (2.72.0): "AWAKEN@n" runs "/botand progress awaken @s" as the player (its answer in their chat;
  * Star Platinum's time stop is the awakened's) and "UNAWAKEN@n" takes it back; stand.csv gets whether the player is
@@ -2446,6 +2449,22 @@ public final class SkillShots implements ClientModInitializer {
                 // the camera's left
                 // 2.189.0: "figure=stonefree" stands Stone Free's figure there (the model the user made; it has no stances)
                 // 2.225.0: "figure=crimson" stands King Crimson's figure there (stance=idle|stand|summon)
+                // 2.229.0: "figure=sculpted" stands the four whose bodies are sculpted out of blocks there side by side ("gap"
+                // blocks apart), from the camera's left King Crimson, Star Platinum, Gold Experience and Crazy Diamond
+                if("sculpted".equals(opts.get("figure"))){
+                    var side=net.minecraft.util.math.Vec3d.fromPolar(0,p.getYaw()+90).multiply(opt("gap",1.8f));String stance=opts.getOrDefault("stance","idle");
+                    var crimson=dev.sangwoo.celestialfall.stand.KingCrimson.TYPE.create(w);crimson.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.KingCrimsonStance.NAMES.indexOf(stance)));
+                    var star=dev.sangwoo.celestialfall.stand.StarPlatinum.TYPE.create(w);star.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.StarPlatinumStance.NAMES.indexOf(stance)));
+                    var gold=dev.sangwoo.celestialfall.stand.GoldExperience.TYPE.create(w);gold.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.GoldExperienceStance.NAMES.indexOf(stance)));
+                    var diamond=dev.sangwoo.celestialfall.stand.CrazyDiamond.TYPE.create(w);diamond.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.CrazyDiamondStance.NAMES.indexOf(stance)));
+                    net.minecraft.entity.mob.MobEntity[] row={crimson,star,gold,diamond};
+                    for(int i=0;i<row.length;i++){
+                        var e=row[i];var q=at.add(side.multiply(i-(row.length-1)/2d));
+                        e.refreshPositionAndAngles(q.x,q.y,q.z,yaw,0);e.setHeadYaw(yaw);e.setBodyYaw(yaw);
+                        log.append("  ").append(e.getName().getString()).append(w.spawnEntity(e)?" stands":" refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",q.x,q.y,q.z,yaw));
+                    }
+                    return;
+                }
                 if("crimson".equals(opts.get("figure"))){
                     var crimson=dev.sangwoo.celestialfall.stand.KingCrimson.TYPE.create(w);
                     crimson.refreshPositionAndAngles(at.x,at.y,at.z,yaw,0);crimson.setHeadYaw(yaw);crimson.setBodyYaw(yaw);
@@ -2462,6 +2481,7 @@ public final class SkillShots implements ClientModInitializer {
                     var diamond=dev.sangwoo.celestialfall.stand.CrazyDiamond.TYPE.create(w);
                     diamond.refreshPositionAndAngles(at.x,at.y,at.z,yaw,0);diamond.setHeadYaw(yaw);diamond.setBodyYaw(yaw);
                     diamond.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.CrazyDiamondStance.NAMES.indexOf(opts.getOrDefault("stance","idle"))));
+                    if(!three)diamond.setSkin(Math.max(0,dev.sangwoo.celestialfall.stand.StandSkins.number("crazy_diamond",opts.getOrDefault("skin","original"))));
                     log.append("  crazy diamond figure ").append(w.spawnEntity(diamond)?"stands":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",at.x,at.y,at.z,yaw));
                     if(three){
                         var gold=dev.sangwoo.celestialfall.stand.GoldExperience.TYPE.create(w);var g=at.subtract(side);

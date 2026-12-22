@@ -33,6 +33,12 @@ PULL = .005                 # how far an upright face lies inside its blocks (un
                             # just meeting, so that no pixel falls between them. (What reaches past the crossing is seen from
                             # its back alone: the body must be drawn with its faces' backs left out)
 LAP = .01                   # how far a rectangle reaches past its cells, over its neighbours in its plane (units)
+UNDER = .04                 # and how far under a block that rises beside it: farther than any part's faces lie inside its blocks
+                            # (SINK), or the riser's foot would stand off from it by a slit a dot shines through here and there
+# How far the upright faces a limb's bones carry lie inside their blocks, each bone's by a hair more than the one's it hangs
+# on. A joint folds in a plane: the outer side of a forearm folded up along its upper arm lies in the very plane of the
+# upper arm's (and of a shoulder pad's as broad), and two faces in one plane flicker through each other in the game.
+SINK = {'right_arm': .013, 'right_forearm': .021, 'right_hand': .029, 'right_leg': .013, 'right_shin': .021}
 CROSS = .5                  # how much another limb's blocks hide the sky (they move apart in the stances)
 # the six ways a face looks: (axis, sign) in the grid's a, y, z
 WAYS = ((0, -1), (0, 1), (1, -1), (1, 1), (2, -1), (2, 1))
@@ -46,11 +52,13 @@ class Part:
     bends over (of its height; axis: 0 across, 2 along z instead), whether it crosses the body's middle, the limb it is part
     of (for the light: another limb's blocks hide less of the sky), and whether the game draws it at full light in the dark
     (GoldExperienceMesh.quadShines). Parts with the same joined are one body, a lock of hair cut at its joints: nothing is
-    drawn between them, and where they meet the same bones must carry them."""
+    drawn between them, and where they meet the same bones must carry them. sink: how far its upright faces lie inside its
+    blocks (units; none: as far as its bones' do, SINK, PULL for those not named there; below 0: outside them, a cloth's
+    over what it hangs on)."""
 
-    def __init__(self, name, weights, limb, bends=(), middle=False, shines=False, axis=1, joined=None):
+    def __init__(self, name, weights, limb, bends=(), middle=False, shines=False, axis=1, joined=None, sink=None):
         self.name, self.weights, self.limb, self.bends, self.middle = name, weights, limb, tuple(bends), middle
-        self.shines, self.axis, self.joined = shines, axis, joined
+        self.shines, self.axis, self.joined, self.sink = shines, axis, joined, sink
 
 
 def smooth(e0, e1, x):
@@ -234,6 +242,7 @@ class Faces:
       beside per side of it (towards lower and higher first in-plane axis, then the second's): the face the surface goes on
              to there, straight on, up a block that rises or round an edge (-1: none; the body's middle: itself)
       turn   per side: 0 straight on, 1 up a block that rises there, 2 round an edge
+      lit    the way it is lit as (NORMALS): the way it looks, until undersides says otherwise
     others: how much of each place of the grid blocks that are not on it fill (0..1: another grid's, for the light);
     without: the faces left out (a mask over the grid and the six ways: another grid shows them there already).
     """
@@ -258,6 +267,7 @@ class Faces:
             found.append(np.column_stack([idx, np.full(len(idx), d)]))
         f = np.concatenate(found)
         self.i, self.j, self.k, self.d = f.T
+        self.lit = self.d.copy()
         at = (self.i, self.j, self.k)
         self.part, self.mat, self.piece = s.part[at], s.mat[at], s.piece[at]
         self.a, self.y, self.z = s.a[at], s.y[at], s.z[at]
@@ -397,12 +407,11 @@ def _look(s, c, arr, none=0):
 
 
 # ---------------------------------------------------------------- painting
-# the normal the game lights a face by. Its two lamps shine from above, one a little from the north and one from the south:
-# tilted this far up, an upright face is as bright as it gets whichever way it looks and however its limb leans in a stance,
-# so that a round form made of steps is not striped: the light on it is the painted one alone. (A limb swung far still
-# darkens as any does.) What looks down is lit as if it looked a little aside: in shade, not black.
-TILT = .8
-NORMALS = {IN: (-.6, TILT, 0), OUT: (.6, TILT, 0), DOWN: (0, .1, -.995), UP: (0, 1, 0), FRONT: (0, TILT, -.6), BACK: (0, TILT, .6)}
+# the way each face looks, for the game's light. Its two lamps shine from above, one a little from the north and one from the
+# south, and would stripe a round form made of steps: the game lights these bodies' faces tilted up as it draws them
+# (client/stand/GoldExperienceMesh.painted), an upright one as bright as it gets whichever way it looks and however its limb
+# is turned, what looks down in shade, not black. The light on them is the painted one alone.
+NORMALS = {IN: (-1, 0, 0), OUT: (1, 0, 0), DOWN: (0, -1, 0), UP: (0, 1, 0), FRONT: (0, 0, -1), BACK: (0, 0, 1)}
 EXPOSURE = .93      # so its colours are painted this much darker than they are to look (the game's light no longer dims them)
 
 
@@ -433,6 +442,64 @@ def dome(q, ca, cy, ra, ry, rz, cz=0.0):
 def steps(x, *cuts):
     """How many of the cuts x lies over: flat tones with sharp borders, as a cel is painted."""
     return sum((x > c).astype(float) for c in cuts)
+
+
+def calm(f, level, on, dark=2, least=6):
+    """A painted line between two forms broken into flecks where it turns out of sight reads as dirt on a body seen from
+    there: the faces of on (a mask) at a level of their ramp of dark or under that lie together fewer than least, one level
+    up. (2.229.0) Returns the levels."""
+    low = np.flatnonzero(on & (level <= dark))
+    place = np.full(len(f) + 1, -1)
+    place[low] = np.arange(len(low))
+    near = place[f.beside[low]]                 # (none beside it: the last place, -1)
+    label = np.arange(len(low))
+    while True:
+        least_of = np.minimum(label, np.where(near >= 0, label[near], len(low)).min(1))
+        if (least_of == label).all():
+            break
+        label = least_of
+    out = level.copy()
+    out[low[np.bincount(label, minlength=len(low))[label] < least]] += 1
+    return out
+
+
+def undersides(f, rgb, deep=2):
+    """How the undersides of a round form's steps are painted and lit, so that they show no dark lines where the body leans
+    and is seen from behind, as in a rush (2.229.0): returns the colours, and sets f.lit.
+
+    A round form is made of steps, and where it draws in going down each of them shows its underside, in shade: a dark line
+    across a chest or a back that leans, broken into dots where it is thinner than a pixel. The underside of a step no deeper
+    than deep blocks, over a wall of its own piece and material, takes the colour of the upright face over its edge and is
+    lit as that one is. (What overhangs something else, a pad, a belt, keeps its shade, and so does a face: its limb 'head'.)"""
+    limb = np.array([''] + [p.limb for p in f.s.parts[1:]])[f.part]
+    f.lit = f.d.copy()
+    down = np.flatnonzero((f.d == DOWN) & (limb != 'head'))
+    kind = np.column_stack([f.part, f.piece, f.mat])
+
+    def walk(side, turn):
+        """Going on over the undersides towards that side: the upright face where the surface turns so, and how far on."""
+        at, on, found = down.copy(), np.zeros(len(down), int), np.full(len(down), -1)
+        for step in range(deep):
+            here = at >= 0
+            to, how = np.where(here, f.beside[at, side], -1), np.where(here, f.turn[at, side], -1)
+            hit = (to >= 0) & (how == turn)
+            found[hit], on[hit] = to[hit], step
+            at = np.where((to >= 0) & (how == 0), to, -1)
+        return found, on
+
+    best, tone, lit = np.full(len(down), deep + 1), np.full(len(down), -1), np.zeros(len(down), int)
+    for way in (FRONT, BACK, OUT, IN):
+        side = {IN: 0, OUT: 1, FRONT: 2, BACK: 3}[way]
+        edge, a = walk(side, 2)
+        wall, b = walk(side ^ 1, 1)
+        ok = (edge >= 0) & (wall >= 0) & (a + b + 1 < best)
+        ok &= (kind[edge] == kind[down]).all(1) & (kind[wall] == kind[down]).all(1)
+        best[ok], tone[ok], lit[ok] = (a + b + 1)[ok], edge[ok], way
+    on = tone >= 0
+    rgb = rgb.copy()
+    rgb[down[on]] = rgb[tone[on]]
+    f.lit[down[on]] = lit[on]
+    return rgb
 
 
 # ---------------------------------------------------------------- the rectangles and the texture
@@ -525,14 +592,17 @@ class Atlas:
 
 
 def rectangles(faces, rgb, atlas):
-    """Every plane of every part's faces as rectangles with their picture on the atlas: a list of (part, way, plane, columns
-    from-to, rows from-to, picture), columns and rows in blocks along the plane's axes (PLANE).
+    """Every plane of every part's faces as rectangles with their picture on the atlas: a list of (part, way, the way it is
+    lit as, plane, columns from-to, rows from-to, how far it reaches past its first and last row and column, picture), columns
+    and rows in blocks along the plane's axes (PLANE).
 
     So that nothing shows between two of them a surface goes on a cell under the blocks that rise from it, and every picture
-    has a texel more on each side: what goes on there in its plane, clear where nothing does. A rectangle reaches LAP into
-    them. Nobody sees what goes on under a block (from before the block covers it, and the game does not draw a face's
-    back), but where the block ends with that cell its far end would show, a hair past the block's own side: there the
-    surface goes on by LAP alone (no rectangle lies over such a cell).
+    has a texel more on each side: what goes on there in its plane, or where nothing does the edge's own colour (the two
+    faces that meet there cross). A rectangle reaches LAP into them, on a side where a block rises UNDER (and there it is
+    clear where nothing goes on: so far out it would show). Nobody sees what goes on under a block (from before the block
+    covers it, and the game does not draw a face's back), but where the block ends with that cell its far end would show, a
+    hair past the block's own side: no rectangle lies over such a cell. Nor does one of a part whose faces lie outside its
+    blocks over a cell that is not its own: at an edge inside a picture they would not cross.
 
     A part that shines shares no colour with its neighbours, or a line of theirs would shine round it in the dark: its edge
     is clear, and the surface it lies in goes on under it by LAP (build puts it a hair before that surface)."""
@@ -543,7 +613,8 @@ def rectangles(faces, rgb, atlas):
     at[faces.i, faces.j, faces.k, faces.d] = np.arange(len(faces))
     middle = np.array([False] + [p.middle for p in s.parts[1:]])
     shines = np.array([False] + [p.shines for p in s.parts[1:]])
-    key = faces.part.astype(np.int64) * 6 + faces.d
+    limb = np.array([''] + [p.limb for p in s.parts[1:]])
+    key = (faces.part.astype(np.int64) * 6 + faces.d) * 8 + faces.lit
     axis_of = np.array([w[0] for w in WAYS])
     plane = cells[np.arange(len(faces)), axis_of[faces.d]]
     order = np.lexsort((plane, key))
@@ -551,7 +622,7 @@ def rectangles(faces, rgb, atlas):
     starts = np.flatnonzero(np.r_[True, k2[1:] != k2[:-1]])
     for a, b in zip(starts, np.r_[starts[1:], len(order)]):
         sel = order[a:b]
-        part, d, level = int(faces.part[sel[0]]), int(faces.d[sel[0]]), int(plane[sel[0]])
+        part, d, lit_as, level = (int(x[sel[0]]) for x in (faces.part, faces.d, faces.lit, plane))
         (axis, sign), (cu, cv) = WAYS[d], PLANE[d]
         u, v = cells[sel, cu], cells[sel, cv]
         u0, v0 = u.min() - 1, v.min() - 1
@@ -574,7 +645,7 @@ def rectangles(faces, rgb, atlas):
         closed = under.copy()
         for dv, du in ((0, 1), (0, -1), (1, 0), (-1, 0)):
             closed &= shifted(shifted(own | under, 0, dv, False), 1, du, False)
-        near = pic.astype(np.int32)
+        near = pic.astype(np.int32)                             # (what is its own alone)
         ways = ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1))
         for dv, du in ways[:4] if shines[part] else ways:       # (past a shining one's corners a dot of it would shine)
             from_ = shifted(shifted(near, 0, dv), 1, du)
@@ -587,14 +658,31 @@ def rectangles(faces, rgb, atlas):
         lit = other & shines[faces.part[f]]
         edge = pic.copy()
         edge[other, :3], edge[other, 3] = rgb[f[other]], 255
+        bare = edge[..., 3] == 0
+        if not shines[part]:
+            for dv, du in ways[:4]:
+                from_ = shifted(shifted(near, 0, dv), 1, du)
+                put = (from_[..., 3] > 0) & (edge[..., 3] == 0)
+                edge[put] = from_[put]
         never = (under & ~closed & (pic[..., 3] > 0)) | lit
+        # a block rises there: its own body's, or another's of its limb (an arm out of its shoulder pad)
+        rises = (under & (pic[..., 3] > 0)) | (bare & (edge[..., 3] > 0) & (before > 0) & (limb[before] == limb[part]))
         pic[never] = 0
-        for r0, r1, c0, c1 in cover(own, never):
+        # (what belongs to another body moves on its own)
+        far = (bare & ~rises) | (other & (faces.one[faces.part[f]] != faces.one[part]))
+        sink = s.parts[part].sink
+        for r0, r1, c0, c1 in cover(own, never, *((1.0, 0) if sink is not None and sink < 0 else ())):
             tile = edge[r0 - 1:r1 + 1, c0 - 1:c1 + 1].copy()
             tile[1:-1, 1:-1] = pic[r0:r1, c0:c1]
+            laps = []
+            for row, col, side in ((r0 - 1, slice(c0, c1), (0, slice(1, -1))), (r1, slice(c0, c1), (-1, slice(1, -1))),
+                                   (slice(r0, r1), c0 - 1, (slice(1, -1), 0)), (slice(r0, r1), c1, (slice(1, -1), -1))):
+                laps.append(UNDER if rises[row, col].any() else LAP)
+                if laps[-1] == UNDER:
+                    tile[side][far[row, col]] = 0
             if cv == 1:
                 tile = tile[::-1]           # upright faces: the picture's top row is the highest
-            out.append((part, d, level, (int(u0 + c0), int(u0 + c1)), (int(v0 + r0), int(v0 + r1)),
+            out.append((part, d, lit_as, level, (int(u0 + c0), int(u0 + c1)), (int(v0 + r0), int(v0 + r1)), laps,
                         atlas.add(np.ascontiguousarray(tile))))
     return out
 
@@ -605,8 +693,8 @@ def swap(bone):
 
 def build(sculpt, faces, rgb, normals, size, more=(), loose=()):
     """The body as arrays: positions and normals (geo frame), texture places, bones and weights per vertex, quads, and the
-    texture. normals[d]: the normal the game lights a face looking the way d by (a, y, z). more: further grids drawn with it
-    ((sculpt, faces, rgb) each); loose: flat rectangles that lie on no grid (plate)."""
+    texture. normals[d]: the normal the game lights a face that is lit as one looking the way d by (a, y, z). more: further
+    grids drawn with it ((sculpt, faces, rgb) each); loose: flat rectangles that lie on no grid (plate)."""
     atlas = Atlas(*size)
     laid = [(s, rectangles(f, c, atlas)) for s, f, c in ((sculpt, faces, rgb), *more)]
     flat = [(p, atlas.add(np.pad(p['picture'], ((1, 1), (1, 1), (0, 0)), 'edge'))) for p in loose]
@@ -617,7 +705,7 @@ def build(sculpt, faces, rgb, normals, size, more=(), loose=()):
     count = 0
     for s, rects in laid:
         origin = (s.a0, 0.0, s.z0)
-        for part, d, plane, (u0, u1), (v0, v1), pic in rects:
+        for part, d, lit_as, plane, (u0, u1), (v0, v1), laps, pic in rects:
             p = s.parts[part]
             axis, sign = WAYS[d]
             cu, cv = PLANE[d]
@@ -632,11 +720,11 @@ def build(sculpt, faces, rgb, normals, size, more=(), loose=()):
             x, y = places[pic]
             ring = []
             for r in rows:
-                v = r + LAP / STEP * ((r == v1) - float(r == v0))
+                v = r + (laps[1] * (r == v1) - laps[0] * (r == v0)) / STEP
                 if cv == 1:
                     v = min(max(v, ground / STEP), height / STEP)
                 for k in cols:
-                    u = k + LAP / STEP * ((k == u1) - float(k == u0))
+                    u = k + (laps[3] * (k == u1) - laps[2] * (k == u0)) / STEP
                     c = [0.0] * 3
                     c[axis], c[cu], c[cv] = level * STEP - sign * pull, u * STEP, v * STEP
                     ring.append((c[0] + s.a0, c[1], c[2] + s.z0))
@@ -651,12 +739,14 @@ def build(sculpt, faces, rgb, normals, size, more=(), loose=()):
             flip = np.cross(b - a, c - a) @ out < 0
             geo = q * np.array([-1, 1, 1])
             shares = p.weights(geo)
+            if axis != 1 and not p.shines:
+                q[:, axis] -= sign * ((sum(w * SINK.get(b, PULL) for b, w in shares.items()) if p.sink is None else p.sink) - PULL)
             top = sorted(shares, key=lambda b: -float(np.max(shares[b])))
             w = np.stack([shares[b] for b in top], 1)
             for side in (0, 1) if s.half else (0,):
                 mirror = np.array([-1.0, 1, 1]) if side == 0 else np.array([1.0, 1, 1])
                 pos.append(q * mirror)
-                nor.append(np.repeat((np.asarray(normals[d], dtype=np.float64) * mirror)[None], len(q), 0))
+                nor.append(np.repeat((np.asarray(normals[lit_as], dtype=np.float64) * mirror)[None], len(q), 0))
                 if side == 1:
                     uv += uv[-len(q):]
                 wei.append([{(b if side == 0 else swap(b)): float(w[r, c]) for c, b in enumerate(top) if w[r, c] > 1e-4} for r in range(len(q))])

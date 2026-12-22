@@ -17,15 +17,19 @@ import java.util.Objects;
  * other, as Gold Experience's do ({@link GoldExperiencePoses}, whose arithmetic of turns this shares: {@link
  * StarPlatinumPoses}), and its own movement comes on top ({@link CrazyDiamondMotion}, 2.169.0: its idle, breathing deep,
  * floating heavily, its weight shifting, its fists clenching once every two breaths; 2.168.0 borrowed Gold Experience's
- * own look's, {@link GoldExperienceMotion}, the same skeleton).
+ * own look's, {@link GoldExperienceMotion}, the same skeleton). (2.229.0) Each skin has its own model and stances ({@link
+ * DiamondSkin}): one of these goes by one skin's.
  */
 final class CrazyDiamondPoses {
-    static final String FILE="/assets/celestialfall/stands/crazy_diamond_poses.json";
     private static final float[] REST=new float[6];
-    /** Per stance: each bone's turn (degrees, as Blockbench writes it) and offset (units). */
-    private static List<Map<String,float[]>> stances;
+    /** Per skin, per stance: each bone's turn (degrees, as Blockbench writes it) and offset (units). */
+    private static final Map<DiamondSkin,List<Map<String,float[]>>> STANCES=new java.util.EnumMap<>(DiamondSkin.class);
+    private final DiamondSkin skin;
     private final Map<String,CrazyDiamondMotion> motions=new HashMap<>();
     private final double[] qa=new double[4],qb=new double[4],e=new double[3];
+
+    CrazyDiamondPoses(){this(DiamondSkin.ORIGINAL);}
+    CrazyDiamondPoses(DiamondSkin skin){this.skin=skin;}
 
     /**
      * The bone's turn x, y, z (degrees, Blockbench's way) and offset x, y, z (units) at {@code seconds} on the clock,
@@ -44,7 +48,7 @@ final class CrazyDiamondPoses {
      * stands straight, curls up or fights (the guard, the rush's stances: CrazyDiamondLook.fighting).
      */
     void blend(String bone,dev.sangwoo.celestialfall.stand.CrazyDiamondLook look,double seconds,float[] out){
-        var all=stances();float[] w=look.weights;
+        var all=stances(skin);float[] w=look.weights;
         float acc=0;int held=0;
         for(int i=0;i<w.length&&i<all.size();i++){
             float k=w[i];if(k<=1e-4f)continue;
@@ -67,7 +71,7 @@ final class CrazyDiamondPoses {
     }
     /** The stances alone, without the bone's own movement (its own turn in the model is none: the skeleton has no turns). */
     void stance(String bone,int from,int to,float k,float[] out){
-        var all=stances();
+        var all=stances(skin);
         float[] a=all.get(Math.floorMod(from,all.size())).getOrDefault(bone,REST),b=all.get(Math.floorMod(to,all.size())).getOrDefault(bone,REST);
         if(from==to||k>=1){System.arraycopy(b,0,out,0,6);return;}
         if(k<=0){System.arraycopy(a,0,out,0,6);return;}
@@ -79,10 +83,13 @@ final class CrazyDiamondPoses {
         double[] pick=StarPlatinumPoses.distance(e,near)<=StarPlatinumPoses.distance(other,near)?e:other;
         for(int i=0;i<3;i++)out[i]=(float)(near[i]+StarPlatinumPoses.wrap(pick[i]-near[i]));
     }
-    static List<Map<String,float[]>> stances(){
-        if(stances!=null)return stances;
+    /** Its own look's stances. */
+    static List<Map<String,float[]>> stances(){return stances(DiamondSkin.ORIGINAL);}
+    /** A skin's stances. */
+    static List<Map<String,float[]>> stances(DiamondSkin skin){
+        var known=STANCES.get(skin);if(known!=null)return known;
         var list=new ArrayList<Map<String,float[]>>();
-        try(var in=CrazyDiamondPoses.class.getResourceAsStream(FILE)){
+        try(var in=CrazyDiamondPoses.class.getResourceAsStream(skin.poses)){
             var root=JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(in,"poses"),StandardCharsets.UTF_8)).getAsJsonObject();
             for(String stance:CrazyDiamondStance.NAMES){
                 var map=new HashMap<String,float[]>();var bones=root.getAsJsonObject(stance);
@@ -95,9 +102,9 @@ final class CrazyDiamondPoses {
                 list.add(map);
             }
         }catch(Exception ex){
-            CelestialFall.LOGGER.error("Crazy Diamond's poses could not be read",ex);
+            CelestialFall.LOGGER.error("Crazy Diamond's poses ("+skin+") could not be read",ex);
             list.clear();for(int i=0;i<CrazyDiamondStance.NAMES.size();i++)list.add(Map.of());
         }
-        stances=list;return list;
+        STANCES.put(skin,list);return list;
     }
 }

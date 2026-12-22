@@ -19,14 +19,16 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Crazy Diamond's body (2.168.0, user request: "이름은 크레이지 다이아몬드야 원작 찾아보면서 참고해서 모델링 만들어", with the
- * skin they sent). So far only its looks: as an entity it is a figure that stands where it is summoned ("/botand diamond
- * [idle|hero|stand|summon|clear]", OP) and holds a stance, as Gold Experience's figure does ({@link GoldExperienceEntity});
- * its body, texture and stances come from tools/stand/import_crazy_diamond.py and make_crazy_diamond.py, its motion from
- * the client's CrazyDiamondModel. (2.170.0) It is a player's stand too: a client draws a body of its own for each user's
+ * skin they sent). As an entity it is a figure that stands where it is summoned ("/botand diamond [idle|hero|stand|summon]
+ * [skin]", "clear"; OP) and holds a stance, as Gold Experience's figure does ({@link GoldExperienceEntity}); its body and
+ * texture come from tools/stand/sculpt_crazy_diamond.py (2.229.0; its skin "픽셀"'s from import_crazy_diamond_pixel.py), its
+ * stances from make_crazy_diamond.py, its motion from the client's CrazyDiamondModel. (2.170.0) It is a player's stand too: a client draws a body of its own for each user's
  * (client/stand/DiamondPuppet, never added to the world) with the look its presence gives it ({@link #look}).
  */
 public class CrazyDiamondEntity extends MobEntity implements GeoEntity {
     private static final TrackedData<Integer> STANCE=DataTracker.registerData(CrazyDiamondEntity.class,TrackedDataHandlerRegistry.INTEGER);
+    /** (2.229.0) The skin the figure is drawn in (its number among Crazy Diamond's skins, StandSkins: 0 its own look). */
+    private static final TrackedData<Byte> SKIN=DataTracker.registerData(CrazyDiamondEntity.class,TrackedDataHandlerRegistry.BYTE);
     private final AnimatableInstanceCache cache=GeckoLibUtil.createInstanceCache(this);
     /** The client's crossfade: the stance last drawn, the one before it and when (its age in ticks) the change came. */
     private int shownStance=-1,previousStance;private float changedAt=-1000;
@@ -35,7 +37,10 @@ public class CrazyDiamondEntity extends MobEntity implements GeoEntity {
         super(type,world);setNoGravity(true);setInvulnerable(true);setSilent(true);setAiDisabled(true);setPersistent();
     }
     public static DefaultAttributeContainer.Builder attributes(){return MobEntity.createMobAttributes().add(EntityAttributes.GENERIC_MAX_HEALTH,20);}
-    @Override protected void initDataTracker(){super.initDataTracker();dataTracker.startTracking(STANCE,0);}
+    @Override protected void initDataTracker(){super.initDataTracker();dataTracker.startTracking(STANCE,0);dataTracker.startTracking(SKIN,(byte)0);}
+    /** The skin it is drawn in (2.229.0): its number among Crazy Diamond's skins (StandSkins), 0 its own look. */
+    public int skin(){return dataTracker.get(SKIN);}
+    public void setSkin(int number){dataTracker.set(SKIN,(byte)Math.max(0,Math.min(StandSkins.MOST,number)));}
     public int stance(){return dataTracker.get(STANCE);}
     public void setStance(int stance){dataTracker.set(STANCE,Math.floorMod(stance,CrazyDiamondStance.NAMES.size()));}
     /**
@@ -51,8 +56,11 @@ public class CrazyDiamondEntity extends MobEntity implements GeoEntity {
     public int previousStance(){return previousStance;}
     /** (2.170.0) How a stand beside its user looks this frame (null for the figure, which goes by its stance). */
     public CrazyDiamondLook look(float delta){return null;}
-    @Override public void writeCustomDataToNbt(NbtCompound nbt){super.writeCustomDataToNbt(nbt);nbt.putString("Stance",CrazyDiamondStance.NAMES.get(stance()));}
-    @Override public void readCustomDataFromNbt(NbtCompound nbt){super.readCustomDataFromNbt(nbt);setStance(Math.max(0,CrazyDiamondStance.NAMES.indexOf(nbt.getString("Stance"))));}
+    @Override public void writeCustomDataToNbt(NbtCompound nbt){super.writeCustomDataToNbt(nbt);nbt.putString("Stance",CrazyDiamondStance.NAMES.get(stance()));nbt.putString("Skin",StandSkins.skin("crazy_diamond",skin()));}
+    @Override public void readCustomDataFromNbt(NbtCompound nbt){
+        super.readCustomDataFromNbt(nbt);setStance(Math.max(0,CrazyDiamondStance.NAMES.indexOf(nbt.getString("Stance"))));
+        setSkin(Math.max(0,StandSkins.number("crazy_diamond",nbt.getString("Skin"))));
+    }
     /** Only what gets past invulnerability (/kill, the void) removes it; "/botand diamond clear" is the usual way. */
     @Override public boolean isInvulnerableTo(DamageSource source){return !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY);}
     @Override public boolean isPushable(){return false;}

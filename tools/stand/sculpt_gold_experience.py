@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from sculpt import (BACK, BENDS, DOWN, EXPOSURE, FRONT, IN, NORMALS, OUT, STEP, UP, Faces, Look, Part, Sculpt,  # noqa: E402
                     arm_weights, body_weights, build, carried, even, hexes, leg_weights, line, neck_weights, onto, over, poly,
-                    prof, shifted, smooth, steps, write)
+                    prof, shifted, smooth, steps, undersides, write)
 
 ASSETS = HERE.parents[1] / 'src/main/resources/assets/celestialfall'
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else ASSETS
@@ -43,17 +43,17 @@ BODY = S.add(Part('body', body_weights, 'torso', BENDS['body'], True))
 NECK = S.add(Part('neck', neck_weights, 'torso', BENDS['neck'], True))
 HEAD = S.add(Part('head', carried('head'), 'head', (), True))
 VEST = S.add(Part('vest', body_weights, 'torso', BENDS['body'], True))
-BELT = S.add(Part('belt', carried('hips'), 'torso', (), True))
-RING = S.add(Part('ring', carried('right_ring'), 'ring'))
+BELT = S.add(Part('belt', carried('hips'), 'torso', (), True, sink=.001))
+RING = S.add(Part('ring', carried('right_ring'), 'ring', sink=.001))
 ARM = S.add(Part('arm', arm_weights, 'arm', BENDS['arm']))
 SLEEVE = S.add(Part('sleeve', carried('right_arm'), 'arm'))
-WING = S.add(Part('wing', carried('right_wing'), 'wing'))
-ELBOW = S.add(Part('elbow', carried({'right_arm': .5, 'right_forearm': .5}), 'arm'))
+WING = S.add(Part('wing', carried('right_wing'), 'wing', sink=.001))
+ELBOW = S.add(Part('elbow', carried({'right_arm': .5, 'right_forearm': .5}), 'arm', sink=.009))
 WRAP = S.add(Part('wrap', arm_weights, 'arm', BENDS['arm']))              # (the cloth wound round an elbow or a knee bends with it)
 GUARD = S.add(Part('guard', arm_weights, 'arm', BENDS['arm']))
 HAND = S.add(Part('hand', carried('right_hand'), 'arm'))
 LEG = S.add(Part('leg', leg_weights, 'leg', BENDS['leg']))
-KNEE = S.add(Part('knee', carried({'right_leg': .5, 'right_shin': .5}), 'leg'))
+KNEE = S.add(Part('knee', carried({'right_leg': .5, 'right_shin': .5}), 'leg', sink=.009))
 GARTER = S.add(Part('garter', leg_weights, 'leg', BENDS['leg']))
 SHIN = S.add(Part('shin', leg_weights, 'leg', BENDS['leg']))
 FOOT = S.add(Part('foot', carried('right_shin'), 'leg'))
@@ -504,7 +504,9 @@ def block(q):
 
 @paints(17)
 def sole(q):
-    return 3.4 - 1.4 * q.under
+    # (its legs flung out behind it, its user looks at the soles: a paler field in a dark border)
+    x, z = np.abs(q.a - 2.0), np.abs(q.z)
+    return np.where(q.under, 3.0 - 1.0 * ((x > 1.45) | (z > 1.45)) + 1.0 * ((x < .75) & (z < .75)), 3.4)
 
 
 def leather(t, marks):
@@ -859,5 +861,5 @@ if __name__ == '__main__':
     full, shown = onto(M, S, faces)
     whole = Faces(M, others=full, without=shown)
     print(len(faces), len(whole), 'faces', round(time.time() - t, 2))
-    body = build(S, faces, paint(faces), NORMALS, (512, 512), more=[(M, whole, paint(whole))])
+    body = build(S, faces, undersides(faces, paint(faces)), NORMALS, (512, 512), more=[(M, whole, undersides(whole, paint(whole)))])
     print(write(body, SKELETON, ROOT, NAME), round(time.time() - t, 2))

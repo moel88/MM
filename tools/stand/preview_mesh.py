@@ -72,6 +72,8 @@ def posed(root, stance, body='gold_experience_hq'):
             out[sel] += weights[sel, c:c + 1] * (np.c_[g[sel], np.ones(sel.sum())] @ m.T)[:, :3]
             on[sel] += weights[sel, c:c + 1] * (gn[sel] @ m[:3, :3].T)
     on /= np.maximum(np.linalg.norm(on, axis=1, keepdims=True), 1e-9)
+    if (Path(__file__).resolve().parent / f'sculpt_{body}.py').exists():
+        on = .5 * on + np.array([0, .9, 0])          # its light is painted: lit as the game does (GoldExperienceMesh.painted)
     return out * np.array([1, 1, -1]), on * np.array([1, 1, -1]), uv, tri
 
 

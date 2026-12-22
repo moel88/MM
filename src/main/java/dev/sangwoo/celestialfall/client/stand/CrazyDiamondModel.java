@@ -11,46 +11,44 @@ import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 
 /**
- * Crazy Diamond's GeckoLib model (2.168.0): the skeleton under the body built from the user's skin
- * (tools/stand/import_crazy_diamond.py; {@link CrazyDiamondRenderer} draws the body). Each frame every bone takes the pose
- * the figure's stance asks for (crossfaded when it changes) and its own movement on top ({@link CrazyDiamondPoses}); a
- * stand beside its user (2.170.0) takes the pose its look's stances weigh to, with what trails on it as it follows.
+ * Crazy Diamond's GeckoLib model in one of its skins (2.168.0; 2.229.0, {@link DiamondSkin}): the skeleton under its body
+ * ({@link CrazyDiamondRenderer} draws the body). Each frame every bone takes the pose the figure's stance asks for
+ * (crossfaded when it changes) and its own movement on top ({@link CrazyDiamondPoses}); a stand beside its user (2.170.0)
+ * takes the pose its look's stances weigh to, with what trails on it as it follows.
  */
 public final class CrazyDiamondModel extends GeoModel<CrazyDiamondEntity> {
-    static final Identifier MODEL=CelestialFall.id("geo/entity/crazy_diamond.geo.json");
-    static final Identifier TEXTURE=CelestialFall.id("textures/entity/crazy_diamond.png");
     static final Identifier ANIMATION=CelestialFall.id("animations/entity/crazy_diamond.animation.json");
-    private final CrazyDiamondPoses poses=new CrazyDiamondPoses();
+    final DiamondSkin skin;
+    private final CrazyDiamondPoses poses;
     private final float[] pose=new float[6];
 
-    @Override public Identifier getModelResource(CrazyDiamondEntity e){return MODEL;}
+    public CrazyDiamondModel(DiamondSkin skin){this.skin=skin;poses=new CrazyDiamondPoses(skin);}
+    @Override public Identifier getModelResource(CrazyDiamondEntity e){return skin.model;}
     @Override public Identifier getTextureResource(CrazyDiamondEntity e){
         var look=e.look(0);
-        return look!=null&&look.khaki?khaki():TEXTURE;
+        return look!=null&&look.khaki?khaki(skin):skin.texture;
     }
     /**
      * (2.181.0) Its texture in the clip's yellow light (its beatdown's rush from its own eyes, the clip's: its arms come at
      * them khaki): each texel's own light and dark (its luminance, stretched from LOW to HIGH) along the clip's khaki
-     * (KHAKI: dark olive in its shadows, pale khaki where its steel is), made once from its texture when first drawn (its
-     * own texture while that cannot be done).
+     * (KHAKI: dark olive in its shadows, pale khaki where its steel is), made once from its skin's texture when first drawn
+     * (its own texture while that cannot be done).
      */
-    static Identifier khaki(){
-        if(!khakiTried){
-            khakiTried=true;
+    static Identifier khaki(DiamondSkin skin){
+        if(KHAKI_TRIED.add(skin)){
             var mc=MinecraftClient.getInstance();
-            try(var in=mc.getResourceManager().getResource(TEXTURE).orElseThrow().getInputStream()){
+            try(var in=mc.getResourceManager().getResource(skin.texture).orElseThrow().getInputStream()){
                 NativeImage image=NativeImage.read(in);
                 for(int y=0;y<image.getHeight();y++)for(int x=0;x<image.getWidth();x++)image.setColor(x,y,khaki(image.getColor(x,y)));
-                mc.getTextureManager().registerTexture(KHAKI_TEXTURE,new NativeImageBackedTexture(image));
-                khakiMade=true;
+                mc.getTextureManager().registerTexture(skin.khaki,new NativeImageBackedTexture(image));
+                KHAKI_MADE.add(skin);
             }catch(Exception ex){
-                CelestialFall.LOGGER.error("Crazy Diamond's khaki texture could not be made; its own is drawn instead",ex);
+                CelestialFall.LOGGER.error("Crazy Diamond's khaki texture ("+skin+") could not be made; its own is drawn instead",ex);
             }
         }
-        return khakiMade?KHAKI_TEXTURE:TEXTURE;
+        return KHAKI_MADE.contains(skin)?skin.khaki:skin.texture;
     }
-    static final Identifier KHAKI_TEXTURE=CelestialFall.id("dynamic/crazy_diamond_khaki");
-    private static boolean khakiTried,khakiMade;
+    private static final java.util.EnumSet<DiamondSkin> KHAKI_TRIED=java.util.EnumSet.noneOf(DiamondSkin.class),KHAKI_MADE=java.util.EnumSet.noneOf(DiamondSkin.class);
     /** The clip's khaki: from its shadows (dark olive) to its light (pale khaki), at the luminance stops {@code KHAKI_AT}. */
     static final int[] KHAKI={0x4a4422,0x767040,0xa09c5c,0xccc892,0xecead0};
     static final float[] KHAKI_AT={0,.3f,.55f,.8f,1};

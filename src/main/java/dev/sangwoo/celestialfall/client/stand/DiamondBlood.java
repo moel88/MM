@@ -154,6 +154,8 @@ public final class DiamondBlood {
     /** A splash as heard. */
     public static final class Splash {
         public final long start;final long serverAge,received;final float yaw;final int seed;
+        /** (2.229.0) The skin its user's Crazy Diamond is drawn in (DiamondSkin: its fists go by it); set as it begins and every frame it is drawn. */
+        public DiamondSkin skin=DiamondSkin.ORIGINAL;
         /** Its clock (seconds) when it was stopped short (NaN: it was not) and when it landed as heard here (NaN: not yet). */
         float stopped=Float.NaN,landedAt=Float.NaN;
         /** Whom it landed on (entity id, -1: no one) and what it did (CrazyDiamondBlood: NOBODY, GUARDED, STRUCK). */
@@ -184,6 +186,8 @@ public final class DiamondBlood {
     /** A bottle as heard: its throws and the flights of its shards. */
     public static final class Bottle {
         public final long start;final long serverAge,received;final float yaw;final int seed;
+        /** (2.229.0) The skin its user's Crazy Diamond is drawn in (DiamondSkin: its fists go by it); set as it begins and every frame it is drawn. */
+        public DiamondSkin skin=DiamondSkin.ORIGINAL;
         /** Whom the blood is on (entity id). */
         int target;
         /** Its clock (seconds) when it was stopped short before the smash (NaN: it was not) and when it was over (NaN: not yet), why, and how many of its shards had gone. */
@@ -406,7 +410,7 @@ public final class DiamondBlood {
                 }
                 if(s!=null&&s.is(start))return;
                 if(s!=null)s.sound.cut();
-                SPLASHES.put(id,new Splash(start,serverNow-start,StandRush.ticks,yaw,(int)(start*31+id.getLeastSignificantBits())));
+                s=new Splash(start,serverNow-start,StandRush.ticks,yaw,(int)(start*31+id.getLeastSignificantBits()));s.skin=DiamondSkin.of(id);SPLASHES.put(id,s);
             }
             case CrazyDiamondBlood.SPLASHED->{
                 var s=SPLASHES.get(id);if(s==null||!s.is(start))return;
@@ -430,7 +434,7 @@ public final class DiamondBlood {
                 }
                 if(b!=null&&b.is(start))return;
                 if(b!=null)b.sound.cut();
-                BOTTLES.put(id,new Bottle(start,serverNow-start,StandRush.ticks,yaw,(int)(start*37+id.getMostSignificantBits()),target));
+                b=new Bottle(start,serverNow-start,StandRush.ticks,yaw,(int)(start*37+id.getMostSignificantBits()),target);b.skin=DiamondSkin.of(id);BOTTLES.put(id,b);
             }
             case CrazyDiamondBlood.BOTTLE_STOPPED->{
                 var b=BOTTLES.get(id);if(b==null||!b.is(start))return;
@@ -838,7 +842,7 @@ public final class DiamondBlood {
         float[] w=new float[NAMES.size()];slashStances(s,t,w);
         float size=slashArms(s,t);float[] out=new float[3];
         for(int k:new int[]{GUARD,CUT_WIND,CrazyDiamondStance.CUT}){
-            if(w[k]<=0)continue;float[] f=DiamondRush.grown(k,1,size);
+            if(w[k]<=0)continue;float[] f=DiamondRush.grown(s.skin,k,1,size);
             for(int i=0;i<3;i++)out[i]+=f[i]*w[k];
         }
         return out;
@@ -853,7 +857,7 @@ public final class DiamondBlood {
         float back=b.stopped()?smooth((t-b.stopped)/CUT):smooth((t-HELD_TO)/(GUARDED-HELD_TO));
         float size=1+(ARMS-1)*smooth(t/DiamondRush.RISE)*(1-back);
         for(int s:new int[]{GUARD,RUSH_R_HI}){
-            if(w[s]<=0)continue;float[] f=DiamondRush.grown(s,1,size);
+            if(w[s]<=0)continue;float[] f=DiamondRush.grown(b.skin,s,1,size);
             for(int i=0;i<3;i++)out[i]+=f[i]*w[s];
         }
         return out;
@@ -931,7 +935,7 @@ public final class DiamondBlood {
                 DiamondCombo.yieldTo(now);
                     var old=BOTTLES.get(id);if(old!=null)old.sound.cut();
                     var b=new Bottle(now,0,StandRush.ticks,MathHelper.wrapDegrees(pl.getYaw()),(int)(now*37+id.getMostSignificantBits()),m.target);
-                    b.here=true;b.pressedAt=now;b.prior=ready;BOTTLES.put(id,b);
+                    b.here=true;b.pressedAt=now;b.prior=ready;b.skin=DiamondSkin.of(id);BOTTLES.put(id,b);
                 }
                 return did;
             }
@@ -943,7 +947,7 @@ public final class DiamondBlood {
                 DiamondCombo.yieldTo(now);
             if(old!=null)old.sound.cut();
             var s=new Splash(now,0,StandRush.ticks,MathHelper.wrapDegrees(pl.getYaw()),(int)(now*31+id.getLeastSignificantBits()));
-            s.here=true;s.pressedAt=now;s.prior=ready;SPLASHES.put(id,s);
+            s.here=true;s.pressedAt=now;s.prior=ready;s.skin=DiamondSkin.of(id);SPLASHES.put(id,s);
         }
         return did;
     }
@@ -996,6 +1000,8 @@ public final class DiamondBlood {
     /** This player's splash, bottle (null if none heard). */
     public static Splash splashOf(UUID id){return SPLASHES.get(id);}
     public static Bottle bottleOf(UUID id){return BOTTLES.get(id);}
+    /** (2.229.0) The skin this player's Crazy Diamond is drawn in, for its splash and its bottle (DiamondPresence, every frame it is drawn). */
+    static void skin(UUID id,DiamondSkin skin){var s=SPLASHES.get(id);if(s!=null)s.skin=skin;var b=BOTTLES.get(id);if(b!=null)b.skin=skin;}
     /** The world ticks this player's splash and bottle are ready again (0 if never used). */
     public static long splashReady(UUID id){return readyOf(id,0);}
     public static long bottleReady(UUID id){return readyOf(id,1);}

@@ -14,8 +14,11 @@ final class DiamondPuppet extends CrazyDiamondEntity {
     /** Ids no server entity has (GeckoLib keeps each body's animation by its id), apart from the other stands' puppets'. */
     private static int next=-7_000_000;
     final CrazyDiamondLook look=new CrazyDiamondLook();
+    /** (2.229.0) The skin it is drawn in: its user's (DiamondPresence sets it every frame). */
+    DiamondSkin skin=DiamondSkin.ORIGINAL;
     DiamondPuppet(World world){super(CrazyDiamond.TYPE,world);setId(next--);}
     @Override public CrazyDiamondLook look(float delta){return look;}
+    @Override public int skin(){return skin.number();}
     @Override public boolean canHit(){return false;}
     /** Puts it where it is drawn this frame, facing {@code yaw} (no motion between ticks: it is placed every frame). */
     void place(net.minecraft.util.math.Vec3d where,float yaw){

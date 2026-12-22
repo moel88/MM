@@ -522,7 +522,7 @@ final class DiamondBloodFx {
     static void fix(MinecraftClient mc,DiamondBlood.Bottle b,float t,PlayerEntity p,Vec3d feet,float yaw,StandPresence.Body body){
         if(b.smash==null&&t>=TOSS-.05f){
             if(body!=null){
-                Vec3d fist=StandPunchFx.on(DiamondRush.grown(dev.sangwoo.celestialfall.stand.CrazyDiamondStance.RUSH_R_HI,1,DiamondBlood.ARMS),body);
+                Vec3d fist=StandPunchFx.on(DiamondRush.grown(b.skin,dev.sangwoo.celestialfall.stand.CrazyDiamondStance.RUSH_R_HI,1,DiamondBlood.ARMS),body);
                 b.smash=fist.add(way(body.yaw()).multiply(.12*body.scale()));
             }else{
                 Vec3d go=way(b.yaw());b.smash=feet.add(go.multiply(SMASH_AHEAD)).add(right(go).multiply(SMASH_RIGHT)).add(0,SMASH_UP,0);

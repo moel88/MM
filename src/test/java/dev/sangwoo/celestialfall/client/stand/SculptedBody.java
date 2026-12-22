@@ -26,8 +26,14 @@ import static org.junit.jupiter.api.Assertions.*;
  * ending in plain blocks. Their model tests (King Crimson's, Star Platinum's, Gold Experience's, Crazy Diamond's) ask it.
  */
 final class SculptedBody {
-    /** How far a rectangle reaches past its blocks over its neighbours', and how far an upright face lies inside them (tools/stand/sculpt.py: LAP, PULL; units), and a little. */
-    static final float LAP=.011f,PULL=.006f;
+    /**
+     * How far a rectangle reaches past its blocks at the most, over its neighbours' or under what rises beside it, and how
+     * far an upright face lies inside them at the most (a folded limb's faces each a little deeper than the last bone's, so
+     * that no two lie in one plane and flicker: tools/stand/sculpt.py's LAP, UNDER, PULL and SINK; units), and a little.
+     */
+    static final float LAP=.041f,SINK=.0295f;
+    /** How far a face's corners may lie apart along the way it looks (blocks): where two bones share a corner it lies between how deep the one has it and the other. */
+    static final float FLAT=2e-4f;
     /**
      * A painted texel of the body at rest: its middle (units, the geo.json's frame), the way it faces (axis 0 x, 1 y, 2 z,
      * and its sign), its colour, the quad it is drawn by.
@@ -79,11 +85,13 @@ final class SculptedBody {
         int found=-1;
         for(int i=0;i<3;i++){
             float lo=9,hi=-9;for(int c=0;c<4;c++){float p=m.pos[m.quad[q*4+c]*3+i];lo=Math.min(lo,p);hi=Math.max(hi,p);}
-            if(hi-lo<1e-5f){assertEquals(-1,found,"quad "+q+" has an area");found=i;}
+            if(hi-lo<FLAT){assertEquals(-1,found,"quad "+q+" has an area");found=i;}
         }
         assertTrue(found>=0,"quad "+q+" is square to the body's axes");
         return found;
     }
+    /** Whether a level quad looks up: only what does is lit so. What looks down is lit as it looks, or as the step's face over it (undersidesAreNoDarkLines). */
+    boolean up(int q){return m.normal[m.quad[q*4]*3+1]>.9f;}
     List<Texel> texels(){
         if(texels!=null)return texels;
         int tw=texture.getWidth(),th=texture.getHeight();var out=new ArrayList<Texel>();
@@ -95,7 +103,7 @@ final class SculptedBody {
                 int v=m.quad[q*4+c];boolean right=m.uv[v*2]>(lo[0]+hi[0])/2,below=m.uv[v*2+1]>(lo[1]+hi[1])/2;
                 at[(right?1:0)+(below?2:0)]=new float[]{gx(v),gy(v),gz(v)};
             }
-            int axis=axis(q);float n=m.normal[m.quad[q*4]*3+axis];int sign=axis==1?(n>.5f?1:-1):axis==0?(n>0?-1:1):(n>0?1:-1);
+            int axis=axis(q);float n=m.normal[m.quad[q*4]*3+axis];int sign=axis==1?(up(q)?1:-1):axis==0?(n>0?-1:1):(n>0?1:-1);
             for(int y=Math.round(lo[1]*th);y<Math.round(hi[1]*th);y++)for(int x=Math.round(lo[0]*tw);x<Math.round(hi[0]*tw);x++){
                 drawn++;
                 int argb=texture.getRGB(x,y);if(argb>>>24==0)continue;
@@ -174,7 +182,7 @@ final class SculptedBody {
                 float lo=99,hi=-99;
                 for(int c=0;c<4;c++){
                     float p=m.pos[m.quad[q*4+c]*3+i]*16;lo=Math.min(lo,p);hi=Math.max(hi,p);
-                    assertEquals(Math.round(p*4)/4f,p,i!=axis?LAP:axis==1?1e-3f:PULL,"quad "+q+" off the grid");
+                    assertEquals(Math.round(p*4)/4f,p,i!=axis?LAP:axis==1?1e-3f:SINK,"quad "+q+" off the grid");
                 }
                 size[i]=hi-lo;
             }
@@ -183,14 +191,73 @@ final class SculptedBody {
             assertEquals(across*4,uhi-ulo,.01f,"quad "+q+": a texel a block across");assertEquals(along*4,vhi-vlo,.01f,"quad "+q+": and a block along");
         }
     }
-    /** Every quad's corners go round it the way that turns it outwards, as its normal looks: only outer sides are drawn (its render layers cull, as a block's do). */
+    /** Every quad's corners go round it the way that turns it outwards, as its normal says it looks: only outer sides are drawn (its render layers cull, as a block's do). */
     void facesTurnOutwards(){
         for(int q=0;q<m.quads();q++){
             int axis=axis(q),a=m.quad[q*4],b=m.quad[q*4+1],c=m.quad[q*4+2],i=(axis+1)%3,j=(axis+2)%3;
             float across=(m.pos[b*3+i]-m.pos[a*3+i])*(m.pos[c*3+j]-m.pos[a*3+j])-(m.pos[b*3+j]-m.pos[a*3+j])*(m.pos[c*3+i]-m.pos[a*3+i]);
-            float n=m.normal[a*3+axis];boolean outwards=axis==1?n>.5f:n>0;
+            float n=m.normal[a*3+axis];boolean outwards=axis==1?up(q):n>0;
             assertEquals(outwards,across>0,"quad "+q+" turned in on itself");
         }
+    }
+    /**
+     * No dark lines across it where it leans and its user sees it from behind, as in a rush (2.229.0, tools/stand/sculpt.py's
+     * undersides): the underside of a round form's shallow step has the colour and the light of the upright face over its
+     * edge. (least: how many such steps' texels there are at the least)
+     */
+    void undersidesAreNoDarkLines(int least){
+        var upright=new HashMap<String,Integer>();
+        for(var t:texels())if(t.axis!=1)upright.put(t.axis+" "+t.sign+" "+cell(t.x,t.y)+" "+Math.round(t.z*8),t.rgb);
+        int steps=0,same=0;
+        for(var t:texels()){
+            if(t.axis!=1||t.sign>0)continue;
+            int v=m.quad[t.quad*4];float nx=-m.normal[v*3],ny=m.normal[v*3+1],nz=m.normal[v*3+2];
+            if(ny<-.5f)continue;            // lit as it looks: down
+            // lit as the upright face over its edge: that one is a block or two on, the way it is lit as, just over it
+            int axis=Math.abs(nx)>.5f?0:2,sign=(axis==0?nx:nz)>0?1:-1;boolean as=false;
+            for(int k=0;k<2&&!as;k++){
+                float to=sign*(.125f+.25f*k),x=t.x+(axis==0?to:0),z=t.z+(axis==2?to:0);
+                // (an upright face lies a hair inside its blocks' edge: looked for on either side of it)
+                for(float in:new float[]{.02f,-.02f}){
+                    Integer c=upright.get(axis+" "+sign+" "+cell(axis==0?x-sign*in:x,t.y+.125f)+" "+Math.round((axis==2?z:t.z)*8));
+                    if(c!=null&&c==t.rgb){as=true;break;}
+                }
+            }
+            steps++;if(as)same++;
+        }
+        assertTrue(steps>least,steps+" texels of steps' undersides");
+        // (a few go on a block under what rises beside them, where nobody sees them)
+        assertTrue(same>.97f*steps,same+" of "+steps+" in the colour of the face over their edge");
+    }
+    /**
+     * No dot shows through it where something rises from it, a muscle out of a muscle or an arm out of its shoulder pad
+     * (2.229.0, tools/stand/sculpt.py's UNDER): what rises lies a hair inside its blocks (SINK), and the surface at its foot
+     * goes on under it past that. (corners: how many texels lie at such a foot at the least; apart: how many may stop short
+     * at the most, where two limbs that move apart touch at rest)
+     */
+    void nothingShowsAtTheFootOfWhatRises(int corners,int apart){
+        var at=new HashMap<String,Integer>();
+        for(var t:texels()){int[] c=place(t);at.put(t.axis+" "+t.sign+" "+c[0]+" "+c[1]+" "+c[2],t.quad);}
+        int feet=0,shorts=0;var where=new java.util.TreeMap<String,Integer>();
+        for(var t:texels())for(int r=0;r<3;r++)if(r!=t.axis)for(int looks=-1;looks<2;looks+=2){
+            // what rises at that end of its block and looks over it: a block of it stands on the surface there
+            int[] c=place(t),up=c.clone();int line=looks>0?c[r]:c[r]+1;up[r]=line;up[t.axis]=t.sign>0?c[t.axis]:c[t.axis]-1;
+            Integer riser=at.get(r+" "+looks+" "+up[0]+" "+up[1]+" "+up[2]);if(riser==null)continue;
+            feet++;
+            float lo=99,hi=-99,face=0;
+            for(int k=0;k<4;k++){float x=g(m.quad[t.quad*4+k],r);lo=Math.min(lo,x);hi=Math.max(hi,x);face+=g(m.quad[riser*4+k],r)/4;}
+            float on=looks>0?line/4f-lo:hi-line/4f,inside=(line/4f-face)*looks;
+            if(on>=inside-1e-4f)continue;
+            c[r]-=looks;if(at.containsKey(t.axis+" "+t.sign+" "+c[0]+" "+c[1]+" "+c[2]))continue;        // (it goes on as another rectangle)
+            shorts++;where.merge(carrier(t.quad)+" under "+carrier(riser),1,Integer::sum);
+        }
+        assertTrue(feet>corners,feet+" texels at a foot");
+        assertTrue(shorts<apart,shorts+" of "+feet+" stop short: "+where);
+    }
+    private float g(int v,int axis){return axis==0?gx(v):axis==1?gy(v):gz(v);}
+    /** Where a texel is, in blocks: the plane it lies in along its axis, the block along the others. */
+    private static int[] place(Texel t){
+        float[] p={t.x,t.y,t.z};int[] c=new int[3];for(int i=0;i<3;i++)c[i]=i==t.axis?Math.round(p[i]*4):(int)Math.floor(p[i]*4);return c;
     }
     /** Its left is its right's mirror, block for block and texel for texel (but: the quads that are not of its two halves; least: how many are at the least). */
     void leftIsRightsMirror(int least,IntPredicate but){
@@ -212,20 +279,37 @@ final class SculptedBody {
     /**
      * The light on it is painted, in a few flat tones, not baked into its vertices; and the game lights its upright faces
      * alike whichever way they look (its two lamps, DiffuseLighting's for a level, the shader's sum of them): a round form made
-     * of steps is not striped.
+     * of steps is not striped. (2.229.0) They are however a limb is turned, an arm raised over its head too, and what looks
+     * down is in shade, not black.
      */
     void lightIsPaintedAndStepsAreNotStriped(int most){
         for(float k:m.shade)assertEquals(1,k,0,"no light baked in");
         var colours=new java.util.HashSet<Integer>();for(var t:texels())colours.add(t.rgb);
         assertTrue(colours.size()>=35&&colours.size()<=most,"a short palette: "+colours.size());
+        assertTrue(m.painted,"lit as a body whose light is painted");
         var a=new Vector3f(.2f,1,-.7f).normalize();var b=new Vector3f(-.2f,1,.7f).normalize();
-        for(int v=0;v<m.vertices();v++){
-            float ny=m.normal[v*3+1];if(ny<.3f)continue;            // (what looks down is in shade)
-            for(int turn=0;turn<8;turn++){
-                var n=new Vector3f(m.normal[v*3],ny,m.normal[v*3+2]).rotateY((float)(turn*Math.PI/4));
-                assertEquals(1,Math.min(1,.4f+.6f*(Math.max(0,n.dot(a))+Math.max(0,n.dot(b)))),1e-3,"vertex "+v+" as bright as it gets, turned "+turn*45);
+        var poses=still();var normals=normals();var seen=seen();var up=new Vector3f(0,1,0);
+        for(int raised=0;raised<4;raised++)for(int turn=0;turn<8;turn++){
+            for(int i=0;i<poses.length;i++){poses[i].rotationY((float)(turn*Math.PI/4)).rotateX((float)(raised*Math.PI/2));poses[i].get3x3(normals[i]);}
+            m.skin(poses,normals,seen,false,up);
+            for(int v=0;v<m.vertices();v++){
+                var n=m.lit(v);float light=Math.min(1,.4f+.6f*(Math.max(0,n.dot(a))+Math.max(0,n.dot(b))));String what="vertex "+v+" raised "+raised*90+", turned "+turn*45;
+                float down=normals[0].transform(new Vector3f(m.normal[v*3],m.normal[v*3+1],m.normal[v*3+2])).y;
+                if(down>-.5f)assertEquals(1,light,1e-3,what+": as bright as it gets");
+                else assertTrue(light>.74f&&light<.84f,what+": in shade, not black: "+light);
             }
         }
+        // its arms alone (a rush's afterimages) are lit as they are with the rest of it
+        var all=new Vector3f[m.vertices()];for(int v=0;v<all.length;v++)all[v]=m.lit(v);
+        for(int i=0;i<poses.length;i++)normals[i].identity();
+        m.skin(poses,normals,seen,false,up);
+        for(int i=0;i<poses.length;i++)poses[i].get3x3(normals[i]);
+        m.skin(poses,normals,seen,true,up);
+        int arms=0;
+        for(int q=0;q<m.quads();q++)if(m.quadPart[q]==GoldExperienceMesh.LEFT_ARM||m.quadPart[q]==GoldExperienceMesh.RIGHT_ARM)for(int c=0;c<4;c++){
+            int v=m.quad[q*4+c];assertTrue(all[v].distance(m.lit(v))<1e-5f,"vertex "+v+" of its arms: "+all[v]+", alone "+m.lit(v));arms++;
+        }
+        assertTrue(arms>1000,arms+" corners of its arms");
     }
     /** Skinned by bones that stand still it is where it is at rest; a bone moved takes what it carries with it, as much as its weight. */
     void goesWhereItsBonesTakeIt(){

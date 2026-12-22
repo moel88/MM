@@ -58,6 +58,8 @@ public final class StarPlatinumRenderer extends GeoEntityRenderer<StarPlatinumEn
     /** Per skin made of triangles: its body, and each bone's place this frame (null until it is first drawn). */
     private final java.util.EnumMap<StarPlatinumSkin,Skinning> skinnings=new java.util.EnumMap<>(StarPlatinumSkin.class);
     private record Skinning(GoldExperienceMesh mesh,org.joml.Matrix4f[] poses,org.joml.Matrix3f[] normals,boolean[] seen,boolean[] shown,boolean[] shows){}
+    /** (2.229.0) The world's up as the body being drawn has it (GoldExperienceMesh.up). */
+    private final org.joml.Vector3f up=new org.joml.Vector3f(0,1,0);
     /** For the capture tools: how many bodies have been drawn in each skin (2.164.0, by its ordinal). */
     public static final long[] DRAWN=new long[StarPlatinumSkin.values().length];
     public StarPlatinumRenderer(EntityRendererFactory.Context context){
@@ -71,7 +73,7 @@ public final class StarPlatinumRenderer extends GeoEntityRenderer<StarPlatinumEn
     /** The skin a body is drawn in: a stand's its user's (StandPuppet), the figure's its own. */
     static StarPlatinumSkin skin(StarPlatinumEntity e){return StarPlatinumSkin.of(e.skin());}
     @Override public void render(StarPlatinumEntity e,float yaw,float delta,MatrixStack matrices,VertexConsumerProvider buffers,int light){
-        var skin=skin(e);current=models.get(skin);withScale(skin.scale);shadowRadius=skin.shadow;DRAWN[skin.ordinal()]++;
+        var skin=skin(e);current=models.get(skin);withScale(skin.scale);shadowRadius=skin.shadow;DRAWN[skin.ordinal()]++;GoldExperienceMesh.up(matrices,up);
         float waist=skin.waist;
         var look=e.look(delta);
         // drawn after this: the shadow, as dark as the body is solid
@@ -122,7 +124,7 @@ public final class StarPlatinumRenderer extends GeoEntityRenderer<StarPlatinumEn
         var k=skinning(current.skin);java.util.Arrays.fill(k.seen,false);
         super.actuallyRender(matrices,e,model,layer,buffers,buffer,reRender,delta,light,overlay,red,green,blue,alpha);
         var look=e.look(delta);boolean armsOnly=look.armsOnly;
-        k.mesh.skin(k.poses,k.normals,k.seen,armsOnly);
+        k.mesh.skin(k.poses,k.normals,k.seen,armsOnly,up);
         // its fingers' and (2.166.0) its eyelids' quads only while their bones show
         for(int i=0;i<k.shows.length;i++)k.shows[i]=k.seen[i]&&k.shown[i];
         k.mesh.draw(buffer,light,overlay,red,green,blue,alpha,armsOnly,armsOnly?look.showL:1,armsOnly?look.showR:1,k.shows);

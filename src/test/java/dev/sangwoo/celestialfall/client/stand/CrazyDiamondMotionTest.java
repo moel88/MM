@@ -15,8 +15,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * tools/stand/make_crazy_diamond.py's idle stance).
  */
 class CrazyDiamondMotionTest {
-    private static JsonObject fists(String stance)throws Exception{
-        try(var in=CrazyDiamondMotionTest.class.getResourceAsStream("/assets/celestialfall/stands/crazy_diamond_fists.json")){
+    private static JsonObject fists(DiamondSkin skin,String stance)throws Exception{
+        try(var in=CrazyDiamondMotionTest.class.getResourceAsStream(skin.fists)){
             assertNotNull(in);return JsonParser.parseReader(new InputStreamReader(in,StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject(stance);
         }
     }
@@ -27,19 +27,23 @@ class CrazyDiamondMotionTest {
 
     /** At rest its fists are kept low and ready before it: out at its sides, below its shoulders, the right one (its punching hand) higher, before its solar plexus. */
     @Test void itsFistsAreKeptLowAndReadyTheRightAboveTheLeft()throws Exception{
-        var idle=fists("idle");
-        for(var side:new String[]{"left","right"}){
-            assertTrue(at(idle,side,2)<-3,side+" fist before it: "+at(idle,side,2));
-            assertTrue(Math.abs(at(idle,side,0))>3.5&&Math.abs(at(idle,side,0))<8,side+" fist out at its side: "+at(idle,side,0));
-            assertTrue(at(idle,side,1)<at(idle,side+"_shoulder",1)-2,side+" fist below its shoulder");
+        for(var skin:DiamondSkin.values()){
+            var idle=fists(skin,"idle");
+            for(var side:new String[]{"left","right"}){
+                assertTrue(at(idle,side,2)<-3,side+" fist before it: "+at(idle,side,2));
+                assertTrue(Math.abs(at(idle,side,0))>3.5&&Math.abs(at(idle,side,0))<8,side+" fist out at its side: "+at(idle,side,0));
+                assertTrue(at(idle,side,1)<at(idle,side+"_shoulder",1)-2,side+" fist below its shoulder");
+            }
+            assertTrue(at(idle,"right",0)<0&&at(idle,"left",0)>0,"each fist on its own side");
+            assertTrue(at(idle,"right",1)>at(idle,"left",1)+3,"its right fist the higher");
         }
-        assertTrue(at(idle,"right",0)<0&&at(idle,"left",0)>0,"each fist on its own side");
-        assertTrue(at(idle,"right",1)>at(idle,"left",1)+3,"its right fist the higher");
     }
     /** However it bobs, nothing of it comes down to the ground: its lowest point in the stance is higher than the float sinks, with room for its legs swinging. */
     @Test void itFloatsClearOfTheGround()throws Exception{
-        double lowest=fists("idle").get("lowest").getAsDouble();
-        assertTrue(lowest-CrazyDiamondMotion.BOB>.3,"its lowest point "+lowest+" units up, its float sinking "+CrazyDiamondMotion.BOB);
+        for(var skin:DiamondSkin.values()){
+            double lowest=fists(skin,"idle").get("lowest").getAsDouble();
+            assertTrue(lowest-CrazyDiamondMotion.BOB>.3,"its lowest point "+lowest+" units up, its float sinking "+CrazyDiamondMotion.BOB);
+        }
     }
     /** It clenches once every two breaths, hardest at the top of the first's breath in, a third as hard at the next, and not at all between; smooth across the two breaths' end. */
     @Test void itClenchesOnceEveryTwoBreathsAtTheTopOfTheBreathIn(){
@@ -76,16 +80,18 @@ class CrazyDiamondMotionTest {
     }
     /** Every bone moves smoothly at 60 frames a second through two whole cycles, the clench and its tremble too: under a degree and a tenth of a unit a frame. */
     @Test void itsIdleIsSmoothFrameToFrame(){
-        var poses=new CrazyDiamondPoses();
-        for(var bone:new String[]{"root","hips","torso","chest","neck","head","right_arm","right_forearm","right_hand","left_arm","left_forearm","left_hand","right_leg","right_shin","right_foot","left_leg","left_shin","left_foot"}){
-            float[] last=null;
-            for(int frame=0;frame<=(int)(CrazyDiamondMotion.FLEX*2*60);frame++){
-                float[] p=pose(poses,bone,CrazyDiamondStance.IDLE,frame/60.0);
-                if(last!=null){
-                    assertTrue(GoldRushTest.turn(last,p)<1,bone+" turns "+GoldRushTest.turn(last,p)+" degrees in a frame at "+frame);
-                    for(int i=3;i<6;i++)assertTrue(Math.abs(p[i]-last[i])<.1f,bone+" moves "+(p[i]-last[i])+" in a frame at "+frame);
+        for(var skin:DiamondSkin.values()){
+            var poses=new CrazyDiamondPoses(skin);
+            for(var bone:new String[]{"root","hips","torso","chest","neck","head","right_arm","right_forearm","right_hand","left_arm","left_forearm","left_hand","right_leg","right_shin","right_foot","left_leg","left_shin","left_foot"}){
+                float[] last=null;
+                for(int frame=0;frame<=(int)(CrazyDiamondMotion.FLEX*2*60);frame++){
+                    float[] p=pose(poses,bone,CrazyDiamondStance.IDLE,frame/60.0);
+                    if(last!=null){
+                        assertTrue(GoldRushTest.turn(last,p)<1,bone+" turns "+GoldRushTest.turn(last,p)+" degrees in a frame at "+frame);
+                        for(int i=3;i<6;i++)assertTrue(Math.abs(p[i]-last[i])<.1f,bone+" moves "+(p[i]-last[i])+" in a frame at "+frame);
+                    }
+                    last=p;
                 }
-                last=p;
             }
         }
     }

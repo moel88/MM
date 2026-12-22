@@ -96,6 +96,12 @@ class ProgressionTest {
         assertEquals(1,dev.sangwoo.celestialfall.stand.StandSkins.number("star_platinum","classic"));
         assertEquals(2,dev.sangwoo.celestialfall.stand.StandSkins.number("star_platinum","pixel"));
         assertEquals("skin.botand.star_platinum.pixel",dev.sangwoo.celestialfall.stand.StandSkins.translation("star_platinum","pixel"));
+        // (2.229.0) Crazy Diamond's own look sculpted out of blocks, the body built from the user's skin its skin "픽셀"
+        assertEquals(java.util.List.of("original","pixel"),dev.sangwoo.celestialfall.stand.StandSkins.of("crazy_diamond"));
+        assertEquals(1,dev.sangwoo.celestialfall.stand.StandSkins.number("crazy_diamond","pixel"));
+        assertEquals("pixel",dev.sangwoo.celestialfall.stand.StandSkins.skin("crazy_diamond",1));
+        assertEquals("original",dev.sangwoo.celestialfall.stand.StandSkins.skin("crazy_diamond",2),"a number it has no skin for: its own look");
+        assertEquals("skin.botand.crazy_diamond.pixel",dev.sangwoo.celestialfall.stand.StandSkins.translation("crazy_diamond","pixel"));
         assertEquals(-1,dev.sangwoo.celestialfall.stand.StandSkins.number("kageno","classic"),"a skin is its stand's");
         assertEquals("skin.botand.star_platinum.classic",dev.sangwoo.celestialfall.stand.StandSkins.translation("star_platinum","classic"));
         assertEquals(java.util.List.of("original"),dev.sangwoo.celestialfall.stand.StandSkins.of("kageno"),"no skins of its own yet");

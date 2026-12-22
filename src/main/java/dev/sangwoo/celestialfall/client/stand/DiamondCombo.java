@@ -106,6 +106,8 @@ public final class DiamondCombo {
      */
     public static final class Punch {
         public long start;public final long id;long here=UNKNOWN;final long serverAge,received;public final int combo;final float yaw,aim;
+        /** (2.229.0) The skin its user's Crazy Diamond is drawn in (DiamondSkin: its fists go by it); set as it begins and every frame it is drawn. */
+        public DiamondSkin skin=DiamondSkin.ORIGINAL;
         /** Its clock (seconds) when it was stopped short (NaN: it was not) and when it landed (NaN: not yet). */
         float stopped=Float.NaN,landedAt=Float.NaN;
         /** Whom it struck and where they stood (their chest), whose guard took it. */
@@ -194,7 +196,7 @@ public final class DiamondCombo {
                     if(here==dev.sangwoo.celestialfall.engine.SwingPrediction.UPCOMING)return;
                     if(here!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE){var drawn=findHere(user,here,combo);if(drawn!=null)drawn.start=start;return;}
                 }
-                var punch=new Punch(start,serverNow-start,StandRush.ticks,combo,yaw,Float.isFinite(aim)?aim:Float.NaN);user.punches.addLast(punch);
+                var punch=new Punch(start,serverNow-start,StandRush.ticks,combo,yaw,Float.isFinite(aim)?aim:Float.NaN);punch.skin=DiamondSkin.of(id);user.punches.addLast(punch);
                 while(user.punches.size()>3)user.punches.removeFirst();
                 if(own)PREDICTED.prediction.adopted(combo,PREDICTED.prediction.here(start),false,mc.world.getTime());
             }
@@ -243,7 +245,7 @@ public final class DiamondCombo {
         UUID id=mc.player.getUuid();var user=USERS.computeIfAbsent(id,k->new User());
         float yaw=net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw());
         long now=mc.world.getTime();
-        var punch=new Punch(UNKNOWN,start,Math.max(0,now-start),StandRush.ticks,combo,yaw,aim(mc,combo,yaw));punch.here=start;
+        var punch=new Punch(UNKNOWN,start,Math.max(0,now-start),StandRush.ticks,combo,yaw,aim(mc,combo,yaw));punch.here=start;punch.skin=DiamondSkin.of(id);
         long bound=PREDICTED.prediction.boundFor(combo);
         if(bound!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE)punch.start=bound;
         user.punches.addLast(punch);while(user.punches.size()>3)user.punches.removeFirst();
@@ -283,7 +285,7 @@ public final class DiamondCombo {
         if(world!=mc.world){clear(mc);world=mc.world;}
         UUID id=mc.player.getUuid();var user=USERS.computeIfAbsent(id,k->new User());
         float yaw=net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw());
-        var punch=new Punch(start,Math.max(0,mc.world.getTime()-here),StandRush.ticks,combo,yaw,aim(mc,combo,yaw));
+        var punch=new Punch(start,Math.max(0,mc.world.getTime()-here),StandRush.ticks,combo,yaw,aim(mc,combo,yaw));punch.skin=DiamondSkin.of(id);
         user.punches.addLast(punch);while(user.punches.size()>3)user.punches.removeFirst();
     }
     /** (2.158.0) A punch drawn here the server never came to: it stops short. */
@@ -403,7 +405,7 @@ public final class DiamondCombo {
     static float lunge(Punch p){
         float min=LUNGE_MIN[p.combo],max=LUNGE_MAX[p.combo];
         if(Float.isNaN(p.aim))return min;
-        float need=p.aim+BITE-(AHEAD+DiamondRush.fists()[STRIKES[p.combo]][RIGHT[p.combo]?1:0][0]);
+        float need=p.aim+BITE-(AHEAD+p.skin.fists()[STRIKES[p.combo]][RIGHT[p.combo]?1:0][0]);
         return Math.max(min,Math.min(max,need));
     }
     /** The shove of a blow as it lands (blocks): in over two frames, gone in a few more (none for a punch stopped before it landed). */
@@ -477,7 +479,7 @@ public final class DiamondCombo {
         float[] w=new float[NAMES.size()];stances(p,t,w,1);float[] out=new float[3];int side=RIGHT[p.combo]?1:0;
         for(int s=0;s<w.length;s++){
             if(w[s]<=0)continue;
-            float[] f=DiamondRush.fists()[s][side];
+            float[] f=p.skin.fists()[s][side];
             for(int i=0;i<3;i++)out[i]+=f[i]*w[s];
         }
         return out;
@@ -500,6 +502,8 @@ public final class DiamondCombo {
         var u=USERS.get(id);if(u==null||u.punches.isEmpty())return null;var p=u.punches.peekLast();
         return String.format(java.util.Locale.ROOT,"%d,%.2f,%d,%d,%d,%d,%d,%d",p.combo,p.age(delta),p.landed()?1:0,p.struck.length,p.guarded.length,Float.isNaN(p.stopped)?0:1,p.sound.heard(),p.blows);
     }
+    /** (2.229.0) The skin this player's Crazy Diamond is drawn in, for its punches that still show (DiamondPresence, every frame it is drawn). */
+    static void skin(UUID id,DiamondSkin skin){var u=USERS.get(id);if(u!=null)for(var p:u.punches)p.skin=skin;}
     /** For the tests: a punch heard {@code serverAge} ticks after it began, at this client's tick {@code received}. */
     static Punch heard(int combo,long received,float yaw,float aim){return new Punch(0,0,received,combo,yaw,aim);}
     /** For the tests: this player's punches as heard. */

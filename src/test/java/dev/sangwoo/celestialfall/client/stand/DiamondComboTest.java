@@ -94,23 +94,25 @@ class DiamondComboTest {
         for(int c=1;c<4;c++)assertTrue(CrazyDiamondRules.M1_DAMAGE[4]>CrazyDiamondRules.M1_DAMAGE[c]);
     }
     @Test void itsFistLandsWhereWhoeverItIsForStands(){
-        for(int c=1;c<=4;c++){
-            float fist=DiamondCombo.fist(punch(c,0,Float.NaN),DiamondCombo.HIT[c])[0];
-            for(float aim=1;aim<=4;aim+=.25f){
-                var p=punch(c,0,aim);float lunge=DiamondCombo.lunge(p);
-                assertTrue(lunge>=DiamondCombo.LUNGE_MIN[c]-1e-6&&lunge<=DiamondCombo.LUNGE_MAX[c]+1e-6,"punch "+c+" dashes "+lunge);
-                if(lunge>DiamondCombo.LUNGE_MIN[c]+1e-6&&lunge<DiamondCombo.LUNGE_MAX[c]-1e-6)
-                    assertEquals(aim+DiamondCombo.BITE,DiamondCombo.AHEAD+lunge+fist,1e-4,"punch "+c+" meets a target "+aim+" off");
+        for(var skin:DiamondSkin.values()){
+            for(int c=1;c<=4;c++){
+                var still=punch(c,0,Float.NaN);still.skin=skin;float fist=DiamondCombo.fist(still,DiamondCombo.HIT[c])[0];
+                for(float aim=1;aim<=4;aim+=.25f){
+                    var p=punch(c,0,aim);p.skin=skin;float lunge=DiamondCombo.lunge(p);
+                    assertTrue(lunge>=DiamondCombo.LUNGE_MIN[c]-1e-6&&lunge<=DiamondCombo.LUNGE_MAX[c]+1e-6,"punch "+c+" dashes "+lunge);
+                    if(lunge>DiamondCombo.LUNGE_MIN[c]+1e-6&&lunge<DiamondCombo.LUNGE_MAX[c]-1e-6)
+                        assertEquals(aim+DiamondCombo.BITE,DiamondCombo.AHEAD+lunge+fist,1e-4,"punch "+c+" meets a target "+aim+" off");
+                }
+                assertEquals(DiamondCombo.LUNGE_MIN[c],DiamondCombo.lunge(punch(c,0,Float.NaN)),1e-6);
             }
-            assertEquals(DiamondCombo.LUNGE_MIN[c],DiamondCombo.lunge(punch(c,0,Float.NaN)),1e-6);
+            // the jab and the hook are the left fist's, the cross and the fourth the right's; the hook crosses the front
+            assertFalse(DiamondCombo.RIGHT[1]);assertTrue(DiamondCombo.RIGHT[2]);assertFalse(DiamondCombo.RIGHT[3]);assertTrue(DiamondCombo.RIGHT[4]);
+            var fists=skin.fists();
+            float[] hook=fists[HOOK][0],wound=fists[HOOK_WIND][0];
+            assertTrue(wound[1]<-.35f&&hook[1]>.2f&&wound[0]<hook[0]-.8f,"the hook comes round from out wide on its left ("+wound[1]+", "+wound[0]+" ahead) across to its right ("+hook[1]+", "+hook[0]+" ahead)");
+            assertTrue(fists[JAB][0][0]>hook[0]&&fists[CROSS][1][0]>hook[0]);
+            for(int s:new int[]{JAB,CROSS,HOOK,FINISH}){float up=(float)(fists[s][s==JAB||s==HOOK?0:1][2]+DiamondCombo.RAISE+StandPresence.UP);assertTrue(up>1.2f&&up<1.8f,NAMES.get(s)+" "+up+" blocks up");}
         }
-        // the jab and the hook are the left fist's, the cross and the fourth the right's; the hook crosses the front
-        assertFalse(DiamondCombo.RIGHT[1]);assertTrue(DiamondCombo.RIGHT[2]);assertFalse(DiamondCombo.RIGHT[3]);assertTrue(DiamondCombo.RIGHT[4]);
-        var fists=DiamondRush.fists();
-        float[] hook=fists[HOOK][0],wound=fists[HOOK_WIND][0];
-        assertTrue(wound[1]<-.35f&&hook[1]>.2f&&wound[0]<hook[0]-.8f,"the hook comes round from out wide on its left ("+wound[1]+", "+wound[0]+" ahead) across to its right ("+hook[1]+", "+hook[0]+" ahead)");
-        assertTrue(fists[JAB][0][0]>hook[0]&&fists[CROSS][1][0]>hook[0]);
-        for(int s:new int[]{JAB,CROSS,HOOK,FINISH}){float up=(float)(fists[s][s==JAB||s==HOOK?0:1][2]+DiamondCombo.RAISE+StandPresence.UP);assertTrue(up>1.2f&&up<1.8f,NAMES.get(s)+" "+up+" blocks up");}
     }
     @Test void afterimagesShowOnlyThroughTheStrikes(){
         for(int c=1;c<=4;c++){

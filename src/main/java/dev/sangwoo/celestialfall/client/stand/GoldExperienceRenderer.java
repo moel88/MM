@@ -31,6 +31,8 @@ public final class GoldExperienceRenderer extends GeoEntityRenderer<GoldExperien
     /** Per skin made of triangles: its body, and each bone's place this frame (null until it is first drawn). */
     private final java.util.EnumMap<GoldSkin,Skinning> skinnings=new java.util.EnumMap<>(GoldSkin.class);
     private record Skinning(GoldExperienceMesh mesh,Matrix4f[] poses,Matrix3f[] normals,boolean[] seen){}
+    /** (2.229.0) The world's up as the body being drawn has it (GoldExperienceMesh.up). */
+    private final org.joml.Vector3f up=new org.joml.Vector3f(0,1,0);
     /**
      * (2.166.0) The user whose stand's body itself is being drawn, its right hand's place told as it is (GoldPresence,
      * for the flower in its palm: GoldIdleFx); null for any other body (an afterimage, the figure).
@@ -54,7 +56,7 @@ public final class GoldExperienceRenderer extends GeoEntityRenderer<GoldExperien
      * is solid. The figure ("/botand gold") has no look and is drawn as it is.
      */
     @Override public void render(GoldExperienceEntity e,float yaw,float delta,MatrixStack matrices,VertexConsumerProvider buffers,int light){
-        var skin=skin(e);current=models.get(skin);withScale(skin.scale);shadowRadius=skin.shadow;DRAWN[skin.ordinal()]++;
+        var skin=skin(e);current=models.get(skin);withScale(skin.scale);shadowRadius=skin.shadow;DRAWN[skin.ordinal()]++;GoldExperienceMesh.up(matrices,up);
         var look=e.look(delta);
         if(look==null){shadowOpacity=1;super.render(e,yaw,delta,matrices,buffers,light);return;}
         shadowOpacity=look.alpha*look.shadow;
@@ -99,7 +101,7 @@ public final class GoldExperienceRenderer extends GeoEntityRenderer<GoldExperien
         var k=skinning(current.skin);java.util.Arrays.fill(k.seen,false);
         super.actuallyRender(matrices,e,model,layer,buffers,buffer,reRender,delta,light,overlay,red,green,blue,alpha);
         var look=e.look(delta);boolean armsOnly=look!=null&&look.armsOnly;
-        k.mesh.skin(k.poses,k.normals,k.seen);
+        k.mesh.skin(k.poses,k.normals,k.seen,false,up);
         k.mesh.draw(buffer,light,overlay,red,green,blue,alpha,armsOnly,armsOnly?look.showL:1,armsOnly?look.showR:1);
         if(recording!=null&&!armsOnly)tellHand(k,recording);
     }

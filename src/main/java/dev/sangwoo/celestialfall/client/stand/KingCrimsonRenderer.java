@@ -26,6 +26,8 @@ public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEnti
     static final String MESH="stands/king_crimson_mesh.bin";
     private static GoldExperienceMesh mesh;
     private Matrix4f[] poses;private Matrix3f[] normals;private boolean[] seen;
+    /** (2.229.0) The world's up as the body being drawn has it (GoldExperienceMesh.up). */
+    private final org.joml.Vector3f up=new org.joml.Vector3f(0,1,0);
     /** For the capture tools: how many bodies have been drawn. */
     public static long drawn;
 
@@ -33,9 +35,9 @@ public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEnti
         super(context,new KingCrimsonModel());withScale(SCALE);shadowRadius=SHADOW;
     }
     public static void initialize(){EntityRendererRegistry.register(KingCrimson.TYPE,KingCrimsonRenderer::new);}
-    static GoldExperienceMesh mesh(){if(mesh==null)mesh=GoldExperienceMesh.load(MESH,true);return mesh;}
+    static GoldExperienceMesh mesh(){if(mesh==null){mesh=GoldExperienceMesh.load(MESH,true);mesh.painted=true;}return mesh;}
     @Override public void render(KingCrimsonEntity e,float yaw,float delta,MatrixStack matrices,VertexConsumerProvider buffers,int light){
-        drawn++;super.render(e,yaw,delta,matrices,buffers,light);
+        drawn++;GoldExperienceMesh.up(matrices,up);super.render(e,yaw,delta,matrices,buffers,light);
     }
     /** Where GeckoLib would draw a bone's cubes (it has none), the matrix that takes the body's rest pose to the screen for that bone is kept. */
     @Override public void renderCubesOfBone(MatrixStack matrices,GeoBone bone,VertexConsumer buffer,int light,int overlay,float red,float green,float blue,float alpha){
@@ -48,7 +50,7 @@ public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEnti
         var m=mesh();if(poses==null)places(m);
         java.util.Arrays.fill(seen,false);
         super.actuallyRender(matrices,e,model,layer,buffers,buffer,reRender,delta,light,overlay,red,green,blue,alpha);
-        m.skin(poses,normals,seen,false);
+        m.skin(poses,normals,seen,false,up);
         m.draw(buffer,light,overlay,red,green,blue,alpha,false,1,1);
     }
     private void places(GoldExperienceMesh m){

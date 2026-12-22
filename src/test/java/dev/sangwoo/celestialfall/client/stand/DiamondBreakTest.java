@@ -147,30 +147,32 @@ class DiamondBreakTest {
     /** Where fist {@code side} is {@code t} seconds in, from its user's feet (blocks ahead, to the right, up from their ground). */
     static Vec3d fistFromUser(DiamondBreak.Smash s,float t,int side){
         float[] f=DiamondBreak.fist(s,t,side);
-        return new Vec3d(DiamondBreak.place()+f[0],f[1],StandPresence.UP+DiamondBreak.raise(s,t)+f[2]);
+        return new Vec3d(DiamondBreak.place(s.skin)+f[0],f[1],StandPresence.UP+DiamondBreak.raise(s,t)+f[2]);
     }
     @Test void itsFistsLandOnTheGroundWhereItBreaksFastestAsTheyLandBothTimes(){
-        var s=smash();
-        for(float lands:new float[]{DiamondBreak.BREAK,DiamondBreak.RESTORE})for(int side=0;side<2;side++){
-            Vec3d f=fistFromUser(s,lands,side);
-            assertEquals(CrazyDiamondRules.BREAK_AHEAD,f.x,.35,"fist "+side+" lands "+f.x+" in front of its user at "+lands);
-            assertTrue(Math.abs(f.y)<.45,"fist "+side+" lands "+f.y+" to the side at "+lands);
-            assertTrue(f.z>-.1&&f.z<.5,"fist "+side+" lands "+f.z+" over its user's ground at "+lands);
-        }
-        for(int side=0;side<2;side++){
-            assertFastestAsItLands(s,side,DiamondBreak.LOADED,DiamondBreak.BREAK,"fist "+side+" hammered down");
-            assertFastestAsItLands(s,side,DiamondBreak.COCKED_UNTIL,DiamondBreak.RESTORE,"fist "+side+" driven down again");
-        }
-        // raised high over its head before (some two blocks up), both times
-        for(int side=0;side<2;side++){
-            assertTrue(fistFromUser(s,DiamondBreak.LOADED,side).z>2,"fist "+side+" raised");
-            assertTrue(fistFromUser(s,DiamondBreak.COCKED+.02f,side).z>2,"fist "+side+" raised again");
-        }
-        // reared up holding them, its arms flung up and out: both fists high and wide apart
-        for(float t:new float[]{DiamondBreak.REARED,DiamondBreak.REARED+.7f,2f}){
-            Vec3d l=fistFromUser(s,t,0),r=fistFromUser(s,t,1);
-            assertTrue(l.z>2.2&&r.z>2.2,"fists up at "+t+": "+l.z+", "+r.z);
-            assertTrue(Math.abs(l.y-r.y)>1,"flung out wide at "+t+": "+Math.abs(l.y-r.y));
+        for(var skin:DiamondSkin.values()){
+            var s=smash();s.skin=skin;
+            for(float lands:new float[]{DiamondBreak.BREAK,DiamondBreak.RESTORE})for(int side=0;side<2;side++){
+                Vec3d f=fistFromUser(s,lands,side);
+                assertEquals(CrazyDiamondRules.BREAK_AHEAD,f.x,.35,"fist "+side+" lands "+f.x+" in front of its user at "+lands);
+                assertTrue(Math.abs(f.y)<.45,"fist "+side+" lands "+f.y+" to the side at "+lands);
+                assertTrue(f.z>-.1&&f.z<.5,"fist "+side+" lands "+f.z+" over its user's ground at "+lands);
+            }
+            for(int side=0;side<2;side++){
+                assertFastestAsItLands(s,side,DiamondBreak.LOADED,DiamondBreak.BREAK,"fist "+side+" hammered down");
+                assertFastestAsItLands(s,side,DiamondBreak.COCKED_UNTIL,DiamondBreak.RESTORE,"fist "+side+" driven down again");
+            }
+            // raised high over its head before (some two blocks up), both times
+            for(int side=0;side<2;side++){
+                assertTrue(fistFromUser(s,DiamondBreak.LOADED,side).z>2,"fist "+side+" raised");
+                assertTrue(fistFromUser(s,DiamondBreak.COCKED+.02f,side).z>2,"fist "+side+" raised again");
+            }
+            // reared up holding them, its arms flung up and out: both fists high and wide apart
+            for(float t:new float[]{DiamondBreak.REARED,DiamondBreak.REARED+.7f,2f}){
+                Vec3d l=fistFromUser(s,t,0),r=fistFromUser(s,t,1);
+                assertTrue(l.z>2.2&&r.z>2.2,"fists up at "+t+": "+l.z+", "+r.z);
+                assertTrue(Math.abs(l.y-r.y)>1,"flung out wide at "+t+": "+Math.abs(l.y-r.y));
+            }
         }
     }
     private static void assertFastestAsItLands(DiamondBreak.Smash s,int side,float from,float lands,String what){
@@ -522,7 +524,7 @@ class DiamondBreakTest {
     /** Where the stand stands {@code t} seconds into {@code s}, from its user's feet: {ahead, to the right} (blocks; up to where it faces). */
     static double[] standPlace(DiamondBreak.Smash s,float t){
         float k=DiamondBreak.aside(s,t);
-        double side=Math.toRadians(DiamondBreak.ASIDE_SIDE*k),dist=DiamondBreak.place()+(DiamondBreak.ASIDE_AHEAD-DiamondBreak.place())*k;
+        double side=Math.toRadians(DiamondBreak.ASIDE_SIDE*k),dist=DiamondBreak.place(s.skin)+(DiamondBreak.ASIDE_AHEAD-DiamondBreak.place(s.skin))*k;
         return new double[]{dist*Math.cos(side),dist*Math.sin(side)};
     }
     /**
@@ -535,7 +537,7 @@ class DiamondBreakTest {
         var s=smash();
         for(float lands:new float[]{DiamondBreak.BREAK,DiamondBreak.RESTORE}){
             assertEquals(0,DiamondBreak.aside(s,lands),1e-6,"where its fists land at "+lands);
-            assertEquals(DiamondBreak.place(),standPlace(s,lands)[0],1e-6);
+            assertEquals(DiamondBreak.place(s.skin),standPlace(s,lands)[0],1e-6);
         }
         for(float t=DiamondBreak.REARED;t<=DiamondBreak.WIND_FROM;t+=.05f){
             double[] at=standPlace(s,t);

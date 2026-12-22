@@ -124,24 +124,26 @@ class DiamondRushTest {
         assertTrue(DiamondRush.RED>DiamondRush.BLUE&&DiamondRush.BLUE>DiamondRush.GREEN,"pink: "+DiamondRush.RED+", "+DiamondRush.GREEN+", "+DiamondRush.BLUE);
     }
     @Test void itsFistsAreWhereItsStancesPutThem(){
-        var fists=DiamondRush.fists();
-        for(int s:new int[]{RUSH_L,RUSH_L_HI,RUSH_L_LO}){
-            float[] out=fists[s][0],back=fists[s][1];
-            assertTrue(out[0]>.85f,NAMES.get(s)+": the left fist out in front, "+out[0]);
-            assertTrue(back[0]<out[0]-.4f,NAMES.get(s)+": the right one drawn back");
-            // the mirror on the other side
-            float[] other=fists[s+3][1];
-            assertEquals(out[0],other[0],1e-3);assertEquals(-out[1],other[1],1e-3);assertEquals(out[2],other[2],1e-3);
+        for(var skin:DiamondSkin.values()){
+            var fists=skin.fists();
+            for(int s:new int[]{RUSH_L,RUSH_L_HI,RUSH_L_LO}){
+                float[] out=fists[s][0],back=fists[s][1];
+                assertTrue(out[0]>.85f,skin+" "+NAMES.get(s)+": the left fist out in front, "+out[0]);
+                assertTrue(back[0]<out[0]-.4f,NAMES.get(s)+": the right one drawn back");
+                // the mirror on the other side
+                float[] other=fists[s+3][1];
+                assertEquals(out[0],other[0],1e-3);assertEquals(-out[1],other[1],1e-3);assertEquals(out[2],other[2],1e-3);
+            }
+            assertTrue(fists[RUSH_L_HI][0][2]>fists[RUSH_L][0][2]+.1f&&fists[RUSH_L][0][2]>fists[RUSH_L_LO][0][2]+.1f,"high, middle and low");
+            // the fists at a body's face, chest and belly (it floats lower in front): between a block and two up
+            for(int s:new int[]{RUSH_L,RUSH_L_HI,RUSH_L_LO})assertTrue(fists[s][0][2]+DiamondRush.RAISE>.9f&&fists[s][0][2]+DiamondRush.RAISE<1.75f,NAMES.get(s)+" at "+(fists[s][0][2]+DiamondRush.RAISE));
+            // bigger arms reach further, out from the shoulder
+            float[] grown=DiamondRush.grown(skin,RUSH_L,0,DiamondRush.ARMS*(1+DiamondRush.STRETCH));
+            assertTrue(grown[0]>fists[RUSH_L][0][0]+.05f);assertEquals(grown[0],DiamondRush.fistReach(skin),1e-6);
+            // where its light lands: between its fists at full stretch, in front of it
+            float[] mid=DiamondRushFx.middle(skin,DiamondRush.ARMS);
+            assertTrue(mid[0]>1&&Math.abs(mid[1])<.05f&&mid[2]>1.2f&&mid[2]<1.7f,"the barrage's front "+java.util.Arrays.toString(mid));
         }
-        assertTrue(fists[RUSH_L_HI][0][2]>fists[RUSH_L][0][2]+.1f&&fists[RUSH_L][0][2]>fists[RUSH_L_LO][0][2]+.1f,"high, middle and low");
-        // the fists at a body's face, chest and belly (it floats lower in front): between a block and two up
-        for(int s:new int[]{RUSH_L,RUSH_L_HI,RUSH_L_LO})assertTrue(fists[s][0][2]+DiamondRush.RAISE>.9f&&fists[s][0][2]+DiamondRush.RAISE<1.75f,NAMES.get(s)+" at "+(fists[s][0][2]+DiamondRush.RAISE));
-        // bigger arms reach further, out from the shoulder
-        float[] grown=DiamondRush.grown(RUSH_L,0,DiamondRush.ARMS*(1+DiamondRush.STRETCH));
-        assertTrue(grown[0]>fists[RUSH_L][0][0]+.05f);assertEquals(grown[0],DiamondRush.fistReach(),1e-6);
-        // where its light lands: between its fists at full stretch, in front of it
-        float[] mid=DiamondRushFx.middle(DiamondRush.ARMS);
-        assertTrue(mid[0]>1&&Math.abs(mid[1])<.05f&&mid[2]>1.2f&&mid[2]<1.7f,"the barrage's front "+java.util.Arrays.toString(mid));
     }
     /** It follows its user as Gold Experience's own look does: the same trailing and swinging bones, the same amounts. */
     @Test void itFollowsItsUserAsGoldExperiencesDoes(){

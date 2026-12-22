@@ -1,15 +1,17 @@
-"""Crazy Diamond's stances (2.168.0): the body tools/stand/import_crazy_diamond.py builds from the skin the user sent, with
-the skeleton the game turns (Gold Experience's own look's: the same joints at the same places).
+"""Crazy Diamond's stances (2.168.0) for its bodies: its own look (2.229.0: the body sculpted out of blocks,
+tools/stand/sculpt_crazy_diamond.py) and its skin "픽셀" (its own look from 2.168.0 to 2.228.0: the body built from the skin
+the user sent, tools/stand/import_crazy_diamond_pixel.py). Both have the same joints at the same heights; its own look's
+shoulders and hips are a little further apart, and it has no ankles: its legs end in a plain block that goes with the shin.
 
-usage: python3 tools/stand/make_crazy_diamond.py [OUT]
+usage: python3 tools/stand/make_crazy_diamond.py [crazy_diamond_pixel] [OUT]
 
-It reads the skeleton (geo/entity/crazy_diamond.geo.json) and the body (stands/crazy_diamond_mesh.bin) under
-src/main/resources/assets/celestialfall, or under OUT, and writes beside them:
+Without a name it is its own look's. It reads the skeleton (geo/entity/NAME.geo.json) and the body (stands/NAME_mesh.bin)
+under src/main/resources/assets/celestialfall, or under OUT, and writes beside them:
 
-  stands/crazy_diamond_poses.json   each stance: each bone's turn in degrees as Blockbench writes it (added to the bone's
-                                    own) and its offset in units
-  stands/crazy_diamond_fists.json   where each fist's knuckles and each shoulder are in each stance (for the effects its
-                                    skills will have), and the lowest point of the body in it
+  stands/NAME_poses.json   each stance: each bone's turn in degrees as Blockbench writes it (added to the bone's own) and its
+                           offset in units
+  stands/NAME_fists.json   where each fist's knuckles and each shoulder are in each stance (for the effects its skills have),
+                           and the lowest point of the body in it
 
 It is a figure to look at ("/botand diamond", OP): it floats at rest, holds the pose it strikes, stands straight to be
 looked at, and curls up as a stand does coming out of its user. Since 2.170.0 it is a stand too (Q brings it out beside its
@@ -30,8 +32,12 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rig  # noqa: E402
 
-ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / 'src/main/resources/assets/celestialfall'
-NAME = 'crazy_diamond'
+RES = Path(__file__).resolve().parents[2] / 'src/main/resources/assets/celestialfall'
+# each body: where on its hand its knuckles are (how high, how far before its middle: units)
+LOOKS = {'crazy_diamond': (12.0, 0.0), 'crazy_diamond_pixel': (12.2, -.2)}
+_given = sys.argv[1:]
+NAME = next((a for a in _given if a in LOOKS), 'crazy_diamond')
+ROOT = next((Path(a) for a in _given if a not in LOOKS), RES)
 
 # ---------------------------------------------------------------- the skeleton and the body
 GEO = json.loads((ROOT / f'geo/entity/{NAME}.geo.json').read_text())['minecraft:geometry'][0]
@@ -72,7 +78,9 @@ BODY = load_mesh(ROOT / f'stands/{NAME}_mesh.bin')
 SY = float(PIVOT['left_arm'][1]) + 1.1
 # an arm reaches with the middle of its fist (the last three units of the arm); the knuckles are on the fist's end
 GRIPS = {s: (float(PIVOT[s + '_hand'][0]), 13.0, 0.0) for s in ('left', 'right')}
-KNUCKLES = {s: (float(PIVOT[s + '_hand'][0]), 12.2, -.2) for s in ('left', 'right')}
+KNUCKLES = {s: (float(PIVOT[s + '_hand'][0]), *LOOKS[NAME]) for s in ('left', 'right')}
+# (2.229.0) whether its feet turn at the ankle: its own look's legs end in a block that goes with the shin
+ANKLES = 'right_foot' in PIVOT
 # an arm's length from the shoulder's joint to the middle of its fist (units): a held arm's grip is written in these
 ARM = float(np.linalg.norm(PIVOT['left_forearm'] - PIVOT['left_arm']) + np.linalg.norm(np.array(GRIPS['left']) - PIVOT['left_forearm']))
 
@@ -433,9 +441,10 @@ def placed(spec):
     return world
 
 
-def lowest(world):
-    """(2.169.0) The lowest point of the body in a stance (model units): every vertex moved by its bones as their weights
-    share it (blended matrices: near enough the game's dual quaternions for where its toes hang)."""
+def lowest(world, carriers=None):
+    """(2.169.0) The lowest point of the body in a stance, or (2.229.0) of what the named bones carry most of (model units):
+    every vertex moved by its bones as their weights share it (blended matrices: near enough the game's dual quaternions
+    for where its toes hang)."""
     names, pos, bones, weights = BODY
     mats = np.stack([world[n] for n in names])
     homo = np.concatenate([pos, np.ones((len(pos), 1))], 1)
@@ -444,7 +453,38 @@ def lowest(world):
         k = np.where(bones[:, c] == 255, 0, bones[:, c])
         w = np.where(bones[:, c] == 255, 0.0, weights[:, c])
         out += w[:, None] * np.einsum('vij,vj->vi', mats[k], homo)[:, :3]
+    if carriers is not None:
+        most = bones[np.arange(len(pos)), weights.argmax(1)]
+        out = out[np.isin(most, [names.index(n) for n in carriers])]
     return float(out[:, 1].min())
+
+
+def settled(spec, arms):
+    """(2.229.0) Kneeling without ankles: the right shin straight up on the ground, so that the block it ends in lies flat on
+    it, its thigh from the hip to the knee over it, out the way it was aimed; the root let down until the left knee touches
+    the ground; and both arms reaching down until their fists, drawn {arms} times their size, stand on it."""
+    spec = {k: dict(v) for k, v in spec.items()}
+    leg = float(np.linalg.norm(PIVOT['right_shin'] - PIVOT['right_leg']))
+    ahead = np.array(spec['right_leg']['aim'][0], dtype=np.float64)
+    ahead[1] = 0.0
+    ahead /= np.linalg.norm(ahead)
+    for _ in range(12):
+        world = placed(spec)
+        hip = (world['right_leg'] @ np.array([*PIVOT['right_leg'], 1.0]))[:3]
+        up = float(np.clip(PIVOT['right_shin'][1] - hip[1], -leg + 1e-3, leg - 1e-3))
+        out = ahead * math.sqrt(leg * leg - up * up)
+        spec['right_leg'] = {'aim': ((float(out[0]), up, float(out[2])), spec['right_leg']['aim'][1])}
+        spec['right_shin'] = {'aim': ((0, -1, 0), spec['right_foot']['aim'][1])}
+        x, y, z = spec['root']['pos']
+        spec['root'] = {'pos': (x, y - lowest(placed(spec), ('left_leg', 'left_shin')), z)}
+        world = placed(spec)
+        for side in ('left', 'right'):
+            # the arm bigger from its shoulder
+            joint = world[side + '_arm'] @ np.array([*PIVOT[side + '_arm'], 1.0])
+            fist = float(joint[1]) + (lowest(world, (side + '_hand',)) - float(joint[1])) * arms
+            (tx, ty, tz), pole = spec[side + '_arm']['reach']
+            spec[side + '_arm'] = {'reach': ((tx, ty - fist, tz), pole)}
+    return spec
 
 
 def stance_points(spec):
@@ -481,6 +521,19 @@ def nearest_turns(table):
     return out
 
 
+# how big its arms are as it hammers the ground (client/stand/DiamondBreak.ARMS)
+SMASH_ARMS = 1.08
+if not ANKLES:
+    # (2.229.0) its own look's hands and feet are plain blocks. Curled up as it comes out, its two fists are held side by
+    # side before its chest (crossed there as the pixel look's are, one stood in the other). Hammering the ground, its
+    # planted shin stands straight up over its flat block, and its arms go straight down to the ground, both fists on it side
+    # by side
+    POSES['summon'] = {**POSES['summon'], 'left_arm': {'reach': ((2.1, 21.4, -7.6), (1, -.8, .2))},
+                       'right_arm': {'reach': ((-2.1, 21.4, -7.6), (-1, -.8, .2))}}
+    POSES['smash'] = settled({**POSES['smash'], 'left_arm': {'reach': ((3.4, 2.4, -9.6), (1, .5, .3))},
+                              'right_arm': {'reach': ((-3.4, 2.4, -9.6), (-1, .5, .3))}}, SMASH_ARMS)
+
+
 def main():
     poses = json.dumps({k: nearest_turns(rig.pose_table(reaching(v), GRIPS)) for k, v in POSES.items()}, indent=1)
     fists = json.dumps({k: stance_points(reaching(v)) for k, v in POSES.items()}, indent=1)
@@ -488,7 +541,7 @@ def main():
     (ROOT / f'stands/{NAME}_poses.json').write_text(poses)
     (ROOT / f'stands/{NAME}_fists.json').write_text(fists)
     lo = min(float(BODY[1][:, 1].min()), 0.0)
-    print(f'{len(rig.BONES)} bones, {len(POSES)} stances; the body from {lo:.2f} to {float(BODY[1][:, 1].max()):.2f} units')
+    print(f'{NAME}: {len(rig.BONES)} bones, {len(POSES)} stances; the body from {lo:.2f} to {float(BODY[1][:, 1].max()):.2f} units')
 
 
 if __name__ == '__main__':

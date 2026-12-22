@@ -14,35 +14,46 @@ import org.joml.Matrix4f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.core.object.Color;
+import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
- * Draws Crazy Diamond's figure (2.168.0): the body built from the skin the user sent (stands/crazy_diamond_mesh.bin,
- * {@link GoldExperienceMesh}: as Gold Experience's and Star Platinum's own looks are drawn), skinned with dual quaternions
- * by the bones' places as GeckoLib goes down its skeleton. (2.170.0) A stand beside its user is drawn at the size,
- * solidity and colour of its look (see-through while it fades in or out, and for its afterimages), leaning about its
- * waist as it follows them, its shadow as dark as it is solid; an afterimage of its rush's flying arms draws only its arms'
- * triangles, each as strongly as its look shows it.
+ * Draws Crazy Diamond's figure (2.168.0) in its skin (2.229.0, {@link DiamondSkin}: its own look, sculpted out of blocks, or
+ * the body built from the skin the user sent): its body ({@link GoldExperienceMesh}, as Gold Experience's and Star
+ * Platinum's are) skinned with dual quaternions by the bones' places as GeckoLib goes down its skeleton. (2.170.0) A stand
+ * beside its user is drawn at the size, solidity and colour of its look (see-through while it fades in or out, and for its
+ * afterimages), leaning about its waist as it follows them, its shadow as dark as it is solid; an afterimage of its rush's
+ * flying arms draws only its arms' triangles, each as strongly as its look shows it.
  */
 public final class CrazyDiamondRenderer extends GeoEntityRenderer<CrazyDiamondEntity> {
-    /** Its size: the top of its head (32 units) two blocks up, as Star Platinum's and Gold Experience's own looks'. */
+    /** Its size in either skin: the top of its head 1.97 blocks up (31.5 units), its skin "픽셀"'s two (32). */
     public static final float SCALE=1.0f;
     static final float SHADOW=.45f;
-    /** (2.170.0) The height it leans about as it follows its user (blocks above its feet at its size): its hips, as Gold Experience's own look's. */
+    /** (2.170.0) The height it leans about as it follows its user (blocks above its feet at its size): its hips (13 units up in either skin), as Gold Experience's own look's. */
     static final float WAIST=13/16f*SCALE;
-    static final String MESH="stands/crazy_diamond_mesh.bin";
-    private static GoldExperienceMesh mesh;
-    private Matrix4f[] poses;private Matrix3f[] normals;private boolean[] seen;
-    /** For the capture tools: how many bodies have been drawn. */
-    public static long drawn;
+    private final java.util.EnumMap<DiamondSkin,CrazyDiamondModel> models=new java.util.EnumMap<>(DiamondSkin.class);
+    /** The model of the body being drawn (GeckoLib asks for it as it draws). */
+    private CrazyDiamondModel current;
+    /** Per skin: its body, and each bone's place this frame (null until it is first drawn). */
+    private final java.util.EnumMap<DiamondSkin,Skinning> skinnings=new java.util.EnumMap<>(DiamondSkin.class);
+    private record Skinning(GoldExperienceMesh mesh,Matrix4f[] poses,Matrix3f[] normals,boolean[] seen){}
+    /** (2.229.0) The world's up as the body being drawn has it (GoldExperienceMesh.up). */
+    private final org.joml.Vector3f up=new org.joml.Vector3f(0,1,0);
+    /** For the capture tools: how many bodies have been drawn in each skin (by its ordinal). */
+    public static final long[] DRAWN=new long[DiamondSkin.values().length];
 
     public CrazyDiamondRenderer(EntityRendererFactory.Context context){
-        super(context,new CrazyDiamondModel());withScale(SCALE);shadowRadius=SHADOW;
+        super(context,new CrazyDiamondModel(DiamondSkin.ORIGINAL));
+        models.put(DiamondSkin.ORIGINAL,(CrazyDiamondModel)super.getGeoModel());
+        for(var skin:DiamondSkin.values())if(skin!=DiamondSkin.ORIGINAL)models.put(skin,new CrazyDiamondModel(skin));
+        current=models.get(DiamondSkin.ORIGINAL);withScale(SCALE);shadowRadius=SHADOW;
     }
     public static void initialize(){EntityRendererRegistry.register(CrazyDiamond.TYPE,CrazyDiamondRenderer::new);}
-    static GoldExperienceMesh mesh(){if(mesh==null)mesh=GoldExperienceMesh.load(MESH,true);return mesh;}
+    @Override public GeoModel<CrazyDiamondEntity> getGeoModel(){return current!=null?current:super.getGeoModel();}
+    /** The skin a body is drawn in: a stand's its user's (DiamondPuppet), the figure's its own. */
+    static DiamondSkin skin(CrazyDiamondEntity e){return DiamondSkin.of(e.skin());}
     @Override public void render(CrazyDiamondEntity e,float yaw,float delta,MatrixStack matrices,VertexConsumerProvider buffers,int light){
-        drawn++;
+        var skin=skin(e);current=models.get(skin);DRAWN[skin.ordinal()]++;GoldExperienceMesh.up(matrices,up);
         var look=e.look(delta);
         if(look==null){shadowOpacity=1;super.render(e,yaw,delta,matrices,buffers,light);return;}
         shadowOpacity=look.alpha*look.shadow;
@@ -68,25 +79,26 @@ public final class CrazyDiamondRenderer extends GeoEntityRenderer<CrazyDiamondEn
     }
     /** Where GeckoLib would draw a bone's cubes (it has none), the matrix that takes the body's rest pose to the screen for that bone is kept. */
     @Override public void renderCubesOfBone(MatrixStack matrices,GeoBone bone,VertexConsumer buffer,int light,int overlay,float red,float green,float blue,float alpha){
-        var m=mesh();if(poses==null)places(m);
-        int i=m.bone(bone.getName());if(i<0)return;
-        poses[i].set(matrices.peek().getPositionMatrix());normals[i].set(matrices.peek().getNormalMatrix());seen[i]=true;
+        var k=skinning(current.skin);int i=k.mesh.bone(bone.getName());if(i<0)return;
+        k.poses[i].set(matrices.peek().getPositionMatrix());k.normals[i].set(matrices.peek().getNormalMatrix());k.seen[i]=true;
     }
     /** Goes down the skeleton (placing every bone), then draws the body skinned by those places (only its arms for an afterimage of them). */
     @Override public void actuallyRender(MatrixStack matrices,CrazyDiamondEntity e,BakedGeoModel model,RenderLayer layer,VertexConsumerProvider buffers,VertexConsumer buffer,boolean reRender,float delta,int light,int overlay,float red,float green,float blue,float alpha){
-        var m=mesh();if(poses==null)places(m);
-        java.util.Arrays.fill(seen,false);
+        var k=skinning(current.skin);var m=k.mesh;java.util.Arrays.fill(k.seen,false);
         super.actuallyRender(matrices,e,model,layer,buffers,buffer,reRender,delta,light,overlay,red,green,blue,alpha);
         var look=e.look(delta);boolean armsOnly=look!=null&&look.armsOnly;
-        m.skin(poses,normals,seen,armsOnly);
+        m.skin(k.poses,k.normals,k.seen,armsOnly,up);
         // (2.181.0) its beatdown's rush from its own eyes: its arms alone, solid
         if(armsOnly&&look.solid)m.draw(buffer,light,overlay,red,green,blue,alpha,true,look.forearms,look.showL,look.showR,null);
         else if(armsOnly)m.drawAdded(buffer,light,overlay,red,green,blue,true,look.forearms,look.showL,look.showR);
         else m.draw(buffer,light,overlay,red,green,blue,alpha,false,1,1);
     }
-    private void places(GoldExperienceMesh m){
-        int n=m.bones.length;poses=new Matrix4f[n];normals=new Matrix3f[n];seen=new boolean[n];
+    private Skinning skinning(DiamondSkin skin){
+        var k=skinnings.get(skin);if(k!=null)return k;
+        var mesh=GoldExperienceMesh.get(skin);int n=mesh.bones.length;
+        var poses=new Matrix4f[n];var normals=new Matrix3f[n];
         for(int i=0;i<n;i++){poses[i]=new Matrix4f();normals[i]=new Matrix3f();}
+        k=new Skinning(mesh,poses,normals,new boolean[n]);skinnings.put(skin,k);return k;
     }
     /**
      * (2.170.0) A stand fading in or out, or an afterimage coming out or going back, is drawn see-through; an afterimage
@@ -98,9 +110,11 @@ public final class CrazyDiamondRenderer extends GeoEntityRenderer<CrazyDiamondEn
         if(look!=null&&look.armsOnly&&!look.solid)return RenderLayer.getEyes(texture);
         // (2.223.0) an afterimage of its basic attack's strikes, or as it comes out or goes back: see-through, leaving no
         // depth (StandAfterimage)
-        if(look!=null&&look.afterimage)return StandAfterimage.of(texture);
-        if(look!=null&&look.alpha<.999f)return RenderLayer.getEntityTranslucent(texture);
-        return super.getRenderType(e,texture,buffers,delta);
+        // (2.229.0) a body sculpted out of blocks: only the outsides of its faces
+        boolean sculpted=current.skin.sculpted;
+        if(look!=null&&look.afterimage)return StandAfterimage.of(texture,sculpted);
+        if(look!=null&&look.alpha<.999f)return sculpted?RenderLayer.getEntityTranslucentCull(texture):RenderLayer.getEntityTranslucent(texture);
+        return sculpted?RenderLayer.getEntityCutout(texture):super.getRenderType(e,texture,buffers,delta);
     }
     @Override public Color getRenderColor(CrazyDiamondEntity e,float delta,int light){
         var look=e.look(delta);

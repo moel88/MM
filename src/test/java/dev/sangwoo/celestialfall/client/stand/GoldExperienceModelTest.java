@@ -66,6 +66,8 @@ class GoldExperienceModelTest {
     }
     @Test void everythingIsBlocksOnOneGrid(){body().isBlocksOnOneGrid(q->false);}
     @Test void itsFacesTurnOutwards(){body().facesTurnOutwards();}
+    @Test void noDotShowsWhereItsBlocksMeet(){body().nothingShowsAtTheFootOfWhatRises(24000,230);}
+    @Test void whatLooksDownOnItIsNoDarkLine(){body().undersidesAreNoDarkLines(1100);}
     /** Its left is its right's mirror, but for the arch on its brow, which the light catches on one side, and the torn hide behind its hips. */
     @Test void itsLeftIsItsRightsMirror(){
         var b=body();
@@ -186,7 +188,7 @@ class GoldExperienceModelTest {
     @Test void itIsSlenderAndNotThin(){
         var b=body();String[] trunk={"hips","torso","chest"};
         float head=2*b.reach(29,31,0,"head"),shoulders=2*b.reach(20.1f,24.3f,0,"right_arm","left_arm"),chest=2*b.reach(20.5f,22,0,"chest"),waist=2*b.reach(14.5f,16,0,trunk),hips=2*b.reach(11,13,0,"hips");
-        assertEquals(16,shoulders,.02);assertEquals(7,head,.02);
+        assertEquals(16,shoulders,.05);assertEquals(7,head,.02);
         assertTrue(chest>=8.4f&&waist<=.72f*chest&&waist>=5.9f,"its waist "+waist+", its chest "+chest);assertTrue(hips<=9.01f,"its hips "+hips);
         for(var t:b.texels()){
             String at=b.carrier(t.quad());

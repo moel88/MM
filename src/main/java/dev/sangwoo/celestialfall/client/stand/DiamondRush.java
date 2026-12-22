@@ -1,13 +1,8 @@
 package dev.sangwoo.celestialfall.client.stand;
 
-import com.google.gson.JsonParser;
-import dev.sangwoo.celestialfall.CelestialFall;
 import dev.sangwoo.celestialfall.client.kageno.Ease;
 import dev.sangwoo.celestialfall.stand.CrazyDiamondLook;
 import dev.sangwoo.celestialfall.stand.CrazyDiamondStance;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.util.Objects;
 import net.minecraft.util.math.MathHelper;
 import static dev.sangwoo.celestialfall.stand.CrazyDiamondStance.*;
 
@@ -41,7 +36,6 @@ public final class DiamondRush {
     static final float[][] PHANTOMS=StandRush.PHANTOMS;
     /** The afterimages' colour: the pink of its body, pale (they are drawn lit by themselves over its dark steel). */
     static final float RED=1f,GREEN=.7f,BLUE=.9f;
-    private static float[][][] fistsAt,shouldersAt;
     private DiamondRush(){}
 
     static float smooth(float v){v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
@@ -122,36 +116,14 @@ public final class DiamondRush {
         return new StandPresence.Body(body.at().add(-fz*right,PHANTOMS[i][2],fx*right),body.yaw()+PHANTOMS[i][3],body.scale());
     }
 
-    /** Where its fists' knuckles are in each stance (blocks ahead, to its right and up from its feet, at its size 1; [stance][side]). */
-    static float[][][] fists(){if(fistsAt==null)fistsAt=points("");return fistsAt;}
-    /** Where its shoulders' joints are in each stance (the same way). */
-    static float[][][] shoulders(){if(shouldersAt==null)shouldersAt=points("_shoulder");return shouldersAt;}
     /**
-     * Where fist {@code side} (0 left, 1 right) is in stance {@code stance} with its arm drawn {@code size} times its size,
-     * out from its shoulder that much further (blocks ahead, to its right and up from its feet, at its size 1).
+     * Where fist {@code side} (0 left, 1 right) is in stance {@code stance} in {@code skin} with its arm drawn {@code size}
+     * times its size, out from its shoulder that much further (blocks ahead, to its right and up from its feet, at its size 1).
      */
-    static float[] grown(int stance,int side,float size){
-        float[] f=fists()[stance][side],s=shoulders()[stance][side];
+    static float[] grown(DiamondSkin skin,int stance,int side,float size){
+        float[] f=skin.fists()[stance][side],s=skin.shoulders()[stance][side];
         return new float[]{s[0]+(f[0]-s[0])*size,s[1]+(f[1]-s[1])*size,s[2]+(f[2]-s[2])*size};
     }
     /** How far ahead of the stand's feet its fists reach at full stretch through the rush (blocks, at its size 1). */
-    static float fistReach(){return grown(RUSH_L,0,ARMS*(1+STRETCH))[0];}
-    /** The knuckles or (with {@code "_shoulder"}) the shoulders' joints, from the file its generator writes with its stances. */
-    private static float[][][] points(String what){
-        var names=CrazyDiamondStance.NAMES;float[][][] out=new float[names.size()][2][3];float unit=CrazyDiamondRenderer.SCALE/16f;
-        try(var in=DiamondRush.class.getResourceAsStream("/assets/celestialfall/stands/crazy_diamond_fists.json")){
-            var root=JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(in,"fists"),StandardCharsets.UTF_8)).getAsJsonObject();
-            for(int s=0;s<names.size();s++){
-                var stance=root.getAsJsonObject(names.get(s));if(stance==null)continue;
-                for(int side=0;side<2;side++){
-                    var p=stance.getAsJsonArray((side==0?"left":"right")+what);if(p==null)continue;
-                    // model units (front -z, its right -x, up +y) to blocks ahead, to its right and up
-                    out[s][side][0]=-p.get(2).getAsFloat()*unit;out[s][side][1]=-p.get(0).getAsFloat()*unit;out[s][side][2]=p.get(1).getAsFloat()*unit;
-                }
-            }
-        }catch(Exception e){
-            CelestialFall.LOGGER.error("Crazy Diamond's fists could not be read",e);
-        }
-        return out;
-    }
+    static float fistReach(DiamondSkin skin){return grown(skin,RUSH_L,0,ARMS*(1+STRETCH))[0];}
 }

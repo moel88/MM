@@ -135,66 +135,72 @@ class DiamondBeatdownTest {
         }
     }
     @Test void itsGreatBlowLandsInThemFastestAsTheSoundBreaks(){
-        var b=scene(60,1000);
-        Vec3d fist=DiamondBeatdownFx.fistAt(b,FIRST,1,1);assertNotNull(fist);
-        Vec3d chest=DiamondBeatdown.point(b,DiamondBeatdown.victim(b,FIRST,false),-DiamondBeatdown.SURFACE,DiamondBeatdown.CHEST);
-        // (into them: leaning into it, it lands a little deeper than the rush's)
-        assertTrue(fist.distanceTo(chest)<.55,"its great blow "+fist.distanceTo(chest)+" from their chest");
-        // from its fist drawn back by its head: quicker and quicker, fastest as it lands
-        double before=0;
-        for(float t=DiamondBeatdown.COCKED+FRAME;t<=FIRST+1e-4f;t+=FRAME){
-            double step=DiamondBeatdownFx.fistAt(b,t,1,1).distanceTo(DiamondBeatdownFx.fistAt(b,t-FRAME,1,1));
-            assertTrue(step>=before-.02,"its fist slows at "+t+": "+step+" after "+before);before=step;
+        for(var skin:DiamondSkin.values()){
+            var b=scene(60,1000);b.skin=skin;
+            Vec3d fist=DiamondBeatdownFx.fistAt(b,FIRST,1,1);assertNotNull(fist);
+            Vec3d chest=DiamondBeatdown.point(b,DiamondBeatdown.victim(b,FIRST,false),-DiamondBeatdown.SURFACE,DiamondBeatdown.CHEST);
+            // (into them: leaning into it, it lands a little deeper than the rush's)
+            assertTrue(fist.distanceTo(chest)<.55,"its great blow "+fist.distanceTo(chest)+" from their chest");
+            // from its fist drawn back by its head: quicker and quicker, fastest as it lands
+            double before=0;
+            for(float t=DiamondBeatdown.COCKED+FRAME;t<=FIRST+1e-4f;t+=FRAME){
+                double step=DiamondBeatdownFx.fistAt(b,t,1,1).distanceTo(DiamondBeatdownFx.fistAt(b,t-FRAME,1,1));
+                assertTrue(step>=before-.02,"its fist slows at "+t+": "+step+" after "+before);before=step;
+            }
+            assertTrue(before>.15,"thrown fast: "+before+" a frame as it lands");
+            // held a moment as it lands, then thrown back against the rock and pinned there through the rush
+            assertTrue(DiamondBeatdown.victim(b,FIRST+.01f,false).feet().distanceTo(DiamondBeatdown.victim(b,FIRST+DiamondBeatdown.FIRST_STOP-.01f,false).feet())<.05,"held as it lands");
+            for(float t=DiamondBeatdown.SLAMMED;t<DRAW;t+=.05f)assertEquals(0,DiamondBeatdown.base(b,t).distanceTo(b.pin),1e-9,"pinned at "+t);
         }
-        assertTrue(before>.15,"thrown fast: "+before+" a frame as it lands");
-        // held a moment as it lands, then thrown back against the rock and pinned there through the rush
-        assertTrue(DiamondBeatdown.victim(b,FIRST+.01f,false).feet().distanceTo(DiamondBeatdown.victim(b,FIRST+DiamondBeatdown.FIRST_STOP-.01f,false).feet())<.05,"held as it lands");
-        for(float t=DiamondBeatdown.SLAMMED;t<DRAW;t+=.05f)assertEquals(0,DiamondBeatdown.base(b,t).distanceTo(b.pin),1e-9,"pinned at "+t);
     }
     @Test void itsRushsFistsLandInTheOneStruck(){
-        for(long start:new long[]{1000,1290,40021}){
-            var b=scene((start%9)*40,start);
-            float[] w=new float[NAMES.size()];int n=0;
-            for(int k=0;k<DiamondBeatdown.FISTS;k++){
-                float t=DiamondBeatdown.fistAt(b,k);if(t>DRAW-.05f)break;
-                // (its first ones come in while it presses in after them: from where it is in the rush's reach)
-                if(t<DiamondBeatdown.SETTLED)continue;
-                int stance=DiamondBeatdown.fistStance(b,k);
-                java.util.Arrays.fill(w,0);DiamondBeatdown.stances(b,t,w);
-                assertTrue(w[stance]>.9f,"fist "+k+" in its stance as it lands: "+w[stance]);
-                boolean left=stance==RUSH_L||stance==RUSH_L_HI||stance==RUSH_L_LO;
-                float[] fist=DiamondRush.grown(stance,left?0:1,DiamondBeatdown.armSize(b,t)*(1+DiamondRush.STRETCH));
-                Vec3d at=StandPunchFx.on(DiamondBeatdownFx.leaned(fist,DiamondBeatdown.lean(b,t)),new StandPresence.Body(DiamondBeatdown.standFeet(b,t),b.yaw,1,null));
-                Vec3d v=DiamondBeatdown.base(b,t);
-                double into=at.subtract(v).dotProduct(b.f)+DiamondBeatdown.SURFACE,side=at.subtract(v).dotProduct(b.r),up=at.y-v.y;
-                assertTrue(into>-.08&&into<.5,"fist "+k+" at "+t+" lands "+into+" into their front");
-                assertTrue(Math.abs(side)<.6,"fist "+k+" "+side+" to the side");
-                assertTrue(up>.55&&up<1.9,"fist "+k+" "+up+" up their body");
-                n++;
+        for(var skin:DiamondSkin.values()){
+            for(long start:new long[]{1000,1290,40021}){
+                var b=scene((start%9)*40,start);b.skin=skin;
+                float[] w=new float[NAMES.size()];int n=0;
+                for(int k=0;k<DiamondBeatdown.FISTS;k++){
+                    float t=DiamondBeatdown.fistAt(b,k);if(t>DRAW-.05f)break;
+                    // (its first ones come in while it presses in after them: from where it is in the rush's reach)
+                    if(t<DiamondBeatdown.SETTLED)continue;
+                    int stance=DiamondBeatdown.fistStance(b,k);
+                    java.util.Arrays.fill(w,0);DiamondBeatdown.stances(b,t,w);
+                    assertTrue(w[stance]>.9f,"fist "+k+" in its stance as it lands: "+w[stance]);
+                    boolean left=stance==RUSH_L||stance==RUSH_L_HI||stance==RUSH_L_LO;
+                    float[] fist=DiamondRush.grown(skin,stance,left?0:1,DiamondBeatdown.armSize(b,t)*(1+DiamondRush.STRETCH));
+                    Vec3d at=StandPunchFx.on(DiamondBeatdownFx.leaned(fist,DiamondBeatdown.lean(b,t)),new StandPresence.Body(DiamondBeatdown.standFeet(b,t),b.yaw,1,null));
+                    Vec3d v=DiamondBeatdown.base(b,t);
+                    double into=at.subtract(v).dotProduct(b.f)+DiamondBeatdown.SURFACE,side=at.subtract(v).dotProduct(b.r),up=at.y-v.y;
+                    assertTrue(into>-.08&&into<.5,"fist "+k+" at "+t+" lands "+into+" into their front");
+                    assertTrue(Math.abs(side)<.6,"fist "+k+" "+side+" to the side");
+                    assertTrue(up>.55&&up<1.9,"fist "+k+" "+up+" up their body");
+                    n++;
+                }
+                assertTrue(n>30,"its rush's fists: "+n);
             }
-            assertTrue(n>30,"its rush's fists: "+n);
         }
     }
     @Test void itsLastBlowLandsInThemFastestAndBurstsThemWithTheRock(){
-        for(long start:new long[]{1000,2222}){
-            var b=scene(start==1000?-120:15,start);
-            Vec3d fist=DiamondBeatdownFx.fistAt(b,FINAL,1,1);assertNotNull(fist);
-            Vec3d chest=DiamondBeatdown.point(b,DiamondBeatdown.victim(b,FINAL-.001f,false),-DiamondBeatdown.SURFACE,DiamondBeatdown.CHEST);
-            assertTrue(fist.distanceTo(chest)<.5,"its last blow "+fist.distanceTo(chest)+" from their chest");
-            double before=0;
-            for(float t=DiamondBeatdown.LOADED+FRAME;t<=FINAL+1e-4f;t+=FRAME){
-                double step=DiamondBeatdownFx.fistAt(b,t,1,1).distanceTo(DiamondBeatdownFx.fistAt(b,t-FRAME,1,1));
-                assertTrue(step>=before-.02,"its last blow slows at "+t);before=step;
+        for(var skin:DiamondSkin.values()){
+            for(long start:new long[]{1000,2222}){
+                var b=scene(start==1000?-120:15,start);b.skin=skin;
+                Vec3d fist=DiamondBeatdownFx.fistAt(b,FINAL,1,1);assertNotNull(fist);
+                Vec3d chest=DiamondBeatdown.point(b,DiamondBeatdown.victim(b,FINAL-.001f,false),-DiamondBeatdown.SURFACE,DiamondBeatdown.CHEST);
+                assertTrue(fist.distanceTo(chest)<.5,"its last blow "+fist.distanceTo(chest)+" from their chest");
+                double before=0;
+                for(float t=DiamondBeatdown.LOADED+FRAME;t<=FINAL+1e-4f;t+=FRAME){
+                    double step=DiamondBeatdownFx.fistAt(b,t,1,1).distanceTo(DiamondBeatdownFx.fistAt(b,t-FRAME,1,1));
+                    assertTrue(step>=before-.02,"its last blow slows at "+t);before=step;
+                }
+                assertTrue(before>.15,"thrown fast: "+before);
+                assertTrue(DiamondBeatdown.lean(b,FINAL)>DiamondBeatdown.LEAN-2,"leaning into it: "+DiamondBeatdown.lean(b,FINAL));
+                // driven into the rock as it gives (over its snap), held on its fist through its hit-stop; then thrown back
+                // with its pieces as it bursts, back along the blow and up
+                Vec3d held=DiamondBeatdown.victim(b,FINAL+.06f,false).feet(),go=DiamondBeatdown.victim(b,BREAK-.005f,false).feet();
+                assertTrue(held.distanceTo(go)<.01,"held on its fist");
+                Vec3d off=DiamondBeatdown.victim(b,BREAK+.3f,false).feet();
+                assertTrue(off.subtract(go).dotProduct(b.f)>.5,"thrown back along the blow: "+off.subtract(go).dotProduct(b.f));
+                assertTrue(off.y>go.y+.2,"up with the pieces");
             }
-            assertTrue(before>.15,"thrown fast: "+before);
-            assertTrue(DiamondBeatdown.lean(b,FINAL)>DiamondBeatdown.LEAN-2,"leaning into it: "+DiamondBeatdown.lean(b,FINAL));
-            // driven into the rock as it gives (over its snap), held on its fist through its hit-stop; then thrown back
-            // with its pieces as it bursts, back along the blow and up
-            Vec3d held=DiamondBeatdown.victim(b,FINAL+.06f,false).feet(),go=DiamondBeatdown.victim(b,BREAK-.005f,false).feet();
-            assertTrue(held.distanceTo(go)<.01,"held on its fist");
-            Vec3d off=DiamondBeatdown.victim(b,BREAK+.3f,false).feet();
-            assertTrue(off.subtract(go).dotProduct(b.f)>.5,"thrown back along the blow: "+off.subtract(go).dotProduct(b.f));
-            assertTrue(off.y>go.y+.2,"up with the pieces");
         }
     }
 

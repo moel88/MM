@@ -349,11 +349,13 @@ class DiamondBloodTest {
             var s=new DiamondBlood.Splash(0,0,0,10,3);if(!Float.isNaN(stopped))s.stopped=stopped;
             watchAct((d,l,sh,sc)->DiamondBlood.pose(s,d,l,sh,sc),DiamondBlood.slashEnd(s)+DiamondBlood.CUT_OUT+.3f,"the slash stopped at "+stopped);
         }
-        var s=new DiamondBlood.Splash(0,0,0,10,3);
-        float[] wound=DiamondBlood.slashFist(s,DiamondBlood.COIL),out=DiamondBlood.slashFist(s,DiamondBlood.CUT_THROWN);
-        assertTrue(wound[1]<0,"wound by its left shoulder: "+java.util.Arrays.toString(wound));
-        assertTrue(out[1]>.4,"thrown out to its right: "+java.util.Arrays.toString(out));
-        assertTrue(out[2]<wound[2]-.2,"down across: "+java.util.Arrays.toString(out));
+        for(var skin:DiamondSkin.values()){
+            var s=new DiamondBlood.Splash(0,0,0,10,3);s.skin=skin;
+            float[] wound=DiamondBlood.slashFist(s,DiamondBlood.COIL),out=DiamondBlood.slashFist(s,DiamondBlood.CUT_THROWN);
+            assertTrue(wound[1]<0,"wound by its left shoulder: "+java.util.Arrays.toString(wound));
+            assertTrue(out[1]>.4,"thrown out to its right: "+java.util.Arrays.toString(out));
+            assertTrue(out[2]<wound[2]-.2,"down across: "+java.util.Arrays.toString(out));
+        }
         assertTrue(DiamondBlood.CUT_THROWN>DiamondBlood.RELEASE&&DiamondBlood.CUT_THROWN<DiamondBlood.RELEASE+.05f,"just after the blood leaves the hand");
         // its fist fastest as it is thrown out
         float lastK=0,fastestAt=-1,fastest=0;

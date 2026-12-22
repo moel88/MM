@@ -48,8 +48,6 @@ class KingCrimsonModelTest {
         }
     }
 
-    /** How far a rectangle reaches past its blocks over its neighbours', and how far an upright face lies inside them (tools/stand/sculpt.py: LAP, PULL; units), and a little. */
-    private static final float LAP=.011f,PULL=.006f;
     /**
      * A painted texel of the body at rest: its middle (units, the geo.json's frame), the way it faces (axis 0 x, 1 y, 2 z,
      * and its sign), its colour, the quad it is drawn by.
@@ -84,7 +82,7 @@ class KingCrimsonModelTest {
         int found=-1;
         for(int i=0;i<3;i++){
             float lo=9,hi=-9;for(int c=0;c<4;c++){float p=m.pos[m.quad[q*4+c]*3+i];lo=Math.min(lo,p);hi=Math.max(hi,p);}
-            if(hi-lo<1e-5f){assertEquals(-1,found,"quad "+q+" has an area");found=i;}
+            if(hi-lo<SculptedBody.FLAT){assertEquals(-1,found,"quad "+q+" has an area");found=i;}
         }
         assertTrue(found>=0,"quad "+q+" is square to the body's axes");
         return found;
@@ -198,7 +196,7 @@ class KingCrimsonModelTest {
                 float lo=99,hi=-99;
                 for(int c=0;c<4;c++){
                     float p=m.pos[m.quad[q*4+c]*3+i]*16;lo=Math.min(lo,p);hi=Math.max(hi,p);
-                    assertEquals(Math.round(p*4)/4f,p,i!=axis?LAP:axis==1?1e-3f:PULL,"quad "+q+" off the grid");
+                    assertEquals(Math.round(p*4)/4f,p,i!=axis?SculptedBody.LAP:axis==1?1e-3f:SculptedBody.SINK,"quad "+q+" off the grid");
                 }
                 size[i]=hi-lo;
             }
@@ -359,20 +357,8 @@ class KingCrimsonModelTest {
      * alike whichever way they look (its two lamps, DiffuseLighting's for a level, the shader's sum of them): a round form made
      * of steps is not striped.
      */
-    @Test void itsLightIsPaintedAndItsStepsAreNotStriped()throws Exception{
-        var m=mesh();
-        for(float k:m.shade)assertEquals(1,k,0,"no light baked in");
-        var colours=new java.util.HashSet<Integer>();for(var t:texels())colours.add(t.rgb);
-        assertTrue(colours.size()>=35&&colours.size()<=110,"a short palette: "+colours.size());
-        var a=new org.joml.Vector3f(.2f,1,-.7f).normalize();var b=new org.joml.Vector3f(-.2f,1,.7f).normalize();
-        for(int v=0;v<m.vertices();v++){
-            float ny=m.normal[v*3+1];if(ny<.3f)continue;            // (what looks down is in shade)
-            for(int turn=0;turn<8;turn++){
-                var n=new org.joml.Vector3f(m.normal[v*3],ny,m.normal[v*3+2]).rotateY((float)(turn*Math.PI/4));
-                assertEquals(1,Math.min(1,.4f+.6f*(Math.max(0,n.dot(a))+Math.max(0,n.dot(b)))),1e-3,"vertex "+v+" as bright as it gets, turned "+turn*45);
-            }
-        }
-    }
+    @Test void noDotShowsWhereItsBlocksMeet(){new SculptedBody("king_crimson",mesh()).nothingShowsAtTheFootOfWhatRises(40000,170);}
+    @Test void itsLightIsPaintedAndItsStepsAreNotStriped(){new SculptedBody("king_crimson",mesh()).lightIsPaintedAndStepsAreNotStriped(110);}
     /** Skinned by bones that stand still it is where it is at rest; a bone moved takes what it carries with it, as much as its weight. */
     @Test void itGoesWhereItsBonesTakeIt(){
         var m=mesh();var poses=still(m);var normals=normals(m);var seen=seen(m);

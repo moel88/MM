@@ -94,24 +94,26 @@ class DiamondPunchTest {
         }
     }
     @Test void itWindsUpItsFistFarBackAndLandsAsTheServersBlowDoesFastestAsItLands(){
-        assertEquals(CrazyDiamondRules.PUNCH_CONTACT/20f,DiamondPunch.CONTACT,1e-6,"its fist lands on the server's tick");
-        assertEquals(CrazyDiamondRules.PUNCH_LENGTH/20f,DiamondPunch.LENGTH,1e-6);
-        assertEquals(CrazyDiamondRules.PULL_AFTER/20f,DiamondPunch.PULL_AFTER,1e-6);assertEquals(CrazyDiamondRules.PULL_TICKS/20f,DiamondPunch.PULL,1e-6);
-        var p=punch(Float.NaN);float[] w=new float[NAMES.size()];
-        DiamondPunch.stances(p,0,w);assertEquals(1,w[GUARD],1e-5,"from its guard");
-        java.util.Arrays.fill(w,0);DiamondPunch.stances(p,DiamondPunch.LOAD-.01f,w);assertEquals(1,w[DORA_WIND],1e-5,"wound up and held");
-        java.util.Arrays.fill(w,0);DiamondPunch.stances(p,DiamondPunch.CONTACT,w);assertEquals(1,w[DORA],1e-5,"at full stretch as it lands");
-        // wound up, its right fist is drawn back past its shoulder, behind the stand; thrown, far out in front
-        float[] wound=DiamondRush.grown(DORA_WIND,1,1),thrown=DiamondRush.grown(DORA,1,1);
-        assertTrue(wound[0]<-.3f,"wound up behind it: "+wound[0]);assertTrue(thrown[0]>1.4f,"thrown far out: "+thrown[0]);
-        // faster and faster, fastest as it lands
-        float lastStep=0;float[] prev=DiamondPunch.fist(p,DiamondPunch.LOAD);
-        for(float t=DiamondPunch.LOAD+FRAME;t<=DiamondPunch.CONTACT+1e-4f;t+=FRAME){
-            float[] f=DiamondPunch.fist(p,t);float step=f[0]-prev[0];
-            assertTrue(step>=lastStep-1e-4,"faster and faster at "+t);
-            lastStep=step;prev=f;
+        for(var skin:DiamondSkin.values()){
+            assertEquals(CrazyDiamondRules.PUNCH_CONTACT/20f,DiamondPunch.CONTACT,1e-6,"its fist lands on the server's tick");
+            assertEquals(CrazyDiamondRules.PUNCH_LENGTH/20f,DiamondPunch.LENGTH,1e-6);
+            assertEquals(CrazyDiamondRules.PULL_AFTER/20f,DiamondPunch.PULL_AFTER,1e-6);assertEquals(CrazyDiamondRules.PULL_TICKS/20f,DiamondPunch.PULL,1e-6);
+            var p=punch(Float.NaN);p.skin=skin;float[] w=new float[NAMES.size()];
+            DiamondPunch.stances(p,0,w);assertEquals(1,w[GUARD],1e-5,"from its guard");
+            java.util.Arrays.fill(w,0);DiamondPunch.stances(p,DiamondPunch.LOAD-.01f,w);assertEquals(1,w[DORA_WIND],1e-5,"wound up and held");
+            java.util.Arrays.fill(w,0);DiamondPunch.stances(p,DiamondPunch.CONTACT,w);assertEquals(1,w[DORA],1e-5,"at full stretch as it lands");
+            // wound up, its right fist is drawn back past its shoulder, behind the stand; thrown, far out in front
+            float[] wound=DiamondRush.grown(skin,DORA_WIND,1,1),thrown=DiamondRush.grown(skin,DORA,1,1);
+            assertTrue(wound[0]<-.3f,"wound up behind it: "+wound[0]);assertTrue(thrown[0]>1.4f,"thrown far out: "+thrown[0]);
+            // faster and faster, fastest as it lands
+            float lastStep=0;float[] prev=DiamondPunch.fist(p,DiamondPunch.LOAD);
+            for(float t=DiamondPunch.LOAD+FRAME;t<=DiamondPunch.CONTACT+1e-4f;t+=FRAME){
+                float[] f=DiamondPunch.fist(p,t);float step=f[0]-prev[0];
+                assertTrue(step>=lastStep-1e-4,"faster and faster at "+t);
+                lastStep=step;prev=f;
+            }
+            assertTrue(lastStep>.2f,"fastest as it lands: "+lastStep+" blocks in a frame");
         }
-        assertTrue(lastStep>.2f,"fastest as it lands: "+lastStep+" blocks in a frame");
     }
     /** (2.172.0) A call whose light comes {@code wait} seconds after its press (0: at once), as heard here. */
     static DiamondPunch.Call call(float wait){return new DiamondPunch.Call(0,-Math.round(wait*20),0,7,30);}

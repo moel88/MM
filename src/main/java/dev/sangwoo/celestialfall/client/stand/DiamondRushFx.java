@@ -93,16 +93,16 @@ final class DiamondRushFx {
     // ───────────────────────────── where things are ─────────────────────────────
 
     /** Where its fists stop at full stretch, between left and right (blocks ahead, to its right and up from its feet at its size 1). */
-    static float[] middle(float arms){
-        float s=arms*(1+DiamondRush.STRETCH);float[] a=DiamondRush.grown(RUSH_L,0,s),b=DiamondRush.grown(RUSH_R,1,s);
+    static float[] middle(DiamondSkin skin,float arms){
+        float s=arms*(1+DiamondRush.STRETCH);float[] a=DiamondRush.grown(skin,RUSH_L,0,s),b=DiamondRush.grown(skin,RUSH_R,1,s);
         return new float[]{(a[0]+b[0])*.5f,(a[1]+b[1])*.5f,(a[2]+b[2])*.5f};
     }
     /** The barrage's front, where the stand stands now: where its fists land. */
-    static Vec3d front(StandPresence.Body b,float arms){return on(middle(arms),b);}
+    static Vec3d front(DiamondSkin skin,StandPresence.Body b,float arms){return on(middle(skin,arms),b);}
     /** Fist {@code k} (from 0: left and right in turn): where it was drawn back from and where it stops at full stretch, on body {@code b}. */
-    static Vec3d[] fist(StandPresence.Body b,int k,int seed,float arms){
-        float[] from=DiamondRush.grown(k==0?GUARD:DiamondRush.fist(k-1,seed),k&1,arms);
-        float[] stop=DiamondRush.grown(DiamondRush.fist(k,seed),k&1,arms*(1+DiamondRush.STRETCH));
+    static Vec3d[] fist(DiamondSkin skin,StandPresence.Body b,int k,int seed,float arms){
+        float[] from=DiamondRush.grown(skin,k==0?GUARD:DiamondRush.fist(k-1,seed),k&1,arms);
+        float[] stop=DiamondRush.grown(skin,DiamondRush.fist(k,seed),k&1,arms*(1+DiamondRush.STRETCH));
         return new Vec3d[]{on(from,b),on(stop,b)};
     }
 
@@ -153,7 +153,7 @@ final class DiamondRushFx {
         for(int k=Math.max(0,now-2);k<=now;k++){
             // (2.170.1) it lands as it stops dead, a little before its time is up (DiamondRushHits: snapping out to it)
             float begins=k*half,impact=DiamondRushHits.impact(k,seed),lands=begins+impact*half;if(begins>=end)break;
-            Vec3d[] f=fist(b,k,seed,arms);Vec3d from=f[0],stop=f[1],along=stop.subtract(from);
+            Vec3d[] f=fist(s.rush.diamondSkin,b,k,seed,arms);Vec3d from=f[0],stop=f[1],along=stop.subtract(from);
             if(along.lengthSquared()<1e-4)continue;
             // a fist cut off by the rush's end never lands: it stops where it was and wears away
             float struck=Math.min(u,Math.min(lands,end)),strike=(struck-begins)/half;
@@ -197,7 +197,7 @@ final class DiamondRushFx {
      */
     static void front(FxTex.Mesh m,Shown s,float on){
         var b=s.body;float sc=b.scale(),t=s.t,arms=s.arms();int seed=s.seed();
-        Vec3d w=way(b.yaw()),r=right(w),upv=up(w,r),c=front(b,arms);
+        Vec3d w=way(b.yaw()),r=right(w),upv=up(w,r),c=front(s.rush.diamondSkin,b,arms);
         float flicker=.78f+.22f*(float)Math.sin(t*Math.PI/DiamondRush.HALF)*(float)Math.sin(t*23.7+1.3);
         FxMeshes.cone(m,c.subtract(w.multiply(.15*sc)),w,2.2*sc,.16*sc,.72*sc,t*7f,.32f*on*flicker,Paint.flow(CUR,1,1.0f).seed(seed+91),12,24);
         // the glow (kept off the stand's own body: the effect layer draws over bodies)
@@ -238,7 +238,7 @@ final class DiamondRushFx {
         Vec3d go=Vec3d.fromPolar(0,s.yaw());
         for(var l:s.landings){
             float age=s.t-l.at();if(age<0||age>=within)continue;
-            Vec3d stop=s.body==null?null:fist(s.body,l.k(),s.seed(),s.arms())[1];
+            Vec3d stop=s.body==null?null:fist(s.rush.diamondSkin,s.body,l.k(),s.seed(),s.arms())[1];
             for(int i=0;i<l.ids().length;i++){
                 int seed=l.k()*131+l.ids()[i]*7+s.seed();
                 if(!(world.getEntityById(l.ids()[i]) instanceof LivingEntity e))continue;
@@ -370,7 +370,7 @@ final class DiamondRushFx {
         int now=(int)Math.floor(u/half),seed=s.seed();
         for(int k=Math.max(0,now-2);k<=now;k++){
             float begins=k*half,impact=DiamondRushHits.impact(k,seed),lands=begins+impact*half;if(begins>=end)break;
-            Vec3d[] f=fist(b,k,seed,arms);
+            Vec3d[] f=fist(s.rush.diamondSkin,b,k,seed,arms);
             if(!ink&&u<lands&&u<=end){
                 float strike=(u-begins)/half,a=alpha*s.on()*Ease.smooth(strike/impact,.05f,.3f);
                 Vec3d at=f[0].lerp(f[1],DiamondRushHits.out(strike,impact)),tail=f[0].add(f[1].subtract(f[0]).multiply(.15));
@@ -391,7 +391,7 @@ final class DiamondRushFx {
             float on=s.on();
             if(s.body!=null&&on>0){
                 float flicker=.75f+.25f*(float)Math.sin(s.t*Math.PI/DiamondRush.HALF);
-                f.light(front(s.body,s.arms()),HEALING?0xffe27a:0xff9ad6,6,1.35f*on*flicker);
+                f.light(front(s.rush.diamondSkin,s.body,s.arms()),HEALING?0xffe27a:0xff9ad6,6,1.35f*on*flicker);
             }
             for(var h:hits(s,BLOW))f.light(h.at(),h.guarded()?0xb8c8ff:HEALING?0xfff0a0:0xffb6e2,h.heavy()?7:5,(h.heavy()?2.2f:1.4f)*h.alpha());
         }

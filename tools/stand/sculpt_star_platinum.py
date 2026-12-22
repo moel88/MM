@@ -16,8 +16,8 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from sculpt import (BACK, BENDS, DOWN, EXPOSURE, FRONT, IN, NORMALS, OUT, STEP, UP, WAYS, Faces, Look, Part, Sculpt,  # noqa: E402
-                    arm_weights, body_weights, build, carried, dome, even, hexes, leg_weights, line, neck_weights, onto, over,
-                    plate, poly, prof, shifted, smooth, steps, write)
+                    arm_weights, body_weights, build, calm, carried, dome, even, hexes, leg_weights, line, neck_weights, onto, over,
+                    plate, poly, prof, shifted, smooth, steps, undersides, write)
 
 ASSETS = HERE.parents[1] / 'src/main/resources/assets/celestialfall'
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else ASSETS
@@ -43,16 +43,16 @@ tube, hull = S.tube, S.hull
 BODY = S.add(Part('body', body_weights, 'torso', BENDS['body'], True))
 NECK = S.add(Part('neck', neck_weights, 'torso', BENDS['neck'], True))
 HEAD = S.add(Part('head', carried('head'), 'head', (), True))
-BELT = S.add(Part('belt', carried('hips'), 'torso', (), True))
+BELT = S.add(Part('belt', carried('hips'), 'torso', (), True, sink=.001))
 ARM = S.add(Part('arm', arm_weights, 'arm', BENDS['arm']))
-PAD = S.add(Part('pad', carried('right_arm'), 'arm'))
-ELBOW = S.add(Part('elbow', carried({'right_arm': .5, 'right_forearm': .5}), 'arm'))
+PAD = S.add(Part('pad', carried('right_arm'), 'arm', sink=.001))
+ELBOW = S.add(Part('elbow', carried({'right_arm': .5, 'right_forearm': .5}), 'arm', sink=.009))
 SLEEVE = S.add(Part('sleeve', carried('right_forearm'), 'arm'))
 HAND = S.add(Part('hand', carried('right_hand'), 'arm'))
 LEG = S.add(Part('leg', leg_weights, 'leg', BENDS['leg']))
-KNEE = S.add(Part('knee', carried({'right_leg': .5, 'right_shin': .5}), 'leg'))
+KNEE = S.add(Part('knee', carried({'right_leg': .5, 'right_shin': .5}), 'leg', sink=.009))
 BOOT = S.add(Part('boot', carried('right_shin'), 'leg'))
-SCARF = S.add(Part('scarf', carried('chest'), 'torso', (), True))
+SCARF = S.add(Part('scarf', carried('chest'), 'torso', (), True, sink=.001))
 
 
 def on_front(solid):
@@ -371,7 +371,7 @@ M.fill((np.abs(M.a / line(M.y, (29, 3.2), (31.75, 3.5), (34, 2.1))) ** 3 + np.ab
        & (M.y > 29.5) & (M.y < 34), CORE, HAIR, 99)
 M.fill((np.abs(M.a / 2.85) ** 3 + np.abs((M.y - 28.8) / 2.7) ** 3 <= 1) & (M.z > 1.25) & (M.z < 4.25), CORE, HAIR, 99)
 for n, k in enumerate(LOCKS):
-    k.part = M.add(Part(f'hair_{n:02d}', k.weights, 'hair', k.spans, axis=k.axis))
+    k.part = M.add(Part(f'hair_{n:02d}', k.weights, 'hair', k.spans, axis=k.axis, sink=.009 + .004 * (n % 4)))
     M.fill((near == n) & (fields[n] <= 1), k.part, HAIR, 100 + n)
 
 
@@ -412,7 +412,7 @@ FLAP = ((12.75, 1.6), (10.5, 1.8), (8, 2.1), (6, 2.25))         # half as wide a
 CLOTHS = {}
 for name, sg, z0, hem in (('cloth_front', -1, -2.5, (6.5, 6.25, 6.75, 7.5, 7.0, 6.25, 5.75, 6.0, 6.75, 7.75, 7.25, 6.5, 6.0, 6.5, 7.0, 7.75)),
                           ('cloth_back', 1, 2.5, (6.75, 6.0, 5.5, 5.25, 5.75, 6.5, 6.0, 5.25, 4.75, 5.0, 5.75, 6.75, 6.25, 5.5, 5.75, 6.5))):
-    part = M.add(Part(name, hung([name, name + '_1', name + '_2'], CLOTH_CUTS, .6, 1, -1), 'cloth', spans_of([-c for c in CLOTH_CUTS], .6)))
+    part = M.add(Part(name, hung([name, name + '_1', name + '_2'], CLOTH_CUTS, .6, 1, -1), 'cloth', spans_of([-c for c in CLOTH_CUTS], .6), sink=-.004))
     CLOTHS[part] = sg
     half = line(M.y, *FLAP)
     col = np.clip(np.floor((M.a / half + 1) * 8).astype(int), 0, 15)
@@ -589,7 +589,10 @@ def leather(q):
     x = np.floor(np.abs(np.where(q.flank, q.z, q.a - mid)) / STEP) * STEP
     t = 3 + 1.0 * (q.y - foot > .75 + .5 * x) + 1.0 * (np.abs(q.y - foot - 1.25 - .5 * x) < .26) * (x < .8)
     t = np.where(q.y - foot > np.where(hand, 2.25, 9), 2, t)
-    return t - 1.4 * q.under - .8 * (hand & (q.d == IN)) - .5 * (~hand & (q.d == BACK))
+    # (its legs flung out behind it, its user looks at the soles: a paler field in a dark border)
+    z = np.abs(q.z)
+    sole = 3.0 - 1.0 * ((x > 1.6) | (z > 1.7)) + 1.0 * ((x < .9) & (z < .9))
+    return np.where(q.under & ~hand, sole, t - 1.4 * q.under - .8 * (hand & (q.d == IN)) - .5 * (~hand & (q.d == BACK)))
 
 
 @paints(53)
@@ -749,11 +752,14 @@ def paint(f):
             sel = np.flatnonzero(f.piece == piece)
             v[sel] = np.broadcast_to(PAINTER[piece](Look(f, sel, deep)), len(sel)) / 7
     v = v - .55 * np.clip(1 - f.ao - .12, 0, 1)                   # the corners the light does not reach
+    most = np.array([0] + [len(RAMP[m]) - 1 for m in sorted(RAMP)])[f.mat]
+    level = np.clip(np.round(v * most), 0, most).astype(int)
+    if f.s is S:
+        level = calm(f, level, (f.mat == SKIN) & (f.part != HEAD))    # its muscles' lines, whole or none
     out = np.zeros((len(f), 3))
     for m, ramp in RAMP.items():
         sel = f.mat == m
-        i = np.clip(np.round(v[sel] * (len(ramp) - 1)), 0, len(ramp) - 1).astype(int)
-        out[sel] = ramp[i] * EXPOSURE
+        out[sel] = ramp[level[sel]] * EXPOSURE
     if f.s is not S:
         return np.round(out).astype(np.uint8)
     # the drawn face, on the foremost block of each place of it
@@ -806,5 +812,6 @@ if __name__ == '__main__':
     whole = Faces(M, others=full, without=shown)
     finger = Faces(F)
     print(len(faces), len(whole), len(finger), 'faces', round(time.time() - t, 2))
-    body = build(S, faces, paint(faces), NORMALS, (512, 512), more=[(M, whole, paint(whole)), (F, finger, paint(finger))], loose=lids())
+    body = build(S, faces, undersides(faces, paint(faces)), NORMALS, (512, 512),
+                 more=[(M, whole, undersides(whole, paint(whole))), (F, finger, paint(finger))], loose=lids())
     print(write(body, SKELETON, ROOT, NAME), round(time.time() - t, 2))

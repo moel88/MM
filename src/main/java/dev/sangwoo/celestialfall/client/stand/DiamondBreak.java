@@ -104,6 +104,8 @@ public final class DiamondBreak {
     /** One smash as heard. */
     public static final class Smash {
         final long serverAge,received;final float yaw;final int seed;
+        /** (2.229.0) The skin its user's Crazy Diamond is drawn in (DiamondSkin: its fists go by it); set as it begins and every frame it is drawn. */
+        public DiamondSkin skin=DiamondSkin.ORIGINAL;
         /** The server's start (its clock), and where the ground breaks (the server's word, or as this client works it out from its player for one drawn here). */
         public long start;Vec3d center;
         /** Its clock (seconds) when it was stopped short (NaN: it was not) and when the stand was gone before the ground was mended (NaN: it was not). */
@@ -335,7 +337,7 @@ public final class DiamondBreak {
                     }
                 }
                 if(s!=null)s.sound.cut();
-                s=new Smash(start,serverNow-start,StandRush.ticks,yaw,center,(int)(start*31+id.getLeastSignificantBits()));
+                s=new Smash(start,serverNow-start,StandRush.ticks,yaw,center,(int)(start*31+id.getLeastSignificantBits()));s.skin=DiamondSkin.of(id);
                 s.ready=ready;SMASHES.put(id,s);
             }
             case CrazyDiamondBreak.BROKE->{
@@ -471,7 +473,7 @@ public final class DiamondBreak {
     /** How big its arms are {@code t} seconds in. */
     static float arms(Smash s,float t){return 1+(ARMS-1)*smooth(t/DiamondRush.RISE)*(1-back(s,t));}
     /** How far in front of its user it kneels (blocks): its fists land where the ground breaks (BREAK_AHEAD in front of them). */
-    static float place(){return (float)CrazyDiamondRules.BREAK_AHEAD-DiamondRush.grown(SMASH,1,ARMS)[0];}
+    static float place(DiamondSkin skin){return (float)CrazyDiamondRules.BREAK_AHEAD-DiamondRush.grown(skin,SMASH,1,ARMS)[0];}
     /**
      * (2.183.0) Where it rears up to hold everyone up: {@link #ASIDE_SIDE} degrees to the right of where it faces,
      * {@link #ASIDE_AHEAD} blocks from its user's feet (by their right shoulder, a little ahead), off the line from the
@@ -509,7 +511,7 @@ public final class DiamondBreak {
         float size=arms(s,t);float[] out=new float[3];
         for(int st:new int[]{GUARD,SMASH_WIND,SMASH,LIFT,LIFT_STRAIN}){
             if(w[st]<=0)continue;
-            float[] f=DiamondRush.grown(st,side,size);
+            float[] f=DiamondRush.grown(s.skin,st,side,size);
             for(int i=0;i<3;i++)out[i]+=f[i]*w[st];
         }
         return out;
@@ -529,7 +531,7 @@ public final class DiamondBreak {
         look.armL=look.armL*(1-in)+size*in;look.armR=look.armR*(1-in)+size*in;
         float aside=aside(s,t);
         shape.engage=engage(s,t);shape.yaw=s.yaw;shape.raise=raise(s,t);shape.side=ASIDE_SIDE*aside;shape.inward=0;
-        shape.ahead=place()+(ASIDE_AHEAD-place())*aside;
+        float struck=place(s.skin);shape.ahead=struck+(ASIDE_AHEAD-struck)*aside;
         return true;
     }
     /** How much brighter its aura burns {@code t} seconds in: as the light gathers in its fists, as it holds them up (2.183.0), and as it mends the ground. */
@@ -708,7 +710,7 @@ public final class DiamondBreak {
             float yaw=MathHelper.wrapDegrees(pl.getYaw());
             double[] c=CrazyDiamondRules.breakCenter(pl.getX(),pl.getY(),pl.getZ(),yaw);
             if(old!=null)old.sound.cut();
-            var s=new Smash(now,0,StandRush.ticks,yaw,new Vec3d(c[0],c[1],c[2]),(int)(now*31+id.getLeastSignificantBits()));
+            var s=new Smash(now,0,StandRush.ticks,yaw,new Vec3d(c[0],c[1],c[2]),(int)(now*31+id.getLeastSignificantBits()));s.skin=DiamondSkin.of(id);
             s.here=true;s.pressedAt=now;s.prior=old==null?0:old.ready;s.ready=s.prior;
             SMASHES.put(id,s);
         }

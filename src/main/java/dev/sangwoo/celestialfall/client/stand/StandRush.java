@@ -122,6 +122,8 @@ public final class StandRush {
         public int kind;
         /** (2.156.0) The skin its user's Gold Experience is drawn in (GoldSkin: its fists and size go by it); set as it begins and every frame it is drawn. */
         public GoldSkin skin=GoldSkin.ORIGINAL;
+        /** (2.229.0) The skin its user's Crazy Diamond is drawn in (DiamondSkin: its fists go by it); set as it begins and every frame it is drawn. */
+        public DiamondSkin diamondSkin=DiamondSkin.ORIGINAL;
         /** Its clock (seconds) when it ended, NaN while it is on. */
         public float ended=Float.NaN;
         /** The world tick it is ready again once it ended. */
@@ -307,7 +309,7 @@ public final class StandRush {
                 // its start may be a few ticks on (a punch it stopped short turns back to the guard first)
                 r=new Rush(start,serverNow-start,ticks,(int)(start*31+id.getLeastSignificantBits()));
                 r.aim=r.prevAim=yaw;r.kind=kind;r.heal=heal;
-                r.skin=GoldSkin.of(id);RUSHES.put(id,r);
+                r.skin=GoldSkin.of(id);r.diamondSkin=DiamondSkin.of(id);RUSHES.put(id,r);
                 if(own){prediction.took(start,mc.world.getTime());r.predicted=true;r.serverStart=start;}
                 // (2.170.1) Crazy Diamond's fists land on whoever stands in its way, until its blows are heard ((2.199.0) and Stone Free's)
                 if(DiamondRushHits.hits(r))DiamondRushHits.inWay(mc,mc.world.getPlayerByUuid(id),r);
@@ -377,7 +379,7 @@ public final class StandRush {
             if(user!=null){float want=user.getHeadYaw();if(!r.aimed){r.aim=r.prevAim=want;r.aimed=true;}else r.aim+=MathHelper.wrapDegrees(want-r.aim)*(float)(1-Math.exp(-.05/AIM));}
             // where it stands: its fists on whoever is nearest in its way
             float face=user==null?Float.NaN:nearSide(mc,user);
-            float want=Float.isNaN(face)?AHEAD+LUNGE:MathHelper.clamp(face+BITE-(r.gold()?GoldRush.fistReach(r.skin):r.diamond()?DiamondRush.fistReach():r.stone()?StoneRush.fistReach():fistReach(StarPlatinumSkin.of(user))),NEAR,FAR);
+            float want=Float.isNaN(face)?AHEAD+LUNGE:MathHelper.clamp(face+BITE-(r.gold()?GoldRush.fistReach(r.skin):r.diamond()?DiamondRush.fistReach(r.diamondSkin):r.stone()?StoneRush.fistReach():fistReach(StarPlatinumSkin.of(user))),NEAR,FAR);
             r.place+=(want-r.place)*(float)(1-Math.exp(-.05/PLACE));
             // the blows sound while it strikes someone (or, before the first blow is heard, while someone stands in its way)
             boolean striking=r.on()&&(ticks-r.struckAt<=STRUCK||r.blows==0&&!Float.isNaN(face));
@@ -488,7 +490,7 @@ public final class StandRush {
             long start=DiamondCombo.yieldTo(now);
             if(r!=null)stopSounds(mc,r);
             var rush=new Rush(start,now-start,ticks,(int)(start*31+p.getUuid().getLeastSignificantBits()));
-            rush.aim=rush.prevAim=net.minecraft.util.math.MathHelper.wrapDegrees(p.getHeadYaw());rush.kind=StarPlatinumRush.DIAMOND;rush.predicted=true;rush.pressedAt=now;
+            rush.aim=rush.prevAim=net.minecraft.util.math.MathHelper.wrapDegrees(p.getHeadYaw());rush.kind=StarPlatinumRush.DIAMOND;rush.diamondSkin=DiamondSkin.of(p.getUuid());rush.predicted=true;rush.pressedAt=now;
             // (2.172.0) begun in the restoration mode as drawn here: its blows heal
             rush.heal=DiamondMode.on(p);
             RUSHES.put(p.getUuid(),rush);

@@ -28,18 +28,24 @@ public final class CrazyDiamond {
     /**
      * "/botand diamond" summons the figure three blocks ahead, facing you, floating at rest; "/botand diamond hero" in the
      * pose it strikes, "/botand diamond stand" standing straight, "/botand diamond summon" curled up as it comes out of its
-     * user; "/botand diamond clear" removes the figures within 32 blocks.
+     * user; (2.229.0) with a skin's name after the stance ("/botand diamond idle pixel") in that skin (StandSkins);
+     * "/botand diamond clear" removes the figures within 32 blocks.
      */
     public static LiteralArgumentBuilder<ServerCommandSource> commands(){
-        var root=literal("diamond").requires(source->source.hasPermissionLevel(2)).executes(c->summon(c.getSource(),0));
-        for(int i=0;i<CrazyDiamondStance.FIGURES;i++){int stance=i;root.then(literal(CrazyDiamondStance.NAMES.get(i)).executes(c->summon(c.getSource(),stance)));}
+        var root=literal("diamond").requires(source->source.hasPermissionLevel(2)).executes(c->summon(c.getSource(),0,0));
+        var skins=StandSkins.of("crazy_diamond");
+        for(int i=0;i<CrazyDiamondStance.FIGURES;i++){
+            int stance=i;var node=literal(CrazyDiamondStance.NAMES.get(i)).executes(c->summon(c.getSource(),stance,0));
+            for(int k=0;k<skins.size();k++){int skin=k;node.then(literal(skins.get(k)).executes(c->summon(c.getSource(),stance,skin)));}
+            root.then(node);
+        }
         root.then(literal("clear").executes(c->clear(c.getSource())));
         return root;
     }
-    private static int summon(ServerCommandSource source,int stance){
+    private static int summon(ServerCommandSource source,int stance,int skin){
         var world=source.getWorld();var figure=TYPE.create(world);if(figure==null)return 0;
         Vec3d at=source.getPosition().add(Vec3d.fromPolar(0,source.getRotation().y).multiply(3));float yaw=source.getRotation().y+180;
-        figure.refreshPositionAndAngles(at.x,at.y,at.z,yaw,0);figure.setHeadYaw(yaw);figure.setBodyYaw(yaw);figure.setStance(stance);
+        figure.refreshPositionAndAngles(at.x,at.y,at.z,yaw,0);figure.setHeadYaw(yaw);figure.setBodyYaw(yaw);figure.setStance(stance);figure.setSkin(skin);
         if(!world.spawnEntity(figure))return 0;
         source.sendFeedback(()->Text.translatable("message.botand.diamond_spawned",figure.getName()),true);return 1;
     }

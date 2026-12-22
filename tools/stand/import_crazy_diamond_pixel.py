@@ -1,24 +1,29 @@
-"""Crazy Diamond's body built from the skin the user sent (2.168.0, user request: "이름은 크레이지 다이아몬드야 원작
-찾아보면서 참고해서 모델링 만들어", with a 64 x 64 skin; asked and answered before it: a stand of JoJo's, its health
+"""Crazy Diamond's skin "픽셀" (2.229.0; its own look from 2.168.0 to 2.228.0): the body built from the Minecraft skin the
+user sent. Its own look is now the body sculpted out of blocks (user request: "이제 모든 스탠드들을 저렇게 리메이크 해줘", after
+King Crimson's: tools/stand/sculpt_crazy_diamond.py).
+
+(2.168.0, user request: "이름은 크레이지 다이아몬드야 원작 찾아보면서 참고해서 모델링 만들어", with a 64 x 64 skin; asked and answered before it: a stand of JoJo's, its health
 400, its effects made the textured way of 2.167.0). On the first draft: "하트가 너무 징그러 머리 위에 있는" (the heart
 laid on the helmet's top), then "근데 굳이 장식을 마크식으로 만들어야함? 픽셀로?" (asked and answered: a round helmet's
 top, the ornaments smooth); on that draft: "아니다 다시 픽셀로 만들자 근데 저 대가리 위에 저거 뭐 얹히지 말라고 이상함":
 the ornaments of blocks again, and nothing at all laid on the head.
 
-usage: python3 -I tools/stand/import_crazy_diamond.py SKIN.png [OUT]
+usage: python3 -I tools/stand/import_crazy_diamond_pixel.py SKIN.png [OUT]
 
 SKIN is the 64x64 Minecraft skin the user sent (classic arms). This writes, under src/main/resources/assets/celestialfall
 or OUT:
 
-  geo/entity/crazy_diamond.geo.json   its skeleton for GeckoLib: the bones the stances turn, set at this body's joints,
-                                      no cubes (tools/stand/make_crazy_diamond.py writes the stances)
-  stands/crazy_diamond_mesh.bin       its body: every vertex where it is at rest, its normal, its place on the texture,
-                                      up to four bones with their weights and its shade (client/stand/GoldExperienceMesh)
-  textures/entity/crazy_diamond.png   its texture: the skin as it is (a texel a pixel), and the colours of its blocks (a
-                                      2 x 2 block each)
+  geo/entity/crazy_diamond_pixel.geo.json   its skeleton for GeckoLib: the bones the stances turn, set at this body's
+                                      joints, no cubes (tools/stand/make_crazy_diamond.py crazy_diamond_pixel writes the
+                                      stances)
+  stands/crazy_diamond_pixel_mesh.bin       its body: every vertex where it is at rest, its normal, its place on the
+                                      texture, up to four bones with their weights and its shade
+                                      (client/stand/GoldExperienceMesh)
+  textures/entity/crazy_diamond_pixel.png   its texture: the skin as it is (a texel a pixel), and the colours of its
+                                      blocks (a 2 x 2 block each)
 
-As Gold Experience's and Star Platinum's own looks are built (tools/stand/import_gold_experience_pixel.py and
-import_star_platinum.py, sharing tools/stand/skin_body.py), the skin is the body as it is: a Minecraft player's
+As Gold Experience's and Star Platinum's skins "픽셀" are built (tools/stand/import_gold_experience_pixel.py and
+import_star_platinum_pixel.py, sharing tools/stand/skin_body.py), the skin is the body as it is: a Minecraft player's
 proportions, a pixel a unit (32 units to the top of the head), each part a box painted with the skin's pixels, nothing
 repainted but the eyes' pink, which the skin draws on its outer layer over the whites and which is laid on the face
 itself here (the outer layer would stand it out of the face). Each part is cut into rings along its length so that it
@@ -30,7 +35,7 @@ step lower at a plate's edge, a band a pixel wide standing its full height; half
 another part; nothing raised on the legs' inner sides, so that the two read as two. Nothing stands on the head's top
 (the user's request): it is the skin's own, flat, the helmet's rim and brow round it no higher than it.
 
-Its ornaments are blocks a quarter of a unit across as Gold Experience's own look's are, shaded as the body is (skin_ao).
+Its ornaments are blocks a quarter of a unit across as Gold Experience's skin "픽셀"'s are, shaded as the body is (skin_ao).
 What the original has (JoJo Wiki: hearts "between the top of its helm, chin, shoulders, upper abdomen, belt, and knees",
 cables "connect its upper back to the back of its head", short spikes on "the shoulders and ankles"; the Japanese
 Wikipedia: "全身にハートマークがあしらわれており", "頚部には数本のパイプのようなものがある"), where the skin draws it or
@@ -67,7 +72,7 @@ from skin_body import (COVER, MIRROR, STEP, Atlas, Body, Mesh, both_sides, box_r
 
 SKIN = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 ROOT = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE.parents[1] / 'src/main/resources/assets/celestialfall'
-NAME = 'crazy_diamond'
+NAME = 'crazy_diamond_pixel'
 
 # ---------------------------------------------------------------- the skin
 # each part: its box (geo frame), its base and outer layer's places on the skin, and the faces whose outer layer stands
@@ -513,7 +518,7 @@ def spikes(mesh, atlas):
 
 
 # ---------------------------------------------------------------- the skeleton
-# (name, parent, pivot) in the geo frame: the bones the stances turn, at this body's joints (as Gold Experience's own look)
+# (name, parent, pivot) in the geo frame: the bones the stances turn, at this body's joints (as Gold Experience's skin "픽셀")
 SKELETON = [
     ('root', None, (0, 0, 0)),
     ('hips', 'root', (0, 13, 0)),

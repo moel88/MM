@@ -159,7 +159,7 @@ class StoneRushTest {
         float[] grown=StoneRush.grown(RUSH_L,0,StoneRush.ARMS*(1+StoneRush.STRETCH));
         assertTrue(grown[0]>fists[RUSH_L][0][0]+.05f);assertEquals(grown[0],StoneRush.fistReach(),1e-6);
         // about as far as Crazy Diamond's reach: the two stand as far in front of their users
-        assertEquals(DiamondRush.fistReach(),StoneRush.fistReach(),.12f);
+        assertEquals(DiamondRush.fistReach(DiamondSkin.ORIGINAL),StoneRush.fistReach(),.12f);
         // where its light lands: between its fists at full stretch, in front of it
         float[] mid=StoneRushFx.middle(StoneRush.ARMS);
         assertTrue(mid[0]>1&&Math.abs(mid[1])<.05f&&mid[2]>1.2f&&mid[2]<1.7f,"the barrage's front "+java.util.Arrays.toString(mid));

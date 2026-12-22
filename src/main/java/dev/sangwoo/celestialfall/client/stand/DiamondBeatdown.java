@@ -155,6 +155,8 @@ public final class DiamondBeatdown {
     /** A beatdown as this client heard of it: its opening punch, and the cutscene if one came of it. */
     public static final class Beat {
         public final UUID user;public final long start;final long serverAge,received;public final float yaw,aim;final int seed;
+        /** (2.229.0) The skin its user's Crazy Diamond is drawn in (DiamondSkin: its fists go by it); set as it begins and every frame it is drawn. */
+        public DiamondSkin skin=DiamondSkin.ORIGINAL;
         /** Its way and its right (its user's facing). */
         public final Vec3d f,r;
         /** The punch stopped short (its clock then; NaN: not), landed (NaN: not yet), whom it met (-1 no one) and whether it broke their guard. */
@@ -181,7 +183,7 @@ public final class DiamondBeatdown {
         final GoldSounds.Run opener=new GoldSounds.Run(OPENER_SOUND),sounds=new GoldSounds.Run(SCENE_SOUNDS);
         boolean is(long s){return start==s||serverStart==s;}
         Beat(UUID user,long start,long serverAge,float yaw,float aim){
-            this.user=user;this.start=start;this.serverAge=serverAge;received=ticks;this.yaw=yaw;this.aim=aim;
+            this.user=user;this.start=start;this.serverAge=serverAge;received=ticks;this.yaw=yaw;this.aim=aim;skin=DiamondSkin.of(user);
             f=Vec3d.fromPolar(0,yaw);r=new Vec3d(-f.z,0,f.x);
             seed=(int)(start*31+user.getLeastSignificantBits()&0x7fffffff);
         }
@@ -516,17 +518,17 @@ public final class DiamondBeatdown {
     // ───────────────────────────── where they are ─────────────────────────────
 
     /** The gap from the stand's feet to their middle along its way (blocks): its left hand holding their collar. */
-    static double gripGap(){return DiamondRush.grown(GRIP,0,GRIP_ARMS)[0]+KNUCKLE_IN;}
+    static double gripGap(DiamondSkin skin){return DiamondRush.grown(skin,GRIP,0,GRIP_ARMS)[0]+KNUCKLE_IN;}
     /** The gap as its first great blow lands in them (its right fist BITE into their front). */
-    static double firstGap(){return DiamondRush.grown(DORA,1,FIRST_ARMS)[0]+SURFACE-BITE;}
+    static double firstGap(DiamondSkin skin){return DiamondRush.grown(skin,DORA,1,FIRST_ARMS)[0]+SURFACE-BITE;}
     /** The gap through the rush (its fists BITE into their front at full stretch). */
-    static double rushGap(){return DiamondRush.fistReach()+SURFACE-BITE;}
+    static double rushGap(DiamondSkin skin){return DiamondRush.fistReach(skin)+SURFACE-BITE;}
     /** The gap as its last blow lands in them. */
-    static double finalGap(){return DiamondRush.grown(DORA,1,FINAL_ARMS)[0]+SURFACE-BITE;}
+    static double finalGap(DiamondSkin skin){return DiamondRush.grown(skin,DORA,1,FINAL_ARMS)[0]+SURFACE-BITE;}
     /** How high over its feet each of its holds is (blocks): its left knuckles on their collar, its great blow's fist, the rush's middle fist. */
-    static double gripUp(){return DiamondRush.grown(GRIP,0,GRIP_ARMS)[2];}
-    static double doraUp(float size){return DiamondRush.grown(DORA,1,size)[2];}
-    static double rushUp(){return .5*(DiamondRush.grown(RUSH_L,0,ARMS)[2]+DiamondRush.grown(RUSH_R,1,ARMS)[2]);}
+    static double gripUp(DiamondSkin skin){return DiamondRush.grown(skin,GRIP,0,GRIP_ARMS)[2];}
+    static double doraUp(DiamondSkin skin,float size){return DiamondRush.grown(skin,DORA,1,size)[2];}
+    static double rushUp(DiamondSkin skin){return .5*(DiamondRush.grown(skin,RUSH_L,0,ARMS)[2]+DiamondRush.grown(skin,RUSH_R,1,ARMS)[2]);}
     /** How far through its first great blow it is (0 cocked, 1 landed): quicker and quicker, fastest as it lands. */
     static float firstStrike(float t){return (float)Math.pow(Ease.unit(t,COCKED,FIRST),1.6);}
     /** How far through its last blow it is (0 loaded, 1 landed): the same. */
@@ -860,7 +862,7 @@ public final class DiamondBeatdown {
     /** How far in front of its user it stands for its opening punch (its fist goes BITE into the first one in its way). */
     static float place(Beat b){
         if(Float.isNaN(b.aim))return AHEAD;
-        return (float)MathHelper.clamp(b.aim+BITE-DiamondPunch.fistReach(),NEAR,FAR);
+        return (float)MathHelper.clamp(b.aim+BITE-DiamondPunch.fistReach(b.skin),NEAR,FAR);
     }
     /**
      * Where it stands along its way at {@code t} (blocks from its user's feet): where its punch stood until it surges in;
@@ -875,14 +877,14 @@ public final class DiamondBeatdown {
         // its great blow where they stand dazed (it drives them back against the rock)
         double glare=held-GLARE_GAP,sway=.05*Math.sin((t-SURGE)*8.5)*Ease.smooth(t,SURGE-.1f,SURGE+.08f)*(1-Ease.smooth(t,COCK-.08f,COCK+.04f));
         if(t<SURGE)return opener-.12+(glare-(opener-.12))*Ease.smooth(t,SURGE_FROM,SURGE)+sway;
-        double strike=held-firstGap(),cock=Math.min(glare,strike)-STEP_IN;
+        double strike=held-firstGap(b.skin),cock=Math.min(glare,strike)-STEP_IN;
         if(t<COCK)return glare+sway;
         if(t<COCKED)return glare+(cock-glare)*Ease.smooth(t,COCK,COCKED)+sway;
         if(t<BARRAGE_FROM)return cock+(strike-cock)*Ease.in(t,COCKED,FIRST);
-        double rush=pinned-rushGap();
+        double rush=pinned-rushGap(b.skin);
         if(t<DRAW)return strike+(rush-strike)*Ease.smooth(t,BARRAGE_FROM,SETTLED);
         // reared back to load, stepping into its last blow so its fist lands BITE into them as it lands
-        double last=pinned-finalGap(),reared=last-STEP_IN;
+        double last=pinned-finalGap(b.skin),reared=last-STEP_IN;
         if(t<LOADED)return rush+(reared-rush)*Ease.smooth(t,DRAW,LOADED);
         return reared+(last-reared)*Ease.in(t,LOADED,FINAL);
     }
@@ -896,7 +898,7 @@ public final class DiamondBeatdown {
         if(t<SURGE_FROM)return usual;
         double ground=b.pin.y-b.from.y-StandPresence.UP,dazed=b.hold.y-b.from.y-StandPresence.UP;
         // (2.181.0) towering over them as it glares, down to their chest for its great blow
-        double glare=dazed+GLARE_LIFT,first=dazed+CHEST-doraUp(FIRST_ARMS),rush=ground+CHEST-rushUp(),last=ground+CHEST-SAG-doraUp(FINAL_ARMS);
+        double glare=dazed+GLARE_LIFT,first=dazed+CHEST-doraUp(b.skin,FIRST_ARMS),rush=ground+CHEST-rushUp(b.skin),last=ground+CHEST-SAG-doraUp(b.skin,FINAL_ARMS);
         double h=usual+(glare-usual)*Ease.smooth(t,SURGE_FROM,SURGE);
         h+=(first-glare)*Ease.smooth(t,COCK,FIRST);
         h+=(rush-first)*Ease.smooth(t,BARRAGE_FROM,SETTLED);

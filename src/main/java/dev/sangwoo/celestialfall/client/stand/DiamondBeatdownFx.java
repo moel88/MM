@@ -624,7 +624,7 @@ final class DiamondBeatdownFx {
         float size=DiamondBeatdown.armSize(b,t),sum=0;float[] out=new float[3];
         for(int s:ARMED){
             if(w[s]<=0)continue;
-            float[] f=DiamondRush.grown(s,side,size);
+            float[] f=DiamondRush.grown(b.skin,s,side,size);
             for(int i=0;i<3;i++)out[i]+=f[i]*w[s];sum+=w[s];
         }
         if(sum<1e-3f)return null;
@@ -949,8 +949,8 @@ final class DiamondBeatdownFx {
         int now=(int)Math.floor(u/half),seed=b.seed;
         for(int k=Math.max(0,now-2);k<=now;k++){
             float begins=k*half,impact=DiamondRushHits.impact(k,seed),lands=begins+impact*half;if(begins>=end)break;
-            float[] from=DiamondRush.grown(k==0?DiamondBeatdown.READY:DiamondBeatdown.fistStance(b,k-1),k&1,arms);
-            float[] stop=DiamondRush.grown(DiamondBeatdown.fistStance(b,k),k&1,arms*(1+DiamondRush.STRETCH));
+            float[] from=DiamondRush.grown(b.skin,k==0?DiamondBeatdown.READY:DiamondBeatdown.fistStance(b,k-1),k&1,arms);
+            float[] stop=DiamondRush.grown(b.skin,DiamondBeatdown.fistStance(b,k),k&1,arms*(1+DiamondRush.STRETCH));
             Vec3d f0=on(from,s.body),f1=on(stop,s.body),along=f1.subtract(f0);
             if(along.lengthSquared()<1e-4)continue;
             float struck=Math.min(u,Math.min(lands,end)),strike=(struck-begins)/half;
@@ -969,7 +969,7 @@ final class DiamondBeatdownFx {
         float on=DiamondBeatdown.barrage(t);
         // (the cone of air ahead of it is round its eyes when they are the camera: not drawn then; nor in its painted shots)
         if(on>0&&!pov&&!painted(s)){
-            Vec3d w=b.f,c=DiamondRushFx.front(s.body,arms);
+            Vec3d w=b.f,c=DiamondRushFx.front(b.skin,s.body,arms);
             float flicker=.78f+.22f*(float)Math.sin(t*Math.PI/half);
             FxMeshes.cone(m,c.subtract(w.multiply(.15*sc)),w,1.8*sc,.16*sc,.62*sc,t*7f,.18f*on*flicker*near(m,c.add(w.multiply(.9*sc))),Paint.flow(PINK,1,1.0f).seed(seed+91),12,24);
         }

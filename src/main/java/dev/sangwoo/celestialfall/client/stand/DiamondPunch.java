@@ -93,6 +93,8 @@ public final class DiamondPunch {
     /** A punch as heard. */
     public static final class Punch {
         public final long start;final long serverAge,received;final float yaw,aim;final int seed;
+        /** (2.229.0) The skin its user's Crazy Diamond is drawn in (DiamondSkin: its fists go by it); set as it begins and every frame it is drawn. */
+        public DiamondSkin skin=DiamondSkin.ORIGINAL;
         /** Its clock (seconds) when it was stopped short (NaN: it was not) and when its blow landed as heard here (NaN: not yet). */
         float stopped=Float.NaN,landedAt=Float.NaN;
         /** Whom its blow met (entity id, -1 no one) and what it did there (CrazyDiamondPunch: NOBODY, PERFECT, GUARDED, STRUCK). */
@@ -200,6 +202,8 @@ public final class DiamondPunch {
      */
     public static final class Call {
         final long call;final long serverAge,received;final int target;final float yaw;
+        /** (2.229.0) The skin its user's Crazy Diamond is drawn in (DiamondSkin: its fists go by it); set as it begins and every frame it is drawn. */
+        public DiamondSkin skin=DiamondSkin.ORIGINAL;
         /** Drawn here as its user's key went down (the local player's): its press's tick here, the server's call once told (MIN_VALUE: not yet). */
         boolean here;long pressedAt=Long.MIN_VALUE,serverCall=Long.MIN_VALUE;
         /** Its clock (seconds) when it was stopped short (NaN: it was not: the server never called it, or the piece fell out first). */
@@ -293,7 +297,7 @@ public final class DiamondPunch {
                 }
                 if(p!=null)p.sound.cut();
                 p=new Punch(start,serverNow-start,StandRush.ticks,yaw,aim,(int)(start*31+id.getLeastSignificantBits()));
-                p.ready=ready;p.heal=heal;PUNCHES.put(id,p);
+                p.ready=ready;p.heal=heal;p.skin=DiamondSkin.of(id);PUNCHES.put(id,p);
             }
             case CrazyDiamondPunch.LANDED->{
                 if(p==null||!p.is(start))return;
@@ -341,7 +345,7 @@ public final class DiamondPunch {
                 }
                 if(c!=null&&c.is(called))return;
                 float yaw=MathHelper.wrapDegrees(towards(mc,user,from));
-                CALLS.put(user,new Call(called,mc.world.getTime()-called,StandRush.ticks,target,yaw));
+                var k=new Call(called,mc.world.getTime()-called,StandRush.ticks,target,yaw);k.skin=DiamondSkin.of(user);CALLS.put(user,k);
             }
             case CrazyDiamondPunch.PULL->{
                 if(f!=null)f.from=from;
@@ -409,10 +413,10 @@ public final class DiamondPunch {
     /** How far in front of its user it stands for this punch (blocks): so that its fist at full stretch goes BITE into the first one in its way. */
     static float place(Punch p){
         if(Float.isNaN(p.aim))return AHEAD;
-        return MathHelper.clamp(p.aim+BITE-fistReach(),NEAR,FAR);
+        return MathHelper.clamp(p.aim+BITE-fistReach(p.skin),NEAR,FAR);
     }
     /** How far ahead of the stand's feet its right fist reaches as the blow lands (blocks, at its size 1). */
-    static float fistReach(){return DiamondRush.grown(DORA,1,ARMS)[0];}
+    static float fistReach(DiamondSkin skin){return DiamondRush.grown(skin,DORA,1,ARMS)[0];}
     /** How big its arms are {@code t} seconds in. */
     static float arms(Punch p,float t){return 1+(ARMS-1)*smooth(t/DiamondRush.RISE)*(1-back(p,t));}
     /** Where its right fist's knuckles are {@code t} seconds in (blocks ahead, to its right and up from its feet, at its size 1). */
@@ -421,7 +425,7 @@ public final class DiamondPunch {
         float size=arms(p,t);float[] out=new float[3];
         for(int s:new int[]{GUARD,DORA_WIND,DORA}){
             if(w[s]<=0)continue;
-            float[] f=DiamondRush.grown(s,1,size);
+            float[] f=DiamondRush.grown(p.skin,s,1,size);
             for(int i=0;i<3;i++)out[i]+=f[i]*w[s];
         }
         return out;
@@ -474,7 +478,7 @@ public final class DiamondPunch {
         float size=arms(k,c);float[] out=new float[3];
         for(int s:new int[]{GUARD,DORA_WIND,DORA}){
             if(w[s]<=0)continue;
-            float[] f=DiamondRush.grown(s,1,size);
+            float[] f=DiamondRush.grown(k.skin,s,1,size);
             for(int i=0;i<3;i++)out[i]+=f[i]*w[s];
         }
         return out;
@@ -753,7 +757,7 @@ public final class DiamondPunch {
                 var e=mc.world.getEntityById(waiting.target);
                 float yaw=e==null?pl.getYaw():towards(mc,id,e.getPos());
                 var k=new Call(call,now-call,StandRush.ticks,waiting.target,MathHelper.wrapDegrees(yaw));
-                k.here=true;k.pressedAt=now;CALLS.put(id,k);
+                k.here=true;k.pressedAt=now;k.skin=DiamondSkin.of(id);CALLS.put(id,k);
             }
             return did;
         }
@@ -763,7 +767,7 @@ public final class DiamondPunch {
             float yaw=MathHelper.wrapDegrees(pl.getYaw());
             if(old!=null)old.sound.cut();
             var p=new Punch(now,0,StandRush.ticks,yaw,GoldCasts.aim(mc,yaw,false),(int)(now*31+id.getLeastSignificantBits()));
-            p.here=true;p.pressedAt=now;p.prior=old==null?0:old.ready;p.ready=p.prior;p.heal=heal;
+            p.here=true;p.pressedAt=now;p.prior=old==null?0:old.ready;p.ready=p.prior;p.heal=heal;p.skin=DiamondSkin.of(id);
             PUNCHES.put(id,p);
         }
         return did;

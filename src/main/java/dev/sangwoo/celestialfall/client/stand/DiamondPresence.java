@@ -70,6 +70,8 @@ public final class DiamondPresence {
         var d=s.body.at().subtract(p.getLerpedPos(delta));double r=Math.toRadians(p.getHeadYaw()),fx=-Math.sin(r),fz=Math.cos(r);int arms=0;for(var a:s.arms)if(a!=null)arms++;
         return String.format(java.util.Locale.ROOT,"stand drawn %.2f ahead, %.2f to the right, %.2f up, %d arms' bodies",d.x*fx+d.z*fz,-d.x*fz+d.z*fx,d.y,arms);
     }
+    /** For the capture tools: the skin this player's stand was last drawn in this frame (null if it was not). */
+    public static DiamondSkin drawnIn(UUID owner){var s=ALL.get(owner);return s==null||!s.drawn?null:s.puppet.skin;}
     /** How many are out or going back in this client's sight (for the capture tools' logs). */
     public static int count(){return ALL.size();}
 
@@ -162,7 +164,7 @@ public final class DiamondPresence {
                     boolean heals=rush.heals();
                     arm.look.red=DiamondRush.RED;arm.look.green=heals?YELLOW_GREEN:DiamondRush.GREEN;arm.look.blue=heals?YELLOW_BLUE:DiamondRush.BLUE;
                     arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
-                    arm.age=s.puppet.age;
+                    arm.age=s.puppet.age;arm.skin=s.puppet.skin;
                     var b=DiamondRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
                     // added light, lit by themselves (CrazyDiamondRenderer): its armour is dark steel, and see-through in the
                     // world's light they read as dark smoke (the first test shots)
@@ -178,7 +180,7 @@ public final class DiamondPresence {
                     arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=look.lean;arm.look.roll=0;
                     arm.look.red=DiamondRush.RED;arm.look.green=DiamondRush.GREEN;arm.look.blue=DiamondRush.BLUE;
                     arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
-                    arm.age=s.puppet.age;
+                    arm.age=s.puppet.age;arm.skin=s.puppet.skin;
                     var b=DiamondBeatdown.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
                     dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
                 }
@@ -197,7 +199,7 @@ public final class DiamondPresence {
                 gl.afterimage=true;
                 gl.red=DiamondRush.RED;gl.green=DiamondRush.GREEN;gl.blue=DiamondRush.BLUE;
                 gl.trailF=gl.trailS=gl.lagF=gl.lagS=gl.swingF=gl.swingS=gl.lead=0;
-                ghostPuppet.age=s.puppet.age;
+                ghostPuppet.age=s.puppet.age;ghostPuppet.skin=s.puppet.skin;
                 var b=s.where(p,delta,gl,s.ghostShape);ghostPuppet.place(b.at(),b.yaw());
                 dispatcher.render(ghostPuppet,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
             }
@@ -234,7 +236,7 @@ public final class DiamondPresence {
         var dispatcher=mc.getEntityRenderDispatcher();int i=0;
         for(var fist:fists){
             int stance=fist.side()>0?CrazyDiamondStance.RUSH_R:CrazyDiamondStance.RUSH_L,arm=fist.side()>0?1:0;
-            float[] fr=DiamondRush.fists()[stance][arm],sr=DiamondRush.shoulders()[stance][arm];
+            float[] fr=s.puppet.skin.fists()[stance][arm],sr=s.puppet.skin.shoulders()[stance][arm];
             // its arm at rest (its frame facing south): from its shoulder to its fist, turned onto the fist's flight
             var fistRest=new Vector3f(-fr[1],fr[2],fr[0]);var along=new Vector3f(fistRest).sub(-sr[1],sr[2],sr[0]);
             if(along.lengthSquared()<1e-8f)continue;along.normalize();
@@ -258,7 +260,7 @@ public final class DiamondPresence {
                 l.khaki=true;
                 if(g==0){l.red=FLURRY_RED;l.green=FLURRY_GREEN;l.blue=FLURRY_BLUE;}else{l.red=1;l.green=.9f;l.blue=.5f;}
                 l.trailF=l.trailS=l.lagF=l.lagS=l.swingF=l.swingS=l.lead=0;
-                puppet.age=s.puppet.age;
+                puppet.age=s.puppet.age;puppet.skin=s.puppet.skin;
                 var off=frame.transform(new Vector3f(fistRest));
                 Vec3d at=p.subtract(off.x,off.y,off.z);
                 puppet.place(at,0);
@@ -335,6 +337,8 @@ public final class DiamondPresence {
          */
         StandRush.Rush place(PlayerEntity p,float delta,CrazyDiamondLook look){
             if(!follow.started)follow(p);
+            // (2.229.0) in its user's skin; one going back as its user's stand changed keeps the one it was in
+            if(DiamondSkin.theirs(p))puppet.skin=DiamondSkin.of(p);
             look(ticks-1d+delta,look);
             look.armL=look.armR=1;look.showL=look.showR=1;look.armsOnly=false;look.solid=false;look.forearms=false;
             shape.clear();shape.lean=0;shape2.clear();front=false;
@@ -352,6 +356,10 @@ public final class DiamondPresence {
                 out?DiamondBlood.actAge(owner,delta):Float.NaN,beat==null?Float.NaN:beat.age(delta),smash==null?Float.NaN:smash.age(delta),
                 // (2.184.0) and its basic attack's punches (DiamondCombo)
                 out?DiamondCombo.newest(owner,delta):Float.NaN};
+            // (2.229.0) its fists where its skin has them
+            var skin=puppet.skin;
+            if(rush!=null)rush.diamondSkin=skin;if(punch!=null)punch.skin=skin;if(call!=null)call.skin=skin;if(beat!=null)beat.skin=skin;if(smash!=null)smash.skin=skin;
+            DiamondBlood.skin(owner,skin);DiamondCombo.skin(owner,skin);
             boolean punching=false,rushing=false,calling=false,blooding=false,beating=false,smashing=false;combo=false;
             boolean[] done=new boolean[ages.length];
             for(int n=0;n<ages.length;n++){

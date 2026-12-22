@@ -66,6 +66,16 @@ final class GoldExperienceMesh {
     private float[] px,py,pz,nx,ny,nz;
     /** Skinned with dual quaternions (2.162.0) rather than blended linearly. */
     boolean dual;
+    /**
+     * (2.229.0) Whether its light is painted into its texture (a body sculpted out of blocks, tools/stand/sculpt.py): the
+     * game then lights each of its faces as if it looked {@link #OWN} of the way it looks and {@link #TILT} up. Its two
+     * lamps light every face alike that does not look down, so that a round form made of steps is not striped by which way
+     * its steps look, and what looks down is in shade, not black. Up is the world's however a limb is turned: with the tilt
+     * in the body's normals at rest (2.226.0 to 2.228.0) it turned with the limb, and an arm raised over the head was dark
+     * all round, its pale armour grey.
+     */
+    boolean painted;
+    static final float OWN=.5f,TILT=.9f;
     /** Each bone's turn (x, y, z, w), the dual part (x, y, z, w) and its size, for dual quaternion skinning. */
     private float[] bq,bd,bs;
     private final org.joml.Quaternionf turn=new org.joml.Quaternionf();private final org.joml.Vector3f size=new org.joml.Vector3f();
@@ -74,14 +84,20 @@ final class GoldExperienceMesh {
     /** A skin's body (made of triangles: GoldSkin.mesh). */
     static GoldExperienceMesh get(GoldSkin skin){
         var known=LOADED.get(skin);if(known!=null)return known;
-        var m=load(Objects.requireNonNull(skin.mesh,"a box-built body"),skin.dual);LOADED.put(skin,m);return m;
+        var m=load(Objects.requireNonNull(skin.mesh,"a box-built body"),skin.dual);m.painted=skin.sculpted;LOADED.put(skin,m);return m;
     }
     /** (2.164.0) Star Platinum's skin's body (made of triangles: StarPlatinumSkin.mesh), skinned the same way. */
     static GoldExperienceMesh get(StarPlatinumSkin skin){
         var known=STAR.get(skin);if(known!=null)return known;
-        var m=load(Objects.requireNonNull(skin.mesh,"a box-built body"),skin.dual);STAR.put(skin,m);return m;
+        var m=load(Objects.requireNonNull(skin.mesh,"a box-built body"),skin.dual);m.painted=skin.sculpted;STAR.put(skin,m);return m;
     }
     private static final java.util.EnumMap<StarPlatinumSkin,GoldExperienceMesh> STAR=new java.util.EnumMap<>(StarPlatinumSkin.class);
+    /** (2.229.0) Crazy Diamond's skin's body (DiamondSkin.mesh), skinned with dual quaternions. */
+    static GoldExperienceMesh get(DiamondSkin skin){
+        var known=DIAMOND.get(skin);if(known!=null)return known;
+        var m=load(skin.mesh,true);m.painted=skin.sculpted;DIAMOND.put(skin,m);return m;
+    }
+    private static final java.util.EnumMap<DiamondSkin,GoldExperienceMesh> DIAMOND=new java.util.EnumMap<>(DiamondSkin.class);
     /** A body from its file under the mod's assets ({@code path}: "stands/….bin"). */
     static GoldExperienceMesh load(String path,boolean dual){
         try(var in=GoldExperienceMesh.class.getResourceAsStream("/assets/celestialfall/"+path)){
@@ -207,6 +223,21 @@ final class GoldExperienceMesh {
         if(armsOnly){skin(poses,normals,seen,uses[LEFT_ARM]);skin(poses,normals,seen,uses[RIGHT_ARM]);}
         else skin(poses,normals,seen,null);
     }
+    /** (2.229.0) The same, a body whose light is painted lit by {@code up}: which way the world's up is in the matrices' frame ({@link #up}). */
+    void skin(Matrix4f[] poses,Matrix3f[] normals,boolean[] seen,boolean armsOnly,org.joml.Vector3f up){
+        skin(poses,normals,seen,armsOnly);
+        if(!painted)return;
+        if(armsOnly){tilt(uses[LEFT_ARM],up);tilt(uses[RIGHT_ARM],up);}else tilt(null,up);
+    }
+    /** Which way the world's up is as these matrices have it: asked before a stand's own turns are put on them. */
+    static void up(net.minecraft.client.util.math.MatrixStack matrices,org.joml.Vector3f out){
+        matrices.peek().getNormalMatrix().transform(out.set(0,1,0));
+        if(out.lengthSquared()>1e-12f)out.normalize();else out.set(0,1,0);
+    }
+    private void tilt(int[] list,org.joml.Vector3f up){
+        int n=list==null?vertices():list.length;float x=TILT*up.x,y=TILT*up.y,z=TILT*up.z;
+        for(int i=0;i<n;i++){int v=list==null?i:list[i];nx[v]=OWN*nx[v]+x;ny[v]=OWN*ny[v]+y;nz[v]=OWN*nz[v]+z;}
+    }
     /** Skins the vertices listed (all if null). */
     private void skin(Matrix4f[] poses,Matrix3f[] normals,boolean[] seen,int[] list){
         if(dual){skinDual(poses,normals,seen,list);return;}
@@ -298,6 +329,8 @@ final class GoldExperienceMesh {
     float x(int v){return px[v];}
     float y(int v){return py[v];}
     float z(int v){return pz[v];}
+    /** The normal the game lights a vertex by, as it was last skinned. */
+    org.joml.Vector3f lit(int v){return new org.joml.Vector3f(nx[v],ny[v],nz[v]);}
 
     /**
      * Draws the body as it was last skinned, quad by quad (a triangle as a quad, its last corner twice), in the colour
