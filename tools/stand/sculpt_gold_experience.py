@@ -42,6 +42,13 @@ RAMP = {
     FACE: hexes('1c1610', '4f3a1c', '93763f', 'cba95f', 'e2c97f', 'f3e3a9', 'fdf4d0', 'ffffff'),
 }
 
+def cuff_weights(p):
+    """The forearm's guard bends with the elbow, and the hand turns in it: it does not follow the wrist (as its palm came up
+    its lower rim was wound into flaps between the two)."""
+    a = smooth(16.4, 19.6, p[:, 1])
+    return {'right_arm': a, 'right_forearm': 1 - a}
+
+
 # ---------------------------------------------------------------- the blocks
 S = Sculpt(48, 136, 60, -7.5)
 A, Y, Z = S.a, S.y, S.z
@@ -56,7 +63,7 @@ SLEEVE = S.add(Part('sleeve', carried('right_arm'), 'arm'))
 WING = S.add(Part('wing', carried('right_wing'), 'wing', sink=.001))
 ELBOW = S.add(Part('elbow', carried({'right_arm': .5, 'right_forearm': .5}), 'arm', sink=.009))
 WRAP = S.add(Part('wrap', arm_weights, 'arm', BENDS['arm']))              # (the cloth wound round an elbow or a knee bends with it)
-GUARD = S.add(Part('guard', arm_weights, 'arm', BENDS['arm']))
+GUARD = S.add(Part('guard', cuff_weights, 'arm', BENDS['arm'][:1]))
 HAND = S.add(Part('hand', carried('right_hand'), 'arm'))
 LEG = S.add(Part('leg', leg_weights, 'leg', BENDS['leg']))
 KNEE = S.add(Part('knee', carried({'right_leg': .5, 'right_shin': .5}), 'leg', sink=.009))

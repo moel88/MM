@@ -285,6 +285,23 @@ class GoldExperienceModelTest {
         assertTrue(checked>300,limb[0]+": "+checked);assertTrue(moved>.3,limb[0]+" bent: "+moved);
     }
     private static double sq(double v){return v*v;}
+    /**
+     * A hand turns inside its forearm's guard (its palm up under the flower, flat on the ground): the guard's rim at the wrist
+     * goes with the forearm alone, never wound into flaps between the two.
+     */
+    @Test void itsHandTurnsInsideItsForearmsGuard(){
+        var b=body();
+        for(int s=0;s<2;s++){
+            int rim=0;
+            for(int v=0;v<b.m.vertices();v++){
+                // (round the wrist nothing else of the arm is as far out as the rim)
+                float x=Math.abs(b.gx(v)),y=b.gy(v);
+                if(b.gx(v)>0!=(s==1)||y<14.2f||y>14.8f||x<4.1f||x<7.9f&&Math.abs(b.gz(v))<2.1f)continue;
+                assertEquals(1,b.weight(v,(s==0?"right":"left")+"_forearm"),1e-4,side(s)+"guard's rim at "+b.gx(v)+" "+y+" "+b.gz(v));rim++;
+            }
+            assertTrue(rim>=40,side(s)+"guard's rim: "+rim);
+        }
+    }
     /** An afterimage of the rush's arms draws its arms alone, with the wings on its shoulders, each as solid as its look shows it. */
     @Test void anAfterimageOfTheArmsDrawsTheArmsAlone(){
         var b=body();var m=b.m;m.skin(b.still(),b.normals(),b.seen());
