@@ -65,9 +65,12 @@ class StandAfterimageTest {
      */
     @Test void onlyTheOutsidesOfASculptedBodyAreDrawn()throws Exception{
         assertTrue(StarPlatinumSkin.ORIGINAL.sculpted);assertFalse(StarPlatinumSkin.PIXEL.sculpted);assertFalse(StarPlatinumSkin.CLASSIC.sculpted);
-        String s=source("StarPlatinumRenderer");
-        for(String part:new String[]{"StandAfterimage.of(texture,sculpted)","sculpted?RenderLayer.getEntityTranslucentCull(texture):RenderLayer.getEntityTranslucent(texture)","sculpted?RenderLayer.getEntityCutout(texture):"})
-            assertTrue(s.contains(part),part);
+        assertTrue(StoneSkin.ORIGINAL.sculpted);assertFalse(StoneSkin.PIXEL.sculpted);
+        for(String renderer:new String[]{"StarPlatinumRenderer","StoneFreeRenderer"}){
+            String s=source(renderer);
+            for(String part:new String[]{"StandAfterimage.of(texture,sculpted)","sculpted?RenderLayer.getEntityTranslucentCull(texture):RenderLayer.getEntityTranslucent(texture)","sculpted?RenderLayer.getEntityCutout(texture):"})
+                assertTrue(s.contains(part),renderer+": "+part);
+        }
     }
 
     @Test void theAfterimagesAsEachComesOutAndGoesBackAreAfterimages()throws Exception{

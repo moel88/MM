@@ -23,7 +23,7 @@ record StoneFreeMotion(int kind,float side,int finger) {
     /** How far a finger curls in the ripple (degrees) and how far the lifted hand's fingers open before it. */
     static final float CURL=24,OPEN=9;
     private static final String[] FINGERS={"_index","_middle","_ring","_little"};
-    /** What part a bone of the model is, by its name in the model the user made. */
+    /** What part a bone is, by its name in the model the user made (the sculpted body's are named as those; it has no fingers and no feet). */
     static StoneFreeMotion of(String name){
         float side=name.startsWith("right")?1:-1;
         switch(name){

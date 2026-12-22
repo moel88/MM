@@ -1,145 +1,314 @@
 package dev.sangwoo.celestialfall.client.stand;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.util.ArrayList;
+import dev.sangwoo.celestialfall.stand.StoneFreeStance;
 import java.util.HashMap;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Map;
-import javax.imageio.ImageIO;
+import java.util.HashSet;
+import java.util.Set;
+import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The files of Stone Free's body (2.189.0; 2.189.1 and 2.198.0: the user's next files): the Blockbench model the user made and sent (now
- * "StoneFree_V8.bbmodel", 2.198.0, user request with the file: "모델 이걸로 변경"; before it "StoneFree_V4.bbmodel"), put in
- * as it is (tools/stand/import_stone_free.py writes it out as Blockbench exports a Bedrock model). These hold it to the
- * file that was sent: every bone, every cube and every face's place on the texture, and the texture byte for byte. The
- * values here are made straight from that file (tools/stand/fingerprint_stone_free.py, which shares nothing with the
- * importer), never copied from what the importer wrote.
+ * The files of Stone Free's own look (StoneSkin.ORIGINAL): sculpted out of blocks from nothing after the anime's design
+ * (2.230.0, user requests: "스톤프리도 리메이크 해줘", "본떠서 만들어줘", after King Crimson's, Star Platinum's, Gold
+ * Experience's and Crazy Diamond's: SculptedBody), tools/stand/sculpt_stone_free.py, on the joints of the model the user
+ * made, which is its skin "픽셀" (StoneFreePixelModelTest), so that its stances and its skills go on as they were.
  */
 class StoneFreeModelTest {
-    private static final String[] FACES={"north","east","south","west","up","down"};
-    private JsonObject json(String path)throws Exception{
-        try(var in=getClass().getResourceAsStream(path)){assertNotNull(in,path);return JsonParser.parseReader(new InputStreamReader(in,StandardCharsets.UTF_8)).getAsJsonObject();}
-    }
-    private JsonObject geometry()throws Exception{return json("/assets/celestialfall/geo/entity/stone_free.geo.json").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();}
-    private List<JsonObject> bones()throws Exception{
-        var list=new ArrayList<JsonObject>();for(var b:geometry().getAsJsonArray("bones"))list.add(b.getAsJsonObject());return list;
-    }
-    private byte[] textureBytes()throws Exception{
-        try(var in=getClass().getResourceAsStream("/assets/celestialfall/textures/entity/stone_free.png")){assertNotNull(in);return in.readAllBytes();}
-    }
-    private static String q(double x){return Long.toString(Math.round(x*1e6));}
-    private static String q(JsonArray a,int i){return q(a.get(i).getAsDouble());}
-    private static String hex(byte[] bytes)throws Exception{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));}
+    private static SculptedBody body;
+    private static SculptedBody body(){return body!=null?body:(body=new SculptedBody("stone_free",GoldExperienceMesh.get(StoneSkin.ORIGINAL)));}
+    private static int r(int c){return c>>16&255;}
+    private static int g(int c){return c>>8&255;}
+    private static int b(int c){return c&255;}
+    private static boolean blue(int c){return b(c)>r(c)+30&&b(c)>g(c);}
+    private static boolean green(int c){return g(c)>r(c)+15&&g(c)>b(c)+10;}
+    private static boolean gold(int c){return r(c)>g(c)+20&&g(c)>b(c)+20;}
+    /** The grey stone of its shoulders, a little violet. */
+    private static boolean stone(int c){return r(c)>=g(c)&&b(c)>r(c)&&b(c)-r(c)<=18;}
+    /** The grey, a little blue, of the ribbed flesh in its ovals. */
+    private static boolean ribbed(int c){return g(c)>r(c)&&g(c)-r(c)<12&&b(c)-r(c)>9&&b(c)-r(c)<40&&r(c)>20&&!white(c);}
+    /** That and the white of its silver bands. */
+    private static boolean silver(int c){return Math.abs(r(c)-g(c))<12&&b(c)-r(c)>-2&&b(c)-r(c)<40&&r(c)>70;}
+    private static boolean white(int c){return SculptedBody.sum(c)>690;}
+    private static String side(int s){return s==0?"right ":"left ";}
+    /** What closes its arms where they part (GoldExperienceMesh.quadCut), drawn only then. */
+    private static boolean cut(int q){return body().m.quadCut[q]!=0;}
 
+    @Test void everyVertexIsOnTheTextureAndMostOfWhatItDrawsIsPainted(){body().isPaintedAndLightToDraw(24000,7000,35000);}
     /**
-     * Every bone (its name, its parent, its pivot) and every cube (its corner, its size and each face's rectangle on the
-     * texture) in the model's order, to a millionth of a unit: the digest of the same list made straight from the file
-     * the user sent (not through the tool that wrote the geo.json).
+     * Its joints are the user's model's own, name for name and place for place, so one set of stances turns both and they
+     * strike from the same places; it has none for fingers and feet (an arm and a leg end in one piece), nor for what the
+     * user's model has cubes of its own for that its body carries (pelvis, crown, shades, shoulders). Its own are what
+     * shines (its goggles' lenses, on its head's joint) and what closes an arm at its elbow. Mirrored side to side.
      */
-    @Test void itIsTheModelTheUserSentBoneForBoneAndCubeForCube()throws Exception{
-        var lines=new ArrayList<String>();
-        for(var b:bones()){
-            var p=b.getAsJsonArray("pivot");
-            lines.add("B|"+b.get("name").getAsString()+"|"+(b.has("parent")?b.get("parent").getAsString():"")+"|"+q(p,0)+","+q(p,1)+","+q(p,2));
-            if(!b.has("cubes"))continue;
-            for(var c:b.getAsJsonArray("cubes")){
-                var cube=c.getAsJsonObject();var o=cube.getAsJsonArray("origin");var s=cube.getAsJsonArray("size");
-                var parts=new ArrayList<String>(List.of(q(o,0),q(o,1),q(o,2),q(s,0),q(s,1),q(s,2)));
-                for(String f:FACES){
-                    var face=cube.getAsJsonObject("uv").getAsJsonObject(f);var uv=face.getAsJsonArray("uv");var size=face.getAsJsonArray("uv_size");
-                    parts.addAll(List.of(q(uv,0),q(uv,1),q(size,0),q(size,1)));
-                }
-                lines.add("C|"+String.join(",",parts));
+    @Test void itsSkeletonIsTheUsersModelsAndItsStancesTurnBoth(){
+        body().goesWithItsSkeleton(Set.of());
+        var bones=body().bones;var old=new HashMap<String,JsonObject>();
+        for(var b:SculptedBody.json("geo/entity/stone_free_pixel.geo.json").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones"))old.put(b.getAsJsonObject().get("name").getAsString(),b.getAsJsonObject());
+        var own=new HashSet<String>();
+        for(var e:bones.entrySet()){
+            String name=e.getKey();var is=e.getValue().getAsJsonArray("pivot");
+            String at=name.equals("eyes")?"head":name.endsWith("_cut")?name.substring(0,name.indexOf('_'))+"_forearm":name;
+            if(!at.equals(name)){own.add(name);assertEquals(name.equals("eyes")?"head":name.contains("_upper_")?at.replace("_forearm","_arm"):at,e.getValue().get("parent").getAsString(),name+"'s parent");}
+            else assertEquals(old.get(name).get("parent"),e.getValue().get("parent"),name+"'s parent");
+            var was=old.get(at).getAsJsonArray("pivot");
+            for(int i=0;i<3;i++)assertEquals(was.get(i).getAsDouble(),is.get(i).getAsDouble(),1e-3,name+"'s joint");
+            if(name.startsWith("right_")){
+                var left=bones.get("left_"+name.substring(6)).getAsJsonArray("pivot");
+                assertEquals(-is.get(0).getAsDouble(),left.get(0).getAsDouble(),1e-6,name);for(int i=1;i<3;i++)assertEquals(is.get(i).getAsDouble(),left.get(i).getAsDouble(),1e-6,name);
             }
         }
-        assertEquals(33+393,lines.size(),"33 bones and 393 cubes");
-        assertEquals("f3ce29962c51cb8ba2d0eed2696c4d5aaf400b4ab0c02b61595f943dd5e8e25d",hex(String.join("\n",lines).getBytes(StandardCharsets.UTF_8)));
-    }
-
-    /** The texture is the one the model carried, byte for byte: 128 x 128 (2.198.0; it was 256 x 256), as the geo.json says. */
-    @Test void itsTextureIsTheModelsOwnByteForByte()throws Exception{
-        assertEquals("b13d3ae05daca84305a2be806c337486475ca3054a2692325c73ab5e54971de8",hex(textureBytes()));
-        var image=ImageIO.read(new java.io.ByteArrayInputStream(textureBytes()));
-        var d=geometry().getAsJsonObject("description");
-        assertEquals(128,image.getWidth());assertEquals(128,image.getHeight());
-        assertEquals(image.getWidth(),d.get("texture_width").getAsInt());assertEquals(image.getHeight(),d.get("texture_height").getAsInt());
-    }
-
-    /**
-     * Nothing of ours on it: no cube is turned or inflated (the model has none), every face is there, lies inside the
-     * texture on painted texels only (no hole in a face), and the up and down faces are written from their far corner
-     * with a negative size, the sides from their near corner with a positive one (Blockbench's own export, which GeckoLib
-     * reads).
-     */
-    @Test void everyFaceLiesOnPaintedTexelsAsBlockbenchWritesIt()throws Exception{
-        var image=ImageIO.read(new java.io.ByteArrayInputStream(textureBytes()));int faces=0;
-        for(var b:bones()){
-            assertFalse(b.has("rotation"),b.get("name").getAsString());
-            if(!b.has("cubes"))continue;
-            for(var c:b.getAsJsonArray("cubes")){
-                var cube=c.getAsJsonObject();
-                assertFalse(cube.has("rotation"));assertFalse(cube.has("pivot"));assertFalse(cube.has("inflate"));assertFalse(cube.has("mirror"));
-                var s=cube.getAsJsonArray("size");for(int i=0;i<3;i++)assertTrue(s.get(i).getAsDouble()>0,"a cube with no thickness");
-                assertEquals(6,cube.getAsJsonObject("uv").size());
-                for(String f:FACES){
-                    var face=cube.getAsJsonObject("uv").getAsJsonObject(f);assertFalse(face.has("uv_rotation"));
-                    double u=face.getAsJsonArray("uv").get(0).getAsDouble(),v=face.getAsJsonArray("uv").get(1).getAsDouble();
-                    double w=face.getAsJsonArray("uv_size").get(0).getAsDouble(),h=face.getAsJsonArray("uv_size").get(1).getAsDouble();
-                    boolean flat=f.equals("up")||f.equals("down");
-                    assertTrue(flat?w<0&&h<0:w>0&&h>0,f+" "+w+" "+h);
-                    int x0=(int)Math.min(u,u+w),x1=(int)Math.max(u,u+w),y0=(int)Math.min(v,v+h),y1=(int)Math.max(v,v+h);
-                    assertTrue(x0>=0&&y0>=0&&x1<=image.getWidth()&&y1<=image.getHeight(),"a face outside the texture");
-                    for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++)assertEquals(255,image.getRGB(x,y)>>>24,"a face on an unpainted texel at "+x+","+y);
-                    faces++;
-                }
-            }
+        assertEquals(Set.of("eyes","right_upper_cut","right_lower_cut","left_upper_cut","left_lower_cut"),own);
+        assertEquals(21,bones.size(),"root, body, waist, chest, neck, head, two arms of three, two legs of two, and its own five");
+        var poses=body().poses();
+        assertEquals(new java.util.TreeSet<>(StoneFreeStance.NAMES),new java.util.TreeSet<>(poses.keySet()));
+        for(var stance:poses.entrySet())for(var bone:stance.getValue().getAsJsonObject().keySet()){
+            assertTrue(old.containsKey(bone),stance.getKey()+" turns "+bone);assertFalse(own.contains(bone),"nothing turns "+bone+" but what it is on");
         }
-        assertEquals(393*6,faces);
-    }
-
-    /**
-     * Its build: soles on the ground and the top of its head 31.68 units up (1.98 blocks at a sixteenth of a block a
-     * unit), as wide as it is built, the same on its left as on its right; and the bones a pose will turn are all there
-     * under one root, each side's the other's mirror: the body's from the pelvis up to the head with its crown and its
-     * shades, either arm down to its five fingers, either leg down to its foot.
-     */
-    @Test void itStandsAsItIsBuiltOnItsOwnSkeleton()throws Exception{
-        double[] lo={1e9,1e9,1e9},hi={-1e9,-1e9,-1e9};
-        Map<String,JsonObject> named=new HashMap<>();
-        for(var b:bones()){
-            assertNull(named.put(b.get("name").getAsString(),b),"two bones of one name");
-            if(!b.has("cubes"))continue;
-            for(var c:b.getAsJsonArray("cubes")){
-                var o=c.getAsJsonObject().getAsJsonArray("origin");var s=c.getAsJsonObject().getAsJsonArray("size");
-                for(int i=0;i<3;i++){lo[i]=Math.min(lo[i],o.get(i).getAsDouble());hi[i]=Math.max(hi[i],o.get(i).getAsDouble()+s.get(i).getAsDouble());}
-            }
-        }
-        assertEquals(0,lo[1],1e-6);assertEquals(31.68366,hi[1],1e-5);
-        assertEquals(7.0,hi[0],1e-5);assertEquals(-7.0,lo[0],1e-5);
-        assertEquals(33,named.size());
-        for(var b:named.values()){
-            String name=b.get("name").getAsString();
-            if(name.equals("root")){assertFalse(b.has("parent"));continue;}
-            assertTrue(named.containsKey(b.get("parent").getAsString()),name+"'s parent");
-            if(!name.startsWith("left_"))continue;
-            var other=named.get("right_"+name.substring(5));assertNotNull(other,name+"'s mirror");
-            var p=b.getAsJsonArray("pivot");var m=other.getAsJsonArray("pivot");
-            assertEquals(-p.get(0).getAsDouble(),m.get(0).getAsDouble(),1e-6);assertEquals(p.get(1).getAsDouble(),m.get(1).getAsDouble(),1e-6);assertEquals(p.get(2).getAsDouble(),m.get(2).getAsDouble(),1e-6);
-            assertEquals(b.has("cubes")?b.getAsJsonArray("cubes").size():0,other.has("cubes")?other.getAsJsonArray("cubes").size():0,name+"'s cubes");
-        }
-        // Bedrock's frame: the right side at -x
-        assertTrue(named.get("right_arm").getAsJsonArray("pivot").get(0).getAsDouble()<0);
-        for(String name:List.of("body","pelvis","waist","chest","neck","head","crown","shades","right_shoulder","right_forearm","right_hand","right_index","right_middle","right_ring","right_little","right_thumb","right_leg","right_shin","right_foot"))
-            assertTrue(named.containsKey(name),name);
-        assertEquals("head",named.get("shades").get("parent").getAsString());assertEquals("chest",named.get("left_arm").get("parent").getAsString());assertEquals("body",named.get("left_leg").get("parent").getAsString());
         assertNotNull(getClass().getResourceAsStream("/assets/celestialfall/animations/entity/stone_free.animation.json"));
+    }
+    /** Either skin's fists and shoulders are in the same places in every stance: what its skills reach and show from is one file's (StoneRush.fists). */
+    @Test void bothItsSkinsStrikeFromTheSamePlaces(){
+        var own=SculptedBody.json("stands/stone_free_points.json");var was=SculptedBody.json("stands/stone_free_pixel_points.json");
+        assertEquals(was.keySet(),own.keySet());assertEquals(StoneFreeStance.NAMES.size(),own.size());
+        for(String stance:own.keySet())for(String at:new String[]{"left_fist","right_fist","left_shoulder","right_shoulder"}){
+            var a=own.getAsJsonObject(stance).getAsJsonArray(at);var c=was.getAsJsonObject(stance).getAsJsonArray(at);double far=0;
+            for(int i=0;i<3;i++)far+=sq(a.get(i).getAsDouble()-c.get(i).getAsDouble());
+            assertTrue(Math.sqrt(far)<(at.endsWith("fist")?.15:1e-3),stance+": its "+at+" "+Math.sqrt(far)+" units from where the other skin has it");
+        }
+    }
+    @Test void everythingIsBlocksOnOneGrid(){body().isBlocksOnOneGrid(q->false);}
+    @Test void itsFacesTurnOutwards(){body().facesTurnOutwards();}
+    @Test void noDotShowsWhereItsBlocksMeet(){var body=body();body.nothingShowsAtTheFootOfWhatRises(15000,160);body.noEdgeCarriesAnotherLimbsColour(0);}
+    @Test void whatLooksDownOnItIsNoDarkLine(){body().undersidesAreNoDarkLines(400);}
+    @Test void itsLeftIsItsRightsMirror(){body().leftIsRightsMirror(5000,StoneFreeModelTest::cut);}
+    /**
+     * Its head is a square block as King Crimson's is (user request, of Star Platinum's: "얼굴도 킹크림슨처럼 네모여야하지
+     * 않을까"), six units across and a quarter more high, small for its body (user requests: "머리가 너무 크다", of its first cut
+     * at seven units, and of the model before it: "머리가 너무 큰 거 같은데 조금만 줄이자 자연스럽게"), its ears short beside it:
+     * its sides upright and its corners square from its jaw up to its crown; its top flat, nothing
+     * standing on it (the user's rule, of Crazy Diamond's: "저 대가리 위에 저거 뭐 얹히지 말라고 이상함") but the original's four
+     * silver bands, which lie along it a block high. Its neck shows under it, blue as it is. It stands on the flat ends of its legs.
+     */
+    @Test void itsHeadIsASmallSquareBlockAndNothingStandsOnIt(){
+        var b=body();float top=0,low=9,ears=0;int crown=0,bands=0,neck=0;
+        for(var t:b.texels()){
+            if(cut(t.quad()))continue;
+            low=Math.min(low,t.y());top=Math.max(top,t.y());String bone=b.carrier(t.quad());
+            if(t.y()>25)assertTrue(bone.equals("head")||bone.equals("eyes")||bone.equals("neck"),"over its shoulders there is only its head: "+bone+" at "+t.x()+", "+t.y());
+            if(t.y()>31.27f){assertTrue(silver(t.rgb()),"only its silver bands lie on its crown");assertTrue(Math.abs(t.x())>1.2f&&Math.abs(t.x())<2.8f);if(t.axis()==1)bands++;}
+            else if(t.y()>31.2f&&t.axis()==1)crown++;
+            if(bone.equals("head"))ears=Math.max(ears,Math.abs(t.x()));
+            if(t.y()>24&&t.y()<25&&(bone.equals("neck")||bone.equals("head"))&&t.axis()==2&&t.sign()<0){assertTrue(blue(t.rgb()),"the skin of its neck");neck++;}
+        }
+        assertEquals(0,low,1e-3,"on the ends of its legs");assertEquals(31.5,top,1e-3,"its bands, a block over its crown");
+        assertTrue(crown>500&&bands==4*26,"its top: "+crown+", its bands along it: "+bands);
+        assertTrue(ears<3.8f,"its ears stand out to "+ears);assertTrue(neck>=48,"its neck under its chin: "+neck);
+        assertEquals(1.97,top/16*StoneFreeRenderer.SCALE,.01,"as tall as the others");
+        // each row from the jaw to the crown: as broad before as at its sides, its corner square (its brow a block before its face; its goggles' sides lie on it)
+        for(int row=100;row<125;row++){
+            float across=0,front=0,out=0;
+            for(var t:b.texels())if(b.carrier(t.quad()).equals("head")&&(int)Math.floor(t.y()*4)==row){
+                if(t.axis()==2&&t.sign()<0&&t.z()<-2.7f)across=Math.max(across,Math.abs(t.x()));
+                if(t.axis()==0&&Math.abs(t.x())>2.9f&&Math.abs(t.x())<3.3f){front=Math.min(front,t.z());out=Math.max(out,Math.abs(t.x()));}
+            }
+            assertTrue(across>2.8f&&out>2.9f&&front<(row<115?-2.6f:-2.8f),"its corner is square at "+row/4f+": its front "+across+" out, its side "+out+", to "+front);
+        }
+    }
+    /**
+     * Its face: the original's goggles, two green lenses in a dark green frame that goes back to its ears, no higher than a
+     * unit and a quarter; they shine by themselves in the dark (GoldExperienceMesh.quadShines). On its brow two light ribbed
+     * ovals and the strip that joins them, with its silver bands before them, a block across each (so that the ovals show as
+     * ovals between them, not as a grille), and the same bands on its cheeks down to its jaw; the same on either side.
+     */
+    @Test void itsGogglesShineGreenUnderItsRibbedBrow(){
+        var b=body();var front=b.front("head","eyes");
+        int[] lens=new int[2],frame=new int[2],brow=new int[2],over=new int[2],bands=new int[2];float low=99,high=0;
+        for(var t:front.values()){
+            int s=t.x()<0?0:1;boolean eye=b.carrier(t.quad()).equals("eyes");
+            assertEquals(eye,b.m.quadShines[t.quad()],"its lenses shine, nothing else of it");
+            if(eye){lens[s]++;assertTrue(g(t.rgb())>=r(t.rgb())&&g(t.rgb())>=b(t.rgb()),"a green lens: "+Integer.toHexString(t.rgb()));low=Math.min(low,t.y());high=Math.max(high,t.y());}
+            else if(green(t.rgb())){frame[s]++;assertTrue(t.y()>26.8f&&t.y()<28.5f,"its goggles are all the green on its face: "+t.y());}
+            if(t.y()>28.65f&&silver(t.rgb())){
+                if(t.z()<-3.1f){over[s]++;assertTrue(Math.abs(t.x())>1.25f&&Math.abs(t.x())<1.5f||Math.abs(t.x())>2.5f&&Math.abs(t.x())<2.75f,"two bands a side, a block across: "+t.x()+", "+t.y());}
+                else if(Math.abs(t.x())<2.4f)brow[s]++;
+            }
+            if(t.y()<26.65f&&silver(t.rgb()))bands[s]++;
+        }
+        for(int s=0;s<2;s++){
+            assertTrue(lens[s]>=34&&lens[s]<=42,side(s)+"lens: "+lens[s]);assertTrue(frame[s]>=30,side(s)+"side of its frame: "+frame[s]);
+            assertTrue(brow[s]>=42,side(s)+"oval on its brow: "+brow[s]);assertTrue(over[s]>=22,side(s)+"bands before it: "+over[s]);assertTrue(bands[s]>=8,side(s)+"bands on its cheek and jaw: "+bands[s]);
+        }
+        assertTrue(high-low<1.26f&&low>27&&high<28.3f,"its lenses from "+low+" to "+high);
+        int shining=0;for(int q=0;q<b.m.quads();q++)if(b.m.quadShines[q])shining++;
+        assertTrue(shining>0);
+    }
+    /**
+     * It wears what the original does: blue all over, set with small studs; stones for shoulders; ribbed flesh in ovals on
+     * its arms, its calves and its shoulder blades, and in its open collar; a plate on either knee; ribbed ends to its fists
+     * with four gold studs over them on the backs of its hands.
+     */
+    @Test void itWearsWhatTheOriginalDoes(){
+        var b=body();int[][] n=new int[9][2];int blue=0,all=0;
+        for(var t:b.texels()){
+            if(cut(t.quad()))continue;
+            int s=t.x()<0?0:1,c=t.rgb();float x=Math.abs(t.x()),y=t.y();String at=b.carrier(t.quad());boolean arm=at.endsWith("arm"),leg=at.endsWith("_leg")||at.endsWith("_shin");
+            all++;if(blue(c))blue++;
+            if(at.endsWith("_arm")&&y>20.9f&&stone(c))n[0][s]++;
+            if(arm&&y<19&&t.axis()==0&&ribbed(c)){n[1][s]++;assertTrue(x>5.5f,"on the outside of its arm");}
+            if(leg&&y>3&&y<6.6f&&ribbed(c)){n[2][s]++;assertTrue(x>2,"on the outside of its calf");}
+            if(at.equals("chest")&&t.axis()==2&&t.sign()>0&&y>18.8f&&y<23&&ribbed(c))n[3][s]++;
+            if((at.equals("chest")||at.equals("neck"))&&t.axis()==2&&t.sign()<0&&y>21.7f&&ribbed(c))n[4][s]++;
+            if(at.endsWith("_hand")&&gold(c)){n[5][s]++;assertTrue(x>6.9f,"on the backs of its hands");}
+            if(at.endsWith("_hand")&&y<12.76f&&ribbed(c))n[6][s]++;
+            if(leg&&t.axis()==2&&t.sign()<0&&y>4.9f&&y<8.3f&&t.z()<-2.2f&&blue(c))n[7][s]++;
+            if(at.equals("chest")&&t.axis()==2&&t.sign()<0&&y>21&&white(c))n[8][s]++;
+        }
+        String[] what={"shoulder's stones","arm's ovals","calf's oval","shoulder blade's oval","open collar","hand's gold studs","fist's ribbed end","knee's plate","light over its breastplate"};
+        int[] least={1800,80,62,115,40,36,270,74,7};
+        for(int i=0;i<what.length;i++)for(int s=0;s<2;s++)assertTrue(n[i][s]>least[i],side(s)+what[i]+": "+n[i][s]);
+        assertTrue(blue>.7f*all,"blue all over: "+blue+" of "+all);
+    }
+    @Test void itsLightIsPaintedAndItsStepsAreNotStriped(){body().lightIsPaintedAndStepsAreNotStriped(60);}
+    @Test void itGoesWhereItsBonesTakeIt(){body().goesWhereItsBonesTakeIt();}
+    /** No fingers and no shoes: its arms and its legs end in plain blocks. */
+    @Test void itsArmsAndLegsEndInPlainBlocks(){
+        body().endsInAPlainBlock(false,5.5f,12,13,12,14,0);
+        body().endsInAPlainBlock(true,2,0,1,12,14,0);
+    }
+    /**
+     * A slender fighter: its stones the broadest of it, sixteen and a half units across (King Crimson sixteen, the other three
+     * over nineteen); drawn in to its waist; its arms three units across, its thighs under four.
+     */
+    @Test void itIsSlenderAndDrawnInToItsWaist(){
+        var b=body();
+        float head=2*b.reach(29,31,0,"head"),arms=2*b.reach(13,20,0,"right_arm","left_arm","right_forearm","left_forearm","right_hand","left_hand"),pads=2*b.reach(21,24.3f,0,"right_arm","left_arm"),
+            chest=2*b.reach(19.5f,22,0,"chest"),waist=2*b.reach(15,16.5f,0,"waist","body"),hips=2*b.reach(10.5f,12.5f,0,"body","right_leg","left_leg");
+        assertEquals(6,head-.5f,.03,"its head, a stud either side of it");assertEquals(16.5,pads,.05);assertTrue(arms<=14.6f,"its arms "+arms);
+        assertEquals(8.5,chest,.05);assertTrue(waist<=.72f*chest&&waist>=5.5f,"its waist "+waist+", its chest "+chest);assertTrue(hips<=8.6f,"its hips "+hips);
+        for(int s=0;s<2;s++){
+            float in=99,out=0,near=99,far=0;
+            for(var t:b.texels()){
+                if((t.x()<0?0:1)!=s||t.axis()!=0||cut(t.quad()))continue;
+                String at=b.carrier(t.quad());float x=Math.abs(t.x());
+                if(at.endsWith("_arm")&&t.y()>18.4f&&t.y()<20){in=Math.min(in,x);out=Math.max(out,x);}
+                if(at.endsWith("_leg")&&t.y()>8.5f&&t.y()<10){near=Math.min(near,x);far=Math.max(far,x);}
+            }
+            assertTrue(out-in>=2.5f&&out-in<=3.05f,side(s)+"arm "+(out-in)+" across");assertTrue(far-near>=3.2f&&far-near<=3.8f,side(s)+"thigh "+(far-near)+" across");
+        }
+    }
+    /** A bent elbow or knee bends round: every vertex of the limb keeps its distance from the joint, so nothing folds in at the crook or opens a gap at the point. */
+    @Test void itsJointsBendRoundWithoutFoldingIn(){
+        // the elbow and the knee where GeckoLib bakes them (blocks, x mirrored)
+        bend(new String[]{"left_forearm","left_hand","left_lower_cut"},-5.5f/16,18/16f,0,"left_arm","left_forearm","left_hand");
+        bend(new String[]{"right_shin"},1.825f/16f,6.0894f/16f,0,"right_leg","right_shin");
+    }
+    private static void bend(String[] turned,float jx,float jy,float jz,String... limb){
+        var m=body().m;var poses=body().still();
+        var turn=new Matrix4f().translate(jx,jy,jz).rotateX((float)Math.toRadians(-110)).translate(-jx,-jy,-jz);
+        for(String b:turned)poses[m.bone(b)].set(turn);
+        m.skin(poses,body().normals(),body().seen());
+        var parts=Set.of(limb);int checked=0;double moved=0;
+        for(int v=0;v<m.vertices();v++){
+            boolean in=true;for(int k=0;k<4;k++){int b=m.bone[v*4+k];if(b>=0&&m.weight[v*4+k]>0&&!parts.contains(m.bones[b]))in=false;}
+            if(!in)continue;
+            double rest=Math.sqrt(sq(m.pos[v*3]-jx)+sq(m.pos[v*3+1]-jy)+sq(m.pos[v*3+2]-jz)),now=Math.sqrt(sq(m.x(v)-jx)+sq(m.y(v)-jy)+sq(m.z(v)-jz));
+            assertEquals(rest,now,1e-4,"vertex "+v+" of "+limb[0]+" off its joint");
+            moved=Math.max(moved,Math.sqrt(sq(m.x(v)-m.pos[v*3])+sq(m.y(v)-m.pos[v*3+1])+sq(m.z(v)-m.pos[v*3+2])));checked++;
+        }
+        assertTrue(checked>300,limb[0]+": "+checked);assertTrue(moved>.3,limb[0]+" bent: "+moved);
+    }
+    private static double sq(double v){return v*v;}
+
+    /**
+     * Its strong punch runs its forearm out on a thread (user request: "스톤프리가 팔 중간이 실로 변하고 늘려서 주먹이 적을
+     * 맞추는거야"): its right arm, one skin over its elbow, comes in two there. Wholly parted, what is over the cut goes with
+     * its upper arm alone and what is under it with its forearm (its hand by itself, as ever), so that no face is drawn out
+     * into the gap however far the forearm has gone; and with the arm whole again every share is what it was.
+     */
+    @Test void itsArmComesInTwoAtItsElbowAndIsWholeAgain(){
+        var b=body();var m=b.m;float[] whole=m.weight.clone();
+        int arm=m.bone("right_arm"),forearm=m.bone("right_forearm"),hand=m.bone("right_hand");float cut=18/16f,run=5;
+        var poses=b.still();for(int i:new int[]{forearm,hand,m.bone("right_lower_cut")})poses[i].translate(0,-run,0);
+        try{
+            m.part(GoldExperienceMesh.RIGHT_ARM,1);m.skin(poses,b.normals(),b.seen());
+            int over=0,under=0;
+            for(int q=0;q<m.quads();q++){
+                if(m.quadPart[q]!=GoldExperienceMesh.RIGHT_ARM)continue;
+                float mid=0;for(int c=0;c<4;c++)mid+=m.pos[m.quad[q*4+c]*3+1]/4;
+                boolean above=m.quadCut[q]==0?mid>cut:m.quadCut[q]==GoldExperienceMesh.UPPER_END;
+                for(int c=0;c<4;c++){int v=m.quad[q*4+c];assertEquals(m.pos[v*3+1]-(above?0:run),m.y(v),1e-4,"a corner "+(m.pos[v*3+1]-cut)*16+" units over the cut");}
+                if(above)over++;else under++;
+            }
+            assertTrue(over>250&&under>250,over+" faces over its cut, "+under+" under it");
+            // half way, both sides are half way to where they go; its other arm is as it was
+            m.part(GoldExperienceMesh.RIGHT_ARM,.5f);int moved=0;
+            for(int v=0;v<m.vertices();v++){
+                float sum=0;for(int k=0;k<4;k++)sum+=m.bone[v*4+k]<0?0:m.weight[v*4+k];assertEquals(1,sum,1e-4,"vertex "+v);
+                for(int k=0;k<4;k++)if(m.weight[v*4+k]!=whole[v*4+k]){assertTrue(m.bone[v*4+k]==arm||m.bone[v*4+k]==forearm);moved++;}
+            }
+            assertTrue(moved>200,moved+" shares moved");
+        }finally{m.part(GoldExperienceMesh.RIGHT_ARM,0);}
+        assertArrayEquals(whole,m.weight,1e-7f,"whole again");
+    }
+    /**
+     * Either end of a parted arm is closed, with wound thread as its flesh is: a flat face the arm's own size across the cut,
+     * looking out of the gap; drawn only when the arm is parted, never on a whole arm or an afterimage. The forearm run out
+     * fades from its aura's mask by itself.
+     */
+    @Test void itsPartedArmIsClosedAtBothEnds(){
+        var b=body();var m=b.m;m.skin(b.still(),b.normals(),b.seen());
+        int[] caps=new int[3];float[][] box=new float[3][];
+        for(int q=0;q<m.quads();q++){
+            int k=m.quadCut[q];if(k==0)continue;
+            String by=b.carrier(q);assertEquals(by.contains("_upper_")?GoldExperienceMesh.UPPER_END:GoldExperienceMesh.LOWER_TOP,k,by);
+            assertEquals(by.startsWith("right")?GoldExperienceMesh.RIGHT_ARM:GoldExperienceMesh.LEFT_ARM,m.quadPart[q],by);assertEquals(k==GoldExperienceMesh.UPPER_END,m.quadUpper[q],by);
+            assertEquals(1,b.axis(q));assertEquals(k==GoldExperienceMesh.LOWER_TOP,b.up(q),"the forearm's looks up, the upper arm's down");
+            caps[k]++;if(!by.startsWith("right"))continue;
+            if(box[k]==null)box[k]=new float[]{99,-99,99,-99};
+            for(int c=0;c<4;c++){int v=m.quad[q*4+c];assertEquals(18,b.gy(v),.03,"at its elbow");box[k][0]=Math.min(box[k][0],-b.gx(v));box[k][1]=Math.max(box[k][1],-b.gx(v));box[k][2]=Math.min(box[k][2],b.gz(v));box[k][3]=Math.max(box[k][3],b.gz(v));}
+        }
+        for(int k:new int[]{GoldExperienceMesh.UPPER_END,GoldExperienceMesh.LOWER_TOP}){
+            assertTrue(caps[k]>=2,"closed on both arms: "+caps[k]);
+            assertEquals(5.5,(box[k][0]+box[k][1])/2,.15,"about its arm's middle");assertEquals(0,(box[k][2]+box[k][3])/2,.15);
+            assertTrue(box[k][1]-box[k][0]>=2.7f&&box[k][1]-box[k][0]<=3.3f&&box[k][3]-box[k][2]>=2.7f&&box[k][3]-box[k][2]<=3.3f,"as broad as its arm there: "+java.util.Arrays.toString(box[k]));
+        }
+        int closed=0,right=0,fore=0,hands=0,both=0;
+        for(int q=0;q<m.quads();q++){
+            boolean cap=m.quadCut[q]!=0,r=m.quadPart[q]==GoldExperienceMesh.RIGHT_ARM;
+            if(cap)closed++;if(cap&&r)right++;
+            if(!cap&&r&&!m.quadUpper[q])fore++;
+            if(!m.quadUpper[q]&&m.quadPart[q]!=GoldExperienceMesh.BODY)hands++;
+            if(cap&&r&&!m.quadUpper[q])both++;
+        }
+        assertEquals((m.quads()-closed)*4,drawn(false,false,false,GoldExperienceMesh.WHOLE),"whole: none of what closes it");
+        assertEquals((m.quads()-closed+right)*4,drawn(false,false,false,1),"parted: both ends of its right arm closed");
+        assertEquals((m.quads()-closed+right-both-fore)*4,drawn(false,false,false,0),"its forearm out of its aura: its upper arm alone, closed");
+        assertEquals(hands*4,drawn(true,true,false,GoldExperienceMesh.WHOLE),"its forearms alone, closed at their elbows");
+        var added=new SculptedBody.Drawn();m.drawAdded(added,0,0,1,1,1,true,true,1,1);
+        assertTrue(added.vertices()<hands*4,"an afterimage of them is not");
+    }
+    private static int drawn(boolean armsOnly,boolean forearms,boolean armless,float fore){
+        var out=new SculptedBody.Drawn();body().m.draw(out,0,0,1,1,1,1,armsOnly,forearms,armless,fore,1,1,null);return out.vertices();
+    }
+    /** An afterimage of the rush's arms draws its arms alone, with the stones on its shoulders, each as solid as its look shows it; its beatdown's body without its arms is all the rest. */
+    @Test void itsArmsAndTheRestOfItAreDrawnApart(){
+        var b=body();var m=b.m;m.skin(b.still(),b.normals(),b.seen());
+        int all=drawn(false,false,false,GoldExperienceMesh.WHOLE),arms=drawn(true,false,false,GoldExperienceMesh.WHOLE),rest=drawn(false,false,true,GoldExperienceMesh.WHOLE);
+        assertEquals(all,arms+rest,"its arms and the rest of it are all of it");
+        assertTrue(arms>all/10&&arms<all*.6,"the arms: "+arms+" of "+all);
+        var left=new SculptedBody.Drawn();m.draw(left,0,0,1,1,1,1,true,1,0);
+        assertEquals(arms,2*left.vertices(),"the left arm is half of them");
+        for(String side:new String[]{"right","left"})for(String bone:new String[]{"_arm","_forearm","_hand","_upper_cut","_lower_cut"})
+            assertEquals(side.equals("left")?GoldExperienceMesh.LEFT_ARM:GoldExperienceMesh.RIGHT_ARM,GoldExperienceMesh.arm(side+bone),side+bone);
+    }
+    /** What parts and closes an arm is Stone Free's: the other stands' bodies have none of it, and are drawn as they were. */
+    @Test void theOthersArmsDoNotPart(){
+        for(var m:new GoldExperienceMesh[]{GoldExperienceMesh.get(DiamondSkin.ORIGINAL),GoldExperienceMesh.get(GoldSkin.ORIGINAL),GoldExperienceMesh.get(StarPlatinumSkin.ORIGINAL)}){
+            for(byte cut:m.quadCut)assertEquals(0,cut);
+            float[] was=m.weight.clone();m.part(GoldExperienceMesh.RIGHT_ARM,1);m.part(GoldExperienceMesh.LEFT_ARM,1);
+            assertArrayEquals(was,m.weight,0,"nothing to part");m.part(GoldExperienceMesh.RIGHT_ARM,0);m.part(GoldExperienceMesh.LEFT_ARM,0);
+        }
     }
 }

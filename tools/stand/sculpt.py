@@ -676,8 +676,16 @@ def rectangles(faces, rgb, atlas):
             tile = edge[r0 - 1:r1 + 1, c0 - 1:c1 + 1].copy()
             tile[1:-1, 1:-1] = pic[r0:r1, c0:c1]
             laps = []
-            for row, col, side in ((r0 - 1, slice(c0, c1), (0, slice(1, -1))), (r1, slice(c0, c1), (-1, slice(1, -1))),
-                                   (slice(r0, r1), c0 - 1, (slice(1, -1), 0)), (slice(r0, r1), c1, (slice(1, -1), -1))):
+            for row, col, side, last in ((r0 - 1, slice(c0, c1), (0, slice(1, -1)), (r0, slice(c0, c1))),
+                                         (r1, slice(c0, c1), (-1, slice(1, -1)), (r1 - 1, slice(c0, c1))),
+                                         (slice(r0, r1), c0 - 1, (slice(1, -1), 0), (slice(r0, r1), c0)),
+                                         (slice(r0, r1), c1, (slice(1, -1), -1), (slice(r0, r1), c1 - 1))):
+                # (where nothing goes on, the colour of its own cell there: not of the cell beside that, a stud's say, which
+                # would show along the edge as a short line)
+                if not shines[part]:
+                    tile[side][bare[row, col]] = pic[last][bare[row, col]]
+                # (past a clear cell of its edge nothing: what goes on beyond it is another's, or a line in the air)
+                tile[side][pic[last][..., 3] == 0] = 0
                 laps.append(UNDER if rises[row, col].any() else LAP)
                 if laps[-1] == UNDER:
                     tile[side][far[row, col]] = 0

@@ -76,7 +76,7 @@ public final class CelestialFall implements ModInitializer {
         dev.sangwoo.celestialfall.stand.GoldExperience.initialize();
         // (2.168.0) Crazy Diamond: so far its looks, a figure to see its model
         dev.sangwoo.celestialfall.stand.CrazyDiamond.initialize();
-        // (2.189.0) Stone Free: so far its looks (the model the user made), a figure to see it
+        // (2.189.0) Stone Free: its looks, a figure to see them (2.230.0: its own, sculpted, and the model the user made, its skin)
         dev.sangwoo.celestialfall.stand.StoneFree.initialize();
         // (2.225.0) King Crimson: so far its looks, a figure to see its model
         dev.sangwoo.celestialfall.stand.KingCrimson.initialize();

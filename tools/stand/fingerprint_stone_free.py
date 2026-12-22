@@ -1,6 +1,6 @@
 """fingerprint_stone_free.py MODEL.bbmodel
 
-What StoneFreeModelTest holds the game's files to, made straight from the Blockbench file the user sent and not through
+What StoneFreePixelModelTest holds the game's files to (its skin "픽셀" since 2.230.0), made straight from the Blockbench file the user sent and not through
 tools/stand/import_stone_free.py (2.198.0: written down as a tool; until then it was worked out by hand each time). It
 shares no code with the importer on purpose: two readings of the same file that must agree.
 

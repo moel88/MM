@@ -35,7 +35,8 @@ import org.joml.Vector3f;
  * (2.197.0, user request: "스톤프리도 다른 스탠드들 처럼 생기를 넣어주자") It is alive as the others are: it comes out curled
  * up, opens into a pose and settles into floating at rest, where it breathes, sways and ripples its fingers (StoneTimeline,
  * StoneFreeMotion); following its user its head looks round first, its legs trail and its arms drift back (GoldFollow).
- * All of it is the model's own bones turned; the model the user made is drawn as it is (StoneFreeRenderer).
+ * All of it is the model's own bones turned; its body is drawn in its user's skin (2.230.0, {@link StoneSkin}: sculpted
+ * out of blocks, or the model the user made as it is) by StoneFreeRenderer.
  * <p>
  * (2.199.0, user request: "러쉬부터 만들자") Its rush (E; the rush is heard by StandRush, what it does through it is
  * StoneRush): it goes round to the front of its user on an arc past their shoulder (never through them), facing where
@@ -178,7 +179,7 @@ public final class StonePresence {
             if(rush!=null||s.beat!=null){
                 for(int i=0;i<StoneRush.PHANTOMS.length;i++){
                     if(s.arms[i]==null)s.arms[i]=new StonePuppet(mc.world);
-                    var arm=s.arms[i];
+                    var arm=s.arms[i];arm.skin=s.puppet.skin;
                     java.util.Arrays.fill(arm.look.weights,0);
                     float a=(rush!=null?StoneRush.phantom(rush,i,delta,arm.look):StoneBeatdown.phantom(s.beat,i,delta,arm.look))*look.alpha;if(a<.02f)continue;
                     arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
@@ -199,7 +200,7 @@ public final class StonePresence {
             float strike=s.combo?StoneCombo.ghost(s.owner,delta)*look.alpha:0;
             if(strike>.02f)for(int i=0;i<s.ghosts.length;i++){
                 if(s.ghosts[i]==null)s.ghosts[i]=new StonePuppet(mc.world);
-                var ghostPuppet=s.ghosts[i];var gl=ghostPuppet.look;
+                var ghostPuppet=s.ghosts[i];var gl=ghostPuppet.look;ghostPuppet.skin=s.puppet.skin;
                 s.look(ticks-1d+delta,gl);gl.armL=gl.armR=1;gl.showL=gl.showR=1;gl.armsOnly=false;gl.armless=false;gl.solid=false;gl.forearms=false;gl.frame=null;
                 // an afterimage throws no fist on a string and has no acting: its arms as its stances hold them
                 gl.aim=0;gl.reach=0;gl.slack=0;gl.spin=0;gl.quiver=0;gl.ripple=0;gl.acted=false;
@@ -267,7 +268,7 @@ public final class StonePresence {
                 var frame=new Matrix3f().set(turn).scale(StoneFlurry.capped(fist,at.subtract(eye).dotProduct(z),tan));
                 if(i>=s.flurry.length)return;
                 if(s.flurry[i]==null)s.flurry[i]=new StonePuppet(mc.world);
-                var puppet=s.flurry[i++];var l=puppet.look;
+                var puppet=s.flurry[i++];var l=puppet.look;puppet.skin=s.puppet.skin;
                 l.only(stance);l.armL=l.armR=1;l.showL=arm==0?1:0;l.showR=arm==1?1:0;
                 l.armsOnly=true;l.forearms=true;l.solid=g==0;l.frame=frame;l.scale=1;l.out=1;l.shadow=0;l.glow=0;l.lean=l.roll=0;
                 l.alpha=g==0?fist.alpha():fist.alpha()*(g==1?FLURRY_GHOST:FLURRY_GHOST*.45f);
@@ -365,6 +366,8 @@ public final class StonePresence {
          */
         StandRush.Rush place(PlayerEntity p,float delta,StoneFreeLook look){
             if(!follow.started)follow(p);
+            // (2.230.0) its user's skin as the server says; the one it had if it is going back as they changed stands
+            if(StoneSkin.theirs(p))puppet.skin=StoneSkin.of(p);
             look(ticks-1d+delta,look);
             look.armL=look.armR=1;look.showL=look.showR=1;look.armsOnly=false;
             look.aim=0;look.reach=0;look.slack=0;look.spin=0;

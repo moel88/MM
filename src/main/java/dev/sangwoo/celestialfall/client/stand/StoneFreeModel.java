@@ -8,24 +8,26 @@ import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 
 /**
- * Stone Free's GeckoLib model (2.189.0): the model the user made, as it is. Its bones carry its cubes (the other stands'
- * skeletons carry none and are drawn from a mesh of ours), each face on its own place of the model's own texture.
+ * Stone Free's GeckoLib model in one of its skins (2.189.0; 2.230.0, {@link StoneSkin}): the skeleton under its own look's
+ * body ({@link StoneFreeRenderer} draws the body), or, its skin "픽셀", the model the user made, as it is: its bones carry
+ * its cubes, each face on its own place of the model's own texture. Both have the same joints in the same places, so one
+ * set of stances turns either.
  * (2.197.0, user request: "스톤프리도 다른 스탠드들 처럼 생기를 넣어주자") A stand beside its user takes, each frame, the
  * pose its look's stances weigh to and its own movement on top ({@link StoneFreePoses}, {@link StoneFreeMotion}), with what
  * trails on it as it follows ({@link GoldFollow}), as the other stands' models do ({@link CrazyDiamondModel}): every bone
- * is turned whole about its own pivot, so the model itself (its bones, cubes and texture) is not changed. The figure
+ * is turned whole about its own pivot, so the user's model itself (its bones, cubes and texture) is not changed. The figure
  * "/botand stonefree" stands has no look and is put back as the model is built. (2.199.0, its rush) Its arms are drawn
  * as big as its look says, out from their shoulders (a bone's size about its own pivot, set every frame; 1 at rest).
  */
 public final class StoneFreeModel extends GeoModel<StoneFreeEntity> {
-    static final Identifier MODEL=CelestialFall.id("geo/entity/stone_free.geo.json");
-    static final Identifier TEXTURE=CelestialFall.id("textures/entity/stone_free.png");
     static final Identifier ANIMATION=CelestialFall.id("animations/entity/stone_free.animation.json");
+    final StoneSkin skin;
     private final StoneFreePoses poses=new StoneFreePoses();
     private final float[] pose=new float[6];
 
-    @Override public Identifier getModelResource(StoneFreeEntity e){return MODEL;}
-    @Override public Identifier getTextureResource(StoneFreeEntity e){return TEXTURE;}
+    public StoneFreeModel(StoneSkin skin){this.skin=skin;}
+    @Override public Identifier getModelResource(StoneFreeEntity e){return skin.model;}
+    @Override public Identifier getTextureResource(StoneFreeEntity e){return skin.texture;}
     @Override public Identifier getAnimationResource(StoneFreeEntity e){return ANIMATION;}
 
     @Override public void setCustomAnimations(StoneFreeEntity e,long id,AnimationState<StoneFreeEntity> state){

@@ -1,4 +1,4 @@
-"""Stone Free's model as the user sent it (2.189.0: the user's upload "StoneFree_V3.bbmodel"; 2.189.1: their next file "StoneFree_V4.bbmodel"; 2.198.0: "StoneFree_V8.bbmodel", sent with "모델 이걸로 변경"; a Blockbench model they made
+"""Stone Free's model as the user sent it, its skin "픽셀" since 2.230.0 (its own look until then; 2.189.0: the user's upload "StoneFree_V3.bbmodel"; 2.189.1: their next file "StoneFree_V4.bbmodel"; 2.198.0: "StoneFree_V8.bbmodel", sent with "모델 이걸로 변경"; a Blockbench model they made
 themselves, after "내가 모델링만 만들어올테니까 보탠드에 너가 그대로 넣는건 돼?"). The model goes in as it is: this only
 writes it out the way Blockbench itself exports a Bedrock model, which is what GeckoLib reads. Nothing is reshaped,
 added, left out or repainted.
@@ -8,11 +8,11 @@ usage: python3 -I tools/stand/import_stone_free.py MODEL.bbmodel [OUT]
 MODEL is the user's Blockbench file (kept outside the repository: it is a file sent to us; run with -I). This writes,
 under src/main/resources/assets/celestialfall or OUT:
 
-  geo/entity/stone_free.geo.json    every bone and every cube of the model, as Blockbench's own "Export Bedrock
+  geo/entity/stone_free_pixel.geo.json    every bone and every cube of the model, as Blockbench's own "Export Bedrock
                                     Geometry" writes them (js/formats/bedrock/bedrock.js of Blockbench 5.2: x mirrored,
                                     a cube's origin its lowest corner, each face's own place on the texture, the up and
                                     down faces written from their far corner with a negative size)
-  textures/entity/stone_free.png    the texture the model carries, byte for byte
+  textures/entity/stone_free_pixel.png    the texture the model carries, byte for byte
 
 It refuses a model it could not write exactly: a cube or bone that is turned off for export, a locator, a mesh, a cube
 on box UV, a face with no texture or a second texture.
@@ -23,6 +23,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / 'src/main/resources/assets/celestialfall'
+# (the name inside the file is what it was when this was the stand's own look: GeckoLib goes by the file's place, and the
+# file went over to the skin byte for byte)
 IDENTIFIER = 'geometry.botand.stone_free'
 FACES = ('north', 'east', 'south', 'west', 'up', 'down')
 
@@ -134,8 +136,8 @@ def main():
     geo, texture = convert(json.loads(Path(sys.argv[1]).read_text(encoding='utf-8')))
     (out / 'geo/entity').mkdir(parents=True, exist_ok=True)
     (out / 'textures/entity').mkdir(parents=True, exist_ok=True)
-    (out / 'geo/entity/stone_free.geo.json').write_text(json.dumps(geo, indent=1) + '\n', encoding='utf-8')
-    (out / 'textures/entity/stone_free.png').write_bytes(texture)
+    (out / 'geo/entity/stone_free_pixel.geo.json').write_text(json.dumps(geo, indent=1) + '\n', encoding='utf-8')
+    (out / 'textures/entity/stone_free_pixel.png').write_bytes(texture)
     bones = geo['minecraft:geometry'][0]['bones']
     print(f"{len(bones)} bones, {sum(len(b.get('cubes', [])) for b in bones)} cubes, texture {len(texture)} bytes")
 

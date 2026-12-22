@@ -106,6 +106,7 @@
   "skin.botand.crazy_diamond.pixel": "Pixel",
   "skin.botand.star_platinum.classic": "Classic",
   "skin.botand.star_platinum.pixel": "Pixel",
+  "skin.botand.stone_free.pixel": "Pixel",
   "message.botand.skin_set": "Changed the stand skin of %s player(s) to '%s'.",
   "message.botand.skin_missing": "%s's stand (%s) has no skin '%s'.",
   "message.botand.skin_status": "%s: %s, skin '%s' (skins: %s)",

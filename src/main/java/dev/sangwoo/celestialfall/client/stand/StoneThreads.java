@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import dev.sangwoo.celestialfall.CelestialFall;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.EnumMap;
 import java.util.Objects;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -14,7 +15,8 @@ import org.joml.Vector3f;
  * 퀄리티를 엄청 올리고 원작 스톤프리 실처럼 만들어"; asked how, they took every recommendation: the arm's end comes
  * undone like wound thread, turning in a spiral, and runs on as one thread; thin as sewing thread; pale sky blue with
  * white.) Geometry only, nothing of the game's: {@link StoneFreeRenderer} draws what this lays out, with the thread's own
- * picture (tools/stand/make_stone_thread.py). The model and its texture are not changed.
+ * picture (tools/stand/make_stone_thread.py). The model and its texture are not changed. (2.230.0) Where the arm parts and
+ * what it is wound round there are each of its skins' own ({@link Arm}).
  * <p>
  * One thread, from the end of the upper arm to the top of the forearm, {@code length} blocks apart along the arm's axis.
  * At each of the two it is wound on the arm: a few turns lying side by side round the arm's own cubes there (a coil that
@@ -67,10 +69,17 @@ public final class StoneThreads {
     /** How much nearer the eye its near picture is drawn than its far one (of its distance: the one lies on the other). */
     static final float LIFT=.004f;
 
-    private static boolean loaded;
-    private static float knuckles=10*UNIT,upperEnd=4.324f*UNIT,forearmTop=3.7125f*UNIT,wound=.9f*UNIT;
-    /** What it is wound round at the upper arm's end and at the forearm's top: where its middle is across the arm from the axis (x, z) and half its width and depth (blocks). */
-    private static final float[] upper={0,0,1.35f*UNIT,1.64f*UNIT},forearm={0,0,1.5f*UNIT,1.78f*UNIT};
+    /**
+     * (2.230.0) A skin's right arm as the thread needs it (blocks at the arm's size 1): from its shoulder's joint down to its
+     * knuckles, to where its upper arm ends and to where its forearm begins; how far up each of those two ends it is wound
+     * once its coils are whole; and what it is wound round there: where the middle is across the arm from the axis (x, z)
+     * and half the width and depth.
+     */
+    record Arm(float knuckles,float upperEnd,float forearmTop,float wound,float[] upper,float[] forearm){
+        /** How many turns it is wound at each end. */
+        float turns(){return wound/PITCH;}
+    }
+    private static final EnumMap<StoneSkin,Arm> ARMS=new EnumMap<>(StoneSkin.class);
     private StoneThreads(){}
 
     /** Takes one flat piece of the thread: its four corners (x, y, z each, as {@link #lay}'s matrix has them), where on the picture each end lies, and how solid each end is. */
@@ -78,38 +87,30 @@ public final class StoneThreads {
         void quad(float[] corners,float u0,float u1,float v0,float v1,float alpha0,float alpha1);
     }
 
-    private static void load(){
-        if(loaded)return;
-        try(var in=StoneThreads.class.getResourceAsStream("/assets/celestialfall/stands/stone_free_threads.json")){
+    /** A skin's right arm, from the file its tool writes (tools/stand/sculpt_stone_free.py, make_stone_free.py). */
+    static Arm arm(StoneSkin skin){
+        var known=ARMS.get(skin);if(known!=null)return known;
+        Arm arm;
+        try(var in=StoneThreads.class.getResourceAsStream(skin.threads)){
             var root=JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(in,"threads"),StandardCharsets.UTF_8)).getAsJsonObject();
-            var arm=root.getAsJsonObject("arm");
-            knuckles=arm.get("knuckles").getAsFloat()*UNIT;upperEnd=arm.get("upper_end").getAsFloat()*UNIT;forearmTop=arm.get("forearm_top").getAsFloat()*UNIT;
-            var w=root.getAsJsonObject("wound");
-            wound=w.get("units").getAsFloat()*UNIT;
-            box(w.getAsJsonArray("upper"),upper);box(w.getAsJsonArray("forearm"),forearm);
+            var a=root.getAsJsonObject("arm");var w=root.getAsJsonObject("wound");
+            arm=new Arm(a.get("knuckles").getAsFloat()*UNIT,a.get("upper_end").getAsFloat()*UNIT,a.get("forearm_top").getAsFloat()*UNIT,w.get("units").getAsFloat()*UNIT,box(w.getAsJsonArray("upper")),box(w.getAsJsonArray("forearm")));
         }catch(Exception e){
-            CelestialFall.LOGGER.error("Stone Free's thread could not be read",e);
+            CelestialFall.LOGGER.error("Stone Free's thread ("+skin+") could not be read",e);
+            arm=new Arm(10*UNIT,4*UNIT,4*UNIT,.9f*UNIT,new float[]{0,0,1.5f*UNIT,1.5f*UNIT},new float[]{0,0,1.5f*UNIT,1.5f*UNIT});
         }
-        loaded=true;
+        ARMS.put(skin,arm);return arm;
     }
     /** A box of the model's as the game draws it: GeckoLib draws a Bedrock model mirrored across its x. */
-    private static void box(com.google.gson.JsonArray from,float[] into){
-        into[0]=-from.get(0).getAsFloat()*UNIT;into[1]=from.get(1).getAsFloat()*UNIT;into[2]=from.get(2).getAsFloat()*UNIT;into[3]=from.get(3).getAsFloat()*UNIT;
+    private static float[] box(com.google.gson.JsonArray from){
+        return new float[]{-from.get(0).getAsFloat()*UNIT,from.get(1).getAsFloat()*UNIT,from.get(2).getAsFloat()*UNIT,from.get(3).getAsFloat()*UNIT};
     }
-    /** From its shoulder's joint down the arm (blocks at the arm's size 1): to its knuckles, to where the upper arm's cubes end, and to where the forearm's begin. */
-    public static float knuckles(){load();return knuckles;}
-    public static float upperEnd(){load();return upperEnd;}
-    public static float forearmTop(){load();return forearmTop;}
-    /** How far up each end of the arm it is wound once its coils are whole (blocks), and how many turns that is. */
-    static float wound(){load();return wound;}
-    static float turns(){return wound()/PITCH;}
-    /** What it is wound round at the upper arm's end and at the forearm's top (x and z of its middle from the axis, half its width and depth: blocks). */
-    static float[] upper(){load();return upper.clone();}
-    static float[] forearm(){load();return forearm.clone();}
+    /** From its shoulder's joint down the arm to its knuckles (blocks at the arm's size 1): as far in either skin (its fist lands where its skill says). */
+    public static float knuckles(){return arm(StoneSkin.ORIGINAL).knuckles();}
 
     static float smooth(float x){x=x<0?0:x>1?1:x;return x*x*(3-2*x);}
     /** How far up each end of the arm it is wound with {@code length} blocks of it run out. */
-    static float coil(float length){return wound()*smooth(length/COILED);}
+    static float coil(Arm arm,float length){return arm.wound()*smooth(length/COILED);}
     /** How far along the arm's axis from the nearer of its two ends (blocks; 0 on the coils, and smooth where the two are as near). */
     static float within(float a,float length){
         final float k=.03f;
@@ -162,15 +163,15 @@ public final class StoneThreads {
     }
     /**
      * Where the thread's middle is {@code a} blocks down the arm's axis from the upper arm's end (from {@code -coil} on
-     * the upper arm to {@code length+coil} on the forearm), {@code length} blocks of it run out: into {@code out},
-     * blocks across the arm (its x and z) from its axis. {@code swing}: 0 as it is this moment; 1 and -1 at the two ends
+     * the upper arm to {@code length+coil} on the forearm), {@code length} blocks of it run out of {@code arm}: into {@code
+     * out}, blocks across the arm (its x and z) from its axis. {@code swing}: 0 as it is this moment; 1 and -1 at the two ends
      * of its quiver's swing.
      */
-    static void at(float a,float length,float slack,float spin,float quiver,float ripple,float downX,float downZ,int swing,float[] out){
-        load();
+    static void at(Arm arm,float a,float length,float slack,float spin,float quiver,float ripple,float downX,float downZ,int swing,float[] out){
+        float[] upper=arm.upper(),forearm=arm.forearm();
         float rho=out(a,length);
         float s=length<=1e-6f?0:a/length;s=s<0?0:s>1?1:s;
-        // wound round the arm's own cubes: the upper arm's above, the forearm's below
+        // wound round the arm itself: the upper arm above, the forearm below
         float cx=upper[0]+(forearm[0]-upper[0])*s,cz=upper[1]+(forearm[1]-upper[1])*s;
         float hx=upper[2]+(forearm[2]-upper[2])*s,hz=upper[3]+(forearm[3]-upper[3])*s;
         double turn=SPIN*length+turned(a,length),angle=Math.PI*2*turn;
@@ -217,14 +218,13 @@ public final class StoneThreads {
         final float[] x=new float[MOST],y=new float[MOST],z=new float[MOST],along=new float[MOST],out=new float[MOST];
     }
     /** Lays the middle line out into {@code line}: finer where it turns, no piece longer than PIECE. */
-    static void line(float length,float slack,float spin,float quiver,float ripple,float downX,float downZ,int swing,Line line){
-        load();
+    static void line(Arm arm,float length,float slack,float spin,float quiver,float ripple,float downX,float downZ,int swing,Line line){
         line.n=0;
         if(length<=0)return;
-        float coil=coil(length),end=length+coil,a=-coil;float[] p=new float[2];
+        float coil=coil(arm,length),end=length+coil,a=-coil;float[] p=new float[2];
         float along=0;
         while(true){
-            at(a,length,slack,spin,quiver,ripple,downX,downZ,swing,p);
+            at(arm,a,length,slack,spin,quiver,ripple,downX,downZ,swing,p);
             int i=line.n++;
             line.x[i]=p[0];line.y[i]=-a;line.z[i]=p[1];line.out[i]=out(a,length);
             if(i>0){
@@ -245,12 +245,12 @@ public final class StoneThreads {
     }
 
     /**
-     * Lays the thread out as ribbons facing the eye, in the space {@code pose} turns the arm's own into (the eye at its
-     * origin: the game's view). The arm's axis is at ({@code axisX}, {@code axisZ}), the upper arm's end at {@code top}
+     * Lays the thread run out of {@code arm} out as ribbons facing the eye, in the space {@code pose} turns the arm's own
+     * into (the eye at its origin: the game's view). The arm's axis is at ({@code axisX}, {@code axisZ}), the upper arm's end at {@code top}
      * (the arm's own y, blocks). {@code pixel}: how wide a pixel is a block from the eye (blocks; 0: it is drawn as wide as
      * it is, as near), and {@code screen} the screen's height in pixels. Returns how many pieces it gave.
      */
-    public static int lay(Matrix4f pose,float axisX,float top,float axisZ,float length,float slack,float spin,float quiver,float ripple,float downX,float downZ,float pixel,float screen,Sink sink){
+    static int lay(Arm arm,Matrix4f pose,float axisX,float top,float axisZ,float length,float slack,float spin,float quiver,float ripple,float downX,float downZ,float pixel,float screen,Sink sink){
         if(length<=0)return 0;
         Line line=LINE.get();
         // the way the arm's axis and the world's up lie as seen: which side of the thread is its lit one
@@ -258,12 +258,12 @@ public final class StoneThreads {
         if(axis.lengthSquared()>1e-12f)axis.normalize();
         if(high.lengthSquared()>1e-12f)high.normalize();else high.set(0,1,0);
         int given=0;
-        line(length,slack,spin,quiver,ripple,downX,downZ,0,line);
+        line(arm,length,slack,spin,quiver,ripple,downX,downZ,0,line);
         given+=ribbons(pose,axisX,top,axisZ,line,axis,high,pixel,screen,1,true,sink);
         if(quiver>.02f){
             float faint=BLUR*Math.min(1,quiver*1.5f);
             for(int swing=-1;swing<=1;swing+=2){
-                line(length,slack,spin,quiver,ripple,downX,downZ,swing,line);
+                line(arm,length,slack,spin,quiver,ripple,downX,downZ,swing,line);
                 given+=ribbons(pose,axisX,top,axisZ,line,axis,high,pixel,screen,faint,false,sink);
             }
         }

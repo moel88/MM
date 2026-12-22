@@ -22,7 +22,7 @@ import static dev.sangwoo.celestialfall.stand.StoneFreeStance.*;
  * heavier one) while the other is torn back; its arms a little bigger through it and bigger still as each stretches out;
  * afterimages of its arms alone, pale blue and see-through, fly with it a little out of step and to every side. Let go,
  * its fists go back to the guard and it goes back to its place at its user's shoulder. Everything is a function of the
- * rush's clock. The model the user made is not changed: its bones turn and its arms are drawn bigger from their shoulders.
+ * rush's clock. Neither of its bodies is changed: its bones turn and its arms are drawn bigger from their shoulders.
  */
 public final class StoneRush {
     /** A fist every HALF seconds: the beat of the recording its user sent (46 beats in its 4.7 seconds; the other stands' .08 to .088). */

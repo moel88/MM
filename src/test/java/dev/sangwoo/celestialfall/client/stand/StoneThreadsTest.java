@@ -19,30 +19,43 @@ import static org.junit.jupiter.api.Assertions.*;
  * its two ends and never moving there, coming away in a spiral to one line along the arm's axis; taut, rippling as it
  * flies, quivering as the blow lands, hanging in soft curves when loose; without a break however long; drawn facing the
  * eye with a picture of its own, never too narrow to see. Nothing of the model or its texture is read or changed for it.
+ * (2.230.0) All of it so on either of its skins' arms ({@link StoneThreads.Arm}).
  */
 class StoneThreadsTest {
     static final float[] LENGTHS={.02f,.1f,.3f,.7f,1,3,7,10};
-    @Test void itIsOneThinThreadWithAPictureOfItsOwn()throws Exception{
-        try(var in=StoneThreadsTest.class.getResourceAsStream("/assets/celestialfall/stands/stone_free_threads.json");
+    @Test void itIsOneThinThreadWithAPictureOfItsOwn()throws Exception{for(var skin:StoneSkin.values())thin(skin);}
+    @Test void itIsWoundOnTheArmsCubesAtItsEndsAndNeverMovesThere(){for(var skin:StoneSkin.values())wound(arm(skin));}
+    @Test void itComesAwayInASpiralToOneLineAlongTheArm(){for(var skin:StoneSkin.values())comesAway(arm(skin));}
+    @Test void itRunsWithoutABreakHoweverLongAndWhateverItDoes(){for(var skin:StoneSkin.values())runs(arm(skin));}
+    @Test void tautItIsStraightLooseItHangsAndItQuiversAsTheBlowLands(){for(var skin:StoneSkin.values())hangs(arm(skin));}
+    @Test void itIsDrawnFacingTheEyeNeverTooNarrowToSee(){for(var skin:StoneSkin.values())faces(arm(skin));}
+    /** What its skill counts on is the same in either skin: its knuckles as far down its arm from its shoulder, its arm cut at its elbow. */
+    @Test void eitherSkinsArmIsAsLong(){
+        assertEquals(arm(StoneSkin.PIXEL).knuckles(),knuckles(),1e-6);assertEquals(10/16f,knuckles(),1e-6);
+        assertEquals(arm(StoneSkin.PIXEL).upperEnd(),arm(StoneSkin.ORIGINAL).upperEnd(),.51f/16);
+    }
+    private static void thin(StoneSkin skin)throws Exception{
+        Arm arm=arm(skin);
+        try(var in=StoneThreadsTest.class.getResourceAsStream(skin.threads);
             var png=StoneThreadsTest.class.getResourceAsStream("/assets/celestialfall/textures/entity/stone_free_thread.png")){
             var o=JsonParser.parseReader(new InputStreamReader(in,StandardCharsets.UTF_8)).getAsJsonObject();
             // no strands, and nothing of the model's texture: where the arm is cut and what the thread is wound round
             assertFalse(o.has("texels"),"one thread, not strands in the texture's colours");
-            var arm=o.getAsJsonObject("arm");
-            assertEquals(arm.get("knuckles").getAsFloat()/16,knuckles(),1e-6);
-            assertEquals(arm.get("upper_end").getAsFloat()/16,upperEnd(),1e-6);assertEquals(arm.get("forearm_top").getAsFloat()/16,forearmTop(),1e-6);
-            assertTrue(forearmTop()>0&&forearmTop()<=upperEnd()&&upperEnd()<knuckles(),"the cut is at its elbow, its hand whole below it");
+            var is=o.getAsJsonObject("arm");
+            assertEquals(is.get("knuckles").getAsFloat()/16,arm.knuckles(),1e-6);
+            assertEquals(is.get("upper_end").getAsFloat()/16,arm.upperEnd(),1e-6);assertEquals(is.get("forearm_top").getAsFloat()/16,arm.forearmTop(),1e-6);
+            assertTrue(arm.forearmTop()>0&&arm.forearmTop()<=arm.upperEnd()&&arm.upperEnd()<arm.knuckles(),"the cut is at its elbow, its hand whole below it");
             var wound=o.getAsJsonObject("wound");
-            assertEquals(wound.get("units").getAsFloat()/16,wound(),1e-6);
-            for(float[] box:new float[][]{upper(),forearm()}){
+            assertEquals(wound.get("units").getAsFloat()/16,arm.wound(),1e-6);
+            for(float[] box:new float[][]{arm.upper(),arm.forearm()}){
                 assertTrue(box[2]>1f/16&&box[2]<2.2f/16&&box[3]>1f/16&&box[3]<2.2f/16,"the arm's own cubes there: "+java.util.Arrays.toString(box));
                 assertTrue(Math.abs(box[0])<.5f/16&&Math.abs(box[1])<.5f/16,"about the arm's axis");
             }
             // (the model is mirrored across its x as it is drawn)
-            assertEquals(-wound.getAsJsonArray("upper").get(0).getAsFloat()/16,upper()[0],1e-6);
+            assertEquals(-wound.getAsJsonArray("upper").get(0).getAsFloat()/16,arm.upper()[0],1e-6);
             // thin as sewing thread beside the arm, its turns side by side on it
-            assertTrue(RADIUS*2<upper()[2]*2/6,"far thinner than the arm");
-            assertTrue(PITCH>=RADIUS*2&&PITCH<RADIUS*2.6f,"wound turn beside turn");assertTrue(turns()>1.5f&&turns()<4,"a few turns: "+turns());
+            assertTrue(RADIUS*2<arm.upper()[2]*2/6,"far thinner than the arm");
+            assertTrue(PITCH>=RADIUS*2&&PITCH<RADIUS*2.6f,"wound turn beside turn");assertTrue(arm.turns()>1.5f&&arm.turns()<4,"a few turns: "+arm.turns());
             // its picture: pale sky blue and white, solid along its middle, nothing at its edges, the same at both ends of its width
             var image=ImageIO.read(png);
             assertEquals(64,image.getWidth());assertEquals(32,image.getHeight());
@@ -66,15 +79,15 @@ class StoneThreadsTest {
             for(int x=0;x<64;x++)assertEquals(image.getRGB(0,24),image.getRGB(x,24),"plain from far");
         }
     }
-    @Test void itIsWoundOnTheArmsCubesAtItsEndsAndNeverMovesThere(){
+    private static void wound(Arm arm){
         float[] p=new float[2],q=new float[2];
         for(float length:LENGTHS){
-            float coil=coil(length);
-            assertTrue(coil>=0&&coil<=wound()+1e-6);
+            float coil=coil(arm,length);
+            assertTrue(coil>=0&&coil<=arm.wound()+1e-6);
             for(int end=0;end<2;end++)for(int i=0;i<=40;i++){
                 float a=end==0?-coil*i/40:length+coil*i/40;
-                float[] box=end==0?upper():forearm();
-                at(a,length,0,0,0,0,0,-1,0,p);
+                float[] box=end==0?arm.upper():arm.forearm();
+                at(arm,a,length,0,0,0,0,0,-1,0,p);
                 assertEquals(1,out(a,length),1e-6,"on the arm");
                 // off its faces all the way round: never inside the cubes, never floating far off them
                 float dx=Math.abs(p[0]-box[0])-box[2],dz=Math.abs(p[1]-box[1])-box[3];
@@ -83,24 +96,24 @@ class StoneThreadsTest {
                 assertTrue(CLEAR>=RADIUS,"its whole thickness outside the arm");
                 // and there whatever it does between: loose, rippling, quivering, at any moment
                 for(float slack:new float[]{0,.4f,1})for(float clock:new float[]{0,.37f,1.1f})for(int swing=-1;swing<=1;swing++){
-                    at(a,length,slack,clock,1,1,.7f,-.7f,swing,q);
+                    at(arm,a,length,slack,clock,1,1,.7f,-.7f,swing,q);
                     assertEquals(p[0],q[0],1e-6,"its end does not move");assertEquals(p[1],q[1],1e-6);
                 }
             }
         }
         // the coils grow with the first of the thread, from nothing
-        assertEquals(0,coil(0),1e-9);assertEquals(wound(),coil(COILED),1e-6);assertEquals(wound(),coil(10),1e-6);
-        float last=0;for(float l=0;l<=COILED;l+=.002f){float c=coil(l);assertTrue(c>=last-1e-6&&c-last<wound()*.02f,"no step in the coil at "+l);last=c;}
+        assertEquals(0,coil(arm,0),1e-9);assertEquals(arm.wound(),coil(arm,COILED),1e-6);assertEquals(arm.wound(),coil(arm,10),1e-6);
+        float last=0;for(float l=0;l<=COILED;l+=.002f){float c=coil(arm,l);assertTrue(c>=last-1e-6&&c-last<arm.wound()*.02f,"no step in the coil at "+l);last=c;}
         // as it runs out it turns about the arm: the coils are seen to unwind
-        at(-coil(3)*.5f,3,0,0,0,0,0,-1,0,p);at(-coil(3)*.5f,3.4f,0,0,0,0,0,-1,0,q);
-        assertTrue(Math.hypot(p[0]-q[0],p[1]-q[1])>upper()[2]*.5,"turned as more of it ran out");
+        at(arm,-coil(arm,3)*.5f,3,0,0,0,0,0,-1,0,p);at(arm,-coil(arm,3)*.5f,3.4f,0,0,0,0,0,-1,0,q);
+        assertTrue(Math.hypot(p[0]-q[0],p[1]-q[1])>arm.upper()[2]*.5,"turned as more of it ran out");
     }
-    @Test void itComesAwayInASpiralToOneLineAlongTheArm(){
+    private static void comesAway(Arm arm){
         float[] p=new float[2];
         // far from both ends: on the axis, a single straight line
         for(float length:new float[]{1,3,7,10})for(float s=.2f;s<=.8f;s+=.05f){
             float a=length*s;if(within(a,length)<GATHER)continue;
-            at(a,length,0,.3f,0,0,0,-1,0,p);
+            at(arm,a,length,0,.3f,0,0,0,-1,0,p);
             assertEquals(0,p[0],1e-6,"on the arm's axis at "+a+" of "+length);assertEquals(0,p[1],1e-6);assertEquals(0,out(a,length),1e-6);
         }
         // coming away: ever nearer the axis, turning all the while, its turns opening
@@ -120,18 +133,18 @@ class StoneThreadsTest {
         // turned() is what turning() adds up to
         for(float l:new float[]{.2f,1,6}){
             double sum=0;float step=.0005f;
-            for(float a=-coil(l);a<l+coil(l);a+=step)sum+=turning(a+step*.5f,l)*step;
-            assertEquals(turned(l+coil(l),l)-turned(-coil(l),l),sum,.03,"turns along "+l);
+            for(float a=-coil(arm,l);a<l+coil(arm,l);a+=step)sum+=turning(a+step*.5f,l)*step;
+            assertEquals(turned(l+coil(arm,l),l)-turned(-coil(arm,l),l),sum,.03,"turns along "+l);
         }
         // with little of it out the two spirals are one spring between the arm's two ends
-        at(.05f,.1f,0,0,0,0,0,-1,0,p);assertTrue(Math.hypot(p[0],p[1])>upper()[2]*.5,"still out round the arm half way along a short one");
+        at(arm,.05f,.1f,0,0,0,0,0,-1,0,p);assertTrue(Math.hypot(p[0],p[1])>arm.upper()[2]*.5,"still out round the arm half way along a short one");
     }
-    @Test void itRunsWithoutABreakHoweverLongAndWhateverItDoes(){
+    private static void runs(Arm arm){
         var line=new Line();
         for(float length:LENGTHS)for(float slack:new float[]{0,.5f,1})for(float quiver:new float[]{0,1})for(int swing=-1;swing<=1;swing++){
-            line(length,slack,.4f,quiver,1-slack,1,0,swing,line);
+            line(arm,length,slack,.4f,quiver,1-slack,1,0,swing,line);
             assertTrue(line.n>=2&&line.n<=MOST,"pieces: "+line.n);
-            float coil=coil(length);
+            float coil=coil(arm,length);
             assertEquals(coil,line.y[0],1e-6,"from the top of its coil on the upper arm");assertEquals(-length-coil,line.y[line.n-1],1e-5,"to the end of its coil on the forearm");
             for(int i=1;i<line.n;i++){
                 assertTrue(Float.isFinite(line.x[i])&&Float.isFinite(line.z[i]));
@@ -146,12 +159,12 @@ class StoneThreadsTest {
         // as it grows nothing of it jumps: on its coil, an eighth of the way and half way along it goes no faster than the
         // thread itself unwinds (a turn for each PITCH run out at the most, and the whole of it turning a little)
         float[] p=new float[2],last=new float[2];
-        float step=.001f,most=(step/PITCH+SPIN*step)*(4*(forearm()[2]+forearm()[3])+7*CLEAR)+step;
+        float step=.001f,most=(step/PITCH+SPIN*step)*(4*(arm.forearm()[2]+arm.forearm()[3])+7*CLEAR)+step;
         for(float part:new float[]{-.5f,.125f,.5f}){
             boolean first=true;
             for(float length=step;length<=10;length+=step){
-                float a=part<0?-coil(length)*.5f:length*part;
-                at(a,length,0,0,0,0,0,-1,0,p);
+                float a=part<0?-coil(arm,length)*.5f:length*part;
+                at(arm,a,length,0,0,0,0,0,-1,0,p);
                 if(!first)assertTrue(Math.hypot(p[0]-last[0],p[1]-last[1])<=most,"it jumps at "+part+" as it grows to "+length+": "+Math.hypot(p[0]-last[0],p[1]-last[1]));
                 // and once it is long, hardly at all: its coil turns slowly, its middle is still
                 if(!first&&length>3)assertTrue(Math.hypot(p[0]-last[0],p[1]-last[1])<(part<0?.002:1e-5),"it moves at "+part+" as it grows to "+length);
@@ -162,46 +175,46 @@ class StoneThreadsTest {
             assertTrue(Math.abs(turned(a,length+step)-turned(a,length))<1e-4,"the spiral off the upper arm stays as it is as more runs out");
         // and as time passes, loose and quivering
         for(float slack:new float[]{0,1}){
-            at(3,6,slack,0,1,1,0,-1,0,last);
+            at(arm,3,6,slack,0,1,1,0,-1,0,last);
             for(float t=1/240f;t<=1;t+=1/240f){
-                at(3,6,slack,t,1,1,0,-1,0,p);
+                at(arm,3,6,slack,t,1,1,0,-1,0,p);
                 assertTrue(Math.hypot(p[0]-last[0],p[1]-last[1])<.06,"it jumps in time at "+t);
                 last[0]=p[0];last[1]=p[1];
             }
         }
     }
     private static double sq(double v){return v*v;}
-    @Test void tautItIsStraightLooseItHangsAndItQuiversAsTheBlowLands(){
+    private static void hangs(Arm arm){
         float[] taut=new float[2],loose=new float[2],later=new float[2],p=new float[2];
         // taut and still: on the axis, nothing of it moving with time
-        at(3,6,0,0,0,0,0,-1,0,taut);at(3,6,0,.7f,0,0,0,-1,0,later);
+        at(arm,3,6,0,0,0,0,0,-1,0,taut);at(arm,3,6,0,.7f,0,0,0,-1,0,later);
         assertEquals(0,taut[0],1e-6);assertEquals(0,taut[1],1e-6);assertEquals(0,later[0],1e-6);assertEquals(0,later[1],1e-6);
         // loose: it hangs the way that is down for it, in curves that move
-        at(3,6,1,0,0,0,1,0,0,loose);at(3,6,1,.2f,0,0,1,0,0,later);
+        at(arm,3,6,1,0,0,0,1,0,0,loose);at(arm,3,6,1,.2f,0,0,1,0,0,later);
         assertTrue(loose[0]>.12&&loose[0]<=SAG_MOST+WAVE_MOST*1.4f,"it sags: "+loose[0]);
         assertTrue(Math.hypot(later[0]-loose[0],later[1]-loose[1])>.005,"and its curves run along it");
-        at(5,10,1,0,0,0,1,0,0,p);assertTrue(Math.hypot(p[0],p[1])<=SAG_MOST+WAVE_MOST*1.9f,"however long, no further than that");
+        at(arm,5,10,1,0,0,0,1,0,0,p);assertTrue(Math.hypot(p[0],p[1])<=SAG_MOST+WAVE_MOST*1.9f,"however long, no further than that");
         // flying out: small ripples, far smaller than the sag
-        float most=0;for(float t=0;t<1;t+=.01f){at(3,6,0,t,0,1,0,-1,0,p);most=Math.max(most,(float)Math.hypot(p[0],p[1]));}
+        float most=0;for(float t=0;t<1;t+=.01f){at(arm,3,6,0,t,0,1,0,-1,0,p);most=Math.max(most,(float)Math.hypot(p[0],p[1]));}
         assertTrue(most>.01&&most<=RIPPLE_MOST*1.5f,"ripples: "+most);
         // the blow lands: it quivers about its line, between the two ends of its swing, and is still again as the quiver dies
         float low=9,high=-9;
-        for(float t=0;t<1;t+=.002f){at(3,6,0,t,1,0,0,-1,0,p);low=Math.min(low,p[1]);high=Math.max(high,p[1]);}
+        for(float t=0;t<1;t+=.002f){at(arm,3,6,0,t,1,0,0,-1,0,p);low=Math.min(low,p[1]);high=Math.max(high,p[1]);}
         assertTrue(high>.02&&low<-.02,"it swings both ways: "+low+" to "+high);
         float[] up=new float[2],down=new float[2];
-        at(3,6,0,0,1,0,0,-1,1,up);at(3,6,0,0,1,0,0,-1,-1,down);
+        at(arm,3,6,0,0,1,0,0,-1,1,up);at(arm,3,6,0,0,1,0,0,-1,-1,down);
         assertEquals(-up[1],down[1],1e-6,"the two ends of its swing");assertTrue(Math.abs(up[1])>=Math.max(high,-low)*.6f&&Math.abs(up[1])<=QUIVER_MOST);
-        at(3,6,0,.3f,.5f,0,0,-1,0,p);at(3,6,0,.3f,1,0,0,-1,0,later);assertEquals(later[1]*.5f,p[1],1e-6,"dying away with its strength");
-        at(3,6,0,.3f,0,0,0,-1,0,p);assertEquals(0,p[1],1e-9);
+        at(arm,3,6,0,.3f,.5f,0,0,-1,0,p);at(arm,3,6,0,.3f,1,0,0,-1,0,later);assertEquals(later[1]*.5f,p[1],1e-6,"dying away with its strength");
+        at(arm,3,6,0,.3f,0,0,0,-1,0,p);assertEquals(0,p[1],1e-9);
         // a thread, not a wobbling rope: its quiver is small beside its length
         assertTrue(QUIVER_MOST<.1f&&RIPPLE_MOST<.1f);
     }
-    @Test void itIsDrawnFacingTheEyeNeverTooNarrowToSee(){
+    private static void faces(Arm arm){
         // the arm level, pointing away to the right of an eye six blocks off: its axis along x, as seen
         var pose=new Matrix4f().translate(-2,-.3f,-6).rotateZ((float)Math.toRadians(90));
         float pixel=2/(1.732f*1080),screen=1080;
         List<float[]> far=new ArrayList<>(),near=new ArrayList<>();
-        int given=lay(pose,.1f,2,-.05f,4,0,0,0,0,0,-1,pixel,screen,(c,u0,u1,v0,v1,a0,a1)->{
+        int given=lay(arm,pose,.1f,2,-.05f,4,0,0,0,0,0,-1,pixel,screen,(c,u0,u1,v0,v1,a0,a1)->{
             for(float v:c)assertTrue(Float.isFinite(v));
             assertTrue(u1>u0,"along its picture");assertTrue(a0>=0&&a0<=1&&a1>=0&&a1<=1);
             if(v0==FAR_V0){assertEquals(FAR_V1,v1);assertEquals(1,a0,1e-6);far.add(c.clone());}
@@ -234,7 +247,7 @@ class StoneThreadsTest {
         assertTrue(pixels>=LEAST*screen*.85f&&pixels<=LEAST*screen*1.3f,"a few pixels wide six blocks off: "+pixels);
         assertTrue(LEAST*1080>=3&&LEAST*1080<=5,"no narrower than can be seen, no wider than a thread");
         // from the top of its coil on the upper arm to the end of its coil on the forearm (the arm's own down is the eye's right here)
-        assertEquals(4+wound()*2,x1-x0,.05,"its whole length");
+        assertEquals(4+arm.wound()*2,x1-x0,.05,"its whole length");
         // near enough, its twist shows; far off it is a plain line
         assertEquals(1,near(RADIUS,1,pixel),1e-6);assertEquals(0,near(half(30,0,pixel,screen),30,pixel),1e-6);
         assertEquals(1,near(RADIUS,5,0),1e-6,"with no screen to go by: as it is");assertEquals(RADIUS,half(5,0,0,screen),1e-9);
@@ -242,7 +255,7 @@ class StoneThreadsTest {
         // seen from close by: its twist over the plain line, a little nearer the eye, fading in with its width on the screen
         var close=new Matrix4f().translate(-.5f,-.2f,-1.2f).rotateZ((float)Math.toRadians(90));
         int[] count={0,0};float[] solid={0};
-        lay(close,.1f,2,-.05f,1,0,0,0,0,0,-1,pixel,screen,(c,u0,u1,v0,v1,a0,a1)->{
+        lay(arm,close,.1f,2,-.05f,1,0,0,0,0,0,-1,pixel,screen,(c,u0,u1,v0,v1,a0,a1)->{
             if(v0==FAR_V0){count[0]++;return;}
             count[1]++;solid[0]=Math.max(solid[0],a0);
             assertTrue(a0>0||a1>0);
@@ -251,10 +264,10 @@ class StoneThreadsTest {
         assertEquals(1,solid[0],1e-6);
         // quivering, it is drawn at the two ends of its swing as well, faint
         int[] faint={0};
-        int more=lay(pose,.1f,2,-.05f,4,0,0,1,0,0,-1,pixel,screen,(c,u0,u1,v0,v1,a0,a1)->{if(v0==FAR_V0&&a0<.99f){assertEquals(BLUR,a0,1e-6);faint[0]++;}});
+        int more=lay(arm,pose,.1f,2,-.05f,4,0,0,1,0,0,-1,pixel,screen,(c,u0,u1,v0,v1,a0,a1)->{if(v0==FAR_V0&&a0<.99f){assertEquals(BLUR,a0,1e-6);faint[0]++;}});
         assertTrue(faint[0]>=far.size()*2-4&&more>given,"three of it as it quivers");
         // the arm whole: nothing of it
-        assertEquals(0,lay(pose,0,0,0,0,0,0,0,0,0,-1,pixel,screen,(c,u0,u1,v0,v1,a0,a1)->fail("no thread in an arm that is whole")));
+        assertEquals(0,lay(arm,pose,0,0,0,0,0,0,0,0,0,-1,pixel,screen,(c,u0,u1,v0,v1,a0,a1)->fail("no thread in an arm that is whole")));
     }
     @Test void theLineRoundABoxLiesOffItsFacesAllTheWayRound(){
         double hx=.09,hz=.11,off=.02,whole=4*(hx+hz)+Math.PI*2*off;

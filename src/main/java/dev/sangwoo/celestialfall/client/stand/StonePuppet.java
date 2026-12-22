@@ -14,8 +14,11 @@ final class StonePuppet extends StoneFreeEntity {
     /** Ids no server entity has (GeckoLib keeps each body's animation by its id), apart from the other stands' puppets'. */
     private static int next=-8_000_000;
     final StoneFreeLook look=new StoneFreeLook();
+    /** (2.230.0) The skin it is drawn in: its user's (StonePresence sets it every frame). */
+    StoneSkin skin=StoneSkin.ORIGINAL;
     StonePuppet(World world){super(StoneFree.TYPE,world);setId(next--);}
     @Override public StoneFreeLook look(float delta){return look;}
+    @Override public int skin(){return skin.number();}
     @Override public boolean canHit(){return false;}
     /** Puts it where it is drawn this frame, facing {@code yaw} (no motion between ticks: it is placed every frame). */
     void place(net.minecraft.util.math.Vec3d where,float yaw){

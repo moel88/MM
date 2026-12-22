@@ -18,12 +18,14 @@ import static org.junit.jupiter.api.Assertions.*;
  * its stances (tools/stand/make_stone_free.py: at rest with its hand on its hip, the pose it opens into, curled up), its
  * idle on top of them ({@link StoneFreeMotion}: breathing, floating, its hips swaying, its loose hand's fingers rippling
  * once every two breaths) and what trails on it as it follows its user ({@link GoldFollow}). All of it turns the bones of
- * the model the user made; the model's own files are held to what was sent by {@link StoneFreeModelTest}.
+ * the model the user made, which is its skin "픽셀" since 2.230.0 (its files are held to what was sent by {@link
+ * StoneFreePixelModelTest}); its own look has the same joints, those for its fingers and feet aside (StoneFreeModelTest),
+ * so the same stances and the same idle turn it.
  */
 class StoneFreeMotionTest {
     /** The bones of the model the user made, in its order. */
     static List<String> bones()throws Exception{
-        try(var in=StoneFreeMotionTest.class.getResourceAsStream("/assets/celestialfall/geo/entity/stone_free.geo.json")){
+        try(var in=StoneFreeMotionTest.class.getResourceAsStream("/assets/celestialfall/geo/entity/stone_free_pixel.geo.json")){
             var list=new ArrayList<String>();
             for(var b:JsonParser.parseReader(new InputStreamReader(in,StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones"))
                 list.add(b.getAsJsonObject().get("name").getAsString());

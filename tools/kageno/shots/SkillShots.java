@@ -100,12 +100,12 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * the figure stands "sfw" blocks (3) ahead of where the player faces, facing back ("syaw" turns it that many degrees
  * more), in "stance=idle" or "stance=hero". Its clock is the shot's own (client ticks from its start); film it with
  * "orbit=" centred on it (FW = sfw) and "fov=" for that camera. "STANCE_HERO@n" and "STANCE_IDLE@n" change its stance.
- * (2.189.0) "figure=stonefree" stands Stone Free's figure instead (no stances).
+ * (2.189.0) "figure=stonefree" stands Stone Free's figure instead (no stances; 2.230.0, "skin=pixel" in that skin).
  * (2.225.0) "figure=crimson" stands King Crimson's figure instead ("stance=idle|stand|summon").
  * (2.168.0) "figure=diamond" stands Crazy Diamond's figure instead; "figure=three" stands Gold Experience, Crazy
  * Diamond and Star Platinum side by side ("gap" blocks apart) to see their sizes together. (2.229.0) "figure=sculpted"
- * stands the four whose bodies are sculpted out of blocks side by side: from the camera's left King Crimson, Star
- * Platinum, Gold Experience and Crazy Diamond.
+ * stands those whose bodies are sculpted out of blocks side by side: from the camera's left King Crimson, Star
+ * Platinum, Gold Experience, Crazy Diamond and (2.230.0) Stone Free, which has no stances.
  *
  * <p>"slamfollow=1" (2.128.1): the "orbit=" camera goes with the slam's body as it is drawn, up its rise and down its dive
  * (to see the body's motion from near all the way).
@@ -2447,17 +2447,19 @@ public final class SkillShots implements ClientModInitializer {
                 // 2.168.0: "figure=diamond" stands Crazy Diamond's figure there (stance=idle|hero|stand|summon); "figure=three"
                 // stands Gold Experience, Crazy Diamond and Star Platinum side by side ("gap" blocks apart), in that order from
                 // the camera's left
-                // 2.189.0: "figure=stonefree" stands Stone Free's figure there (the model the user made; it has no stances)
+                // 2.189.0: "figure=stonefree" stands Stone Free's figure there (it has no stances)
                 // 2.225.0: "figure=crimson" stands King Crimson's figure there (stance=idle|stand|summon)
-                // 2.229.0: "figure=sculpted" stands the four whose bodies are sculpted out of blocks there side by side ("gap"
-                // blocks apart), from the camera's left King Crimson, Star Platinum, Gold Experience and Crazy Diamond
+                // 2.229.0: "figure=sculpted" stands those whose bodies are sculpted out of blocks there side by side ("gap"
+                // blocks apart), from the camera's left King Crimson, Star Platinum, Gold Experience, Crazy Diamond and (2.230.0) Stone Free
                 if("sculpted".equals(opts.get("figure"))){
                     var side=net.minecraft.util.math.Vec3d.fromPolar(0,p.getYaw()+90).multiply(opt("gap",1.8f));String stance=opts.getOrDefault("stance","idle");
                     var crimson=dev.sangwoo.celestialfall.stand.KingCrimson.TYPE.create(w);crimson.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.KingCrimsonStance.NAMES.indexOf(stance)));
                     var star=dev.sangwoo.celestialfall.stand.StarPlatinum.TYPE.create(w);star.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.StarPlatinumStance.NAMES.indexOf(stance)));
                     var gold=dev.sangwoo.celestialfall.stand.GoldExperience.TYPE.create(w);gold.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.GoldExperienceStance.NAMES.indexOf(stance)));
                     var diamond=dev.sangwoo.celestialfall.stand.CrazyDiamond.TYPE.create(w);diamond.setStance(Math.max(0,dev.sangwoo.celestialfall.stand.CrazyDiamondStance.NAMES.indexOf(stance)));
-                    net.minecraft.entity.mob.MobEntity[] row={crimson,star,gold,diamond};
+                    // (2.230.0) and Stone Free, as its model is built (its figure has no stances)
+                    var stone=dev.sangwoo.celestialfall.stand.StoneFree.TYPE.create(w);
+                    net.minecraft.entity.mob.MobEntity[] row={crimson,star,gold,diamond,stone};
                     for(int i=0;i<row.length;i++){
                         var e=row[i];var q=at.add(side.multiply(i-(row.length-1)/2d));
                         e.refreshPositionAndAngles(q.x,q.y,q.z,yaw,0);e.setHeadYaw(yaw);e.setBodyYaw(yaw);
@@ -2473,6 +2475,8 @@ public final class SkillShots implements ClientModInitializer {
                 }
                 if("stonefree".equals(opts.get("figure"))){
                     var stone=dev.sangwoo.celestialfall.stand.StoneFree.TYPE.create(w);
+                    // (2.230.0) "skin=pixel": in that skin
+                    stone.setSkin(Math.max(0,dev.sangwoo.celestialfall.stand.StandSkins.number("stone_free",opts.getOrDefault("skin","original"))));
                     stone.refreshPositionAndAngles(at.x,at.y,at.z,yaw,0);stone.setHeadYaw(yaw);stone.setBodyYaw(yaw);
                     log.append("  stone free figure ").append(w.spawnEntity(stone)?"stands":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f%n",at.x,at.y,at.z,yaw));return;
                 }

@@ -16,7 +16,7 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import static net.minecraft.server.command.CommandManager.literal;
 
-/** Stone Free's entity and its OP command (2.189.0): the figure to look at the model the user made in the game. */
+/** Stone Free's entity and its OP command (2.189.0): the figure to look at in the game, in either of its skins (2.230.0). */
 public final class StoneFree {
     public static EntityType<StoneFreeEntity> TYPE;
     private StoneFree(){}
@@ -26,17 +26,20 @@ public final class StoneFree {
         FabricDefaultAttributeRegistry.register(TYPE,StoneFreeEntity.attributes());
     }
     /**
-     * "/botand stonefree" summons the figure three blocks ahead, facing you, standing as the model is built (it has no
-     * stances yet: the model came without any); "/botand stonefree clear" removes the figures within 32 blocks.
+     * "/botand stonefree" summons the figure three blocks ahead, facing you, standing as its model is built (it has no
+     * stances); (2.230.0) with a skin's name ("/botand stonefree pixel") in that skin (StandSkins); "/botand stonefree
+     * clear" removes the figures within 32 blocks.
      */
     public static LiteralArgumentBuilder<ServerCommandSource> commands(){
-        return literal("stonefree").requires(source->source.hasPermissionLevel(2)).executes(c->summon(c.getSource()))
-            .then(literal("clear").executes(c->clear(c.getSource())));
+        var root=literal("stonefree").requires(source->source.hasPermissionLevel(2)).executes(c->summon(c.getSource(),0));
+        var skins=StandSkins.of("stone_free");
+        for(int k=0;k<skins.size();k++){int skin=k;root.then(literal(skins.get(k)).executes(c->summon(c.getSource(),skin)));}
+        return root.then(literal("clear").executes(c->clear(c.getSource())));
     }
-    private static int summon(ServerCommandSource source){
+    private static int summon(ServerCommandSource source,int skin){
         var world=source.getWorld();var figure=TYPE.create(world);if(figure==null)return 0;
         Vec3d at=source.getPosition().add(Vec3d.fromPolar(0,source.getRotation().y).multiply(3));float yaw=source.getRotation().y+180;
-        figure.refreshPositionAndAngles(at.x,at.y,at.z,yaw,0);figure.setHeadYaw(yaw);figure.setBodyYaw(yaw);
+        figure.refreshPositionAndAngles(at.x,at.y,at.z,yaw,0);figure.setHeadYaw(yaw);figure.setBodyYaw(yaw);figure.setSkin(skin);
         if(!world.spawnEntity(figure))return 0;
         source.sendFeedback(()->Text.translatable("message.botand.stone_free_spawned",figure.getName()),true);return 1;
     }

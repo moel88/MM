@@ -1,13 +1,16 @@
-"""Stone Free's stances (2.197.0, user request: "스톤프리도 다른 스탠드들 처럼 생기를 넣어주자"): the poses the model
-the user made takes as a stand, written as turns of its own bones (nothing of the model is changed: its bones, cubes and
-texture stay as tools/stand/import_stone_free.py wrote them; a bone turns whole about its own pivot, so a joint does not
-bend, it hinges).
+"""Stone Free's stances (2.197.0, user request: "스톤프리도 다른 스탠드들 처럼 생기를 넣어주자") for its two bodies: its own
+look (2.230.0: the body sculpted out of blocks, tools/stand/sculpt_stone_free.py) and its skin "픽셀" (its own look from
+2.189.0 to 2.229.0: the model the user made, tools/stand/import_stone_free.py, whose bones, cubes and texture stay as they
+are: a bone turns whole about its own pivot, so its joints do not bend, they hinge). Both have the same joints in the same
+places, so one set of stances turns either (its own look has no fingers and no feet: what a stance says of those is the
+skin's alone).
 
 usage: python3 tools/stand/make_stone_free.py [ASSETS]
 
-Writes stands/stone_free_poses.json (stance -> bone -> {"rot": degrees as Blockbench writes a turn, "pos": units}) and
-stands/stone_free_points.json (per stance: its lowest point and where its hands and feet are, in units from its feet at
-rest, the model facing -z, its right at -x: for the tests). A turn of +x tips a bone's top forward and swings a hanging
+Writes stands/stone_free_poses.json (stance -> bone -> {"rot": degrees as Blockbench writes a turn, "pos": units}) and, for
+each body, stands/stone_free_points.json and stands/stone_free_pixel_points.json (per stance: its lowest point and where its
+hands and feet are, in units from its feet at rest, the model facing -z, its right at -x: for the tests, and its own look's
+for the effects of its skills). A turn of +x tips a bone's top forward and swings a hanging
 one back; +y turns it to its own right; +z takes the right arm out (the left in) and tips the spine to its right.
 
 The stances (mine to choose; the user asked only that it be given life as the other stands are):
@@ -58,8 +61,9 @@ loaded and thrown (client StoneCombo goes guard -> load -> strike -> guard):
   cross_wind, cross    coiled the other way, its right fist at its ribs; turned right through into its right arm
   hook_wind, hook      dipped to its left, its left elbow up and out; swung round hard, the left arm bent level
   finish_wind, finish  wound up high and back on one leg, its right fist past its ear; driven through with its whole body
-It also writes stands/stone_free_threads.json, what the string of its strong punch is laid out by (client StoneThreads;
-2.201.0: one thread, wound on the arm's two ends, "실을 한 줄로 만들어"): "arm", the units from the right shoulder to the
+It also writes stands/stone_free_pixel_threads.json, what the string of its strong punch is laid out by on the model the
+user made (client StoneThreads; 2.201.0: one thread, wound on the arm's two ends, "실을 한 줄로 만들어"; its own look's is
+written by the tool that sculpts it): "arm", the units from the right shoulder to the
 knuckles with the arm straight, and from the shoulder to where the upper arm ends and the forearm begins (where the
 thread runs out between); and "wound", round what the thread is wound at each of those ends: the box of the arm's own
 cubes there (those lying along a quarter or more of the WOUND units from the end, plates and studs thinner than THIN
@@ -69,6 +73,7 @@ own picture is tools/stand/make_stone_thread.py's; the model and its texture are
 """
 import json
 import math
+import struct
 import sys
 from pathlib import Path
 
@@ -76,9 +81,10 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import preview_geo  # noqa: E402
+from sculpt import VERTEX  # noqa: E402
 
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / 'src/main/resources/assets/celestialfall'
-NAME = 'stone_free'
+NAME, SKIN = 'stone_free', 'stone_free_pixel'
 FINGERS = ('index', 'middle', 'ring', 'little')
 
 
@@ -690,8 +696,8 @@ POSES['finish'] = {
 ORDER = ('idle', 'hero', 'summon', 'guard', 'rush_l', 'rush_l_hi', 'rush_l_lo', 'rush_r', 'rush_r_hi', 'rush_r_lo', 'punch_wind', 'punch', 'sever_cast',
          'sever_pull', 'lasso_throw', 'lasso_swing', 'lasso_slam', 'lasso_wind', 'lasso_spin', 'lasso_heave',
          'beat_lean', 'beat_lean_l', 'jab_wind', 'jab', 'cross_wind', 'cross', 'hook_wind', 'hook', 'finish_wind', 'finish')
-# The thread its arm runs out on is wound round the arm's two ends: how far up each end (units), and how thin a cube
-# (a plate, a stud) is left out of what it is wound round.
+# The thread the arm of the model the user made runs out on is wound round the arm's two ends: how far up each end (units),
+# and how thin a cube (a plate, a stud) is left out of what it is wound round.
 WOUND = .9
 THIN = .4
 
@@ -717,10 +723,9 @@ def threads(geo):
                       'forearm': box(bones['right_forearm']['cubes'], fore - WOUND, fore)}}
 
 
-def points(geo, pose):
-    """Where the stance puts the model: every cube's corners through its bones' turns (as the game's model sets them)."""
-    g = geo['minecraft:geometry'][0]
-    bones = {b['name']: b for b in g['bones']}
+def placing(geo, pose):
+    """Where a stance takes what a bone of the skeleton carries: for a bone's name, a function of a place (n x 3 or 3)."""
+    bones = {b['name']: b for b in geo['minecraft:geometry'][0]['bones']}
 
     def chain(name):
         b = bones[name]
@@ -728,12 +733,77 @@ def points(geo, pose):
         R = preview_geo.rot_matrix(extra.get('rot', (0, 0, 0)))
         piv = np.array(b['pivot'], dtype=np.float64)
         off = np.array(extra.get('pos', (0, 0, 0)), dtype=np.float64)
-        here = lambda p, R=R, piv=piv, off=off: off + piv + R @ (p - piv)  # noqa: E731
+        here = lambda p, R=R, piv=piv, off=off: off + piv + (p - piv) @ R.T  # noqa: E731
         if 'parent' in b:
             up = chain(b['parent'])
             return lambda p: up(here(p))
         return here
+    return chain
 
+
+def shoulders(geo, chain):
+    pivots = {b['name']: np.array(b['pivot'], dtype=np.float64) for b in geo['minecraft:geometry'][0]['bones']}
+    return {f'{side}_shoulder': written(chain(f'{side}_arm')(pivots[f'{side}_arm'])) for side in ('right', 'left')}
+
+
+def written(place):
+    return [round(float(v), 4) for v in place]
+
+
+def load_body(path):
+    """The sculpted body (client GoldExperienceMesh reads the same file): its bones' names, every vertex where it is at rest
+    (the geo.json's units), its bones and how much of it each carries, and its quads."""
+    data = path.read_bytes()
+    if data[:4] != b'GEM2':
+        raise ValueError('not a stand body made of quads: ' + str(path))
+    (count,) = struct.unpack_from('>i', data, 4)
+    at, names = 8, []
+    for _ in range(count):
+        (n,) = struct.unpack_from('>H', data, at)
+        names.append(data[at + 2:at + 2 + n].decode('ascii'))
+        at += 2 + n
+    (n,) = struct.unpack_from('>i', data, at)
+    v = np.frombuffer(data, VERTEX, n, at + 4)
+    return names, v['p'][:, :3].astype(np.float64) * np.array([-16, 16, 16]), v['b'].astype(np.int64), v['w'].astype(np.float64)
+
+
+# where its own look's fist ends, on the middle of its arm (units), and how high up its shin the block it ends in goes
+FIST_END, FOOT_TOP = 12.0, 3.25
+
+
+def body_points(geo, body, pose):
+    """Where a stance puts its own look (as points does the user's model): every vertex moved by its bones as their weights
+    share it (blended matrices: near enough the game's dual quaternions for where it ends)."""
+    chain = placing(geo, pose)
+    names, rest, bones, weights = body
+    out = np.zeros_like(rest)
+    for i, name in enumerate(names):
+        w = np.where(bones == i, weights, 0.0).sum(1)
+        on = w > 0
+        if on.any():
+            out[on] += w[on, None] * chain(name)(rest[on])
+    most = np.array(names)[bones[np.arange(len(rest)), weights.argmax(1)]]
+
+    def middle(on):
+        return written((out[on].min(0) + out[on].max(0)) / 2)
+    side = {'left': 1, 'right': -1}
+    return {'lowest': round(float(out[:, 1].min()), 4),
+            **{f'{s}_fist': written(chain(f'{s}_hand')(np.array([x * abs(rest_pivot(geo, f'{s}_hand')[0]), FIST_END, 0.0]))) for s, x in side.items()},
+            **{f'{s}_hand': middle(most == f'{s}_hand') for s in side},
+            **{f'{s}_foot': middle((most == f'{s}_shin') & (rest[:, 1] <= FOOT_TOP)) for s in side},
+            'head': middle(most == 'head'), 'chest': middle(most == 'chest'), **shoulders(geo, chain)}
+
+
+def rest_pivot(geo, name):
+    return next(b['pivot'] for b in geo['minecraft:geometry'][0]['bones'] if b['name'] == name)
+
+
+def points(geo, pose):
+    """Where the stance puts the model the user made: every cube's corners through its bones' turns (as the game's model
+    sets them)."""
+    g = geo['minecraft:geometry'][0]
+    bones = {b['name']: b for b in g['bones']}
+    chain = placing(geo, pose)
     lowest, centre = float('inf'), {}
     for b in g['bones']:
         to = chain(b['name'])
@@ -752,16 +822,18 @@ def points(geo, pose):
         b = bones[f'{side}_hand']
         lo = np.min([c['origin'] for c in b['cubes']], axis=0)
         hi = np.max([np.array(c['origin']) + np.array(c['size']) for c in b['cubes']], axis=0)
-        fist[f'{side}_fist'] = [round(float(v), 4) for v in chain(f'{side}_hand')(np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]))]
+        fist[f'{side}_fist'] = written(chain(f'{side}_hand')(np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])))
     return {'lowest': round(lowest, 4), **fist, **{k: centre[k] for k in ('left_hand', 'right_hand', 'left_foot', 'right_foot', 'head', 'chest')},
-            'right_shoulder': [round(float(v), 4) for v in chain('right_arm')(np.array(bones['right_arm']['pivot'], dtype=np.float64))],
-            'left_shoulder': [round(float(v), 4) for v in chain('left_arm')(np.array(bones['left_arm']['pivot'], dtype=np.float64))]}
+            **shoulders(geo, chain)}
 
 
 def main():
-    geo = json.loads((ROOT / f'geo/entity/{NAME}.geo.json').read_text())
-    names = {b['name'] for b in geo['minecraft:geometry'][0]['bones']}
-    out, where = {}, {}
+    model, own = (json.loads((ROOT / f'geo/entity/{n}.geo.json').read_text()) for n in (SKIN, NAME))
+    body = load_body(ROOT / f'stands/{NAME}_mesh.bin')
+    names, joints = ({b['name']: b['pivot'] for b in g['minecraft:geometry'][0]['bones']} for g in (model, own))
+    for bone, pivot in joints.items():
+        assert bone not in names or np.allclose(pivot, names[bone], atol=1e-3), f'{bone}: its own look has it at {pivot}, the model at {names[bone]}'
+    out, where, own_where = {}, {}, {}
     for stance in ORDER:
         bones = {}
         for bone, v in POSES[stance].items():
@@ -774,15 +846,15 @@ def main():
             if entry:
                 bones[bone] = entry
         out[stance] = bones
-        where[stance] = points(geo, bones)
-    (ROOT / 'stands').mkdir(exist_ok=True)
+        where[stance], own_where[stance] = points(model, bones), body_points(own, body, bones)
     (ROOT / f'stands/{NAME}_poses.json').write_text(json.dumps(out, indent=1) + '\n')
-    (ROOT / f'stands/{NAME}_points.json').write_text(json.dumps(where, indent=1) + '\n')
-    string = threads(geo)
-    (ROOT / f'stands/{NAME}_threads.json').write_text(json.dumps(string, indent=1) + '\n')
-    print('thread', string['arm'], string['wound'])
+    (ROOT / f'stands/{NAME}_points.json').write_text(json.dumps(own_where, indent=1) + '\n')
+    (ROOT / f'stands/{SKIN}_points.json').write_text(json.dumps(where, indent=1) + '\n')
+    string = threads(model)
+    (ROOT / f'stands/{SKIN}_threads.json').write_text(json.dumps(string, indent=1) + '\n')
+    print("the model's thread", string['arm'], string['wound'])
     for stance in ORDER:
-        print(stance, len(out[stance]), 'bones, lowest', where[stance]['lowest'])
+        print(stance, len(out[stance]), 'bones, lowest', own_where[stance]['lowest'], "the model's", where[stance]['lowest'])
 
 
 if __name__ == '__main__':

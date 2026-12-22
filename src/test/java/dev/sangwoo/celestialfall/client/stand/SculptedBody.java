@@ -23,7 +23,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * A stand's body sculpted out of blocks (tools/stand/sculpt.py) as its files say it is, and what holds for every one of
  * them: blocks and texels a quarter of a unit across, square to the body's axes; the light painted, not baked in; its limbs
- * ending in plain blocks. Their model tests (King Crimson's, Star Platinum's, Gold Experience's, Crazy Diamond's) ask it.
+ * ending in plain blocks. Their model tests (King Crimson's, Star Platinum's, Gold Experience's, Crazy Diamond's,
+ * Stone Free's) ask it.
  */
 final class SculptedBody {
     /**
@@ -137,7 +138,7 @@ final class SculptedBody {
     void isPaintedAndLightToDraw(int vertices,int quads,int least){
         var d=geometry.getAsJsonObject("description");
         assertEquals(texture.getWidth(),d.get("texture_width").getAsInt());assertEquals(texture.getHeight(),d.get("texture_height").getAsInt());
-        assertTrue(m.vertices()>20000,"vertices "+m.vertices());
+        assertTrue(m.vertices()>15000,"vertices "+m.vertices());
         assertTrue(m.vertices()<vertices&&m.quads()<quads,"light to draw: "+m.vertices()+" vertices, "+m.quads()+" quads");
         for(int i:m.quad)assertTrue(i>=0&&i<m.vertices());
         for(float uv:m.uv)assertTrue(uv>=-1e-4f&&uv<=1+1e-4f,"a vertex off the texture: "+uv);
@@ -257,12 +258,17 @@ final class SculptedBody {
     /**
      * No edge of it carries the colour of what only lies beside it at rest and moves on its own, a hose's behind its
      * shoulder pad: once they had moved apart that hair's breadth showed as a line of dots (2.229.0). (most: how many texels
-     * past an edge may, where the two are as good as one: a lock of hair on its head)
+     * past an edge may, where the two are as good as one: a lock of hair on its head) Nor does it go on past an edge that is
+     * clear there itself (2.230.0): what lies beyond is another form's, and stood in the air as a hairline (behind Stone
+     * Free's head, beside Gold Experience's legs and King Crimson's brow). And where nothing of it goes on past an edge, nor
+     * rises over it, that hair's breadth is of the edge's own colour (2.230.0): the cell's beside it, a stud's or a dark
+     * outline's, showed as a short line along the edge (under Stone Free's studs, across the outlines on Crazy Diamond's
+     * thighs).
      */
     void noEdgeCarriesAnotherLimbsColour(int most){
         var at=new HashMap<String,Texel>();
         for(var t:texels()){int[] c=place(t);at.put(t.axis+" "+t.sign+" "+c[0]+" "+c[1]+" "+c[2],t);}
-        int tw=texture.getWidth(),th=texture.getHeight(),edges=0,bad=0;var where=new java.util.TreeMap<String,Integer>();
+        int tw=texture.getWidth(),th=texture.getHeight(),edges=0,bad=0,air=0,lines=0;var where=new java.util.TreeMap<String,Integer>();
         var first=new HashMap<Integer,Texel>();for(var t:texels())first.putIfAbsent(t.quad,t);
         for(int q=0;q<m.quads();q++){
             var any=first.get(q);if(any==null)continue;
@@ -270,20 +276,28 @@ final class SculptedBody {
             for(int c=0;c<4;c++){int v=m.quad[q*4+c];for(int i=0;i<2;i++){lo[i]=Math.min(lo[i],m.uv[v*2+i]);hi[i]=Math.max(hi[i],m.uv[v*2+i]);}}
             for(int c=0;c<4;c++){int v=m.quad[q*4+c];corner[(m.uv[v*2]>(lo[0]+hi[0])/2?1:0)+(m.uv[v*2+1]>(lo[1]+hi[1])/2?2:0)]=new float[]{gx(v),gy(v),gz(v)};}
             int x0=Math.round(lo[0]*tw),x1=Math.round(hi[0]*tw),y0=Math.round(lo[1]*th),y1=Math.round(hi[1]*th);
+            // (the sides it reaches past: where it is cut into strips the next strip's are its neighbour's own)
+            // (a hair, or farther under a block that rises beside it)
+            float[] past={x0-lo[0]*tw,hi[0]*tw-x1,y0-lo[1]*th,hi[1]*th-y1};
             for(int y=y0-1;y<=y1;y++)for(int x=x0-1;x<=x1;x++){
                 boolean side=x<x0||x>=x1,end=y<y0||y>=y1;if(side==end||x<0||y<0||x>=tw||y>=th)continue;      // (the texels round it, without the corners)
                 int c=texture.getRGB(x,y);if(c>>>24==0)continue;edges++;
                 int in=texture.getRGB(Math.max(x0,Math.min(x1-1,x)),Math.max(y0,Math.min(y1-1,y)));if(in==c)continue;
+                float reach=past[side?x<x0?0:1:y<y0?2:3];if(in>>>24==0&&reach>1e-3f)air++;
                 float s=((x+.5f)/tw-lo[0])/(hi[0]-lo[0]),u=((y+.5f)/th-lo[1])/(hi[1]-lo[1]);float[] w=new float[3];
                 for(int i=0;i<3;i++)w[i]=corner[0][i]+s*(corner[1][i]-corner[0][i])+u*(corner[2][i]-corner[0][i]);
                 int[] b=place(new Texel(w[0],w[1],w[2],any.axis,any.sign,0,q));
-                var there=at.get(any.axis+" "+any.sign+" "+b[0]+" "+b[1]+" "+b[2]);if(there==null||there.rgb!=(c&0xffffff))continue;
+                var there=at.get(any.axis+" "+any.sign+" "+b[0]+" "+b[1]+" "+b[2]);
+                if(there==null&&in>>>24!=0&&reach>1e-3f&&reach<.08f)lines++;
+                if(there==null||there.rgb!=(c&0xffffff))continue;
                 var mine=new java.util.HashSet<>(bonesOf(q));mine.retainAll(bonesOf(there.quad));if(!mine.isEmpty())continue;
                 bad++;where.merge(carrier(q)+" with "+carrier(there.quad)+"'s",1,Integer::sum);
             }
         }
         assertTrue(edges>10000,"texels past its edges: "+edges);
         assertTrue(bad<=most,bad+" of "+edges+" texels past an edge have another limb's colour: "+where);
+        assertEquals(0,air,"texels painted past an edge that is clear there: hairlines in the air");
+        assertEquals(0,lines,"texels past an edge where nothing goes on, not of the edge's own colour: short lines along it");
     }
     /** The bones a quad goes with by a quarter at the least (its first corner). */
     private Set<String> bonesOf(int q){

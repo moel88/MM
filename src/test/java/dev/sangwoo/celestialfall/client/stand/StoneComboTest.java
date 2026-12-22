@@ -136,9 +136,9 @@ class StoneComboTest {
         assertFalse(new StoneFreeLook().afterimage,"the stand itself is none");
         String renderer=Files.readString(Path.of("src/main/java/dev/sangwoo/celestialfall/client/stand/StoneFreeRenderer.java"));
         // ((2.223.0) in the layer every stand's afterimages are drawn in: StandAfterimageTest)
-        int layer=renderer.indexOf("if(look!=null&&look.afterimage)return StandAfterimage.of(texture);");
+        int layer=renderer.indexOf("if(look!=null&&look.afterimage)return StandAfterimage.of(texture,sculpted);");
         assertTrue(layer>0,"drawn see-through without writing depth");
-        assertTrue(layer<renderer.indexOf("if(look!=null&&look.alpha<.999f)return RenderLayer.getEntityTranslucent(texture);"),"before the see-through layer that writes depth");
+        assertTrue(layer<renderer.indexOf("if(look!=null&&look.alpha<.999f)return sculpted?RenderLayer.getEntityTranslucentCull(texture):RenderLayer.getEntityTranslucent(texture);"),"before the see-through layer that writes depth");
         String presence=Files.readString(Path.of("src/main/java/dev/sangwoo/celestialfall/client/stand/StonePresence.java"));
         int pose=presence.indexOf("StoneCombo.GHOST_BACK[i],gl,s.ghostShape"),set=presence.indexOf("gl.afterimage=true;",pose);
         assertTrue(pose>0&&set>pose&&set<presence.indexOf("dispatcher.render(ghostPuppet",pose),"each strike's afterimage is one");

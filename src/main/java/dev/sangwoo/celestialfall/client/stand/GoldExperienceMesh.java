@@ -53,8 +53,16 @@ final class GoldExperienceMesh {
     final int[] quadBone;
     /** (2.181.0) Whether each quad is its arm's upper arm's (to the shoulder, its pad), drawn without from its own eyes. */
     final boolean[] quadUpper;
-    /** (2.226.0) Whether each quad shines by itself, as bright in the dark as by day: those a bone named "eyes" carries (King Crimson's and Epitaph's). */
+    /** (2.226.0) Whether each quad shines by itself, as bright in the dark as by day: those a bone named "eyes" carries (King Crimson's and Epitaph's; 2.230.0, Stone Free's goggles). */
     final boolean[] quadShines;
+    /**
+     * (2.230.0) Per quad: which end of an arm parted at its elbow it closes ({@link #UPPER_END} its upper arm's, {@link
+     * #LOWER_TOP} its forearm's; 0: neither), drawn only where the arm is parted (Stone Free's: its strong punch runs its
+     * right forearm out on a thread, {@link #part}; the fists its beatdown shoots at their face are forearms alone). Those
+     * bones named "…_upper_cut" and "…_lower_cut" carry.
+     */
+    final byte[] quadCut;
+    static final byte UPPER_END=1,LOWER_TOP=2;
     /**
      * (2.165.0) Per vertex: the light baked into it (tools/stand/skin_ao.py: ambient occlusion, 1 where the sky is all
      * open), which its colour is multiplied by as it is drawn; 1 for a body that has none (GEM1).
@@ -98,6 +106,12 @@ final class GoldExperienceMesh {
         var m=load(skin.mesh,true);m.painted=skin.sculpted;DIAMOND.put(skin,m);return m;
     }
     private static final java.util.EnumMap<DiamondSkin,GoldExperienceMesh> DIAMOND=new java.util.EnumMap<>(DiamondSkin.class);
+    /** (2.230.0) Stone Free's skin's body (StoneSkin.mesh), skinned with dual quaternions. */
+    static GoldExperienceMesh get(StoneSkin skin){
+        var known=STONE.get(skin);if(known!=null)return known;
+        var m=load(Objects.requireNonNull(skin.mesh,"a model of cubes"),true);m.painted=skin.sculpted;STONE.put(skin,m);return m;
+    }
+    private static final java.util.EnumMap<StoneSkin,GoldExperienceMesh> STONE=new java.util.EnumMap<>(StoneSkin.class);
     /** A body from its file under the mod's assets ({@code path}: "stands/….bin"). */
     static GoldExperienceMesh load(String path,boolean dual){
         try(var in=GoldExperienceMesh.class.getResourceAsStream("/assets/celestialfall/"+path)){
@@ -140,7 +154,7 @@ final class GoldExperienceMesh {
         boolean[] upper=new boolean[bones.length];
         for(int i=0;i<bones.length;i++)upper[i]=upper(bones[i]);
         int count=quad.length/4;
-        quadPart=new byte[count];quadBone=new int[count];quadUpper=new boolean[count];quadShines=new boolean[count];int eyes=bone("eyes");
+        quadPart=new byte[count];quadBone=new int[count];quadUpper=new boolean[count];quadShines=new boolean[count];quadCut=new byte[count];int eyes=bone("eyes");
         for(int q=0;q<count;q++){
             // the side that carries most of its corners; a finger's (or an eyelid's) if any of them goes with one, shown
             // by the bone that carries most of it
@@ -153,6 +167,9 @@ final class GoldExperienceMesh {
             for(int c=0;c<(quads?4:3);c++){int v=quad[q*4+c];for(int k=0;k<4;k++){int b=bone[v*4+k];if(b>=0&&side[b]!=BODY&&side[b]!=FINGER){if(upper[b])up+=weight[v*4+k];else down+=weight[v*4+k];}}}
             quadUpper[q]=up>down;
             quadShines[q]=eyes>=0&&bone[quad[q*4]*4]==eyes;
+            // (2.230.0) what closes a parted arm
+            String by=bones[Math.max(0,bone[quad[q*4]*4])];
+            quadCut[q]=by.endsWith("_upper_cut")?UPPER_END:by.endsWith("_lower_cut")?LOWER_TOP:0;
         }
         // the triangles (each quad's two), and their parts
         int per=quads?2:1;
@@ -170,6 +187,46 @@ final class GoldExperienceMesh {
         }
         int verts=pos.length/3;px=new float[verts];py=new float[verts];pz=new float[verts];nx=new float[verts];ny=new float[verts];nz=new float[verts];
         bq=new float[bones.length*4];bd=new float[bones.length*4];bs=new float[bones.length];
+        sides(LEFT_ARM,"left_");sides(RIGHT_ARM,"right_");
+    }
+
+    /**
+     * (2.230.0) Per arm that has a cut (none of the others' has): every vertex its upper arm and its forearm carry between
+     * them, where in {@link #weight} the share is of the one on the vertex's own side of the cut, and of the other; in
+     * {@link #shared} how much each is with the arm whole; and how far it is parted now.
+     */
+    private final int[][] sides=new int[3][0];
+    private final float[][] shared=new float[3][0];
+    private final float[] parted=new float[3];
+    private void sides(int arm,String side){
+        float[] cut=centre(bone(side+"upper_cut"));int upper=bone(side+"arm"),lower=bone(side+"forearm");
+        if(cut==null||upper<0||lower<0)return;
+        var out=new java.util.ArrayList<int[]>();var known=new java.util.BitSet();
+        for(int q=0;q<quadPart.length;q++){
+            if(quadPart[q]!=arm||quadCut[q]!=0)continue;
+            float y=0;for(int c=0;c<4;c++)y+=pos[quad[q*4+c]*3+1]/4;
+            boolean over=y>cut[1];
+            for(int c=0;c<4;c++){
+                int v=quad[q*4+c],a=-1,b=-1;if(known.get(v))continue;known.set(v);
+                for(int k=0;k<4;k++){if(bone[v*4+k]==upper)a=v*4+k;if(bone[v*4+k]==lower)b=v*4+k;}
+                if(a>=0&&b>=0)out.add(over?new int[]{a,b}:new int[]{b,a});
+            }
+        }
+        sides[arm]=new int[out.size()*2];shared[arm]=new float[out.size()*2];
+        for(int i=0;i<sides[arm].length;i++){sides[arm][i]=out.get(i/2)[i%2];shared[arm][i]=weight[sides[arm][i]];}
+    }
+    /**
+     * (2.230.0) How far one of its arms (LEFT_ARM or RIGHT_ARM) is parted at its elbow, {@code k}: 0, one arm that bends
+     * there; 1, two pieces, what is over the cut turned by the upper arm alone and what is under it by the forearm (its hand
+     * by itself, as ever), so that neither is drawn out into the gap between them. Set for every body drawn (this is every
+     * one's of its skin), before it is skinned.
+     */
+    void part(int arm,float k){
+        k=k<0?0:k>1?1:k;
+        if(k==parted[arm])return;
+        parted[arm]=k;
+        int[] at=sides[arm];float[] of=shared[arm];
+        for(int i=0;i<at.length;i+=2){weight[at[i]]=of[i]+of[i+1]*k;weight[at[i+1]]=of[i+1]*(1-k);}
     }
 
     /** (2.181.0) Whether a bone of an arm is its upper arm (the shoulder, its pad, the wing), not its forearm or hand. */
@@ -177,7 +234,7 @@ final class GoldExperienceMesh {
         boolean left=bone.startsWith("left_"),right=bone.startsWith("right_");
         if(!left&&!right)return false;
         String rest=bone.substring(left?5:6);
-        return rest.equals("arm")||rest.equals("wing");
+        return rest.equals("arm")||rest.equals("wing")||rest.equals("upper_cut");
     }
     /** The arm a bone is part of, from the shoulder (its pad, 2.162.0: the wing) down to the fingertips, or the body. */
     static int arm(String bone){
@@ -185,7 +242,7 @@ final class GoldExperienceMesh {
         if(!left&&!right)return BODY;
         if(bone.endsWith("_finger")||bone.endsWith("_lid"))return FINGER;
         String rest=bone.substring(left?5:6);
-        boolean arm=rest.equals("arm")||rest.equals("forearm")||rest.equals("hand")||rest.equals("fingers")||rest.equals("wing")
+        boolean arm=rest.equals("arm")||rest.equals("forearm")||rest.equals("hand")||rest.equals("fingers")||rest.equals("wing")||rest.endsWith("_cut")
             ||rest.startsWith("index_")||rest.startsWith("middle_")||rest.startsWith("ring_")||rest.startsWith("pinky_");
         return !arm?BODY:left?LEFT_ARM:RIGHT_ARM;
     }
@@ -344,13 +401,23 @@ final class GoldExperienceMesh {
      */
     void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,float showL,float showR,boolean[] shows){draw(out,light,overlay,red,green,blue,alpha,armsOnly,false,showL,showR,shows);}
     /** The same, (2.181.0) only the arms' forearms and hands if {@code forearms} (with {@code armsOnly}: from its own eyes, its upper arms and their pads are round the lens). */
-    void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,boolean forearms,float showL,float showR,boolean[] shows){
+    void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,boolean forearms,float showL,float showR,boolean[] shows){draw(out,light,overlay,red,green,blue,alpha,armsOnly,forearms,false,WHOLE,showL,showR,shows);}
+    /** (2.230.0) Its right arm whole, not parted at its elbow (what {@link #draw} takes for {@code fore}). */
+    static final float WHOLE=-1;
+    /**
+     * The same, (2.230.0) a body whose arms can be parted ({@link #quadCut}): without its arms if {@code armless} (its
+     * beatdown's rush draws them after it, a blur); its right arm parted if {@code fore} is not less than nothing, the ends
+     * of its two pieces closed and its forearm (its hand with it) as solid as {@code fore}. Forearms alone are closed too.
+     */
+    void draw(VertexConsumer out,int light,int overlay,float red,float green,float blue,float alpha,boolean armsOnly,boolean forearms,boolean armless,float fore,float showL,float showR,boolean[] shows){
         int count=quadPart.length;
         for(int q=0;q<count;q++){
             int p=quadPart[q];
-            if(p==FINGER?armsOnly||shows!=null&&(quadBone[q]<0||!shows[quadBone[q]]):armsOnly&&p==BODY)continue;
+            if(p==FINGER?armsOnly||shows!=null&&(quadBone[q]<0||!shows[quadBone[q]]):armsOnly?p==BODY:armless&&p!=BODY)continue;
             if(armsOnly&&forearms&&quadUpper[q])continue;
+            if(quadCut[q]!=0&&!(armsOnly?forearms:p==RIGHT_ARM&&fore>=0))continue;
             float a=alpha*(!armsOnly?1:p==LEFT_ARM?showL:showR);
+            if(fore>=0&&p==RIGHT_ARM&&!quadUpper[q])a*=fore;
             if(a<=.004f)continue;
             int l=quadShines[q]?LightmapTextureManager.MAX_LIGHT_COORDINATE:light;
             for(int c=0;c<4;c++){
@@ -370,7 +437,7 @@ final class GoldExperienceMesh {
         int count=quadPart.length;
         for(int q=0;q<count;q++){
             int p=quadPart[q];
-            if(p==FINGER||armsOnly&&p==BODY)continue;
+            if(p==FINGER||quadCut[q]!=0||armsOnly&&p==BODY)continue;
             if(armsOnly&&forearms&&quadUpper[q])continue;
             float s=!armsOnly?1:p==LEFT_ARM?showL:showR;if(s<=.004f)continue;
             for(int c=0;c<4;c++){

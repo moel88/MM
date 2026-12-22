@@ -12,7 +12,7 @@ import dev.sangwoo.celestialfall.stand.StoneFreeStance;
  * its fingers spread), quick to gather speed and long to slow down, holds it, and settles into floating at rest (its own
  * idle, StoneFreeMotion); going back it curls up again and is drawn into its user, faster and faster as it fades. Its
  * aura comes in with its body, flares as it opens, and goes with it. The stances are turns of the model's own bones
- * ({@link StoneFreeStance}): the model the user made is not changed.
+ * ({@link StoneFreeStance}): neither of its bodies is changed.
  */
 public final class StoneTimeline {
     /** Coming out (seconds): out of the body by EMERGE, solid by FADE, opening from BURST to POSED, the pose held to HOLD, at rest by SETTLED. */

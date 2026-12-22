@@ -18,8 +18,9 @@ import java.util.Set;
  * 너 잘못 만들었어 지금 만들고 있는게 스킨이야"; asked and answered: "픽셀을 원본으로 교체") that body is its own look and
  * the box-built figure that was is its skin "클래식" (classic), as Gold Experience's. Since 2.227.0 (user request: "이제
  * 모든 스탠드들을 저렇게 리메이크 해줘", after King Crimson's body) its own look is a body sculpted out of blocks, and the
- * one built from the user's skin is its skin "픽셀" once more; since 2.228.0 Gold Experience's the same, and since
- * 2.229.0 Crazy Diamond's, which has that one skin. The server keeps each player's skin by its name (ProgressState: it goes
+ * one built from the user's skin is its skin "픽셀" once more; since 2.228.0 Gold Experience's the same, since 2.229.0
+ * Crazy Diamond's, which has that one skin, and since 2.230.0 Stone Free's (user requests: "스톤프리도 리메이크 해줘",
+ * "본떠서 만들어줘"), whose one skin "픽셀" is the model the user made. The server keeps each player's skin by its name (ProgressState: it goes
  * when their stand changes) and every client in sight learns its number with their stand (the stand's tracked byte, StandHolder). A skin is only how
  * the stand is drawn: its rules, reach and timing are the stand's.
  */
@@ -28,7 +29,7 @@ public final class StandSkins {
     /** Every stand's own look. */
     public static final String ORIGINAL="original";
     /** Each stand's skins after its own look, in the order of their numbers (1 on): the number its users' clients learn. */
-    private static final Map<String,List<String>> SKINS=Map.of("gold_experience",List.of("hq","classic","pixel"),"star_platinum",List.of("classic","pixel"),"crazy_diamond",List.of("pixel"));
+    private static final Map<String,List<String>> SKINS=Map.of("gold_experience",List.of("hq","classic","pixel"),"star_platinum",List.of("classic","pixel"),"crazy_diamond",List.of("pixel"),"stone_free",List.of("pixel"));
     /** Gold Experience's skin "고퀄리티": the model the user sent. */
     public static final String GOLD_HQ="hq";
     /** (2.162.0) Gold Experience's skin "클래식": the box-built figure, its own look until 2.161.3. */
@@ -44,6 +45,8 @@ public final class StandSkins {
     public static final String STAR_PIXEL="pixel";
     /** (2.229.0) Crazy Diamond's skin "픽셀": the body built from the skin the user sent, its own look from 2.168.0 to 2.228.0. */
     public static final String DIAMOND_PIXEL="pixel";
+    /** (2.230.0) Stone Free's skin "픽셀": the model the user made, its own look from 2.189.0 to 2.229.0. */
+    public static final String STONE_PIXEL="pixel";
     /** The most skins a stand can have after its own look (the tracked byte holds the number in three bits). */
     public static final int MOST=7;
 

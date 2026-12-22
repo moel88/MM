@@ -4,8 +4,9 @@ import java.util.List;
 
 /**
  * Stone Free's stances (2.197.0, user request: "스톤프리도 다른 스탠드들 처럼 생기를 넣어주자"): their names in the poses
- * file (tools/stand/make_stone_free.py writes it), each a set of turns of the model's own bones (the model the user made
- * is not changed: a bone turns whole about its own pivot). Floating at rest (its weight on its right hip and its right
+ * file (tools/stand/make_stone_free.py writes it), each a set of turns of the model's own bones (no body is changed: the
+ * model the user made, its skin 픽셀, turns bone by whole bone, and the one sculpted out of blocks, its own look since
+ * 2.230.0, has its joints in the same places). Floating at rest (its weight on its right hip and its right
  * hand on it, its left arm hanging loose, its left knee a little bent, its chin up); the pose it opens into as it comes
  * out (its right fist thrown up beside its head, its left arm flung out and down with its fingers spread, its chest out,
  * its left knee lifted); and curled up as it comes out of its user and goes back (its forearms crossed before its chest,
