@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Gold Experience's box-built figure (tools/stand/make_gold_experience_classic.py) and its motion (2.145.0): its own look
- * until 2.161.3, the skin "클래식" since 2.162.0 (GoldSkin.CLASSIC; its own look now: GoldExperienceModelTest; the skin
+ * until 2.161.3, the skin "클래식" since 2.162.0 (GoldSkin.CLASSIC; its own look: GoldExperienceModelTest; the skin
  * "고퀄리티": GoldExperienceHqModelTest).
  */
 class GoldExperienceClassicModelTest {

@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The files of Gold Experience's skin "고퀄리티" (2.156.0, GoldSkin.HQ) and its motion: the body the user sent (its body
  * from 2.155.0 to 2.155.1), tools/stand/import_gold_experience_hq.py, on the skeleton the stances turn,
- * tools/stand/make_gold_experience_hq.py. (Its own look, the box-built figure: GoldExperienceModelTest.)
+ * tools/stand/make_gold_experience_hq.py. (Its own look: GoldExperienceModelTest; the box-built figure: GoldExperienceClassicModelTest.)
  */
 class GoldExperienceHqModelTest {
     private JsonObject json(String path)throws Exception{

@@ -4,8 +4,8 @@
   {
    "description": {
     "identifier": "geometry.botand.gold_experience",
-    "texture_width": 128,
-    "texture_height": 128,
+    "texture_width": 512,
+    "texture_height": 512,
     "visible_bounds_width": 5,
     "visible_bounds_height": 4,
     "visible_bounds_offset": [
@@ -125,7 +125,7 @@
     {
      "name": "right_wing",
      "pivot": [
-      -9.45,
+      -8.5,
       22.45,
       -0.45
      ],
@@ -134,7 +134,7 @@
     {
      "name": "left_wing",
      "pivot": [
-      9.45,
+      8.5,
       22.45,
       -0.45
      ],
@@ -159,15 +159,6 @@
      "parent": "right_leg"
     },
     {
-     "name": "right_foot",
-     "pivot": [
-      -2.0,
-      2.0,
-      0.0
-     ],
-     "parent": "right_shin"
-    },
-    {
      "name": "left_leg",
      "pivot": [
       2.0,
@@ -186,29 +177,20 @@
      "parent": "left_leg"
     },
     {
-     "name": "left_foot",
-     "pivot": [
-      2.0,
-      2.0,
-      0.0
-     ],
-     "parent": "left_shin"
-    },
-    {
      "name": "right_ring",
      "pivot": [
-      -2.0,
-      14.0,
-      -2.75
+      -1.75,
+      13.0,
+      -2.5
      ],
      "parent": "hips"
     },
     {
      "name": "left_ring",
      "pivot": [
-      2.0,
-      14.0,
-      -2.75
+      1.75,
+      13.0,
+      -2.5
      ],
      "parent": "hips"
     },
@@ -216,8 +198,8 @@
      "name": "hide_1",
      "pivot": [
       0.0,
-      14.5,
-      2.78
+      13.25,
+      2.5
      ],
      "parent": "hips"
     },
@@ -226,7 +208,7 @@
      "pivot": [
       0.0,
       9.6,
-      2.78
+      2.5
      ],
      "parent": "hide_1"
     }

@@ -250,7 +250,7 @@ final class SculptedBody {
             var ahead=new TreeMap<Integer,TreeSet<Integer>>();var aside=new TreeMap<Integer,TreeSet<Integer>>();
             int flat=0;float front=0,back=0;
             for(var t:texels()){
-                if(t.y>high||Math.abs(t.x-side*middle)>2.4f||!carrier(t.quad).endsWith(leg?"_shin":"_hand"))continue;
+                if(t.y>high||Math.abs(t.x-side*middle)>2.4f||!carrier(t.quad).equals((side<0?"right":"left")+(leg?"_shin":"_hand")))continue;
                 assertTrue(t.y>end-1e-3,which+" goes on under its end: "+t.y);
                 front=Math.min(front,t.z);back=Math.max(back,t.z);
                 if(t.axis==1){if(t.y<end+.01f)flat++;continue;}
@@ -269,14 +269,14 @@ final class SculptedBody {
             assertTrue(front>-reach&&back<reach,which+"'s end goes from "+front+" to "+back+": nothing sticks out of it");
         }
     }
-    /** Its hands are its arms' (a rush's afterimage of an arm draws them), and coming out of its user it holds its two fists before it, side by side, not in each other. */
-    void handsAreItsArmsAndItsFistsMeetBeforeIt(double most){
+    /** Its hands are its arms' (a rush's afterimage of an arm draws them), and coming out of its user it holds its two fists before it, side by side, not in each other (least: how near the middles of their ends may come, by the way they are turned). */
+    void handsAreItsArmsAndItsFistsMeetBeforeIt(double least,double most){
         for(String side:new String[]{"right","left"})for(String b:new String[]{"_arm","_forearm","_hand"})
             assertEquals(side.equals("left")?GoldExperienceMesh.LEFT_ARM:GoldExperienceMesh.RIGHT_ARM,GoldExperienceMesh.arm(side+b),side+b);
         var summon=fists("summon");double apart=0;
         for(int i=0;i<3;i++)apart+=Math.pow(summon.getAsJsonArray("left").get(i).getAsDouble()-summon.getAsJsonArray("right").get(i).getAsDouble(),2);
         apart=Math.sqrt(apart);
-        assertTrue(apart>3&&apart<most,"its fists "+apart+" units apart, each 3 across");
+        assertTrue(apart>least&&apart<most,"its fists "+apart+" units apart");
         for(String side:new String[]{"right","left"})assertTrue(summon.getAsJsonArray(side).get(2).getAsDouble()<-6,side+" fist before its belly");
     }
 

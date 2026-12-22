@@ -8,9 +8,9 @@ import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 
 /**
- * Gold Experience's GeckoLib model in one of its skins (2.145.0; 2.156.0, {@link GoldSkin}): its own look's is the
- * box-built figure, tools/stand/make_gold_experience.py's; the skin "고퀄리티"'s is the skeleton under the body the user
- * sent (GoldExperienceMesh draws the body). Each frame every bone takes the pose the figure's stance asks for (crossfaded
+ * Gold Experience's GeckoLib model in one of its skins (2.145.0; 2.156.0, {@link GoldSkin}): the skin "클래식"'s is the
+ * box-built figure; its own look's, "픽셀"'s and "고퀄리티"'s is the skeleton under the body (GoldExperienceMesh draws the
+ * body). Each frame every bone takes the pose the figure's stance asks for (crossfaded
  * when it changes) from the poses file the skin's generator writes, and its own movement on top
  * ({@link GoldExperienceMotion}).
  */

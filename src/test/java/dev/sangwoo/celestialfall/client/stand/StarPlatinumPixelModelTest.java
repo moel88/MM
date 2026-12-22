@@ -197,12 +197,12 @@ class StarPlatinumPixelModelTest {
             if(m.bone[v*4]==finger&&m.weight[v*4]>.99f)assertEquals(1f,k,"a finger's vertex");
             if((m.bone[v*4]==right||m.bone[v*4]==left)&&m.weight[v*4]>.99f)assertEquals(1f,k,"an eyelid's vertex: neither shaded nor shading");
         }
-        double[] share=GoldExperienceModelTest.shares(m);
+        double[] share=GoldExperiencePixelModelTest.shares(m);
         assertTrue(share[0]>.1&&share[1]>.03&&share[1]<.7,"open "+share[0]+", in crevices "+share[1]+" (by area)");
         assertEquals(m.tri.length/3,m.quads()*2,"quads, each two triangles");
         assertTrue(m.vertices()<56000&&m.quads()<22000,"still light to draw: "+m.vertices()+" vertices, "+m.quads()+" quads");
         var tex=javax.imageio.ImageIO.read(StarPlatinumPixelModelTest.class.getResourceAsStream("/assets/celestialfall/textures/entity/star_platinum_pixel.png"));
-        var used=GoldExperienceModelTest.used(new int[][]{{0,0,8,8,8},{32,0,8,8,8},{16,16,8,12,4},{16,32,8,12,4},{40,16,3,12,4},{40,32,3,12,4},
+        var used=GoldExperiencePixelModelTest.used(new int[][]{{0,0,8,8,8},{32,0,8,8,8},{16,16,8,12,4},{16,32,8,12,4},{40,16,3,12,4},{40,32,3,12,4},
             {32,48,3,12,4},{48,48,3,12,4},{0,16,4,12,4},{0,32,4,12,4},{16,48,4,12,4},{0,48,4,12,4}});
         for(int y=0;y<64;y++)for(int x=0;x<64;x++)if(!used[y][x])assertEquals(0,tex.getRGB(x,y)>>>24,"a texel no part uses: "+x+", "+y);
         float groove=0,plates=1;

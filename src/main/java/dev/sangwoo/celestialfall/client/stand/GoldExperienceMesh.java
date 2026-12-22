@@ -13,11 +13,12 @@ import org.joml.Matrix4f;
 
 /**
  * A Gold Experience body made of triangles (or, 2.165.0, of quads, each vertex's light baked in), each vertex carried by up to four of the GeckoLib model's bones: its own look
- * since 2.162.0 (GoldSkin.ORIGINAL, built from the skin the user sent: tools/stand/import_gold_experience.py) and its skin
+ * (GoldSkin.ORIGINAL: since 2.228.0 sculpted out of blocks, tools/stand/sculpt_gold_experience.py), its skin "픽셀" (its own
+ * look from 2.162.0, built from the skin the user sent: tools/stand/import_gold_experience_pixel.py) and its skin
  * "고퀄리티" (2.156.0, GoldSkin.HQ; its own body from 2.155.0 to 2.155.1: the model the user sent,
  * tools/stand/import_gold_experience_hq.py). GeckoLib draws only boxes; its model here is the skeleton, which the stances
  * turn as they always have, and every frame each vertex goes where its bones take it, as much with each as its weight.
- * The model the user sent is blended linearly (linear blend skinning, as its own skin moves it); the body from the skin
+ * The model the user sent is blended linearly (linear blend skinning, as its own skin moves it); the others
  * with dual quaternions (2.162.0, the user's choice: "틈 없이 매끈하게 휨"): each bone's turn and place blended as one
  * screw, a joint bends round its pivot keeping its thickness, where blending the bones' matrices would fold its inside
  * in. The file holds every vertex where it is in the rest pose, in the model's frame as GeckoLib bakes it (blocks, the

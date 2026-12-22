@@ -3598,3 +3598,16 @@
 - 고친 파일: 도구 `tools/stand/sculpt_star_platinum.py`·`make_star_platinum.py`, 리소스 `star_platinum`의 뼈대·몸·텍스처·자세·주먹 자리, `StarPlatinumSkin`(설명만), 테스트 `StarPlatinumModelTest`·`SculptedBody`, 규칙 `rules/star-platinum/model.md`·`rules/stands/idle.md`, `CLAUDE.md`(차례표), `SHOOTING_KO.md`, `gradle.properties`.
 - 테스트: `StarPlatinumModelTest` 18개를 새 몸의 기준으로 고쳤다(머리가 턱부터 눈까지 앞·옆이 반듯한 6칸 블록, 눈 1.25×0.5칸, 어깨가 머리의 세 배 이상이고 허리가 가슴의 0.68배보다 좁음, 팔과 다리 굵기, 손과 장화 블록). 전체 1770개 통과.
 - 사진: 모델만 바꾼 것이라 영상 없이 실제 게임 화면 사진(소프트웨어 렌더링, 1920×1080): 2.227.0과 같은 자리의 전후(전신, 얼굴), 전신 넷, 가까이 둘, 러시(옆, 1인칭).
+
+### 2.228.0 — 골드 익스피리언스 모델을 처음부터 새로: 원작의 디자인을 0.25칸 블록으로 깎고 빛을 칠함
+- 요청(사용자의 말 그대로): "이제 모든 스탠드들을 저렇게 리메이크 해줘"(2.226.2의 킹 크림슨을 받은 뒤). 스타플래티나(2.227.0)를 보고 한 말 "그리고 얼굴도 킹크림슨처럼 네모여야하지 않을까"도 처음부터 지켰다. 다음은 크레이지 다이아몬드.
+- 바탕: 2.227.1(`82f41348`).
+- 만든 것: 킹 크림슨·스타플래티나와 같은 방법(`tools/stand/sculpt.py`)으로 몸 전체를 새로 깎았다(`tools/stand/sculpt_gold_experience.py`). 7×7×7칸의 네모난 머리(투구의 소용돌이 선, 이마의 넓은 반사 판, 검은 띠 속의 보라 눈, 뺨의 은빛 선, 턱의 보라 돌, 주황 귀 원판), 홈이 난 짧은 주황 조끼, 보라 무당벌레(가슴·엉덩이·손등·발목), 어깨의 은빛 날개(사용자가 2.163.0에 고른 모양과 크기), 팔꿈치와 무릎의 붉은 천과 보라 보석, 주황 팔뚝·정강이 보호대, 허리띠와 은 띠 둘, 뒤의 찢긴 갈색 천. 손가락·신발·눈꺼풀은 없다. 어깨 16칸, 허리 6칸.
+- 이마 판: 처음에는 좁고 길게 두 눈 사이로 내려왔는데 게임 사진에서 큰 코로 보였다. 원작처럼 넓게(4칸) 하고 아래 끝을 눈 바로 위에서 끝내고, 눈을 그 밑의 띠로 옮겼다.
+- 자세: 손가락이 없어 H의 무릎 꿇은 자세는 팔을 곧게 내려 손의 납작한 끝을 땅에 댄다. 웅크린 자세의 두 주먹은 나란히 둔다. 쉬는 동작 '손바닥의 생명'은 손을 뒤집어 손바닥이 위로 오게 하고 꽃을 손바닥 한가운데로 옮겼다(전에는 무당벌레가 있는 손등 쪽 손끝에서 피었다). 나머지 자세의 돌림은 그대로다.
+- 전 모습: 사용자가 보낸 스킨으로 지은 몸(2.162.0~2.227.1의 원본)은 지우지 않고 스킨 '픽셀'(`pixel`)로 남겼다: `/botand skin <대상> pixel`, `/botand gold idle pixel`. 스킨 목록의 끝에 더해 번호가 그대로다(`hq` 1, `classic` 2, `pixel` 3). 몸·텍스처·뼈대 파일은 이름만 바뀌고 바이트까지 같다. 스킨이 되었으므로 쉬는 동작의 자세 둘은 스킨의 파일에서 뺐다(사용자 규칙 '스킨들은 애니메이션 넣지마').
+- 뼈대·스킬·이펙트·소리·규칙·서버는 그대로다. 관절 자리가 전과 같다(발의 뼈 둘만 없음). 사각형 15,578 → 7,389개.
+- 내가 정한 것(바꿀 수 있다고 알린다): 전 모습을 스킨 '픽셀'로 남긴 것, 비율과 색, 얼굴 그림, 장식의 자리와 크기, 무릎 꿇은 자세의 각도.
+- 고친 파일: 도구 `tools/stand/sculpt_gold_experience.py`(새로)·`make_gold_experience.py`(두 몸을 다 맡음)·`import_gold_experience_pixel.py`(이름), `client/stand/GoldSkin`·`GoldExperienceRenderer`, `GoldExperienceMesh`·`GoldExperienceModel`·`stand/GoldExperience`(설명만), `stand/StandSkins`, 리소스 `gold_experience*`(새로)·`gold_experience_pixel*`(전 것), 언어 파일, 테스트, 규칙 `rules/gold-experience/model.md`·`h-tree.md`·`rules/stands/skins.md`·`idle.md`, `CLAUDE.md`(차례표), `SHOOTING_KO.md`, `gradle.properties`.
+- 테스트: `GoldExperienceModelTest`를 새 몸으로 다시 썼고(19개), 전 몸의 테스트는 `GoldExperiencePixelModelTest`. 전체 1789개 통과.
+- 사진: 모델만 바꾼 것이라 영상 없이 실제 게임 화면 사진(소프트웨어 렌더링, 1920×1080): 대기 자세 비스듬히·뒤, 원화 자세, 얼굴 가까이, 전 모습과 같은 자리의 전후, 러시(옆, 1인칭), 손바닥의 꽃. H의 무릎 꿇은 자세도 찍어서 손이 땅에 닿는 것을 확인했다.

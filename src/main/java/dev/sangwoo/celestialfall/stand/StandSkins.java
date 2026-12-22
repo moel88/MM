@@ -10,15 +10,15 @@ import java.util.Set;
  * Stand skins (2.156.0, user request: "보탠드에 스탠드 스킨 기능을 추가하자 저 고퀄리티 골익을 스킨으로 하고 우리가
  * 만들었던 원본 골익이 원본으로 스킨 기능은 현재까지는 명령어로만 적용가능하게"; asked and answered: an operator applies
  * them, the skin is called "고퀄리티" (hq), and a stand lost takes its skin with it). A stand is drawn in its own look,
- * the original, unless its user has one of its skins: so far only Gold Experience has any, the model the user sent (its
- * body from 2.155.0 to 2.155.1) and, since 2.162.0 (user request: "골익 모델을 바꿔야할듯 이걸로 하되 퀄리티를 엄청
+ * the original, unless its user has one of its skins. Gold Experience's: the model the user sent (its body from 2.155.0 to
+ * 2.155.1) and, since 2.162.0 (user request: "골익 모델을 바꿔야할듯 이걸로 하되 퀄리티를 엄청
  * 올리자"; asked and answered: "교체하고 지금 원본은 스킨으로"), the box-built figure that was its own look until then,
- * "클래식" (classic): its own look is now the body built from the skin the user sent. Star Platinum has one: from 2.164.0
+ * "클래식" (classic): its own look became the body built from the skin the user sent. Star Platinum has one: from 2.164.0
  * to 2.165.0 "픽셀" (pixel), the body built from the skin the user sent for it; since 2.166.0 (user request: "스타플래티나
  * 너 잘못 만들었어 지금 만들고 있는게 스킨이야"; asked and answered: "픽셀을 원본으로 교체") that body is its own look and
  * the box-built figure that was is its skin "클래식" (classic), as Gold Experience's. Since 2.227.0 (user request: "이제
  * 모든 스탠드들을 저렇게 리메이크 해줘", after King Crimson's body) its own look is a body sculpted out of blocks, and the
- * one built from the user's skin is its skin "픽셀" once more. The server keeps each player's skin
+ * one built from the user's skin is its skin "픽셀" once more; since 2.228.0 Gold Experience's the same. The server keeps each player's skin
  * by its name (ProgressState: it goes when their stand changes)
  * and every client in sight learns its number with their stand (the stand's tracked byte, StandHolder). A skin is only how
  * the stand is drawn: its rules, reach and timing are the stand's.
@@ -28,11 +28,13 @@ public final class StandSkins {
     /** Every stand's own look. */
     public static final String ORIGINAL="original";
     /** Each stand's skins after its own look, in the order of their numbers (1 on): the number its users' clients learn. */
-    private static final Map<String,List<String>> SKINS=Map.of("gold_experience",List.of("hq","classic"),"star_platinum",List.of("classic","pixel"));
+    private static final Map<String,List<String>> SKINS=Map.of("gold_experience",List.of("hq","classic","pixel"),"star_platinum",List.of("classic","pixel"));
     /** Gold Experience's skin "고퀄리티": the model the user sent. */
     public static final String GOLD_HQ="hq";
     /** (2.162.0) Gold Experience's skin "클래식": the box-built figure, its own look until 2.161.3. */
     public static final String GOLD_CLASSIC="classic";
+    /** (2.228.0) Gold Experience's skin "픽셀": the body built from the skin the user sent, its own look from 2.162.0 to 2.227.1. */
+    public static final String GOLD_PIXEL="pixel";
     /** (2.166.0) Star Platinum's skin "클래식": the box-built figure, its own look until 2.165.0. */
     public static final String STAR_CLASSIC="classic";
     /**

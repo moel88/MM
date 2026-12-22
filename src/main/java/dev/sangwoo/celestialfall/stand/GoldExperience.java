@@ -28,7 +28,9 @@ public final class GoldExperience {
     /**
      * "/botand gold" summons the figure three blocks ahead, facing you, floating at rest; "/botand gold hero" in the pose
      * of the picture, "/botand gold stand" standing straight; "/botand gold clear" removes the figures within 32 blocks.
-     * (2.156.0) A skin after the stance draws the figure in it: "/botand gold hero hq" (StandSkins; "original" its own look).
+     * (2.156.0) A skin after the stance draws the figure in it: "/botand gold hero hq" (StandSkins; "original" its own look: since 2.228.0
+     * the body sculpted out of blocks, "hq" the model the user sent, "classic" the box-built figure, "pixel" the body built
+     * from the skin the user sent).
      */
     public static LiteralArgumentBuilder<ServerCommandSource> commands(){
         var root=literal("gold").requires(source->source.hasPermissionLevel(2)).executes(c->summon(c.getSource(),0,0));

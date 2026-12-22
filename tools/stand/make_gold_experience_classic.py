@@ -11,9 +11,10 @@ under OUT (the same folders) to look at a change without touching the game's fil
 
 This was Gold Experience's own look, the original, from 2.145.0 to 2.154.1 and from 2.156.0 to 2.161.3 (this script was
 tools/stand/make_gold_experience.py, its files gold_experience.*). Since 2.162.0 it is a skin, "클래식" (classic),
-applied by command: the original is the body built from the skin the user sent (user request: "골익 모델을 바꿔야할듯
-이걸로 하되 퀄리티를 엄청 올리자"; asked and answered: "교체하고 지금 원본은 스킨으로";
-tools/stand/import_gold_experience.py builds it, tools/stand/make_gold_experience.py writes its stances). From 2.155.0 to
+applied by command: the original was from then on the body built from the skin the user sent (user request: "골익 모델을
+바꿔야할듯 이걸로 하되 퀄리티를 엄청 올리자"; asked and answered: "교체하고 지금 원본은 스킨으로"; its skin "픽셀" since 2.228.0:
+tools/stand/import_gold_experience_pixel.py builds it, tools/stand/make_gold_experience.py writes its stances), and since
+2.228.0 is the one sculpted out of blocks (tools/stand/sculpt_gold_experience.py). From 2.155.0 to
 2.155.1 the model the user sent was its body instead; since 2.156.0 that is a skin, "고퀄리티" (hq)
 (tools/stand/make_gold_experience_hq.py writes its stances).
 

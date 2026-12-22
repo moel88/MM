@@ -1,6 +1,6 @@
 """A small reader for glTF-binary (.glb) files (2.155.0): accessors as numpy arrays, node transforms, skins.
 
-It reads only what tools/stand/import_gold_experience.py needs: one buffer, triangles, skins. A .glb is a downloaded
+It reads only what tools/stand/import_gold_experience_hq.py needs: one buffer, triangles, skins. A .glb is a downloaded
 file: the tools that read one are run with python3 -I, and nothing in it is ever run.
 """
 import json

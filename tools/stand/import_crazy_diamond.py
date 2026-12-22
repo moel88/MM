@@ -17,7 +17,7 @@ or OUT:
   textures/entity/crazy_diamond.png   its texture: the skin as it is (a texel a pixel), and the colours of its blocks (a
                                       2 x 2 block each)
 
-As Gold Experience's and Star Platinum's own looks are built (tools/stand/import_gold_experience.py and
+As Gold Experience's and Star Platinum's own looks are built (tools/stand/import_gold_experience_pixel.py and
 import_star_platinum.py, sharing tools/stand/skin_body.py), the skin is the body as it is: a Minecraft player's
 proportions, a pixel a unit (32 units to the top of the head), each part a box painted with the skin's pixels, nothing
 repainted but the eyes' pink, which the skin draws on its outer layer over the whites and which is laid on the face

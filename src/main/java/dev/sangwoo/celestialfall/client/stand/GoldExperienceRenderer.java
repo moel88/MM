@@ -19,8 +19,8 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
  * Draws Gold Experience's figure (2.145.0) in its skin (2.156.0, {@link GoldSkin}): a body made of triangles ({@link
- * GoldExperienceMesh}: its own look since 2.162.0, the body from the skin the user sent, and the skin "고퀄리티", the
- * model the user sent) skinned by the bones' places as GeckoLib goes down its skeleton; the skin "클래식", the box-built
+ * GoldExperienceMesh}: its own look, since 2.228.0 sculpted out of blocks, the skin "픽셀", the body from the skin the user
+ * sent, and the skin "고퀄리티", the model the user sent) skinned by the bones' places as GeckoLib goes down its skeleton; the skin "클래식", the box-built
  * figure, as GeckoLib draws its cubes. Each body is drawn with its skin's model, size and shadow (a stand by its user's
  * skin, the figure by its own).
  */
@@ -126,9 +126,11 @@ public final class GoldExperienceRenderer extends GeoEntityRenderer<GoldExperien
     @Override public RenderLayer getRenderType(GoldExperienceEntity e,Identifier texture,VertexConsumerProvider buffers,float delta){
         var look=e.look(delta);
         // (2.223.0) an afterimage as it comes out or goes back: see-through, leaving no depth (StandAfterimage)
-        if(look!=null&&look.afterimage)return StandAfterimage.of(texture);
-        if(look!=null&&look.alpha<.999f)return look.ghost?RenderLayer.getEntityTranslucentCull(texture):RenderLayer.getEntityTranslucent(texture);
-        return super.getRenderType(e,texture,buffers,delta);
+        // (2.228.0) a body sculpted out of blocks: only the outsides of its faces
+        boolean sculpted=current.skin.sculpted;
+        if(look!=null&&look.afterimage)return StandAfterimage.of(texture,sculpted);
+        if(look!=null&&look.alpha<.999f)return look.ghost||sculpted?RenderLayer.getEntityTranslucentCull(texture):RenderLayer.getEntityTranslucent(texture);
+        return sculpted?RenderLayer.getEntityCutout(texture):super.getRenderType(e,texture,buffers,delta);
     }
     @Override public Color getRenderColor(GoldExperienceEntity e,float delta,int light){
         var look=e.look(delta);

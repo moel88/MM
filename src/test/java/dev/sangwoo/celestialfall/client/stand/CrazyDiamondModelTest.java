@@ -95,12 +95,12 @@ class CrazyDiamondModelTest {
             pairs++;
         }
         assertEquals(6,pairs,"arms, forearms, hands, legs, shins and feet");
-        var gold=json("/assets/celestialfall/geo/entity/gold_experience.geo.json").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones");
+        var gold=json("/assets/celestialfall/geo/entity/gold_experience_pixel.geo.json").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones");
         int same=0;
         for(var g:gold){var o=g.getAsJsonObject();var mine=bones.get(o.get("name").getAsString());if(mine==null)continue;
             for(int i=0;i<3;i++)assertEquals(o.getAsJsonArray("pivot").get(i).getAsDouble(),mine.getAsJsonArray("pivot").get(i).getAsDouble(),1e-3,o.get("name")+"'s joint");
             same++;}
-        assertEquals(18,same,"every joint where Gold Experience's own look has it");
+        assertEquals(18,same,"every joint where Gold Experience's body from a skin has it");
         var poses=json("/assets/celestialfall/stands/crazy_diamond_poses.json");
         assertEquals(new java.util.TreeSet<>(CrazyDiamondStance.NAMES),new java.util.TreeSet<>(poses.keySet()));
         for(var stance:poses.entrySet())for(var bone:stance.getValue().getAsJsonObject().keySet())assertTrue(bones.containsKey(bone),stance.getKey()+" turns "+bone);
@@ -162,7 +162,7 @@ class CrazyDiamondModelTest {
     }
     /** The skin at the texture's top left is only what its parts use: the places of the 64 x 64 layout no box uses are bare. */
     @Test void theSkinsUnusedPlacesAreBare()throws Exception{
-        var tex=texture();var used=GoldExperienceModelTest.used(new int[][]{{0,0,8,8,8},{32,0,8,8,8},{16,16,8,12,4},{16,32,8,12,4},{40,16,4,12,4},{40,32,4,12,4},
+        var tex=texture();var used=GoldExperiencePixelModelTest.used(new int[][]{{0,0,8,8,8},{32,0,8,8,8},{16,16,8,12,4},{16,32,8,12,4},{40,16,4,12,4},{40,32,4,12,4},
             {32,48,4,12,4},{48,48,4,12,4},{0,16,4,12,4},{0,32,4,12,4},{16,48,4,12,4},{0,48,4,12,4}});
         for(int y=0;y<64;y++)for(int x=0;x<64;x++)if(!used[y][x])assertEquals(0,tex.getRGB(x,y)>>>24,"a texel no part uses: "+x+", "+y);
     }
@@ -170,7 +170,7 @@ class CrazyDiamondModelTest {
     @Test void itsCrevicesAreShaded(){
         var m=mesh();
         for(float k:m.shade)assertTrue(k>=.25f&&k<=1f,"a shade "+k);
-        double[] share=GoldExperienceModelTest.shares(m);
+        double[] share=GoldExperiencePixelModelTest.shares(m);
         assertTrue(share[0]>.15,"open to the sky (by area): "+share[0]);
         assertTrue(share[1]>.03&&share[1]<.6,"in crevices (by area): "+share[1]);
     }

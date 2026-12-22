@@ -1,23 +1,25 @@
-"""Gold Experience's stances for its own look (2.162.0): the body built from the skin the user sent (user request: "골익
-모델을 바꿔야할듯 이걸로 하되 퀄리티를 엄청 올리자 기본 애니메이션이나 모션 같은 걸 엄청 부드럽게"),
-which tools/stand/import_gold_experience.py builds with the skeleton the game turns.
+"""Gold Experience's stances for its bodies with a Minecraft player's joints: its own look (2.228.0: the body sculpted out
+of blocks, tools/stand/sculpt_gold_experience.py) and its skin "픽셀" (its own look from 2.162.0 to 2.227.1: the body built
+from the skin the user sent, tools/stand/import_gold_experience_pixel.py; user request then: "골익 모델을 바꿔야할듯 이걸로 하되
+퀄리티를 엄청 올리자 기본 애니메이션이나 모션 같은 걸 엄청 부드럽게"). Both have the same joints in the same places, but its own
+look has no ankles: its legs end in a plain block that goes with the shin. What it does now and then at rest is its own
+look's alone (user request: "스킨들은 애니메이션 넣지마"): the skin's files have none of it.
 
-usage: python3 tools/stand/make_gold_experience.py [OUT]
+usage: python3 tools/stand/make_gold_experience.py [gold_experience_pixel] [OUT]
 
-It reads the skeleton (geo/entity/gold_experience.geo.json) and the body (stands/gold_experience_mesh.bin) under
-src/main/resources/assets/celestialfall, or under OUT, and writes beside them:
+Without a name it is its own look's. It reads the skeleton (geo/entity/NAME.geo.json) and the body (stands/NAME_mesh.bin)
+under src/main/resources/assets/celestialfall, or under OUT, and writes beside them:
 
-  stands/gold_experience_poses.json   each stance: each bone's turn in degrees as Blockbench writes it (added to the
-                                      bone's own) and its offset in units
-  stands/gold_experience_fists.json   where each fist's knuckles and each shoulder are in the stances that strike
-                                      (client/stand/GoldRush and those that take its fists), and what of the kneeling
-                                      stance touches the ground
+  stands/NAME_poses.json   each stance: each bone's turn in degrees as Blockbench writes it (added to the bone's own) and its
+                           offset in units
+  stands/NAME_fists.json   where each fist's knuckles and each shoulder are in the stances that strike (client/stand/GoldRush
+                           and those that take its fists), and what of the kneeling stance touches the ground
 
 The stances are the ones Gold Experience has had since 2.145.0 (the box-built figure's, now the skin "클래식": tools/stand/
 make_gold_experience_classic.py; the model the user sent, the skin "고퀄리티": tools/stand/make_gold_experience_hq.py),
-written from the same places for this body: a Minecraft player's proportions, a pixel a unit, its shoulders' joints at the
-middle of its arms 2 units under their tops, its arms 9 units from the shoulder's joint to the middle of the fist, its
-head 8 units square sitting on its shoulders. Where a fist goes (model units, soles at 0, the front towards -z and the
+written from the same places for these bodies: a Minecraft player's proportions, a pixel a unit, their shoulders' joints
+at the middle of their arms 2 units under their tops, their arms 9 units from the shoulder's joint to the middle of the
+fist, the head sitting on the shoulders. Where a fist goes (model units, soles at 0, the front towards -z and the
 left side towards +x as the geo.json has them) is written from the top of the shoulders (SHOULDER_Y); a hand held near
 the body is placed clear of its big head and of its chest. An arm reaches its grip to a place (rig.pose_table), or is
 carried with the chest as it is in the guard (reaching()); every other bone is turned outright or aimed. Fighting, it
@@ -36,10 +38,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rig  # noqa: E402
 from rig import norm  # noqa: E402
 
-ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / 'src/main/resources/assets/celestialfall'
+RES = Path(__file__).resolve().parents[2] / 'src/main/resources/assets/celestialfall'
+# each body: where on its hand its knuckles are (how high, how far before its middle: units)
+LOOKS = {'gold_experience': (12.0, 0.0), 'gold_experience_pixel': (12.2, -.2)}
+_given = sys.argv[1:]
+NAME = next((a for a in _given if a in LOOKS), 'gold_experience')
+ROOT = next((Path(a) for a in _given if a not in LOOKS), RES)
 
 # ---------------------------------------------------------------- the skeleton and the body
-GEO = json.loads((ROOT / 'geo/entity/gold_experience.geo.json').read_text())['minecraft:geometry'][0]
+GEO = json.loads((ROOT / f'geo/entity/{NAME}.geo.json').read_text())['minecraft:geometry'][0]
 for _b in GEO['bones']:
     rig.bone(_b['name'], _b.get('parent'), _b['pivot'], _b.get('rotation', (0, 0, 0)))
 PIVOT = {n: np.array(b.pivot, dtype=np.float64) for n, b in rig.BONES.items()}
@@ -73,7 +80,7 @@ def load_mesh(path):
     return names, pos, bones, weights
 
 
-BODY = load_mesh(ROOT / 'stands/gold_experience_mesh.bin')
+BODY = load_mesh(ROOT / f'stands/{NAME}_mesh.bin')
 # each vertex goes with the bone that carries most of it
 CARRIER = np.array([BODY[0][BODY[2][i, int(np.argmax(BODY[3][i]))]] for i in range(len(BODY[1]))])
 
@@ -90,7 +97,9 @@ LIFT = 2.4
 # an arm reaches with the middle of its fist (the last three units of the arm, where a fist is); the knuckles (where
 # the rush's light is: client/stand/GoldRush) are on the fist's end
 GRIPS = {s: (float(PIVOT[s + '_hand'][0]), 13.0, 0.0) for s in ('left', 'right')}
-KNUCKLES = {s: (float(PIVOT[s + '_hand'][0]), 12.2, -.2) for s in ('left', 'right')}
+KNUCKLES = {s: (float(PIVOT[s + '_hand'][0]), *LOOKS[NAME]) for s in ('left', 'right')}
+# (2.228.0) whether its feet turn at the ankle: its own look's legs end in a block that goes with the shin
+ANKLES = 'right_foot' in PIVOT
 # how far the grip is from the shoulder's joint along a straight arm (units): what a held arm's place is measured in
 ARM = float(np.linalg.norm(PIVOT['left_forearm'] - PIVOT['left_arm']) + np.linalg.norm(np.array(GRIPS['left']) - PIVOT['left_forearm']))
 
@@ -99,6 +108,9 @@ def fist(side, fold):
     """A hand closed: this body's hand is a block, a fist already (the stances keep the call they were written with)."""
     return {}
 
+
+# where its own look's fists are as it comes out curled up (their middles) and where its elbows point
+SUMMON_FISTS = {'left': ((2.1, 21.4, -7.6), (1, -.8, .2)), 'right': ((-2.1, 21.4, -7.6), (-1, -.8, .2))}
 
 # ---------------------------------------------------------------- stances
 POSES = {
@@ -321,6 +333,7 @@ POSES['mend'] = {
 # this body's lengths: how low it sits for that knee to touch, where its right knee goes for that foot to stand flat,
 # and how far down its right arm reaches for that palm to lie on the ground (GoldExperienceModelTest holds all three to
 # the ground).
+GROUND_ARM = ((-3.4, 1.0, -8.0), (-1, .3, .3))
 POSES['ground'] = {
     'root': {'pos': (0, -15.2, 3.5)},
     'hips': {'rot': (40, -8, 0)}, 'torso': {'rot': (16, -6, 0)}, 'chest': {'rot': (10, -4, 0)},
@@ -591,25 +604,18 @@ def skinned(spec):
         M = world[n]
         q = _quat(M[:3, :3])
         dq.append((q, .5 * _qmul(np.array([0.0, *M[:3, 3]]), q)))
-    out = np.zeros_like(pos)
-    for v in range(len(pos)):
-        r, d, ref = np.zeros(4), np.zeros(4), None
-        for c in range(4):
-            k = bones[v, c]
-            if k == 255 or weights[v, c] <= 0:
-                continue
-            q, e = dq[k]
-            ref = q if ref is None else ref
-            s = 1.0 if q @ ref >= 0 else -1.0
-            r += weights[v, c] * s * q
-            d += weights[v, c] * s * e
-        ln = np.linalg.norm(r)
-        r, d = r / ln, d / ln
-        t = 2 * _qmul(d, np.array([r[0], -r[1], -r[2], -r[3]]))[1:]
-        u = r[1:]
-        p = pos[v]
-        out[v] = p + 2 * np.cross(u, np.cross(u, p) + r[0] * p) + t
-    return out
+    turns, offs = np.array([q for q, _ in dq]), np.array([e for _, e in dq])
+    used = (bones != 255) & (weights > 0)
+    k = np.where(used, bones, 0)
+    # every turn on the side of the vertex's first bone's
+    first = turns[k[np.arange(len(pos)), used.argmax(1)]]
+    near = np.where(np.einsum('vcq,vq->vc', turns[k], first) >= 0, 1.0, -1.0) * np.where(used, weights, 0.0)
+    r, d = np.einsum('vc,vcq->vq', near, turns[k]), np.einsum('vc,vcq->vq', near, offs[k])
+    ln = np.linalg.norm(r, axis=1, keepdims=True)
+    r, d = r / ln, d / ln
+    move = 2 * _qmul(d.T, (r * (1, -1, -1, -1)).T).T[:, 1:]
+    u = r[:, 1:]
+    return pos + 2 * np.cross(u, np.cross(u, pos) + r[:, :1] * pos) + move
 
 
 def stance_points(spec):
@@ -625,6 +631,8 @@ def stance_points(spec):
 
 
 HAND = ('right_hand',)
+# the leg it kneels on, and what of the other stands on the ground (its own look's knees are shared by the thigh and the shin)
+KNEE, SOLE = (('left_shin',), ('right_foot',)) if ANKLES else (('left_leg', 'left_shin'), ('right_shin',))
 
 
 def lowest(body, carriers=None):
@@ -635,11 +643,34 @@ def lowest(body, carriers=None):
 
 def touches(spec):
     """(2.152.0) What of the stance touches the ground: the lowest of the palm, the knee down, the foot planted, and of it
-    all (GoldExperienceModelTest holds them to the ground)."""
+    all (GoldExperienceModelTest and GoldExperiencePixelModelTest hold them to the ground)."""
     body = skinned(spec)
-    pick = {'palm': lowest(body, HAND), 'knee': lowest(body, ['left_shin']), 'sole': lowest(body, ['right_foot']),
-            'lowest': lowest(body)}
+    pick = {'palm': lowest(body, HAND), 'knee': lowest(body, KNEE), 'sole': lowest(body, SOLE), 'lowest': lowest(body)}
     return {k: [round(float(v), 3) for v in p] for k, p in pick.items()}
+
+
+def down(spec):
+    """The root lowered until the left knee touches the ground, and the right arm reaching down until its palm lies on it."""
+    body = skinned(reaching(spec))
+    drop = float(lowest(body, KNEE)[1])
+    root = list(spec['root']['pos'])
+    root[1] -= drop
+    spec['root'] = {'pos': tuple(root)}
+    body = skinned(reaching(spec))
+    palm = float(lowest(body, HAND)[1]) - .05
+    target, pole_arm = spec['right_arm']['reach']
+    spec['right_arm'] = {'reach': ((target[0], target[1] - palm, target[2]), pole_arm)}
+
+
+def settle(spec, hip, ahead):
+    """(2.228.0) Kneeling without ankles: the right shin stands straight up on the ground, so the block it ends in lies flat on
+    it; the thigh goes from the hip to the knee over it, out the way it was aimed (ahead)."""
+    leg = float(np.linalg.norm(PIVOT['right_shin'] - PIVOT['right_leg']))
+    up = float(np.clip(PIVOT['right_shin'][1] - hip[1], -leg + 1e-3, leg - 1e-3))
+    along = norm((ahead[0], 0.0, ahead[2])) * math.sqrt(leg * leg - up * up)
+    spec['right_leg'] = {'aim': ((float(along[0]), up, float(along[2])), spec['right_leg']['aim'][1])}
+    spec['right_shin'] = {'aim': ((0, -1, 0), spec['right_foot']['aim'][1])}
+    down(spec)
 
 
 def kneeling(spec):
@@ -649,7 +680,7 @@ def kneeling(spec):
     trunk's turns and where the palm goes along the ground are the stance's own."""
     spec = {k: dict(v) for k, v in spec.items()}
     leg = float(np.linalg.norm(PIVOT['right_shin'] - PIVOT['right_leg']))
-    shin = float(np.linalg.norm(PIVOT['right_foot'] - PIVOT['right_shin']))
+    shin = float(np.linalg.norm(PIVOT['right_foot'] - PIVOT['right_shin'])) if ANKLES else 0.0
     # the box-built figure's right ankle from its hip in this stance (its thigh 9.7 and its shin 9.6 along their aims),
     # out and forward as far again for these longer legs
     then = norm(spec['right_leg']['aim'][0]) * 9.7 + norm(spec['right_shin']['aim'][0]) * 9.6
@@ -658,6 +689,9 @@ def kneeling(spec):
     for _ in range(6):
         world = placed(reaching(spec))
         hip = (world['right_leg'] @ np.array([*PIVOT['right_leg'], 1.0]))[:3]
+        if not ANKLES:
+            settle(spec, hip, pole)
+            continue
         ankle = hip + ahead
         ankle[1] = PIVOT['right_foot'][1]
         d = ankle - hip
@@ -668,18 +702,16 @@ def kneeling(spec):
         knee = hip + u * a + v * math.sqrt(max(0.0, leg * leg - a * a))
         spec['right_leg'] = {'aim': (tuple(knee - hip), spec['right_leg']['aim'][1])}
         spec['right_shin'] = {'aim': (tuple(hip + u * dist - knee), spec['right_shin']['aim'][1])}
-        body = skinned(reaching(spec))
-        drop = float(lowest(body, ['left_shin'])[1])
-        root = list(spec['root']['pos'])
-        root[1] -= drop
-        spec['root'] = {'pos': tuple(root)}
-        body = skinned(reaching(spec))
-        palm = float(lowest(body, HAND)[1]) - .05
-        target, pole_arm = spec['right_arm']['reach']
-        spec['right_arm'] = {'reach': ((target[0], target[1] - palm, target[2]), pole_arm)}
+        down(spec)
     return spec
 
 
+if not ANKLES:
+    # (2.228.0) its own look's hand is a plain block: it goes straight down with the arm, its end flat on the ground
+    # and it bows a little lower, so that the arm reaches there
+    POSES['ground'] = {**POSES['ground'], 'hips': {'rot': (43, -8, 0)}, 'torso': {'rot': (17, -6, 0)}, 'chest': {'rot': (12, -4, 0)},
+                       'neck': {'rot': (-18, 6, 0)}, 'head': {'rot': (-14, 6, 0)},
+                       'right_arm': {'reach': GROUND_ARM}, 'right_hand': {'aim': ((0, -1, 0), (-.173, 0, -.982))}}
 POSES['ground'] = kneeling(POSES['ground'])
 
 # (2.162.0) The arms as the box-built figure holds them (tools/stand/make_gold_experience_classic.py's stances, which the
@@ -718,6 +750,11 @@ HELD = {
 }
 for _k, _arms in HELD.items():
     POSES[_k] = {**POSES[_k], **{side + '_arm': {'hold': held} for side, held in _arms.items()}}
+
+if not ANKLES:
+    # (2.228.0) curled up as it comes out, its two block fists are held side by side before its chest (crossed there as the
+    # figure's are, one stood in the other)
+    POSES['summon'] = {**POSES['summon'], 'left_arm': {'reach': SUMMON_FISTS['left']}, 'right_arm': {'reach': SUMMON_FISTS['right']}}
 
 FIGHTING = ('guard', 'mend', *(k for k in POSES if k.startswith('rush_') or k.startswith('over_') or k.startswith('beat_')), *M1)
 
@@ -762,23 +799,42 @@ def nearest_turns(table):
     return out
 
 
+def palm_up(table):
+    """(2.228.0) The hand held out turned over with its palm up, as an arm turns it: some of the way below the elbow, the
+    rest at the wrist, and not quite straight up but a little towards its face (the back of its hand wears a ladybird; the
+    flower grows on the other side of it: client/stand/GoldIdleFx)."""
+    fore = rig.rot_matrix(table['right_forearm']['rot']) @ rig.rot_matrix((0, 45, 0))
+    return {**table, 'right_forearm': {'rot': [round(float(v), 3) for v in rig.euler_of(fore)]}, 'right_hand': {'rot': [0.0, 65.0, 0.0]}}
+
+
 def main():
     throws = beat_throws()
-    poses = json.dumps({**{k: nearest_turns(rig.pose_table(reaching(v), GRIPS)) for k, v in POSES.items()},
-                        **{k: nearest_turns(rig.pose_table(v, GRIPS)) for k, v in throws.items()}}, indent=1)
+    if NAME != 'gold_experience':
+        for act in ('idle_hips', 'idle_palm'):
+            del POSES[act]
+    tables = {**{k: rig.pose_table(reaching(v), GRIPS) for k, v in POSES.items()}, **{k: rig.pose_table(v, GRIPS) for k, v in throws.items()}}
+    if 'idle_palm' in tables:
+        tables['idle_palm'] = palm_up(tables['idle_palm'])
+    poses = json.dumps({k: nearest_turns(v) for k, v in tables.items()}, indent=1)
     # where the fists are in the stances that strike, for their light (client/stand/GoldRush)
     points = {**{k: {**stance_points(reaching(v)), **(touches(reaching(v)) if k == 'ground' else {})}
-                 for k, v in POSES.items() if k == 'guard' or k == 'mend' or k == 'ground' or k == 'idle_palm' or k.startswith('rush_') or k.startswith('over_') or k.startswith('beat_') or k in M1},
+                 for k, v in POSES.items() if k in ('guard', 'mend', 'ground', 'idle_palm') or (k == 'summon' and not ANKLES) or k.startswith('rush_') or k.startswith('over_') or k.startswith('beat_') or k in M1},
               **{k: stance_points(v) for k, v in throws.items()}}
     # (2.162.0) kneeling, the right hand's point is where its palm lies on the ground (where the tree's light comes from:
-    # client/stand/GoldTree): this body's hand is a block as thick as its arm, the middle of its end half that off the ground
-    points['ground']['right'] = points['ground']['palm']
+    # client/stand/GoldTree): the skin's hand is a block as thick as its arm, the middle of its end half that off the ground;
+    # its own look's stands on its end, whose middle is on the ground
+    end, palm = points['ground']['right'], points['ground']['palm']
+    points['ground']['right'] = palm if ANKLES else [end[0], palm[1], end[2]]
+    if 'idle_palm' in points:
+        # (2.228.0) the flower grows in the middle of the palm, not at the end of the hand
+        middle = placed(reaching(POSES['idle_palm']))['right_hand'] @ np.array([rig.BONES['right_hand'].pivot[0], 13.25, 0.0, 1.0])
+        points['idle_palm']['right'] = [round(float(v), 3) for v in middle[:3]]
     fists = json.dumps(points, indent=1)
     (ROOT / 'stands').mkdir(parents=True, exist_ok=True)
-    (ROOT / 'stands/gold_experience_poses.json').write_text(poses)
-    (ROOT / 'stands/gold_experience_fists.json').write_text(fists)
+    (ROOT / f'stands/{NAME}_poses.json').write_text(poses)
+    (ROOT / f'stands/{NAME}_fists.json').write_text(fists)
     g = POSES['ground']
-    print(f'{len(rig.BONES)} bones, {len(POSES)} stances; kneeling: root {g["root"]["pos"]}, touches {touches(reaching(g))}')
+    print(f'{NAME}: {len(rig.BONES)} bones, {len(POSES)} stances; kneeling: root {g["root"]["pos"]}, touches {touches(reaching(g))}')
 
 
 if __name__ == '__main__':

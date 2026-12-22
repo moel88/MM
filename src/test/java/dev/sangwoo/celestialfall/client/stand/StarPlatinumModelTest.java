@@ -297,7 +297,7 @@ class StarPlatinumModelTest {
             assertTrue(covered>=6,name+"'s eye: "+covered);
         }
     }
-    @Test void itsHandsAreItsArmsAndItsFistsMeetBeforeIt(){body().handsAreItsArmsAndItsFistsMeetBeforeIt(6);}
+    @Test void itsHandsAreItsArmsAndItsFistsMeetBeforeIt(){body().handsAreItsArmsAndItsFistsMeetBeforeIt(3,6);}
     /** Every stance blends from any other without a bone leaping in a frame at 60 frames a second. */
     @Test void itsStancesCrossfadeWithoutALeap(){
         var poses=new StarPlatinumPoses(StarPlatinumSkin.ORIGINAL);var look=new StarPlatinumLook();

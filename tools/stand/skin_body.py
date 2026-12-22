@@ -1,5 +1,5 @@
 """A stand's body built from a Minecraft skin, shared by the stands built so: Gold Experience's own look (2.162.0,
-tools/stand/import_gold_experience.py) and Star Platinum's skin "픽셀" (2.164.0, tools/stand/import_star_platinum.py).
+tools/stand/import_gold_experience_pixel.py) and Star Platinum's skin "픽셀" (2.164.0, tools/stand/import_star_platinum_pixel.py).
 
 As the bosses are made, the skin is the body as it is: a Minecraft player's proportions, a pixel a unit (32 units to the
 top of the head), each part a box painted with the skin's pixels, nothing repainted (Body.skin_box). Each part is cut

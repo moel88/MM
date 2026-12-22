@@ -1,20 +1,24 @@
-"""Gold Experience's own body built from the skin the user sent (2.162.0, user request: "골익 모델을 바꿔야할듯 이걸로
-하되 퀄리티를 엄청 올리자 기본 애니메이션이나 모션 같은 걸 엄청 부드럽게 모델 퀄리티도 엄청 높게"; asked and
+"""Gold Experience's skin "픽셀" (2.228.0; its own look from 2.162.0 to 2.227.1): the body built from the Minecraft skin the
+user sent. Its own look is now the body sculpted out of blocks (user request: "이제 모든 스탠드들을 저렇게 리메이크 해줘", after
+King Crimson's: tools/stand/sculpt_gold_experience.py).
+
+(2.162.0, user request: "골익 모델을 바꿔야할듯 이걸로 하되 퀄리티를 엄청 올리자 기본 애니메이션이나 모션 같은 걸 엄청 부드럽게 모델 퀄리티도 엄청 높게"; asked and
 answered: the original becomes this body and the box-built figure a skin, "틈 없이 매끈하게 휨". Then: "지금 너무
 퀄리티가 올라가서 오히려 이상해 엑스차라나 죠타로 퀄리티 정도로만 만들어" and "그대신 퀄리티를 엄청나게 올려야함", its
 face "스킨의 얼굴 그대로", its joints "지금처럼 틈 없이 휘기"). (2.163.0, user request: "모델링을 더 고퀄리티로 만들고
 싶은데"; asked and answered: "장식을 더 세밀하게" and "갑옷처럼 두께감", a draft first.)
 
-usage: python3 -I tools/stand/import_gold_experience.py SKIN.png [OUT]
+usage: python3 -I tools/stand/import_gold_experience_pixel.py SKIN.png [OUT]
 
 SKIN is the 64x64 Minecraft skin the user sent (classic arms; its corners hold a maker's marks where no face is drawn,
 which nothing here reads). This writes, under src/main/resources/assets/celestialfall or OUT:
 
-  geo/entity/gold_experience.geo.json   its skeleton for GeckoLib: the bones the stances turn, set at this body's
-                                        joints, no cubes (tools/stand/make_gold_experience.py writes the stances)
-  stands/gold_experience_mesh.bin       its body: every vertex where it is at rest, its normal, its place on the texture
+  geo/entity/gold_experience_pixel.geo.json   its skeleton for GeckoLib: the bones the stances turn, set at this body's
+                                        joints, no cubes (tools/stand/make_gold_experience.py gold_experience_pixel writes
+                                        the stances)
+  stands/gold_experience_pixel_mesh.bin       its body: every vertex where it is at rest, its normal, its place on the texture
                                         and up to four bones with their weights (client/stand/GoldExperienceMesh)
-  textures/entity/gold_experience.png   its texture: the skin as it is (a texel a pixel), and beside it the colours of
+  textures/entity/gold_experience_pixel.png   its texture: the skin as it is (a texel a pixel), and beside it the colours of
                                         its raised pixels and of its ornaments (a 2 x 2 block each)
 
 As the bosses are made (X Chara, Kujo Jotaro: tools/boss/make_xchara.py), the skin is the body as it is: a Minecraft
@@ -653,7 +657,7 @@ def build(skin):
 
 # ---------------------------------------------------------------- the files
 def write(mesh, atlas, raised, root):
-    pos, quads = write_body(mesh, atlas, SKELETON, root, 'gold_experience')
+    pos, quads = write_body(mesh, atlas, SKELETON, root, 'gold_experience_pixel')
     print(summary(pos, quads, len(BONES), raised, atlas))
 
 
