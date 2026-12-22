@@ -345,6 +345,23 @@ final class SculptedBody {
         }
     }
     /**
+     * What is sculpted whole and not as one half and its mirror (Gold Experience's head since 2.231.0) is alike on both its
+     * sides all the same, block for block and texel for texel, but for what is meant not to be (which: its quads; but: the
+     * texels that are not alike; least: how many are at the least).
+     */
+    void bothSidesAreAlike(IntPredicate which,java.util.function.Predicate<Texel> but,int least){
+        var at=new HashMap<String,Texel>();
+        for(var t:texels())if(which.test(t.quad)){int[] c=place(t);at.put(t.axis+" "+t.sign+" "+c[0]+" "+c[1]+" "+c[2],t);}
+        int alike=0;
+        for(var t:texels()){
+            if(!which.test(t.quad)||but.test(t))continue;
+            int[] c=place(t);var other=at.get(t.axis+" "+(t.axis==0?-t.sign:t.sign)+" "+(t.axis==0?-c[0]:-1-c[0])+" "+c[1]+" "+c[2]);
+            String where="the other side of "+t.x+", "+t.y+", "+t.z;
+            assertNotNull(other,where);assertEquals(Integer.toHexString(t.rgb),Integer.toHexString(other.rgb),where);alike++;
+        }
+        assertTrue(alike>=least,alike+" texels alike");
+    }
+    /**
      * The light on it is painted, in a few flat tones, not baked into its vertices; and the game lights its upright faces
      * alike whichever way they look (its two lamps, DiffuseLighting's for a level, the shader's sum of them): a round form made
      * of steps is not striped. (2.229.0) They are however a limb is turned, an arm raised over its head too, and what looks

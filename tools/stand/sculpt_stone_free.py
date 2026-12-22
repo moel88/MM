@@ -1,9 +1,10 @@
 """Stone Free's body, sculpted out of blocks from nothing (2.230.0, user request: "스톤프리도 저렇게 리메이크 해줘", "본떠서
-만들어줘", after King Crimson's, Star Platinum's, Gold Experience's and Crazy Diamond's: tools/stand/sculpt_king_crimson.py
-and the others), after the anime's design. The model the user made (tools/stand/import_stone_free.py) is its skin "픽셀".
-Gone over once more in 2.230.1 (user request: "골익하고 스톤프리만 이상하네"; of a photo of it the user picked "이마와 고글",
-"온통 파란 몸" and "가슴 밑의 겹친 줄"): a dark cap over a plain brow, sharp goggles, navy shades and more of its grey, one
-smooth breastplate.
+만들어줘", after King Crimson's, Star Platinum's and Crazy Diamond's: tools/stand/sculpt_king_crimson.py and the others),
+after the anime's design. The model the user made (tools/stand/import_stone_free.py) is its skin "픽셀".
+Made over in 2.231.0 (user request, of 2.230.1's: "스톤프리는 더 이상해졌는데"; of the drafts shown the user took this one):
+two silver bars a side over its brow and down its cheeks with dark ribs between them, square navy goggles with green
+lenses, a deep teal without navy stripes, the ribbed steel flesh under it bare all round its waist and at its elbows,
+cracked stone for shoulders, one smooth breastplate.
 
 usage: python3 tools/stand/sculpt_stone_free.py [OUT]
 
@@ -31,13 +32,14 @@ ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else ASSETS
 NAME = 'stone_free'
 
 # ---------------------------------------------------------------- materials
-BLUE, RIB, STONE, GREEN, GOLD = range(1, 6)
+BLUE, RIB, STONE, GREEN, GOLD, FRAME = range(1, 7)
 RAMP = {
-    BLUE: hexes('050c24', '0b2350', '14458a', '1f6cb8', '3398da', '58c0f2', '9fe8fd', 'f4fdff'),
-    RIB: hexes('0d0f18', '1f2333', '3b4158', '626b86', '8f99b2', 'bcc5d6', 'e2e8f0', 'ffffff'),
-    STONE: hexes('100e18', '221f2e', '3d394d', '5e596f', '858094', 'aba7b8', 'd0cedb', 'f5f5fa'),
-    GREEN: hexes('04140c', '0a3018', '10612e', '1b9746', '3ec657', '86e860', 'ccfa90', 'fcffe4'),
+    BLUE: hexes('0a1026', '18264f', '234a7d', '2d74a6', '429fc8', '68c5e0', 'aee8f5', 'f4ffff'),
+    RIB: hexes('15141f', '2b2a3c', '4a4a63', '6f7190', '9698b4', 'bfc3d8', 'e4e8f2', 'ffffff'),
+    STONE: hexes('14121f', '2a2839', '45435a', '62617b', '8586a0', 'a9abc1', 'ced1df', 'f2f4f8'),
+    GREEN: hexes('06240f', '0e5a28', '1f9a42', '46cf57', '8fee6a', 'dcffb0', 'f4ffdc', 'ffffff'),
     GOLD: hexes('3a1c08', '6b3a10', 'a5651a', 'd99a2b', 'f5c445', 'ffe27a', 'fff3b8', 'fffce6'),
+    FRAME: hexes('070b16', '101c33', '20355a', '34517d', '4f719f', '7f9dc2', 'b7cbe2', 'f0f6fc'),
 }
 
 # ---------------------------------------------------------------- the blocks
@@ -138,9 +140,8 @@ LEGS = (((13, 1.95), (11, 2.0), (9.5, 1.85), (8, 1.65), (6.75, 1.55), (5.5, 1.55
         ((13, 2.0), (11.5, 2.15), (9.5, 1.95), (8, 1.6), (6.75, 1.4), (5.25, 1.85), (4.25, 1.85), (3, 1.45)))          # to the front, to the back
 lw, lf, lb = (prof(Y, *p) for p in LEGS)
 S.fill(tube(LX, 0, lw, lf, lb, 5) & (Y > 1.5) & (Y < 13.0), LEG, BLUE, 1)
-CALF, THIGH = (.1, 4.75, 1.4, 1.5), (-1.9, 9.7, 1.7, 1.5)          # the ovals on its outer side: their middle (round it, up), how far they reach
-for at in (CALF, THIGH):
-    window(LEG, 2, LX, LEGS, 5, beside, *at)
+CALF = (.1, 4.75, 1.4, 1.5)          # the oval on its outer side: its middle (round it, up), how far it reaches
+window(LEG, 2, LX, LEGS, 5, beside, *CALF)
 # the knee: a six-sided plate standing out before it on a darker one
 HEX = ((0, 8.0), (1.25, 7.25), (1.25, 5.75), (0, 5.0))
 knee = poly(U, Y, HEX)
@@ -154,9 +155,9 @@ hem = np.where((Z < -1.5) | (Z > 1.5), line(U, *HEM), 2.0)
 S.fill(S.box(LX - 1.75, LX + 1.75, 0, 3.25, -2.0, 2.0) & ~((U > 1.5) & (np.abs(Z) > 1.75)) & (Y > hem), FOOT, BLUE, 15)
 
 # ================================================================ torso
-TRUNK = (((10.5, 3.9), (11.5, 4.0), (13, 3.6), (14.5, 2.9), (15.5, 2.75), (17, 3.0), (18.5, 3.55), (20, 3.9), (21.5, 3.9), (23, 3.5), (23.75, 3.0)),
-         ((10.5, 2.0), (11.5, 2.15), (13, 2.05), (15.5, 1.65), (17, 1.75), (18.5, 1.9), (20, 2.0), (22, 1.9), (23.75, 1.4)),
-         ((10.5, 2.1), (11.5, 2.15), (13, 1.9), (15.5, 1.5), (17, 1.65), (18.5, 1.9), (20.5, 2.1), (22.5, 2.0), (23.75, 1.6)))
+TRUNK = (((10.5, 3.7), (11.5, 3.8), (13, 3.55), (14.5, 3.1), (15.5, 3.0), (17, 3.25), (18.5, 3.75), (20, 4.1), (21.5, 4.1), (23, 3.6), (23.75, 3.0)),
+         ((10.5, 2.0), (11.5, 2.15), (13, 2.05), (15.5, 1.75), (17, 1.85), (18.5, 2.0), (20, 2.1), (22, 2.0), (23.75, 1.4)),
+         ((10.5, 2.1), (11.5, 2.15), (13, 1.9), (15.5, 1.6), (17, 1.75), (18.5, 2.0), (20.5, 2.2), (22.5, 2.1), (23.75, 1.6)))
 tw, tf, tb = (prof(Y, *p) for p in TRUNK)
 trunk = tube(0, 0, tw, tf, tb, 4.5)
 # its lower edge: a point between the legs, up over the hips; behind, a flatter one
@@ -166,10 +167,10 @@ S.fill(trunk & (Y > low) & (Y < 23.75), BODY, BLUE, 21)
 S.fill((Y > 23.5) & (Y < line(A, (1.5, 24.75), (2.75, 24.25), (3.5, 23.75))) & (A < 3.5) & (Z > -1.25) & (Z < 1.75), BODY, BLUE, 21, over=False)
 # the breastplate, one smooth plate rounded out of its chest, its lower edge an arch (the user, on the two more edges that
 # lay under it: '가슴 밑의 겹친 줄'); behind, its lower edge flatter
-ARCH, BEHIND = ((0, 18.75), (1.5, 18.5), (3.0, 18.0), (4.5, 17.25)), ((0, 18.25), (1.5, 18.0), (3.0, 17.5), (4.5, 16.75))
+ARCH, BEHIND = ((0, 18.5), (2.0, 18.25), (3.5, 18.25), (4.75, 18.75)), ((0, 18.25), (2.0, 18.0), (3.5, 18.0), (4.75, 18.5))
 S.fill(tube(0, 0, tw + .25, tf + .25, tb + .25, 4.5) & (Y > line(A, *BEHIND)) & (Y < 23.25) & (Z > 0), BODY, BLUE, 24)
-rise = prof(Y, (17.25, .45), (18.75, .6), (20.2, .95), (21.4, 1.25), (22.4, .85), (23.25, .35)) * np.clip(1.15 - np.abs(A / 4.4) ** 3, 0, 1)
-S.fill(tube(0, 0, tw + .5, tf + rise, tb + .25, 4.5) & (Y > line(A, *ARCH)) & (Y < 23.25) & (Z < 0), BODY, BLUE, 22)
+rise = prof(Y, (18.25, .5), (19.0, .6), (20.25, .8), (21.5, .8), (22.4, .6), (23.25, .35)) * np.clip(1.15 - np.abs(A / 4.4) ** 6, 0, 1)
+S.fill(tube(0, 0, tw + .25, tf + rise, tb + .25, 4.5) & (Y > line(A, *ARCH)) & (Y < 23.25) & (Z < 0), BODY, BLUE, 22)
 COLLAR = ((0, 22.0), (.25, 22.0), (2.0, 23.5), (4.0, 24.0))
 cl = line(A, *COLLAR)
 S.clear((S.part == BODY) & (Z < 0) & (Y > cl) & (A < 2.25))
@@ -177,8 +178,8 @@ S.fill(trunk & (Z < 0) & (Y > cl - .25) & (Y < 23.75) & (A < 2.25), BODY, RIB, 2
 S.fill((Z > -tf - rise - .25) & (Z < 0) & (Y > cl - .5) & (Y <= cl) & (A < 2.5), BODY, BLUE, 26)
 S.fill(tube(0, .1, 2.6, 2.4, 2.4, 4) & ~tube(0, .1, 2.0, 1.75, 1.85, 4) & (Y > np.where(Z < 0, cl - .5, 23.5)) & (Y < np.where(Z < 0, np.minimum(cl, 24), 24.25)), BODY, BLUE, 26)
 # its flanks: the ribbed flesh between the plates before and behind, from under the breastplate down to its hips
-SEAM = ((13.0, 1.5), (14.5, 1.9), (18.5, 2.75))             # where the plate down its belly ends (height, across)
-flank_ = (S.piece == 21) & (A > np.where(Z < 0, line(Y, *SEAM), line(Y, (13.5, 2.0), (18.5, 2.0)))) & (Y > line(A, (1.5, 13.0), (3.0, 13.5)))
+SHIELD = ((11.25, 0), (12.75, 1.1), (15.0, 1.5), (18.0, 2.25))        # the plate down its belly: how far across it goes at each height
+flank_ = (S.piece == 21) & (Y > 13.75) & (Y < 18.75) & np.where(Z < 0, A > line(Y, *SHIELD) + .25, (A > 2.5) | (Z < .75))
 S.mat[flank_], S.piece[flank_] = RIB, 28
 # behind: a ribbed oval on either shoulder blade
 BACK_OVAL = (2.0, 20.9, 1.2, 1.75)
@@ -199,6 +200,8 @@ UPPER, FORE = (-1.5, 18.75, 1.6, .75), (-1.5, 16.5, 1.6, 1.25)      # the ovals 
 window(ARM, 41, AX, ARMS, 5, beside, *UPPER)
 window(ARM, 41, AX, ARMS, 5, beside, *FORE)
 CUT = 18.0
+S.mat[(S.piece == 40) & (Y > CUT - .25) & (Y < CUT + .25)] = RIB
+S.piece[(S.piece == 40) & (Y > CUT - .25) & (Y < CUT + .25)] = 43
 S.part[(S.part == ARM) & (Y < CUT)] = FOREARM
 # the fist: a plain block as broad as the arm, no fingers: its end ribbed, four gold studs over that on the back of it;
 # the glove's end over it, down to a point
@@ -212,9 +215,9 @@ wrist = np.where(A > AX + 1.5, line(np.abs(Z), *WRIST), 14.25)
 S.fill(S.box(AX - 1.75, AX + 1.75, 13.0, 15.0, -2.0, 2.0) & ~((V > 1.5) & (np.abs(Z) > 1.75)) & (Y > wrist), CUFF, BLUE, 45)
 
 # ================================================================ the shoulders' stones
-STONE_AT, STONE_R = (6.0, 22.5, 0.0), (2.3, 1.85, 2.5)
-stone = sum(np.abs((x - c) / r) ** 2.7 for x, c, r in zip((A, Y, Z), STONE_AT, STONE_R)) <= 1
-S.fill(stone & (Y > 21.0) & (Y < 24.25) & (A > 3.75), PAD, STONE, 61)
+STONE_AT, STONE_R, STONE_N = (5.75, 22.375, 0.0), (2.0, 1.7, 2.1), 7.0
+stone = sum(np.abs((x - c) / r) ** STONE_N for x, c, r in zip((A, Y, Z), STONE_AT, STONE_R)) <= 1
+S.fill(stone & (Y > 20.75) & (Y < 24.25) & (A > 3.75), PAD, STONE, 61)
 
 # ================================================================ neck and head
 THROAT = 24.0
@@ -223,61 +226,58 @@ neck = tube(0, .1, 1.7, 1.6, 1.75, 5)
 S.fill(neck & (Y > 22.0) & (Y < THROAT), NECK, RIB, 71, over=False)
 S.fill(neck & (Y > THROAT) & (Y < 25.5), NECK, BLUE, 72, over=False)
 # the head: a square block, as King Crimson's is, small on its shoulders (the user: too big, at seven units across); nothing
-# standing on it: its steel bands lie level with its crown, and stand out, a block, only behind
+# standing on it: its steel bars lie level with its crown and with the back of its head, and stand out only over its brow
 SIDE_A, FACE_Z, BACK_Z, CHIN, CROWN, EAR_Z = 3.0, -2.75, 3.0, 25.0, 31.25, .25
 corner = (A > SIDE_A - .25) & (Z > BACK_Z - .25)
 S.fill(S.box(0, SIDE_A, CHIN, CROWN, FACE_Z, BACK_Z) & ~corner, HEAD, BLUE, 81)
 # the face, a letter a block: its right half, from the middle outwards, rows down from the top (CROWN). Per row: what each
 # block is, how far it stands out of the face (blocks), its tone
-#   C the dark cap over the top of its head  B its brow, F its face  G the goggles' frame, L their lenses   tones: 0..7 of
-#   its colours
+#   B its brow, F its face  S a steel bar, R the ribs between two  G the goggles' frame, L their lenses   tones: 0..7 of its
+#   colours
 FACE_ART = """
-CCCCCCCCCCCC 111111111111 211121112111
-CCCCCCCCCCCC 111111111111 211121112111
-BBBBBCCCCCCC 000001111111 555552112111
-BBBBBBBBCCCC 000000001111 666555552111
-BBBBBBBBBCCC 000000000111 666655554111
-BBBBBBBBBBCC 000000000011 555555554421
-BBBBBBBBBBCC 111100000011 666655544421
-BBBBBBBBBBBC 111111100001 255566655431
-BBBBBBBBBGGG 111111111333 122255666333
-BBBBBBGGGGLG 111111333333 101122333231
-BBBGGGGLLLLG 111333333333 500233345431
-GGGGLLLLLLLG 233333333333 122233566420
-GGGLLLLLLLGG 333333333333 111267754310
-FFGLLLLLLGGF 223333333330 641266543112
-FFGGLLLGGGFF 223333333300 751123211122
-FFFGGGGFFFFF 222333300000 754000022333
-FFFFFFFFFFFF 321000000000 764333333443
-FFFFFFFFFFFF 321000000000 764444444443
-FFFFFFFFFFFF 210000000000 214444444432
-FFFFFFFFFFFF 100000000000 444444444432
-FFFFFFFFFFFF 111000000000 001344444322
-FFFFFFFFFFFF 111000000000 665344443221
-FFFFFFFFFFFF 100000000000 333444432211
-FFFFFFFFFFFF 111000000000 555544322111
-FFFFFFFFFFFF 111000000000 444433221111
+BBBBBSSRRRSS 111112200022 666666422264
+BBBBBSSRRRSS 111112200022 555556433364
+BBBBBSSRRRSS 111112200022 544746411164
+BBBBBSSRRRSS 111112200022 544246433364
+BBBBBSSRRRSS 111112200022 444446422264
+BBBBBSSRRRSS 111112200022 474446411164
+BBBBBSSRRRSS 111112200022 424446433364
+BBBBBSSRRRSS 111112200022 333335322253
+GGGGGGGGGGGG 333444444444 211111111111
+GGGLLLLLLLLG 223333333334 211333443321
+FGGLLLLLLLLG 113333333334 421234433221
+FGGLLLLLLLLG 113333333334 521244332211
+FFGLLLLLLLLG 113333333334 531243322111
+FFGLLLLLLLGG 113333333344 531022211111
+FFFGGGGGGGGF 211444444440 642111111113
+FFFFFFFSSFSS 211000011011 753333353353
+FFFFFFFSSFSS 211000011011 754444453453
+FFFFFFFSSFSS 211000011011 134444453453
+FFFFFFFSSFSS 000000011011 444444453353
+FFFFFFFSSFSS 000000011011 000044453352
+FFFFFFFSSFSS 111100011011 555534442342
+FFFFFFFFSFSS 000000001011 444444442242
+FFFFFFFFFFSS 111000000011 555444433341
+FFFFFFFFFFFS 111000000001 544443333221
+FFFFFFFFFFFF 111000000000 443333222211
 """
 rows = [r.split() for r in FACE_ART.strip().split('\n')]
 assert all(len(x) == SIDE_A / STEP for r in rows for x in r) and len(rows) == round((CROWN - CHIN) / STEP), [[len(x) for x in r] for r in rows]
-IS = {'B': (BLUE, 82), 'F': (BLUE, 83), 'C': (RIB, 84), 'G': (GREEN, 86), 'L': (GREEN, 87)}
+IS = {'B': (BLUE, 82), 'F': (BLUE, 83), 'R': (RIB, 84), 'S': (RIB, 85), 'G': (FRAME, 86), 'L': (GREEN, 87)}
 S.clear((S.part == HEAD) & (Z < FACE_Z + .25))
 for r, (reg, rel, _) in enumerate(rows):
     y1 = CROWN - r * STEP
     for c, (g, h) in enumerate(zip(reg, rel)):
         S.fill(S.box(c * STEP, (c + 1) * STEP, y1 - STEP, y1, FACE_Z - int(h) * STEP, FACE_Z + .25), HEAD, *IS[g])
 DRAWN = [r[2] for r in rows]
-# the cap goes on round it, down to the ears and the nape; the bands over the crown and down behind; the goggles' sides back to
-# the ears
-CAP = ((FACE_Z, CROWN - 1.25), (-1.0, CROWN - 1.5), (EAR_Z - 1.5, CROWN - 1.75), (EAR_Z + 1.5, CROWN - 2.75), (BACK_Z, CROWN - 4.0))      # (its edge along the side)
-cap = (S.piece == 81) & (Y > np.where(Z > BACK_Z - .5, CROWN - 4.0 - .75 * np.clip(1 - A / 1.5, 0, 1), line(Z, *CAP)))
-S.mat[cap], S.piece[cap] = RIB, 84
-BANDS = ((1.25, 2.0, CROWN - 3.5),)        # either side, from where to where across, how far down it comes behind
-for a0, a1, y0 in BANDS:
-    S.fill((A > a0) & (A < a1) & (Y > CROWN - .25) & (Y < CROWN) & (Z > FACE_Z) & (Z < BACK_Z), HEAD, RIB, 85)       # (level with it)
-    S.fill((A > a0) & (A < a1) & (Y > y0) & (Y < CROWN) & (Z > BACK_Z - .25) & (Z < BACK_Z + .25), HEAD, RIB, 85)
+# its steel bars go on over the crown, level with it, and down behind, the ribs between them
+BARS, RIBS, BACK_TO = ((1.25, 1.75), (2.5, 3.0)), (1.75, 2.5), CROWN - 3.75
+over_ = (S.piece == 81) & ((Y > CROWN - .25) | (Z > BACK_Z - .25) & (Y > BACK_TO))
+for (a0, a1), m, p in ((BARS[0], RIB, 85), (BARS[1], RIB, 85), (RIBS, RIB, 84)):
+    on = over_ & (A > a0) & (A < a1)
+    S.mat[on], S.piece[on] = m, p
 EAR = (CROWN - 3.25, EAR_Z)        # (its middle: y, z)
-S.fill((A > SIDE_A) & (A < SIDE_A + .25) & (Y > EAR[0] - .25) & (Y < EAR[0] + .25) & (Z > FACE_Z - .75) & (Z < EAR[1]), HEAD, GREEN, 86)
+S.fill((A > SIDE_A) & (A < SIDE_A + .25) & (Y > EAR[0] - .25) & (Y < EAR[0] + .25) & (Z > FACE_Z - 1.0) & (Z < EAR[1]), HEAD, FRAME, 86)
 # its ears: a round plate either side and a short bolt standing out of it
 S.fill(oval(Y - EAR[0], Z - EAR[1], 1.3, 1.3, 2) & (A > SIDE_A - .25) & (A < SIDE_A + .25), HEAD, BLUE, 91)
 S.fill(oval(Y - EAR[0], Z - EAR[1], .9, .9, 2) & (A > SIDE_A) & (A < SIDE_A + .75), HEAD, BLUE, 92)
@@ -287,7 +287,7 @@ S.fill(oval(Y - EAR[0], Z - EAR[1], .9, .9, 2) & (A > SIDE_A) & (A < SIDE_A + .7
 studs(LEG, (1,), FRONT, [(2.75, 9.75), (1.75, 9.0), (1.0, 4.25), (2.5, 4.25)])
 studs(LEG, (1,), BACK, [(2.5, 9.75), (1.0, 8.5), (2.5, 7.25), (1.75, 5.0)])
 studs(LEG, (1,), OUT, [(.75, 10.5), (.75, 8.75)])
-studs(BODY, (21,), FRONT, [(1.0, y) for y in (17.0, 15.5, 14.0)] + [(2.5, 12.75), (3.0, 11.75)])
+studs(BODY, (21,), FRONT, [(1.25, 16.75), (1.0, 15.25), (.75, 13.75), (2.5, 12.75), (3.0, 11.25)])
 studs(BODY, (21,), BACK, [(1.0, y) for y in (16.0, 14.25, 12.5)] + [(2.75, 12.75)])
 for way in (FRONT, BACK):
     studs(ARM, (40,), way, [(4.75, 19.25), (5.75, 18.5)])
@@ -314,88 +314,80 @@ SIDE = .6                     # how far the form under a face has to look sidewa
 
 
 def forms(u, y, *shapes):
-    """Smooth round forms (the middle of each, how far it reaches: u, y), as a taut skin over them shines: the light on the
-    foremost, shade between them."""
+    """Smooth round forms (the middle of each, how far it reaches: u, y): the light on the foremost in flat tones, a thin
+    shade where two meet."""
     f = np.stack([1 - ((u - cu) / ru) ** 2 - ((y - cy) / ry) ** 2 for cu, cy, ru, ry in shapes])
     n = f.argmax(0)
+    best = f.max(0)
+    second = np.sort(f, 0)[-2] if len(shapes) > 1 else best - 9
     cu, cy, ru, ry = np.array(shapes, float).T[:, n]
     x, h = np.clip((u - cu) / ru, -1, 1), np.clip((y - cy) / ry, -1, 1)
-    light = .55 * h + .62 * np.sqrt(np.clip(1 - x * x - h * h, 0, 1)) - .12 * np.abs(x)
-    return np.select([light > .82, light > .5, light > .1, light > -.12], [6, 5, 4, 2], 1.0)
-
-
-def gloss(u, y, y0, y1, at=0.0, wide=.3):
-    """The light on a limb in glossy skin, from y0 to y1 up: a pale streak down it that runs out to a point at both its ends,
-    blue beside it, navy towards its sides, and at the very edge a thin blue again."""
-    t = np.clip((y - y0) / (y1 - y0), 0, 1)
-    w = wide * np.sqrt(np.clip(np.sin(np.pi * t), 0, 1)) * (y > y0) * (y < y1)
-    d = u - at - .3 * (t - .5)
-    lit = np.select([np.abs(d) < w, np.abs(d) < w + .4], [6, 5], 4.0)
-    return np.select([d > 2.3, d > 1.55, d > 1.2, d < -1.9, d < -1.2, d < -.9], [3, 1.4, 3, 1, 2, 3], lit)
+    light = .55 * h + .60 * np.sqrt(np.clip(1 - x * x - h * h, 0, 1)) - .12 * np.abs(x)
+    t = np.select([light > .86, light > .52, light > .08, light > -.22], [6, 5, 4, 3], 2.0)
+    t = np.where((best - second < .12) & (second > -.3), np.minimum(t, 2.0), t)
+    return np.where(best < 0, np.minimum(t, 2.6), t)
 
 
 def flank(q, t, ca, *shapes):
-    """The same forms on a limb's outer side, in a little shade; its inner side darker. (The sides of the shallow steps its
-    front and its back are made of are as light as those: seen past them from ahead they were dark flecks. And what lies
-    level on a step of its outer side is as light as that side: it was a dark hairline across its forearm.)"""
+    """The same forms on a limb's outer side; its inner side in the shade."""
     aside = q.side > SIDE
-    t = np.where(((q.d == OUT) | q.top & (q.a > ca)) & aside, np.maximum(forms(q.z, q.y, *shapes) - .6, 1.0), t)
-    return np.where((q.d == IN) & aside, 1.4, t) - .9 * q.under
+    t = np.where(((q.d == OUT) | q.top & (q.a > ca)) & aside, np.maximum(forms(q.z, q.y, *shapes) - .4, 2.6), t)
+    return np.where((q.d == IN) & aside, 2.4, t) - .9 * q.under
 
 
 def seat(a, y):
     """The smooth plate over its seat, in one with its lower back, the same on the trunk's blocks and the thighs' that lie
     among them; its lower edge."""
-    return np.where(y - line(a, *SEAT) < .3, 2.0, np.select([a < 2.25, a < 3.0, a < 3.5], [4.0, 3.0, 2.0], 1.0))
+    return np.where(y - line(a, *SEAT) < .3, 2.0, np.select([a < 2.25, a < 3.25], [4.0, 3.4], 3.0))
 
 
 @paints(1)
 def leg(q):
     x, behind = around(q, LX, LEGS)
-    front = np.where(q.y > 6.5, gloss(x, q.y, 8.0, 12.5, .1, .34), gloss(x, q.y, 2.5, 5.75, .1, .3))
-    back = np.where(q.y > 6.5, gloss(x, q.y, 7.0, 11.5, .1, .3), gloss(x, q.y, 3.0, 6.25, .1, .3))
-    back = np.where(q.y > line(q.a, *SEAT), seat(q.a, q.y), back - .6)
+    front = forms(x, q.y, (.2, 9.9, 2.2, 3.1), (3.1, 9.8, 1.4, 2.8), (.2, 4.4, 1.6, 1.9), (2.8, 4.6, 1.2, 1.8))
+    front = np.where(x < -1.2, np.minimum(front, 3.0), front)
+    back = forms(x, q.y, (0, 12.0, 2.6, 1.6), (0, 8.9, 1.9, 2.4), (3.0, 9.4, 1.3, 2.6), (0, 4.9, 1.7, 1.9), (2.8, 4.8, 1.2, 1.8))
+    back = np.where(q.y > line(q.a, *SEAT), seat(q.a, q.y), back)
     t = np.where(behind, back, front)
-    return flank(q, t, LX, (.2, 10.6, 2.9, 3.6), (.3, 4.8, 2.6, 2.4))
+    t = flank(q, t, LX, (.2, 10.6, 2.9, 3.6), (.3, 4.8, 2.6, 2.4))
+    return np.where((q.d == IN) & ~behind & (x > -2.2), np.maximum(t, 3.0), t)         # (its inner side in one flat shade with the front of it there)
 
 
 @paints(21)
 def belly(q):
     x, behind = around(q, 0, TRUNK)
-    # the plate down its belly: light down its middle, navy towards its seams; under it the points of its hips
-    seam = line(q.y, (10.0, .6), (12.0, 1.1), *SEAM)
-    w = np.abs(x) / np.maximum(seam, .5)
-    lit = np.sqrt(np.clip(1 - ((q.y - 16.6) / 1.5) ** 2, 0, 1))
-    front = np.select([w < .2 * lit, w < .45, w < .72], [6, 5, 4], 2.0)
+    # the plate down its belly, a shield that ends in a point, a dark seam round it; beside it the shade of its waist; its
+    # hips one form with the thighs under them
+    u = np.abs(x)
+    w = np.where(q.y > 11.25, line(q.y, *SHIELD), -1.0)
+    plate_ = np.where(u < .5 * w, 5.0, 4.0)
+    side_ = np.where(q.y > 13.9, 3.0, forms(u, q.y, (2.6, 11.8, 2.4, 2.3)))
+    front = np.where(u < w, plate_, side_)
+    front = np.where((np.abs(u - w) < .2) & (q.y < 19), 1.6, front)
+    front = np.where((q.y > 13.9) & (q.y < 14.2) & (u > w), 2.0, front)
     front = np.where(q.y > 22, 4.0, front)
-    front = np.where(q.y < 13.2, np.where(w < 1, np.where(q.y > 11.75 + .5 * np.abs(x), 3.0, 1.4), gloss(np.abs(x), q.y, 10.0, 14.0, 2.6, .3)), front)
-    front = np.where((q.y > 13.2) & (q.y > line(q.a, *ARCH) - .3), 1.0, front)            # (the breastplate's shade on it)
-    # its lower back: smooth, in the shade of the plate over it, one crease across it where its seat begins
-    back = np.where(q.y > 18.5, forms(x, q.y, (1.8, 21.0, 3.0, 3.0), (5.0, 20.8, 1.8, 2.6)), np.where(q.y > 15.4, 5.0, 4.0))
-    back = np.where((q.y < 18.5) & (q.y > line(q.a, *BEHIND) - .3), 2.0, back)
-    back = np.where(q.y < 14.0, seat(q.a, q.y), np.where(q.y < 14.25, 1.0, back))
+    front = np.where((q.y > 13.2) & (q.y > line(q.a, *ARCH) - .5) & (q.y < 20), np.minimum(front, 2.0), front)            # (the breastplate's shade on it)
+    back = np.where(q.y > 18.5, forms(x, q.y, (1.8, 21.0, 3.0, 3.0), (5.0, 20.8, 1.8, 2.6)), np.where(q.y > 15.4, 4.6, 4.0))
+    back = np.where((q.y < 18.5) & (q.y > line(q.a, *BEHIND) - .5), 2.4, back)
+    back = np.where(q.y < 14.0, seat(q.a, q.y), np.where(q.y < 14.25, 2.0, back))
     t = np.where(behind, back, front)
-    # its seams: one down either side of its belly, closing in on the point; one down its back
-    t = np.where(~behind & (np.abs(q.a - seam) < .18) & (q.y < 13.2), .6, t)
-    t = np.where(behind & (q.a < .25) & (q.y < 23), 2.0, t)
-    t = np.where(~behind & (q.y - line(q.a, *VEE) < .3) & (q.y < 13.2), 2.0, t)
+    t = np.where(behind & (q.a < .25) & (q.y < 23), 2.4, t)
+    t = np.where(~behind & (q.y - line(q.a, *VEE) < .3) & (q.y < 13.2), 3.0, t)
     return flank(q, t, 0, (.2, 21.0, 3.0, 3.2), (0, 15.6, 2.6, 2.6), (.2, 12.0, 3.2, 2.4))
 
 
 @paints(22, 24)
 def breast(q):
     x, behind = around(q, 0, TRUNK)
-    # one long light over the plate from shoulder to shoulder, running out to a point at either end, blue under it, navy where
-    # it turns under: one smooth plate, one edge
+    # one smooth plate: a soft light on either side of its middle, shade where it turns under, one dark edge
     low_ = q.y - np.where(behind, line(q.a, *BEHIND), line(q.a, *ARCH))
-    band = q.y - (21.9 - .07 * q.a ** 2)
-    w = .55 * np.sqrt(np.clip(1 - (q.a / 3.6) ** 2, 0, 1))
-    t = np.select([np.abs(band - .1) < .4 * w, np.abs(band) < w, band > 0], [7, 6, 4], 5.0)
-    t = np.where(band < -w - .9, 4.0, t)
-    t = np.where((low_ < 1.15 - .12 * q.a) & (band < -w), 2.0, t)
-    t = np.where((low_ < .55 - .06 * q.a) & (band < -w), 1.0, t)
-    b = gloss(np.abs(x), q.y, 17.5, 23.0, 1.9, .3)
-    b = np.where(low_ < .3, 1.0, np.where(q.a < .25, 1.0, b))
+    y = q.y - 1.5 * (np.clip(q.a, 0, 4.25) / 4.25) ** 2
+    t = np.select([y > 20.85, y > 19.6], [5.2, 4.2], 3.2)
+    t = np.where((np.abs(y - 21.0) < .14) & (q.a < 3.4), 6.2, t)
+    t = np.where((y > 21.5) & (y < 22.6) & (np.abs(q.a - 2.6 + .5 * (y - 21.5)) < .3), 6.2, t)
+    t = np.where(low_ < .3, 1.4, t)
+    b = np.where(low_ > .3, forms(np.abs(x), q.y, (2.2, 21.2, 2.3, 2.6), (5.2, 20.8, 1.6, 2.6), (2.0, 18.6, 2.4, 1.0)), 1.4)
+    b = np.where(q.a < .25, 1.8, b)
     t = np.where(behind, b, t)
     return t + .6 * (q.top & (q.y > 22.9)) - 1.0 * q.under
 
@@ -410,7 +402,7 @@ def ribs(q):
     """The ribbed flesh in an opening: a block of dark to two of light, dark round its edge."""
     n = np.floor(q.y / STEP + .01) % 3
     t = np.where(n == 0, 1.2, np.where(n == 1, 3.6, 4.6))
-    return np.where(q.deep < 1, 1.0, t)
+    return np.where(q.deep < 1, 1.6, t)
 
 
 @paints(2)
@@ -420,7 +412,10 @@ def calf(q):
 
 @paints(28)
 def flanks(q):
-    return ribs(q) - .8 * (q.a < line(q.y, *SEAM) + .3)
+    n = np.floor(q.y / STEP + .01) % 3
+    t = np.where(n == 0, 1.0, np.where(n == 1, 2.8, 3.8))
+    t = np.where((q.d == OUT) | (q.a > 2.5), t, t - .4)
+    return np.where(q.y > np.where(q.z < 0, line(q.a, *ARCH), line(q.a, *BEHIND)) - .5, .8, t)
 
 
 @paints(41)
@@ -442,10 +437,15 @@ def armpit(q):
 @paints(40)
 def arm_(q):
     x, behind = around(q, AX, ARMS)
-    t = np.where(q.y > CUT, gloss(x, q.y, 17.75, 20.25, .1, .25), gloss(x, q.y, 14.0, 18.0, .1, .32))
-    t = np.where((q.y > CUT) & (q.y < CUT + .25), 1.4, t)              # (the crease of its elbow)
+    front = forms(x, q.y, (.1, 19.1, 1.7, 1.2), (2.9, 19.1, 1.4, 1.2), (0, 16.3, 1.8, 1.7), (2.9, 16.3, 1.4, 1.7))
+    t = np.where((q.y > CUT) & (q.y < CUT + .25), 2.0, front)              # (the crease of its elbow)
     t = np.where((q.y > TOP - .25), 6.0, t)
-    return flank(q, t - .6 * behind, AX, (0, 19.4, 2.6, 2.0), (0, 16.4, 2.6, 2.2))
+    return flank(q, t - .4 * behind, AX, (0, 19.4, 2.6, 2.0), (0, 16.4, 2.6, 2.2))
+
+
+@paints(43)
+def elbow(q):
+    return np.where(q.y > CUT, 1.2, 2.6)
 
 
 @paints(99)
@@ -461,14 +461,14 @@ def knee_rim(q):
 @paints(12)
 def knee_plate(q):
     x, y = q.a - LX, q.y - 6.5
-    t = np.where(y > .35 * x + .5, 6.0, np.where(y > .35 * x - .6, 5.0, 4.0))
+    t = np.where(y > .35 * x + .5, 6.0, np.where(y > .35 * x - .7, 5.2, 4.4))
     return np.where(q.d == FRONT, t, np.where(q.top, 6.0, 2.6)) - 1.0 * q.under
 
 
 @paints(13)
 def boot(q):
     x = np.abs(np.where(q.flank, q.z, q.a - LX))
-    t = np.where(q.y < .5, 1.4, np.where(x > 1.2, 2.0, 3.0))
+    t = np.where(q.y < .5, 2.0, np.where(q.y - .5 > .3 + .4 * x, 4.6, 3.6))
     return t - .6 * (q.d == BACK) - .6 * (q.d == IN)
 
 
@@ -537,7 +537,7 @@ def scatter(count, sweeps=60):
     t, h = rng.uniform(0, 2 * np.pi, 4000), rng.uniform(-1, 1, 4000)
     s = np.sqrt(1 - h * h)
     q = np.stack([s * np.cos(t), h, s * np.sin(t)], -1)
-    q = q / (np.abs(q) ** 2.7).sum(1, keepdims=True) ** (1 / 2.7) * np.array(STONE_R) + np.array(STONE_AT)
+    q = q / (np.abs(q) ** STONE_N).sum(1, keepdims=True) ** (1 / STONE_N) * np.array(STONE_R) + np.array(STONE_AT)
     q = q[(q[:, 1] > 21.0) & (q[:, 0] > 3.75)]
     c = q[rng.choice(len(q), count, replace=False)]
     for _ in range(sweeps):
@@ -582,7 +582,7 @@ def skull(q):
     t = np.where(side & (q.y < jaw - .15) & (q.z < 1.35), 3.0, t)
     t = np.where((side & (q.z > 1.35) | back_) & (q.y < CROWN - 5.0), 2.6, t)
     t = np.where((side | back_) & (q.y > CROWN - .25), 6.0, t)
-    t = np.where(side & (q.z < FACE_Z + .25), 3.6, np.where(q.top, 5.0, t))       # (the edge of its brow)
+    t = np.where(side & (q.piece == 82), 3.0, np.where(q.top, 5.0, t))       # (the edge of its brow)
     return np.where(q.under, 1.6, t)
 
 
@@ -592,26 +592,23 @@ def face_side(q):
 
 
 @paints(84)
-def cap_ribs(q):
-    # ribbed along the bands, as they go back over its head: dark, a paler rib between two darker ones
-    n = np.floor(q.a / STEP + .01).astype(int)
-    t = np.array([3, 3, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1], float)[np.clip(n, 0, 13)]
-    side = np.where(np.floor((q.y - CROWN) / STEP + .01) % 3 == 0, 1.0, 2.4)
-    return np.where(q.d == OUT, side, t) - 1.0 * q.under
+def head_ribs(q):
+    # the ribs between its bars: across them, dark and pale by turns
+    n = np.floor(np.where(q.top, q.z - FACE_Z, CROWN - q.y) / STEP + .01) % 4
+    return np.array((2.4, 3.4, 1.2, 3.4))[n.astype(int)] - 1.0 * q.under
 
 
 @paints(85)
 def bands(q):
-    # steel: a light along its middle, brightest where it goes over the edge of the crown
-    mid = np.abs(q.a - 1.625) < .13
-    far = np.where(q.top, np.abs(q.z - BACK_Z), CROWN - q.y)
-    t = np.where(mid, np.where(far < 1.5, 6.4, 5.4), 4.0)
-    return np.where(q.flank | q.under, 2.0, t)
+    # steel: each bar light along the side of it towards the middle of its head, shaded along the other
+    inner = (np.floor(q.a / STEP + .01) - 1) % 5 == 4
+    t = np.where(inner, 6.0, 4.0)
+    return np.where(q.under, 2.4, np.where(q.flank, 3.4, t))
 
 
 @paints(86)
 def frame(q):
-    return np.where(q.top, 3.0, np.where(q.under, 1.0, 1.0 + 1.0 * (q.y > EAR[0])))
+    return np.where(q.top, 2.6, np.where(q.under, .6, 1.0 + 1.0 * (q.y > EAR[0])))
 
 
 @paints(87)

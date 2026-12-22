@@ -186,24 +186,6 @@
      "parent": "left_leg"
     },
     {
-     "name": "right_ring",
-     "pivot": [
-      -1.75,
-      13.0,
-      -2.5
-     ],
-     "parent": "hips"
-    },
-    {
-     "name": "left_ring",
-     "pivot": [
-      1.75,
-      13.0,
-      -2.5
-     ],
-     "parent": "hips"
-    },
-    {
      "name": "hide_1",
      "pivot": [
       0.0,

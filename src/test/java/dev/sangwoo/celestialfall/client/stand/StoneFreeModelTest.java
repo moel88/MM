@@ -13,9 +13,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * The files of Stone Free's own look (StoneSkin.ORIGINAL): sculpted out of blocks from nothing after the anime's design
  * (2.230.0, user requests: "스톤프리도 리메이크 해줘", "본떠서 만들어줘", after King Crimson's, Star Platinum's, Gold
  * Experience's and Crazy Diamond's: SculptedBody), tools/stand/sculpt_stone_free.py, on the joints of the model the user
- * made, which is its skin "픽셀" (StoneFreePixelModelTest), so that its stances and its skills go on as they were. (2.230.1)
- * Gone over once more, of what the user found odd in it ("골익하고 스톤프리만 이상하네"): its brow and goggles, its blue, the
- * lines under its breast.
+ * made, which is its skin "픽셀" (StoneFreePixelModelTest), so that its stances and its skills go on as they were. (2.231.0)
+ * Made over as the user picked it out of the drafts shown, after 2.230.1's ("스톤프리는 더 이상해졌는데"): silver bars on its
+ * head, square goggles, a deep teal beside bare steel ribs.
  */
 class StoneFreeModelTest {
     private static SculptedBody body;
@@ -23,21 +23,18 @@ class StoneFreeModelTest {
     private static int r(int c){return c>>16&255;}
     private static int g(int c){return c>>8&255;}
     private static int b(int c){return c&255;}
-    private static boolean blue(int c){return b(c)>r(c)+30&&b(c)>g(c);}
+    /** The grey steel of its bars, its ribbed flesh, its shoulders' stones and the ends of its limbs, a little blue. */
+    private static boolean grey(int c){return Math.abs(r(c)-g(c))<=4&&b(c)-r(c)>=8&&b(c)-r(c)<=32&&r(c)>15;}
+    private static boolean blue(int c){return b(c)>r(c)+15&&b(c)>g(c)&&!grey(c);}
     private static boolean green(int c){return g(c)>r(c)+15&&g(c)>b(c)+10;}
     private static boolean gold(int c){return r(c)>g(c)+20&&g(c)>b(c)+20;}
-    /** The grey stone of its shoulders, a little violet. */
-    private static boolean stone(int c){return r(c)>=g(c)&&b(c)>r(c)&&b(c)-r(c)<=18;}
-    /** The grey, a little blue, of the ribbed flesh in its ovals. */
-    private static boolean ribbed(int c){return g(c)>r(c)&&g(c)-r(c)<12&&b(c)-r(c)>9&&b(c)-r(c)<40&&r(c)>20&&!white(c);}
-    /** That and the white of its silver bands. */
-    private static boolean silver(int c){return Math.abs(r(c)-g(c))<12&&b(c)-r(c)>-2&&b(c)-r(c)<40&&r(c)>70;}
-    private static boolean white(int c){return SculptedBody.sum(c)>690;}
+    /** Its studs' light. */
+    private static boolean white(int c){return SculptedBody.sum(c)>670&&!grey(c);}
     private static String side(int s){return s==0?"right ":"left ";}
     /** What closes its arms where they part (GoldExperienceMesh.quadCut), drawn only then. */
     private static boolean cut(int q){return body().m.quadCut[q]!=0;}
 
-    @Test void everyVertexIsOnTheTextureAndMostOfWhatItDrawsIsPainted(){body().isPaintedAndLightToDraw(24000,7000,35000);}
+    @Test void everyVertexIsOnTheTextureAndMostOfWhatItDrawsIsPainted(){body().isPaintedAndLightToDraw(17000,5500,32000);}
     /**
      * Its joints are the user's model's own, name for name and place for place, so one set of stances turns both and they
      * strike from the same places; it has none for fingers and feet (an arm and a leg end in one piece), nor for what the
@@ -82,7 +79,7 @@ class StoneFreeModelTest {
     }
     @Test void everythingIsBlocksOnOneGrid(){body().isBlocksOnOneGrid(q->false);}
     @Test void itsFacesTurnOutwards(){body().facesTurnOutwards();}
-    @Test void noDotShowsWhereItsBlocksMeet(){var body=body();body.nothingShowsAtTheFootOfWhatRises(15000,160);body.noEdgeCarriesAnotherLimbsColour(0);}
+    @Test void noDotShowsWhereItsBlocksMeet(){var body=body();body.nothingShowsAtTheFootOfWhatRises(14000,160);body.noEdgeCarriesAnotherLimbsColour(0);}
     @Test void whatLooksDownOnItIsNoDarkLine(){body().undersidesAreNoDarkLines(400);}
     @Test void itsLeftIsItsRightsMirror(){body().leftIsRightsMirror(5000,StoneFreeModelTest::cut);}
     /**
@@ -90,128 +87,139 @@ class StoneFreeModelTest {
      * 않을까"), six units across and a quarter more high, small for its body (user requests: "머리가 너무 크다", of its first cut
      * at seven units, and of the model before it: "머리가 너무 큰 거 같은데 조금만 줄이자 자연스럽게"), its ears short beside it:
      * its sides upright and its corners square from its jaw up to its crown; its top flat, nothing standing on it at all (the
-     * user's rule, of Crazy Diamond's: "저 대가리 위에 저거 뭐 얹히지 말라고 이상함"): the original's steel bands, one broad one on
-     * either side (2.230.1), lie level with it, and stand out, a block, only behind. Its neck shows under it, blue as it is.
-     * It stands on the flat ends of its legs.
+     * user's rule, of Crazy Diamond's: "저 대가리 위에 저거 뭐 얹히지 말라고 이상함"): the original's silver bars, two on either
+     * side with dark ribs between them, go back over it level with it. Its neck shows under it, blue as it is. It stands on the
+     * flat ends of its legs.
      */
     @Test void itsHeadIsASmallSquareBlockAndNothingStandsOnIt(){
-        var b=body();float top=0,low=9,ears=0;int crown=0,bands=0,neck=0;
+        var b=body();float top=0,low=9,ears=0;int cap=0,steel=0,neck=0;
         for(var t:b.texels()){
             if(cut(t.quad()))continue;
             low=Math.min(low,t.y());top=Math.max(top,t.y());String bone=b.carrier(t.quad());
             if(t.y()>25)assertTrue(bone.equals("head")||bone.equals("eyes")||bone.equals("neck"),"over its shoulders there is only its head: "+bone+" at "+t.x()+", "+t.y());
             if(t.y()>31.2f&&t.axis()==1){
-                crown++;boolean band=Math.abs(t.x())>1.25f&&Math.abs(t.x())<2&&t.z()>-2.75f;if(band)bands++;
-                assertEquals(band,silver(t.rgb())&&SculptedBody.sum(t.rgb())>400,"steel where its bands are, its dark cap beside them: "+t.x()+", "+t.z());assertTrue(ribbed(t.rgb())||band);
+                boolean bars=Math.abs(t.x())>1.25f;if(bars)steel++;else cap++;
+                assertTrue(bars?grey(t.rgb()):blue(t.rgb()),"steel over either side of it, its blue cap between: "+t.x()+", "+t.z());
             }
             if(bone.equals("head"))ears=Math.max(ears,Math.abs(t.x()));
             if(t.y()>24&&t.y()<25&&(bone.equals("neck")||bone.equals("head"))&&t.axis()==2&&t.sign()<0){assertTrue(blue(t.rgb()),"the skin of its neck");neck++;}
         }
         assertEquals(0,low,1e-3,"on the ends of its legs");assertEquals(31.25,top,1e-3,"its crown, nothing over it");
-        assertTrue(crown>560&&bands==2*3*24,"its top: "+crown+", its bands along it: "+bands);
+        assertTrue(cap>=230&&steel>=320,"its top: its cap "+cap+", its steel "+steel);
         assertTrue(ears<3.8f,"its ears stand out to "+ears);assertTrue(neck>=48,"its neck under its chin: "+neck);
         assertEquals(1.95,top/16*StoneFreeRenderer.SCALE,.01,"as tall as the others");
-        // each row from the jaw to the crown: as broad before as at its sides, its corner square (its brow a block before its face; its goggles' sides lie on it)
+        // each row from the jaw to the crown: as broad before as at its sides, its corner square
         for(int row=100;row<125;row++){
             float across=0,front=0,out=0;
             for(var t:b.texels())if(b.carrier(t.quad()).equals("head")&&(int)Math.floor(t.y()*4)==row){
                 if(t.axis()==2&&t.sign()<0&&t.z()<-2.7f)across=Math.max(across,Math.abs(t.x()));
                 if(t.axis()==0&&Math.abs(t.x())>2.9f&&Math.abs(t.x())<3.3f){front=Math.min(front,t.z());out=Math.max(out,Math.abs(t.x()));}
             }
-            assertTrue(across>2.8f&&out>2.9f&&front<(row<115?-2.6f:-2.8f),"its corner is square at "+row/4f+": its front "+across+" out, its side "+out+", to "+front);
+            assertTrue(across>2.8f&&out>2.9f&&front<-2.6f,"its corner is square at "+row/4f+": its front "+across+" out, its side "+out+", to "+front);
         }
     }
     /**
-     * Its face (2.230.1, user request: "골익하고 스톤프리만 이상하네", of its first cut's: "이마와 고글"): a dark ribbed cap over the
-     * top of its head, down to its temples, and under it a plain round brow, blue as its face is, with no bands, no ovals and
-     * no plate before it or on its cheeks (they read as a grille). Its goggles are sharp: two green lenses in a dark green
-     * frame that goes back to its ears, their outer ends high and their inner ones low; they shine by themselves in the dark
-     * (GoldExperienceMesh.quadShines). The same on either side.
+     * Its face, as the user picked it (2.231.0, "새 시안대로"): two silver bars a side down its brow, dark ribs lying lower
+     * between them, and down its cheeks again under its goggles; between the bars its blue cap, studded. Its goggles are square:
+     * two broad green lenses, each in a frame of navy that stands out of its face; they shine by themselves in the dark
+     * (GoldExperienceMesh.quadShines), nothing else of it does. The same on either side.
      */
-    @Test void itsSharpGogglesShineGreenUnderAPlainBrow(){
+    @Test void itsSquareGogglesShineGreenBetweenItsSilverBars(){
         var b=body();var front=b.front("head","eyes");
-        int[] lens=new int[2],frame=new int[2],brow=new int[2],cap=new int[2];float low=99,high=0;float[][] slant=new float[2][4];
+        int[] lens=new int[2],frame=new int[2],brow=new int[2],cheek=new int[2],ribs=new int[2],mouth=new int[2];float low=99,high=0,near=99,far=0;
         for(var t:front.values()){
-            int s=t.x()<0?0:1;float x=Math.abs(t.x()),y=t.y();boolean eye=b.carrier(t.quad()).equals("eyes");
+            int s=t.x()<0?0:1;float x=Math.abs(t.x()),y=t.y();boolean eye=b.carrier(t.quad()).equals("eyes");int c=t.rgb();
             assertEquals(eye,b.m.quadShines[t.quad()],"its lenses shine, nothing else of it");
             if(eye){
-                lens[s]++;assertTrue(g(t.rgb())>=r(t.rgb())&&g(t.rgb())>=b(t.rgb()),"a green lens: "+Integer.toHexString(t.rgb()));low=Math.min(low,y);high=Math.max(high,y);
-                if(x<1.5f){slant[s][0]+=y;slant[s][1]++;}else if(x>1.9f){slant[s][2]+=y;slant[s][3]++;}
+                lens[s]++;assertTrue(green(c),"a green lens: "+Integer.toHexString(c));
+                low=Math.min(low,y);high=Math.max(high,y);near=Math.min(near,x);far=Math.max(far,x);
             }
-            else if(green(t.rgb())){frame[s]++;assertTrue(y>27.2f&&y<29.3f,"its goggles are all the green on its face: "+y);}
-            if(ribbed(t.rgb())){cap[s]++;assertTrue(y>29.2f&&(y>30.2f||x>2.3f),"its cap comes down at its temples only: "+t.x()+", "+y);}
-            if(y>28.4f&&blue(t.rgb()))brow[s]++;
-            if(x<3&&(y>28.4f||y<27.3f&&x>.3f))assertFalse(silver(t.rgb()),"nothing of steel before its brow or its cheeks: "+t.x()+", "+y);
+            else assertFalse(green(c),"no green on its face but its lenses: "+t.x()+", "+y);
+            if(!eye&&y>27.4f&&y<29.3f&&SculptedBody.sum(c)<160){frame[s]++;assertTrue(t.z()<-3.2f,"its goggles stand out of its face: "+t.x()+", "+y+" at "+t.z());}
+            boolean bar=x>1.25f&&x<1.75f||x>2.5f&&x<3;
+            if(y>29.25f&&x<3){
+                assertEquals(x>1.25f,grey(c),"steel on either side of its brow, its blue cap between: "+t.x()+", "+y);
+                if(bar&&SculptedBody.sum(c)>400){brow[s]++;assertTrue(t.z()<-3.2f,"its bars stand out");}
+                if(x>1.75f&&x<2.5f){ribs[s]++;assertTrue(t.z()>-2.8f&&SculptedBody.sum(c)<350,"dark ribs lie lower between them");}
+            }
+            if(y<27.4f&&x<3&&grey(c)){cheek[s]++;assertTrue(x>1.75f&&x<2.25f||x>2.5f,"a bar down its cheek: "+t.x()+", "+y);}
+            if(y>26.1f&&y<26.4f&&x<1.1f&&SculptedBody.sum(c)<110)mouth[s]++;
         }
         for(int s=0;s<2;s++){
-            assertTrue(lens[s]>=25&&lens[s]<=31,side(s)+"lens: "+lens[s]);assertTrue(frame[s]>=27,side(s)+"side of its frame: "+frame[s]);
-            assertTrue(brow[s]>=65,side(s)+"side of its brow: "+brow[s]);assertTrue(cap[s]>=36,side(s)+"side of its cap: "+cap[s]);
-            float inner=slant[s][0]/slant[s][1],outer=slant[s][2]/slant[s][3];
-            assertTrue(outer>inner+.3f,side(s)+"lens rises outwards: a glare, from "+inner+" to "+outer);
+            assertEquals(39,lens[s],side(s)+"lens");assertTrue(frame[s]>=30,side(s)+"side of its frame: "+frame[s]);
+            assertTrue(brow[s]>=30,side(s)+"bars over its brow: "+brow[s]);assertTrue(ribs[s]>=22,side(s)+"ribs between them: "+ribs[s]);
+            assertTrue(cheek[s]>=26,side(s)+"bars down its cheek: "+cheek[s]);assertEquals(4,mouth[s],side(s)+"half of its mouth");
         }
-        assertTrue(high-low<1.3f&&low>27.5f&&high<29,"its lenses from "+low+" to "+high);
+        assertTrue(high-low<1.3f&&low>27.7f&&high<29,"its lenses from "+low+" to "+high);
+        assertTrue(near>.7f&&near<1&&far>2.5f&&far<2.8f,"broad and square: from "+near+" out to "+far);
         b.onlyItsEyesShine(c->g(c)>=r(c)&&g(c)>=b(c));
     }
     /**
-     * It wears what the original does: blue, set with small studs; a dark cap with a steel band back over it on either side;
-     * stones for shoulders; ribbed grey flesh in ovals on its arms, its thighs, its calves and its shoulder blades, in its
-     * open collar and down its flanks; a plate on either knee; ribbed ends to its fists with four gold studs over them on the
-     * backs of its hands; the ends of its legs slate grey.
+     * It wears what the original does: teal, set with small studs; silver bars on its head, before and behind; stones for
+     * shoulders; ribbed grey flesh bare in its open collar, all round its waist, at its elbows, in ovals on its calves and its
+     * shoulder blades; a plate on either knee; ribbed ends to its fists with four gold studs over them on the backs of its
+     * hands; the ends of its legs steel grey.
      */
     @Test void itWearsWhatTheOriginalDoes(){
         var b=body();int[][] n=new int[14][2];
         for(var t:b.texels()){
             if(cut(t.quad()))continue;
-            int s=t.x()<0?0:1,c=t.rgb();float x=Math.abs(t.x()),y=t.y();String at=b.carrier(t.quad());boolean arm=at.endsWith("arm"),leg=at.endsWith("_leg")||at.endsWith("_shin");
-            if(at.endsWith("_arm")&&y>20.9f&&stone(c))n[0][s]++;
-            if(arm&&y<19.9f&&ribbed(c)){n[1][s]++;assertTrue(x>5.3f,"on the outside of its arm: "+x);}
-            if(leg&&y>3&&y<6.6f&&ribbed(c)){n[2][s]++;assertTrue(x>2,"on the outside of its calf: "+x);}
-            if(at.equals("chest")&&t.axis()==2&&t.sign()>0&&y>18.8f&&y<23&&ribbed(c))n[3][s]++;
-            if((at.equals("chest")||at.equals("neck"))&&t.axis()==2&&t.sign()<0&&y>21.7f&&ribbed(c))n[4][s]++;
+            int s=t.x()<0?0:1,c=t.rgb();float x=Math.abs(t.x()),y=t.y();String at=b.carrier(t.quad());
+            boolean arm=at.endsWith("arm"),leg=at.endsWith("_leg")||at.endsWith("_shin"),trunk=at.equals("waist")||at.equals("chest")||at.equals("body");
+            if(at.endsWith("_arm")&&y>20.9f&&grey(c))n[0][s]++;
+            if(arm&&y>15&&y<19.9f&&grey(c))n[1][s]++;
+            if(leg&&y>2.2f&&y<6.6f&&grey(c)){n[2][s]++;assertTrue(x>2.8f,"on the outside of its calf: "+x);}
+            if(at.equals("chest")&&t.axis()==2&&t.sign()>0&&y>18.8f&&y<23&&grey(c))n[3][s]++;
+            if((at.equals("chest")||at.equals("neck"))&&t.axis()==2&&t.sign()<0&&y>21.7f&&grey(c))n[4][s]++;
             if(at.endsWith("_hand")&&gold(c)){n[5][s]++;assertTrue(x>6.9f,"on the backs of its hands");}
-            if(at.endsWith("_hand")&&y<13.26f&&ribbed(c))n[6][s]++;
+            if(at.endsWith("_hand")&&y<13.26f&&grey(c))n[6][s]++;
             if(leg&&t.axis()==2&&t.sign()<0&&y>4.9f&&y<8.3f&&t.z()<-2.2f&&blue(c))n[7][s]++;
-            if(at.equals("chest")&&t.axis()==2&&t.sign()<0&&y>21&&white(c))n[8][s]++;
-            if(leg&&y>7.9f&&y<11.6f&&ribbed(c)){n[9][s]++;assertTrue(x>2,"on the outside of its thigh: "+x);}
-            if((at.equals("waist")||at.equals("chest")||at.equals("body"))&&y>13&&y<18.6f&&ribbed(c)){n[10][s]++;assertTrue(x>1.7f,"down its flanks: "+x);}
-            if(at.endsWith("_shin")&&y<2.1f&&ribbed(c))n[11][s]++;
-            if(at.equals("head")&&y>28&&ribbed(c))n[12][s]++;
-            if(at.equals("head")&&t.axis()==2&&t.sign()>0&&y>27.7f&&t.z()>3.2f&&silver(c)){n[13][s]++;assertTrue(x>1.25f&&x<2,"a band a side: "+x);}
+            if(trunk&&y>13&&y<18.8f&&grey(c)){n[8][s]++;assertTrue(x>1.6f,"at its sides, the plate of its belly between: "+x);}
+            if(at.endsWith("_shin")&&y<2.1f&&grey(c))n[9][s]++;
+            if(at.equals("head")&&t.axis()==2&&t.sign()>0&&grey(c)){n[10][s]++;assertTrue(x>1.25f&&x<3,"its bars go on down behind: "+x);}
+            if(trunk&&white(c))n[11][s]++;
+            if((arm||leg)&&white(c))n[12][s]++;
+            if(at.equals("head")&&white(c))n[13][s]++;
         }
-        String[] what={"shoulder's stones","arm's ovals","calf's oval","shoulder blade's oval","open collar","hand's gold studs","fist's ribbed end","knee's plate","light over its breastplate","thigh's oval","flank","leg's end","cap","band behind"};
-        int[] least={1800,180,62,115,40,36,340,74,12,145,330,460,640,36};
+        String[] what={"shoulder's stones","elbow's ribs","calf's oval","shoulder blade's oval","open collar","hand's gold studs","fist's ribbed end","knee's plate","waist's ribs","leg's end","bars behind","studs and light on its trunk","studs on its limbs","studs on its head"};
+        int[] least={1150,340,66,145,46,40,400,80,460,520,84,60,42,20};
         for(int i=0;i<what.length;i++)for(int s=0;s<2;s++)assertTrue(n[i][s]>least[i],side(s)+what[i]+": "+n[i][s]);
     }
     /**
-     * Its blue is no plain tights' (2.230.1, user request: "골익하고 스톤프리만 이상하네", of its first cut's: "온통 파란 몸"): seven
-     * tenths of it at the most, down to navy where its limbs turn away, and no one tone of it over much of it; three tenths
-     * of it grey and dark.
+     * Its blue is a deep teal, not plain tights' (the user, of its first cut's: "온통 파란 몸"): seven tenths of it, a fifth of
+     * that down to navy, no one tone of it over a quarter of it; beside it a quarter of it grey steel, seen from ahead too.
      */
-    @Test void itsBlueIsShadedNavyBesideItsGreyParts(){
-        var b=body();var tones=new HashMap<Integer,Integer>();int all=0,blue=0,navy=0,grey=0;
+    @Test void itsTealIsDeepBesideItsBareSteel(){
+        var b=body();var tones=new HashMap<Integer,Integer>();int all=0,blue=0,navy=0,grey=0,ahead=0,steel=0;
         for(var t:b.texels()){
             if(cut(t.quad()))continue;
-            all++;int c=t.rgb();if(ribbed(c)||stone(c))grey++;
+            all++;int c=t.rgb();if(grey(c))grey++;
+            if(t.axis()==2&&t.sign()<0){ahead++;if(grey(c))steel++;}
             if(blue(c)){blue++;if(SculptedBody.sum(c)<290)navy++;tones.merge(c,1,Integer::sum);}
         }
         int most=java.util.Collections.max(tones.values());
-        assertTrue(blue>.6f*all&&blue<.73f*all,"blue: "+blue+" of "+all);assertTrue(grey>.27f*all,"grey: "+grey+" of "+all);
-        assertTrue(navy>.25f*blue,"navy: "+navy+" of its blue's "+blue);assertTrue(most<.22f*all,"one blue over "+most+" of "+all);
+        assertTrue(blue>.66f*all&&blue<.74f*all,"blue: "+blue+" of "+all);assertTrue(grey>.26f*all,"grey: "+grey+" of "+all);
+        assertTrue(steel>.24f*ahead,"grey seen from ahead: "+steel+" of "+ahead);
+        assertTrue(navy>.2f*blue,"navy: "+navy+" of its blue's "+blue);assertTrue(most<.25f*all,"one blue over "+most+" of "+all);
     }
     /**
-     * Its breastplate is one smooth plate, in one with no parting, and ends in one dark edge (2.230.1, user request:
+     * Its breastplate is one smooth plate, in one with no parting and no line on it, and ends in one dark edge (user request:
      * "골익하고 스톤프리만 이상하네", of the arches that lay over each other under its first cut's: "가슴 밑의 겹친 줄"): under it,
-     * across its belly's front, there is that one line and no other.
+     * down the middle of its belly, there is that one line and no other.
      */
     @Test void itsBreastplateEndsInOneEdge(){
         var front=body().front("chest","waist","body");
-        for(int x=-9;x<9;x++){
+        for(int x=-13;x<13;x++)for(int y=76;y<86;y++){
+            var t=front.get(SculptedBody.cell(x,y));assertNotNull(t,"its breast at "+x/4f+", "+y/4f);
+            assertTrue(SculptedBody.sum(t.rgb())>290,"one smooth plate: "+x/4f+", "+y/4f+" "+Integer.toHexString(t.rgb()));
+        }
+        for(int x=-4;x<4;x++){
             int lines=0,seen=0;boolean dark=false;
-            for(int y=82;y>=68;y--){
+            for(int y=82;y>=56;y--){
                 var t=front.get(SculptedBody.cell(x,y));if(t==null)continue;
                 seen++;boolean is=SculptedBody.sum(t.rgb())<150;if(is&&!dark)lines++;dark=is;
             }
-            assertEquals(15,seen,"its front at "+x/4f);assertEquals(1,lines,"dark lines under its breastplate at "+x/4f);
+            assertEquals(27,seen,"its front at "+x/4f);assertEquals(1,lines,"dark lines under its breastplate at "+x/4f);
         }
     }
     @Test void itsLightIsPaintedAndItsStepsAreNotStriped(){body().lightIsPaintedAndStepsAreNotStriped(60);}
@@ -222,15 +230,15 @@ class StoneFreeModelTest {
         body().endsInAPlainBlock(true,2,0,1,12,14,0);
     }
     /**
-     * A slender fighter: its stones the broadest of it, sixteen and a half units across (King Crimson sixteen, the other three
+     * A slender fighter: its stones the broadest of it, fifteen and a half units across (King Crimson sixteen, the other three
      * over nineteen); drawn in to its waist; its arms three units across, its thighs under four.
      */
     @Test void itIsSlenderAndDrawnInToItsWaist(){
         var b=body();
         float head=2*b.reach(29,31,0,"head"),arms=2*b.reach(13,20,0,"right_arm","left_arm","right_forearm","left_forearm","right_hand","left_hand"),pads=2*b.reach(21,24.3f,0,"right_arm","left_arm"),
             chest=2*b.reach(19.5f,22,0,"chest"),waist=2*b.reach(15,16.5f,0,"waist","body"),hips=2*b.reach(10.5f,12.5f,0,"body","right_leg","left_leg");
-        assertEquals(6,head-.5f,.03,"its head, a stud either side of it");assertEquals(16.5,pads,.05);assertTrue(arms<=14.6f,"its arms "+arms);
-        assertEquals(8.5,chest,.05);assertTrue(waist<=.72f*chest&&waist>=5.5f,"its waist "+waist+", its chest "+chest);assertTrue(hips<=8.6f,"its hips "+hips);
+        assertEquals(6,head-.5f,.03,"its head, a stud either side of it");assertEquals(15.5,pads,.05);assertTrue(arms<=14.6f,"its arms "+arms);
+        assertEquals(8.5,chest,.05);assertTrue(waist<=.78f*chest&&waist>=5.5f,"its waist "+waist+", its chest "+chest);assertTrue(hips<=8.6f,"its hips "+hips);
         for(int s=0;s<2;s++){
             float in=99,out=0,near=99,far=0;
             for(var t:b.texels()){
@@ -285,7 +293,7 @@ class StoneFreeModelTest {
                 for(int c=0;c<4;c++){int v=m.quad[q*4+c];assertEquals(m.pos[v*3+1]-(above?0:run),m.y(v),1e-4,"a corner "+(m.pos[v*3+1]-cut)*16+" units over the cut");}
                 if(above)over++;else under++;
             }
-            assertTrue(over>250&&under>250,over+" faces over its cut, "+under+" under it");
+            assertTrue(over>220&&under>220,over+" faces over its cut, "+under+" under it");
             // half way, both sides are half way to where they go; its other arm is as it was
             m.part(GoldExperienceMesh.RIGHT_ARM,.5f);int moved=0;
             for(int v=0;v<m.vertices();v++){
