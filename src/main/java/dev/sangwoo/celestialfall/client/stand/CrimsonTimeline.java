@@ -25,6 +25,8 @@ final class CrimsonTimeline {
         into.weights[SUMMON]=1-b;into.weights[HERO]=b*(1-settle);into.weights[IDLE]=b*settle;
         return into;
     }
+    /** (2.234.0) How much brighter its aura burns (0 to 1): as it bursts into its pose (the other stands': StandTimeline.summon). */
+    static float flare(float t){return .9f*StandTimeline.smooth((t-BURST)/.15f)*(1-StandTimeline.smooth((t-.42f)/.4f));}
     /**
      * How much there is of the shell it breaks out of (0 to 1): a red phantom of it curled up, over the whole of it by the
      * time it opens, that stays where it was and crumbles as it comes out of it.

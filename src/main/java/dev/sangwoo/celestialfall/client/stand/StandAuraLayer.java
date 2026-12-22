@@ -40,7 +40,7 @@ import org.lwjgl.system.MemoryStack;
  * its user are drawn once more, just as they are, into two masks of their own that share the scene's depth (so what hides
  * a body hides its aura); the masks are blurred close and wide, and out of them the stand's own shader ({@code
  * shaders/aura/haze_*.frag}) makes its light, laid on the screen round the bodies and never on one. And what goes round
- * the bodies in it ({@code shaders/aura/star, life, gem, thread}): shapes in the world, placed by their shader about the
+ * the bodies in it ({@code shaders/aura/star, life, gem, thread, crimson}): shapes in the world, placed by their shader about the
  * body as it stands this frame, so what is behind a body is hidden by it, and what is before one passes before it; but
  * never before a face, whichever way the two are looked at. All of it goes with the bodies; nothing is left behind as they
  * walk ("걸을때 뒤에 이펙트 안 남기게").
@@ -53,6 +53,8 @@ import org.lwjgl.system.MemoryStack;
  * breaking and mended. Pink; yellow in its restoration mode.</li>
  * <li>{@link Look#THREAD} Stone Free: blue light in fibres; threads winding up round the body, light running along them, one
  * now and then drawing a butterfly.</li>
+ * <li>{@link Look#CRIMSON} King Crimson (2.234.0): time being erased. Light built of squares that burn and are gone; the
+ * dial of a clock about it, its hours made of blocks, some of them crumbling again and again as the hand leaps over them.</li>
  * <li>{@link Look#GLITCH} X Chara the boss: the torn glow it was given (2.137.0), as it was.</li>
  * </ul>
  * Each stand and its user are drawn on their own, from the furthest to the nearest: their light is theirs alone, however
@@ -93,6 +95,7 @@ public final class StandAuraLayer {
         LIFE("life",1488,2.20f,.58f,.34f),
         GEM("gem",420,2.20f,.60f,.36f),
         THREAD("thread",5760,2.10f,.52f,.32f),
+        CRIMSON("crimson",12588,2.05f,.50f,.30f),
         /** X Chara the boss's torn glow (torn.frag): nothing goes round it. */
         GLITCH(null,0,1.8f,.5f,.3f);
         final String key;final int vertices;final float height,wide,deep;
@@ -106,12 +109,17 @@ public final class StandAuraLayer {
     /**
      * Something wrapped in an aura this frame (a stand's body or its user's) or glowing sky blue, and how strongly (0 to 1):
      * whose aura, how far it has turned to its other colour (Crazy Diamond's restoration mode), how much brighter it burns (0
-     * to 1, as a stand bursts into its pose) and whose the two bodies are (their user's id: they are wrapped as one).
+     * to 1, as a stand bursts into its pose), whose the two bodies are (their user's id: they are wrapped as one) and how far
+     * its body is from where it stands (2.234.0: King Crimson's figure glides in what it does at rest).
      */
-    record Bearer(Entity body,int kind,float strength,Look look,float turned,float flare,int owner){
-        static Bearer stand(Entity body,Entity user,float strength,Look look,float turned,float flare){return new Bearer(body,STAND,strength,look,turned,flare,user.getId());}
-        static Bearer user(Entity user,float strength,Look look,float turned,float flare){return new Bearer(user,USER,strength,look,turned,flare,user.getId());}
-        static Bearer glow(Entity body,float strength){return new Bearer(body,GLOW,strength,null,0,0,body.getId());}
+    record Bearer(Entity body,int kind,float strength,Look look,float turned,float flare,int owner,Vec3d off){
+        static Bearer stand(Entity body,Entity user,float strength,Look look,float turned,float flare){return new Bearer(body,STAND,strength,look,turned,flare,user.getId(),Vec3d.ZERO);}
+        static Bearer user(Entity user,float strength,Look look,float turned,float flare){return new Bearer(user,USER,strength,look,turned,flare,user.getId(),Vec3d.ZERO);}
+        static Bearer glow(Entity body,float strength){return new Bearer(body,GLOW,strength,null,0,0,body.getId(),Vec3d.ZERO);}
+        /** (2.234.0) A stand's figure, nobody's: wrapped alone. */
+        static Bearer figure(Entity body,float strength,Look look,float flare,Vec3d off){return new Bearer(body,STAND,strength,look,0,flare,body.getId(),off);}
+        /** Where its body is at the moment {@code delta} of the tick. */
+        Vec3d at(float delta){return body.getLerpedPos(delta).add(off);}
     }
     /** The kinds of bearer, each its own mask: a stand, its user, a body glowing sky blue (CutsceneFlash). */
     static final int STAND=0,USER=1,GLOW=2;
@@ -243,7 +251,7 @@ public final class StandAuraLayer {
         // each stand with its user, where they are on the screen; and the bodies glowing sky blue
         var all=new LinkedHashMap<Integer,Wrapped>();var glows=new ArrayList<Bearer>();var glowBox=new Box();double glowAway=Double.MAX_VALUE;
         for(var b:bearers){
-            var e=b.body();var at=b.body().getLerpedPos(delta);var box=e.getBoundingBox().offset(at.subtract(e.getPos()));
+            var e=b.body();var at=b.at(delta);var box=e.getBoundingBox().offset(at.subtract(e.getPos()));
             if(b.kind()==GLOW){glows.add(b);glowBox.add(box.expand(GLOW_REACH+.2),cam,viewProj,w,h);glowAway=Math.min(glowAway,at.add(0,e.getHeight()*.5,0).distanceTo(cam));continue;}
             var g=all.computeIfAbsent(b.owner(),Wrapped::new);
             g.box.add(box.expand(WIDE+.2+LAP).stretch(0,LICK,0),cam,viewProj,w,h);
@@ -252,7 +260,7 @@ public final class StandAuraLayer {
         var wrapped=new ArrayList<Wrapped>();
         for(var g:all.values()){
             if(g.box.empty(w,h))continue;
-            var e=g.one().body();g.centre=e.getLerpedPos(delta).add(0,e.getHeight()*.55,0);g.away=g.centre.distanceTo(cam);
+            var e=g.one().body();g.centre=g.one().at(delta).add(0,e.getHeight()*.55,0);g.away=g.centre.distanceTo(cam);
             g.pixels=scale(h,c.projectionMatrix().m11(),g.away);g.x=w*.5f;g.y=h*.5f;
             var a=new Vector4f((float)(g.centre.x-cam.x),(float)(g.centre.y-cam.y),(float)(g.centre.z-cam.z),1).mul(viewProj);
             if(a.w>.05f){g.x=(a.x/a.w*.5f+.5f)*w;g.y=(a.y/a.w*.5f+.5f)*h;}
@@ -260,7 +268,7 @@ public final class StandAuraLayer {
             g.round=turned(ROUND.computeIfAbsent(g.owner,k->new float[]{way,0}),way);
             double near=Double.MAX_VALUE;
             for(var b:new Bearer[]{g.stand,g.user})if(b!=null){
-                var at=b.body().getLerpedPos(delta);var v=new Vector4f((float)(at.x-cam.x),(float)(at.y+b.body().getHeight()*.5-cam.y),(float)(at.z-cam.z),1).mul(view);
+                var at=b.at(delta);var v=new Vector4f((float)(at.x-cam.x),(float)(at.y+b.body().getHeight()*.5-cam.y),(float)(at.z-cam.z),1).mul(view);
                 near=Math.min(near,-v.z);
             }
             g.depth=depth(c.projectionMatrix(),Math.max(.06,near-BEFORE));
@@ -396,7 +404,7 @@ public final class StandAuraLayer {
         face(p,"FaceA",g.stand,view,cam,delta);face(p,"FaceB",g.user,view,cam,delta);
         for(var b:new Bearer[]{g.user,g.stand}){
             if(b==null)continue;
-            var e=b.body();var at=b.body().getLerpedPos(delta);double away=at.add(0,e.getHeight()*.5,0).distanceTo(cam);
+            var e=b.body();var at=b.at(delta);double away=at.add(0,e.getHeight()*.5,0).distanceTo(cam);
             float here=b.strength()*(1-MathHelper.clamp((float)(away-FADE_FROM)/(FADE_TO-FADE_FROM),0,1));if(here<.01f)continue;
             boolean stand=b.kind()==STAND;
             // (a user lying, swimming or gliding: nothing goes round them)
@@ -414,7 +422,7 @@ public final class StandAuraLayer {
      */
     private static void face(Program p,String name,Bearer b,Matrix4f view,Vec3d cam,float delta){
         if(b==null){p.f(name,0,0,0,0);return;}
-        var e=b.body();var at=b.body().getLerpedPos(delta);boolean stand=b.kind()==STAND;
+        var e=b.body();var at=b.at(delta);boolean stand=b.kind()==STAND;
         float yaw=(float)Math.toRadians(!(e instanceof LivingEntity l)?e.getYaw():stand?MathHelper.lerpAngleDegrees(delta,l.prevBodyYaw,l.bodyYaw):MathHelper.lerpAngleDegrees(delta,l.prevHeadYaw,l.headYaw));
         var ahead=new Vec3d(-MathHelper.sin(yaw),0,MathHelper.cos(yaw));
         var to=at.add(ahead.multiply(.2)).add(0,stand?STAND_FACE:e.getStandingEyeHeight(),0).subtract(cam);

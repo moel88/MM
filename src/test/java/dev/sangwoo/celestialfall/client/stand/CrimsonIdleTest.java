@@ -135,4 +135,21 @@ class CrimsonIdleTest {
             assertTrue(on>.2*n&&on<.55*n,"doing something "+on+" of "+n);
         }
     }
+    /**
+     * (2.234.0) Its aura burns brighter at the height of what it does: as it strikes where its phantom did, as the time it
+     * erases is gone, as it stands as an emperor, as its fist trembles. Not at rest, nor at an act's beginning or end.
+     */
+    @Test void itsAuraBurnsAtTheHeightOfWhatItDoes(){
+        for(int a=0;a<ACTS;a++){
+            float most=0,last=CrimsonIdle.flare(a,0);assertEquals(0,last,1e-4,CrimsonIdle.NAMES[a]);
+            for(int f=1;f<=Math.round(CrimsonIdle.LENGTHS[a]*120);f++){
+                float now=CrimsonIdle.flare(a,f/120f);most=Math.max(most,now);
+                assertTrue(now>=0&&now<=1);assertTrue(now-last<.23f&&last-now<.06f,CrimsonIdle.NAMES[a]+" by "+(now-last)+" in half a frame at "+f/120f);last=now;
+            }
+            assertEquals(0,last,.01,CrimsonIdle.NAMES[a]+" at its end");
+            assertTrue(a==CrimsonIdle.LEAN?most==0:most>.4f,CrimsonIdle.NAMES[a]+" burns "+most);
+        }
+        assertTrue(CrimsonIdle.flare(CrimsonIdle.EPITAPH,CrimsonIdle.STRIKES)>.7f&&CrimsonIdle.flare(CrimsonIdle.EPITAPH,CrimsonIdle.STRIKES-.1f)<.01f,"with the blow");
+        assertTrue(CrimsonIdle.flare(CrimsonIdle.ERASE,CrimsonIdle.GONE_FROM+.05f)>.95f,"with the time gone");
+    }
 }

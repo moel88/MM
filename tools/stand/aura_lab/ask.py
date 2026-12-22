@@ -3,9 +3,12 @@
     ask.py DIR NAME clock=SECONDS [step=S frames=N] time=TICKS cam=PAIR/R/UP/ANGLE/FW/RT/CY/FOV .. [call=WHAT ..] [noreload]
 
 The pictures are DIR/io/out/NAME_FRAME_CAMERA.png. PAIR: 0 the player with Star Platinum, 1 Gold Experience, 2 Crazy
-Diamond, 3 Stone Free, each with its user, 5 blocks apart. The camera stands R blocks from a point (FW before the user, RT
+Diamond, 3 Stone Free, each with its user, 5 blocks apart, 4 King Crimson's figure, alone. The camera stands R blocks from a point (FW before the user, RT
 to their right, CY up), UP over the ground, ANGLE round it (180 before them). PAIR -1: the game's own camera. WHAT: "stand N"
-(called out or back), "yellow" (the restoration mode), "persp 0|1|2", "put N RIGHT FORWARD", "turn YAW", "cmd ...", "quit"."""
+(called out or back), "yellow" (the restoration mode), "persp 0|1|2", "put N RIGHT FORWARD", "turn YAW", "cmd ...", "quit",
+"crimson out" (its figure summoned anew, coming out), "crimson act N", "crimson rest", "wear LOOK OTHER" (the one's aura drawn
+as the other's: "wear THREAD CRIMSON" puts King Crimson's on Stone Free and its user, "wear THREAD THREAD" gives it back its
+own), "count LOOK N" (a shader's VERTICES changed while the game runs: Look's number follows without starting it anew)."""
 import shutil,sys,time
 from pathlib import Path
 if len(sys.argv)<3:sys.exit(__doc__)

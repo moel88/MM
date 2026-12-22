@@ -24,6 +24,9 @@ const float TAU=6.2831853;
 const float REACH=0.17,WIDE=0.42; // StandAuraLayer.REACH, WIDE
 // Where something that goes round a whole number of times (k) while the clock goes round once is in its round, 0 to 1.
 float turn(float k){return fract(Clock*k);}
+float turn(float k,float o){return fract(Clock*k+o);}
+// Which round it is in (0 to k-1).
+float round_(float k,float o){return mod(floor(Clock*k+o),k);}
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec2 hash2(vec2 p){return vec2(hash(p),hash(p+vec2(37.7,11.3)));}
 // Where in the haze's pattern a point is (blocks), from its place beside the stand.

@@ -287,6 +287,8 @@ public final class StandPresence {
         DiamondPresence.bearers(mc,c,bearers);
         // (2.190.0) Stone Free and its user
         StonePresence.bearers(mc,c,bearers);
+        // (2.234.0) King Crimson's figure
+        KingCrimsonRenderer.bearers(bearers);
         // (2.137.0) X Chara the boss is wrapped in it too, its glow torn across as a glitch
         dev.sangwoo.celestialfall.client.xchara.BossAura.bearers(mc,(e,k)->{if(e instanceof PlayerEntity p&&shows(c,p))bearers.add(StandAuraLayer.Bearer.user(p,k,StandAuraLayer.Look.GLITCH,0,0));});
         StandAuraLayer.draw(c,bearers,(ticks-1d+c.tickDelta())/20);

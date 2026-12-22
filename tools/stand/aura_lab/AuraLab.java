@@ -13,8 +13,9 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameMode;
 
 /**
- * A tool, never shipped (2.233.0): keeps the game open with the four stands out in a row and takes pictures on request, the
- * auras' shaders read anew each time and their clock set by hand. run_lab.py starts it, ask.py asks.
+ * A tool, never shipped (2.233.0): keeps the game open with the four stands out in a row (and, 2.234.0, King Crimson's
+ * figure after them) and takes pictures on request, the auras' shaders read anew each time and their clock set by hand.
+ * run_lab.py starts it, ask.py asks.
  */
 public final class AuraLab implements ClientModInitializer {
     public static final Path DIR=Path.of(System.getProperty("botand.lab.dir"));
@@ -31,6 +32,8 @@ public final class AuraLab implements ClientModInitializer {
     static final String[] STANDS={"gold_experience","crazy_diamond","stone_free"};
     static final List<Mate> MATES=new java.util.concurrent.CopyOnWriteArrayList<>();
     static final double GAP=Double.parseDouble(System.getProperty("botand.lab.gap","5"));
+    /** (2.234.0) King Crimson's figure, the fifth in the row; and whose look is drawn as whose ("wear"). */
+    static KingCrimsonEntity crimson;static String[] worn;
     static long lastTime=-1;static int waited;static boolean spawned;static Vec3d at;static float yaw=180;
     /** The request now being served: its pictures still to take, and the one armed for the next frame. */
     record Shot(String name,double[] cam,double clock,long time){}
@@ -71,10 +74,12 @@ public final class AuraLab implements ClientModInitializer {
                     m.changeGameMode(GameMode.SURVIVAL);w.spawnEntity(m);
                     ((StandHolder)(Object)m).botand$callStand(true);MATES.add(m);
                 }
+                crimson(w,false);
             }).join();
             waited=0;return;
         }
         if(waited<30){waited++;if(waited==30)Files.writeString(DIR.resolve("ready"),"ready\n");return;}
+        if(worn!=null)wear(worn[0],worn[1]);
         // the frame just drawn was drawn as the armed shot asks
         if(armed!=null){
             if(settle-->0)return;
@@ -98,6 +103,20 @@ public final class AuraLab implements ClientModInitializer {
         for(int f=0;f<n;f++)for(int c=0;c<cams.size();c++)TODO.add(new Shot(name+"_"+String.format(Locale.ROOT,"%02d_%d",f,c),cams.get(c),from+f*step,time));
         serving=name;
     }
+    /** King Crimson's figure summoned (anew), coming out as it does or there already. */
+    static void crimson(net.minecraft.server.world.ServerWorld w,boolean fresh){
+        if(crimson!=null)crimson.discard();
+        var f=Vec3d.fromPolar(0,yaw);var right=new Vec3d(-f.z,0,f.x);var to=at.add(right.multiply(4*GAP));
+        crimson=new KingCrimsonEntity(KingCrimson.TYPE,w);crimson.refreshPositionAndAngles(to.x,at.y,to.z,yaw,0);crimson.setHeadYaw(yaw);crimson.setBodyYaw(yaw);crimson.setFresh(fresh);
+        w.spawnEntity(crimson);
+    }
+    /** One look's aura drawn as another's: how a stand and its user will wear what only a figure does yet. */
+    @SuppressWarnings({"unchecked","rawtypes"}) static void wear(String look,String as)throws Exception{
+        Object to=null,from=null;
+        for(Object l:Class.forName(layer().getName()+"$Look").getEnumConstants()){if(l.toString().equals(look))to=l;if(l.toString().equals(as))from=l;}
+        for(String m:new String[]{"HAZES","THINGS"}){var f=layer().getDeclaredField(m);f.setAccessible(true);var map=(Map)f.get(null);if(map.get(from)!=null)map.put(to,map.get(from));}
+        var v=to.getClass().getDeclaredField("vertices");v.setAccessible(true);v.setInt(to,v.getInt(from));
+    }
     /** "yellow": Crazy Diamond's restoration mode turned over; "stand N": pair N's stand called out or back. */
     static void call(MinecraftClient mc,String what){
         mc.getServer().submit(()->{
@@ -107,6 +126,14 @@ public final class AuraLab implements ClientModInitializer {
             if(what.startsWith("put ")){String[] a=what.substring(4).trim().split(" ");var m=MATES.get(Integer.parseInt(a[0])-1);var f=Vec3d.fromPolar(0,yaw);var right=new Vec3d(-f.z,0,f.x);var to=at.add(right.multiply(Double.parseDouble(a[1]))).add(f.multiply(Double.parseDouble(a[2])));m.refreshPositionAndAngles(to.x,at.y,to.z,yaw,0);}
             if(what.equals("quit"))mc.execute(mc::scheduleStop);
             if(what.startsWith("turn")){float y=Float.parseFloat(what.substring(4).trim());for(var m:MATES){m.setYaw(y);m.setHeadYaw(y);m.setBodyYaw(y);}}
+            if(what.startsWith("crimson")){
+                // "crimson out": summoned anew, coming out; "crimson act N": doing that act from now on, one after another; "crimson rest"
+                String[] a=what.split(" ");
+                try{var d=Class.forName("dev.sangwoo.celestialfall.client.stand.CrimsonFigure").getDeclaredField("demo");d.setAccessible(true);d.set(null,a[1].equals("act")?new int[]{Integer.parseInt(a[2])}:null);}catch(Exception e){throw new RuntimeException(e);}
+                crimson(mc.getServer().getOverworld(),a[1].equals("out"));
+            }
+            if(what.startsWith("wear ")){String[] a=what.split(" ");worn=new String[]{a[1],a[2]};}
+            if(what.startsWith("count "))try{String[] a=what.split(" ");for(Object l:Class.forName(layer().getName()+"$Look").getEnumConstants())if(l.toString().equals(a[1])){var v=l.getClass().getDeclaredField("vertices");v.setAccessible(true);v.setInt(l,Integer.parseInt(a[2]));}}catch(Exception e){throw new RuntimeException(e);}
             if(what.equals("yellow"))CrazyDiamondMode.toggle(MATES.get(1));
         }).join();
     }

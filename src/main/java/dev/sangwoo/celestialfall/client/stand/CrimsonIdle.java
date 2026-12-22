@@ -64,6 +64,22 @@ final class CrimsonIdle {
     /** How much of it the act takes up {@code u} seconds in (0 to 1): its habit at rest gives way to it. */
     static float busy(int act,float u){return within(u,.5f,LENGTHS[act],.6f);}
 
+    /**
+     * (2.234.0) How much brighter its aura burns (0 to 1) {@code u} seconds into an act: as it strikes where its phantom did,
+     * as the time erased is gone, as it opens into the emperor's pose, and as its fist trembles the hardest.
+     */
+    static float flare(int act,float u){
+        return switch(act){
+            case EPITAPH->.8f*pulse(u,STRIKES-.06f,STRIKES,.7f);
+            case ERASE->pulse(u,GONE_FROM-.02f,GONE_FROM+.05f,.9f);
+            case EMPEROR->.7f*pulse(u,.62f,.92f,1f);
+            case GRASP->.45f*tremble(u);
+            default->0;
+        };
+    }
+    /** Up from {@code from} to {@code top}, and gone {@code fall} seconds after. */
+    private static float pulse(float u,float from,float top,float fall){return smooth((u-from)/(top-from))*(1-smooth((u-top)/fall));}
+
     /** What an act adds to a bone's own movement (KingCrimsonMotion's: degrees x, y, z as Blockbench writes them, and units). */
     static void add(String bone,KingCrimsonLook look,double seconds,float[] p){
         float u=look.into,go=look.go;

@@ -6,6 +6,7 @@ import dev.sangwoo.celestialfall.stand.KingCrimsonLook;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -13,6 +14,7 @@ import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
@@ -25,7 +27,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * GoldExperienceMesh}: as Crazy Diamond's is drawn), skinned with dual quaternions by the bones' places as GeckoLib goes
  * down its skeleton. Its eyes shine in the dark (GoldExperienceMesh.quadShines). (2.232.0) It is drawn as its look says
  * ({@link CrimsonFigure}), and after it the phantoms of it there are this frame ({@link StandPhantoms}): the same body
- * posed as each of them stands.
+ * posed as each of them stands. (2.234.0) It is wrapped in King Crimson's aura ({@link #bearers}, {@link StandAuraLayer}).
  */
 public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEntity> {
     /** Its size: the top of its head (32 units) two blocks up, as the other stands'. */
@@ -44,24 +46,40 @@ public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEnti
     /** The look of the body being drawn, and its phantoms' this frame. */
     private final KingCrimsonLook look=new KingCrimsonLook();private final List<KingCrimsonLook> phantoms=new ArrayList<>();
     private final KingCrimsonModel body;
+    /** (2.234.0) A figure drawn this frame, whose aura goes round it: how strong, how much brighter it burns, how far its body has glided from where it stands. */
+    private record Shown(KingCrimsonEntity body,float strength,float flare,Vec3d off){}
+    private static final List<Shown> SHOWN=new ArrayList<>();
 
     public KingCrimsonRenderer(EntityRendererFactory.Context context){
         super(context,new KingCrimsonModel());body=(KingCrimsonModel)getGeoModel();withScale(SCALE);shadowRadius=SHADOW;
     }
-    public static void initialize(){EntityRendererRegistry.register(KingCrimson.TYPE,KingCrimsonRenderer::new);}
+    public static void initialize(){
+        EntityRendererRegistry.register(KingCrimson.TYPE,KingCrimsonRenderer::new);
+        WorldRenderEvents.START.register(c->SHOWN.clear());
+    }
+    /**
+     * (2.234.0, user request: "나 자러갈거니까 킹크림슨 아우라 까지 만들어놔 질문은 하지 말고") The auras round the figures drawn this
+     * frame: so far King Crimson is only its figure, and this is where its aura is seen. None round one stopped in a time stop.
+     */
+    static void bearers(List<StandAuraLayer.Bearer> into){
+        for(var s:SHOWN)if(s.strength()>=.01f&&!s.body().isInvisible()&&!StandTimeStop.stopped(s.body()))
+            into.add(StandAuraLayer.Bearer.figure(s.body(),s.strength(),StandAuraLayer.Look.CRIMSON,s.flare(),s.off()));
+    }
     static GoldExperienceMesh mesh(){if(mesh==null){mesh=GoldExperienceMesh.load(MESH,true);mesh.painted=true;}return mesh;}
     @Override public void render(KingCrimsonEntity e,float yaw,float delta,MatrixStack matrices,VertexConsumerProvider buffers,int light){
         drawn++;GoldExperienceMesh.up(matrices,up);
         CrimsonFigure.look(e,delta,look);CrimsonFigure.phantoms(e,delta,look,phantoms);
         body.look=look;body.seconds=CrimsonFigure.seconds(e,delta);shadowOpacity=look.alpha;
         if(look.alpha<.003f)return;
+        // (how far an act has its body glided from where the entity is: its shadow and its aura go with it)
+        var off=Vec3d.ZERO;
+        if(look.act>=0){var at=body.glided(look).rotateY((float)Math.toRadians(180-MathHelper.lerpAngleDegrees(delta,e.prevBodyYaw,e.bodyYaw)));off=new Vec3d(at.x,0,at.z);}
+        if(!StandAuraLayer.masking)SHOWN.add(new Shown(e,look.alpha,CrimsonFigure.flare(e,delta,look),off));
         matrices.push();matrices.scale(look.scale,look.scale,look.scale);
         super.render(e,yaw,delta,matrices,buffers,light);
         matrices.pop();
-        // (the game draws its shadow next, where the entity is: it goes with the body as an act has it glide)
-        if(look.act<0||dispatcher.shouldRenderHitboxes())return;
-        var at=body.glided(look).rotateY((float)Math.toRadians(180-MathHelper.lerpAngleDegrees(delta,e.prevBodyYaw,e.bodyYaw)));
-        matrices.translate(at.x,0,at.z);
+        // (the game draws its shadow next, where the entity is)
+        if(!dispatcher.shouldRenderHitboxes())matrices.translate(off.x,0,off.z);
     }
     /** Solid it is drawn as a block is; fading in, see-through, the outsides of its faces alone. */
     @Override public RenderLayer getRenderType(KingCrimsonEntity e,Identifier texture,VertexConsumerProvider buffers,float delta){

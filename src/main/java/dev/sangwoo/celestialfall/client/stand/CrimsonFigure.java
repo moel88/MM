@@ -42,6 +42,11 @@ public final class CrimsonFigure {
         long j=0;while(StandIdle.slot(seed,j,CrimsonIdle.SLOT,CrimsonIdle.LENGTHS).act()<0)j++;
         return j*CrimsonIdle.SLOT-StandIdle.phase(seed,CrimsonIdle.SLOT);
     }
+    /** (2.234.0) How much brighter its aura burns than at rest (0 to 1): as it bursts into its pose, and at the height of an act. */
+    static float flare(KingCrimsonEntity e,float delta,KingCrimsonLook look){
+        double t=seconds(e,delta);
+        return coming(e,t)?CrimsonTimeline.flare((float)t):look.act<0?0:look.go*CrimsonIdle.flare(look.act,look.into);
+    }
     /** For the capture tools' logs: what a figure does this tick, and how many phantoms the last frame drew. */
     public static String now(KingCrimsonEntity e){
         var l=look(e,0,new KingCrimsonLook());double t=seconds(e,0);

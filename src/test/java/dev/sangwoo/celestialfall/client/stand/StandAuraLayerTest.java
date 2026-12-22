@@ -18,12 +18,12 @@ import static org.junit.jupiter.api.Assertions.*;
  * The auras round the stands and their users (2.53.0). Since 2.233.0 every stand has its own (user request: "스탠드별로
  * 아우라를 특색있고 예쁘게 리워크 하자", "아우라를 스탠드별로 특색있고 고퀄리티로 만들어야해"): a haze of its own light round both
  * bodies, and things of its own going round them in it. Smooth at 60 fps for ever, small, never on a body and never over a
- * face.
+ * face. (2.234.0) And King Crimson's, round its figure.
  */
 class StandAuraLayerTest {
     static final Path SHADERS=Path.of("src/main/resources/assets/celestialfall/shaders/aura");
-    /** The four stands' own looks (the boss's torn glow is its own thing). */
-    static final StandAuraLayer.Look[] OURS={StandAuraLayer.Look.STAR,StandAuraLayer.Look.LIFE,StandAuraLayer.Look.GEM,StandAuraLayer.Look.THREAD};
+    /** The five stands' own looks (the boss's torn glow is its own thing). */
+    static final StandAuraLayer.Look[] OURS={StandAuraLayer.Look.STAR,StandAuraLayer.Look.LIFE,StandAuraLayer.Look.GEM,StandAuraLayer.Look.THREAD,StandAuraLayer.Look.CRIMSON};
 
     /** A shader as the game puts it together (StandAuraLayer.source). */
     static String shader(String file)throws Exception{
@@ -125,7 +125,7 @@ class StandAuraLayerTest {
      */
     @Test void itIsSmallAndFitsInItsBox()throws Exception{
         double side=StandAuraLayer.WIDE+.2+StandAuraLayer.LAP,up=side+StandAuraLayer.LICK;
-        for(String[] f:new String[][]{{"haze_star.frag","0.35"},{"haze_thread.frag","0.35"}}){
+        for(String[] f:new String[][]{{"haze_star.frag","0.35"},{"haze_thread.frag","0.35"},{"haze_crimson.frag","0.35"}}){
             String c=code(f[0]);
             double lift=number("float lift=([\\d.]+)\\*smoothstep",c),flare=1+number("float lift=[\\d.]+\\*smoothstep\\([^)]*\\)\\*\\(1\\.0\\+([\\d.]+)\\*Flare\\)",c);
             var r=find("float reach=mix\\(([\\d.]+),([\\d.]+),.*\\*\\(1\\.0\\+([\\d.]+)\\*Flare\\);",c);
@@ -147,7 +147,7 @@ class StandAuraLayerTest {
     }
     /**
      * What reaches out of the box a haze is drawn in (Star Platinum's finger stretched to its whole length) has its light go
-     * out before the box's edge: it ended there in a straight line up the screen. At rest none of the four's comes so far.
+     * out before the box's edge: it ended there in a straight line up the screen. At rest none of the five's comes so far.
      */
     @Test void whatReachesOutOfItsBoxGoesOutThere()throws Exception{
         String shared=code("haze.glsl"),layer=layer();
@@ -156,7 +156,7 @@ class StandAuraLayerTest {
         // (the edges themselves, beyond the screen's too; none where the box is all of the screen, one of its corners being beside the camera)
         assertTrue(layer.contains("p.f(\"Room\",g.box.room(w,h));")&&layer.contains("return all?new float[]{-far,-far,far,far}:new float[]{x0,y0,x1,y1};")&&layer.contains("if(v.w<.05f){x0=0;y0=0;x1=w;y1=h;all=true;return;}"));
         double side=StandAuraLayer.WIDE+.2+StandAuraLayer.LAP-fade,up=side+StandAuraLayer.LICK;
-        for(String n:new String[]{"haze_star.frag","haze_thread.frag"}){
+        for(String n:new String[]{"haze_star.frag","haze_thread.frag","haze_crimson.frag"}){
             String c=code(n);double lift=number("float lift=([\\d.]+)\\*smoothstep",c),most=number("float reach=mix\\([\\d.]+,([\\d.]+),",c);
             assertTrue(most<side&&most+lift*.65<up,n);
         }
@@ -210,7 +210,7 @@ class StandAuraLayerTest {
 
     // ───────────────────────────── each stand's own ─────────────────────────────
 
-    /** Four hazes made four ways, in four colours, and four things of their own: none the others' in another colour. */
+    /** Five hazes made five ways, in five colours, and five things of their own: none the others' in another colour. */
     @Test void everyStandHasItsOwn()throws Exception{
         var hazes=new HashSet<String>();var things=new HashSet<String>();
         for(var look:OURS){
@@ -225,24 +225,29 @@ class StandAuraLayerTest {
         assertTrue(code("haze_gem.frag").contains("cross(B-A,C-A)"),"flat facets");
         assertTrue(code("gem.vert").contains("bool broken=u>=BREAK&&u<WHOLE;"),"diamonds that break and are mended");
         assertTrue(code("thread.vert").contains("STRANDS=2,")&&code("thread.vert").contains("vec2 wings(float t)"),"threads of two strands, and the butterfly drawn with one");
+        assertTrue(code("haze_crimson.frag").contains("float two=step(hash(floor(s/(2.0*CELL))+vec2(5.1,2.7)),0.26),size=CELL*(1.0+two);"),"light built of squares");
+        assertTrue(code("crimson.vert").contains("const int HOURS=12,")&&code("crimson.vert").contains("float now=hand()"),"the dial of a clock, and its hand");
     }
     /** (2.191.0, 2.193.0: "색이 칙칙해") Their colours are full ones, none is white, and each stand's is its own. */
     @Test void theirColoursAreFullAndTheirOwnAndNoneIsWhite()throws Exception{
-        var hues=new HashMap<String,Double>();
+        var hues=new HashMap<String,Double>();var light=new HashMap<String,Double>();
         // (the nebula goes from blue violet to rose violet, from place to place: the middle of the two)
         for(String[] one:new String[][]{{"haze_star.frag","full=mix\\(vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\),vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\),hue\\)","violet"},{"haze_life.frag","gold=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)","gold"},
-                {"haze_gem.frag","full=mix\\(vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)","pink"},{"haze_thread.frag","azure=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)","blue"}}){
+                {"haze_gem.frag","full=mix\\(vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)","pink"},{"haze_thread.frag","azure=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)","blue"},
+                {"haze_crimson.frag","scarlet=vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)","crimson"}}){
             var m=find(one[1],code(one[0]));double r=Double.parseDouble(m.group(1)),g=Double.parseDouble(m.group(2)),b=Double.parseDouble(m.group(3));
             if(m.groupCount()==6){r=(r+Double.parseDouble(m.group(4)))/2;g=(g+Double.parseDouble(m.group(5)))/2;b=(b+Double.parseDouble(m.group(6)))/2;}
             double top=Math.max(r,Math.max(g,b)),least=Math.min(r,Math.min(g,b));
             assertTrue(top>=.99&&(top-least)/top>=.65,one[2]+": full and vivid, not dull and not pale: "+m.group());
-            hues.put(one[2],hue(r,g,b));
+            hues.put(one[2],hue(r,g,b));light.put(one[2],.2126*r+.7152*g+.0722*b);
             var all=Pattern.compile("vec3\\(([\\d.]+),([\\d.]+),([\\d.]+)\\)").matcher(Files.readString(SHADERS.resolve(one[0])));
             while(all.find())assertTrue(Math.min(Double.parseDouble(all.group(1)),Math.min(Double.parseDouble(all.group(2)),Double.parseDouble(all.group(3))))<=.90,"white is no tone of a haze: "+all.group());
         }
         for(var a:hues.entrySet())for(var b:hues.entrySet())if(!a.getKey().equals(b.getKey())){
             double d=Math.abs(a.getValue()-b.getValue());d=Math.min(d,360-d);
-            assertTrue(d>=35,a.getKey()+" and "+b.getKey()+" are "+d+" degrees apart");
+            // (crimson lies nearest to Crazy Diamond's pink, but is half as light)
+            double darker=Math.min(light.get(a.getKey()),light.get(b.getKey()))/Math.max(light.get(a.getKey()),light.get(b.getKey()));
+            assertTrue(d>=35||d>=28&&darker<.55,a.getKey()+" and "+b.getKey()+" are "+d+" degrees apart");
         }
     }
     private static double hue(double r,double g,double b){
@@ -305,6 +310,11 @@ class StandAuraLayerTest {
             }
             var step=java.util.regex.Pattern.compile("smoothstep\\((-?[\\d.]+),(-?[\\d.]+),").matcher(c);
             while(step.find())assertTrue(Double.parseDouble(step.group(1))<Double.parseDouble(step.group(2)),file+": "+step.group());
+            // (2.234.0: and what is left of a whole number below zero is anything at all: King Crimson's dial lacked the five
+            // hours nearest to a camera behind it) only of what counts from zero up
+            var left=java.util.regex.Pattern.compile("([\\w)/*]+)%").matcher(c);
+            while(left.find())assertTrue(left.group(1).matches("gl_VertexID|n|i|j|c|m|h|part|i\\*3|c/6|cell|cell/16|n/2\\)|n/BITS\\)|1\\)|c-12\\*BLOCKS\\)/6"),file+": what is left of "+left.group(1));
+            assertFalse(c.replace("(part-1)%4","").matches("(?s).*-\\s*[\\w.]+\\)+%.*"),file+": what is left of a difference");
         }
         assertTrue(code("star.frag").contains("left=max(1.0-s,0.0);")&&code("life.frag").contains("float u=clamp(at.x,0.0,1.0)"));
         // (a facet's own number is its place in the pattern's; by where it has drifted to, it changed every other second, and its size and colour with it)
@@ -422,6 +432,145 @@ class StandAuraLayerTest {
             p[1]-=.09*Math.sin(2*Math.PI*r);
             clear("a thread",new double[]{p[0],p[1]+.03,p[2]},chin(role));
         }
+        // King Crimson's dial: about the waist, wherever it sways to, in a flare too; and the blocks coming away
+        String crimson=code("crimson.vert");
+        var tilt=find("return pitch\\(roll\\(p,([\\d.]+)\\+([\\d.]+)\\*sin\\(TAU\\*turn\\(11\\.0\\)\\)\\),([\\d.]+)\\+([\\d.]+)\\*sin\\(TAU\\*turn\\(17\\.0,0\\.3\\)\\)\\);",crimson);
+        double waist=number("vec3 out_\\(vec3 p\\)\\{vec3 m=vec3\\(0\\.0,Size\\.x\\*([\\d.]+),0\\.0\\);",crimson),flare=1+number("return m\\+p\\*mix\\(0\\.35,1\\.0,Here\\)\\*\\(1\\.0\\+([\\d.]+)\\*Flare\\);",crimson);
+        double out=number("const float R=([\\d.]+),",crimson),band=number("BAND=([\\d.]+);",crimson);
+        for(int role=0;role<2;role++)for(double w=-1;w<=1;w+=.25)for(double a=0;a<1;a+=.01){
+            double[] s=size(StandAuraLayer.Look.CRIMSON,role);double far=s[1]+out,roll=Double.parseDouble(tilt.group(1))+w*Double.parseDouble(tilt.group(2)),pitch=Double.parseDouble(tilt.group(3))+w*Double.parseDouble(tilt.group(4));
+            double x=Math.cos(a*2*Math.PI)*far,z=Math.sin(a*2*Math.PI)*far,y=Math.cos(pitch)*Math.sin(roll)*x-Math.sin(pitch)*z;
+            double top=s[0]*waist+(y+band+.035)*flare,foot=s[0]*waist+(y-band-.035)*flare;
+            assertTrue(top<chin(role)-.1,"the dial is well below the chin: "+top);assertTrue(foot>.25,"and clear of the ground: "+foot);
+        }
+        assertTrue(out<=1/3.0,"no further than a third of a block from the shoulders: "+out);
+        assertTrue(crimson.contains("float low=mix(0.02,0.78,b),rise=0.24*(0.6+0.8*c),h=low+rise*u;")&&crimson.contains("vec3 p=beside(aside(a,low+rise),h,0.02+0.24*u*(0.4+c));"),"a block keeps to its own side of the head all its way up");
+        for(double b=0;b<=1;b+=.05)for(double c=0;c<=1;c+=.1)for(double u=0;u<=1;u+=.05)for(double a=0;a<1;a+=.02)for(int role=0;role<2;role++){
+            double from=mix(.02,.78,b),rise=.24*(.6+.8*c),h=from+rise*u,round=from+rise<.60?a:.42+.66*a;
+            clear("a block",beside(size(StandAuraLayer.Look.CRIMSON,role),round,h,.02+.24*u*(.4+c)),chin(role));
+        }
+    }
+
+    // ───────────────────────────── King Crimson's clock (2.234.0) ─────────────────────────────
+
+    /** Its clock as crimson.glsl and crimson.vert have it. */
+    private static final class Dial {
+        static final double LAPS=24,LAP=10,SKIPPED=4;
+        final double clock,seed;
+        Dial(double seconds,double seed){clock=((seconds%StandAuraLayer.PERIOD)+StandAuraLayer.PERIOD)%StandAuraLayer.PERIOD/StandAuraLayer.PERIOD;this.seed=seed;}
+        double turn(){double x=clock*LAPS+seed;return x-Math.floor(x);}
+        double lap(int ago){return (Math.floor(clock*LAPS+seed)%LAPS-ago+LAPS)%LAPS;}
+        double gone(int ago){return 1+(lap(ago)*5)%7;}
+        double since(int ago){return (turn()+ago-gone(ago)/(12-SKIPPED))*LAP;}
+        double hand(){return turn()*(12-SKIPPED)+(since(0)<0?0:SKIPPED);}
+        double shock(){double a=since(0),b=since(1);return Math.max(smooth(-.10,.05,a)*Math.exp(-1.7*Math.max(a,0)),Math.exp(-1.7*Math.max(b,0)));}
+        static double ease(double x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
+        /** How much of an hour is there (0 to 1). */
+        double there(double hour){
+            double gone=0,back=1;
+            for(int k=0;k<2;k++){
+                double t=since(k),h=hour-gone(k);
+                if(h>.4&&h<SKIPPED-.4){if(t<.8){gone=ease((t+.88-.09*h)/.55);back=1;}else{gone=0;back=Math.min(back,ease((t-1.30-.17*h)/.50));}}
+                if(gone>0||back<1)break;
+            }
+            return (1-gone)*back;
+        }
+        double passed(double hour){
+            double b=0;
+            for(int k=0;k<2;k++){
+                double h=hour-gone(k),t=(turn()+k-(hour-(h>SKIPPED?SKIPPED:0))/(12-SKIPPED))*LAP;
+                if(h>0&&h<SKIPPED)t=since(k);
+                if(h<.4||h>SKIPPED-.4)b=Math.max(b,smooth(0,.07,t)*Math.exp(-Math.max(t,0)));
+            }
+            return b;
+        }
+        /** How much of the haze is gone so high beside the body (blocks from its middle). */
+        double erased(double y){
+            double t=since(0),front=y-(-1.5+4.1*smooth(0,.90,t));
+            return t>0&&t<1.5?(1-smooth(0,.06,front))*smooth(-.80,-.10,front):0;
+        }
+    }
+    /** That Dial is what the shaders say. */
+    @Test void itsClockIsAsTheShadersHaveIt()throws Exception{
+        String g=code("crimson.glsl"),v=code("crimson.vert"),h=code("haze_crimson.frag");
+        for(String line:new String[]{"const float LAPS=24.0,LAP=10.0,SKIPPED=4.0;","float lap(float ago){return mod(round_(24.0,Seed)-ago+LAPS,LAPS);}","float gone(float ago){return 1.0+mod(lap(ago)*5.0,7.0);}",
+                "float since(float ago){return (turn(24.0,Seed)+ago-gone(ago)/(12.0-SKIPPED))*LAP;}","float hand(){return turn(24.0,Seed)*(12.0-SKIPPED)+(since(0.0)<0.0?0.0:SKIPPED);}",
+                "return max(smoothstep(-0.10,0.05,a)*exp(-1.7*max(a,0.0)),exp(-1.7*max(b,0.0)));"})assertTrue(g.contains(line),line);
+        for(String line:new String[]{"if(h>0.4&&h<SKIPPED-0.4)e=t<0.8?vec2(ease((t+0.88-0.09*h)/0.55),1.0):vec2(0.0,min(e.y,ease((t-1.30-0.17*h)/0.50)));","if(e.x>0.0||e.y<1.0)break;",
+                "float h=hour-gone(float(k)),t=(turn(24.0,Seed)+float(k)-(hour-(h>SKIPPED?SKIPPED:0.0))/(12.0-SKIPPED))*LAP;","if(h>0.0&&h<SKIPPED)t=since(float(k));",
+                "if(h<0.4||h>SKIPPED-0.4)b=max(b,smoothstep(0.0,0.07,t)*exp(-max(t,0.0)));"})assertTrue(v.contains(line),line);
+        for(String line:new String[]{"float t=since(0.0),front=q.y-(-1.5+4.1*smoothstep(0.0,0.90,t));","float erased=(t>0.0&&t<1.5)?(1.0-smoothstep(0.0,0.06,front))*smoothstep(-0.80,-0.10,front):0.0;"})assertTrue(h.contains(line),line);
+        assertEquals(StandAuraLayer.PERIOD,Dial.LAPS*Dial.LAP,1e-9,"a round of the hand is ten seconds");
+    }
+    /**
+     * Some hours are erased in every round of the hand, never XII; the hand goes on evenly but for that one leap over them
+     * and stands in none of them; they are gone when it leaps, and there again before it is round.
+     */
+    @Test void timeIsErasedInEveryRoundOfTheHand(){
+        for(double seed:new double[]{0,.137,.5,.99}){
+            double last=new Dial(0,seed).hand();int leaps=0;var where=new HashSet<Double>();
+            for(int f=1;f<=60*StandAuraLayer.PERIOD;f++){
+                var d=new Dial(f/60.0,seed);double now=d.hand(),step=now-last;if(step<-6)step+=12;
+                if(step>1){leaps++;where.add(d.gone(0));assertEquals(Dial.SKIPPED,step,.02,"it leaps over four hours");}
+                else assertEquals(.8/60,step,1e-6,"else it goes evenly");
+                assertTrue(d.gone(0)>=1&&d.gone(0)+Dial.SKIPPED<=11,"XII is always there");
+                double in=now-d.gone(0);assertFalse(in>1e-6&&in<Dial.SKIPPED-.02,"it stands in the time erased");
+                double t=d.since(0);
+                if(t>=0&&t<1.2)for(int h=1;h<4;h++)assertTrue(d.there(d.gone(0)+h)<.03,"gone as it leaps over them: "+d.there(d.gone(0)+h));
+                last=now;
+            }
+            assertEquals(24,leaps,1);assertEquals(7,where.size(),"now here, now there");
+            // most of the time the whole of the dial is there to see
+            int whole=0,all=0;
+            for(double s=0;s<StandAuraLayer.PERIOD;s+=.05){var d=new Dial(s,seed);boolean every=true;for(int h=0;h<12;h++)every&=d.there(h)>.5;all++;if(every)whole++;}
+            assertTrue(whole>all*.72&&whole<all*.9,"whole for "+(double)whole/all+" of the time");
+        }
+    }
+    /** All of it comes and goes over several frames, at the end of a round and of the clock as well. */
+    @Test void whatIsErasedGoesAndComesBackSmoothly(){
+        for(double seed:new double[]{0,.137,.62}){
+            for(double hour=0;hour<12;hour+=1/6.0){
+                var d=new Dial(-1/60.0,seed);double there=d.there(hour),passed=d.passed(hour);
+                for(int f=0;f<=60*(StandAuraLayer.PERIOD+3);f++){
+                    d=new Dial(f/60.0,seed);double a=d.there(hour),b=d.passed(hour);
+                    assertTrue(Math.abs(a-there)<.06,"hour "+hour+" by "+(a-there)+" in a frame at "+f/60.0);
+                    // (its light comes in four frames as the hand passes it, and dies down slowly)
+                    assertTrue(b-passed<.36&&passed-b<.03,"its light by "+(b-passed)+" at "+f/60.0+", hour "+hour);
+                    there=a;passed=b;
+                }
+            }
+            for(double y=-1.4;y<=1.7;y+=.1){
+                double e=new Dial(-1/60.0,seed).erased(y),k=new Dial(-1/60.0,seed).shock();
+                for(int f=0;f<=60*(StandAuraLayer.PERIOD+3);f++){
+                    var d=new Dial(f/60.0,seed);double now=d.erased(y),s=d.shock();
+                    // (the front of it runs up the body in half a second: a place is emptied in a frame or so, and fills again over several)
+                    assertTrue(e-now<.26,"the haze comes back by "+(e-now)+" in a frame at "+f/60.0+", "+y);
+                    assertTrue(Math.abs(s-k)<.2,"the shock by "+(s-k));
+                    e=now;k=s;
+                }
+                assertEquals(0,new Dial(0,seed).erased(9),1e-9);
+            }
+        }
+    }
+    /**
+     * (2.234.0, user request: "나 자러갈거니까 킹크림슨 아우라 까지 만들어놔 질문은 하지 말고") King Crimson is so far only its figure:
+     * its figure is wrapped in it, wherever what it does at rest has its body glide, and no other stand's figure in anything.
+     */
+    @Test void itsFigureIsWrappedInItAndNoOthersIs()throws Exception{
+        var stands=Path.of("src/main/java/dev/sangwoo/celestialfall/client/stand");int figures=0;
+        try(var files=Files.list(stands)){for(var f:(Iterable<Path>)files::iterator){
+            String s=Files.readString(f);
+            if(s.contains("Bearer.figure(")){figures++;assertEquals("KingCrimsonRenderer.java",f.getFileName().toString());}
+        }}
+        assertEquals(1,figures);
+        String renderer=Files.readString(stands.resolve("KingCrimsonRenderer.java")),presence=Files.readString(stands.resolve("StandPresence.java"));
+        assertTrue(presence.contains("KingCrimsonRenderer.bearers(bearers);"));
+        assertTrue(renderer.contains("WorldRenderEvents.START.register(c->SHOWN.clear());"),"those drawn this frame alone");
+        assertTrue(renderer.contains("if(!StandAuraLayer.masking)SHOWN.add(new Shown(e,look.alpha,CrimsonFigure.flare(e,delta,look),off));"),"not once more as it is drawn into the masks");
+        assertTrue(renderer.contains("!s.body().isInvisible()&&!StandTimeStop.stopped(s.body())"));
+        // wherever a body is asked for, it is where it has glided to
+        String layer=layer();int from=layer.indexOf("Vec3d at(float delta){return body.getLerpedPos(delta).add(off);}");assertTrue(from>0);
+        assertFalse(layer.substring(0,from).contains("body().getLerpedPos(")||layer.substring(from+70).contains("body().getLerpedPos("),"every place of a body is its own at()");
     }
 
     /**
@@ -436,8 +585,8 @@ class StandAuraLayerTest {
         // (a head is half a block across: .25 to its side, .35 to its corner)
         assertTrue(in>=.33&&in<=.36,"all of the face: "+in);assertTrue(out<=.5,"no further than a quarter of a block round it: "+out);
         assertTrue(behind<=.4,"what goes behind the head is hidden by the head alone: "+behind);
-        // each of the four's things ask it, and no other way of fading at the camera is left
-        for(String n:new String[]{"star","life","gem","thread"}){
+        // each of the five's things ask it, and no other way of fading at the camera is left
+        for(String n:new String[]{"star","life","gem","thread","crimson"}){
             String v=code(n+".vert");int drawn=v.split("what=[0-9]",-1).length-1,asked=v.split("clear\\(",-1).length-1;
             assertTrue(asked>=2||n.equals("gem")&&asked==1,n+" asks "+asked);assertTrue(drawn>0);
         }

@@ -35,4 +35,11 @@ class CrimsonTimelineTest {
             }
         }
     }
+    /** (2.234.0) Its aura flares up as it bursts into its pose, and is as at rest before it moves again. */
+    @Test void itsAuraFlaresAsItBursts(){
+        assertEquals(0,CrimsonTimeline.flare(0),0);assertEquals(0,CrimsonTimeline.flare(CrimsonTimeline.BURST),1e-6);
+        float most=0,last=0;
+        for(int f=0;f<=60*3;f++){float now=CrimsonTimeline.flare(f/60f);assertTrue(now>=0&&now<=1&&Math.abs(now-last)<.2f,"by "+(now-last)+" in a frame at "+f/60f);most=Math.max(most,now);last=now;}
+        assertTrue(most>.75f,"it burns "+most);assertEquals(0,CrimsonTimeline.flare(CrimsonTimeline.HOLD),1e-3);
+    }
 }
