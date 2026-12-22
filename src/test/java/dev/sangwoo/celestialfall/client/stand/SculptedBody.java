@@ -1,0 +1,297 @@
+package dev.sangwoo.celestialfall.client.stand;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.awt.image.BufferedImage;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.IntPredicate;
+import javax.imageio.ImageIO;
+import net.minecraft.client.render.VertexConsumer;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A stand's body sculpted out of blocks (tools/stand/sculpt.py) as its files say it is, and what holds for every one of
+ * them: blocks and texels a quarter of a unit across, square to the body's axes; the light painted, not baked in; its limbs
+ * ending in plain blocks. Their model tests (King Crimson's, Star Platinum's, Gold Experience's, Crazy Diamond's) ask it.
+ */
+final class SculptedBody {
+    /** How far a rectangle reaches past its blocks over its neighbours', and how far an upright face lies inside them (tools/stand/sculpt.py: LAP, PULL; units), and a little. */
+    static final float LAP=.011f,PULL=.006f;
+    /**
+     * A painted texel of the body at rest: its middle (units, the geo.json's frame), the way it faces (axis 0 x, 1 y, 2 z,
+     * and its sign), its colour, the quad it is drawn by.
+     */
+    record Texel(float x,float y,float z,int axis,int sign,int rgb,int quad){}
+
+    final String name;
+    final GoldExperienceMesh m;
+    final BufferedImage texture;
+    final JsonObject geometry;
+    final Map<String,JsonObject> bones=new HashMap<>();
+    private List<Texel> texels;
+    /** How many texels its quads draw, the clear ones with them. */
+    private int drawn;
+
+    SculptedBody(String name,GoldExperienceMesh mesh){
+        this.name=name;m=mesh;
+        geometry=json("geo/entity/"+name+".geo.json").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
+        for(var b:geometry.getAsJsonArray("bones"))bones.put(b.getAsJsonObject().get("name").getAsString(),b.getAsJsonObject());
+        try(var in=getClass().getResourceAsStream("/assets/celestialfall/textures/entity/"+name+".png")){assertNotNull(in,name);texture=ImageIO.read(in);}
+        catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
+    }
+    static JsonObject json(String path){
+        try(var in=SculptedBody.class.getResourceAsStream("/assets/celestialfall/"+path)){
+            assertNotNull(in,path);return JsonParser.parseReader(new InputStreamReader(in,StandardCharsets.UTF_8)).getAsJsonObject();
+        }catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
+    }
+    /** Where its fists, shoulders and lowest point are in one of its stances. */
+    JsonObject fists(String stance){return json("stands/"+name+"_fists.json").getAsJsonObject(stance);}
+    JsonObject poses(){return json("stands/"+name+"_poses.json");}
+
+    Matrix4f[] still(){var p=new Matrix4f[m.bones.length];for(int i=0;i<p.length;i++)p[i]=new Matrix4f();return p;}
+    Matrix3f[] normals(){var p=new Matrix3f[m.bones.length];for(int i=0;i<p.length;i++)p[i]=new Matrix3f();return p;}
+    boolean[] seen(){var s=new boolean[m.bones.length];java.util.Arrays.fill(s,true);return s;}
+    /** A vertex at rest in the geo.json's frame (units; the right side at -x, the front towards -z). */
+    float gx(int v){return -m.pos[v*3]*16;}
+    float gy(int v){return m.pos[v*3+1]*16;}
+    float gz(int v){return m.pos[v*3+2]*16;}
+    float weight(int v,String bone){
+        int b=m.bone(bone);float w=0;for(int k=0;k<4;k++)if(m.bone[v*4+k]==b)w+=m.weight[v*4+k];return w;
+    }
+    /** The bone that carries most of a quad. */
+    String carrier(int q){
+        int v=m.quad[q*4],b=-1;float top=0;for(int k=0;k<4;k++)if(m.bone[v*4+k]>=0&&m.weight[v*4+k]>top){top=m.weight[v*4+k];b=m.bone[v*4+k];}
+        return m.bones[b];
+    }
+    /** The axis a quad is square to (0 x, 1 y, 2 z): the one its corners all lie at one place along. */
+    int axis(int q){
+        int found=-1;
+        for(int i=0;i<3;i++){
+            float lo=9,hi=-9;for(int c=0;c<4;c++){float p=m.pos[m.quad[q*4+c]*3+i];lo=Math.min(lo,p);hi=Math.max(hi,p);}
+            if(hi-lo<1e-5f){assertEquals(-1,found,"quad "+q+" has an area");found=i;}
+        }
+        assertTrue(found>=0,"quad "+q+" is square to the body's axes");
+        return found;
+    }
+    List<Texel> texels(){
+        if(texels!=null)return texels;
+        int tw=texture.getWidth(),th=texture.getHeight();var out=new ArrayList<Texel>();
+        for(int q=0;q<m.quads();q++){
+            float[] lo={9,9},hi={-9,-9};float[][] at=new float[4][];
+            for(int c=0;c<4;c++){int v=m.quad[q*4+c];for(int i=0;i<2;i++){lo[i]=Math.min(lo[i],m.uv[v*2+i]);hi[i]=Math.max(hi[i],m.uv[v*2+i]);}}
+            // its corners by where they lie on the picture: at (left, top), right of it, below it
+            for(int c=0;c<4;c++){
+                int v=m.quad[q*4+c];boolean right=m.uv[v*2]>(lo[0]+hi[0])/2,below=m.uv[v*2+1]>(lo[1]+hi[1])/2;
+                at[(right?1:0)+(below?2:0)]=new float[]{gx(v),gy(v),gz(v)};
+            }
+            int axis=axis(q);float n=m.normal[m.quad[q*4]*3+axis];int sign=axis==1?(n>.5f?1:-1):axis==0?(n>0?-1:1):(n>0?1:-1);
+            for(int y=Math.round(lo[1]*th);y<Math.round(hi[1]*th);y++)for(int x=Math.round(lo[0]*tw);x<Math.round(hi[0]*tw);x++){
+                drawn++;
+                int argb=texture.getRGB(x,y);if(argb>>>24==0)continue;
+                float s=((x+.5f)/tw-lo[0])/(hi[0]-lo[0]),t=((y+.5f)/th-lo[1])/(hi[1]-lo[1]);
+                float[] p=new float[3];for(int i=0;i<3;i++)p[i]=at[0][i]+s*(at[1][i]-at[0][i])+t*(at[2][i]-at[0][i]);
+                out.add(new Texel(p[0],p[1],p[2],axis,sign,argb&0xffffff,q));
+            }
+        }
+        return texels=out;
+    }
+    /** What these bones carry as it is seen from straight ahead: the foremost texel in each block's place (across, up). */
+    Map<Long,Texel> front(String... bones){
+        var of=Set.of(bones);var map=new HashMap<Long,Texel>();
+        for(var t:texels())if(t.axis==2&&t.sign<0&&of.contains(carrier(t.quad)))map.merge(cell(t.x,t.y),t,(a,c)->a.z<=c.z?a:c);
+        return map;
+    }
+    static long cell(float x,float y){return cell((int)Math.floor(x*4),(int)Math.floor(y*4));}
+    static long cell(int x,int y){return x*1000L+y;}
+    static int sum(int c){return (c>>16&255)+(c>>8&255)+(c&255);}
+    /** How far the body reaches out from its middle (axis 0) or out before it (axis 2) between two heights: what these bones carry most of. */
+    float reach(float low,float high,int axis,String... bones){
+        var of=Set.of(bones);float far=0;
+        for(var t:texels())if(t.axis==axis&&t.y>low&&t.y<high&&of.contains(carrier(t.quad)))far=Math.max(far,axis==0?Math.abs(t.x):-t.z);
+        return far;
+    }
+
+    /**
+     * Every vertex is on the texture and its normal is one long; a texel is painted or clear, nothing between (the game's
+     * cutout layer); most of what it draws is painted; light enough to draw.
+     */
+    void isPaintedAndLightToDraw(int vertices,int quads,int least){
+        var d=geometry.getAsJsonObject("description");
+        assertEquals(texture.getWidth(),d.get("texture_width").getAsInt());assertEquals(texture.getHeight(),d.get("texture_height").getAsInt());
+        assertTrue(m.vertices()>20000,"vertices "+m.vertices());
+        assertTrue(m.vertices()<vertices&&m.quads()<quads,"light to draw: "+m.vertices()+" vertices, "+m.quads()+" quads");
+        for(int i:m.quad)assertTrue(i>=0&&i<m.vertices());
+        for(float uv:m.uv)assertTrue(uv>=-1e-4f&&uv<=1+1e-4f,"a vertex off the texture: "+uv);
+        for(int v=0;v<m.vertices();v++){float l=m.normal[v*3]*m.normal[v*3]+m.normal[v*3+1]*m.normal[v*3+1]+m.normal[v*3+2]*m.normal[v*3+2];assertEquals(1,l,1e-2,"normal "+v);}
+        for(int y=0;y<texture.getHeight();y++)for(int x=0;x<texture.getWidth();x++){int a=texture.getRGB(x,y)>>>24;assertTrue(a==0||a==255,"a texel half clear at "+x+", "+y);}
+        int painted=texels().size();
+        assertTrue(painted>least,"painted texels: "+painted);
+        assertTrue(painted>.5*drawn,"most of what is drawn is painted: "+painted+" of "+drawn);
+    }
+    /**
+     * Each vertex goes with one to four of the skeleton's bones, as much with each as its weight, the weights making one;
+     * every bone but the root (and those named here) carries some of the body.
+     */
+    void goesWithItsSkeleton(Set<String> bare){
+        assertEquals(bones.size(),m.bones.length,"the body's bones are the skeleton's");
+        for(String b:m.bones)assertTrue(bones.containsKey(b),b);
+        for(var b:bones.values()){
+            if(b.has("parent"))assertTrue(bones.containsKey(b.get("parent").getAsString()),b.get("name")+"'s parent");
+            assertFalse(b.has("cubes"),"no boxes: the body is drawn as it is");assertFalse(b.has("rotation"),"no bone turned at rest");
+        }
+        int[] carried=new int[m.bones.length];
+        for(int v=0;v<m.vertices();v++){
+            float sum=0;int most=-1;float top=0;
+            for(int k=0;k<4;k++){int b=m.bone[v*4+k];float w=m.weight[v*4+k];if(b<0){assertEquals(0,w,0);continue;}assertTrue(w>0&&b<m.bones.length);sum+=w;if(w>top){top=w;most=b;}}
+            assertEquals(1,sum,1e-4,"vertex "+v+"'s weights");
+            carried[most]++;
+        }
+        for(String b:m.bones)if(!b.equals("root")&&!bare.contains(b))assertTrue(carried[m.bone(b)]>3,b+" carries "+carried[m.bone(b)]);
+        assertEquals(0,carried[m.bone("root")]);
+        assertTrue(m.dual,"skinned with dual quaternions, as the other stands' bodies built from skins");
+    }
+    /**
+     * Everything of it is blocks (user request: "마크 네모의 틀을 벗어나면 안돼"): at rest every face is square to the body's
+     * axes, nothing rounded or slanted, on one grid a quarter of a unit across, and a texel is a block across. (but: quads
+     * that lie on no grid, an eyelid's.)
+     */
+    void isBlocksOnOneGrid(IntPredicate but){
+        for(int q=0;q<m.quads();q++){
+            int axis=axis(q);if(but.test(q))continue;
+            float[] size=new float[3];float ulo=1e9f,uhi=-1e9f,vlo=1e9f,vhi=-1e9f;
+            for(int i=0;i<3;i++){
+                float lo=99,hi=-99;
+                for(int c=0;c<4;c++){
+                    float p=m.pos[m.quad[q*4+c]*3+i]*16;lo=Math.min(lo,p);hi=Math.max(hi,p);
+                    assertEquals(Math.round(p*4)/4f,p,i!=axis?LAP:axis==1?1e-3f:PULL,"quad "+q+" off the grid");
+                }
+                size[i]=hi-lo;
+            }
+            for(int c=0;c<4;c++){int v=m.quad[q*4+c];ulo=Math.min(ulo,m.uv[v*2]*texture.getWidth());uhi=Math.max(uhi,m.uv[v*2]*texture.getWidth());vlo=Math.min(vlo,m.uv[v*2+1]*texture.getHeight());vhi=Math.max(vhi,m.uv[v*2+1]*texture.getHeight());}
+            float across=axis==0?size[2]:size[0],along=axis==1?size[2]:size[1];
+            assertEquals(across*4,uhi-ulo,.01f,"quad "+q+": a texel a block across");assertEquals(along*4,vhi-vlo,.01f,"quad "+q+": and a block along");
+        }
+    }
+    /** Every quad's corners go round it the way that turns it outwards, as its normal looks: only outer sides are drawn (its render layers cull, as a block's do). */
+    void facesTurnOutwards(){
+        for(int q=0;q<m.quads();q++){
+            int axis=axis(q),a=m.quad[q*4],b=m.quad[q*4+1],c=m.quad[q*4+2],i=(axis+1)%3,j=(axis+2)%3;
+            float across=(m.pos[b*3+i]-m.pos[a*3+i])*(m.pos[c*3+j]-m.pos[a*3+j])-(m.pos[b*3+j]-m.pos[a*3+j])*(m.pos[c*3+i]-m.pos[a*3+i]);
+            float n=m.normal[a*3+axis];boolean outwards=axis==1?n>.5f:n>0;
+            assertEquals(outwards,across>0,"quad "+q+" turned in on itself");
+        }
+    }
+    /** Its left is its right's mirror, block for block and texel for texel (but: the quads that are not of its two halves; least: how many are at the least). */
+    void leftIsRightsMirror(int least,IntPredicate but){
+        var count=new HashMap<String,Integer>();int halves=0;
+        for(int q=0;q<m.quads();q++){
+            if(but.test(q))continue;
+            halves++;
+            for(int c=0;c<4;c++){
+                int v=m.quad[q*4+c];
+                count.merge(Math.round(gx(v)*1000)+" "+Math.round(gy(v)*1000)+" "+Math.round(gz(v)*1000)+" "+Math.round(m.uv[v*2]*1e5f)+" "+Math.round(m.uv[v*2+1]*1e5f),1,Integer::sum);
+            }
+        }
+        assertTrue(halves>=least,"quads of its two halves: "+halves+" of "+m.quads());
+        for(var e:count.entrySet()){
+            int cut=e.getKey().indexOf(' ');String mirror=-Integer.parseInt(e.getKey().substring(0,cut))+e.getKey().substring(cut);
+            assertEquals(e.getValue(),count.get(mirror),"the mirror of "+e.getKey());
+        }
+    }
+    /**
+     * The light on it is painted, in a few flat tones, not baked into its vertices; and the game lights its upright faces
+     * alike whichever way they look (its two lamps, DiffuseLighting's for a level, the shader's sum of them): a round form made
+     * of steps is not striped.
+     */
+    void lightIsPaintedAndStepsAreNotStriped(int most){
+        for(float k:m.shade)assertEquals(1,k,0,"no light baked in");
+        var colours=new java.util.HashSet<Integer>();for(var t:texels())colours.add(t.rgb);
+        assertTrue(colours.size()>=35&&colours.size()<=most,"a short palette: "+colours.size());
+        var a=new Vector3f(.2f,1,-.7f).normalize();var b=new Vector3f(-.2f,1,.7f).normalize();
+        for(int v=0;v<m.vertices();v++){
+            float ny=m.normal[v*3+1];if(ny<.3f)continue;            // (what looks down is in shade)
+            for(int turn=0;turn<8;turn++){
+                var n=new Vector3f(m.normal[v*3],ny,m.normal[v*3+2]).rotateY((float)(turn*Math.PI/4));
+                assertEquals(1,Math.min(1,.4f+.6f*(Math.max(0,n.dot(a))+Math.max(0,n.dot(b)))),1e-3,"vertex "+v+" as bright as it gets, turned "+turn*45);
+            }
+        }
+    }
+    /** Skinned by bones that stand still it is where it is at rest; a bone moved takes what it carries with it, as much as its weight. */
+    void goesWhereItsBonesTakeIt(){
+        var poses=still();var normals=normals();var seen=seen();
+        m.skin(poses,normals,seen);
+        for(int v=0;v<m.vertices();v++){assertEquals(m.pos[v*3],m.x(v),1e-5);assertEquals(m.pos[v*3+1],m.y(v),1e-5);assertEquals(m.pos[v*3+2],m.z(v),1e-5);}
+        int head=m.bone("head");poses[head].translate(0,1,0);
+        m.skin(poses,normals,seen);
+        for(int v=0;v<m.vertices();v++)assertEquals(m.pos[v*3+1]+weight(v,"head"),m.y(v),1e-4,"vertex "+v);
+    }
+    /**
+     * No fingers and no shoes (user request: "마크 스킨으로 신발 손가락 넣으니까 존나 짜치는데 빼는 대신에 자연스럽게
+     * 마감해줘"): an arm and a leg each end in one plain block about as broad as the limb, as a skin's do. Seen from ahead and
+     * from its side the block is whole at every height, with no gap in it and no step from height to height, its end is flat,
+     * and a leg's reaches no further ahead than behind (no toe).
+     * @param middle how far out the limb's middle is; end where it ends, high where the plain block does (units)
+     * @param broad,deep the block's size across and from front to back (blocks); corners how many blocks its end lacks at its corners
+     */
+    void endsInAPlainBlock(boolean leg,float middle,float end,float high,int broad,int deep,int corners){
+        for(int side=-1;side<=1;side+=2){
+            String which=(side<0?"right ":"left ")+(leg?"leg":"arm");
+            var ahead=new TreeMap<Integer,TreeSet<Integer>>();var aside=new TreeMap<Integer,TreeSet<Integer>>();
+            int flat=0;float front=0,back=0;
+            for(var t:texels()){
+                if(t.y>high||Math.abs(t.x-side*middle)>2.4f||!carrier(t.quad).endsWith(leg?"_shin":"_hand"))continue;
+                assertTrue(t.y>end-1e-3,which+" goes on under its end: "+t.y);
+                front=Math.min(front,t.z);back=Math.max(back,t.z);
+                if(t.axis==1){if(t.y<end+.01f)flat++;continue;}
+                int row=(int)Math.floor(t.y*4);
+                if(t.axis==2)ahead.computeIfAbsent(row,k->new TreeSet<>()).add((int)Math.floor(t.x*4));
+                else aside.computeIfAbsent(row,k->new TreeSet<>()).add((int)Math.floor(t.z*4));
+            }
+            assertEquals(Math.round((high-end)*4),ahead.size(),which+"'s end from its foot up");
+            for(var view:List.of(ahead,aside))for(var row:view.entrySet()){
+                var across=row.getValue();int wide=across.last()-across.first()+1,least=view==ahead?broad:deep;
+                assertEquals(wide,across.size(),which+" has no gap at "+row.getKey()/4f+" units up: "+across);
+                assertTrue(wide>=least&&wide<=least+2,which+" is as broad as the limb at "+row.getKey()/4f+" units up: "+wide+" blocks");
+            }
+            assertEquals(broad*deep-corners,flat,which+"'s end is one flat face, its corners off");
+            assertTrue(front>-2.01f&&back<2.01f,which+"'s end goes from "+front+" to "+back+": nothing sticks out of it");
+        }
+    }
+    /** Its hands are its arms' (a rush's afterimage of an arm draws them), and coming out of its user it holds its two fists before it, side by side, not in each other. */
+    void handsAreItsArmsAndItsFistsMeetBeforeIt(double most){
+        for(String side:new String[]{"right","left"})for(String b:new String[]{"_arm","_forearm","_hand"})
+            assertEquals(side.equals("left")?GoldExperienceMesh.LEFT_ARM:GoldExperienceMesh.RIGHT_ARM,GoldExperienceMesh.arm(side+b),side+b);
+        var summon=fists("summon");double apart=0;
+        for(int i=0;i<3;i++)apart+=Math.pow(summon.getAsJsonArray("left").get(i).getAsDouble()-summon.getAsJsonArray("right").get(i).getAsDouble(),2);
+        apart=Math.sqrt(apart);
+        assertTrue(apart>3&&apart<most,"its fists "+apart+" units apart, each 3 across");
+        for(String side:new String[]{"right","left"})assertTrue(summon.getAsJsonArray(side).get(2).getAsDouble()<-6,side+" fist before its belly");
+    }
+
+    /** What a drawing of the body sends: the light on each of its vertices, in order. */
+    static final class Drawn implements VertexConsumer {
+        final List<Integer> lights=new ArrayList<>();
+        int vertices(){return lights.size();}
+        @Override public VertexConsumer vertex(double x,double y,double z){return this;}
+        @Override public VertexConsumer color(int r,int g,int b,int a){return this;}
+        @Override public VertexConsumer texture(float u,float v){return this;}
+        @Override public VertexConsumer overlay(int u,int v){return this;}
+        @Override public VertexConsumer light(int u,int v){return this;}
+        @Override public VertexConsumer normal(float x,float y,float z){return this;}
+        @Override public void next(){}
+        @Override public void fixedColor(int r,int g,int b,int a){}
+        @Override public void unfixColor(){}
+        @Override public void vertex(float x,float y,float z,float r,float g,float b,float a,float u,float v,int overlay,int light,float nx,float ny,float nz){lights.add(light);}
+    }
+}

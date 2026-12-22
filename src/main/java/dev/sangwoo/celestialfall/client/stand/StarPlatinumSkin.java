@@ -9,13 +9,15 @@ import net.minecraft.entity.Entity;
 import net.minecraft.util.Identifier;
 
 /**
- * How Star Platinum is drawn in each of its skins (2.164.0, StandSkins). Its own look, the original, is since 2.166.0 the
- * body built from the Minecraft skin the user sent (user request: "스타플래티나 너 잘못 만들었어 지금 만들고 있는게
- * 스킨이야"; asked and answered: "픽셀을 원본으로 교체", as Gold Experience's own look since 2.162.0; its skin "픽셀" from
- * 2.164.0 to 2.165.0: user request "이번에는 스타플래티넘", asked and answered then "골익 원본과 같게", the mane, the
- * scarf's flying end and the loincloth "셋 다 원작처럼 더하고 흩날리게"; tools/stand/import_star_platinum.py and
- * make_star_platinum.py): the skin's pixels as they are, its outer layer raised as armour, its joints bending without a
- * gap (dual quaternions, as Gold Experience's own look), its stances the box-built figure's carried over. "클래식"
+ * How Star Platinum is drawn in each of its skins (2.164.0, StandSkins). Its own look, the original, is since 2.227.0 a
+ * body sculpted out of blocks from nothing after the anime's design (user request: "이제 모든 스탠드들을 저렇게 리메이크
+ * 해줘", after King Crimson's; tools/stand/sculpt_star_platinum.py): blocks a quarter of a unit across, the light on them
+ * painted. "픽셀" (pixel) is the body built from the Minecraft skin the user sent (its own look from 2.166.0 to 2.226.2:
+ * user request "스타플래티나 너 잘못 만들었어 지금 만들고 있는게 스킨이야", asked and answered: "픽셀을 원본으로 교체"; a skin
+ * from 2.164.0 to 2.165.0, "이번에는 스타플래티넘"; tools/stand/import_star_platinum_pixel.py): the skin's pixels as they
+ * are, its outer layer raised as armour. Both have the mane, the scarf's flying end and the loincloth as the user asked ("셋
+ * 다 원작처럼 더하고 흩날리게"), joints that bend without a gap (dual quaternions) and the box-built figure's stances carried
+ * over (tools/stand/make_star_platinum.py). "클래식"
  * (classic) is the box-built figure (tools/stand/make_star_platinum_classic.py), its own look from 2.50.0 to 2.165.0.
  * Each has its model, texture and stances, its size, where it leans as it follows, its shadow, and how big a unit of
  * its model is against the box-built figure's (the movement on top of its stances, StarPlatinumMotion, is written in the
@@ -25,13 +27,19 @@ import net.minecraft.util.Identifier;
  */
 public enum StarPlatinumSkin {
     /**
-     * The body from the skin the user sent: its head's top at 32.5 units drawn at .98462, 2.0 blocks (the box-built
-     * figure's head under its hair), the mane rising over it; its waist at its hips, 13 units. Skinned with dual
-     * quaternions; its eyelids (2.166.0) over its two-pixel eyes.
+     * (2.227.0) The body sculpted out of blocks: its head's top at 31.75 units under the mane, 1.95 blocks (39.25 to the
+     * mane's tips), drawn at .98462 as the one built from the skin was; its waist at its hips, 13 units. Skinned with dual
+     * quaternions; its eyelids over its eyes.
      */
-    ORIGINAL(StandSkins.ORIGINAL,"star_platinum","stands/star_platinum_mesh.bin",true,.98462f,13f,.45f),
+    ORIGINAL(StandSkins.ORIGINAL,"star_platinum","stands/star_platinum_mesh.bin",true,true,.98462f,13f,.45f),
     /** (2.166.0) The box-built figure, its own look until 2.165.0: 44.35 units to the top of its hair, drawn at .72; its waist at 24 units. */
-    CLASSIC(StandSkins.STAR_CLASSIC,"star_platinum_classic",null,false,.72f,24f,.45f);
+    CLASSIC(StandSkins.STAR_CLASSIC,"star_platinum_classic",null,false,false,.72f,24f,.45f),
+    /**
+     * The body from the skin the user sent (its own look until 2.226.2): its head's top at 32.5 units drawn at .98462, 2.0
+     * blocks (the box-built figure's head under its hair), the mane rising over it; its waist at its hips, 13 units. Skinned
+     * with dual quaternions; it has eyelids, but acts at rest no more than any skin.
+     */
+    PIXEL(StandSkins.STAR_PIXEL,"star_platinum_pixel","stands/star_platinum_pixel_mesh.bin",true,false,.98462f,13f,.45f);
 
     /** Its name among Star Platinum's skins (StandSkins: "original" for its own look). */
     public final String id;
@@ -42,6 +50,11 @@ public enum StarPlatinumSkin {
     public final Identifier model,texture;final String poses,fists,geo,mesh;
     /** Whether its body is skinned with dual quaternions (its joints bend round) rather than blended linearly. */
     final boolean dual;
+    /**
+     * (2.227.0) Whether its body is sculpted out of blocks (tools/stand/sculpt.py): closed all round, only the outsides of
+     * its faces drawn (its layers cull: StarPlatinumRenderer). The others' plates are seen from both their sides.
+     */
+    final boolean sculpted;
     /** Its size (the model's units to blocks, sixteen units to a block at 1). */
     public final float scale;
     /** The height it leans about as it follows, and its shells glow from (blocks above its feet, at its size). */
@@ -51,10 +64,10 @@ public enum StarPlatinumSkin {
     /** A unit of the box-built figure's model in this one's units: the movement on top of the stances is the same in blocks. */
     final float unit;
 
-    StarPlatinumSkin(String id,String name,String mesh,boolean dual,float scale,float waist,float shadow){
+    StarPlatinumSkin(String id,String name,String mesh,boolean dual,boolean sculpted,float scale,float waist,float shadow){
         // (the mod's id as a constant: the mod's own class, with all it registers, is not loaded to name a file)
         this.id=id;model=new Identifier(CelestialFall.ID,"geo/entity/"+name+".geo.json");texture=new Identifier(CelestialFall.ID,"textures/entity/"+name+".png");
-        poses="/assets/celestialfall/stands/"+name+"_poses.json";fists="/assets/celestialfall/stands/"+name+"_fists.json";geo="/assets/"+model.getNamespace()+"/"+model.getPath();this.mesh=mesh;this.dual=dual;
+        poses="/assets/celestialfall/stands/"+name+"_poses.json";fists="/assets/celestialfall/stands/"+name+"_fists.json";geo="/assets/"+model.getNamespace()+"/"+model.getPath();this.mesh=mesh;this.dual=dual;this.sculpted=sculpted;
         this.scale=scale;this.waist=waist/16*scale;this.shadow=shadow;unit=.72f/scale;
     }
     /** Its number among Star Platinum's skins (StandSkins): what the server tells every client in sight. */

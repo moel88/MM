@@ -35,7 +35,9 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from sculpt import (BACK, DOWN, FRONT, IN, OUT, STEP, UP, WAYS, Faces, Part, Sculpt, build, carried, shifted, smooth, write)  # noqa: E402
+from sculpt import (BACK, BENDS, DOWN, EXPOSURE, FRONT, IN, NORMALS, OUT, STEP, UP, WAYS, Faces, Look, Part, Sculpt,  # noqa: E402
+                    arm_weights, body_weights, build, carried, dome, even, hexes, leg_weights, line, neck_weights, poly, prof,
+                    shifted, steps, write)
 
 ASSETS = HERE.parents[1] / 'src/main/resources/assets/celestialfall'
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else ASSETS
@@ -44,10 +46,6 @@ EYE = sys.argv[2] if len(sys.argv) > 2 else 'A'         # which drawing of its e
 
 # ---------------------------------------------------------------- materials
 CRIMSON, LATTICE, WHITE, MAUVE, PINK, GEM, FACE, HOLE = range(1, 9)
-
-
-def hexes(*h):
-    return np.array([[int(x[i:i + 2], 16) for i in (0, 2, 4)] for x in h], np.float64)
 
 
 RAMP = {
@@ -62,115 +60,25 @@ RAMP[FACE] = RAMP[WHITE]
 RAMP[HOLE] = hexes('1d050e', '2c0716', '3e0a1b', '560e25', '6e122c', '861734', '9c1b3a', 'b02040')
 
 
-# ---------------------------------------------------------------- what carries each part (the right side's)
-def body_weights(p):
-    y = p[:, 1]
-    t1, t2 = smooth(13.0, 16.2, y), smooth(17.0, 20.6, y)
-    return {'hips': 1 - t1, 'torso': t1 * (1 - t2), 'chest': t1 * t2}
-
-
-def neck_weights(p):
-    y = p[:, 1]
-    t1, t2 = smooth(22.6, 23.8, y), smooth(23.8, 24.8, y)
-    return {'chest': 1 - t1, 'neck': t1 * (1 - t2), 'head': t1 * t2}
-
-
-def arm_weights(p):
-    y = p[:, 1]
-    a, w = smooth(16.4, 19.6, y), smooth(13.7, 15.3, y)
-    return {'right_arm': a, 'right_forearm': (1 - a) * w, 'right_hand': (1 - a) * (1 - w)}
-
-
-def leg_weights(p):
-    y = p[:, 1]
-    hp, k = smooth(10.4, 12.0, y), smooth(4.4, 7.6, y)
-    return {'hips': hp, 'right_leg': (1 - hp) * k, 'right_shin': (1 - hp) * (1 - k)}
-
-
+# ---------------------------------------------------------------- the blocks
 S = Sculpt(44, 132, 60, -7.5)
 A, Y, Z = S.a, S.y, S.z
-BODY = S.add(Part('body', body_weights, 'torso', ((13.0, 16.2), (17.0, 20.6)), True))
-NECK = S.add(Part('neck', neck_weights, 'torso', ((22.6, 24.8),), True))
+tube, hull, round_out = S.tube, S.hull, S.round_out
+BODY = S.add(Part('body', body_weights, 'torso', BENDS['body'], True))
+NECK = S.add(Part('neck', neck_weights, 'torso', BENDS['neck'], True))
 HEAD = S.add(Part('head', carried('head'), 'head', (), True))
 EYES = S.add(Part('eyes', carried('eyes'), 'head', (), True, True))     # its own and Epitaph's: they shine in the dark
 YOKE = S.add(Part('yoke', carried('chest'), 'torso', (), True))
 BELT = S.add(Part('belt', carried('hips'), 'torso', (), True))
-ARM = S.add(Part('arm', arm_weights, 'arm', ((16.4, 19.6), (13.7, 15.3))))
+ARM = S.add(Part('arm', arm_weights, 'arm', BENDS['arm']))
 PAD = S.add(Part('pad', carried({'right_arm': .6, 'chest': .4}), 'arm'))
 ELBOW = S.add(Part('elbow', carried({'right_arm': .5, 'right_forearm': .5}), 'arm'))
 WRIST = S.add(Part('wrist', carried('right_forearm'), 'arm'))
 HAND = S.add(Part('hand', carried('right_hand'), 'arm'))
-LEG = S.add(Part('leg', leg_weights, 'leg', ((10.4, 12.0), (4.4, 7.6))))
+LEG = S.add(Part('leg', leg_weights, 'leg', BENDS['leg']))
 KNEE = S.add(Part('knee', carried({'right_leg': .5, 'right_shin': .5}), 'leg'))
 CUFF = S.add(Part('cuff', carried('right_shin'), 'leg'))
 END = S.add(Part('end', carried('right_shin'), 'leg'))       # (no ankle: the leg's end goes with its shin)
-
-
-def prof(y, *pts):
-    """A smooth line through (height, value) pairs."""
-    pts = sorted(pts)
-    ys, vs = [p[0] for p in pts], [p[1] for p in pts]
-    i = np.clip(np.searchsorted(ys, y) - 1, 0, len(ys) - 2)
-    y0, y1, v0, v1 = (np.take(x, i) for x in (ys[:-1], ys[1:], vs[:-1], vs[1:]))
-    t = np.clip((y - y0) / (y1 - y0), 0, 1)
-    return v0 + (v1 - v0) * t * t * (3 - 2 * t)
-
-
-def line(x, *pts):
-    pts = sorted(pts)
-    return np.interp(x, [p[0] for p in pts], [p[1] for p in pts])
-
-
-def tube(ca, cz, w, df, db, n):
-    u = np.abs(A - ca) / w
-    v = np.where(Z < cz, (cz - Z) / df, (Z - cz) / db)
-    return u ** n + v ** n <= 1
-
-
-def poly(u, v, pts):
-    """Whether each (u, v) lies in the polygon pts."""
-    inside = np.zeros(np.broadcast(u, v).shape, bool)
-    n = len(pts)
-    for i in range(n):
-        (u0, v0), (u1, v1) = pts[i], pts[(i + 1) % n]
-        if v0 == v1:
-            continue
-        cross = (v0 > v) != (v1 > v)
-        inside ^= cross & (u < (u1 - u0) * (v - v0) / (v1 - v0) + u0)
-    return inside
-
-
-def hull(front=None, side=None, top=None):
-    """The blocks inside every silhouette given: from the front (a, y), from the side (z, y), from above (a, z)."""
-    m = np.ones(S.shape, bool)
-    if front:
-        m &= poly(A, Y, front)
-    if side:
-        m &= poly(Z, Y, side)
-    if top:
-        m &= poly(A, Z, top)
-    return m
-
-
-def even(*pts):
-    """A silhouette's one half (its first coordinate over 0), and its mirror."""
-    return list(pts) + [(-x, y) for x, y in reversed(pts)]
-
-
-def round_out(solid):
-    """A solid's blocks and those beside them, level by level."""
-    out = solid.copy()
-    for da in (-1, 0, 1):
-        for dz in (-1, 0, 1):
-            m = solid
-            if da:
-                m = shifted(m, 0, da, False)
-                if da < 0:
-                    m[0] = solid[0]
-            if dz:
-                m = shifted(m, 2, dz, False)
-            out |= m
-    return out
 
 
 LINES = {}          # per part: the lattice's column of every block round it, the row its lines cross on, their period and width
@@ -415,14 +323,6 @@ def rim_of(letter, q):
     ok = (r >= 0) & (r < rim.shape[0]) & (c < rim.shape[1])
     return ok & rim[np.where(ok, r, 0), np.where(ok, c, 0)]
 
-# the normal the game lights a face by. Its two lamps shine from above, one a little from the north and one from the south:
-# tilted this far up, an upright face is as bright as it gets whichever way it looks and however its limb leans in a stance,
-# so that a round form made of steps is not striped: the light on it is the painted one alone. (A limb swung far still
-# darkens as any does.) What looks down is lit as if it looked a little aside: in shade, not black.
-TILT = .8
-NORMALS = {IN: (-.6, TILT, 0), OUT: (.6, TILT, 0), DOWN: (0, .1, -.995), UP: (0, 1, 0), FRONT: (0, TILT, -.6), BACK: (0, TILT, .6)}
-EXPOSURE = .93      # so its colours are painted this much darker than they are to look (the game's light no longer dims them)
-
 
 PAINTER = {}        # per piece: its tones, 0 (its ramp's darkest) to 7
 
@@ -433,30 +333,6 @@ def paints(*pieces):
             PAINTER[p] = fn
         return fn
     return put
-
-
-class Look:
-    """What a painter sees of the faces it paints: their places, the way they look, how far they are from where their piece
-    ends (deep), how the form under them is turned (up, side, face: 0..1)."""
-
-    def __init__(self, f, sel, deep):
-        self.a, self.y, self.z, self.d, self.deep = f.a[sel], f.y[sel], f.z[sel], f.d[sel], deep[sel]
-        self.up, self.side, self.face = f.form[sel, 1], np.abs(f.form[sel, 0]), np.abs(f.form[sel, 2])
-        self.top, self.under = self.d == UP, self.d == DOWN
-        self.front = self.z < 0
-        self.flank = (self.d == IN) | (self.d == OUT)
-
-
-def dome(q, ca, cy, ra, ry, rz, cz=0.0):
-    """How much of the light from above and before (behind, on the back) falls on a round form there: about -.6 .. 1."""
-    n = np.stack([(q.a - ca) / ra ** 2, (q.y - cy) / ry ** 2, (q.z - cz) / rz ** 2])
-    n /= np.maximum(np.linalg.norm(n, axis=0), 1e-6)
-    return .72 * n[1] + .55 * np.maximum(np.abs(n[2]), .8 * np.abs(n[0])) - .10 * np.clip(n[0], 0, 1)
-
-
-def steps(x, *cuts):
-    """How many of the cuts x lies over: flat tones with sharp borders, as a cel is painted."""
-    return sum((x > c).astype(float) for c in cuts)
 
 
 @paints(61)

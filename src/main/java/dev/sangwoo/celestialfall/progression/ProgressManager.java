@@ -27,7 +27,7 @@ public final class ProgressManager {
     public static void awaken(ServerPlayerEntity p,boolean value){ProgressState.get(p.getServer()).awaken(p.getUuid(),value);sync(p);}
     /**
      * The player's stand skin (2.156.0, StandSkins): an id among their stand's skins, "original" for its own look; its own
-     * look too for one kept that is no longer among them (2.166.0: Star Platinum's "pixel", its own look now).
+     * look too for one kept that is not among them.
      */
     public static String skin(ServerPlayerEntity p){
         String skin=ProgressState.get(p.getServer()).skin(p.getUuid());

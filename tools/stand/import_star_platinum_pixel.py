@@ -1,21 +1,21 @@
-"""Star Platinum's own look (2.166.0; its skin "픽셀" from 2.164.0 to 2.165.0, user request: "이번에는 스타플래티넘" with
-a Minecraft skin, after Gold Experience's own look was built from one; asked and answered then: a skin only, built as
-Gold Experience's is ("골익 원본과 같게"), its great mane, the end of its scarf and its loincloth added as the original
-draws them and streaming in the wind ("셋 다 원작처럼 더하고 흩날리게"), a draft first. 2.166.0, user request: "스타플래티나
-너 잘못 만들었어 지금 만들고 있는게 스킨이야"; asked and answered: "픽셀을 원본으로 교체": this body is its own look now,
-the box-built figure its skin "클래식", tools/stand/make_star_platinum_classic.py).
+"""Star Platinum's skin "픽셀" (2.227.0; from 2.164.0 to 2.165.0 too, its own look from 2.166.0 to 2.226.2): the body built
+from the Minecraft skin the user sent (user request: "이번에는 스타플래티넘", after Gold Experience's own look was built from
+one; asked and answered then: built as Gold Experience's is ("골익 원본과 같게"), its great mane, the end of its scarf and its
+loincloth added as the original draws them and streaming in the wind ("셋 다 원작처럼 더하고 흩날리게")). Its own look is now
+the body sculpted out of blocks (user request: "이제 모든 스탠드들을 저렇게 리메이크 해줘", after King Crimson's:
+tools/stand/sculpt_star_platinum.py).
 
-usage: python3 -I tools/stand/import_star_platinum.py SKIN.png [OUT]
+usage: python3 -I tools/stand/import_star_platinum_pixel.py SKIN.png [OUT]
 
 SKIN is the 64x64 Minecraft skin the user sent (slim arms, three pixels wide). This writes, under
 src/main/resources/assets/celestialfall or OUT:
 
-  geo/entity/star_platinum.geo.json   its skeleton for GeckoLib: the bones the stances turn (Star Platinum's, at this
-                                      body's joints), its hair's, its scarf's and its loincloth's chains, the Star
-                                      Finger's, its eyelids'; no cubes (tools/stand/make_star_platinum.py writes the
-                                      stances)
-  stands/star_platinum_mesh.bin       its body (client/stand/GoldExperienceMesh reads it)
-  textures/entity/star_platinum.png   its texture: the skin as it is, and beside it the colours of its blocks
+  geo/entity/star_platinum_pixel.geo.json   its skeleton for GeckoLib: the bones the stances turn (Star Platinum's, at
+                                      this body's joints), its hair's, its scarf's and its loincloth's chains, the Star
+                                      Finger's, its eyelids'; no cubes (tools/stand/make_star_platinum.py
+                                      star_platinum_pixel writes the stances)
+  stands/star_platinum_pixel_mesh.bin       its body (client/stand/GoldExperienceMesh reads it)
+  textures/entity/star_platinum_pixel.png   its texture: the skin as it is, and beside it the colours of its blocks
 
 The body is the skin as Gold Experience's own look is (tools/stand/skin_body.py): a Minecraft player's proportions, slim
 arms, a pixel a unit, each part a box painted with the skin's pixels; its outer layer standing out of it in blocks a
@@ -47,7 +47,7 @@ from skin_body import (COVER, STEP, Atlas, Body, Mesh, both_sides, box_regions, 
 
 SKIN = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 ROOT = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE.parents[1] / 'src/main/resources/assets/celestialfall'
-NAME = 'star_platinum'
+NAME = 'star_platinum_pixel'
 
 # ---------------------------------------------------------------- the skin
 # each part: its box (geo frame), its base and outer layer's places on the skin, the faces whose outer layer stands nowhere

@@ -14,7 +14,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
  * Draws Star Platinum with its GeckoLib model (2.50.0) in its skin (2.164.0, StarPlatinumSkin: since 2.166.0 its own
- * look a body made of triangles skinned by the bones' places as GeckoLib goes down its skeleton, GoldExperienceMesh;
+ * look, and since 2.227.0 the skin "픽셀" too, a body skinned by the bones' places as GeckoLib goes down its skeleton, GoldExperienceMesh;
  * the skin "클래식" the box-built figure as GeckoLib draws its cubes): the figure, and a stand beside its user (2.51.0) at the size,
  * solidity and colour of its look; while it fades in or out, and for its afterimages, see-through. A stand's aura is
  * drawn round it on the screen (StandAuraLayer, 2.53.0). Where that cannot be drawn (a shader pack, or post-processing
@@ -44,7 +44,7 @@ public final class StarPlatinumRenderer extends GeoEntityRenderer<StarPlatinumEn
     private static final java.util.Map<java.util.UUID,Finger> FINGERS=new java.util.HashMap<>();
     private static java.util.UUID recording;
     private static long frames;
-    /** The natural length of the fingers (model units, tools/stand/make_star_platinum.py FINGER_LEN), stretched from there. */
+    /** The natural length of the fingers (model units, every body's), stretched from there. */
     static final float FINGER_LEN=3f;
     /** A new frame: the fingers drawn before it are no longer where they are (StandPresence, before it draws any stand). */
     public static void frame(){frames++;}
@@ -184,9 +184,12 @@ public final class StarPlatinumRenderer extends GeoEntityRenderer<StarPlatinumEn
     @Override public RenderLayer getRenderType(StarPlatinumEntity e,Identifier texture,VertexConsumerProvider buffers,float delta){
         if(shell>=0)return RenderLayer.getEyes(texture);
         var look=e.look(delta);
+        // (2.227.0) a body sculpted out of blocks: only the outsides of its faces
+        boolean sculpted=current.skin.sculpted;
         // (2.223.0) an afterimage as it comes out or goes back: see-through, leaving no depth (StandAfterimage)
-        if(look.afterimage)return StandAfterimage.of(texture);
-        return look.alpha<.999f?RenderLayer.getEntityTranslucent(texture):super.getRenderType(e,texture,buffers,delta);
+        if(look.afterimage)return StandAfterimage.of(texture,sculpted);
+        if(look.alpha<.999f)return sculpted?RenderLayer.getEntityTranslucentCull(texture):RenderLayer.getEntityTranslucent(texture);
+        return sculpted?RenderLayer.getEntityCutout(texture):super.getRenderType(e,texture,buffers,delta);
     }
     @Override public Color getRenderColor(StarPlatinumEntity e,float delta,int light){
         if(shell>=0)return Color.ofRGBA(AURA_R*shell,AURA_G*shell,AURA_B*shell,1);

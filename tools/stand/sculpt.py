@@ -1,5 +1,5 @@
-"""A stand's body sculpted out of blocks from nothing (2.226.0, King Crimson: tools/stand/sculpt_king_crimson.py), rather than
-built from a Minecraft skin (tools/stand/skin_body.py).
+"""A stand's body sculpted out of blocks from nothing (2.226.0, King Crimson: tools/stand/sculpt_king_crimson.py; 2.227.0,
+Star Platinum: tools/stand/sculpt_star_platinum.py), rather than built from a Minecraft skin (tools/stand/skin_body.py).
 
 Everything lies on one grid: a block is a quarter of a unit across (STEP), and so is a texel of its texture, so that no
 place of the body is finer or coarser than another and every edge is square to the body's axes. A model says which blocks
@@ -8,12 +8,13 @@ a block shows (Faces), a colour a texel. The light is painted into the texture a
 the vertices: where a face lies on its piece, how open the room before it is and how the form under it is turned (Faces.ao,
 .form) pick a tone out of a short ramp of colours.
 
-Only the right half is sculpted; the left is its mirror, and both take the same texels.
+Only the right half is sculpted; the left is its mirror, and both take the same texels. What is not the same on both sides
+(hair, the end of a scarf) is sculpted whole, on a grid of its own (Sculpt's a0), and drawn with the rest (build's more).
 
 Faces lying in one plane are drawn as one rectangle whatever their colours, the texels no face of it covers left clear
 (the game's cutout layer draws nothing there), so that a lattice standing out of the body costs a few rectangles and not
-one for every step of its lines (cover). A part that bends (Part.bends: spans of its height) has its rectangles cut into
-rows along those spans, all at the same heights, so that it bends without a gap. Where faces meet, nothing shows between
+one for every step of its lines (cover). A part that bends (Part.bends: spans of its height, or along another axis) has its
+rectangles cut along those spans, all at the same places, so that it bends without a gap. Where faces meet, nothing shows between
 them however the game rounds them to its pixels: PULL, LAP and rectangles say how.
 
 Coordinates: the grid's a runs outwards from the body's middle on its right side (the geo frame's x is -a there), y up from
@@ -41,18 +42,83 @@ PLANE = {IN: (2, 1), OUT: (2, 1), DOWN: (0, 2), UP: (0, 2), FRONT: (0, 1), BACK:
 
 
 class Part:
-    """Blocks carried together: weights(points) -> {bone: share of each point} (the right side's, geo frame), the spans of
-    its height it bends over, whether it crosses the body's middle, the limb it is part of (for the light: another limb's
-    blocks hide less of the sky), and whether the game draws it at full light in the dark (GoldExperienceMesh.quadShines)."""
+    """Blocks carried together: weights(points) -> {bone: share of each point} (the right side's, geo frame), the spans it
+    bends over (of its height; axis: 0 across, 2 along z instead), whether it crosses the body's middle, the limb it is part
+    of (for the light: another limb's blocks hide less of the sky), and whether the game draws it at full light in the dark
+    (GoldExperienceMesh.quadShines). Parts with the same joined are one body, a lock of hair cut at its joints: nothing is
+    drawn between them, and where they meet the same bones must carry them."""
 
-    def __init__(self, name, weights, limb, bends=(), middle=False, shines=False):
+    def __init__(self, name, weights, limb, bends=(), middle=False, shines=False, axis=1, joined=None):
         self.name, self.weights, self.limb, self.bends, self.middle = name, weights, limb, tuple(bends), middle
-        self.shines = shines
+        self.shines, self.axis, self.joined = shines, axis, joined
 
 
 def smooth(e0, e1, x):
     t = np.clip((x - e0) / (e1 - e0), 0, 1)
     return t * t * (3 - 2 * t)
+
+
+def prof(y, *pts):
+    """A smooth line through (height, value) pairs."""
+    pts = sorted(pts)
+    ys, vs = [p[0] for p in pts], [p[1] for p in pts]
+    i = np.clip(np.searchsorted(ys, y) - 1, 0, len(ys) - 2)
+    y0, y1, v0, v1 = (np.take(x, i) for x in (ys[:-1], ys[1:], vs[:-1], vs[1:]))
+    t = np.clip((y - y0) / (y1 - y0), 0, 1)
+    return v0 + (v1 - v0) * t * t * (3 - 2 * t)
+
+
+def line(x, *pts):
+    """A straight line through (place, value) pairs, one to the next."""
+    pts = sorted(pts)
+    return np.interp(x, [p[0] for p in pts], [p[1] for p in pts])
+
+
+def poly(u, v, pts):
+    """Whether each (u, v) lies in the polygon pts."""
+    inside = np.zeros(np.broadcast(u, v).shape, bool)
+    n = len(pts)
+    for i in range(n):
+        (u0, v0), (u1, v1) = pts[i], pts[(i + 1) % n]
+        if v0 == v1:
+            continue
+        cross = (v0 > v) != (v1 > v)
+        inside ^= cross & (u < (u1 - u0) * (v - v0) / (v1 - v0) + u0)
+    return inside
+
+
+def even(*pts):
+    """A silhouette's one half (its first coordinate over 0), and its mirror."""
+    return list(pts) + [(-x, y) for x, y in reversed(pts)]
+
+
+# what carries the parts of a body with a player's joints (the right side's; geo frame, units)
+def body_weights(p):
+    y = p[:, 1]
+    t1, t2 = smooth(13.0, 16.2, y), smooth(17.0, 20.6, y)
+    return {'hips': 1 - t1, 'torso': t1 * (1 - t2), 'chest': t1 * t2}
+
+
+def neck_weights(p):
+    y = p[:, 1]
+    t1, t2 = smooth(22.6, 23.8, y), smooth(23.8, 24.8, y)
+    return {'chest': 1 - t1, 'neck': t1 * (1 - t2), 'head': t1 * t2}
+
+
+def arm_weights(p):
+    y = p[:, 1]
+    a, w = smooth(16.4, 19.6, y), smooth(13.7, 15.3, y)
+    return {'right_arm': a, 'right_forearm': (1 - a) * w, 'right_hand': (1 - a) * (1 - w)}
+
+
+def leg_weights(p):
+    y = p[:, 1]
+    hp, k = smooth(10.4, 12.0, y), smooth(4.4, 7.6, y)
+    return {'hips': hp, 'right_leg': (1 - hp) * k, 'right_shin': (1 - hp) * (1 - k)}
+
+
+BENDS = {'body': ((13.0, 16.2), (17.0, 20.6)), 'neck': ((22.6, 24.8),), 'arm': ((16.4, 19.6), (13.7, 15.3)),
+         'leg': ((10.4, 12.0), (4.4, 7.6))}
 
 
 def carried(bone):
@@ -64,17 +130,19 @@ def carried(bone):
 class Sculpt:
     """The right half of a body as blocks: per block its part (0: none), its material, its piece (blocks of one piece of
     armour: where two pieces meet a line can be drawn) and whether it is laid on the surface (soft: the surface under it
-    is drawn as if it were not there, so that it stays whole rectangles)."""
+    is drawn as if it were not there, so that it stays whole rectangles). With a0, where its a begins, a whole one: its
+    blocks are drawn once, as they are (a over 0 its right side still)."""
 
-    def __init__(self, na, ny, nz, z0):
+    def __init__(self, na, ny, nz, z0, a0=None):
         self.shape = (na, ny, nz)
         self.z0 = z0
+        self.half, self.a0 = a0 is None, a0 or 0.0
         self.part = np.zeros(self.shape, np.int16)
         self.mat = np.zeros(self.shape, np.int16)
         self.piece = np.zeros(self.shape, np.int16)
         self.soft = np.zeros(self.shape, bool)
         self.parts = [None]
-        self.a, self.y, self.z = np.meshgrid((np.arange(na) + .5) * STEP, (np.arange(ny) + .5) * STEP,
+        self.a, self.y, self.z = np.meshgrid(self.a0 + (np.arange(na) + .5) * STEP, (np.arange(ny) + .5) * STEP,
                                              z0 + (np.arange(nz) + .5) * STEP, indexing='ij')
 
     def add(self, part):
@@ -83,6 +151,39 @@ class Sculpt:
 
     def box(self, a0, a1, y0, y1, z0, z1):
         return ((self.a > a0) & (self.a < a1) & (self.y > y0) & (self.y < y1) & (self.z > z0) & (self.z < z1))
+
+    def tube(self, ca, cz, w, df, db, n):
+        """The blocks inside an upright tube round (ca, cz): w to its sides, df to its front, db to its back (numbers, or one
+        for every block), the rounder the smaller n."""
+        u = np.abs(self.a - ca) / w
+        v = np.where(self.z < cz, (cz - self.z) / df, (self.z - cz) / db)
+        return u ** n + v ** n <= 1
+
+    def hull(self, front=None, side=None, top=None):
+        """The blocks inside every silhouette given: from the front (a, y), from the side (z, y), from above (a, z)."""
+        m = np.ones(self.shape, bool)
+        if front:
+            m &= poly(self.a, self.y, front)
+        if side:
+            m &= poly(self.z, self.y, side)
+        if top:
+            m &= poly(self.a, self.z, top)
+        return m
+
+    def round_out(self, solid):
+        """A solid's blocks and those beside them, level by level."""
+        out = solid.copy()
+        for da in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                m = solid
+                if da:
+                    m = shifted(m, 0, da, False)
+                    if da < 0 and self.half:
+                        m[0] = solid[0]
+                if dz:
+                    m = shifted(m, 2, dz, False)
+                out |= m
+        return out
 
     def fill(self, mask, part, mat, piece=0, soft=False, over=True):
         """Puts blocks where mask is (over=False: only where there are none yet)."""
@@ -133,19 +234,26 @@ class Faces:
       beside per side of it (towards lower and higher first in-plane axis, then the second's): the face the surface goes on
              to there, straight on, up a block that rises or round an edge (-1: none; the body's middle: itself)
       turn   per side: 0 straight on, 1 up a block that rises there, 2 round an edge
+    others: how much of each place of the grid blocks that are not on it fill (0..1: another grid's, for the light);
+    without: the faces left out (a mask over the grid and the six ways: another grid shows them there already).
     """
 
-    def __init__(self, s, form=2):
+    def __init__(self, s, form=2, others=None, without=None):
         self.s = s
         filled = s.part > 0
         middle = np.array([False] + [p.middle for p in s.parts[1:]])
+        # (parts joined into one body count as one: by the first of them)
+        first = {}
+        self.one = one = np.array([0] + [first.setdefault(p.joined, n + 1) if p.joined else n + 1 for n, p in enumerate(s.parts[1:])], np.int16)
         found = []
         for d, (axis, sign) in enumerate(WAYS):
             near, soft = shifted(s.part, axis, sign), shifted(s.soft, axis, sign, False)
-            if d == IN:
+            if d == IN and s.half:
                 near[0] = np.where(middle[s.part[0]], s.part[0], 0)
                 soft[0] = s.soft[0]
-            shows = filled & ((near != s.part) | (soft & ~s.soft))
+            shows = filled & ((one[near] != one[s.part]) | (soft & ~s.soft))
+            if without is not None:
+                shows &= ~without[..., d]
             idx = np.argwhere(shows)
             found.append(np.column_stack([idx, np.full(len(idx), d)]))
         f = np.concatenate(found)
@@ -153,22 +261,25 @@ class Faces:
         at = (self.i, self.j, self.k)
         self.part, self.mat, self.piece = s.part[at], s.mat[at], s.piece[at]
         self.a, self.y, self.z = s.a[at], s.y[at], s.z[at]
-        self._light(form)
+        self._light(form, others)
         self._sides()
 
     def __len__(self):
         return len(self.i)
 
-    def _light(self, form):
+    def _light(self, form, others):
         s = self.s
         na, ny, nz = s.shape
         limbs = [None] + [p.limb for p in s.parts[1:]]
         names = sorted({x for x in limbs if x})
         code = np.array([0] + [names.index(x) + 1 for x in limbs[1:]], np.int16)
         middle = np.array([False] + [p.middle for p in s.parts[1:]])
-        right = code[s.part]
-        left = np.where(middle[s.part] | (s.part == 0), right, right + 50)[::-1]
-        full = np.concatenate([left, right])
+        full, most = code[s.part], np.zeros(s.shape, np.float32) if others is None else others.astype(np.float32)
+        if s.half:
+            full = np.concatenate([np.where(middle[s.part] | (s.part == 0), full, full + 50)[::-1], full])
+            most = np.concatenate([most[::-1], most])
+        else:
+            na = 0
         # how open the room before each face is: how much of it, near and a little farther, other blocks fill. (Not rays out
         # over the face alone: on a slope made of steps each step would hide half the sky from the next, and the slope come
         # out striped. The room before a slope is as open as before a wall.)
@@ -183,7 +294,7 @@ class Faces:
             sel = np.flatnonzero(own == c)
             if not len(sel):
                 continue
-            room = np.pad(np.where(full == c, 1.0, np.where(full > 0, CROSS, 0.0)).astype(np.float32), R)
+            room = np.pad(np.maximum(np.where(full == c, 1.0, np.where(full > 0, CROSS, 0.0)).astype(np.float32), most), R)
             q = tuple(x + R + step[n][sel] for n, x in enumerate((self.i[sel] + na, self.j[sel], self.k[sel])))
             hid = np.zeros(len(sel))
             for r, share in ((1, .40), (2, .35), (4, .25)):
@@ -225,7 +336,7 @@ class Faces:
                 rises = _look(s, over, s.part) > 0
                 goes = _look(s, on, s.part) > 0
                 b = np.where(rises, _look(s, over, at[..., way ^ 1], -1), np.where(goes, _look(s, on, at[..., d], -1), at[base[sel, 0], base[sel, 1], base[sel, 2], way]))
-                self.beside[sel, side] = np.where(on[:, 0] < 0, sel, b)
+                self.beside[sel, side] = np.where((on[:, 0] < 0) & s.half, sel, b)
                 self.turn[sel, side] = np.where(rises, 1, np.where(goes, 0, 2))
 
     def spread(self, seeds, most, within=None):
@@ -241,6 +352,36 @@ class Faces:
         return far
 
 
+def onto(whole, half, faces):
+    """What the half grid's body is on a whole one: which of its places blocks fill, and which faces of them show (a mask
+    over the grid and the six ways)."""
+    na, ny, nz = whole.shape
+    full, shows = np.zeros(whole.shape, bool), np.zeros(whole.shape + (6,), bool)
+    middle, z = int(round(-whole.a0 / STEP)), int(round((half.z0 - whole.z0) / STEP))
+    for sign in (1, -1):
+        def put(i, j, k):
+            i, k = (middle + i) if sign > 0 else (middle - 1 - i), k + z
+            ok = (i >= 0) & (i < na) & (j < ny) & (k >= 0) & (k < nz)
+            return (i[ok], j[ok], k[ok]), ok
+        at, _ = put(*np.nonzero(half.part))
+        full[at] = True
+        at, ok = put(faces.i, faces.j, faces.k)
+        d = faces.d[ok]
+        shows[at + (d if sign > 0 else np.where(d == IN, OUT, np.where(d == OUT, IN, d)),)] = True
+    return full, shows
+
+
+def over(half, whole):
+    """How much of each place of a half grid a whole one's blocks fill (the mean of its two sides)."""
+    out = np.zeros(half.shape, np.float32)
+    middle, z = int(round(-whole.a0 / STEP)), int(round((half.z0 - whole.z0) / STEP))
+    i, j, k = (np.arange(n) for n in half.shape)
+    for ii in (middle + i, middle - 1 - i):
+        ok = (ii >= 0) & (ii < whole.shape[0]), j < whole.shape[1], (k + z >= 0) & (k + z < whole.shape[2])
+        out[np.ix_(*ok)] += .5 * (whole.part[np.ix_(ii[ok[0]], j[ok[1]], (k + z)[ok[2]])] > 0)
+    return out
+
+
 def _grad(x, axis):
     return shifted(x, axis, 1) - shifted(x, axis, -1)
 
@@ -248,10 +389,50 @@ def _grad(x, axis):
 def _look(s, c, arr, none=0):
     """arr at the blocks c (n x 3), the body's other half its mirror, none beyond the grid."""
     c = c.copy()
-    c[:, 0] = np.where(c[:, 0] < 0, -1 - c[:, 0], c[:, 0])
+    if s.half:
+        c[:, 0] = np.where(c[:, 0] < 0, -1 - c[:, 0], c[:, 0])
     ok = np.all((c >= 0) & (c < np.array(s.shape)), axis=1)
     c = np.where(ok[:, None], c, 0)
     return np.where(ok, arr[c[:, 0], c[:, 1], c[:, 2]], none)
+
+
+# ---------------------------------------------------------------- painting
+# the normal the game lights a face by. Its two lamps shine from above, one a little from the north and one from the south:
+# tilted this far up, an upright face is as bright as it gets whichever way it looks and however its limb leans in a stance,
+# so that a round form made of steps is not striped: the light on it is the painted one alone. (A limb swung far still
+# darkens as any does.) What looks down is lit as if it looked a little aside: in shade, not black.
+TILT = .8
+NORMALS = {IN: (-.6, TILT, 0), OUT: (.6, TILT, 0), DOWN: (0, .1, -.995), UP: (0, 1, 0), FRONT: (0, TILT, -.6), BACK: (0, TILT, .6)}
+EXPOSURE = .93      # so its colours are painted this much darker than they are to look (the game's light no longer dims them)
+
+
+def hexes(*h):
+    """Colours as an array, one a row: a ramp, its darkest first."""
+    return np.array([[int(x[i:i + 2], 16) for i in (0, 2, 4)] for x in h], np.float64)
+
+
+class Look:
+    """What a painter sees of the faces it paints: their places, the way they look, how far they are from where their piece
+    ends (deep), how the form under them is turned (up, side, face: 0..1)."""
+
+    def __init__(self, f, sel, deep):
+        self.a, self.y, self.z, self.d, self.deep = f.a[sel], f.y[sel], f.z[sel], f.d[sel], deep[sel]
+        self.up, self.side, self.face = f.form[sel, 1], np.abs(f.form[sel, 0]), np.abs(f.form[sel, 2])
+        self.top, self.under = self.d == UP, self.d == DOWN
+        self.front = self.z < 0
+        self.flank = (self.d == IN) | (self.d == OUT)
+
+
+def dome(q, ca, cy, ra, ry, rz, cz=0.0):
+    """How much of the light from above and before (behind, on the back) falls on a round form there: about -.6 .. 1."""
+    n = np.stack([(q.a - ca) / ra ** 2, (q.y - cy) / ry ** 2, (q.z - cz) / rz ** 2])
+    n /= np.maximum(np.linalg.norm(n, axis=0), 1e-6)
+    return .72 * n[1] + .55 * np.maximum(np.abs(n[2]), .8 * np.abs(n[0])) - .10 * np.clip(n[0], 0, 1)
+
+
+def steps(x, *cuts):
+    """How many of the cuts x lies over: flat tones with sharp borders, as a cel is painted."""
+    return sum((x > c).astype(float) for c in cuts)
 
 
 # ---------------------------------------------------------------- the rectangles and the texture
@@ -389,7 +570,7 @@ def rectangles(faces, rgb, atlas):
         behind, before = (_look(s, x.reshape(-1, 3), s.part).reshape(shape) for x in (c, ahead))
         # what goes on under a block that rises: the colour of the cell it goes on from (a face may be carried by another
         # part than its block, as the eyes are)
-        under = ~own & (before == int(s.part[tuple(cells[sel[0]])]))
+        under = ~own & (faces.one[before] == faces.one[int(s.part[tuple(cells[sel[0]])])])
         closed = under.copy()
         for dv, du in ((0, 1), (0, -1), (1, 0), (-1, 0)):
             closed &= shifted(shifted(own | under, 0, dv, False), 1, du, False)
@@ -401,7 +582,7 @@ def rectangles(faces, rgb, atlas):
             pic[put] = from_[put]
         # and beyond a rectangle's edge what other parts, or the body's other half, show in the same plane
         f = _look(s, c.reshape(-1, 3), at[..., d], -1).reshape(shape)
-        mirrored = (c[..., 0] < 0) & ~middle[behind]
+        mirrored = (c[..., 0] < 0) & ~middle[behind] & s.half
         other = (f >= 0) & ~mirrored & ~own & (not shines[part])
         lit = other & shines[faces.part[f]]
         edge = pic.copy()
@@ -422,66 +603,86 @@ def swap(bone):
     return ('left_' + bone[6:]) if bone.startswith('right_') else bone
 
 
-def build(sculpt, faces, rgb, normals, size):
+def build(sculpt, faces, rgb, normals, size, more=(), loose=()):
     """The body as arrays: positions and normals (geo frame), texture places, bones and weights per vertex, quads, and the
-    texture. normals[d]: the normal the game lights a face looking the way d by (a, y, z)."""
+    texture. normals[d]: the normal the game lights a face looking the way d by (a, y, z). more: further grids drawn with it
+    ((sculpt, faces, rgb) each); loose: flat rectangles that lie on no grid (plate)."""
     atlas = Atlas(*size)
-    rects = rectangles(faces, rgb, atlas)
+    laid = [(s, rectangles(f, c, atlas)) for s, f, c in ((sculpt, faces, rgb), *more)]
+    flat = [(p, atlas.add(np.pad(p['picture'], ((1, 1), (1, 1), (0, 0)), 'edge'))) for p in loose]
     places = atlas.pack()
-    ground, height = faces.j.min() * STEP, (faces.j.max() + 1) * STEP
-    bones = {}
+    ground = min(f.j.min() for f in (faces, *(m[1] for m in more))) * STEP
+    height = (max(f.j.max() for f in (faces, *(m[1] for m in more))) + 1) * STEP
     pos, nor, uv, wei, quads = [], [], [], [], []
     count = 0
-    for part, d, plane, (u0, u1), (v0, v1), pic in rects:
-        p = sculpt.parts[part]
-        axis, sign = WAYS[d]
-        cu, cv = PLANE[d]
-        level = plane + (1 if sign > 0 else 0)
-        pull = 0 if axis == 1 else PULL / 2 if p.shines else PULL
-        rows = [v0, v1]
-        if cv == 1:
+    for s, rects in laid:
+        origin = (s.a0, 0.0, s.z0)
+        for part, d, plane, (u0, u1), (v0, v1), pic in rects:
+            p = s.parts[part]
+            axis, sign = WAYS[d]
+            cu, cv = PLANE[d]
+            level = plane + (1 if sign > 0 else 0)
+            pull = 0 if axis == 1 else PULL / 2 if p.shines else PULL
+            rows, cols = [v0, v1], [u0, u1]
             for e0, e1 in p.bends:
-                lo, hi = math.floor(e0 / STEP - 1e-6), math.ceil(e1 / STEP + 1e-6)
-                rows += [r for r in range(lo, hi + 1) if v0 < r < v1]
-        rows = sorted(set(rows))
+                lo, hi = (math.floor((e0 - origin[p.axis]) / STEP - 1e-6), math.ceil((e1 - origin[p.axis]) / STEP + 1e-6))
+                rows += [r for r in range(lo, hi + 1) if v0 < r < v1 and cv == p.axis]
+                cols += [c for c in range(lo, hi + 1) if u0 < c < u1 and cu == p.axis]
+            rows, cols = sorted(set(rows)), sorted(set(cols))
+            x, y = places[pic]
+            ring = []
+            for r in rows:
+                v = r + LAP / STEP * ((r == v1) - float(r == v0))
+                if cv == 1:
+                    v = min(max(v, ground / STEP), height / STEP)
+                for k in cols:
+                    u = k + LAP / STEP * ((k == u1) - float(k == u0))
+                    c = [0.0] * 3
+                    c[axis], c[cu], c[cv] = level * STEP - sign * pull, u * STEP, v * STEP
+                    ring.append((c[0] + s.a0, c[1], c[2] + s.z0))
+                    uv.append(((x + 1 + u - u0) / atlas.w, (y + 1 + ((v1 - v) if cv == 1 else (v - v0))) / atlas.h))
+            q = np.array(ring)
+            n = len(cols)
+            strips = [(n * r + c, n * r + c + 1, n * r + n + c + 1, n * r + n + c) for r in range(len(rows) - 1) for c in range(n - 1)]
+            # the way round that faces outwards
+            a, b, c = (q[i] for i in strips[0][:3])
+            out = np.zeros(3)
+            out[axis] = sign
+            flip = np.cross(b - a, c - a) @ out < 0
+            geo = q * np.array([-1, 1, 1])
+            shares = p.weights(geo)
+            top = sorted(shares, key=lambda b: -float(np.max(shares[b])))
+            w = np.stack([shares[b] for b in top], 1)
+            for side in (0, 1) if s.half else (0,):
+                mirror = np.array([-1.0, 1, 1]) if side == 0 else np.array([1.0, 1, 1])
+                pos.append(q * mirror)
+                nor.append(np.repeat((np.asarray(normals[d], dtype=np.float64) * mirror)[None], len(q), 0))
+                if side == 1:
+                    uv += uv[-len(q):]
+                wei.append([{(b if side == 0 else swap(b)): float(w[r, c]) for c, b in enumerate(top) if w[r, c] > 1e-4} for r in range(len(q))])
+                turn = flip != (side == 0)
+                quads += [tuple(count + v for v in ((s0, s3, s2, s1) if turn else (s0, s1, s2, s3))) for s0, s1, s2, s3 in strips]
+                count += len(q)
+    for p, pic in flat:
         x, y = places[pic]
-        ring = []
-        for r in rows:
-            v = r + LAP / STEP * ((r == v1) - float(r == v0))
-            if cv == 1:
-                v = min(max(v, ground / STEP), height / STEP)
-            for u in (u0 - LAP / STEP, u1 + LAP / STEP):
-                c = [0.0] * 3
-                c[axis], c[cu], c[cv] = level * STEP - sign * pull, u * STEP, v * STEP
-                ring.append((c[0], c[1], c[2] + sculpt.z0))
-                uv.append(((x + 1 + u - u0) / atlas.w, (y + 1 + ((v1 - v) if cv == 1 else (v - v0))) / atlas.h))
-        q = np.array(ring)
-        n = len(rows)
-        strips = [(2 * r, 2 * r + 1, 2 * r + 3, 2 * r + 2) for r in range(n - 1)]
-        # the way round that faces outwards
-        a, b, c = q[0], q[1], q[3 if n > 1 else 2]
-        out = np.zeros(3)
-        out[axis] = sign
-        flip = np.cross(b - a, c - a) @ out < 0
-        geo = q * np.array([-1, 1, 1])
-        shares = p.weights(geo)
-        top = sorted(shares, key=lambda b: -float(np.max(shares[b])))
-        w = np.stack([shares[b] for b in top], 1)
-        for b in top:
-            bones.setdefault(b, None)
-        for side in (0, 1):
-            mirror = np.array([-1.0, 1, 1]) if side == 0 else np.array([1.0, 1, 1])
-            pos.append(q * mirror)
-            nor.append(np.repeat((np.asarray(normals[d], dtype=np.float64) * mirror)[None], len(q), 0))
-            if side == 1:
-                uv += uv[-len(q):]
-            wei.append([{(b if side == 0 else swap(b)): float(w[r, c]) for c, b in enumerate(top) if w[r, c] > 1e-4} for r in range(len(q))])
-            turn = flip != (side == 0)
-            quads += [tuple(count + v for v in ((s0, s3, s2, s1) if turn else (s0, s1, s2, s3))) for s0, s1, s2, s3 in strips]
-            count += len(q)
+        h, w = p['picture'].shape[:2]
+        pos.append(np.asarray(p['corners'], dtype=np.float64))
+        nor.append(np.repeat(np.asarray(p['normal'], dtype=np.float64)[None], 4, 0))
+        uv += [((x + 1 + u * w) / atlas.w, (y + 1 + v * h) / atlas.h) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))]
+        wei.append([{p['bone']: 1.0}] * 4)
+        quads.append(tuple(count + v for v in range(4)))
+        count += 4
     pos, nor, uv = np.concatenate(pos), np.concatenate(nor), np.array(uv)
     nor /= np.linalg.norm(nor, axis=1, keepdims=True)
-    return dict(pos=pos, nor=nor, uv=uv, weights=[w for part in wei for w in part], quads=np.array(quads, np.int64), atlas=atlas, rects=len(rects))
+    return dict(pos=pos, nor=nor, uv=uv, weights=[w for part in wei for w in part], quads=np.array(quads, np.int64), atlas=atlas,
+                rects=sum(len(r) * (2 if s.half else 1) for s, r in laid) + len(flat))
+
+
+def plate(corners, picture, bone, normal):
+    """A flat rectangle that lies on no grid (an eyelid), its back not drawn: its corners as it is looked at (upper left,
+    upper right, lower right, lower left; geo frame, where who looks at the face sees its right side on their left), what is
+    on it (h x w x 4), the bone that carries it."""
+    return dict(corners=corners, picture=np.ascontiguousarray(picture, np.uint8), bone=bone, normal=normal)
 
 
 VERTEX = np.dtype([('p', '>f4', 8), ('b', 'u1', 4), ('w', '>f4', 4), ('s', 'u1')])
@@ -530,6 +731,6 @@ def write(body, skeleton, root, name, bounds=(5, 4, (0, 1.5, 0))):
     (root / f'stands/{name}_mesh.bin').write_bytes(bytes(out))
     Image.fromarray(atlas.img, 'RGBA').save(root / f'textures/entity/{name}.png', optimize=True)
     lo, hi = pos.min(0), pos.max(0)
-    return (f'{len(pos)} vertices, {len(body["quads"])} quads of {body["rects"] * 2} rectangles, {len(names)} bones; texture '
+    return (f'{len(pos)} vertices, {len(body["quads"])} quads of {body["rects"]} rectangles, {len(names)} bones; texture '
             f'{atlas.w}x{atlas.h} used to row {atlas.used}, {len(atlas.order)} pictures; {hi[1]:.2f} units tall, '
             f'{hi[0] - lo[0]:.2f} across, {hi[2] - lo[2]:.2f} deep, from {lo[1]:.2f}')

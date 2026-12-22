@@ -3571,3 +3571,16 @@
 - 고친 파일: 도구 `tools/stand/sculpt_king_crimson.py`·`make_king_crimson.py`, 리소스 `textures/entity/king_crimson.png`·`stands/king_crimson_mesh.bin`·`stands/king_crimson_poses.json`·`stands/king_crimson_fists.json`, 테스트 `KingCrimsonModelTest`, 규칙 `rules/king-crimson/model.md`, `CLAUDE.md`(차례표), `SHOOTING_KO.md`, `gradle.properties`.
 - 테스트: `KingCrimsonModelTest` 19개. 새로: 날씬한 비율(어깨가 머리의 두 배를 넘지 않고 그보다 넓은 곳이 없음, 허리가 가슴의 0.7배보다 좁고 위로 갈수록 고르게 넓어짐, 배가 가슴보다 들어감, 허리띠 날개가 가슴보다 넓지 않음, 팔 너비). 고친 것: 갑옷의 자리, 손 블록의 너비. 2.226.1의 몸으로는 새 비율 테스트와 손 블록의 너비, 둘이 실패하는 것을 확인했다. 전체 1751개 통과.
 - 사진: 모델만 바꾼 것이라 영상 없이 실제 게임 화면 사진(소프트웨어 렌더링, 1920×1080): 2.226.1과 같은 열 자리(대기 자세 비스듬히 양쪽·옆·뒤, 선 자세, 소환 자세, 손 가까이, 다리 가까이, 낮은 곳에서 올려다봄, 1인칭(HUD 있음))와, 2.226.1의 사진과 위아래로 놓은 한 장.
+
+### 2.227.0 — 스타플래티나 모델을 처음부터 새로: 원작의 디자인을 0.25칸 블록으로 깎고 빛을 칠함
+- 요청(사용자의 말 그대로, 2.226.2의 킹 크림슨을 받은 뒤): "이제 모든 스탠드들을 저렇게 리메이크 해줘". 스탠드마다 한 버전씩 만든다: 이 버전은 스타플래티나, 다음은 골드 익스피리언스와 크레이지 다이아몬드. 스톤 프리는 사용자가 직접 만든 모델이라 손대지 않고 묻는다.
+- 바탕: 2.226.2(`7e633317`).
+- 만든 것: 킹 크림슨과 같은 방법(`tools/stand/sculpt.py`: 블록 하나와 텍스처 한 칸이 모두 0.25칸, 모든 면이 축에 반듯함, 빛은 텍스처에 칠함, 바깥쪽 면만 그림)으로 몸 전체를 새로 깎았다(`tools/stand/sculpt_star_platinum.py`). 갈기 16다발, 금 머리띠와 타원 보석, 검은 눈 둘레와 노려보는 초록 눈(한 눈 1.5×1칸), 귀, 붉은 스카프와 날리는 끝, 네모난 소용돌이가 솟은 금 어깨 패드, 물결치는 금 솔기, 배 근육, 달걀 징 허리띠, 초록 천과 장갑, 손등의 금 징 열 개, 무릎의 금 원판, 흰 허리천. 손가락과 신발은 없다. 어깨 15.5칸, 허리 5.2칸으로 날씬하다.
+- 두 번째 격자: 킹 크림슨은 오른쪽 반만 깎아 비추는데, 갈기와 스카프는 양쪽이 달라 몸 전체의 격자를 하나 더 두었다. 두 격자가 같은 평면에 같은 면을 두 번 그려 깜빡이던 것은 한쪽이 이미 그리는 면을 빼서 없앴다(`onto`·`Faces(without=)`).
+- 전 모습: 사용자가 보낸 스킨으로 지은 몸(2.166.0~2.226.2의 원본)은 지우지 않고 스킨 '픽셀'(`pixel`)로 남겼다: `/botand skin <대상> pixel`, `/botand platinum idle pixel`. 스킨 목록의 끝에 더해 번호가 그대로다(`classic` 1, `pixel` 2). 도구와 리소스의 이름은 `star_platinum_pixel*`이다.
+- 뼈대·자세·스킬·이펙트·소리·규칙·서버는 그대로다. 관절 자리가 전과 같아 자세를 옮기는 도구(`make_star_platinum.py`)가 두 몸을 다 맡는다. 웅크린 자세(나올 때)만 두 주먹이 가슴 앞에 나란히 놓이게 고쳤다: 전의 돌림 그대로면 손가락 없는 두 블록 주먹이 서로 겹쳤다.
+- 그리는 법: 바깥쪽 면만 그리는 층(`StarPlatinumSkin.sculpted`, `StandAfterimage.of(텍스처, true)`). 뒷면까지 그리면 모서리마다 점이 비친다. 면의 수는 전보다 적다(사각형 18,147 → 14,521개).
+- 내가 정한 것(바꿀 수 있다고 알린다): 전 모습을 스킨 '픽셀'로 남긴 것, 비율과 색, 눈의 모양(크기는 사용자가 고른 것보다 크지 않게), 입을 그린 것, 갈기의 다발, 웅크린 자세의 주먹 자리.
+- 고친 파일: 도구 `tools/stand/sculpt_star_platinum.py`(새로)·`sculpt.py`·`sculpt_king_crimson.py`(같이 쓰는 것을 `sculpt.py`로 옮김, 나온 파일은 바이트까지 같음)·`make_star_platinum.py`·`import_star_platinum_pixel.py`(이름), `client/stand/StarPlatinumSkin`·`StarPlatinumRenderer`·`StarPlatinumModel`·`StandAfterimage`, `stand/StandSkins`·`StarPlatinum`, `progression/ProgressManager`(설명만), 리소스 `star_platinum*`(새로)·`star_platinum_pixel*`(전 것), 언어 파일, 테스트, 규칙 `rules/star-platinum/model.md`·`t-finger.md`·`rules/stands/skins.md`·`idle.md`, `CLAUDE.md`(차례표), `SHOOTING_KO.md`, `gradle.properties`.
+- 테스트: `StarPlatinumModelTest`를 새 몸으로 다시 썼고(18개: 블록 격자, 바깥을 향한 면, 칠한 빛, 양쪽 비춤, 눈 크기와 머리 위, 날씬한 비율, 팔다리 끝의 블록, 나란한 두 주먹, 갈기·스카프·허리천의 뼈, 손가락과 눈꺼풀), 깎은 몸이면 다 같이 쓰는 확인은 `SculptedBody`로 묶었다. 전 몸의 테스트는 `StarPlatinumPixelModelTest`. 전체 1770개 통과.
+- 사진: 모델만 바꾼 것이라 영상 없이 실제 게임 화면 사진(소프트웨어 렌더링, 1920×1080): 대기 자세 비스듬히 양쪽·뒤, 원화 자세, 웅크린 자세, 얼굴과 옆 가까이, 러시(옆, 1인칭), 전 모습과 같은 자리에서 나란히 놓은 한 장.

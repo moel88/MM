@@ -16,7 +16,9 @@ import java.util.Set;
  * "클래식" (classic): its own look is now the body built from the skin the user sent. Star Platinum has one: from 2.164.0
  * to 2.165.0 "픽셀" (pixel), the body built from the skin the user sent for it; since 2.166.0 (user request: "스타플래티나
  * 너 잘못 만들었어 지금 만들고 있는게 스킨이야"; asked and answered: "픽셀을 원본으로 교체") that body is its own look and
- * the box-built figure that was is its skin "클래식" (classic), as Gold Experience's. The server keeps each player's skin
+ * the box-built figure that was is its skin "클래식" (classic), as Gold Experience's. Since 2.227.0 (user request: "이제
+ * 모든 스탠드들을 저렇게 리메이크 해줘", after King Crimson's body) its own look is a body sculpted out of blocks, and the
+ * one built from the user's skin is its skin "픽셀" once more. The server keeps each player's skin
  * by its name (ProgressState: it goes when their stand changes)
  * and every client in sight learns its number with their stand (the stand's tracked byte, StandHolder). A skin is only how
  * the stand is drawn: its rules, reach and timing are the stand's.
@@ -26,17 +28,18 @@ public final class StandSkins {
     /** Every stand's own look. */
     public static final String ORIGINAL="original";
     /** Each stand's skins after its own look, in the order of their numbers (1 on): the number its users' clients learn. */
-    private static final Map<String,List<String>> SKINS=Map.of("gold_experience",List.of("hq","classic"),"star_platinum",List.of("classic"));
+    private static final Map<String,List<String>> SKINS=Map.of("gold_experience",List.of("hq","classic"),"star_platinum",List.of("classic","pixel"));
     /** Gold Experience's skin "고퀄리티": the model the user sent. */
     public static final String GOLD_HQ="hq";
     /** (2.162.0) Gold Experience's skin "클래식": the box-built figure, its own look until 2.161.3. */
     public static final String GOLD_CLASSIC="classic";
-    /**
-     * (2.166.0) Star Platinum's skin "클래식": the box-built figure, its own look until 2.165.0 (its own look is now the
-     * body built from the skin the user sent, its skin "픽셀" from 2.164.0 to 2.165.0: a player who had that keeps its
-     * look, the name no longer one of its skins: ProgressManager.skin).
-     */
+    /** (2.166.0) Star Platinum's skin "클래식": the box-built figure, its own look until 2.165.0. */
     public static final String STAR_CLASSIC="classic";
+    /**
+     * Star Platinum's skin "픽셀": the body built from the skin the user sent (2.164.0 to 2.165.0, and since 2.227.0; its own
+     * look between them).
+     */
+    public static final String STAR_PIXEL="pixel";
     /** The most skins a stand can have after its own look (the tracked byte holds the number in three bits). */
     public static final int MOST=7;
 

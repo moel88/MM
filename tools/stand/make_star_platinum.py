@@ -1,21 +1,21 @@
-"""Star Platinum's stances for its own look (2.166.0; its skin "픽셀" from 2.164.0 to 2.165.0, this file
-make_star_platinum_pixel.py then): the body built from the skin the user sent (tools/stand/import_star_platinum.py), in
-every stance the box-built figure stands in (tools/stand/make_star_platinum_classic.py: its own look until 2.165.0, now
-its skin "클래식"; every stance of Star Platinum's is written on its rig).
+"""Star Platinum's stances for its bodies skinned by a skeleton: its own look (2.227.0: the body sculpted out of blocks,
+tools/stand/sculpt_star_platinum.py) and its skin "픽셀" (its own look from 2.166.0 to 2.226.2: the body built from the skin
+the user sent, tools/stand/import_star_platinum_pixel.py). Both have the same joints in the same places.
 
-usage: python3 tools/stand/make_star_platinum.py [OUT]
+usage: python3 tools/stand/make_star_platinum.py [star_platinum_pixel] [OUT]
 
-It reads the box-built figure's skeleton and stances (geo/entity/star_platinum_classic.geo.json,
-stands/star_platinum_classic_poses.json, the game's resources) and this body's skeleton and body
-(geo/entity/star_platinum.geo.json, stands/star_platinum_mesh.bin) under src/main/resources/assets/celestialfall or OUT,
+Without a name it is its own look's. It reads the box-built figure's skeleton and stances (its skin "클래식",
+tools/stand/make_star_platinum_classic.py: every stance of Star Platinum's is written on its rig;
+geo/entity/star_platinum_classic.geo.json, stands/star_platinum_classic_poses.json, the game's resources) and the body's
+skeleton and body (geo/entity/NAME.geo.json, stands/NAME_mesh.bin) under src/main/resources/assets/celestialfall or OUT,
 and writes beside them:
 
-  stands/star_platinum_poses.json   each stance: each bone's turn in degrees as Blockbench writes it (added to the
-                                    bone's own) and its offset in units
-  stands/star_platinum_fists.json   as the box-built figure's (client/stand/StandPunch and those that take its fists):
-                                    where each fist's knuckles and each shoulder are in every stance, where the Star
-                                    Finger's fingers leave the fist and the way they point, where its mouth would be,
-                                    and (the inhale's stances) how far it reaches before and behind it
+  stands/NAME_poses.json   each stance: each bone's turn in degrees as Blockbench writes it (added to the bone's own) and
+                           its offset in units
+  stands/NAME_fists.json   as the box-built figure's (client/stand/StandPunch and those that take its fists): where each
+                           fist's knuckles and each shoulder are in every stance, where the Star Finger's fingers leave the
+                           fist and the way they point, where its mouth is, and (the inhale's stances) how far it reaches
+                           before and behind it
 
 Every stance is the box-built figure's carried over to this body (the acts at rest too, idle_cross and idle_point: its
 own look's alone, client/stand/StarIdle): the trunk, the head, the legs, the hands, the loincloth and (2.166.0) the
@@ -43,8 +43,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rig  # noqa: E402
 
 RES = Path(__file__).resolve().parents[2] / 'src/main/resources/assets/celestialfall'
-ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else RES
-NAME = 'star_platinum'
+# each body: how far before the middle of its hand its knuckles are (units), and where its mouth is in the head's own space
+# (just out from the lips; the one built from the skin has none: under the eyes, just out from the chin)
+LOOKS = {
+    'star_platinum': (0.0, (0.0, 25.3, -4.1)),
+    'star_platinum_pixel': (-.3, (0.0, 24.8, -4.4)),
+}
+_given = sys.argv[1:]
+NAME = next((a for a in _given if a in LOOKS), 'star_platinum')
+ROOT = next((Path(a) for a in _given if a not in LOOKS), RES)
+KNUCKLE_Z, MOUTH = LOOKS[NAME]
 
 # the figure's size and this body's (blocks a unit: the game draws them so, client/stand/StarPlatinumSkin): this body
 # stands as tall to the top of its head as the figure (2.0 blocks: its head's top 32.5 units, the mane above it)
@@ -79,11 +87,12 @@ for _b in GEO['bones']:
     rig.bone(_b['name'], _b.get('parent'), _b['pivot'], _b.get('rotation', (0, 0, 0)))
 PIVOT = {n: np.array(b.pivot, dtype=np.float64) for n, b in rig.BONES.items()}
 # the middle of each fist's end (its knuckles, what a punch strikes with)
-KNUCKLES = {s: (float(PIVOT[s + '_hand'][0]), 12.0, -.3) for s in ('left', 'right')}
+KNUCKLES = {s: (float(PIVOT[s + '_hand'][0]), 12.0, KNUCKLE_Z) for s in ('left', 'right')}
 FINGER_ROOT = tuple(PIVOT['right_finger'])
-# where its mouth would be in the head's own space: under the eyes, just out from the chin
-MOUTH = (0.0, 24.8, -4.4)
 FOOT = .4
+# (2.227.0) its own look's fists are plain blocks as broad as its arms: curled up as it comes out, they are held side by side
+# before its chest (crossed there as the figure's are, one stood in the other): where the middle of each one's end goes
+FISTS = {'star_platinum': {'summon': {'left': (1.9, 23.4, -7.6), 'right': (-1.9, 23.4, -7.6)}}}
 CARRIED = ('root', 'hips', 'torso', 'chest', 'neck', 'head', 'left_leg', 'left_shin', 'left_foot', 'right_leg',
            'right_shin', 'right_foot', 'left_hand', 'right_hand', 'cloth_front', 'cloth_front_1', 'cloth_front_2',
            'cloth_back', 'cloth_back_1', 'cloth_back_2')
@@ -102,7 +111,8 @@ def spec_of(stance):
         if 'rot' in e:
             out['rot'] = tuple(e['rot'])
             if name.endswith('_foot'):
-                # (2.165.0) the box feet turned less than the figure's shaped ones (all of it broke the ankle)
+                # (2.165.0) the box feet turned less than the figure's shaped ones (all of it broke the ankle); its own
+                # look's legs end in plain blocks, with no ankles (2.227.0)
                 out['rot'] = tuple(v * FOOT for v in e['rot'])
         if 'pos' in e:
             out['pos'] = tuple(v * UNIT for v in e['pos'])
@@ -119,6 +129,13 @@ def spec_of(stance):
             e = src.get(name)
             if e and 'rot' in e:
                 spec[name] = {'rot': tuple(e['rot'])}
+    for side, at in FISTS.get(NAME, {}).get(stance, {}).items():
+        # the elbow stays on the side it is on
+        w = placed(rig.pose_table(spec, KNUCKLES))
+        shoulder, elbow = point(w[side + '_arm'], PIVOT[side + '_arm']), point(w[side + '_forearm'], PIVOT[side + '_forearm'])
+        pole = elbow - (shoulder + np.array(at)) / 2
+        del spec[side + '_forearm']
+        spec[side + '_arm'] = {'reach': (at, tuple(float(v) for v in pole))}
     return spec
 
 
@@ -192,7 +209,7 @@ def skinned(table, keep=None):
 
 def stance_points(table):
     """Where each fist's knuckles and each shoulder are in a stance, where the Star Finger's fingers leave the fist and
-    the way they point, and where its mouth would be (units, soles at 0)."""
+    the way they point, and where its mouth is (units, soles at 0)."""
     w = placed(table)
     out = {}
     for side, p in KNUCKLES.items():

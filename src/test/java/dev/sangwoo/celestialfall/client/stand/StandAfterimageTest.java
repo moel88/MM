@@ -23,11 +23,14 @@ class StandAfterimageTest {
 
     @Test void theLayerIsTheGamesSeeThroughLayerForABodyWithoutItsDepth()throws Exception{
         String layer=source("StandAfterimage");
-        for(String part:new String[]{"program(ENTITY_TRANSLUCENT_PROGRAM)","transparency(TRANSLUCENT_TRANSPARENCY)","cull(DISABLE_CULLING)",
+        for(String part:new String[]{"program(ENTITY_TRANSLUCENT_PROGRAM)","transparency(TRANSLUCENT_TRANSPARENCY)",".cull(cull)",
                 "lightmap(ENABLE_LIGHTMAP)","overlay(ENABLE_OVERLAY_COLOR)","writeMaskState(COLOR_MASK)","VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL"})
             assertTrue(layer.contains(part),"as entity_translucent: "+part);
         // sorted back to front as the game's own see-through bodies are (its sixth argument)
         assertTrue(layer.contains("VertexFormat.DrawMode.QUADS,256,true,true,"),"sorted as entity_translucent is");
+        // seen from both its sides as entity_translucent; (2.227.0) a body sculpted out of blocks only from outside it
+        assertTrue(layer.contains("OF=Util.memoize(texture->layer(\"celestialfall_stand_afterimage\",texture,DISABLE_CULLING))"));
+        assertTrue(layer.contains("SCULPTED=Util.memoize(texture->layer(\"celestialfall_stand_afterimage_cull\",texture,ENABLE_CULLING))"));
     }
 
     @Test void eachLookCarriesItWithItsOwnCopyAndNoMixOfTwoIsOne(){
@@ -47,12 +50,24 @@ class StandAfterimageTest {
         for(String renderer:new String[]{"StarPlatinumRenderer","GoldExperienceRenderer","CrazyDiamondRenderer","StoneFreeRenderer"}){
             String s=source(renderer);
             int type=s.indexOf("public RenderLayer getRenderType(");assertTrue(type>0,renderer);
-            int layer=s.indexOf("look.afterimage)return StandAfterimage.of(texture);",type);
+            int layer=s.indexOf("look.afterimage)return StandAfterimage.of(texture",type);
             assertTrue(layer>0,renderer+" draws an afterimage in the layer without depth");
             // before any see-through layer that writes depth
             int depth=s.indexOf("RenderLayer.getEntityTranslucent",type);
             assertTrue(depth>layer,renderer+": the afterimage's layer comes first");
         }
+    }
+
+    /**
+     * (2.227.0) A body sculpted out of blocks is closed all round and only the outsides of its faces are drawn, solid, fading
+     * or an afterimage (what reaches past an edge is seen from its back alone: tools/stand/sculpt.py); a body built from a
+     * skin has plates seen from both their sides.
+     */
+    @Test void onlyTheOutsidesOfASculptedBodyAreDrawn()throws Exception{
+        assertTrue(StarPlatinumSkin.ORIGINAL.sculpted);assertFalse(StarPlatinumSkin.PIXEL.sculpted);assertFalse(StarPlatinumSkin.CLASSIC.sculpted);
+        String s=source("StarPlatinumRenderer");
+        for(String part:new String[]{"StandAfterimage.of(texture,sculpted)","sculpted?RenderLayer.getEntityTranslucentCull(texture):RenderLayer.getEntityTranslucent(texture)","sculpted?RenderLayer.getEntityCutout(texture):"})
+            assertTrue(s.contains(part),part);
     }
 
     @Test void theAfterimagesAsEachComesOutAndGoesBackAreAfterimages()throws Exception{

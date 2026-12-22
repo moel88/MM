@@ -8,9 +8,9 @@ import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 
 /**
- * Star Platinum's GeckoLib model (2.50.0) in one of its skins (2.164.0, StarPlatinumSkin: since 2.166.0 its own look the
- * skeleton under the body built from the skin the user sent, which the renderer skins; the skin "클래식" the box-built
- * figure). Each frame every bone takes the
+ * Star Platinum's GeckoLib model (2.50.0) in one of its skins (2.164.0, StarPlatinumSkin: its own look, since 2.227.0 the
+ * body sculpted out of blocks, and the skin "픽셀" the skeleton under the body, which the renderer skins; the skin "클래식"
+ * the box-built figure). Each frame every bone takes the
  * pose its body's look asks for (the figure's
  * stance, crossfaded when it changes; a stand's coming out, floating and going back, StandTimeline) from the poses file
  * that its generator writes with the model (tools/stand/make_star_platinum.py, make_star_platinum_classic.py), and its
