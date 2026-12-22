@@ -394,7 +394,8 @@ def rectangles(faces, rgb, atlas):
         for dv, du in ((0, 1), (0, -1), (1, 0), (-1, 0)):
             closed &= shifted(shifted(own | under, 0, dv, False), 1, du, False)
         near = pic.astype(np.int32)
-        for dv, du in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+        ways = ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1))
+        for dv, du in ways[:4] if shines[part] else ways:       # (past a shining one's corners a dot of it would shine)
             from_ = shifted(shifted(near, 0, dv), 1, du)
             put = under & (from_[..., 3] > 0) & (pic[..., 3] == 0) & shifted(shifted(own, 0, dv, False), 1, du, False)
             pic[put] = from_[put]
