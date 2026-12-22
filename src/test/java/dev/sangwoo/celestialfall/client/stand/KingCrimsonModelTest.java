@@ -272,7 +272,7 @@ class KingCrimsonModelTest {
         }
     }
     /** Its eyes (its own and Epitaph's) shine by themselves: as bright in the dark as by day, and nothing else of it does; no other stand's do. */
-    @Test void onlyItsEyesShineInTheDark(){
+    @Test void onlyItsEyesShineInTheDark()throws Exception{
         var m=mesh();int shining=0;for(boolean s:m.quadShines)if(s)shining++;
         assertTrue(shining>=4&&shining<m.quads()/20,"the eyes: "+shining);
         m.skin(still(m),normals(m),seen(m));
@@ -280,6 +280,15 @@ class KingCrimsonModelTest {
         assertEquals(m.quads()*4,dark.seen.size());
         for(int q=0;q<m.quads();q++)for(int c=0;c<4;c++)assertEquals(m.quadShines[q]?0xF000F0:0,dark.seen.get(q*4+c),"quad "+q);
         for(boolean s:GoldExperienceMesh.get(GoldSkin.ORIGINAL).quadShines)assertFalse(s,"Gold Experience has none");
+        // and no line of its skin shines round them: what of a shining face reaches past the eye is clear
+        var tex=texture();int tw=tex.getWidth(),th=tex.getHeight();
+        for(int q=0;q<m.quads();q++)if(m.quadShines[q]){
+            float[] lo={9,9},hi={-9,-9};
+            for(int c=0;c<4;c++)for(int i=0;i<2;i++){float u=m.uv[m.quad[q*4+c]*2+i];lo[i]=Math.min(lo[i],u);hi[i]=Math.max(hi[i],u);}
+            for(int y=(int)Math.floor(lo[1]*th);y<hi[1]*th;y++)for(int x=(int)Math.floor(lo[0]*tw);x<hi[0]*tw;x++){
+                int c=tex.getRGB(x,y);assertTrue(c>>>24==0||green(c)||sum(c)<60,"its skin shines round its eyes: "+Integer.toHexString(c));
+            }
+        }
     }
     private static final class Lights implements net.minecraft.client.render.VertexConsumer {
         final java.util.List<Integer> seen=new java.util.ArrayList<>();

@@ -89,7 +89,7 @@ A, Y, Z = S.a, S.y, S.z
 BODY = S.add(Part('body', body_weights, 'torso', ((13.0, 16.2), (17.0, 20.6)), True))
 NECK = S.add(Part('neck', neck_weights, 'torso', ((22.6, 24.8),), True))
 HEAD = S.add(Part('head', carried('head'), 'head', (), True))
-EYES = S.add(Part('eyes', carried('eyes'), 'head', (), True))       # its own and Epitaph's: they shine in the dark
+EYES = S.add(Part('eyes', carried('eyes'), 'head', (), True, True))     # its own and Epitaph's: they shine in the dark
 YOKE = S.add(Part('yoke', carried('chest'), 'torso', (), True))
 BELT = S.add(Part('belt', carried('hips'), 'torso', (), True))
 ARM = S.add(Part('arm', arm_weights, 'arm', ((16.4, 19.6), (13.7, 15.3))))
@@ -322,6 +322,8 @@ S.fill(S.box(3.5, 3.75, 22.5, 25.0, -2.25, 2.0) | S.box(-1, 3.5, 22.5, 24.75, 2.
 # its cape down the back, to a point
 S.fill(poly(A, Y, ((-1, 19.0), (.25, 19.0), (.5, 19.5), (1.0, 20.5), (1.75, 21.25), (3.0, 21.75), (4.25, 22.0), (4.25, 23.5), (-1, 23.5)))
        & (Z > 1.5) & (Z < 3.0 + .25 * (A < .5)), YOKE, WHITE, 72, over=False)
+# what of them lies inside the collar is of the lining too: white, it would shine out between the chin and the lapels
+S.fill(S.box(-1, 3.5, 22.25, 25.0, 1.0, 2.25) & (S.part == YOKE), YOKE, MAUVE, 74)
 
 # ================================================================ neck and head
 nr = .2 * ((np.floor(Y / .25).astype(int) % 2) == 0)
@@ -665,8 +667,8 @@ def paint(f):
     way = np.array([(sign if axis == n else 0) for axis, sign in WAYS for n in range(3)], float).reshape(6, 3)
     wall = (f.mat == LATTICE) & ((f.form * way[f.d]).sum(1) < .45)
     v = np.where(wall, np.select([f.d == UP, f.d == DOWN], [4, 2], 3) / 7, v)
-    # the throat's front, under the chin: one tone, in the head's shade
-    bare = red & (f.part == BODY) & (f.z < 0) & (f.y > 22.5)
+    # the throat, round the neck and under the chin: one tone, in the head's shade
+    bare = red & (f.part == BODY) & (f.y > 22.5)
     v = np.where(bare, (3 + 1.0 * (f.y < 22.75)) / 7, v)
     out = np.zeros((len(f), 3))
     for m, ramp in RAMP.items():

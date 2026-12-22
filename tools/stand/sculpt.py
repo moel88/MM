@@ -42,11 +42,12 @@ PLANE = {IN: (2, 1), OUT: (2, 1), DOWN: (0, 2), UP: (0, 2), FRONT: (0, 1), BACK:
 
 class Part:
     """Blocks carried together: weights(points) -> {bone: share of each point} (the right side's, geo frame), the spans of
-    its height it bends over, whether it crosses the body's middle, and the limb it is part of (for the light: another
-    limb's blocks hide less of the sky)."""
+    its height it bends over, whether it crosses the body's middle, the limb it is part of (for the light: another limb's
+    blocks hide less of the sky), and whether the game draws it at full light in the dark (GoldExperienceMesh.quadShines)."""
 
-    def __init__(self, name, weights, limb, bends=(), middle=False):
+    def __init__(self, name, weights, limb, bends=(), middle=False, shines=False):
         self.name, self.weights, self.limb, self.bends, self.middle = name, weights, limb, tuple(bends), middle
+        self.shines = shines
 
 
 def smooth(e0, e1, x):
@@ -350,13 +351,17 @@ def rectangles(faces, rgb, atlas):
     has a texel more on each side: what goes on there in its plane, clear where nothing does. A rectangle reaches LAP into
     them. Nobody sees what goes on under a block (from before the block covers it, and the game does not draw a face's
     back), but where the block ends with that cell its far end would show, a hair past the block's own side: there the
-    surface goes on by LAP alone (no rectangle lies over such a cell)."""
+    surface goes on by LAP alone (no rectangle lies over such a cell).
+
+    A part that shines shares no colour with its neighbours, or a line of theirs would shine round it in the dark: its edge
+    is clear, and the surface it lies in goes on under it by LAP (build puts it a hair before that surface)."""
     s = faces.s
     out = []
     cells = np.column_stack([faces.i, faces.j, faces.k])
     at = np.full(s.shape + (6,), -1, np.int32)
     at[faces.i, faces.j, faces.k, faces.d] = np.arange(len(faces))
     middle = np.array([False] + [p.middle for p in s.parts[1:]])
+    shines = np.array([False] + [p.shines for p in s.parts[1:]])
     key = faces.part.astype(np.int64) * 6 + faces.d
     axis_of = np.array([w[0] for w in WAYS])
     plane = cells[np.arange(len(faces)), axis_of[faces.d]]
@@ -396,10 +401,11 @@ def rectangles(faces, rgb, atlas):
         # and beyond a rectangle's edge what other parts, or the body's other half, show in the same plane
         f = _look(s, c.reshape(-1, 3), at[..., d], -1).reshape(shape)
         mirrored = (c[..., 0] < 0) & ~middle[behind]
-        other = (f >= 0) & ~mirrored & ~own
+        other = (f >= 0) & ~mirrored & ~own & (not shines[part])
+        lit = other & shines[faces.part[f]]
         edge = pic.copy()
         edge[other, :3], edge[other, 3] = rgb[f[other]], 255
-        never = under & ~closed & (pic[..., 3] > 0)
+        never = (under & ~closed & (pic[..., 3] > 0)) | lit
         pic[never] = 0
         for r0, r1, c0, c1 in cover(own, never):
             tile = edge[r0 - 1:r1 + 1, c0 - 1:c1 + 1].copy()
@@ -430,6 +436,7 @@ def build(sculpt, faces, rgb, normals, size):
         axis, sign = WAYS[d]
         cu, cv = PLANE[d]
         level = plane + (1 if sign > 0 else 0)
+        pull = 0 if axis == 1 else PULL / 2 if p.shines else PULL
         rows = [v0, v1]
         if cv == 1:
             for e0, e1 in p.bends:
@@ -444,7 +451,7 @@ def build(sculpt, faces, rgb, normals, size):
                 v = min(max(v, ground / STEP), height / STEP)
             for u in (u0 - LAP / STEP, u1 + LAP / STEP):
                 c = [0.0] * 3
-                c[axis], c[cu], c[cv] = level * STEP - (0 if axis == 1 else sign * PULL), u * STEP, v * STEP
+                c[axis], c[cu], c[cv] = level * STEP - sign * pull, u * STEP, v * STEP
                 ring.append((c[0], c[1], c[2] + sculpt.z0))
                 uv.append(((x + 1 + u - u0) / atlas.w, (y + 1 + ((v1 - v) if cv == 1 else (v - v0))) / atlas.h))
         q = np.array(ring)
