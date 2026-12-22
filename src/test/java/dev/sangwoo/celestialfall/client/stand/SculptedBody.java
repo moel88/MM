@@ -265,7 +265,8 @@ final class SculptedBody {
                 assertTrue(wide>=least&&wide<=least+2,which+" is as broad as the limb at "+row.getKey()/4f+" units up: "+wide+" blocks");
             }
             assertEquals(broad*deep-corners,flat,which+"'s end is one flat face, its corners off");
-            assertTrue(front>-2.01f&&back<2.01f,which+"'s end goes from "+front+" to "+back+": nothing sticks out of it");
+            float reach=Math.max(2.01f,(deep+2)/8f+.01f);
+            assertTrue(front>-reach&&back<reach,which+"'s end goes from "+front+" to "+back+": nothing sticks out of it");
         }
     }
     /** Its hands are its arms' (a rush's afterimage of an arm draws them), and coming out of its user it holds its two fists before it, side by side, not in each other. */

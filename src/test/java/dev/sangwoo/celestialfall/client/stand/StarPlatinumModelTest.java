@@ -17,7 +17,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The files of Star Platinum's own look and how it is drawn: sculpted out of blocks from nothing after the anime's design
  * (2.227.0, user request: "이제 모든 스탠드들을 저렇게 리메이크 해줘", after King Crimson's: KingCrimsonModelTest,
- * SculptedBody), tools/stand/sculpt_star_platinum.py, on the skeleton its stances turn, tools/stand/make_star_platinum.py.
+ * SculptedBody; 2.227.1, its head a small square block, its body broad), tools/stand/sculpt_star_platinum.py, on the
+ * skeleton its stances turn, tools/stand/make_star_platinum.py.
  * What it was until then is its skin "픽셀" (StarPlatinumPixelModelTest).
  */
 class StarPlatinumModelTest {
@@ -32,15 +33,16 @@ class StarPlatinumModelTest {
     private static boolean green(int c){return g(c)>r(c)+20&&g(c)>b(c)+5;}
     private static boolean pale(int c){return Math.min(r(c),Math.min(g(c),b(c)))>150;}
     private static boolean ink(int c){return SculptedBody.sum(c)<75;}
+    private static boolean hair(int c){return SculptedBody.sum(c)<200;}
     private static boolean sways(String bone){return bone.startsWith("hair_")||bone.startsWith("scarf_tail")||bone.startsWith("cloth_");}
     private static boolean lid(int q){return body().carrier(q).endsWith("_lid");}
 
     @Test void everyVertexIsOnTheTextureAndMostOfWhatItDrawsIsPainted(){body().isPaintedAndLightToDraw(56000,18000,70000);}
     /**
-     * Its joints are where the body it was until 2.226.2 has them (its skin "픽셀"), so that its stances, its skills and all
-     * they show go on as they were: but for its ankles (its legs end in one piece with their shins) and the parts that
-     * sway. The motion on top of its stances knows every bone; each stance and act at rest turns only its bones, and an act
-     * floats where it rests.
+     * Its joints are as high as the body's it was until 2.226.2 has them (its skin "픽셀"), so that its stances, its skills and
+     * all they show go on as they were: but for its ankles (its legs end in one piece with their shins) and the parts that
+     * sway. Its arms and its legs stand further out (2.227.1: a broader body). The motion on top of its stances knows every
+     * bone; each stance and act at rest turns only its bones, and an act floats where it rests.
      */
     @Test void itsSkeletonIsItsOldOnesAndItsStancesNameOnlyItsBones(){
         body().goesWithItsSkeleton(Set.of());
@@ -51,7 +53,11 @@ class StarPlatinumModelTest {
             String name=e.getKey();
             if(sways(name)||name.endsWith("_lid")||name.endsWith("_finger"))continue;
             if(name.endsWith("_foot")){assertFalse(bones.containsKey(name),"no feet: "+name);continue;}
-            assertTrue(bones.containsKey(name),name);assertEquals(e.getValue().get("pivot"),bones.get(name).get("pivot"),name+"'s joint");assertEquals(e.getValue().get("parent"),bones.get(name).get("parent"),name);same++;
+            assertTrue(bones.containsKey(name),name);assertEquals(e.getValue().get("parent"),bones.get(name).get("parent"),name);same++;
+            var was=e.getValue().getAsJsonArray("pivot");var is=bones.get(name).getAsJsonArray("pivot");
+            for(int i=1;i<3;i++)assertEquals(was.get(i).getAsDouble(),is.get(i).getAsDouble(),1e-6,name+"'s joint");
+            double x=name.matches(".*_(arm|forearm|hand)")?7:name.matches(".*_(leg|shin)")?2.25:0;
+            assertEquals(name.startsWith("right_")?-x:x,is.get(0).getAsDouble(),1e-6,name+"'s joint");
         }
         assertEquals(16,same,"root, hips, torso, chest, neck, head, two arms of three, two legs of two");
         for(String b:body().m.bones)if(!b.endsWith("_finger")&&!b.endsWith("_lid"))assertNotEquals(StarPlatinumMotion.STILL,StarPlatinumMotion.of(b).kind(),"a bone with no motion: "+b);
@@ -81,7 +87,7 @@ class StarPlatinumModelTest {
         // the mane: up, back and to both sides of its head
         float up=0,behind=0,right=0,left=0;
         for(var t:body().texels())if(body().carrier(t.quad()).startsWith("hair_")){up=Math.max(up,t.y());behind=Math.max(behind,t.z());right=Math.min(right,t.x());left=Math.max(left,t.x());}
-        assertTrue(up>38&&behind>8&&right<-6.5&&left>6.5,"up to "+up+", back to "+behind+", from "+right+" to "+left);
+        assertTrue(up>36.5f&&behind>7&&right<-6.5&&left>5.75f,"up to "+up+", back to "+behind+", from "+right+" to "+left);
     }
     @Test void everythingIsBlocksOnOneGrid(){body().isBlocksOnOneGrid(StarPlatinumModelTest::lid);}
     @Test void itsFacesTurnOutwards(){body().facesTurnOutwards();}
@@ -94,23 +100,32 @@ class StarPlatinumModelTest {
         IntPredicate alone=q->{
             String b=body().carrier(q);if(sways(b)||b.endsWith("_finger")||b.endsWith("_lid"))return true;
             var on=tones.getOrDefault(q,Set.of());float y=body().gy(body().m.quad[q*4]),z=body().gz(body().m.quad[q*4]);
-            return b.equals("head")&&y>26&&z>-2.4f&&on.stream().allMatch(StarPlatinumModelTest::ink)||b.equals("chest")&&y>21&&z>2.2f&&on.stream().allMatch(StarPlatinumModelTest::red);
+            return b.equals("head")&&y>25.5f&&z>-2.4f&&on.stream().allMatch(StarPlatinumModelTest::hair)||b.equals("chest")&&y>21&&z>2.2f&&on.stream().allMatch(StarPlatinumModelTest::red);
         };
         body().leftIsRightsMirror(6000,alone);
     }
     /**
-     * Its head's top is as high as it was (two blocks at its size, a little under the skin's: its hair's thickness), its
-     * mane over it; it stands on the flat ends of its legs.
+     * Its head is a square block as King Crimson's is (2.227.1, user request: "얼굴도 킹크림슨처럼 네모여야하지 않을까"), six
+     * units each way, small for its body ("얼굴도 너무 크고"): its sides upright and its corners square from its chin up, its
+     * mane rising over it. It stands on the flat ends of its legs.
      */
-    @Test void itsHeadIsTwoBlocksUpAndItsManeRisesOverIt(){
+    @Test void itsHeadIsASmallSquareBlockAndItsManeRisesOverIt(){
         float top=0,mane=0,low=9;
         for(var t:body().texels()){
             low=Math.min(low,t.y());String b=body().carrier(t.quad());
-            if(b.startsWith("hair_"))mane=Math.max(mane,t.y());else if(b.equals("head")&&t.z()<-2.6f)top=Math.max(top,t.y());
+            if(b.startsWith("hair_"))mane=Math.max(mane,t.y());else if(b.equals("head"))top=Math.max(top,t.y());
         }
         assertEquals(0,low,1e-3,"on the ends of its legs");
-        assertEquals(1.95,top/16*StarPlatinumSkin.ORIGINAL.scale,.03,"its head's top, blocks");
-        assertTrue(mane-top>6,"the mane rises over its head: "+mane+" over "+top);
+        // each row of its skin, from the chin up to the eyes: as broad on its front as at its sides, both sides as deep
+        for(int row=98;row<110;row++){
+            float across=0,front=0,out=0;
+            for(var t:body().texels())if(body().carrier(t.quad()).equals("head")&&(int)Math.floor(t.y()*4)==row&&violet(t.rgb())){
+                if(t.axis()==2&&t.z()<-2.9f&&t.z()>-3.1f)across=Math.max(across,Math.abs(t.x()));
+                if(t.axis()==0&&Math.abs(Math.abs(t.x())-3)<.02f){front=Math.min(front,t.z());out=3;}
+            }
+            assertEquals(2.875,across,.01,"its face is as broad at "+row/4f);assertEquals(3,out,"its cheek at "+row/4f);assertEquals(-2.875,front,.01,"its corner is square at "+row/4f);
+        }
+        assertTrue(mane-29.5f>6,"the mane rises over its head: "+mane+", its hair up to "+top);
     }
     /**
      * Its face: small eyes (user request: "눈이 너무 커", "A: 가로 2 × 세로 1": no larger than two units by one), white and
@@ -120,31 +135,30 @@ class StarPlatinumModelTest {
     @Test void itsSmallGreenEyesLookOutOfBlackPaintUnderItsHeadband(){
         var front=body().front("head");
         for(int side=0;side<2;side++){
-            int x0=99,x1=-99,y0=999,y1=-999,whites=0,greens=0,pupils=0;
+            int x0=99,x1=-99,y0=999,y1=-999,whites=0,greens=0;
             for(var e:front.values()){
-                if(e.y()<26.4f||e.y()>28.1f||(e.x()<0)!=(side==0)||Math.abs(e.x())>3)continue;
+                if(e.y()<27.4f||e.y()>28.1f||(e.x()<0)!=(side==0)||Math.abs(e.x())<.5f||Math.abs(e.x())>2.4f)continue;
                 boolean white=pale(e.rgb()),iris=green(e.rgb());
                 if(!white&&!iris)continue;
                 if(white)whites++;else greens++;
                 int cx=(int)Math.floor(e.x()*4),cy=(int)Math.floor(e.y()*4);x0=Math.min(x0,cx);x1=Math.max(x1,cx);y0=Math.min(y0,cy);y1=Math.max(y1,cy);
             }
-            for(int cy=y0;cy<=y1;cy++)for(int cx=x0;cx<=x1;cx++){var t=front.get(SculptedBody.cell(cx,cy));if(t!=null&&ink(t.rgb()))pupils++;}
-            assertTrue(whites>=2&&greens>=5&&pupils>=1,"white "+whites+", green "+greens+", dark in it "+pupils);
-            assertTrue(x1-x0+1<=8&&y1-y0+1<=4,"its eye "+(x1-x0+1)/4f+" by "+(y1-y0+1)/4f+" units");
+            assertTrue(whites>=3&&greens>=3,"white "+whites+", green "+greens);
+            assertTrue(x1-x0+1<=5&&y1-y0+1==2,"its eye "+(x1-x0+1)/4f+" by "+(y1-y0+1)/4f+" units");
             // the black round it: over it, under it and on both its sides
             for(int cx=x0;cx<=x1;cx++){int over=0;for(int k=1;k<=2;k++)if(ink(front.get(SculptedBody.cell(cx,y1+k)).rgb()))over++;assertTrue(over>0,"black over its eye at "+cx/4f);}
-            assertTrue(ink(front.get(SculptedBody.cell(x0-1,y0+1)).rgb())&&ink(front.get(SculptedBody.cell(x1+1,y0+1)).rgb()),"and beside it");
+            assertTrue(ink(front.get(SculptedBody.cell(x0-1,y0)).rgb())&&ink(front.get(SculptedBody.cell(x1+1,y0)).rgb()),"and beside it");
         }
-        int band=0,stone=0,mouth=0;float middle=0,ends=0;
+        int band=0,stone=0,mouth=0;float ends=0;
         for(var e:front.values()){
-            if(e.y()>27.9f&&gold(e.rgb())){band++;if(Math.abs(e.x())<1)middle=Math.max(middle,e.z()<-4?e.y():0);if(Math.abs(e.x())>3)ends=Math.max(ends,e.y());}
-            if(Math.abs(e.x())<.75f&&e.y()>28.3f&&e.y()<30&&green(e.rgb()))stone++;
-            if(Math.abs(e.x())<1.3f&&e.y()>25&&e.y()<25.6f&&ink(e.rgb()))mouth++;
+            if(e.y()>27.9f&&gold(e.rgb())){band++;if(Math.abs(e.x())>2.7f)ends=Math.max(ends,e.y());}
+            if(Math.abs(e.x())<.75f&&e.y()>28.3f&&e.y()<29.6f&&green(e.rgb()))stone++;
+            if(Math.abs(e.x())<1.3f&&e.y()>25.7f&&e.y()<26&&ink(e.rgb()))mouth++;
         }
-        assertTrue(band>100,"the headband: "+band);assertTrue(stone>=12,"its stone: "+stone);assertEquals(10,mouth,"its mouth's line");
-        assertTrue(ends>=29.9f,"its ends rise: "+ends);
+        assertTrue(band>70,"the headband: "+band);assertTrue(stone>=8,"its stone: "+stone);assertEquals(8,mouth,"its mouth's line");
+        assertTrue(ends>=29.8f,"its ends rise: "+ends);
         for(var e:front.entrySet()){
-            var t=e.getValue();if(t.y()>30.4f)continue;
+            var t=e.getValue();if(t.y()>29.7f)continue;
             var other=front.get(SculptedBody.cell(-1-(int)Math.floor(t.x()*4),(int)Math.floor(t.y()*4)));
             assertNotNull(other);assertEquals(t.rgb(),other.rgb(),"the face each half the other's mirror at "+t.x()+", "+t.y());
         }
@@ -159,10 +173,10 @@ class StarPlatinumModelTest {
         int[] pads=new int[2],ridge=new int[2],studs=new int[2],knees=new int[2],elbows=new int[2],gloves=new int[2],boots=new int[2],seams=new int[2];int scarf=0,cloth=0,behind=0,belt=0;float point=99;
         for(var t:body().texels()){
             int s=t.x()<0?0:1,c=t.rgb();float x=Math.abs(t.x()),y=t.y();String b=body().carrier(t.quad());
-            if(x>4&&y>20.4f&&y<24.6f&&(b.endsWith("_arm")||b.equals("chest"))){if(gold(c))pads[s]++;if(t.axis()==0&&x>7.6f&&r(c)>190&&r(c)<=250&&!violet(c))ridge[s]++;}
-            if(b.endsWith("_hand")&&x>7.2f&&t.axis()==0&&gold(c))studs[s]++;
+            if(x>4&&y>19.9f&&y<24.9f&&(b.endsWith("_arm")||b.equals("chest"))){if(gold(c))pads[s]++;if(t.axis()==0&&x>9.7f&&x<9.8f&&y>21&&r(c)>200&&r(c)>b(c)+50)ridge[s]++;}
+            if(b.endsWith("_hand")&&x>9.2f&&t.axis()==0&&gold(c))studs[s]++;
             if(y>5.2f&&y<8&&t.z()<-2.2f&&gold(c))knees[s]++;
-            if(x>7.4f&&y>16.8f&&y<19.2f&&t.axis()==0&&gold(c))elbows[s]++;
+            if(x>9.2f&&y>16.7f&&y<19.3f&&t.axis()==0&&gold(c))elbows[s]++;
             if((b.endsWith("_hand")||b.endsWith("_forearm"))&&green(c))gloves[s]++;
             if(b.endsWith("_shin")&&green(c))boots[s]++;
             if((b.endsWith("_leg")||b.endsWith("_arm")||b.equals("chest")||b.equals("torso"))&&t.axis()==2&&r(c)>150&&r(c)>b(c)+20&&!red(c)&&y<21.6f)seams[s]++;
@@ -182,26 +196,31 @@ class StarPlatinumModelTest {
     @Test void itsLightIsPaintedAndItsStepsAreNotStriped(){body().lightIsPaintedAndStepsAreNotStriped(80);}
     @Test void itGoesWhereItsBonesTakeIt(){body().goesWhereItsBonesTakeIt();}
     @Test void itsArmsAndLegsEndInPlainBlocks(){
-        body().endsInAPlainBlock(false,5.5f,12,14,12,14,4);
-        body().endsInAPlainBlock(true,2,0,1.75f,12,13,4);
+        body().endsInAPlainBlock(false,7,12,14,16,18,4);
+        body().endsInAPlainBlock(true,2.25f,0,1.75f,16,16,4);
     }
     /**
-     * Slim, by the proportions of the anime's (user request on King Crimson, the look it is remade after: "뭐지 어깨가 너무
-     * 넓나 좀 뭔가 애가 뚱뚱하냐"): its shoulder pads together no wider than twice its head, a player's shoulders, and nothing of
-     * its body wider; drawn in to a waist two thirds of its chest, its belly behind its chest; its arms as slim as a slim skin's.
+     * Broad and strong, as the original is (2.227.1, user request: "그리고 얘는 너무 말랐어"): its shoulder pads together more than
+     * three of its heads across, nothing of it broader; a chest a third broader than a player's, drawn in to a waist two
+     * thirds of it, its belly behind its chest; its arms and its thighs four units across at least, a player's.
      */
-    @Test void itIsSlimAndDrawnInAtTheWaist(){
+    @Test void itIsBroadAndDrawnInAtTheWaist(){
         String[] trunk={"hips","torso","chest"};var b=body();
-        float head=2*b.reach(27,31.9f,0,"head"),pads=2*b.reach(20.8f,24.6f,0,"right_arm","left_arm"),chest=2*b.reach(19.5f,20.4f,0,trunk),waist=2*b.reach(14.5f,16,0,trunk);
-        assertTrue(pads>=14.5f&&pads<=2*head+.01f&&pads<=16,"its shoulders "+pads+" across, its head "+head);
+        float head=6,pads=2*b.reach(20.1f,24.9f,0,"right_arm","left_arm"),chest=2*b.reach(20.5f,22,0,"chest"),waist=2*b.reach(14.5f,16,0,trunk);
+        assertTrue(pads>=3*head&&pads<=20,"its shoulders "+pads+" across, its head "+head);
         for(var t:b.texels())if(!sways(b.carrier(t.quad()))&&!b.carrier(t.quad()).endsWith("_hand"))assertTrue(Math.abs(t.x())<=pads/2+.26f,"as wide as its shoulders at the widest: "+t.x()+" at "+t.y());
-        assertTrue(waist<.71f*chest,"its waist "+waist+", its chest "+chest);
-        float belly=b.reach(14,18,2,trunk),breast=b.reach(19.5f,20.4f,2,trunk);
-        assertTrue(belly<breast-.4f,"its belly "+belly+" out before it, its chest "+breast);
+        assertTrue(chest>=9.9f&&waist<.68f*chest,"its waist "+waist+", its chest "+chest);
+        float belly=b.reach(14,17.5f,2,trunk),breast=b.reach(19.5f,20.4f,2,trunk);
+        assertTrue(belly<breast-.7f,"its belly "+belly+" out before it, its chest "+breast);
         for(int side=-1;side<=1;side+=2){
-            float in=9,out=0;
-            for(var t:b.texels())if(t.x()*side>0&&t.y()>19.2f&&t.y()<20.4f&&t.axis()==0&&violet(t.rgb())&&b.carrier(t.quad()).endsWith("_arm")){in=Math.min(in,Math.abs(t.x()));out=Math.max(out,Math.abs(t.x()));}
-            assertTrue(out-in>=2.5f&&out-in<=3.51f,(side<0?"right":"left")+" arm "+(out-in)+" across");
+            float in=99,out=0,near=99,far=0;String which=side<0?"right":"left";
+            for(var t:b.texels()){
+                if(t.x()*side<0||t.axis()!=0||!violet(t.rgb()))continue;
+                String at=b.carrier(t.quad());float x=Math.abs(t.x());
+                if(at.endsWith("_arm")&&t.y()>19&&t.y()<20){in=Math.min(in,x);out=Math.max(out,x);}
+                if(at.endsWith("_leg")&&t.y()>9.5f&&t.y()<11.5f){near=Math.min(near,x);far=Math.max(far,x);}
+            }
+            assertTrue(out-in>=3.9f&&out-in<=4.6f,which+" arm "+(out-in)+" across");assertTrue(far-near>=3.7f&&far-near<=4.6f,which+" thigh "+(far-near)+" across");
         }
     }
     /**
@@ -271,11 +290,11 @@ class StarPlatinumModelTest {
             // over every white and green block of its eye, no further before it than a block
             int covered=0;
             for(var t:front.values()){
-                if((t.x()<0)!=name.startsWith("right")||t.y()<26.4f||t.y()>28.1f||Math.abs(t.x())>3||!(pale(t.rgb())||green(t.rgb())))continue;
+                if((t.x()<0)!=name.startsWith("right")||t.y()<27.4f||t.y()>28.1f||Math.abs(t.x())<.5f||Math.abs(t.x())>2.4f||!(pale(t.rgb())||green(t.rgb())))continue;
                 covered++;assertTrue(t.x()>lo[0]&&t.x()<hi[0]&&t.y()>lo[1]&&t.y()<hi[1],name+" leaves its eye bare at "+t.x()+", "+t.y());
                 assertTrue(lo[2]<t.z()-.01&&lo[2]>t.z()-.25,name+" just before its eye: "+lo[2]+" before "+t.z());
             }
-            assertTrue(covered>=8,name+"'s eye: "+covered);
+            assertTrue(covered>=6,name+"'s eye: "+covered);
         }
     }
     @Test void itsHandsAreItsArmsAndItsFistsMeetBeforeIt(){body().handsAreItsArmsAndItsFistsMeetBeforeIt(6);}

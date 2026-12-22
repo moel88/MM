@@ -46,7 +46,7 @@ RES = Path(__file__).resolve().parents[2] / 'src/main/resources/assets/celestial
 # each body: how far before the middle of its hand its knuckles are (units), and where its mouth is in the head's own space
 # (just out from the lips; the one built from the skin has none: under the eyes, just out from the chin)
 LOOKS = {
-    'star_platinum': (0.0, (0.0, 25.3, -4.1)),
+    'star_platinum': (0.0, (0.0, 25.9, -3.6)),
     'star_platinum_pixel': (-.3, (0.0, 24.8, -4.4)),
 }
 _given = sys.argv[1:]
@@ -92,7 +92,10 @@ FINGER_ROOT = tuple(PIVOT['right_finger'])
 FOOT = .4
 # (2.227.0) its own look's fists are plain blocks as broad as its arms: curled up as it comes out, they are held side by side
 # before its chest (crossed there as the figure's are, one stood in the other): where the middle of each one's end goes
-FISTS = {'star_platinum': {'summon': {'left': (1.9, 23.4, -7.6), 'right': (-1.9, 23.4, -7.6)}}}
+FISTS = {'star_platinum': {'summon': {'left': (2.15, 23.4, -8.0), 'right': (-2.15, 23.4, -8.0)}}}
+# (2.227.1) its broader arms, spread as it gasps, reach further before it: it stands this much further back, clear of whom
+# it draws in (units)
+BACK = {'star_platinum': {'inhale': .4}}
 CARRIED = ('root', 'hips', 'torso', 'chest', 'neck', 'head', 'left_leg', 'left_shin', 'left_foot', 'right_leg',
            'right_shin', 'right_foot', 'left_hand', 'right_hand', 'cloth_front', 'cloth_front_1', 'cloth_front_2',
            'cloth_back', 'cloth_back_1', 'cloth_back_2')
@@ -119,7 +122,7 @@ def spec_of(stance):
         spec[name] = out
     if stance not in CALM:
         x, y, z = spec.get('root', {}).get('pos', (0.0, 0.0, 0.0))
-        spec['root'] = {**spec.get('root', {}), 'pos': (x, y + LIFT, z)}
+        spec['root'] = {**spec.get('root', {}), 'pos': (x, y + LIFT, z + BACK.get(NAME, {}).get(stance, 0))}
     # (2.166.0) the arms turned as the figure's: the upper arm as its, the forearm bent as its (both hang from the chest,
     # their own turns none): reached for its fist's place (the figure's in arm lengths) instead, an arm folded closer than
     # this body's can fold turned right round, and stances blended into one another an arm's turn apart swung it over in

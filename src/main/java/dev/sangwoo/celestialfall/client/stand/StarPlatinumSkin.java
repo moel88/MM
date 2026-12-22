@@ -27,7 +27,7 @@ import net.minecraft.util.Identifier;
  */
 public enum StarPlatinumSkin {
     /**
-     * (2.227.0) The body sculpted out of blocks: its head's top at 31.75 units under the mane, 1.95 blocks (39.25 to the
+     * (2.227.0) The body sculpted out of blocks: its head's top at 30.5 units under the mane, 1.88 blocks (37.25 to the
      * mane's tips), drawn at .98462 as the one built from the skin was; its waist at its hips, 13 units. Skinned with dual
      * quaternions; its eyelids over its eyes.
      */
