@@ -96,7 +96,8 @@ public final class CinematicDirector {
         if(AtomicClient.cinematic()!=null)return AtomicClient.fov(vanilla,delta);
         ClientSpell s=active();
         // G seen from outside: a slow push-in through the ignition and a punch when the air shock arrives.
-        if(s==null)return vanilla+dev.sangwoo.celestialfall.client.atomic.AtomicAmbience.fov(delta);
+        // ((2.237.0) and the view of King Crimson's user in the time their Y erases)
+        if(s==null)return vanilla+dev.sangwoo.celestialfall.client.atomic.AtomicAmbience.fov(delta)+dev.sangwoo.celestialfall.client.stand.CrimsonRush.fov(delta);
         float age=s.age(MinecraftClient.getInstance().world.getTime(),delta);
         return vanilla+(CinematicPath.sample(age).fov()-vanilla)*CinematicPath.blend(age);
     }
@@ -113,7 +114,8 @@ public final class CinematicDirector {
         if(HeavenClient.cinematic()!=null)return HeavenClient.roll(delta);
         if(AtomicClient.cinematic()!=null)return AtomicClient.roll(delta);
         ClientSpell s=active();
-        if(s==null)return 0;
+        // ((2.237.0) King Crimson's user leans the way they go in the time their Y erases)
+        if(s==null)return dev.sangwoo.celestialfall.client.stand.CrimsonRush.lean(delta);
         float age=s.age(MinecraftClient.getInstance().world.getTime(),delta);
         return (float)CinematicPath.sample(age).roll()*CinematicPath.blend(age);
     }

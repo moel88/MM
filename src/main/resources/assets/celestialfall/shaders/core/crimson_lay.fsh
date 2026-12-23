@@ -4,6 +4,7 @@
 // user as they see themselves in the time they erased, evenly see-through (none of a body's insides show through it), or
 // their clone as it goes: it does not fade, it is made of blocks two of its pixels wide, eaten away in patches, the ones
 // about to go glowing his crimson. What of the world stood before them was kept out of the picture as it was drawn.
+// (2.237.0) Or one of themselves they left behind as they went: in his crimson, three shades of it, crumbling the same way.
 
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
@@ -16,6 +17,8 @@ uniform vec3 Feet;
 uniform vec2 Turn;
 // how solid they are; how much of them is there (1 all, 0 none); how far out of the world's light
 uniform vec3 Look;
+// one they left behind: how bright its crimson is (0: it is none of those)
+uniform float Trail;
 
 in vec2 at;
 
@@ -43,6 +46,14 @@ void main() {
     if (c.a < 0.02) discard;
     float d = texelFetch(Sampler1, p, 0).r;
     vec3 col = c.rgb;
+    if (Trail > 0.0) {
+        float l = clamp(dot(col, vec3(0.32, 0.5, 0.18)) * 1.35, 0.0, 1.0);
+        ivec2 q = p & 3;
+        float dither = float(((q.x ^ q.y) & 1) * 8 + (q.y & 1) * 4 + (((q.x ^ q.y) >> 1) & 1) * 2 + ((q.y >> 1) & 1)) / 16.0 - 0.5;
+        float shade = floor(clamp(l * 3.0 + dither * 0.5, 0.0, 2.99));
+        vec3 tone = shade < 0.5 ? vec3(0.27, 0.005, 0.085) : shade < 1.5 ? vec3(0.80, 0.03, 0.19) : vec3(1.0, 0.34, 0.47);
+        col = mix(tone, col, 0.14) * (0.55 + 0.45 * Trail);
+    }
     if (Look.y < 0.999) {
         vec4 w = Inv * vec4((vec2(p) + 0.5) / ScreenSize * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
         vec3 o = w.xyz / w.w - Feet;

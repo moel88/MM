@@ -25,8 +25,8 @@ public final class StandStats {
      * Platinum's 400) until they answer the question put to them with this version.
      */
     public static final double STONE_FREE_HEALTH=375;
-    /** (2.235.0) King Crimson's: mine to start with (Star Platinum's and Crazy Diamond's 400), and told to the user as theirs to change. */
-    public static final double KING_CRIMSON_HEALTH=400;
+    /** King Crimson's (2.237.0, the user: "킹크림슨 체력을 350으로 너프해줘"; 400 until then, mine to start with). */
+    public static final double KING_CRIMSON_HEALTH=350;
     /** {@code korean}: the name the Korean screens write (the menu, the shop); "없음" for no stand. */
     public record Definition(String id,String translation,double health,String korean) {}
     private static final Map<String,Definition> DEFINITIONS=Map.ofEntries(

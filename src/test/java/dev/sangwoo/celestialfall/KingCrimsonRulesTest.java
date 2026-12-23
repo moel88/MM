@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * 강펀치를 날리고 배가 동그라미 모양으로 뚫려 그리고 출혈 R홀드는 시간이 날아가고 적의 뒤로 순식간에 이동해서 적의 배에 손을 넣고 뚫은
  * 상태에서 3초동안 넣고 빼버려 이것도 출혈데미지가 있어 시간이 날아갈때는 적이 자기도 모르게 자동으로 스킬 하나를 쓰거나 2~5칸 랜덤한
  * 방향으로 움직이거나 ... 가드를 올릴 수 있어"): what the user said of it, and the numbers they were told it would have
- * (health 400; tapped 12 and a bleed of 10; held 10, 10 and a bleed of 15; a rest of 25 seconds).
+ * (tapped 12 and a bleed of 10; held 10, 10 and a bleed of 15; a rest of 25 seconds).
  */
 class KingCrimsonRulesTest {
     @Test void tappedOrHeldItRestsTwentyFiveSecondsFromItsEnd(){

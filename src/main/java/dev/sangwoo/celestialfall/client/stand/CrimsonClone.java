@@ -56,8 +56,8 @@ public final class CrimsonClone {
     static final CastPrediction PREDICTION=EngineClient.register(new CastPrediction("king_crimson_y",CrimsonClone::undo));
     /** The world begins to come back this long before its time is up (seconds): whole again as it is. */
     static final float LEAD=.45f;
-    /** How long it takes all of it to be back from then on (CrimsonVoid.lands at the farthest, and a square's last growing). */
-    static final float BACK=.62f;
+    /** How long the last of it is seen from then on: whole at CrimsonVoid.WHOLE, the cracks in it healed and the jolt of it spent a little after. */
+    static final float BACK=.8f;
     /** How long this client waits past its time for the server's word that it is over (seconds). */
     static final float LOST=1.5f;
     /** A clone that is gone: how long until the last of it has crumbled (seconds). */
@@ -80,17 +80,23 @@ public final class CrimsonClone {
         final CrimsonPuppet stand;Vec3d standFrom;float standFromYaw;
         /** Its clock (seconds) as the world began to come back, and where its user was then; as it was over (NaN: not yet), and how. */
         float backAt=Float.NaN,overAt=Float.NaN;Vec3d home;int how;boolean undone;
-        /** Heard here: the time going. */
-        StandAttack.Heavy time;
-        Erased(MinecraftClient mc,long start,long serverAge,Vec3d from,Vec3d stands,float yaw){
-            this.start=start;this.serverAge=serverAge;received=StandRush.ticks;seed=(int)(start*31+mc.player.getUuid().getLeastSignificantBits());
+        /** Heard here: the time going, until it comes back; and it coming back. */
+        Drone time,homing;
+        /** (2.237.0) How far into a tick Y was pressed here (0 to 1): its clock runs from the press itself, as its sound does. */
+        final float late;
+        /** (2.237.0) The way their camera looked as they pressed it: the best side of the space is turned to that. And where they were as the sound's second blow fell (null: not yet). */
+        final float looked;Vec3d dropped;
+        Erased(MinecraftClient mc,long start,long serverAge,float late,Vec3d from,Vec3d stands,float yaw){
+            this.start=start;this.serverAge=serverAge;this.late=late;looked=mc.gameRenderer.getCamera().isReady()?mc.gameRenderer.getCamera().getYaw():yaw;received=StandRush.ticks;seed=(int)(start*31+mc.player.getUuid().getLeastSignificantBits());
             this.from=from;this.stands=stood=told=stands;this.yaw=yaw;
             stand=resting(mc);
             var body=CrimsonPresence.lastDrawn(mc.player.getUuid());if(body!=null){standFrom=body.at();standFromYaw=body.yaw();}
         }
         boolean is(long s){return start==s||serverStart==s;}
         /** Seconds since Y was pressed, this frame. */
-        public float age(float delta){return (serverAge+StandRush.ticks-received+Math.max(0,Math.min(1,delta)))/20f;}
+        public float age(float delta){return Math.max(0,(ticks()-late+Math.max(0,Math.min(1,delta)))/20f);}
+        /** Whole ticks since it. */
+        private long ticks(){return serverAge+StandRush.ticks-received;}
         public boolean over(){return !Float.isNaN(overAt);}
         /** Seconds since the world began to come back (less than 0: it has not). */
         float back(float delta){return Float.isNaN(backAt)?-1:Math.max(0,age(delta)-backAt);}
@@ -140,7 +146,7 @@ public final class CrimsonClone {
     /** The server's word of one (KingCrimsonClone.tell). */
     private static final class Word {int type,how,entity;UUID user;long now,start,ready;Vec3d clone,at;float cloneYaw,yaw,pitch;boolean struck;}
     private static void clear(MinecraftClient mc){
-        if(own!=null){if(own.time!=null)mc.getSoundManager().stop(own.time);boolean away=!own.over();own=null;if(away)EngineClient.back();}
+        if(own!=null){if(own.time!=null)mc.getSoundManager().stop(own.time);if(own.homing!=null)mc.getSoundManager().stop(own.homing);boolean away=!own.over();own=null;if(away)EngineClient.back();}
         for(var g:GONE)if(g.time!=null)mc.getSoundManager().stop(g.time);
         GONE.clear();
     }
@@ -184,12 +190,12 @@ public final class CrimsonClone {
                 return;
             }
             if(here==CastPrediction.NONE)PREDICTION.took(w.start,now);
-            begin(mc,new Erased(mc,w.start,w.now-w.start,mc.player.getPos(),w.clone,w.cloneYaw));
+            begin(mc,new Erased(mc,w.start,w.now-w.start,0,mc.player.getPos(),w.clone,w.cloneYaw));
             return;
         }
         if(o==null||!o.is(w.start))return;
         o.told=w.clone;
-        if(w.type==KingCrimsonClone.ENDED&&!o.over())over(mc,o,w.how);
+        if(w.type==KingCrimsonClone.ENDED&&!o.over())over(mc,o,w.how,o.age(mc.getTickDelta()));
     }
     /** Another's clone is gone, and they are where they came out of the time they erased. */
     private static void theirs(MinecraftClient mc,Word w){
@@ -212,29 +218,46 @@ public final class CrimsonClone {
         // what of its user's own was going on in the time that is gone stays there
         if(mc.player.isUsingItem())mc.player.clearActiveItem();
         if(mc.interactionManager!=null)mc.interactionManager.cancelBlockBreaking();
-        o.time=new StandAttack.Heavy(CelestialFall.id(CrimsonErase.TIME),false,(float)CelestialFall.CONFIG.effectVolume*CrimsonErase.TIME_VOLUME);
-        mc.getSoundManager().play(o.time);
+        mc.getSoundManager().play(o.time=new Drone(GOING));
     }
-    /** It is over: the clone is gone, and they are where they are. */
-    private static void over(MinecraftClient mc,Erased o,int how){
-        o.overAt=o.age(0);o.how=how;back(mc,o);
+    /** It is over, {@code now} on its clock: the clone is gone, and they are where they are. */
+    private static void over(MinecraftClient mc,Erased o,int how,float now){
+        o.overAt=now;o.how=how;back(mc,o,now);
         EngineClient.back();CrimsonPunch.apartOver();
-        if(o.time!=null&&o.overAt<.5f)o.time.fade();
         var p=mc.player;
         var g=new Gone(p.getUuid(),p.getId(),o.stands,o.yaw,false);
         g.stand=o.stand;g.standAt=stand(o,1);g.standYaw=o.yaw;
         GONE.add(g);
     }
-    /** The world begins to come back from where they are now. */
-    private static void back(MinecraftClient mc,Erased o){
+    /** The world begins to come back from where they are now, {@code now} on its clock: the sound of it going dies away under the sound of it coming back, whose blow falls as all of it is whole (CrimsonVoid.WHOLE). */
+    private static void back(MinecraftClient mc,Erased o,float now){
         if(!Float.isNaN(o.backAt))return;
-        o.backAt=o.age(0);o.home=mc.player.getPos();CrimsonVoid.comesBack(mc,o);
+        o.backAt=now;o.home=mc.player.getPos();CrimsonVoid.comesBack(mc,o);
+        if(o.time!=null)o.time.fade();
+        mc.getSoundManager().play(o.homing=new Drone(COMING));
+    }
+    /**
+     * (2.237.0, user request, with a clip of it: "Y 시전자 효과음 이걸 싱크 맞춰서 잘 넣고") What its user hears, and nobody else: the
+     * clip's own sound from where its picture cuts into space, so that its snap falls as all of the world bursts and its
+     * second blow as the space surges (CrimsonVoid.SNAP, DROP); and as the world comes back the same rise once more, and a blow
+     * (tools/stand/cut_crimson_sounds.py). The first dies away over a few ticks once it is told to.
+     */
+    static final String GOING="king_crimson_clone",COMING="king_crimson_clone_back";static final float VOLUME=.85f;
+    static final class Drone extends net.minecraft.client.sound.AbstractSoundInstance implements net.minecraft.client.sound.TickableSoundInstance {
+        private static final int DIES=6;private final float full;private int fading=-1;
+        Drone(String name){
+            super(CelestialFall.id(name),SoundCategory.PLAYERS,net.minecraft.util.math.random.Random.create());
+            volume=full=(float)CelestialFall.CONFIG.effectVolume*VOLUME;pitch=1;attenuationType=AttenuationType.NONE;relative=true;x=y=z=0;
+        }
+        void fade(){if(fading<0)fading=0;}
+        @Override public boolean isDone(){return fading>=DIES;}
+        @Override public void tick(){if(fading>=0){fading++;volume=full*Math.max(0,1-fading/(float)DIES);}}
     }
     /** A Y predicted here that the server never began (CastPrediction: {@code start} its press's tick here): the world comes back. */
     static void undo(long start){
         var mc=MinecraftClient.getInstance();var o=own;
         if(mc.player==null||o==null||!o.here||o.pressedAt!=start||o.serverStart!=Long.MIN_VALUE||o.over())return;
-        o.undone=true;over(mc,o,KingCrimsonClone.TAKEN);
+        o.undone=true;over(mc,o,KingCrimsonClone.TAKEN,o.age(mc.getTickDelta()));
     }
     private static void tick(MinecraftClient mc){
         if(mc.world==null){heldY=false;return;}
@@ -251,9 +274,10 @@ public final class CrimsonClone {
         o.stood=o.stands;o.stands=o.stands.squaredDistanceTo(o.told)<1e-5?o.told:o.stands.lerp(o.told,.5);
         o.stand.age++;
         float t=o.age(0),length=KingCrimsonRules.CLONE_LENGTH/20f;
-        if(t>=length-LEAD)back(mc,o);
+        if(o.dropped==null&&t>=CrimsonVoid.DROP)o.dropped=mc.player.getPos();
+        if(o.ticks()/20f>=length-LEAD)back(mc,o,t);
         // the server's word that it is over never came
-        if(!o.over()&&t>length+LOST)over(mc,o,KingCrimsonClone.TIME);
+        if(!o.over()&&t>length+LOST)over(mc,o,KingCrimsonClone.TIME,t);
         if(o.over()&&o.back(0)>BACK&&t>o.overAt+CrimsonBodies.SOLID)own=null;
     }
 
@@ -292,9 +316,9 @@ public final class CrimsonClone {
         changed(mc);
         var o=own;
         if(localAway()){
-            if(o.age(0)*20<KingCrimsonRules.CLONE_LEAST)return;
+            if(o.ticks()<KingCrimsonRules.CLONE_LEAST)return;
             // over here at once; the server has them where their last move told, this one with it
-            look(mc);over(mc,o,KingCrimsonClone.AGAIN);
+            look(mc);over(mc,o,KingCrimsonClone.AGAIN,o.age(mc.getTickDelta()));
             EngineClient.skill(PREDICTION,SkillKeys.Y,KingCrimsonClone.RETURN,null,CastPrediction.RELEASED);
             return;
         }
@@ -314,7 +338,7 @@ public final class CrimsonClone {
             &&!p.isSleeping()&&!p.hasVehicle()&&!StandTimeStop.stopped(p);
         int did=PREDICTION.press(now,free,GoldCasts.ready(ready(p.getUuid())));
         if(did==Prediction.STARTED){
-            var o=new Erased(mc,now,0,p.getPos(),p.getPos(),MathHelper.wrapDegrees(p.getYaw()));
+            var o=new Erased(mc,now,0,mc.getTickDelta(),p.getPos(),p.getPos(),MathHelper.wrapDegrees(p.getYaw()));
             o.here=true;o.pressedAt=now;begin(mc,o);
         }
         return did;

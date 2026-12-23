@@ -543,7 +543,9 @@ public final class SkillShots implements ClientModInitializer {
                     if(fakePlayer!=null)sv+=", fake's "+java.util.Arrays.toString(dev.sangwoo.celestialfall.stand.KingCrimsonClone.describe(fakePlayer))+String.format(Locale.ROOT," health %.1f",fakePlayer.getHealth());
                     if(sp!=null)sv+=String.format(Locale.ROOT,", health %.1f",sp.getHealth());
                 }
-                log.append(String.format(Locale.ROOT,"  clone at %d: %s; %s; here %.2f %.2f %.2f; %s%n",age,cl,dev.sangwoo.celestialfall.client.stand.CrimsonVoid.describe(),mc.player.getX(),mc.player.getY(),mc.player.getZ(),sv));
+                // ((2.237.0) and the screen and the camera of its user as they move, and how many of themselves are behind them)
+                log.append(String.format(Locale.ROOT,"  clone at %d: %s; %s; here %.2f %.2f %.2f; %s; %d behind; %s%n",age,cl,dev.sangwoo.celestialfall.client.stand.CrimsonVoid.describe(),mc.player.getX(),mc.player.getY(),mc.player.getZ(),
+                    dev.sangwoo.celestialfall.client.stand.CrimsonRush.describe(0),dev.sangwoo.celestialfall.client.stand.CrimsonBodies.trailing(),sv));
             }
         }
         // (2.202.0) Stone Free's Y, the body come undone into thread and the sewing: every tick while either shows, both as
@@ -1738,7 +1740,7 @@ public final class SkillShots implements ClientModInitializer {
     /** A value keyed by shot ticks ("AGE:VAL/AGE:VAL/..."), held before the first and after the last, in a line between (pitches: eased). */
     private float keyed(String name,float none){
         if(!opts.containsKey(name)||phase<4)return none;
-        boolean ease=name.equals("pitches");
+        boolean ease=name.equals("pitches")||opts.containsKey("turnease");   // (turnease=1, 2.237.0: a turn too goes off and comes to rest gently)
         float age=clock(),prev=0,from=0;boolean first=true;
         for(String key:opts.get(name).split("/")){
             String[] v=key.split(":");float at=Float.parseFloat(v[0].trim()),deg=Float.parseFloat(v[1].trim());

@@ -1992,5 +1992,23 @@
         "preload": true
       }
     ]
+  },
+  "king_crimson_clone": {
+    "sounds": [
+      {
+        "name": "celestialfall:king_crimson_clone",
+        "stream": false,
+        "preload": true
+      }
+    ]
+  },
+  "king_crimson_clone_back": {
+    "sounds": [
+      {
+        "name": "celestialfall:king_crimson_clone_back",
+        "stream": false,
+        "preload": true
+      }
+    ]
   }
 }
