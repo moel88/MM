@@ -6,6 +6,7 @@
   "refmap": "celestialfall.refmap.json",
   "client": [
     "TickShareAccess",
+    "CameraPlaceAccess",
     "WorldRendererMixin",
     "TerrainCameraMixin",
     "CameraMixin",

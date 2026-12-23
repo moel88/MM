@@ -60,6 +60,56 @@ class CrimsonTrailTest {
         var way=CrimsonTrail.way(seen(Vec3d.ZERO,0,0,11.5,t->new Vec3d(0,1.2,t<=10?t*1.2:12)),10,APART);
         assertTrue(way.at()[0].distanceTo(way.tip())<=4.6&&way.at()[0].distanceTo(way.tip())>=4.2,"from "+way.at()[0]);
     }
+    /** Where what strikes is at a moment on its way, and where the feet are of the one who strikes. */
+    @Test void itIsKnownWhereItIsOnItsWay(){
+        var feet=new Vec3d(5,70,2);var way=CrimsonTrail.way(seen(feet,0,0,11.5,CrimsonTrailTest::straight),10,APART);
+        assertEquals(feet,way.feet());
+        assertEquals(0,way.at(10).distanceTo(way.tip()),1e-6);assertEquals(0,way.at(-5).distanceTo(way.at()[0]),1e-6);assertEquals(0,way.at(99).distanceTo(way.at()[way.at().length-1]),1e-6);
+        Vec3d last=way.at(way.ticks()[0]);
+        for(double t=way.ticks()[0];t<=10;t+=.05){var at=way.at(t);assertTrue(at.z>=last.z-1e-6&&at.distanceTo(last)<.08,"it goes on and does not jump: "+t);last=at;}
+        assertEquals(2+straight(8).z,way.at(8).z,.12);
+    }
+    /** How much of the one who strikes is the arm: a body's own as far as it reaches; a stand's about the same for every stand, but as long as the fingers it stretches out. */
+    @Test void howLongTheArmIs(){
+        for(double out:new double[]{1.2,3}){
+            // (its own hand, or the blade in it)
+            var samples=new ArrayList<CrimsonTrail.Sample>();
+            for(double t=0;t<=11.5;t+=.5)samples.add(new CrimsonTrail.Sample(t,Vec3d.ZERO,Vec3d.ZERO,0,new float[][]{{0,1.8f,.25f,.2f,1.4f,(float)(out*Math.min(1,t/10))},{}}));
+            float limb=CrimsonTrail.way(samples,10,APART).limb();
+            if(out<2)assertTrue(limb>=CrimsonTrail.SHORT&&limb<1.3f,"a fist by the body: "+limb);else assertEquals(CrimsonTrail.LONG,limb,1e-6,"a blade's point three blocks out");
+        }
+        for(double out:new double[]{1.2,4}){
+            var samples=new ArrayList<CrimsonTrail.Sample>();
+            for(double t=0;t<=11.5;t+=.5){
+                // its body a block and a half before its user, a fist or its fingers going out from it
+                float z=1.5f+(float)(out*Math.min(1,t/10));var spots=new float[60];
+                for(int i=0;i<19;i++){spots[i*3]=.2f*(i%3-1);spots[i*3+1]=1+.08f*i;spots[i*3+2]=1.5f;}
+                spots[57]=.2f;spots[58]=1.5f;spots[59]=z;
+                samples.add(new CrimsonTrail.Sample(t,Vec3d.ZERO,Vec3d.ZERO,0,new float[][]{{0,1.8f,.25f},spots}));
+            }
+            var way=CrimsonTrail.way(samples,10,APART);assertEquals(1.5+out,way.tip().z,1e-5);
+            if(out<2)assertEquals(CrimsonTrail.STAND,way.limb(),1e-6);else assertTrue(way.limb()>3&&way.limb()<4,"its fingers and its arm: "+way.limb());
+        }
+    }
+    /** The ground a far-reaching blow passes over: a row the way it goes; of one that sweeps the bow of its end; a ring of one that goes all round. */
+    @Test void theGroundItPassesOver(){
+        var feet=new Vec3d(10,64,-4);
+        var row=CrimsonTrail.tiles(feet,90,10,0);
+        assertTrue(row.size()>=8&&row.size()<=9,"a square a block or so: "+row.size());float before=-1;
+        for(var t:row){
+            assertEquals(-4,t.at().z,1e-6);assertTrue(t.at().x<10-1.2&&t.at().x>=0,"west, within its reach");assertEquals(-1,t.out().x,1e-9);
+            assertTrue(t.along()>before&&t.along()<=1);before=t.along();
+        }
+        var bow=CrimsonTrail.tiles(feet,0,8.5,100);int ends=0;double widest=0;
+        for(var t:bow){
+            var d=t.at().subtract(feet);assertTrue(d.horizontalLength()<=8.5+1e-6&&t.along()>0&&t.along()<=1);assertEquals(0,d.normalize().distanceTo(t.out()),1e-6);
+            if(d.horizontalLength()>8.4){ends++;widest=Math.max(widest,Math.abs(Math.toDegrees(Math.atan2(-d.x,d.z))));}
+        }
+        assertTrue(ends>=18,"the bow of its end: "+ends);assertEquals(100,widest,1e-3);
+        var ring=CrimsonTrail.tiles(feet,0,4,180);
+        for(int i=0;i<ring.size();i++)for(int j=0;j<i;j++)assertTrue(ring.get(i).at().distanceTo(ring.get(j).at())>.6,"no two of them in one place");
+        for(double reach:new double[]{0,1,3,24})for(int wide:new int[]{0,45,180})assertTrue(CrimsonTrail.tiles(feet,0,reach,wide).size()<=CrimsonTrail.TILES);
+    }
     @Test void nothingSeenIsNoWay(){
         assertNull(CrimsonTrail.way(List.of(),10,APART));
         assertNull(CrimsonTrail.way(seen(Vec3d.ZERO,0,0,6,CrimsonTrailTest::straight),10,APART),"it was not seen as it lands");

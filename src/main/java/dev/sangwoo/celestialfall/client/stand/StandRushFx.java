@@ -286,7 +286,7 @@ public final class StandRushFx {
         }
     }
     /** (2.171.0) The solid pieces of the world (FxSolids, drawn before the effect layer): Crazy Diamond's R's broken floor and the piece of it in whom it struck (DiamondPunchFx). */
-    public static void solids(dev.sangwoo.celestialfall.client.vfx.FxSolids s){DiamondPunchFx.solids(s);DiamondBeatdownFx.solids(s);DiamondBreakFx.solids(s);}
+    public static void solids(dev.sangwoo.celestialfall.client.vfx.FxSolids s){DiamondPunchFx.solids(s);DiamondBeatdownFx.solids(s);DiamondBreakFx.solids(s);CrimsonWaveFx.solids(s);}
     /**
      * (2.181.0) The textured effects that are solid things (FxTex, drawn on the screen before the effect layer, so the
      * layer's light is added over them, not taken for light): Crazy Diamond's arms thrown in its rush from its own eyes,

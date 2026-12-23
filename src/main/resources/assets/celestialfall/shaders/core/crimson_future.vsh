@@ -17,12 +17,17 @@ uniform vec2 Turn;
 out vec2 skin;
 out vec4 tone;
 out vec3 on;
+out vec3 there;
 out float light;
+// how far before the eye it is (blocks)
+out float ahead;
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+    ahead = -(ModelViewMat * vec4(Position, 1.0)).z;
     skin = UV0;
     tone = Color;
+    there = Position;
     vec3 o = Position - Feet;
     on = vec3(o.x * Turn.x + o.z * Turn.y, o.y, o.z * Turn.x - o.x * Turn.y);
     // lit as Minecraft lights a block's sides

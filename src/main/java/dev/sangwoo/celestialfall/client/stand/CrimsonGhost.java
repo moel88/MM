@@ -1,6 +1,7 @@
 package dev.sangwoo.celestialfall.client.stand;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.sangwoo.celestialfall.client.CombatClient;
 import dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph;
 import dev.sangwoo.celestialfall.training.TrainingDummyEntity;
@@ -22,6 +23,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import org.joml.Matrix3f;
 
 /**
  * Someone a second ahead of themselves (2.239.0): the double King Crimson's Epitaph shows of a body whose future is known
@@ -131,6 +133,10 @@ final class CrimsonGhost {
         // (the afterimages of a fast body are of bodies in the world: not of this one)
         dev.sangwoo.celestialfall.client.kageno.BodyGhost.world(false);
         var clock=((dev.sangwoo.celestialfall.mixin.client.TickShareAccess)mc).botand$ticks();float share=clock.tickDelta;clock.tickDelta=delta;
+        // (a renderer that takes a place of the world to where it is drawn, or back, as a finger stretched out to somebody:
+        // it is as if seen from the anchor, looking the way the world's axes go)
+        var camera=mc.gameRenderer.getCamera();var eye=camera.getPos();var turn=new Matrix3f(RenderSystem.getInverseViewRotationMatrix());
+        ((dev.sangwoo.celestialfall.mixin.client.CameraPlaceAccess)camera).botand$place(anchor);RenderSystem.setInverseViewRotationMatrix(new Matrix3f());
         try{
             if(body instanceof TrainingDummyEntity d){
                 CrimsonActs.Act last=null;for(var a:acts)if(a.basic())last=a;
@@ -148,6 +154,7 @@ final class CrimsonGhost {
             }
         }finally{
             clock.tickDelta=share;CrimsonActs.take(this);
+            ((dev.sangwoo.celestialfall.mixin.client.CameraPlaceAccess)camera).botand$place(eye);RenderSystem.setInverseViewRotationMatrix(turn);
             dev.sangwoo.celestialfall.client.kageno.BodyGhost.world(true);
         }
     }

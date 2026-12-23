@@ -80,8 +80,8 @@ public final class CrimsonEpitaph {
     private static final Map<UUID,Sight> SIGHTS=new HashMap<>();
     private static final Map<UUID,Long> READY=new HashMap<>();
 
-    /** One tick of what will be (EpitaphMind.Step): where a body is as {@code tick} (the server's) ends, how it looks, what it does then; how far that reaches and how many ticks on its first blow comes. */
-    record Step(long tick,double x,double y,double z,float yaw,float pitch,boolean ground,boolean run,boolean blow,int act,int code,int swing,int flags,float reach,int contact){
+    /** One tick of what will be (EpitaphMind.Step): where a body is as {@code tick} (the server's) ends, how it looks, what it does then; how far that reaches (and how wide to each side: degrees) and how many ticks on its first blow comes. */
+    record Step(long tick,double x,double y,double z,float yaw,float pitch,boolean ground,boolean run,boolean blow,int act,int code,int swing,int flags,float reach,int wide,int contact){
         Vec3d at(){return new Vec3d(x,y,z);}
     }
     /** What will be of one body, as far as the server has told: a step for every tick. */
@@ -142,10 +142,10 @@ public final class CrimsonEpitaph {
             int n=b.readVarInt();if(n<0||n>256)return;var steps=new ArrayList<Step>(n);
             for(int i=0;i<n;i++){
                 long tick=b.readLong();double x=b.readDouble(),y=b.readDouble(),z=b.readDouble();float yaw=b.readFloat(),pitch=b.readFloat();
-                int bits=b.readUnsignedByte(),act=b.readUnsignedByte(),code=0,swing=0,flags=0,contact=0;float reach=0;
-                if(act!=0){code=b.readUnsignedByte();swing=b.readUnsignedByte();flags=b.readUnsignedByte();reach=b.readFloat();contact=b.readUnsignedByte();}
+                int bits=b.readUnsignedByte(),act=b.readUnsignedByte(),code=0,swing=0,flags=0,wide=0,contact=0;float reach=0;
+                if(act!=0){code=b.readUnsignedByte();swing=b.readUnsignedByte();flags=b.readUnsignedByte();reach=b.readFloat();wide=Math.min(180,b.readUnsignedByte());contact=b.readUnsignedByte();}
                 if(!Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z)||!Float.isFinite(yaw)||!Float.isFinite(pitch)||!Float.isFinite(reach))return;
-                steps.add(new Step(tick,x,y,z,yaw,pitch,(bits&KingCrimsonEpitaph.GROUND)!=0,(bits&KingCrimsonEpitaph.RUNS)!=0,(bits&KingCrimsonEpitaph.BLOW)!=0,act,code,swing,flags,reach,contact));
+                steps.add(new Step(tick,x,y,z,yaw,pitch,(bits&KingCrimsonEpitaph.GROUND)!=0,(bits&KingCrimsonEpitaph.RUNS)!=0,(bits&KingCrimsonEpitaph.BLOW)!=0,act,code,swing,flags,reach,wide,contact));
             }
             mc.execute(()->{
                 if(mc.player==null||mc.world==null||!MapClient.enabled())return;
@@ -305,6 +305,27 @@ public final class CrimsonEpitaph {
         return did;
     }
 
+    /** For the checks: where the plan had {@code body} {@code back} of the server's ticks ago, as {that tick, x, y, z, what it did then}, or null (no plan of it holds, or it had none yet). */
+    public static double[] foretold(UUID body,int back){
+        var f=FUTURES.get(body);if(f==null||!f.whole())return null;var s=f.at(f.clock()-back);
+        return s==null?null:new double[]{s.tick,s.x,s.y,s.z,s.act};
+    }
+    /** For the checks: the blows still to come of {@code body} as this client has been told, each as {the server's tick it lands, that of now, what it is (act, key, which of its row)}. */
+    public static List<long[]> strikes(UUID body){
+        var out=new ArrayList<long[]>();var f=FUTURES.get(body);if(f==null||!f.whole())return out;Step of=null;
+        for(var s:f.steps){if(s.act!=0&&s.act!=KingCrimsonEpitaph.LET)of=s;if(s.blow&&s.tick>=f.clock())out.add(new long[]{s.tick,f.clock(),of==null?-1:of.act,of==null?-1:of.code,of==null?-1:of.swing});}
+        return out;
+    }
+    /** For the checks: the ground each blow still to come of {@code body} passes over: {ticks until it lands, where its feet are then (x, z), the way it faces, how far it reaches, how wide to each side}; one held lands again until it is let go. */
+    public static List<double[]> blows(UUID body){
+        var out=new ArrayList<double[]>();var f=FUTURES.get(body);if(f==null||!f.whole())return out;Step of=null;boolean held=false;
+        for(var s:f.steps){
+            if(s.act==KingCrimsonEpitaph.LET)held=false;else if(s.act!=0){of=s;held=false;}
+            if(s.blow)held=of!=null&&of.act==2&&of.code==dev.sangwoo.celestialfall.engine.SkillKeys.E;
+            if(of!=null&&(s.blow||held)&&s.tick>=f.clock())out.add(new double[]{s.tick-f.clock(),s.x,s.z,s.yaw,of.reach,of.wide});
+        }
+        return out;
+    }
     /** For the checks: who looks into the future ("user on/over age, how many taken"), whether this client's player is caught, what is known of each future, and the prediction's counters. */
     public static String describe(float delta){
         var out=new StringBuilder();

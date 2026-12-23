@@ -141,14 +141,36 @@ public final class FxSolids {
         matrices.pop();
     }
     /** The block at {@code pos} drawn {@code lift} blocks higher, tilted {@code tilt} degrees about {@code axis} (horizontal). */
-    public void lifted(BlockPos pos,BlockState state,double lift,float tilt,Vec3d axis){
+    public void lifted(BlockPos pos,BlockState state,double lift,float tilt,Vec3d axis){lifted(pos,state,lift,tilt,axis,false);}
+    /**
+     * (2.239.0) The same; with {@code own} in the colour the block has where it lies (King Crimson's H heaves some two
+     * hundred blocks of floor at once: grass drawn as the game draws a block with no world, bluer than the grass about
+     * it, was a green carpet).
+     */
+    public void lifted(BlockPos pos,BlockState state,double lift,float tilt,Vec3d axis,boolean own){
         if(state==null||!(lift>.02)||Vec3d.ofCenter(pos).squaredDistanceTo(camera)>64*64)return;
         matrices.push();
         matrices.translate(pos.getX()+.5-camera.x,pos.getY()+.5+lift-camera.y,pos.getZ()+.5-camera.z);
         if(tilt!=0)matrices.multiply(RotationAxis.of(new org.joml.Vector3f((float)axis.x,0,(float)axis.z).normalize()).rotationDegrees(tilt));
         matrices.translate(-.5,-.5,-.5);
-        draw(state,pos);
+        if(own)whole(state,pos);else draw(state,pos);
         matrices.pop();
+    }
+    /** A block's whole model, in its colour at {@code at}, lit as the world over that. */
+    private void whole(BlockState state,BlockPos at){
+        var model=mc.getBlockRenderManager().getModel(state);
+        var vc=mc.getBufferBuilders().getEntityVertexConsumers().getBuffer(net.minecraft.client.render.RenderLayers.getEntityBlockLayer(state,false));
+        int light=WorldRenderer.getLightmapCoordinates(mc.world,at.up());var entry=matrices.peek();
+        var sides=net.minecraft.util.math.Direction.values();
+        for(int i=0;i<=sides.length;i++){
+            random.setSeed(42);
+            for(var q:model.getQuads(state,i<sides.length?sides[i]:null,random)){
+                float r=1,g=1,b=1;
+                if(q.hasColor()){int c=mc.getBlockColors().getColor(state,mc.world,at,q.getColorIndex());if(c!=-1){r=(c>>16&255)/255f;g=(c>>8&255)/255f;b=(c&255)/255f;}}
+                vc.quad(entry,q,r,g,b,light,OverlayTexture.DEFAULT_UV);
+            }
+        }
+        drawn++;
     }
     /**
      * (2.125.0, X Chara's double's wall: "벽은 아래 있는 블록에 따라 바뀜") A pointed spike of the block {@code state}:

@@ -468,9 +468,10 @@ public final class KingCrimsonEpitaph {
             b.writeByte(st.act());
             if(st.act()==EpitaphMind.NOTHING)continue;
             b.writeByte(st.code());b.writeByte(st.swing());b.writeByte(st.art()==null?0:st.art().flags[0]);
-            // (how far it reaches and when its first blow comes: a blow whose picture their client has none of is read by these)
+            // (what ground it passes over and when its first blow comes: a blow whose picture their client has none of is read by these)
             var basic=st.act()==EpitaphMind.BASIC?c.mind.basic():null;boolean strikes=st.act()==EpitaphMind.PRESS&&st.art()!=null&&st.art().use!=EpitaphKit.Use.SELF;
-            b.writeFloat(basic!=null?(float)basic.reach():strikes?(float)st.art().far():0);
+            var ground=basic!=null?basic.ground().apply(st.swing()):strikes?st.art().ground:null;
+            b.writeFloat(ground==null?0:(float)ground.reach());b.writeByte(ground==null?0:ground.wide());
             b.writeByte(basic!=null?basic.contact().applyAsInt(st.swing()):strikes?st.art().contact():0);
         }
         sends(c.by.user,PLAN,b);

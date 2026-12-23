@@ -496,8 +496,10 @@ public final class StandAttack {
         if(mc.world==null||user==null)return null;
         Vec3d at=user.getLerpedPos(delta),f=Vec3d.fromPolar(0,s.punch.yaw()),r=new Vec3d(-f.z,0,f.x);
         net.minecraft.entity.LivingEntity best=null;double near=Double.MAX_VALUE;
+        // (2.239.0) a double of someone a second ahead of them does not strike them
+        UUID own=dev.sangwoo.celestialfall.client.CombatClient.doubleOf(user.getUuid());
         for(var e:mc.world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class,new net.minecraft.util.math.Box(at,at).expand(StarPlatinumRules.FINGER_REACH+2),e->
-            e!=user&&e.isAlive()&&!e.isSpectator()&&e.canHit()&&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
+            e!=user&&!e.getUuid().equals(own)&&e.isAlive()&&!e.isSpectator()&&e.canHit()&&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity))){
             Vec3d d=e.getLerpedPos(delta).subtract(at);double ahead=d.dotProduct(f),half=e.getWidth()*.5;
             if(!StarPlatinumRules.lane(StarPlatinumRules.FINGER,ahead,d.dotProduct(r),d.y,half)||!user.canSee(e))continue;
             if(ahead-half<near){near=ahead-half;best=e;}

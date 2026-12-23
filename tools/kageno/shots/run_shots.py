@@ -34,7 +34,7 @@ if not cp_file.exists():
     subprocess.run(['./gradlew', '--offline', '-q', 'writeCombatClasspath'], cwd=ROOT, check=True)
 cp = cp_file.read_text().strip()
 subprocess.run(['javac', '-proc:none', '-encoding', 'UTF-8', '-cp', cp, '-d', str(build / 'classes'),
-                str(HERE / 'SkillShots.java'), str(HERE / 'SkillShotsMixins.java'), str(HERE / 'SkillShotsCameraMixin.java'), str(HERE / 'SkillShotsObserverMixin.java'),
+                str(HERE / 'SkillShots.java'), str(HERE / 'SkillShotsReads.java'), str(HERE / 'SkillShotsMixins.java'), str(HERE / 'SkillShotsCameraMixin.java'), str(HERE / 'SkillShotsObserverMixin.java'),
                 str(HERE / 'SkillShotsServerMixin.java'), str(HERE / 'SkillShotsMeteorMixin.java'), str(HERE / 'SkillShotsOnlookMixin.java')], check=True)
 jar = build / 'shots.jar'
 with zipfile.ZipFile(jar, 'w') as z:

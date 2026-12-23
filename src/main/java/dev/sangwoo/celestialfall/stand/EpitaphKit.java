@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Predicate;
@@ -45,11 +46,18 @@ public final class EpitaphKit {
     private EpitaphKit(){}
 
     /**
-     * A basic attack: how far from its target's middle it is thrown (blocks), the tick into each of its swings that its blow
-     * lands on, which of them end its combo, and a machine of its own line of swings to plan by (engine.Swings.Combo: the
-     * same rules its server keeps).
+     * What ground a blow passes over: how far from its user's feet it reaches (blocks) and how wide to each side of the way
+     * they face (degrees; 0: straight on, 180: all round). Whoever foresees it is shown it where it goes beyond the fist or
+     * the blade that throws it (client.stand.CrimsonFuture); the minds do not go by it.
      */
-    public record Basic(double reach,IntUnaryOperator contact,IntPredicate last,Function<ServerPlayerEntity,Swings.Combo> machine){
+    public record Ground(double reach,int wide){}
+    /**
+     * A basic attack: how far from its target's middle it is thrown (blocks), the tick into each of its swings that its blow
+     * lands on, which of them end its combo, what ground each passes over, and a machine of its own line of swings to plan by
+     * (engine.Swings.Combo: the same rules its server keeps).
+     */
+    public record Basic(double reach,IntUnaryOperator contact,IntPredicate last,IntFunction<Ground> ground,Function<ServerPlayerEntity,Swings.Combo> machine){
+        Basic(double reach,IntUnaryOperator contact,IntPredicate last,Function<ServerPlayerEntity,Swings.Combo> machine){this(reach,contact,last,swing->new Ground(reach,0),machine);}
         Basic(double reach,IntUnaryOperator contact,Function<ServerPlayerEntity,Swings.Combo> machine){this(reach,contact,swing->swing%4==0,machine);}
     }
 
@@ -76,7 +84,11 @@ public final class EpitaphKit {
         Predicate<ServerPlayerEntity> when=p->true;
         /** What it does to the line of basic attacks its user plans by (BREAKS: it breaks it off). */
         Consumer<Swings.Combo> line=BREAKS;
-        private Art(Use use,double near,double far,int contact,int length){this.use=use;this.near=near;this.far=far;this.contact=contact;this.length=length;}
+        /** What ground it passes over (not said: as far as it is used, straight on). */
+        Ground ground;
+        private Art(Use use,double near,double far,int contact,int length){this.use=use;this.near=near;this.far=far;this.contact=contact;this.length=length;ground=new Ground(far,0);}
+        /** (never less than it is thrown from) */
+        Art over(double reach,int wide){ground=new Ground(Math.max(reach,far),wide);return this;}
         Art flags(int... flags){this.flags=flags;return this;}
         Art held(int least,int most){this.least=least;this.most=most;return this;}
         Art walks(double share){walk=share;return this;}
@@ -124,6 +136,11 @@ public final class EpitaphKit {
     /** A weapon or a tool in the hand (Minecraft's own attack: it lands as the arm swings). */
     static final Basic HELD=new Basic(2.7,swing->0,swing->true,p->new Held(p==null?12:Math.max(6,(int)Math.ceil(p.getAttackCooldownProgressPerTick())+1)));
 
+    /** What ground each of Lee So-sang's swings passes over: the ring all round her, the slash flying on, her swords thrown. */
+    static Ground hers(int swing){
+        return swing==2?new Ground(IsosangRules.SPIN_RADIUS,180):swing==4?new Ground(IsosangRules.WAVE_RANGE,22)
+            :swing==IsosangRules.THROWS?new Ground(10,0):swing==IsosangRules.THRUST?new Ground(IsosangRules.GIANT_RANGE,0):new Ground(3.8,0);
+    }
     private static Basic stand(StandSwings.Rules rules){return new Basic(3.35,swing->rules.contact()[swing],p->new StandSwings(rules));}
 
     /** (Made as it is first asked for: every character's attack is there then.) */
@@ -140,7 +157,7 @@ public final class EpitaphKit {
             basic(StoneFreeAttack.ENGINE,stand(StandSwings.STONE));
             basic(KagenoManager.ENGINE,new Basic(3.1,swing->KagenoRules.M1_HIT,p->new KagenoSwings()));
             basic(XCharaAttack.ENGINE,new Basic(3.2,swing->XCharaCombo.blowAt(swing,0),p->{var m=new KnifeSwings();m.plain=!XCharaHack.on(p);return m;}));
-            basic(IsosangAttack.ENGINE,new Basic(3.8,swing->IsosangRules.blowAt(swing,0),swing->IsosangRules.position(swing)==4,p->{var m=new IsosangSwings();if(IsosangAttack.charged(p))m.empower();return m;}));
+            basic(IsosangAttack.ENGINE,new Basic(3.8,swing->IsosangRules.blowAt(swing,0),swing->IsosangRules.position(swing)==4,EpitaphKit::hers,p->{var m=new IsosangSwings();if(IsosangAttack.charged(p))m.empower();return m;}));
 
             // E: the four stands' rush, held while the one it fights is in front of it (their user walks at a tenth of their pace
             // and it goes the way they face). Crazy Diamond's heals in its restoration mode: not then.
@@ -148,7 +165,7 @@ public final class EpitaphKit {
 
             // Star Platinum: the heavy punch, the Star Finger, the inhale (held till it has had someone a while)
             art(StarPlatinumAttack.SKILLS,SkillKeys.R,strike(0,3.7,StarPlatinumRules.CONTACT[StarPlatinumRules.HEAVY],StarPlatinumRules.LENGTH[StarPlatinumRules.HEAVY]).walks(.35).ready(StarPlatinumAttack::heavyReady));
-            art(StarPlatinumAttack.SKILLS,SkillKeys.T,strike(1.8,4.7,StarPlatinumRules.CONTACT[StarPlatinumRules.FINGER],StarPlatinumRules.LENGTH[StarPlatinumRules.FINGER]).ready(StarPlatinumAttack::fingerReady));
+            art(StarPlatinumAttack.SKILLS,SkillKeys.T,strike(1.8,4.7,StarPlatinumRules.CONTACT[StarPlatinumRules.FINGER],StarPlatinumRules.LENGTH[StarPlatinumRules.FINGER]).over(StarPlatinumRules.FINGER_REACH,0).ready(StarPlatinumAttack::fingerReady));
             art(StarPlatinumInhale.SKILL,SkillKeys.Y,strike(0,2.7,StarPlatinumRules.INHALE_CATCH,6).held(20,34).walks(.3).turns(99).ready(StarPlatinumInhale::ready));
 
             // Gold Experience: the overdrive punch; the punch that leaves a fly (with a thing in the hand T makes a frog: not by
@@ -160,12 +177,12 @@ public final class EpitaphKit {
             // Crazy Diamond: its punch and the flick of blood (Y turns its restoration mode on or off, where its fists heal: left
             // alone, and so is what it does in that mode)
             art(CrazyDiamondPunch.SKILL,SkillKeys.R,strike(0,3.7,CrazyDiamondRules.PUNCH_CONTACT,CrazyDiamondRules.PUNCH_LENGTH).walks(.35).ready(CrazyDiamondPunch::ready).when(p->!CrazyDiamondMode.on(p)));
-            art(CrazyDiamondBlood.SKILL,SkillKeys.T,strike(1.2,4.9,CrazyDiamondRules.SPLASH_LEAVES,CrazyDiamondRules.SPLASH_LENGTH+2).ready(CrazyDiamondBlood::splashReady).when(p->!CrazyDiamondMode.on(p)&&!CrazyDiamondBlood.open(p)));
+            art(CrazyDiamondBlood.SKILL,SkillKeys.T,strike(1.2,4.9,CrazyDiamondRules.SPLASH_LEAVES,CrazyDiamondRules.SPLASH_LENGTH+2).over(CrazyDiamondRules.BODY_HALF+CrazyDiamondRules.SPLASH_REACH,0).ready(CrazyDiamondBlood::splashReady).when(p->!CrazyDiamondMode.on(p)&&!CrazyDiamondBlood.open(p)));
             art(CrazyDiamondMode.SKILL,SkillKeys.Y);
 
             // Stone Free: the punch on its thread, the severing thread, the body sewn up as it is hurt or come undone
-            art(StoneFreePunch.SKILL,SkillKeys.R,strike(1.5,9,StoneFreeRules.PUNCH_CONTACT,StoneFreeRules.PUNCH_LENGTH).walks(.35).ready(StoneFreePunch::ready));
-            art(StoneFreeSever.SKILL,SkillKeys.T,strike(1.5,10.5,StoneFreeRules.SEVER_CONTACT,StoneFreeRules.SEVER_LENGTH+2).ready(StoneFreeSever::ready));
+            art(StoneFreePunch.SKILL,SkillKeys.R,strike(1.5,9,StoneFreeRules.PUNCH_CONTACT,StoneFreeRules.PUNCH_LENGTH).over(StoneFreeRules.PUNCH_REACH,0).walks(.35).ready(StoneFreePunch::ready));
+            art(StoneFreeSever.SKILL,SkillKeys.T,strike(1.5,10.5,StoneFreeRules.SEVER_CONTACT,StoneFreeRules.SEVER_LENGTH+2).over(StoneFreeRules.SEVER_REACH,0).ready(StoneFreeSever::ready));
             art(StoneFreeBody.SKILL,SkillKeys.Y,self(StoneFreeRules.SEW_LENGTH+2).flags(SkillKeys.HOLD).ready(StoneFreeBody::sewReady).when(EpitaphKit::hurt),
                 self(4).ready(StoneFreeBody::ready).when(p->!StoneFreeBody.unravelled(p)).line(m->{}));
 
@@ -175,9 +192,9 @@ public final class EpitaphKit {
 
             // Kageno: the thrusts, the stopped time and its cuts, the burning cut (T tapped: down, then up), the stomp
             art(KagenoManager.SKILLS,SkillKeys.E,strike(0,3,16,KagenoRules.inputEnd(KagenoRules.E)+2).turns(KagenoRules.E_PLANT).ready(p->KagenoManager.ready(p,KagenoRules.E)));
-            art(KagenoManager.SKILLS,SkillKeys.R,strike(0,6.2,10,KagenoRules.inputEnd(KagenoRules.R)+2).ready(p->KagenoManager.ready(p,KagenoRules.R)));
-            art(KagenoManager.SKILLS,SkillKeys.T,strike(0,6.4,KagenoRules.T_STRIKE,KagenoRules.inputEnd(KagenoRules.T)+8).flags(KagenoRules.T_PRESS,SkillKeys.TAP).ready(p->KagenoManager.ready(p,KagenoRules.T)));
-            art(KagenoManager.SKILLS,SkillKeys.Y,strike(0,3.6,10,KagenoRules.inputEnd(KagenoRules.Y)+2).ready(p->KagenoManager.ready(p,KagenoRules.Y)));
+            art(KagenoManager.SKILLS,SkillKeys.R,strike(0,6.2,10,KagenoRules.inputEnd(KagenoRules.R)+2).over(KagenoRules.STOP_RADIUS,90).ready(p->KagenoManager.ready(p,KagenoRules.R)));
+            art(KagenoManager.SKILLS,SkillKeys.T,strike(0,6.4,KagenoRules.T_STRIKE,KagenoRules.inputEnd(KagenoRules.T)+8).over(8.6,40).flags(KagenoRules.T_PRESS,SkillKeys.TAP).ready(p->KagenoManager.ready(p,KagenoRules.T)));
+            art(KagenoManager.SKILLS,SkillKeys.Y,strike(0,3.6,10,KagenoRules.inputEnd(KagenoRules.Y)+2).over(4,180).ready(p->KagenoManager.ready(p,KagenoRules.Y)));
 
             // X Chara, the hack off: the three cuts (where they stand: XCharaAttack), the jab, the knives thrown and shot
             art(XCharaAttack.KNIFE,SkillKeys.E,strike(0,3,XCharaCombo.blowAt(XCharaCombo.CUTTER,0),XCharaCombo.LENGTH[XCharaCombo.CUTTER]).ready(XCharaAttack::cutterReady));
@@ -192,7 +209,7 @@ public final class EpitaphKit {
 
             // Lee So-sang: her next combo empowered, the giant sword's sweep (T and Y are her formation's: H's, not a mind's)
             art(IsosangAttack.LINE,SkillKeys.E,self(3).ready(IsosangAttack::eReady).when(p->!IsosangAttack.charged(p)).line(m->{if(m instanceof IsosangSwings i)i.empower();}));
-            art(IsosangAttack.LINE,SkillKeys.R,strike(0,7.6,IsosangRules.blowAt(IsosangRules.SWEEP,0),IsosangRules.LENGTH[IsosangRules.SWEEP]+1).ready(IsosangAttack::rReady));
+            art(IsosangAttack.LINE,SkillKeys.R,strike(0,7.6,IsosangRules.blowAt(IsosangRules.SWEEP,0),IsosangRules.LENGTH[IsosangRules.SWEEP]+1).over(IsosangRules.SWEEP_REACH,100).ready(IsosangAttack::rReady));
             art(IsosangAttack.CASTS,SkillKeys.T);
             art(IsosangAttack.CASTS,SkillKeys.Y);
         }

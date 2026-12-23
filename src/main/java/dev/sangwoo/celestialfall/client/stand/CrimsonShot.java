@@ -32,12 +32,16 @@ final class CrimsonShot {
     boolean empty(){return used==0;}
     void close(){for(var s:shares)s.buffer.close();shares.clear();used=0;}
 
-    /** Draws it as {@code program} (crimson_future) shows it: as solid as {@code solid}, {@code left} of it there, glowing {@code hot}. */
-    void draw(ShaderProgram program,Matrix4f view,Vec3d camera,Matrix4f projection,float solid,float left,float hot){
+    /**
+     * Draws it as {@code program} (crimson_future) shows it: as solid as {@code solid}, {@code left} of it there, glowing
+     * {@code hot}; if {@code about} is given, only what of it lies within {@code limb} blocks of that place (an arm that strikes).
+     */
+    void draw(ShaderProgram program,Matrix4f view,Vec3d camera,Matrix4f projection,float solid,float left,float hot,Vec3d about,float limb){
         if(used==0||left<=0||solid<=0)return;
         var m=new Matrix4f(view).translate((float)(anchor.x-camera.x),(float)(anchor.y-camera.y),(float)(anchor.z-camera.z));
         double r=Math.toRadians(yaw);
         set(program,"Feet",(float)(feet.x-anchor.x),(float)(feet.y-anchor.y),(float)(feet.z-anchor.z));set(program,"Turn",(float)Math.cos(r),(float)Math.sin(r));set(program,"Look",solid,left,hot,1);
+        if(about==null)set(program,"Limb",0,0,0,0);else set(program,"Limb",(float)(about.x-anchor.x),(float)(about.y-anchor.y),(float)(about.z-anchor.z),limb);
         for(int i=0;i<used;i++){
             var s=shares.get(i);RenderSystem.setShaderTexture(0,s.texture);s.buffer.bind();s.buffer.draw(m,projection,program);
         }

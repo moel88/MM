@@ -62,7 +62,7 @@ public final class MpServer implements ModInitializer {
         ground=w.getTopY(Heightmap.Type.MOTION_BLOCKING,0,0);
         for(int x=-30;x<=30;x++)for(int z=-30;z<=30;z++)w.setBlockState(new BlockPos(x,ground-1,z),((x>>2)+(z>>2)&1)==0?Blocks.LIGHT_GRAY_CONCRETE.getDefaultState():Blocks.POLISHED_ANDESITE.getDefaultState());
         note(server,"started ground="+ground+" map="+MapGate.enabled(w)+" dedicated="+server.isDedicated());
-        if(ENGINE_ONLY||SWINGS_ONLY||CRIMSONSKIP_ONLY)dev.sangwoo.celestialfall.engine.EngineDebug.trace=line->note(server,"engine: "+line);
+        if(ENGINE_ONLY||SWINGS_ONLY||CRIMSONSKIP_ONLY||CRIMSONEPITAPH_ONLY)dev.sangwoo.celestialfall.engine.EngineDebug.trace=line->note(server,"engine: "+line);
         // (2.156.0, MP_ONLY=standskin) what is saved for the caster (a server started again: MP_RESTART=1)
         if(STANDSKIN_ONLY){var id=net.minecraft.util.Uuids.getOfflinePlayerUuid("Caster");var state=dev.sangwoo.celestialfall.progression.ProgressState.get(server);
             note(server,"saved for the caster: stand "+state.profile(id).stand()+", skin "+state.skin(id));}
@@ -170,6 +170,7 @@ public final class MpServer implements ModInitializer {
         if(STONESEVER_ONLY)stoneSever(server);
         if(CRIMSONR_ONLY)crimsonR(server);
         if(CRIMSONY_ONLY||CRIMSONSKIP_ONLY)crimsonY(server);
+        if(CRIMSONEPITAPH_ONLY)crimsonH(server);
         if(STONELASSO_ONLY)stoneLasso(server);
         if(STONEMOBIUS_ONLY){stoneMobius(server);stoneLasso(server);}
         if(DIAMONDMODE_ONLY){goldRush(server);diamondMode(server);}
@@ -211,7 +212,7 @@ public final class MpServer implements ModInitializer {
             var last=logged.get(p.getUuid());
             if(last==null||last.squaredDistanceTo(p.getPos())>1){logged.put(p.getUuid(),p.getPos());note(server,String.format(java.util.Locale.ROOT,"pos %s %.2f %.2f %.2f",p.getGameProfile().getName(),p.getX(),p.getY(),p.getZ()));}
             // (the beatdown's own check, 2.64.0: its damage is the point, so nobody is healed but by the script's HEAL)
-            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!STONEG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&!CRIMSONR_ONLY&&!CRIMSONY_ONLY&&!CRIMSONSKIP_ONLY&&!STONELASSO_ONLY&&!STONEMOBIUS_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
+            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!STONEG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&!CRIMSONR_ONLY&&!CRIMSONY_ONLY&&!CRIMSONSKIP_ONLY&&!CRIMSONEPITAPH_ONLY&&!STONELASSO_ONLY&&!STONEMOBIUS_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
         }
         idle=!busy;
     }
@@ -834,6 +835,31 @@ public final class MpServer implements ModInitializer {
         var d=w.getPos().subtract(c.getPos());var f=net.minecraft.util.math.Vec3d.fromPolar(0,w.getYaw());
         String where=String.format(java.util.Locale.ROOT,"the watcher %.2f off the caster (%.2f before its own back, %.2f up), %.2f from where the hold found it",Math.hypot(d.x,d.z),d.x*f.x+d.z*f.z,d.y,Math.hypot(w.getX()-crFrom.x,w.getZ()-crFrom.z));
         if(!where.equals(crWhere)){crWhere=where;note(server,"tick "+now+": "+where);}
+    }
+    /** Only King Crimson's H, the Epitaph (2.239.0, MP_ONLY=crimsonepitaph). */
+    static final boolean CRIMSONEPITAPH_ONLY="crimsonepitaph".equals(System.getProperty("botand.mp.only"));
+    private final java.util.Map<UUID,String> chState=new java.util.HashMap<>();private final java.util.Map<UUID,Float> chHealth=new java.util.HashMap<>();
+    /**
+     * Each player's H as the server runs it (2.239.0, MP_ONLY=crimsonepitaph): as any of it changes, whether they look
+     * into the future (since when, until when, ready again when, how many they took), whether they are out of their own
+     * hands (whether a mind plays them now, which plan it is), how fast they are against their own speed, whether they are
+     * staggered, their stand; their health as it changes; where one who is played stands, every second.
+     */
+    private void crimsonH(MinecraftServer server){
+        long now=server.getOverworld().getTime();
+        for(var p:server.getPlayerManager().getPlayerList()){
+            String who=caster(p)?"the caster":"the watcher";
+            double[] d=dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.describe(p),t=dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.describeTaken(p);
+            var speed=p.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED);boolean quick=speed.getModifier(dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.SPEED)!=null;
+            boolean staggered=dev.sangwoo.celestialfall.combat.CombatManager.staggered(p),out=((StandHolder)p).botand$isStandOut();
+            String state=(d==null?"-":(long)d[0]+"/"+(long)d[1]+"/"+(long)d[2]+"/"+(long)d[3]+"/"+(long)d[4])+"|"+(t==null?"-":(long)t[0]+"/"+(long)t[1])+"|"+quick+"|"+staggered+"|"+out+"|"+p.isAlive();
+            if(!state.equals(chState.put(p.getUuid(),state)))note(server,String.format(java.util.Locale.ROOT,"crimson H at tick %d: %s %s; %s; speed x%.2f of its base%s; staggered %s; its stand %s out %s; alive %s; at %.2f %.2f %.2f",
+                now,who,d==null?"has never used it":String.format(java.util.Locale.ROOT,"%s (from %d to %d, ready again %+d from now, %d taken)",d[0]>0?"looks into the future":"does not",(long)d[1],(long)d[2],(long)d[3]-now,(long)d[4]),
+                t==null?"in its own hands":"TAKEN, a mind plays it "+(t[0]>0)+", plan "+(long)t[1],speed.getValue()/speed.getBaseValue(),quick?" (the Epitaph's)":"",staggered,ProgressManager.profile(p).stand(),out,p.isAlive(),p.getX(),p.getY(),p.getZ()));
+            float h=p.getHealth();Float was=chHealth.put(p.getUuid(),h);
+            if(was!=null&&Math.abs(h-was)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"%s %s %.1f at tick %d (health %.1f)",who,h<was?"lost":"gained",Math.abs(h-was),now,h));
+            if(t!=null&&now%20==0)note(server,String.format(java.util.Locale.ROOT,"%s is played at tick %d: at %.2f %.2f %.2f, %d ticks made up, does %d now",who,now,p.getX(),p.getY(),p.getZ(),(long)t[2],(long)t[3]));
+        }
     }
     /** Only the time erased of whoever strikes King Crimson's clone (2.238.0, MP_ONLY=crimsonskip). */
     static final boolean CRIMSONSKIP_ONLY="crimsonskip".equals(System.getProperty("botand.mp.only"));

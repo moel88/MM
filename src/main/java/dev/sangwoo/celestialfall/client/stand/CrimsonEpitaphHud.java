@@ -27,7 +27,7 @@ public final class CrimsonEpitaphHud {
     private CrimsonEpitaphHud(){}
     static final String CAUGHT="통제 불가",CAUGHT_BY="몸이 저절로 싸웁니다",FORESEES="미래 예지";
     /** How far in the blocks stand (halves of the screen's height) while it is on and as it comes over the screen, and how solid: its user's, and theirs whom it took. */
-    static final float[] REACH={.17f,.36f},SWEEP={.55f,1.0f},SOLID={.62f,.86f};
+    static final float[] REACH={.12f,.3f},SWEEP={.24f,.95f},SOLID={.8f,.92f};
     /** Seconds they take to come in, to draw back to where they stay, and to go. */
     static final float COMES=.14f,BACK=.55f,GOES=.45f;
     private static ShaderProgram program;

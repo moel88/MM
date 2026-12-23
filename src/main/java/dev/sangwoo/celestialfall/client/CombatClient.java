@@ -235,7 +235,7 @@ public final class CombatClient {
             if(dev.sangwoo.celestialfall.client.stand.StandTimeStop.stopped(p))continue;
             stride(p,now);
         }
-        alive.addAll(DOUBLES);
+        alive.addAll(DOUBLES.keySet());
         if(ticks%100==0){MOVEMENT.keySet().retainAll(alive);STATES.keySet().retainAll(alive);AHEAD.keySet().retainAll(alive);}
     }
     /** One tick of how a body goes: its stride, its landings, its fists up. */
@@ -270,10 +270,12 @@ public final class CombatClient {
     // ───────────────────────────── a body of someone's that is not in the world ─────────────────────────────
 
     /** (2.239.0) The doubles King Crimson's Epitaph shows a second ahead (client.stand.CrimsonGhost), by an id of their own: they walk and strike as the bodies they are of do. */
-    private static final Set<UUID> DOUBLES=new HashSet<>();
+    private static final Map<UUID,UUID> DOUBLES=new HashMap<>();
+    /** Whom {@code id}'s body is the double of (null: it is their own). */
+    public static UUID doubleOf(UUID id){return DOUBLES.get(id);}
     /** A double of {@code of}'s body: it goes on from the stride that body is in. */
     public static void doubled(UUID id,UUID of){
-        DOUBLES.add(id);var m=MOVEMENT.get(of);if(m==null)return;
+        DOUBLES.put(id,of);var m=MOVEMENT.get(of);if(m==null)return;
         var n=new Movement();n.phase=m.phase;n.previousPhase=m.previousPhase;n.amount=m.amount;n.previousAmount=m.previousAmount;n.forward=m.forward;n.side=m.side;n.sprint=m.sprint;n.combat=m.combat;
         n.travel=m.travel;n.previousTravel=m.previousTravel;n.grounded=m.grounded;n.air=m.air;n.previousAir=m.previousAir;
         MOVEMENT.put(id,n);

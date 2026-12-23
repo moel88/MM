@@ -8,11 +8,15 @@
 uniform sampler2D Sampler0;
 // how solid; how much of it is there (1 all, 0 none); how much it glows; whether it has a skin (1) or is a mark (0)
 uniform vec4 Look;
+// only an arm that strikes: where what strikes with it is, and how far back from there it goes (0: the whole body)
+uniform vec4 Limb;
 
 in vec2 skin;
 in vec4 tone;
 in vec3 on;
+in vec3 there;
 in float light;
+in float ahead;
 
 out vec4 fragColor;
 
@@ -40,12 +44,17 @@ void main() {
         value *= dot(own.rgb, vec3(0.32, 0.5, 0.18));
         // (the inside of it, seen where a part has gone)
         if (!gl_FrontFacing) value *= 0.45;
-        if (Look.y < 0.999) {
+        // (what comes at the eye is not laid over all that is seen: it breaks off before it is there)
+        float left = min(Look.y, smoothstep(0.35, 1.3, ahead));
+        // (behind the arm the body breaks off, block by block)
+        if (Limb.w > 0.0) left = min(left, 1.0 - 0.98 * smoothstep(0.62 * Limb.w, 1.12 * Limb.w, distance(there, Limb.xyz)));
+        if (left < 0.999) {
             ivec3 block = ivec3(floor(on * 8.5 + vec3(0.37, 0.13, 0.29)));
             float goes = 0.06 + 0.88 * (0.55 * patches(vec3(block) / 3.4 + 5.0) + 0.27 * hash(block) + 0.18 * (1.0 - clamp(on.y / 2.1, 0.0, 1.0)));
-            if (goes > Look.y) discard;
-            hot = max(hot, 1.0 - clamp((Look.y - goes) / 0.13, 0.0, 1.0));
+            if (goes > left) discard;
+            hot = max(hot, 1.0 - clamp((left - goes) / 0.13, 0.0, 1.0));
         }
     }
+    if (Look.w < 0.5 && ahead < 0.45) discard;
     fragColor = vec4(value, hot, Look.x * tone.b, Look.w > 0.5 ? 1.0 : 0.75);
 }

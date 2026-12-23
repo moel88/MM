@@ -47,6 +47,13 @@ class EpitaphKitTest {
         }
         assertArrayEquals(new int[]{SkillKeys.E,SkillKeys.R,SkillKeys.T,SkillKeys.Y},EpitaphKit.KEYS);
     }
+    /** What is shown of the ground a blow passes over is what its server strikes. */
+    @Test void theGroundOfABlowIsSaid(){
+        assertEquals(new EpitaphKit.Ground(dev.sangwoo.celestialfall.isosang.IsosangRules.SPIN_RADIUS,180),EpitaphKit.hers(2));
+        for(int swing=1;swing<=dev.sangwoo.celestialfall.isosang.IsosangRules.THRUST;swing++)assertTrue(EpitaphKit.hers(swing).reach()>=3.8);
+        // (a stand's punches go no further than its fist)
+        var b=new EpitaphKit.Basic(3.35,s->6,p->new StandSwings(StandSwings.STAR));assertEquals(new EpitaphKit.Ground(3.35,0),b.ground().apply(2));
+    }
     /** What a stand's own reach is, a body's half width and a little left over for a step aside: a blow thrown from as far as it is used still meets one who stands still. */
     @Test void itIsThrownFromWithinReach(){
         double half=.3;
