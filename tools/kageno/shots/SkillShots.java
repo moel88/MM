@@ -165,7 +165,7 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * hold, as a punch's throw is (the fake has no stand attacks of its own: the server runs those for listed players
  * only), and "UNFAKE@n" takes it away. (2.235.0) "fphys=1" has it fall and fly as a player's own client would, its
  * casts going on as a listed player's, "erseed=N" chooses what King Crimson's erased time has whom it is for do
- * ({@link #crimsonTarget}), and "FAKEKR@n" has a "fstand=king_crimson" hold R at the player. (2.236.0) "FAKEKY@n" has it press Y (its clone stands there) and "FAKEKGO@n" walk on in the time erased. (2.92.0) "fstand=isosang" makes the fake a Lee So-sang user ("fname" its name)
+ * ({@link #crimsonTarget}), and "FAKEKR@n" has a "fstand=king_crimson" hold R at the player. (2.236.0) "FAKEKY@n" has it press Y (its clone stands there), "FAKEKGO@n" walk on in the time erased, and "CAIM@n" (2.238.0) turns the camera onto the clone (from up on Lee So-sang's formation). (2.92.0) "fstand=isosang" makes the fake a Lee So-sang user ("fname" its name)
  * and "FAKEG@n" has it cast G by the real rules, to film one of the others in its blast's ground: the log gets when the
  * player's camera goes into its cutscene and out of it, and every half second how loud it sounds for them (no one is
  * struck: the server forgets a fake's swing the next tick). stand.csv gets the time stop (its age, whether time is stopped, when it moved
@@ -972,6 +972,8 @@ public final class SkillShots implements ClientModInitializer {
     /** (2.93.0) "ZAIM<deg>@n": the sword of the player's own formation the camera turns onto (-1 once Z is pressed), from when, from where; and where it holds once it has. */
     private int zaimSword=-1,zaimAt=-1;private float zaimYaw0,zaimPitch0,zaimYaw,zaimPitch;private boolean zaimHeld;
     /** (2.95.0) "DAIM@n" / "PAIM<deg>@n": the camera turned onto the training dummy (following it) or onto a spot of the ground (held), from when and from where. */
+    /** (2.238.0) Where the made-up player was brought in ("FAKE@n"): its clone stands there ("CAIM@n"). */
+    private volatile net.minecraft.util.math.Vec3d fakeSpot;
     private boolean daimHeld;private net.minecraft.util.math.Vec3d paimPoint;private int daimAt=-1;private float daimYaw0,daimPitch0;
     /** SUMMON: this tick's row of stand.csv, and a line in the log each time the stand comes out or goes back. */
     private void logStand(){
@@ -2318,6 +2320,10 @@ public final class SkillShots implements ClientModInitializer {
                         continue;}
                     // "DAIM@n" / "PAIM<deg>@n" (2.95.0): the camera onto the training dummy (following it), or onto the spot of the
                     // ground "paimd" (10) blocks from the player <deg> degrees clockwise of where the camera looks then (held)
+                    // (2.238.0) "CAIM@n": onto the chest of the made-up player where it was brought in, which is where its clone stands
+                    if(what.equals("CAIM")){if(age==at&&fakeSpot!=null){
+                            daimAt=age;daimYaw0=BotandCamera.STATE.yaw;daimPitch0=BotandCamera.STATE.pitch;zaimHeld=false;daimHeld=false;paimPoint=fakeSpot.add(0,1,0);camKept=false;
+                            log.append("  camera onto the made-up player's place at ").append(age).append('\n');}continue;}
                     if(what.equals("DAIM")||what.startsWith("PAIM")){if(age==at){
                             daimAt=age;daimYaw0=BotandCamera.STATE.yaw;daimPitch0=BotandCamera.STATE.pitch;zaimHeld=false;daimHeld=what.equals("DAIM");paimPoint=null;camKept=false;
                             if(!daimHeld){var f=net.minecraft.util.math.Vec3d.fromPolar(0,BotandCamera.STATE.yaw+Float.parseFloat(what.substring(4)));var at2=mc.player.getPos().add(f.multiply(opt("paimd",10)));
@@ -2343,7 +2349,7 @@ public final class SkillShots implements ClientModInitializer {
                                     :net.fabricmc.fabric.api.entity.FakePlayer.get(w,profile);
                             var f=net.minecraft.util.math.Vec3d.fromPolar(0,p.getYaw());var right=new net.minecraft.util.math.Vec3d(-f.z,0,f.x);
                             var to=p.getPos().add(f.multiply(opt("cfw",6))).add(right.multiply(opt("crt",0)));float yaw=p.getYaw()+180;
-                            fake.refreshPositionAndAngles(to.x,p.getY(),to.z,yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);
+                            fake.refreshPositionAndAngles(to.x,p.getY(),to.z,yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);fakeSpot=fake.getPos();
                             // (2.173.0) a stand that comes out by Q is out (Star Platinum's, Gold Experience's, Crazy Diamond's)
                             ((StandHolder)fake).botand$setStand(fstand);((StandHolder)fake).botand$setStandOut(fstand.equals("star_platinum")||fstand.equals("gold_experience")||fstand.equals("crazy_diamond")||fstand.equals("king_crimson"));
                             // (2.177.0) "fhp": its health (a fake player has 20: Crazy Diamond's beatdown would kill it, not lock it in the rock), and it can be struck

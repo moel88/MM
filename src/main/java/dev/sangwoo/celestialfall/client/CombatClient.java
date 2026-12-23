@@ -125,7 +125,8 @@ public final class CombatClient {
             var mc=MinecraftClient.getInstance();var told=STATES.get(id);
             if(mc.world==null||told==null||told.attack()==0||told.attackStart()!=punch.attackStart())return -1;
             var drawn=snapshot(id);
-            return drawn.attack()==told.attack()?(long)attackAge(id,drawn,mc.world.getTime()):-1;
+            // (told, so begun on the server: the world's clock here may run a few ticks behind it, and has it still to come)
+            return drawn.attack()==told.attack()?(long)Math.max(0,attackAge(id,drawn,mc.world.getTime())):-1;
         },n->AHEAD.put(id,new Ahead(snapshot(id).attackStart(),n)));
     }
     /** How far into its motion a player's bare punch is (ticks). */

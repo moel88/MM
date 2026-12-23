@@ -1443,7 +1443,7 @@ public final class MpClient implements ClientModInitializer {
     private static String[] crimsonSkips(){
         var s=new ArrayList<>(List.of("5 CRIMSON","8 NOCOOL","24 Q"));int t=50;
         String[] cases={"none M1","star_platinum M1","star_platinum E+70","star_platinum R","gold_experience E+60","crazy_diamond E+60","crazy_diamond H",
-            "stone_free E+60","stone_free R","kageno E","kageno R","kageno H","isosang R","isosang Y","x_chara E","x_chara Y",
+            "stone_free E+60","stone_free R","kageno E","kageno R","kageno H","isosang R","isosang M1","x_chara E","x_chara Y",
             "LAG","star_platinum E+70","crazy_diamond R","kageno R","none M1","LAGOFF"};
         for(String c:cases){
             if(c.equals("LAG")){s.add(t+" LAG");s.add((t+1)+" WLAG");t+=12;continue;}
@@ -1451,7 +1451,7 @@ public final class MpClient implements ClientModInitializer {
             String stand=c.split(" ")[0],k=c.split(" ")[1];
             boolean out=List.of("star_platinum","gold_experience","crazy_diamond","stone_free").contains(stand);
             s.add(t+" WSTAND:"+stand);s.add((t+3)+" SOUTH");s.add((t+6)+" DIST3");s.add((t+8)+" HEAL");s.add((t+9)+" CHEAL");
-            if(out)s.add((t+14)+" WK:Q");
+            if(out)s.add((t+14)+" WK:OUT");
             s.add((t+36)+" Y");
             if(k.contains("+")){int held=Integer.parseInt(k.split("\\+")[1]);k=k.split("\\+")[0];s.add((t+46)+" WK:"+k+"+");s.add((t+46+held)+" WK:"+k+"-");}
             else s.add((t+46)+" WK:"+k);
@@ -2629,7 +2629,9 @@ public final class MpClient implements ClientModInitializer {
             var f=OUT.resolve("wk");String asked=Files.exists(f)?Files.readString(f):"";
             if(!asked.equals(skAsked)&&!asked.isEmpty()){
                 skAsked=asked;String k=asked.split(" ")[0];boolean hold=k.endsWith("+"),up=k.endsWith("-");k=k.replaceAll("[+-]$","");
-                if(!up){face();skPress(k,true);skKey=k;skUpAt=hold?0:age+1;}else{skPress(k,false);skKey="";}
+                // ("OUT": Q, unless its stand is out: it stays out from one case to the next, another given it too)
+                if(k.equals("OUT"))k=((dev.sangwoo.celestialfall.stand.StandHolder)mc.player).botand$isStandOut()?"":"Q";
+                if(k.isEmpty()){}else if(!up){face();skPress(k,true);skKey=k;skUpAt=hold?0:age+1;}else{skPress(k,false);skKey="";}
                 note((up?"release ":hold?"hold ":"press ")+k+" at "+now+" (my stand "+stand(mc.player)+", out "+((dev.sangwoo.celestialfall.stand.StandHolder)mc.player).botand$isStandOut()+")");
             }
         }catch(Exception e){note("ERROR "+e);}

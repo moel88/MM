@@ -90,10 +90,12 @@ MP_ONLY=goskills, xcskills, isskills, kgskills (2.160.0) the other characters' s
 (the hack off and on), Lee So-sang (on her formation too), Kageno and the samurai, a few of them through a hit in
 flight; as things are and then with 300 ms on the caster's connection: its predictions' presses answered, undone,
 taken up and left, the server's attacks and every blow judged).
+MP_FULL=1 the clients with the mod's great shaders as they are (2.238.0: without it they are cut down to nothing drawn,
+lite_shaders, for the memory; the pictures the clients save then lack those effects).
 Results: OUT_DIR/{server.txt, caster/log.txt, watcher/log.txt, caster/*.png, watcher/*.png, logs/}.
 """
 from pathlib import Path
-import glob, json, os, shutil, subprocess, sys, time, zipfile
+import glob, json, os, re, shutil, subprocess, sys, time, zipfile
 
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
@@ -168,6 +170,25 @@ def game_dir(name):
     for jar in (mod, fabric_api, bot, *deps): shutil.copy(jar, d / 'mods')
     return d
 
+def lite_shaders(d):
+    """A resource pack for a client with the mod's great fragment shaders cut down to nothing drawn (2.238.0): the software
+    renderer keeps several copies of each shader as it takes them apart, over 4 GB of a client's 6.5 for these, and two
+    clients with the server came to more than this machine gives. Every input is still read, so the game finds them all.
+    The rules, the network and what is logged are the jar's own; only the look is not (MP_FULL=1: as it is)."""
+    pack = d / 'resourcepacks/mp_lite'; cut = []
+    with zipfile.ZipFile(mod) as z:
+        for n in z.namelist():
+            if not re.fullmatch(r'assets/celestialfall/shaders/core/\w+\.fsh', n) or z.getinfo(n).file_size < 5000: continue
+            src = re.sub(r'/\*.*?\*/|//[^\n]*', '', z.read(n).decode(), flags=re.S)
+            decl = re.findall(r'\buniform\s+(\w+)\s+(\w+)\s*;', src)
+            use = {'sampler2D': 'texture({0},vec2(0)).x', 'float': '{0}', 'int': 'float({0})', 'mat4': '{0}[0][0]', 'ivec3': 'float({0}.x)'}
+            f = pack / n; f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text('#version 150\n' + ''.join(f'uniform {t} {u};\n' for t, u in decl) + 'out vec4 fragColor;\nvoid main(){\n    float u=0.;\n'
+                         + ''.join(f"    u+={use.get(t, '{0}.x').format(u)};\n" for t, u in decl) + '    fragColor=vec4(0.,0.,0.,u*1e-30);\n}\n')
+            cut.append(Path(n).stem)
+    (pack / 'pack.mcmeta').write_text(json.dumps({'pack': {'pack_format': 15, 'description': 'botand mp: the great shaders cut down'}}))
+    return cut
+
 server = game_dir('server')
 (server / 'eula.txt').write_text('eula=true\n')
 (server / 'server.properties').write_text('\n'.join([
@@ -196,6 +217,10 @@ try:
         d = game_dir(role)
         (d / 'options.txt').write_text('onboardAccessibility:false\npauseOnLostFocus:false\njoinedFirstServer:true\nskipMultiplayerWarning:true\n'
                                        'soundCategory_master:1.0\nnarrator:0\ntutorialStep:none\nrenderDistance:5\nmaxFps:30\nlang:ko_kr\n')
+        if not os.environ.get('MP_FULL'):
+            cut = lite_shaders(d)
+            with (d / 'options.txt').open('a') as f: f.write('resourcePacks:["vanilla","fabric","file/mp_lite"]\n')
+            if role == 'watcher': print('drawn without', ', '.join(cut), flush=True)
         display = next(i for i in range(151, 199) if not Path(f'/tmp/.X{i}-lock').exists() and i not in displays)
         displays.append(display)
         procs.append(subprocess.Popen(['Xvfb', f':{display}', '-screen', '0', '854x480x24', '-nolisten', 'tcp'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
