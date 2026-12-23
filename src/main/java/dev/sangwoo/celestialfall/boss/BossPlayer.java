@@ -37,10 +37,13 @@ public final class BossPlayer extends ServerPlayerEntity {
         boolean ground=getWorld().isChunkLoaded(getBlockPos());
         // the brain first (what it does this tick), then the player's own tick, then its body moves as a player's does on
         // its own client (a player's body moves where its client says it went; this one's moves here)
-        if(ground&&!isRemoved()&&isAlive())brain.tick();
+        // (2.239.0: not while King Crimson's H has it out of its own hands: another mind plays it, KingCrimsonEpitaph)
+        boolean own=!dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.caught(this);
+        if(!own){forwardSpeed=sidewaysSpeed=0;jumping=false;}
+        if(own&&ground&&!isRemoved()&&isAlive())brain.tick();
         super.tick();
         if(isRemoved())return;
-        if(ground)playerTick();
+        if(ground){playerTick();if(!own)dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.stays(this);}
         else{setVelocity(Vec3d.ZERO);forwardSpeed=sidewaysSpeed=0;}
     }
     @Override public boolean damage(DamageSource source,float amount){

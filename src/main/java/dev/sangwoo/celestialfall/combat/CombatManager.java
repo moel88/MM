@@ -73,6 +73,8 @@ public final class CombatManager {
         AttackEntityCallback.EVENT.register((player,world,hand,entity,hit)->{
             // (2.110.0) off the map, or in one's vanilla mode (VanillaMode): Minecraft's own attack
             if(!dev.sangwoo.celestialfall.map.MapGate.enabled(player))return dev.sangwoo.celestialfall.map.MapGate.botandItem(player.getStackInHand(hand))?ActionResult.FAIL:ActionResult.PASS;
+            // (2.239.0) out of their own hands (King Crimson's H): only the mind that plays them strikes
+            if(player instanceof ServerPlayerEntity p&&dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.caught(p))return dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.acting()?ActionResult.PASS:ActionResult.FAIL;
             if(dev.sangwoo.celestialfall.stand.StandManager.kageno(player))return ActionResult.FAIL;
             // Lee So-sang: their sword's hits are the attack (2.77.0), whatever the hand holds
             if(dev.sangwoo.celestialfall.isosang.IsosangAttack.attacks(player)){
@@ -235,6 +237,20 @@ public final class CombatManager {
             ||dev.sangwoo.celestialfall.stand.GoldExperienceTree.holding(p)||dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.held(p)||dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.holding(p)||dev.sangwoo.celestialfall.stand.StoneFreeLasso.holding(p)
             ||dev.sangwoo.celestialfall.stand.KingCrimsonErase.erasing(p)||dev.sangwoo.celestialfall.stand.KingCrimsonErase.held(p)||dev.sangwoo.celestialfall.stand.KingCrimsonClone.away(p))return true;
         var e=STATES.get(p.getUuid());return e!=null&&e.entityId==p.getId()&&e.dimension.equals(p.getWorld().getRegistryKey().getValue())&&e.state.locked(p.getWorld().getTime());
+    }
+    /**
+     * (2.239.0) Whether nothing this player asks for goes through now: what they are in holds them ({@link #actionLocked}), or
+     * King Crimson's H has taken them out of their own hands (KingCrimsonEpitaph: a mind plays them, whose own presses do
+     * not come this way). Asked of what their client sends alone: what they are doing goes on by {@link #actionLocked}
+     * and {@link #busy}.
+     */
+    public static boolean inputLocked(ServerPlayerEntity p) {return dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.caught(p)||actionLocked(p);}
+    /** (2.239.0) A punch of their bare hands that the mind playing them throws (KingCrimsonEpitaph). Returns whether it went through. */
+    public static boolean punch(ServerPlayerEntity p) {
+        if(!dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld())||!bare(p))return false;
+        var s=state(p);boolean did=act(p,s,p.getWorld().getTime(),dev.sangwoo.celestialfall.engine.EngineNet.ATTACK,-1,0,0);
+        if(did)sync(p,s);
+        return did;
     }
     /**
      * Whether this player can do nothing but walk now (2.60.0): incapacitated, or their guard broken (a broken guard is
@@ -460,6 +476,8 @@ public final class CombatManager {
     private static void input(ServerPlayerEntity p,int action,int seq,long clientTick,int a,int b) {
         if(!dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld())){leave(p);return;}
         var s=state(p);long now=p.getWorld().getTime();
+        // (2.239.0) out of their own hands: not gone through (their client takes back what it drew)
+        if(dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.caught(p)){answer(p,s,seq,false);return;}
         // (2.158.0) a character's basic attack (engine.Attacks): its press counted as its presser made it, now or when it counts
         var attack=action==dev.sangwoo.celestialfall.engine.EngineNet.ATTACK&&!bare(p)?dev.sangwoo.celestialfall.engine.Attacks.of(p):null;
         if(attack!=null){
@@ -487,6 +505,8 @@ public final class CombatManager {
         var s=state(p);
         if(!dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld())){answer(p,s,seq,false);return;}
         long now=p.getWorld().getTime();
+        // (2.239.0) out of their own hands: no key of theirs is taken; one let go was let go as they were taken
+        if(dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.caught(p)){answer(p,s,seq,up);return;}
         var skill=dev.sangwoo.celestialfall.engine.Attacks.skill(p,code);
         if(skill==null){answer(p,s,seq,up);return;}
         long pressed=clientTick<0||clientTick>now+dev.sangwoo.celestialfall.engine.Swings.SLACK||now-clientTick>40?-1:clientTick;

@@ -91,6 +91,13 @@ public final class TrainingDummyEntity extends PathAwareEntity implements Monste
         if(HitStun.stunned(this)||combat.locked(now)) {
             combat.cancel();getNavigation().stop();setForwardSpeed(0);syncCombat();return;
         }
+        // (2.239.0) out of its own hands by King Crimson's H: a mind plays it (KingCrimsonEpitaph: where it goes, when it punches)
+        var foe=dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.foe(this);
+        if(foe!=null) {
+            getNavigation().stop();setTarget(null);setForwardSpeed(0);setSidewaysSpeed(0);
+            combat.guard(false,now);combat.tick(now);if(combat.hitDue(now))strikeTarget(foe);
+            nextCombo=now+20;syncCombat();return;
+        }
         if(kind!=DummyKind.ATTACK) {
             getNavigation().stop();setForwardSpeed(0);
             combat.guard(kind==DummyKind.GUARD||now<raisedUntil,now);combat.tick(now);syncCombat();return;
@@ -178,6 +185,8 @@ public final class TrainingDummyEntity extends PathAwareEntity implements Monste
         raisedUntil=until;combat.guard(true,now);syncCombat();
         return combat.guarding;
     }
+    /** (2.239.0) A punch the mind that plays it throws now (King Crimson's H). Returns whether it began. */
+    public boolean strikes(long now){boolean did=combat.requestAttack(now);if(did)syncCombat();return did;}
     /** (2.134.0) Glitched (CombatManager.seal, X Chara's great X slash): it raises no guard for {@code ticks} (its guard, if up, goes down now). */
     public void seal(int ticks){if(combat.seal(getWorld().getTime(),ticks))syncCombat();}
     /** (2.134.0) Until when it raises no guard (the server's; for the checks). */

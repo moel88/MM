@@ -269,7 +269,8 @@ public final class XCharaAttack {
         if(XCharaCombo.cutter(skill)){
             if(!s.may(t,CUTTER))return false;
             // (whether they go forward first: who stood ahead as their presser saw it, Rewind)
-            to=goes(p,yaw,dev.sangwoo.celestialfall.engine.Rewind.back(now,dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed)));
+            // (2.239.0: a mind that plays them, King Crimson's H, uses it where they stand: their body goes by its plan alone)
+            to=dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.drives(p)?null:goes(p,yaw,dev.sangwoo.celestialfall.engine.Rewind.back(now,dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed)));
             skill=to==null?CUTTER:CUTTER_DASH;
         }
         if(s.startSkill(t,skill)!=dev.sangwoo.celestialfall.engine.Swings.STARTED)return false;

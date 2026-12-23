@@ -28,6 +28,16 @@ package dev.sangwoo.celestialfall.stand;
  * seconds if no one strikes the clone, "공격해도 주먹이나 스킬이 적을 관통해서 데미지가 안 들어감", a cooldown of 45 seconds, the
  * original's dark sky of stars on its user's own screen). {@link KingCrimsonClone} has all of it: a clone of its user
  * stands where they stood, for CLONE_LENGTH ticks at most, while they walk unseen and untouched in the time erased.
+ * <p>
+ * <b>H</b>, the Epitaph (2.239.0, user request: "이번에는 H 에피타프 플레이어 머리에서 에피타프가 생기고 미래를 예지 할 수 있어 미래예지를
+ * 사용하면 일단 속도가 1.5배 올라가고 적은 10초동안 통제권을 잃고 ai가 대신 싸워주고 그래서 킹크림슨 플레이어는 미래 예지로 상대가 미래에
+ * 어떻게 때릴지 붉은색 잔상으로 궤적을 읽을 수 있어 광역 스킬이야"; asked and answered: whom the AI fights "킹 크림슨 사용자", with what "평타와
+ * 일반 스킬" (their basic attack and their E, R, T and Y), how far it takes them "8칸", its cooldown "2분"). {@link
+ * KingCrimsonEpitaph} has all of it: every enemy within EPITAPH_RANGE as H is pressed is out of their own hands for
+ * EPITAPH_LENGTH ticks and fights its user by a mind ({@link EpitaphMind}) that makes up its mind PLAN ticks ahead and does
+ * what it made up then; its user sees it EPITAPH_LEAD ticks before it comes, as red phantoms. That it is a second ahead,
+ * who counts as an enemy (players, the bosses, the training dummies), that it begins even with no one near and what ends
+ * it sooner are mine.
  */
 public final class KingCrimsonRules {
     private KingCrimsonRules(){}
@@ -108,6 +118,25 @@ public final class KingCrimsonRules {
     public static double[] cloneWay(double x,double y,double z,boolean ground){
         double k=ground?CLONE_GRIP:CLONE_DRIFT;
         return new double[]{x*k,((ground?0:y)-CLONE_FALL)*CLONE_DRAG,z*k};
+    }
+
+    // ───────────────────────────── H: the Epitaph ─────────────────────────────
+
+    /** How far from its user it takes an enemy, on the level to their near side and up or down (blocks: the user's eight). */
+    public static final double EPITAPH_RANGE=8;
+    /** How long it lasts (the user's ten seconds), and its cooldown from its end (their two minutes) (ticks). */
+    public static final int EPITAPH_LENGTH=200,EPITAPH_COOLDOWN=2400;
+    public static long epitaphReady(long end){return end+EPITAPH_COOLDOWN;}
+    /** How much faster its user is while it lasts (of their speed: the user's 1.5 times). */
+    public static final double EPITAPH_SPEED=.5;
+    /**
+     * How far ahead its user sees (EPITAPH_LEAD: a second), and how far ahead the minds make up their minds (PLAN: a
+     * little further, for the word to be there in time) (ticks).
+     */
+    public static final int EPITAPH_LEAD=20,EPITAPH_PLAN=EPITAPH_LEAD+2;
+    /** Whether one {@code dx, dy, dz} from its user, {@code half} wide to each side, is within its reach. */
+    public static boolean epitaphTakes(double dx,double dy,double dz,double half){
+        return Math.hypot(dx,dz)-half<=EPITAPH_RANGE&&Math.abs(dy)<=EPITAPH_RANGE;
     }
 
     /**
