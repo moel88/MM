@@ -92,7 +92,7 @@ public final class DiamondPunch {
 
     /** A punch as heard. */
     public static final class Punch {
-        public final long start;final long serverAge,received;final float yaw,aim;final int seed;
+        public final long start;final long serverAge;long received;final float yaw,aim;final int seed;
         /** (2.229.0) The skin its user's Crazy Diamond is drawn in (DiamondSkin: its fists go by it); set as it begins and every frame it is drawn. */
         public DiamondSkin skin=DiamondSkin.ORIGINAL;
         /** Its clock (seconds) when it was stopped short (NaN: it was not) and when its blow landed as heard here (NaN: not yet). */
@@ -297,7 +297,7 @@ public final class DiamondPunch {
                 }
                 if(p!=null)p.sound.cut();
                 p=new Punch(start,serverNow-start,StandRush.ticks,yaw,aim,(int)(start*31+id.getLeastSignificantBits()));
-                p.ready=ready;p.heal=heal;p.skin=DiamondSkin.of(id);PUNCHES.put(id,p);
+                p.ready=ready;p.heal=heal;p.skin=DiamondSkin.of(id);PUNCHES.put(id,p);begun(id,p);
             }
             case CrazyDiamondPunch.LANDED->{
                 if(p==null||!p.is(start))return;
@@ -321,6 +321,13 @@ public final class DiamondPunch {
             case CrazyDiamondPunch.READY->{if(p!=null&&p.is(start))p.ready=ready;}
             default->{}
         }
+    }
+    /**
+     * A punch begins to be drawn; (2.238.0) time can be erased out of it (King Crimson's clone struck: TimeSkips), once the
+     * server tells of it and until it is stopped short (the calling back and the piece it pulls keep their own time).
+     */
+    private static void begun(UUID id,Punch p){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.blow(id,CrazyDiamondRules.PUNCH_CONTACT,CrazyDiamondRules.PUNCH_LENGTH,()->p.here&&p.serverStart==Long.MIN_VALUE||!Float.isNaN(p.stopped)||PUNCHES.get(id)!=p?-1:p.serverAge+StandRush.ticks-p.received,n->p.received-=n);
     }
     /**
      * The piece's news: (2.172.0) R called it back (the restoring light from {@code called}: its user's stand reaches for
@@ -768,7 +775,7 @@ public final class DiamondPunch {
             if(old!=null)old.sound.cut();
             var p=new Punch(now,0,StandRush.ticks,yaw,GoldCasts.aim(mc,yaw,false),(int)(now*31+id.getLeastSignificantBits()));
             p.here=true;p.pressedAt=now;p.prior=old==null?0:old.ready;p.ready=p.prior;p.heal=heal;p.skin=DiamondSkin.of(id);
-            PUNCHES.put(id,p);
+            PUNCHES.put(id,p);begun(id,p);
         }
         return did;
     }

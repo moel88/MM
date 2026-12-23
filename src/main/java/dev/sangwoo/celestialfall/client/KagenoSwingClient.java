@@ -57,6 +57,12 @@ public final class KagenoSwingClient {
             if(c!=null&&c.combo()==combo&&e.getValue()==start){StandClient.CASTS.remove(c.id());KagenoAudio.stop(c.id());}
         }
     }
+    /** (2.238.0) Whether the hit with this id is one drawn here that the server has not told of yet (time erased before its word is not out of it: engine/TimeSkips). */
+    static boolean waiting(UUID id){
+        if(!HERE.containsKey(id))return false;
+        for(var h:HEARD.values())if(id.equals(h.here()))return false;
+        return true;
+    }
     private static UUID drawnAt(long start,int combo){
         for(var e:HERE.entrySet()){var c=StandClient.CASTS.get(e.getKey());if(c!=null&&c.combo()==combo&&e.getValue()==start)return c.id();}
         return null;

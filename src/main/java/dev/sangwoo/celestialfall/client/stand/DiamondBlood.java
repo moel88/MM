@@ -153,7 +153,7 @@ public final class DiamondBlood {
 
     /** A splash as heard. */
     public static final class Splash {
-        public final long start;final long serverAge,received;final float yaw;final int seed;
+        public final long start;final long serverAge;long received;final float yaw;final int seed;
         /** (2.229.0) The skin its user's Crazy Diamond is drawn in (DiamondSkin: its fists go by it); set as it begins and every frame it is drawn. */
         public DiamondSkin skin=DiamondSkin.ORIGINAL;
         /** Its clock (seconds) when it was stopped short (NaN: it was not) and when it landed as heard here (NaN: not yet). */
@@ -216,7 +216,7 @@ public final class DiamondBlood {
         /** The latest throw pressed by {@code b} seconds into it (null: none). */
         Throw latest(float b){Throw best=null;for(var t:throwsOf)if(t!=null&&t.at<=b&&(best==null||t.at>best.at))best=t;return best;}
         /** When its next throw may be pressed (seconds on its clock): SHARD_EVERY after the last press. */
-        float nextThrow(){float last=FIRST-LEAD;for(var t:throwsOf)if(t!=null&&Float.isNaN(t.stopped))last=Math.max(last,t.at);return last+EVERY;}
+        float nextThrow(){float last=FIRST-LEAD;for(var t:throwsOf)if(t!=null&&Float.isNaN(t.stopped))last=Math.max(last,t.at+t.skipped);return last+EVERY;}
         public int target(){return target;}
         public int seed(){return seed;}
         public float yaw(){return yaw;}
@@ -229,6 +229,8 @@ public final class DiamondBlood {
      */
     public static final class Throw {
         final int k;float at;float stopped=Float.NaN;
+        /** (2.238.0) Seconds erased out of it (TimeSkips): {@link #at} is that much sooner than its press, which its next one is still counted from. */
+        float skipped;
         boolean here;long pressedTick=Long.MIN_VALUE;boolean bound;
         final GoldSounds.Run sound=new GoldSounds.Run(THROW_SOUND);
         /** Where it left the hand as drawn here, the server's way from it (its from, its bend, its ticks), the one it flies at. */
@@ -410,7 +412,7 @@ public final class DiamondBlood {
                 }
                 if(s!=null&&s.is(start))return;
                 if(s!=null)s.sound.cut();
-                s=new Splash(start,serverNow-start,StandRush.ticks,yaw,(int)(start*31+id.getLeastSignificantBits()));s.skin=DiamondSkin.of(id);SPLASHES.put(id,s);
+                s=new Splash(start,serverNow-start,StandRush.ticks,yaw,(int)(start*31+id.getLeastSignificantBits()));s.skin=DiamondSkin.of(id);SPLASHES.put(id,s);begun(id,s);
             }
             case CrazyDiamondBlood.SPLASHED->{
                 var s=SPLASHES.get(id);if(s==null||!s.is(start))return;
@@ -434,7 +436,7 @@ public final class DiamondBlood {
                 }
                 if(b!=null&&b.is(start))return;
                 if(b!=null)b.sound.cut();
-                b=new Bottle(start,serverNow-start,StandRush.ticks,yaw,(int)(start*37+id.getMostSignificantBits()),target);b.skin=DiamondSkin.of(id);BOTTLES.put(id,b);
+                b=new Bottle(start,serverNow-start,StandRush.ticks,yaw,(int)(start*37+id.getMostSignificantBits()),target);b.skin=DiamondSkin.of(id);BOTTLES.put(id,b);thrownBy(id,b,b.throwsOf[0]);
             }
             case CrazyDiamondBlood.BOTTLE_STOPPED->{
                 var b=BOTTLES.get(id);if(b==null||!b.is(start))return;
@@ -443,6 +445,19 @@ public final class DiamondBlood {
             }
             default->{}
         }
+    }
+    /** A splash begins to be drawn; (2.238.0) time can be erased out of it (King Crimson's clone struck: TimeSkips), once the server tells of it and until it is stopped short. */
+    private static void begun(UUID id,Splash s){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.blow(id,CrazyDiamondRules.SPLASH_LEAVES,CrazyDiamondRules.SPLASH_LENGTH,()->s.here&&s.serverStart==Long.MIN_VALUE||!Float.isNaN(s.stopped)||SPLASHES.get(id)!=s?-1:s.serverAge+StandRush.ticks-s.received,n->s.received-=n);
+    }
+    /**
+     * (2.238.0) A throw of a bottle's (the first too) may be drawn from now: time erased out of it takes on only its own
+     * clock (its user's throwing motion), not the bottle's nor the shards' flights.
+     */
+    private static void thrownBy(UUID id,Bottle b,Throw th){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.motion(id,Math.round(T_END*20),
+            ()->b.here&&b.serverStart==Long.MIN_VALUE||th.here&&!th.bound||!Float.isNaN(th.stopped)||b.stopped()||BOTTLES.get(id)!=b||b.throwsOf[th.k]!=th?-1:b.serverAge+StandRush.ticks-b.received-Math.round(th.at*20),
+            n->{th.at-=n/20f;th.skipped+=n/20f;});
     }
     /** The local player's press at {@code here} drawn here as something else than what the server began: it stops short. */
     private static void stopHere(UUID id,long here){
@@ -462,7 +477,7 @@ public final class DiamondBlood {
             else{
                 // drawn here: that throw is the server's now (whatever shard this client thought it was)
                 for(var t:b.throwsOf)if(t!=null&&t.here&&t.pressedTick==here){
-                    if(t.k!=k){b.throwsOf[t.k]=null;var moved=new Throw(k,t.at);moved.here=true;moved.pressedTick=here;moved.bound=true;moved.drawnFrom=t.drawnFrom;moved.from=t.from;moved.bend=t.bend;moved.ticks=t.ticks;b.throwsOf[k]=moved;}
+                    if(t.k!=k){b.throwsOf[t.k]=null;var moved=new Throw(k,t.at);moved.here=true;moved.pressedTick=here;moved.bound=true;moved.drawnFrom=t.drawnFrom;moved.from=t.from;moved.bend=t.bend;moved.ticks=t.ticks;b.throwsOf[k]=moved;thrownBy(id,b,moved);}
                     else t.bound=true;
                     return;
                 }
@@ -474,7 +489,7 @@ public final class DiamondBlood {
         // (its bottle's clock reads from its start here: the server's, or this client's press drawn ahead of it, on the
         // same world clock)
         t=new Throw(k,(pressed-b.start)/20f);t.bound=true;
-        b.throwsOf[k]=t;b.target=target;
+        b.throwsOf[k]=t;b.target=target;thrownBy(id,b,t);
     }
     /** The most a shard's flight heard before its hand here lets it go waits for the hand (seconds). */
     static final float EARLY_MOST=.15f;
@@ -485,7 +500,7 @@ public final class DiamondBlood {
         if(type==CrazyDiamondBlood.THROWN||f==null){
             if(f==null||f.left!=left){
                 f=new Flight(k,target,left,now-left,StandRush.ticks,ticks,from,bend);
-                if(b.throwsOf[k]==null){var t=new Throw(k,b.age(0)-LEAD);t.bound=true;b.throwsOf[k]=t;}
+                if(b.throwsOf[k]==null){var t=new Throw(k,b.age(0)-LEAD);t.bound=true;b.throwsOf[k]=t;thrownBy(id,b,t);}
                 var th=b.throwsOf[k];
                 if(th.flew()){
                     // drawn flying here already (on its own way since its release here): it goes on from where it is
@@ -922,7 +937,7 @@ public final class DiamondBlood {
             if(GoldCasts.started(did)){
                 DiamondCombo.yieldTo(now);
                 int k=open.pressed();
-                var t=new Throw(k,open.age(0));t.here=true;t.pressedTick=now;open.throwsOf[k]=t;
+                var t=new Throw(k,open.age(0));t.here=true;t.pressedTick=now;open.throwsOf[k]=t;thrownBy(id,open,t);
             }
             return did;
         }
@@ -935,7 +950,7 @@ public final class DiamondBlood {
                 DiamondCombo.yieldTo(now);
                     var old=BOTTLES.get(id);if(old!=null)old.sound.cut();
                     var b=new Bottle(now,0,StandRush.ticks,MathHelper.wrapDegrees(pl.getYaw()),(int)(now*37+id.getMostSignificantBits()),m.target);
-                    b.here=true;b.pressedAt=now;b.prior=ready;b.skin=DiamondSkin.of(id);BOTTLES.put(id,b);
+                    b.here=true;b.pressedAt=now;b.prior=ready;b.skin=DiamondSkin.of(id);BOTTLES.put(id,b);thrownBy(id,b,b.throwsOf[0]);
                 }
                 return did;
             }
@@ -947,7 +962,7 @@ public final class DiamondBlood {
                 DiamondCombo.yieldTo(now);
             if(old!=null)old.sound.cut();
             var s=new Splash(now,0,StandRush.ticks,MathHelper.wrapDegrees(pl.getYaw()),(int)(now*31+id.getLeastSignificantBits()));
-            s.here=true;s.pressedAt=now;s.prior=ready;s.skin=DiamondSkin.of(id);SPLASHES.put(id,s);
+            s.here=true;s.pressedAt=now;s.prior=ready;s.skin=DiamondSkin.of(id);SPLASHES.put(id,s);begun(id,s);
         }
         return did;
     }

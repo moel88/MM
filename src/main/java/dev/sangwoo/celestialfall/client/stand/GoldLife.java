@@ -94,7 +94,7 @@ public final class GoldLife {
 
     /** A T as heard. */
     public static final class Life {
-        public final boolean frog;public final long start;final long serverAge,received;final float yaw,aim;final int seed;
+        public final boolean frog;public final long start;final long serverAge;long received;final float yaw,aim;final int seed;
         /** (2.156.0) The skin its user's Gold Experience is drawn in (GoldSkin: its fists and size go by it); set as it begins and every frame it is drawn. */
         public GoldSkin skin=GoldSkin.ORIGINAL;
         /** The frog: the item it is (what the event carried) and its look (the frog's skin: 0 temperate, 1 warm, 2 cold). */
@@ -184,7 +184,7 @@ public final class GoldLife {
                 if(l!=null)l.sound.cut();
                 l=new Life(type==GoldExperienceLife.FROG,start,serverNow-start,StandRush.ticks,yaw,aim,(int)(start*31+id.getLeastSignificantBits()),item);
                 l.ready=ready;l.skin=GoldSkin.of(id);LIVES.put(id,l);
-                if(l.frog)GoldFrog.born(id);
+                if(l.frog)GoldFrog.born(id);else begun(id,l);
             }
             case GoldExperienceLife.FROG_GONE->{
                 if(l==null||!l.frog||!l.is(start))return;
@@ -228,6 +228,11 @@ public final class GoldLife {
             case GoldExperienceLife.FLY_GONE->{if(l!=null&&!l.frog)l.ready=ready;}
             default->{}
         }
+    }
+    /** (2.238.0) T's punch begins to be drawn: time can be erased out of it (King Crimson's clone struck: TimeSkips), once the server tells of it and until it is stopped short (the frog is no attack). */
+    private static void begun(UUID id,Life l){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.blow(id,GoldExperienceRules.FLY_CONTACT,GoldExperienceRules.FLY_PUNCH_LENGTH,
+            ()->LIVES.get(id)!=l||!Float.isNaN(l.stopped)||l.here&&l.serverStart==Long.MIN_VALUE?-1:l.serverAge+StandRush.ticks-l.received,n->l.received-=n);
     }
     /**
      * How loud T's sounds are here: all of it for its user and whom it is for ({@code whom}, an entity id, -1 none),
@@ -504,7 +509,7 @@ public final class GoldLife {
             var l=new Life(frog,now,0,StandRush.ticks,yaw,frog?Float.NaN:GoldCasts.aim(mc,yaw,false),(int)(now*31+id.getLeastSignificantBits()),item);
             l.here=true;l.pressedAt=now;l.prior=old==null?0:old.ready;l.ready=l.prior;l.skin=GoldSkin.of(id);
             LIVES.put(id,l);
-            if(frog)GoldFrog.born(id);
+            if(frog)GoldFrog.born(id);else begun(id,l);
         }
         return did;
     }

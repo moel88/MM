@@ -27,7 +27,9 @@ public final class KagenoManager {
     public static final Identifier INPUT=CelestialFall.id("kageno_input_v1"),CAST=CelestialFall.id("kageno_cast_v1"),STOP=CelestialFall.id("kageno_stop_v1"),STATUS=CelestialFall.id("kageno_status_v1"),DAMAGE=CelestialFall.id("kageno_damage_v1");
     public static final class Cast {
         public final UUID id=UUID.randomUUID();public final ServerPlayerEntity player;public final ServerWorld world;
-        public final Vec3d origin;public final float yaw,pitch;public final int skill,combo;public final long start;
+        public final Vec3d origin;public final float yaw,pitch;public final int skill,combo;public long start;
+        /** (2.238.0) Ticks erased out of it (engine.TimeSkip): everyone's clients know it by the start it had, start+skipped. */
+        long skipped;
         public final Map<LivingEntity,Vec3d> targets=new LinkedHashMap<>();public final Set<UUID> viewers=new HashSet<>();
         /**
          * T+: the first one a fire slash struck (where the dash goes) and where it was held, how far up the line each
@@ -102,6 +104,7 @@ public final class KagenoManager {
         dev.sangwoo.celestialfall.engine.Attacks.register(ENGINE);
         // (2.160.0) the skill keys through the combat engine's input, with their presser's time
         dev.sangwoo.celestialfall.engine.Attacks.register(SKILLS);
+        dev.sangwoo.celestialfall.engine.TimeSkip.register(KagenoManager::skip);
         ServerPlayConnectionEvents.DISCONNECT.register((h,s)->leave(h.player));
         ServerLifecycleEvents.SERVER_STOPPED.register(s->{CASTS.clear();STATES.clear();MARKS.clear();});
     }
@@ -320,6 +323,23 @@ public final class KagenoManager {
         sync(c);status(p,s);
         return true;
     }
+    /**
+     * (2.238.0) His time is erased (engine.TimeSkip: he struck King Crimson's clone): each skill of his under way goes on
+     * just short of its last blow (KagenoRules.span), what it had to do before that never done, and is over, and ready
+     * again, as much sooner. (M1's blow is its last, and T's fire burns on as it was: only his body's motion is cut there,
+     * on the clients.)
+     */
+    private static void skip(ServerPlayerEntity p,long now){
+        var s=STATES.get(p);boolean told=false;
+        for(var c:CASTS.values()){
+            if(c.player!=p||!KagenoRules.skips(c.skill))continue;
+            int n=dev.sangwoo.celestialfall.engine.TimeSkip.ticks(c.age(),span(c.skill,c.combo));if(n<=0)continue;
+            int slot=c.skill==RUSH?T:c.skill;long planned=readyAfter(c.skill,c.combo,c.start);
+            c.start-=n;c.skipped+=n;
+            if(s!=null&&s.ready[slot]==planned){s.ready[slot]-=n;told=true;}
+        }
+        if(told)status(p,s);
+    }
     private static List<LivingEntity> near(ServerWorld world,Vec3d origin,double radius,ServerPlayerEntity p,boolean sight){return near(world,origin,radius,p,sight,world.getTime());}
     /**
      * (2.160.0) The same judged where they stood at {@code then} (engine.Rewind: where the cast's presser saw them; now
@@ -537,7 +557,7 @@ public final class KagenoManager {
     private static void sync(Cast c){
         for(var viewer:c.world.getPlayers())if(viewer==c.player||c.targets.containsKey(viewer)||viewer.squaredDistanceTo(c.origin)<96*96){
             if(!ServerPlayNetworking.canSend(viewer,CAST))continue;
-            var b=PacketByteBufs.create();b.writeUuid(c.id);b.writeUuid(c.player.getUuid());b.writeIdentifier(c.world.getRegistryKey().getValue());b.writeByte(c.skill);b.writeByte(c.combo);b.writeLong(c.start);b.writeLong(c.world.getTime());vec(b,c.origin);b.writeFloat(c.yaw);b.writeVarInt(c.targets.size());
+            var b=PacketByteBufs.create();b.writeUuid(c.id);b.writeUuid(c.player.getUuid());b.writeIdentifier(c.world.getRegistryKey().getValue());b.writeByte(c.skill);b.writeByte(c.combo);b.writeLong(c.start+c.skipped);b.writeLong(c.world.getTime()+c.skipped);vec(b,c.origin);b.writeFloat(c.yaw);b.writeVarInt(c.targets.size());
             for(var t:c.targets.entrySet()){b.writeUuid(t.getKey().getUuid());b.writeInt(t.getKey().getId());vec(b,t.getValue());}
             for(float y:c.aims)b.writeFloat(y);
             ServerPlayNetworking.send(viewer,CAST,b);c.viewers.add(viewer.getUuid());

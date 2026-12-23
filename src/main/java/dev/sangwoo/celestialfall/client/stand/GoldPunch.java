@@ -50,7 +50,7 @@ public final class GoldPunch {
     static final GoldSounds.Cue[] SOUND={new GoldSounds.Cue(SOUND_AT,"gold_experience_overdrive",1)};
     /** A punch as heard. */
     public static final class Punch {
-        public final long start;final long serverAge,received;final float yaw,aim;final int seed;
+        public final long start;final long serverAge;long received;final float yaw,aim;final int seed;
         /** (2.156.0) The skin its user's Gold Experience is drawn in (GoldSkin: its fists and size go by it); set as it begins and every frame it is drawn. */
         public GoldSkin skin=GoldSkin.ORIGINAL;
         /** Its clock (seconds) when it was stopped short (NaN: it was not) and when its blow landed (NaN: not yet). */
@@ -138,7 +138,7 @@ public final class GoldPunch {
                 }
                 if(p!=null)p.sound.cut();
                 p=new Punch(start,serverNow-start,StandRush.ticks,yaw,aim,(int)(start*31+id.getLeastSignificantBits()));
-                p.ready=ready;p.skin=GoldSkin.of(id);PUNCHES.put(id,p);
+                p.ready=ready;p.skin=GoldSkin.of(id);PUNCHES.put(id,p);begun(id,p);
             }
             case GoldExperienceOverdrive.LANDED->{
                 if(p==null||!p.is(start))return;
@@ -225,6 +225,11 @@ public final class GoldPunch {
 
     // ───────────────────────────── what others ask ─────────────────────────────
 
+    /** A punch begins to be drawn; (2.238.0) time can be erased out of it (King Crimson's clone struck: TimeSkips), once the server tells of it and until it is stopped short. */
+    private static void begun(UUID id,Punch p){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.blow(id,dev.sangwoo.celestialfall.stand.GoldExperienceRules.OVER_CONTACT,dev.sangwoo.celestialfall.stand.GoldExperienceRules.OVER_LENGTH,
+            ()->PUNCHES.get(id)!=p||!Float.isNaN(p.stopped)||p.here&&p.serverStart==Long.MIN_VALUE?-1:p.serverAge+StandRush.ticks-p.received,n->p.received-=n);
+    }
     /** (2.160.0) Whether {@code id} is the local player's, its overdrive predicted here (the server takes the engine's input). */
     private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&GoldCasts.engine();}
     /**
@@ -242,7 +247,7 @@ public final class GoldPunch {
             if(old!=null)old.sound.cut();
             var p=new Punch(now,0,StandRush.ticks,yaw,GoldCasts.aim(mc,yaw,false),(int)(now*31+id.getLeastSignificantBits()));
             p.here=true;p.pressedAt=now;p.prior=old==null?0:old.ready;p.ready=p.prior;p.skin=GoldSkin.of(id);
-            PUNCHES.put(id,p);
+            PUNCHES.put(id,p);begun(id,p);
         }
         return did;
     }

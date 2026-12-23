@@ -147,7 +147,7 @@ public final class StoneSever {
 
     /** One cast of the thread, as this client has it. */
     static final class Cast {
-        final long start,serverAge,received;final float yaw;final boolean held;final int seed;
+        final long start,serverAge;long received;final float yaw;final boolean held;final int seed;
         /** How far ahead of its user the first one in the way stood as it began (NaN: no one). */
         float aim;
         /** Whom it flies at, and then has (their id here; -1: no one). */
@@ -389,7 +389,7 @@ public final class StoneSever {
             c=new Cast(start,serverNow-start,StandRush.ticks,yaw,held,aim,(int)(start*31+id.getLeastSignificantBits()));
             c.ready=ready;
             if(!Float.isNaN(aim)){var first=first(mc,mc.world.getPlayerByUuid(id),yaw);c.target=first==null?-1:first.getId();}
-            CASTS.put(id,c);
+            CASTS.put(id,c);begun(id,c);
             return;
         }
         if(c==null||!c.is(start))return;
@@ -499,9 +499,16 @@ public final class StoneSever {
             var first=first(mc,pl,yaw);
             var c=new Cast(now,0,StandRush.ticks,yaw,hold,aim(pl,yaw,first),(int)(now*31+id.getLeastSignificantBits()));
             c.here=true;c.pressedAt=now;c.prior=old==null?0:old.ready;c.ready=c.prior;c.target=first==null?-1:first.getId();
-            CASTS.put(id,c);
+            CASTS.put(id,c);begun(id,c);
         }
         return did;
+    }
+    /**
+     * A cast begins to be drawn; (2.238.0) time can be erased out of one whose thread met no one (King Crimson's clone,
+     * which it cannot bind: TimeSkips). One that holds someone goes on as the server cuts, on its own second.
+     */
+    private static void begun(UUID id,Cast c){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.blow(id,StoneFreeRules.SEVER_CONTACT,StoneFreeRules.SEVER_MISSED,()->CASTS.get(id)!=c||Float.isNaN(c.missedAt)||c.caught()||c.snapped()?-1:Math.round(c.age(0)*20),n->c.received-=n);
     }
     /** A cast predicted here that the server never began (CastPrediction: {@code start} its key's tick here): its thread falls home, its cooldown as it was. */
     static void undo(long start){

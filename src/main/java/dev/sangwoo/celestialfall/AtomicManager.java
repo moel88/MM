@@ -28,6 +28,16 @@ public final class AtomicManager {
     private static final Map<UUID,Long> COOLDOWNS=new HashMap<>();
     private AtomicManager() {}
     private static long age(Cast c) { return c.world.getTime()-c.start; }
+    /**
+     * (2.238.0) The time of {@code p} is erased (engine.TimeSkip: their column struck King Crimson's clone): their Atomic goes
+     * on from the last fifth of what holds its caster (the pillar's last seconds), begun that much sooner from now on.
+     */
+    public static void skip(ServerPlayerEntity p,long now) {
+        ACTIVE.replaceAll(c->{
+            int n=c.caster.equals(p.getUuid())&&c.world==p.getWorld()?dev.sangwoo.celestialfall.engine.TimeSkip.ticks(age(c),AtomicTimeline.CAST_LOCK_END):0;
+            return n<=0?c:new Cast(c.id,c.caster,c.world,c.origin,c.yaw,c.start-n,c.visualRadius,c.damage,c.viewers,c.held,c.delta);
+        });
+    }
     /** The caster is rooted (and cannot act) from the first frame until the colour grade has faded. */
     public static boolean isCasting(UUID player) { return ACTIVE.stream().anyMatch(c -> c.caster.equals(player)&&AtomicTimeline.locked(age(c))); }
     public static boolean immobilized(net.minecraft.entity.player.PlayerEntity p){return ACTIVE.stream().anyMatch(c->c.caster.equals(p.getUuid())&&c.world==p.getWorld()&&AtomicTimeline.locked(age(c)));}

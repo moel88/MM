@@ -107,7 +107,7 @@ public final class StoneCombo {
      * till then) and its start on this client's clock ({@link #here}); {@link #id} is what it was first known by.
      */
     public static final class Punch {
-        public long start;public final long id;long here=UNKNOWN;final long serverAge,received;public final int combo;final float yaw,aim;
+        public long start;public final long id;long here=UNKNOWN;final long serverAge;long received;public final int combo;final float yaw,aim;
         /** Its clock (seconds) when it was stopped short (NaN: it was not) and when it landed (NaN: not yet). */
         float stopped=Float.NaN,landedAt=Float.NaN;
         /** Whom it struck and where they stood (their chest), whose guard took it. */
@@ -196,8 +196,7 @@ public final class StoneCombo {
                     if(here==dev.sangwoo.celestialfall.engine.SwingPrediction.UPCOMING)return;
                     if(here!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE){var drawn=findHere(user,here,combo);if(drawn!=null)drawn.start=start;return;}
                 }
-                var punch=new Punch(start,serverNow-start,StandRush.ticks,combo,yaw,Float.isFinite(aim)?aim:Float.NaN);user.punches.addLast(punch);
-                while(user.punches.size()>3)user.punches.removeFirst();
+                var punch=new Punch(start,serverNow-start,StandRush.ticks,combo,yaw,Float.isFinite(aim)?aim:Float.NaN);add(id,user,punch);
                 if(own)PREDICTED.prediction.adopted(combo,PREDICTED.prediction.here(start),false,mc.world.getTime());
             }
             case StoneFreeAttack.LANDED->{
@@ -221,6 +220,11 @@ public final class StoneCombo {
             case StoneFreeAttack.RESTS->{if(own(mc,id))PREDICTED.prediction.rests(ready,mc.world.getTime());}
             default->{}
         }
+    }
+    /** A punch begins to be drawn; (2.238.0) time can be erased out of it (King Crimson's clone struck: TimeSkips), once the server tells of it and until it is stopped short. */
+    private static void add(UUID id,User user,Punch p){
+        user.punches.addLast(p);while(user.punches.size()>3)user.punches.removeFirst();
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.motion(id,StoneFreeRules.M1_LENGTH[p.combo],()->p.start==UNKNOWN||!Float.isNaN(p.stopped)||USERS.get(id)!=user||!user.punches.contains(p)?-1:Math.round(p.age(0)*20),n->p.received-=n);
     }
     /** Whether {@code id} is the local player's, its punches predicted here (2.158.0: the server takes the engine's input). */
     private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&dev.sangwoo.celestialfall.client.engine.EngineClient.swinging()==PREDICTED;}
@@ -248,7 +252,7 @@ public final class StoneCombo {
         var punch=new Punch(UNKNOWN,start,Math.max(0,now-start),StandRush.ticks,combo,yaw,aim(mc,combo,yaw));punch.here=start;
         long bound=PREDICTED.prediction.boundFor(combo);
         if(bound!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE)punch.start=bound;
-        user.punches.addLast(punch);while(user.punches.size()>3)user.punches.removeFirst();
+        add(id,user,punch);
     }
     /**
      * (2.160.0) One of the stand's skills begins here at {@code now} (its prediction): the punch in flight stops short (or
@@ -286,7 +290,7 @@ public final class StoneCombo {
         UUID id=mc.player.getUuid();var user=USERS.computeIfAbsent(id,k->new User());
         float yaw=net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw());
         var punch=new Punch(start,Math.max(0,mc.world.getTime()-here),StandRush.ticks,combo,yaw,aim(mc,combo,yaw));
-        user.punches.addLast(punch);while(user.punches.size()>3)user.punches.removeFirst();
+        add(id,user,punch);
     }
     /** (2.158.0) A punch drawn here the server never came to: it stops short. */
     static void undo(int combo,long start){

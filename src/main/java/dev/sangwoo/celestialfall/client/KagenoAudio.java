@@ -19,10 +19,11 @@ final class KagenoAudio {
     private KagenoAudio(){}
     static void begin(StandClient.Cast c){
         var mc=MinecraftClient.getInstance();if(mc.player==null||c.age(0)>3||PLAYING.containsKey(c.id()))return;
-        String name=switch(c.skill()){case M1->"m1_"+c.combo();case E->"e";case R->"r";case T->"t";case RUSH->"rush";case Y->"y";case H->"h";default->null;};if(name==null)return;
-        float volume=(float)(CelestialFall.CONFIG.effectVolume*(c.includes(mc.player.getUuid())?1:Math.max(0,1-mc.player.getPos().distanceTo(c.origin())/40)));
-        // (2.160.0) one drawn here ahead of the server's word may be undone: its sound then fades (Voice), as one heard never is
-        SoundInstance sound=KagenoCastClient.predicted(c.id())?new Voice(CelestialFall.id("kageno_"+name),volume)
+        String name=name(c);if(name==null)return;
+        float volume=volume(mc,c);
+        // (2.160.0) one drawn here ahead of the server's word may be undone: its sound then fades (Voice); (2.238.0) so may one
+        // time can be erased out of (skip), however it came here
+        SoundInstance sound=KagenoCastClient.predicted(c.id())||skips(c.skill())?new Voice(CelestialFall.id("kageno_"+name),volume)
             :new PositionedSoundInstance(CelestialFall.id("kageno_"+name),SoundCategory.PLAYERS,volume,1,net.minecraft.util.math.random.Random.create(),false,0,SoundInstance.AttenuationType.NONE,0,0,0,true);
         // Start offsets measured by cross-correlating each recording with the 60 fps review's audio
         // (spectral flux, r = 0.64-0.93): the sounds belong this long after the first motion frame.
@@ -31,9 +32,24 @@ final class KagenoAudio {
         // (tools/kageno/recut_rush.py) and starts with the cast too. Each M1 hit's sound has its attack M1_ATTACK
         // seconds in (tools/kageno/recut_m1.py) and starts M1_LEAD ticks after the cast, so the attack lands on the
         // hit's impact (user report, 2.38.2: it was heard 0.3-0.45 s after the blade connected).
-        int lead=switch(c.skill()){case M1->M1_LEAD;case E->0;case R->7;case T->12;case RUSH->0;case Y->12;case H->3;default->0;};
-        int delay=Math.max(0,lead-(int)c.age(0));
+        int delay=Math.max(0,lead(c.skill())-(int)c.age(0));
         PLAYING.put(c.id(),sound);if(delay>0)mc.getSoundManager().play(sound,delay);else mc.getSoundManager().play(sound);
+    }
+    private static String name(StandClient.Cast c){return switch(c.skill()){case M1->"m1_"+c.combo();case E->"e";case R->"r";case T->"t";case RUSH->"rush";case Y->"y";case H->"h";default->null;};}
+    private static float volume(MinecraftClient mc,StandClient.Cast c){return (float)(CelestialFall.CONFIG.effectVolume*(c.includes(mc.player.getUuid())?1:Math.max(0,1-mc.player.getPos().distanceTo(c.origin())/40)));}
+    /** How long after the cast began its recording starts (ticks: see {@link #begin}). */
+    private static int lead(int skill){return switch(skill){case M1->M1_LEAD;case R->7;case T,Y->12;case H->3;default->0;};}
+    /**
+     * (2.238.0) Time was erased out of {@code c} (engine/TimeSkips; its clock taken on already): the recording of a skill
+     * whose own was, if it was playing here, fades and goes on from where the skill is now. (M1's rings out, over in a
+     * moment; T's is its fire's, which keeps its own time.)
+     */
+    static void skip(StandClient.Cast c){
+        var mc=MinecraftClient.getInstance();
+        if(mc.player==null||!skips(c.skill())||!PLAYING.containsKey(c.id()))return;
+        fade(c.id());
+        var sound=new dev.sangwoo.celestialfall.client.engine.Partway.Voice("kageno_"+name(c),volume(mc,c),Math.max(0,(c.age(0)-lead(c.skill()))/20f));
+        PLAYING.put(c.id(),sound);mc.getSoundManager().play(sound);
     }
     static void stop(UUID id){var sound=PLAYING.remove(id);if(sound instanceof Voice v)v.done=true;if(sound!=null)MinecraftClient.getInstance().getSoundManager().stop(sound);}
     /**
@@ -41,7 +57,11 @@ final class KagenoAudio {
      * {@link Voice#FADE} ticks, or never started if it was still held back (a sound stopped before its delayed start
      * would still start, SoundSystem's start ticks).
      */
-    static void fade(UUID id){var sound=PLAYING.remove(id);if(sound instanceof Voice v)v.fade();else if(sound!=null)MinecraftClient.getInstance().getSoundManager().stop(sound);}
+    static void fade(UUID id){
+        var sound=PLAYING.remove(id);
+        if(sound instanceof Voice v)v.fade();else if(sound instanceof dev.sangwoo.celestialfall.client.engine.Partway.Voice v)v.fade();
+        else if(sound!=null)MinecraftClient.getInstance().getSoundManager().stop(sound);
+    }
     /**
      * (2.160.0) A cast's recording as {@link #begin} plays it (heard everywhere at one loudness, set as it starts), that
      * can fade: the sound of a cast drawn on its user's client ahead of the server's word.

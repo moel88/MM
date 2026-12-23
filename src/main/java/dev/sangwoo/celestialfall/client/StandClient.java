@@ -34,6 +34,8 @@ public final class StandClient {
             return MinecraftClient.getInstance().world==null?9999:new KagenoCastClock(serverNow-start,received).age(ticks,delta);
         }
         public boolean includes(UUID id){return caster.equals(id)||targets.stream().anyMatch(t->t.uuid.equals(id));}
+        /** (2.238.0) The same cast {@code n} ticks further on its clock (time erased out of it: engine/TimeSkips). */
+        public Cast later(int n){return new Cast(id,caster,dimension,skill,combo,start,serverNow,received-n,origin,yaw,targets,aims);}
     }
     /**
      * (2.160.0) A cast's clock where it is not the server's as told (ticks into it at this frame's share of a tick,
@@ -128,8 +130,21 @@ public final class StandClient {
                 // (a skill with a cutscene glows before it is cast since 2.109.0: the glow is the server's news, CutsceneGlow,
                 // as its key was pressed; 2.64.0 to 2.108.0 began it here)
                 if(cast.skill==H&&MinecraftClient.getInstance().player!=null&&cast.includes(MinecraftClient.getInstance().player.getUuid()))dev.sangwoo.celestialfall.client.integration.CinematicsBridge.nativeCutscene();}
-            CASTS.put(cast.id,cast);if(old==null)KagenoAudio.begin(cast);
+            CASTS.put(cast.id,cast);if(old==null){KagenoAudio.begin(cast);begun(cast);}
         }
+    }
+    /**
+     * A cast begins to be drawn; (2.238.0) time can be erased out of it (King Crimson's clone struck: engine/TimeSkips) once
+     * the server tells of it: the whole of it goes on from its last stretch with its recording, as on the server
+     * (KagenoManager.skip); of T only his body's motion (its fire keeps its own time).
+     */
+    private static void begun(Cast cast){
+        UUID id=cast.id;int span=span(cast.skill,cast.combo);if(span<=0)return;
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.motion(cast.caster,span,()->{var c=CASTS.get(id);return c==null||KagenoCastClient.waiting(id)||KagenoSwingClient.waiting(id)?-1:(long)c.age(0);},n->{
+            var c=CASTS.get(id);
+            if(c.skill==T){dev.sangwoo.celestialfall.client.kageno.KagenoClips.ahead(id,n);return;}
+            CASTS.put(id,c=c.later(n));KagenoCastClient.skipped(id,(int)c.age(0));KagenoAudio.skip(c);
+        });
     }
     private static Vec3d vec(net.minecraft.network.PacketByteBuf b){return new Vec3d(b.readDouble(),b.readDouble(),b.readDouble());}
     private static void observe(MinecraftClient mc){if(world!=mc.world||player!=mc.player){clear(mc);world=mc.world;player=mc.player;}}

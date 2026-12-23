@@ -81,6 +81,8 @@ public final class StoneFreeLasso {
         final ServerWorld world;
         /** When it began, when it caught, when it is over, the tick it is ready again; the way its user faced and where they stood. */
         long start=NEVER,caught=NEVER,end=NEVER,ready;float yaw;Vec3d center=Vec3d.ZERO;
+        /** (2.238.0) Ticks erased out of it (TimeSkip): the clients still know it by start+skipped. */
+        long skipped;
         /** The press's delta (engine.Rewind.delta; negative: untimed): whom it catches and touches is judged where its presser saw them. */
         long delta=-1;
         /** 0: none (or coming home); 1: thrown, flying out; 2: swinging whom it caught. */
@@ -103,6 +105,7 @@ public final class StoneFreeLasso {
 
     public static void initialize(){
         ServerTickEvents.END_SERVER_TICK.register(StoneFreeLasso::tick);
+        dev.sangwoo.celestialfall.engine.TimeSkip.register(StoneFreeLasso::skip);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
             var s=CASTS.remove(handler.player.getUuid());
             if(s!=null&&s.phase!=0)lose(handler.player.getUuid(),s,s.world.getTime());
@@ -153,7 +156,7 @@ public final class StoneFreeLasso {
         if(StarPlatinumTimeStop.holds(p)||StarPlatinumBeatdown.involved(p)||dev.sangwoo.celestialfall.xchara.XCharaPull.caught(p))return false;
         var s=state(p);long now=p.getWorld().getTime();
         if(s.on(now))return false;
-        s.start=now;s.caught=NEVER;s.player=p;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.center=p.getPos();s.phase=1;s.target=null;s.laps.clear();
+        s.start=now;s.skipped=0;s.caught=NEVER;s.player=p;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.center=p.getPos();s.phase=1;s.target=null;s.laps.clear();
         s.delta=-1;
         s.end=now+LASSO_LENGTH;s.ready=s.end;
         p.setSprinting(false);p.clearActiveItem();KagenoManager.freeze(p);
@@ -170,6 +173,14 @@ public final class StoneFreeLasso {
         stop(p,s,p.getWorld().getTime(),HIT);
     }
 
+    /** (2.238.0) Its user's time is erased while it swings whom it caught: the slam comes that much sooner, and so does the end of their bind. */
+    private static void skip(ServerPlayerEntity p,long now){
+        var s=CASTS.get(p.getUuid());
+        if(s==null||s.world!=p.getServerWorld()||s.phase!=2)return;
+        int n=dev.sangwoo.celestialfall.engine.TimeSkip.ticks(now-s.start,LASSO_LENGTH);if(n==0)return;
+        if(s.target!=null&&s.target.isAlive()&&!s.target.isRemoved())CombatManager.cut(s.target,s.caught+LASSO_SWING+LASSO_DOWN,s.caught+LASSO_SWING+LASSO_DOWN-n);
+        s.start-=n;s.caught-=n;s.end-=n;s.skipped+=n;
+    }
     private static void tick(MinecraftServer server){
         if(!SPARED.isEmpty())spare();
         if(CASTS.isEmpty())return;
@@ -279,6 +290,8 @@ public final class StoneFreeLasso {
         if(e instanceof ServerPlayerEntity v&&!CombatManager.incapacitated(v)&&!StarPlatinumTimeStop.stopped(v))return ESCAPED;
         // swung here: moved off where this put it as the last tick ended (a launch, a pull)
         if(!s.own)return e.getPos().distanceTo(s.put)>LASSO_BLOCKED?OFF:-1;
+        // (2.238.0: with time erased out of it their client has yet to jump on along the path: where the server sees them says nothing)
+        if(s.skipped>0)return -1;
         // a player: their own client swings them, and the server sees where late (or, a slow client catching up in a burst,
         // a few ticks early): off everywhere it has had them lately and will have them soon
         Vec3d pos=e.getPos();
@@ -440,7 +453,8 @@ public final class StoneFreeLasso {
             if(!ServerPlayNetworking.canSend(viewer,EVENT))continue;
             var b=PacketByteBufs.create();
             b.writeByte(type);b.writeUuid(user);b.writeIdentifier(world.getRegistryKey().getValue());
-            b.writeLong(s.start);b.writeLong(now);b.writeFloat(s.yaw);
+            // (2.238.0: with time erased out of it, still by the start it was told of first, and as far on as it is)
+            b.writeLong(s.start+s.skipped);b.writeLong(now+s.skipped);b.writeFloat(s.yaw);
             b.writeDouble(s.center.x);b.writeDouble(s.center.y);b.writeDouble(s.center.z);
             b.writeLong(s.end);b.writeLong(s.ready);b.writeByte(why);b.writeFloat(aim);
             b.writeInt(target==null?-1:target.getId());

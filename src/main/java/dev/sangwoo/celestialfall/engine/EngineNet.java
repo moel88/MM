@@ -78,11 +78,11 @@ public final class EngineNet {
         b.writeDouble(from.x);b.writeDouble(from.y);b.writeDouble(from.z);b.writeFloat(yaw);b.writeFloat(forward);b.writeFloat(side);
         send(world,from,b,who);
     }
-    /** (2.238.0) The time of what {@code who} is doing is erased at {@code tick} (TimeSkip): every client near cuts what it draws of it. */
+    /** (2.238.0) The time of what {@code who} is doing is erased at {@code tick} (TimeSkip): every client in their world cuts what it draws of it (an Atomic is seen from anywhere). */
     static void skipped(ServerPlayerEntity who,long tick){
         if(!(who.getWorld() instanceof ServerWorld world))return;
         EngineDebug.trace(String.format(java.util.Locale.ROOT,"time erased of %s at %d",who.getName().getString(),tick));
         var b=PacketByteBufs.create();b.writeByte(SKIPPED);b.writeIdentifier(world.getRegistryKey().getValue());b.writeUuid(who.getUuid());
-        send(world,who.getPos(),b,who);
+        for(var p:world.getPlayers())if(ServerPlayNetworking.canSend(p,EVENT))ServerPlayNetworking.send(p,EVENT,PacketByteBufs.copy(b));
     }
 }

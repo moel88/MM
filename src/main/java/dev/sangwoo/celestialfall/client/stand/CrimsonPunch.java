@@ -77,7 +77,7 @@ public final class CrimsonPunch {
 
     /** A punch as heard. */
     public static final class Punch {
-        public final long start;final long serverAge,received;final float yaw,aim;final int seed;
+        public final long start;final long serverAge;long received;final float yaw,aim;final int seed;
         /** Its clock (seconds) when it was stopped short (NaN: it was not) and when its blow landed (NaN: not yet). */
         float stopped=Float.NaN,landedAt=Float.NaN;
         /** Whom its blow met (entity id, -1 no one), what it did (KingCrimsonPunch's), and where they stood as it landed. */
@@ -204,7 +204,7 @@ public final class CrimsonPunch {
                 p=new Punch(start,serverNow-start,StandRush.ticks,yaw,aim,(int)(start*31+id.getLeastSignificantBits()));
                 var user=mc.world.getPlayerByUuid(id);var first=user==null?null:first(mc,user,yaw);
                 p.target=first==null?-1:first.getId();
-                PUNCHES.put(id,p);
+                PUNCHES.put(id,p);begun(id,p);
             }
             case KingCrimsonPunch.LANDED->{
                 if(p==null||!p.is(start))return;
@@ -220,6 +220,12 @@ public final class CrimsonPunch {
             }
             default->{}
         }
+    }
+
+    /** A punch begins to be drawn; (2.238.0) time can be erased out of it (another King Crimson's clone struck: TimeSkips), once the server tells of it and until it is stopped short. */
+    private static void begun(UUID id,Punch p){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.blow(id,dev.sangwoo.celestialfall.stand.KingCrimsonRules.PUNCH_CONTACT,dev.sangwoo.celestialfall.stand.KingCrimsonRules.PUNCH_LENGTH,
+            ()->p.here&&p.serverStart==Long.MIN_VALUE||!Float.isNaN(p.stopped)||PUNCHES.get(id)!=p?-1:p.serverAge+StandRush.ticks-p.received,n->p.received-=n);
     }
 
     // ───────────────────────────── the cooldown (the hold's too) ─────────────────────────────
@@ -497,7 +503,7 @@ public final class CrimsonPunch {
             var first=first(mc,pl,yaw);
             var p=new Punch(now,0,StandRush.ticks,yaw,StonePunch.aim(mc,pl,yaw,first),(int)(now*31+id.getLeastSignificantBits()));
             p.here=true;p.pressedAt=now;p.target=first==null?-1:first.getId();
-            PUNCHES.put(id,p);
+            PUNCHES.put(id,p);begun(id,p);
         }
         return did;
     }

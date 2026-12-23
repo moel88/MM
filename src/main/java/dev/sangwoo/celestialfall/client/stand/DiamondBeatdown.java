@@ -154,7 +154,9 @@ public final class DiamondBeatdown {
 
     /** A beatdown as this client heard of it: its opening punch, and the cutscene if one came of it. */
     public static final class Beat {
-        public final UUID user;public final long start;final long serverAge,received;public final float yaw,aim;final int seed;
+        public final UUID user;public final long start;final long serverAge;long received;public final float yaw,aim;final int seed;
+        /** (2.238.0) Time was erased out of its opening punch (TimeSkips): its clock is ahead of the server's. */
+        boolean skipped;
         /** (2.229.0) The skin its user's Crazy Diamond is drawn in (DiamondSkin: its fists go by it); set as it begins and every frame it is drawn. */
         public DiamondSkin skin=DiamondSkin.ORIGINAL;
         /** Its way and its right (its user's facing). */
@@ -290,7 +292,7 @@ public final class DiamondBeatdown {
                 if(type==CrazyDiamondBeatdown.START){
                     var beat=BEATS.get(user);
                     // the cutscene is the server's: one whose punch was drawn here is drawn from its word, as for anyone
-                    if(beat==null||!beat.is(start)||beat.here){
+                    if(beat==null||!beat.is(start)||beat.here||beat.skipped){
                         // (where its punch stood: the one thrown here aimed as this one did, so the stand does not jump as it takes over)
                         var old=beat;beat=new Beat(user,start,now-start,yaw,old!=null&&old.is(start)?old.aim:Float.NaN);BEATS.put(user,beat);
                         // its opening shout goes on (it came with the punch's word, or was thrown here)
@@ -334,7 +336,7 @@ public final class DiamondBeatdown {
                     glowAt=Long.MIN_VALUE;
                 }
                 if(beat!=null)beat.opener.cut();
-                beat=new Beat(user,start,now-start,yaw,aim);beat.ready=ready;BEATS.put(user,beat);
+                beat=new Beat(user,start,now-start,yaw,aim);beat.ready=ready;BEATS.put(user,beat);opened(beat);
             }
             case CrazyDiamondBeatdown.LANDED->{
                 if(beat==null||!beat.is(start)||beat.scene)return;
@@ -356,6 +358,13 @@ public final class DiamondBeatdown {
             }
             default->{}
         }
+    }
+    /**
+     * An opening punch begins to be drawn; (2.238.0) time can be erased out of it (King Crimson's clone struck: TimeSkips),
+     * once the server tells of it and until it is stopped short or its cutscene starts.
+     */
+    private static void opened(Beat b){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.blow(b.user,CrazyDiamondRules.BEAT_CUT,CrazyDiamondRules.BEAT_OPENER_LENGTH,()->b.scene||b.here&&b.serverStart==Long.MIN_VALUE||!Float.isNaN(b.stopped)||BEATS.get(b.user)!=b?-1:b.serverAge+ticks-b.received,n->{b.received-=n;b.skipped=true;});
     }
     /** Stopped short now: back to its guard, its shout fading. */
     private static void stop(Beat b){if(Float.isNaN(b.stopped))b.stopped=Math.max(0,b.age(0));if(b.age(0)<LANDS)b.opener.cut();}
@@ -1556,7 +1565,7 @@ public final class DiamondBeatdown {
         var old=BEATS.get(id);if(old!=null)old.opener.cut();
         var beat=new Beat(id,now,0,yaw,GoldCasts.aim(mc,yaw,false));
         beat.here=true;beat.pressedAt=at;beat.prior=glowPrior;beat.ready=glowPrior;
-        BEATS.put(id,beat);
+        BEATS.put(id,beat);opened(beat);
     }
     /** A beatdown predicted here that the server never began ({@code start} its press's tick here): its glow fades, its punch thrown here stops short, its cooldown as it was. */
     static void undo(long start){

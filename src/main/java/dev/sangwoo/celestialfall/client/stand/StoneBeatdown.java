@@ -176,7 +176,7 @@ public final class StoneBeatdown {
 
     /** A beatdown as this client heard of it: its opening punch, and the cutscene if one came of it. */
     public static final class Beat {
-        public final UUID user;public final long start;final long serverAge,received;public final float yaw,aim;final int seed;
+        public final UUID user;public final long start;final long serverAge;long received;public final float yaw,aim;final int seed;
         /** Its way and its right (its user's facing). */
         public final Vec3d f,r;
         /** The punch stopped short (its clock then; NaN: not), landed (NaN: not yet), whom it met (-1 no one) and whether it broke their guard. */
@@ -334,7 +334,7 @@ public final class StoneBeatdown {
                     glowAt=Long.MIN_VALUE;
                 }
                 if(beat!=null){beat.opener.cut();if(beat.blow!=null)beat.blow.fade();}
-                beat=new Beat(user,start,now-start,yaw,aim);beat.ready=ready;BEATS.put(user,beat);
+                beat=new Beat(user,start,now-start,yaw,aim);beat.ready=ready;BEATS.put(user,beat);begun(beat);
                 var p=mc.world==null?null:mc.world.getPlayerByUuid(user);var first=p==null?null:first(mc,p,yaw);
                 beat.target=first==null?-1:first.getId();
             }
@@ -357,6 +357,13 @@ public final class StoneBeatdown {
             }
             default->{}
         }
+    }
+    /**
+     * An opening punch begins to be drawn; (2.238.0) time can be erased out of it (King Crimson's clone struck:
+     * TimeSkips), once the server tells of it. Not the cutscene: none begins with the clone.
+     */
+    private static void begun(Beat b){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.blow(b.user,StoneFreeRules.BEAT_CUT,StoneFreeRules.BEAT_OPENER_LENGTH,()->BEATS.get(b.user)!=b||b.scene||!Float.isNaN(b.stopped)||b.here&&b.serverStart==Long.MIN_VALUE?-1:Math.round(b.age(0)*20),n->b.received-=n);
     }
     /** Stopped short now: back to its guard, its sounds fading. */
     private static void stop(Beat b){
@@ -2187,7 +2194,7 @@ public final class StoneBeatdown {
         var first=first(mc,pl,yaw);
         var beat=new Beat(id,now,0,yaw,aim(pl,yaw,first));
         beat.here=true;beat.pressedAt=at;beat.prior=glowPrior;beat.ready=glowPrior;beat.target=first==null?-1:first.getId();
-        BEATS.put(id,beat);
+        BEATS.put(id,beat);begun(beat);
     }
     /** The first one in the opening punch's way as this client sees them (the server's StoneFreeBeatdown.first, as they stand here now), or null. */
     static LivingEntity first(MinecraftClient mc,PlayerEntity user,float yaw){

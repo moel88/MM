@@ -200,7 +200,9 @@ public final class EngineClient {
     public static boolean free(){
         var mc=MinecraftClient.getInstance();if(mc.world==null)return false;
         long now=now(mc);
-        return !shadow.guarding&&!shadow.dashing(now)&&!shadow.evading(now)&&!shadow.locked(now)&&!HitStunClient.localStunned();
+        return !shadow.guarding&&!shadow.dashing(now)&&!shadow.evading(now)&&!shadow.locked(now)&&!HitStunClient.localStunned()
+            // (2.238.0) nor held by the server to the end of a blow whose own was erased here (King Crimson's clone struck)
+            &&!(mc.player!=null&&TimeSkips.held(mc.player.getUuid()));
     }
     /** The guard key held or let go (sent as it changes and every few ticks while held, as before). */
     public static void guard(boolean held,boolean send){

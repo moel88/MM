@@ -103,7 +103,7 @@ public final class DiamondBreak {
 
     /** One smash as heard. */
     public static final class Smash {
-        final long serverAge,received;final float yaw;final int seed;
+        final long serverAge;long received;final float yaw;final int seed;
         /** (2.229.0) The skin its user's Crazy Diamond is drawn in (DiamondSkin: its fists go by it); set as it begins and every frame it is drawn. */
         public DiamondSkin skin=DiamondSkin.ORIGINAL;
         /** The server's start (its clock), and where the ground breaks (the server's word, or as this client works it out from its player for one drawn here). */
@@ -319,6 +319,15 @@ public final class DiamondBreak {
         if(Math.abs(dy)<1e-4||Math.abs(dy)>8)return null;
         return new Vec3d(0,dy,0);
     }
+    /**
+     * A smash begins to be drawn; (2.238.0) time can be erased out of it (King Crimson's clone struck: TimeSkips) from the
+     * word of its blow until it is stopped short or the stand is gone, as on the server (CrazyDiamondBreak.skip): the
+     * ground is mended, and whoever hangs slammed down, that much sooner.
+     */
+    private static void begun(UUID id,Smash s){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.motion(id,CrazyDiamondRules.BREAK_LENGTH,
+            ()->SMASHES.get(id)!=s||!s.brokeWord||!Float.isNaN(s.stopped)||!Float.isNaN(s.lost)?-1:s.serverAge+StandRush.ticks-s.received,n->s.received-=n);
+    }
     private static void event(MinecraftClient mc,UUID id,int type,long start,long serverNow,float yaw,Vec3d center,long ready,int[] ids,int[] did,int[] planned,double[][] plans){
         var s=SMASHES.get(id);
         switch(type){
@@ -338,7 +347,7 @@ public final class DiamondBreak {
                 }
                 if(s!=null)s.sound.cut();
                 s=new Smash(start,serverNow-start,StandRush.ticks,yaw,center,(int)(start*31+id.getLeastSignificantBits()));s.skin=DiamondSkin.of(id);
-                s.ready=ready;SMASHES.put(id,s);
+                s.ready=ready;SMASHES.put(id,s);begun(id,s);
             }
             case CrazyDiamondBreak.BROKE->{
                 if(s==null||!s.is(start))return;
@@ -712,7 +721,7 @@ public final class DiamondBreak {
             if(old!=null)old.sound.cut();
             var s=new Smash(now,0,StandRush.ticks,yaw,new Vec3d(c[0],c[1],c[2]),(int)(now*31+id.getLeastSignificantBits()));s.skin=DiamondSkin.of(id);
             s.here=true;s.pressedAt=now;s.prior=old==null?0:old.ready;s.ready=s.prior;
-            SMASHES.put(id,s);
+            SMASHES.put(id,s);begun(id,s);
         }
         return did;
     }

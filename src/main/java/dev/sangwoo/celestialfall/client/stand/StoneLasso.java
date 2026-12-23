@@ -82,7 +82,7 @@ public final class StoneLasso {
 
     /** One cast of the lasso, as this client has it. */
     static final class Cast {
-        final long start,serverAge,received;final float yaw;final Vec3d center;final int seed;
+        final long start,serverAge;long received;final float yaw;final Vec3d center;final int seed;
         /** How far off the first one in its way stood as it was thrown (NaN: no one). */
         float aim=Float.NaN;
         /** When it caught, bounced off a guard, caught no one, let go of whom it swung, slammed them down, was stopped short (seconds on its clock; NaN: not). */
@@ -204,7 +204,7 @@ public final class StoneLasso {
         if(type==StoneFreeLasso.CAST){
             c=new Cast(start,serverNow-start,StandRush.ticks,yaw,center,(int)(start*31+id.getLeastSignificantBits()));
             c.aim=aim;c.ready=ready;
-            CASTS.put(id,c);
+            CASTS.put(id,c);begun(id,c);
             return;
         }
         if(c==null||!c.is(start))return;
@@ -239,6 +239,18 @@ public final class StoneLasso {
         }
     }
 
+    /**
+     * A cast begins to be drawn; (2.238.0) time can be erased out of it (King Crimson's clone struck: TimeSkips) while it
+     * swings whom it caught (the swung body may strike the clone: the slam comes that much sooner, as on the server), or
+     * comes home from a loop that caught no one. The local player swung in it is taken on along the path with it.
+     */
+    private static void begun(UUID id,Cast c){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.motion(id,StoneFreeRules.LASSO_LENGTH,()->CASTS.get(id)!=c||!c.caught()||c.freed()||c.stopped()?-1:Math.round(c.age(0)*20),n->{
+            c.received-=n;
+            if(drag!=null&&drag.cast==c&&!drag.let)drag.steps=Math.min(drag.steps+n,StoneFreeRules.LASSO_SWING-1);
+        });
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.blow(id,StoneFreeRules.LASSO_CONTACT,StoneFreeRules.LASSO_CONTACT+StoneFreeRules.LASSO_MISSED,()->CASTS.get(id)!=c||Float.isNaN(c.turned())||c.stopped()?-1:Math.round(c.age(0)*20),n->c.received-=n);
+    }
     /** Whether this client's player has the lasso out (as far as this client knows). */
     public static boolean localLassoing(){
         var mc=MinecraftClient.getInstance();if(mc.player==null)return false;

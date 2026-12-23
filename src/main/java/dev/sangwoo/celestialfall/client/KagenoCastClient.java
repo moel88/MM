@@ -216,6 +216,10 @@ public final class KagenoCastClient {
         StandClient.acceptCast(new StandClient.Cast(d.here,p.getUuid(),mc.world.getRegistryKey().getValue(),skill,0,now,now,StandClient.ticks(),p.getPos(),MathHelper.wrapDegrees(p.getYaw()),targets));
         return d.here;
     }
+    /** (2.238.0) Whether the cast with this id is one drawn here that the server has not told of yet (time erased before its word is not out of it: engine/TimeSkips). */
+    static boolean waiting(UUID id){for(var d:DRAWN)if(id.equals(d.here)&&!d.bound)return true;return false;}
+    /** (2.238.0) Time was erased out of the cast with this id (now {@code age} ticks in): T held's slashes of the time gone were never thrown. */
+    static void skipped(UUID id,int age){for(var d:DRAWN)if(id.equals(d.here))d.judged=Math.max(d.judged,age);}
     /** Whether the cast with this id is one drawn here ahead of the server's word (its sound may fade, KagenoAudio). */
     static boolean predicted(UUID id){for(var d:DRAWN)if(id.equals(d.here))return true;return false;}
 

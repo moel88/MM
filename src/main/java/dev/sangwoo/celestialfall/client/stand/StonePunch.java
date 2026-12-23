@@ -104,7 +104,7 @@ public final class StonePunch {
 
     /** A punch as heard. */
     public static final class Punch {
-        public final long start;final long serverAge,received;final float yaw,aim;final int seed;
+        public final long start;final long serverAge;long received;final float yaw,aim;final int seed;
         /** Its clock (seconds) when it was stopped short (NaN: it was not) and when its blow landed (NaN: not yet). */
         float stopped=Float.NaN,landedAt=Float.NaN;
         /** Whom its blow met (entity id, -1 no one), what it did (StoneFreePunch's), and where they stood as it landed (their feet, how wide and tall they are). */
@@ -232,7 +232,7 @@ public final class StonePunch {
                 p.ready=ready;
                 var user=mc.world.getPlayerByUuid(id);var first=user==null?null:first(mc,user,yaw);
                 p.target=first==null?-1:first.getId();
-                PUNCHES.put(id,p);
+                PUNCHES.put(id,p);begun(id,p);
             }
             case StoneFreePunch.LANDED->{
                 if(p==null||!p.is(start))return;
@@ -250,6 +250,11 @@ public final class StonePunch {
             }
             default->{}
         }
+    }
+
+    /** A punch begins to be drawn; (2.238.0) time can be erased out of it while it is on (King Crimson's clone struck: TimeSkips), once the server tells of it. */
+    private static void begun(UUID id,Punch p){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.blow(id,StoneFreeRules.PUNCH_CONTACT,StoneFreeRules.PUNCH_LENGTH,()->PUNCHES.get(id)!=p||!Float.isNaN(p.stopped)||p.here&&p.serverStart==Long.MIN_VALUE?-1:Math.round(p.age(0)*20),n->p.received-=n);
     }
 
     // ───────────────────────────── the pose ─────────────────────────────
@@ -517,7 +522,7 @@ public final class StonePunch {
             var first=first(mc,pl,yaw);
             var p=new Punch(now,0,StandRush.ticks,yaw,aim(mc,pl,yaw,first),(int)(now*31+id.getLeastSignificantBits()));
             p.here=true;p.pressedAt=now;p.prior=old==null?0:old.ready;p.ready=p.prior;p.target=first==null?-1:first.getId();
-            PUNCHES.put(id,p);
+            PUNCHES.put(id,p);begun(id,p);
         }
         return did;
     }

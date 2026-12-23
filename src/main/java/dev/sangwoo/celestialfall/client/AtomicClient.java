@@ -47,8 +47,21 @@ public final class AtomicClient {
         double radius=Double.isFinite(heardRadius)?heardRadius:CelestialFall.CONFIG.atomicVisualRadius;
         if(CASTS.size()>=4) { var oldest=CASTS.remove(CASTS.keySet().iterator().next());oldest.audio.stop(mc); }
         CASTS.put(id,new Cast(id,p.getUuid(),mc.world.getRegistryKey().getValue(),p.getPos(),p.getYaw(),now,radius));
+        begun(mc,id,p.getUuid(),true);
         return id;
     }
+    /**
+     * An Atomic begins to be drawn; (2.238.0) time can be erased out of it (King Crimson's clone struck: engine/TimeSkips),
+     * once the server tells of it ({@code here}: drawn here ahead of its word) and until it is over: the pillar's last
+     * seconds are left, as on the server (AtomicManager.skip), its recording going on from there.
+     */
+    private static void begun(MinecraftClient mc,UUID id,UUID caster,boolean here){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.motion(caster,AtomicTimeline.CAST_LOCK_END,()->{var c=CASTS.get(id);return c==null||here&&c.server==null?-1:(long)c.age(0);},n->{
+            var c=CASTS.get(id);var on=new Cast(c.id,c.caster,c.dimension,c.origin,c.yaw,c.start-n,c.radius,c.audio);on.server=c.server;CASTS.put(id,on);
+            if(mc.player!=null)on.audio.on(mc,(int)on.age(0),volume(mc,on));
+        });
+    }
+    private static float volume(MinecraftClient mc,Cast s){return (float)(CelestialFall.CONFIG.effectVolume*Math.max(0,1-mc.player.getPos().distanceTo(s.origin)/1600));}
     /**
      * (2.160.0) The server's word of one drawn here (its id {@code server}, its radius): the one drawn here goes on as
      * it is (its id, the seed of its effects, its clock, its sound), answering to the server's id from now; its
@@ -80,6 +93,7 @@ public final class AtomicClient {
                 long begin=age<=3?mc.world.getTime():start;
                 if(CASTS.size()>=4) { var oldest=CASTS.remove(CASTS.keySet().iterator().next());oldest.audio.stop(mc); }
                 CASTS.put(id,new Cast(id,caster,dim,pos,yaw,begin,radius));
+                begun(mc,id,caster,false);
             });
         });
         ClientPlayNetworking.registerGlobalReceiver(CelestialFall.ATOMIC_STOP_PACKET,(mc,h,b,r)->{
@@ -126,8 +140,7 @@ public final class AtomicClient {
         });
         for(Cast s:CASTS.values()) {
             int age=(int)s.age(0);
-            float volume=(float)(CelestialFall.CONFIG.effectVolume*Math.max(0,1-mc.player.getPos().distanceTo(s.origin)/1600));
-            boolean started=s.audio.tick(mc,age,volume);
+            boolean started=s.audio.tick(mc,age,volume(mc,s));
             if(started && age<=AtomicTimeline.AUDIO_START+2)mc.getMusicTracker().stop();
         }
     }

@@ -48,7 +48,13 @@ public final class KagenoClips {
             while(COMBO_STARTS.size()>64)COMBO_STARTS.remove(COMBO_STARTS.keySet().iterator().next());
         }
     }
-    public static void clear(){GUARDS.clear();COMBO_STARTS.clear();FACINGS.clear();BodyGhost.clear();}
+    /** (2.238.0) How many ticks the body's motion in a cast is ahead of the cast's own clock (T: time erased out of his motion, not out of the fire he lit). */
+    private static final java.util.Map<java.util.UUID,Integer> AHEAD=new java.util.LinkedHashMap<>();
+    /** Takes the body's motion in the cast {@code id} {@code n} ticks on. */
+    public static void ahead(java.util.UUID id,int n){AHEAD.merge(id,n,Integer::sum);while(AHEAD.size()>32)AHEAD.remove(AHEAD.keySet().iterator().next());}
+    /** How far into its motion a cast's body is (ticks). */
+    private static float motion(StandClient.Cast cast,float delta){return cast.age(delta)+(AHEAD.isEmpty()?0:AHEAD.getOrDefault(cast.id(),0));}
+    public static void clear(){GUARDS.clear();COMBO_STARTS.clear();FACINGS.clear();AHEAD.clear();BodyGhost.clear();}
     /** Client tick: remembers when each stand user raised and lowered the guard. */
     public static void trackGuards(net.minecraft.client.MinecraftClient mc){
         if(mc.world==null){GUARDS.clear();return;}long now=mc.world.getTime();
@@ -73,7 +79,7 @@ public final class KagenoClips {
     /** Latest cast whose body clip is still playing (the input window can end before the follow-through). */
     public static StandClient.Cast animated(java.util.UUID id){
         StandClient.Cast best=null;
-        for(var c:StandClient.CASTS.values())if(c.caster().equals(id)&&c.age(0)<clip(c.skill(),c.combo()).length()*20+1)best=c;
+        for(var c:StandClient.CASTS.values())if(c.caster().equals(id)&&motion(c,0)<clip(c.skill(),c.combo()).length()*20+1)best=c;
         // Lee So-sang's sword's hits (2.77.0): their swings drive the body the same way
         var swing=dev.sangwoo.celestialfall.client.isosang.IsosangClient.animated(id);
         // X Chara's knife's hits (2.114.0): the same
@@ -85,7 +91,7 @@ public final class KagenoClips {
     private static final Anim STILL=Anim.of(k(0,IDLE),k(.5,IDLE));
     public static Anim clip(int skill,int combo){var s=KagenoSkills.of(skill);var c=s==null?null:s.clip(combo);return c==null?STILL:c;}
     public static R6.Frame action(StandClient.Cast cast,float delta){
-        float sec=cast.age(delta)/20f;var anim=clip(cast.skill(),cast.combo());
+        float sec=motion(cast,delta)/20f;var anim=clip(cast.skill(),cast.combo());
         // (2.113.0) Lee So-sang's H: its ending (the flare, her drop) as its gauge runs dry, whenever that is
         var frame=cast.skill()==dev.sangwoo.celestialfall.isosang.IsosangRules.SKILL&&cast.combo()==dev.sangwoo.celestialfall.isosang.IsosangRules.FORMATION
             ?dev.sangwoo.celestialfall.client.isosang.IsosangClient.formationFrame(cast,anim,sec):anim.frame(sec);

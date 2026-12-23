@@ -95,6 +95,8 @@ public final class CrimsonErase {
         double jumpAt=Double.NaN;float stabbedAt=Float.NaN,tornAt=Float.NaN,overAt=Float.NaN;
         /** How it went (KingCrimsonErase's), and whether it was taken back here (the server never began it). */
         int how;boolean undone;
+        /** (2.238.0) Seconds of the stand's going home erased (it met the clone of another King Crimson's user: TimeSkips). */
+        float erased;
         /** How tall whom it is for is (blocks). */
         float height=1.8f;
         /** The stand as it was last drawn before the jump: where, facing, and its look (null: it was not). */
@@ -192,9 +194,17 @@ public final class CrimsonErase {
             if(e!=null&&e.time!=null)e.time.fade();
             e=new Erase(w.start,w.now-w.start,StandRush.ticks,(int)(w.start*31+id.getLeastSignificantBits()));
             e.pictured=CrimsonPunch.own(mc,id)&&w.now-w.start<6;
-            ERASES.put(id,e);
+            ERASES.put(id,e);begun(id,e);
         }
         tell(mc,id,e,w);
+    }
+    /**
+     * One begins to be drawn; (2.238.0) time can be erased out of what is left of it once its arm has met no one (another
+     * King Crimson's clone, which it goes through as through air: TimeSkips): the stand's way home. Not its user's camera's.
+     */
+    private static void begun(UUID id,Erase e){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.motion(id,Math.round(CUT_BACK*20),
+            ()->ERASES.get(id)!=e||e.undone||Float.isNaN(e.overSince())||!Float.isNaN(e.tornAt)?-1:Math.round((e.age(0)-e.overAt+e.erased)*20),n->e.erased+=n/20f);
     }
     /** What a word tells of {@code e} that was not known here yet. */
     private static void tell(MinecraftClient mc,UUID id,Erase e,Word w){
@@ -338,7 +348,7 @@ public final class CrimsonErase {
     /** How much of what it was let go of short has it still, {@code u} seconds after the jump ({@code over}: when it was over; NaN: not). One whose arm was in them (torn out by then) tears it out to the end. */
     private static float cutShort(Erase e,float u,float seconds){
         float over=e.overSince();
-        return Float.isNaN(over)||!Float.isNaN(e.tornAt)?1:1-smooth((u-over)/seconds);
+        return Float.isNaN(over)||!Float.isNaN(e.tornAt)?1:1-smooth((u-over+e.erased)/seconds);
     }
     static float has(Erase e,float u){return (1-smooth((into(u,e.tornAt)-CrimsonMoves.REST+.2f)/.25f))*cutShort(e,u,CUT);}
     /** How far from its user's shoulder at its place behind them it is (0 to 1): there at once, as time jumps. */
@@ -347,7 +357,7 @@ public final class CrimsonErase {
         if(t<0)return false;
         if(Float.isNaN(u))return !e.over()||t<e.overAt+CUT;
         float over=e.overSince();
-        if(!Float.isNaN(over)&&Float.isNaN(e.tornAt))return u<over+CUT_BACK;
+        if(!Float.isNaN(over)&&Float.isNaN(e.tornAt))return u+e.erased<over+CUT_BACK;
         return into(u,e.tornAt)<BACK;
     }
     /** What it has the stand do this frame: its stances over the pose it had, and its place. Returns whether it shows. */
@@ -659,7 +669,7 @@ public final class CrimsonErase {
             var old=ERASES.get(id);if(old!=null&&old.time!=null)old.time.fade();
             var n=new Erase(now,0,StandRush.ticks,(int)(now*31+id.getLeastSignificantBits()));
             n.here=n.pictured=true;n.pressedAt=now;n.target=e.getId();n.height=e.getHeight();n.spot=e.getPos();n.from=n.to=pl.getPos();n.yaw=e.getBodyYaw();
-            ERASES.put(id,n);
+            ERASES.put(id,n);begun(id,n);
         }
         return did;
     }

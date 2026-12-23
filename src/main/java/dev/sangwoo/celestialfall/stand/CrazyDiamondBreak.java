@@ -76,6 +76,8 @@ public final class CrazyDiamondBreak {
     private static final class Smash {
         final ServerWorld world;
         long start=Long.MIN_VALUE/4,ready;float yaw;Vec3d center=Vec3d.ZERO;
+        /** (2.238.0) Ticks erased out of it (engine.TimeSkip): its clients know it by the start it had, start+skipped. */
+        long skipped;
         /** How far it has gone: the ground broken, mended (whom it threw slammed down), the slam landed; over (stopped, lost or ended). */
         boolean broke,restored,slammed,over=true;
         /** The press's delta (engine.Rewind.delta; negative: untimed): whom the blow reaches is judged where its presser saw them. */
@@ -111,6 +113,7 @@ public final class CrazyDiamondBreak {
     public static void initialize(){
         ServerPlayNetworking.registerGlobalReceiver(ENGINE,(server,player,handler,buf,response)->{});
         ServerTickEvents.END_SERVER_TICK.register(CrazyDiamondBreak::tick);
+        dev.sangwoo.celestialfall.engine.TimeSkip.register(CrazyDiamondBreak::skip);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
             var s=SMASHES.remove(handler.player.getUuid());
             if(s!=null&&s.broke&&!s.restored)lost(server,handler.player.getUuid(),s,s.world.getTime());
@@ -177,7 +180,7 @@ public final class CrazyDiamondBreak {
         if(StarPlatinumTimeStop.holds(p)||StarPlatinumBeatdown.involved(p))return false;
         var s=state(p);long now=p.getWorld().getTime();boolean free=NoCooldownState.enabled(p);
         if(s.active(now)||now<s.ready&&!free)return false;
-        s.start=now;s.player=p;s.yaw=MathHelper.wrapDegrees(p.getYaw());
+        s.start=now;s.skipped=0;s.player=p;s.yaw=MathHelper.wrapDegrees(p.getYaw());
         double[] c=breakCenter(p.getX(),p.getY(),p.getZ(),s.yaw);s.center=new Vec3d(c[0],c[1],c[2]);
         s.broke=s.restored=s.slammed=false;s.over=false;s.lifted.clear();
         s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
@@ -192,6 +195,17 @@ public final class CrazyDiamondBreak {
         var s=SMASHES.get(p.getUuid());long now=p.getWorld().getTime();
         if(s==null||s.world!=p.getServerWorld()||s.over||s.broke)return;
         stop(p,s,now);
+    }
+    /**
+     * (2.238.0) Its user's time is erased (engine.TimeSkip) with the ground broken (the blow met King Crimson's clone): what
+     * was left of holding everyone up is gone, the ground is mended that much sooner, and it is over, and ready again, as
+     * much sooner.
+     */
+    private static void skip(ServerPlayerEntity p,long now){
+        var s=SMASHES.get(p.getUuid());
+        if(s==null||s.world!=p.getServerWorld()||s.over||!s.broke)return;
+        int n=dev.sangwoo.celestialfall.engine.TimeSkip.ticks(now-s.start,BREAK_LENGTH);
+        s.start-=n;s.skipped+=n;s.ready-=n;
     }
     /** Stopped short before the blow: nothing breaks, its cooldown runs from now. */
     private static void stop(ServerPlayerEntity p,Smash s,long now){
@@ -296,6 +310,8 @@ public final class CrazyDiamondBreak {
         // a player: their own client lifts them, the server sees where late: off flat from where they stood, or (once they
         // hang, well past the time the word and their moves take) off up or down from where they should hang
         if(Math.hypot(e.getX()-l.base.x,e.getZ()-l.base.z)>OFF_PLAN)return true;
+        // (2.238.0: with time erased out of it their client has yet to have them as high as it has them now)
+        if(s.skipped>0)return false;
         return ticks>=LIFT_TICKS+20&&Math.abs(e.getY()-l.at(ticks).y)>OFF_PLAN;
     }
     /**
@@ -416,7 +432,7 @@ public final class CrazyDiamondBreak {
             if(!near||!ServerPlayNetworking.canSend(viewer,EVENT))continue;
             var b=PacketByteBufs.create();
             b.writeByte(type);b.writeUuid(user);b.writeIdentifier(world.getRegistryKey().getValue());
-            b.writeLong(s.start);b.writeLong(now);b.writeFloat(s.yaw);
+            b.writeLong(s.start+s.skipped);b.writeLong(now+s.skipped);b.writeFloat(s.yaw);
             b.writeDouble(s.center.x);b.writeDouble(s.center.y);b.writeDouble(s.center.z);
             // (its ready tick: none under /botand nocooldown, as Gold Experience's tree tells it, so the cooldown list shows no
             // box for it; the server still holds it to the one under way)

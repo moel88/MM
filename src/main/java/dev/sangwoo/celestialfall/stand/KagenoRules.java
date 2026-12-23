@@ -56,6 +56,18 @@ public final class KagenoRules {
      * last wisps die out (user request, 2.44.0: it ran on to 6.2 s with nothing left to see, so its cooldown began late).
      */
     public static final int[] DURATION={24,78,80,98,58,92,600,116,468,389};
+    /**
+     * (2.238.0) How long each skill's attack is as time is erased out of it (engine.TimeSkip: only its last fifth is left),
+     * in ticks: E, R, T held, Y and H so long that what is left begins just short of their last blow (E's finisher, R's
+     * release, T held's spin cut, Y's launch, H's beam), which still lands. M1's and T's are their user's own motion only:
+     * M1's blow is its last, and T's fire burns on where it was lit, for its own time. 0: no attack (Q, P), or its own
+     * (G: AtomicTimeline).
+     */
+    static final int[] SPAN={19,67,46,19,37,34,0,114,0,0};
+    /** The same of {@code skill} (M1's fourth hit, {@code combo}, runs a little longer). */
+    public static int span(int skill,int combo){return skill==M1&&combo==4?21:SPAN[skill];}
+    /** Whether the server takes this skill on as time is erased out of it (it has blows of its own to come); of the others only the picture is. */
+    public static boolean skips(int skill){return skill!=M1&&skill!=T&&SPAN[skill]>0;}
     /** E: barrage ticks 0.262 s apart from 0.8 s, finisher (guard break) with the crescent at 2.9 s. */
     static final int[] E_TICKS={16,21,26,32,37,42,47};
     public static final int E_FINISH=58;

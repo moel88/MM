@@ -103,6 +103,7 @@ public final class CelestialFall implements ModInitializer {
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(entries -> { entries.add(ASTRAL_SIGIL); entries.add(ATOMIC_SWORD); entries.add(HEAVEN_SWORD); });
         ServerTickEvents.END_SERVER_TICK.register(SpellManager::tick);
         ServerTickEvents.END_SERVER_TICK.register(AtomicManager::tick);
+        dev.sangwoo.celestialfall.engine.TimeSkip.register(AtomicManager::skip);
         ServerTickEvents.END_SERVER_TICK.register(HeavenManager::tick);
         ServerTickEvents.END_SERVER_TICK.register(NoCooldownState::tick);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> { SpellManager.clear(); AtomicManager.clear(); HeavenManager.clear(); });

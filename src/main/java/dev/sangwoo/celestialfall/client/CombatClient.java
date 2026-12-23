@@ -100,7 +100,8 @@ public final class CombatClient {
                 guardUpAt,perfectAt,evadeStart,evadeReady,evadeForward,evadeSide,ackSeq,ackOk,queued,swing);
             mc.execute(()->{
                 if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dimension))return;
-                STATES.put(id,s);
+                var was=STATES.put(id,s);
+                if(s.attack()>0&&s.attack()<=4&&(was==null||was.attackStart()!=s.attackStart()))begun(id,s);
                 // (2.157.0) its own player's: the prediction checks itself against it
                 if(mc.player!=null&&mc.player.getUuid().equals(id))dev.sangwoo.celestialfall.client.engine.EngineClient.server(s);
             });
@@ -111,7 +112,28 @@ public final class CombatClient {
         ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->clear());
         HudRenderCallback.EVENT.register(CombatClient::hud);
     }
-    public static void clear(){STATES.clear();MOVEMENT.clear();DASH_INPUT.clear();guardHeld=false;world=null;PoseBlend.clear();dev.sangwoo.celestialfall.client.engine.EngineClient.clear();}
+    /** (2.238.0) How far on time erased has taken the motion of someone's bare punch, the one that began (as drawn here) at {@code start}. */
+    private record Ahead(long start,int ticks){}
+    private static final Map<UUID,Ahead> AHEAD=new HashMap<>();
+    /**
+     * A bare punch the server tells of; (2.238.0) time can be erased out of its motion (King Crimson's clone struck:
+     * engine.TimeSkips), drawn here from the server's word or, its own player's, as predicted: that one if it is the same
+     * punch (one pressed since began after the time erased). The motion alone: the next punch begins when it would have.
+     */
+    private static void begun(UUID id,Snapshot punch){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.motion(id,CombatState.DURATION[punch.attack()],()->{
+            var mc=MinecraftClient.getInstance();var told=STATES.get(id);
+            if(mc.world==null||told==null||told.attack()==0||told.attackStart()!=punch.attackStart())return -1;
+            var drawn=snapshot(id);
+            return drawn.attack()==told.attack()?(long)attackAge(id,drawn,mc.world.getTime()):-1;
+        },n->AHEAD.put(id,new Ahead(snapshot(id).attackStart(),n)));
+    }
+    /** How far into its motion a player's bare punch is (ticks). */
+    private static float attackAge(UUID id,Snapshot s,double now){
+        var a=AHEAD.get(id);
+        return s.attackAge(now)+(a!=null&&a.start==s.attackStart()?a.ticks:0);
+    }
+    public static void clear(){STATES.clear();MOVEMENT.clear();AHEAD.clear();DASH_INPUT.clear();guardHeld=false;world=null;PoseBlend.clear();dev.sangwoo.celestialfall.client.engine.EngineClient.clear();}
     public static void dashKey(long window,int key,int scanCode,int action) {
         var mc=MinecraftClient.getInstance();
         if(DASH==null||window!=mc.getWindow().getHandle()||!DASH.matchesKey(key,scanCode))return;
@@ -234,7 +256,7 @@ public final class CombatClient {
             // toward that and left Minecraft turning it toward the way walked, so a sidestep stood about 45° round.
             if(animate(p))p.bodyYaw=p.getYaw();
         }
-        if(ticks%100==0){MOVEMENT.keySet().retainAll(alive);STATES.keySet().retainAll(alive);}
+        if(ticks%100==0){MOVEMENT.keySet().retainAll(alive);STATES.keySet().retainAll(alive);AHEAD.keySet().retainAll(alive);}
     }
     private static float approach(float a,float b,float step){return MathHelper.lerp(step,a,b);}
     /** How much a player is walking (0 still, 1 at walking pace or faster), eased over a few ticks like the walk cycle's stride. */
@@ -260,7 +282,8 @@ public final class CombatClient {
         // (2.157.0) the evasive's dash
         if(s.evading(now))return "evade"+s.evadeStart();
         if(s.dashAge(now)>=0&&s.dashAge(now)<CombatState.DASH_TICKS)return "dash"+s.dashStart();
-        if(s.attack>0&&s.attack<=4&&s.attackAge(now)>=0&&s.attackAge(now)<CombatState.DURATION[s.attack])return "attack"+s.attackStart();
+        float punch=attackAge(p.getUuid(),s,now);
+        if(s.attack>0&&s.attack<=4&&punch>=0&&punch<CombatState.DURATION[s.attack])return "attack"+s.attackStart();
         return "base";
     }
     /** Ticks to fade into a state: a flinch lands at once, a punch or dash quickly, anything else gently. */
@@ -319,12 +342,13 @@ public final class CombatClient {
         // (2.157.0) the evasive: the dash's flight, quicker (its six ticks over the dash's seven)
         if(s.evading(now))return MotionClips.dash(s.evadeAge(now)*CombatState.DASH_TICKS/dev.sangwoo.celestialfall.engine.Defense.EVADE_TICKS,s.evadeForward(),s.evadeSide());
         if(s.dashAge(now)>=0&&s.dashAge(now)<CombatState.DASH_TICKS)return MotionClips.dash(s.dashAge(now),s.forward,s.side);
-        if(s.attack>0&&s.attack<=4&&s.attackAge(now)>=0&&s.attackAge(now)<CombatState.DURATION[s.attack]) {
-            MotionPose attack=MotionClips.attack(s.attack,s.attackAge(now));
+        float punch=attackAge(p.getUuid(),s,now);
+        if(s.attack>0&&s.attack<=4&&punch>=0&&punch<CombatState.DURATION[s.attack]) {
+            MotionPose attack=MotionClips.attack(s.attack,punch);
             // Keep the moving feet underneath an upper-body punch rather than skating in a fixed stance.
             for(int i=4;i<6;i++)for(int j=0;j<3;j++)attack.joint[i][j]=MathHelper.lerp(m.amount*.7f,attack.joint[i][j],base.joint[i][j]);
             for(int i=0;i<2;i++)attack.knee[i]=MathHelper.lerp(m.amount*.7f,attack.knee[i],base.knee[i]);
-            return MotionPose.blend(base,attack,MotionClips.smooth(s.attackAge(now)/2));
+            return MotionPose.blend(base,attack,MotionClips.smooth(punch/2));
         }
         // The guard eases in and out between ticks too, so it does not step 20 times a second.
         float guard=MathHelper.lerp(delta,m.previousGuard,m.guard);

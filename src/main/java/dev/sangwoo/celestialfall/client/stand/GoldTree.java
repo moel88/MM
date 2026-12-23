@@ -72,6 +72,8 @@ public final class GoldTree {
          * burst: what bursts and whom it strikes is the server's, and comes when it says (its clock is the server's then).
          */
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE,prior;float cap=Float.NaN;
+        /** (2.238.0) Seconds erased out of the stand's own motion (TimeSkips): the stand is that much further on than this clock, which the tree, its light and its sounds keep. */
+        float ahead;
         /** (2.160.0) Whether it is the H the server began at {@code s} (its start there: one drawn here knows it once told). */
         boolean is(long s){return start==s||serverStart==s;}
         /** (2.160.0) Its clock is {@code serverNow-start} ticks now (the server's word): no longer held. */
@@ -134,11 +136,11 @@ public final class GoldTree {
                     if(here==dev.sangwoo.celestialfall.engine.CastPrediction.NONE){PREDICTION.took(start,mc.world.getTime());t=TREES.get(maker);}
                     else if(t!=null&&t.here&&t.pressedAt==here){t.serverStart=start;t.ready=ready;return;}
                 }
-                if(t!=null)t.sound.cut();t=new Tree(start,serverNow-start,StandRush.ticks,yaw,at);t.ready=ready;t.skin=GoldSkin.of(maker);TREES.put(maker,t);
+                if(t!=null)t.sound.cut();t=new Tree(start,serverNow-start,StandRush.ticks,yaw,at);t.ready=ready;t.skin=GoldSkin.of(maker);TREES.put(maker,t);begun(maker,t);
             }
             case GoldExperienceTree.BURST->{
                 // (one who came near it only now hears the burst alone)
-                if(t==null||!t.is(start)){if(t!=null)t.sound.cut();t=new Tree(start,serverNow-start,StandRush.ticks,yaw,at);t.skin=GoldSkin.of(maker);TREES.put(maker,t);}
+                if(t==null||!t.is(start)){if(t!=null)t.sound.cut();t=new Tree(start,serverNow-start,StandRush.ticks,yaw,at);t.skin=GoldSkin.of(maker);TREES.put(maker,t);begun(maker,t);}
                 // (2.160.0) one drawn here held just before its burst: its clock is the server's from now on
                 if(t.here)t.rebase(serverNow-start);
                 t.burst=(serverNow-start)/20f;t.tree=tree;t.spot=at;t.ready=ready;t.hits.clear();t.hits.addAll(hits);
@@ -194,6 +196,14 @@ public final class GoldTree {
 
     // ───────────────────────────── what others ask ─────────────────────────────
 
+    /**
+     * (2.238.0) An H begins to be drawn: time can be erased out of the stand's own motion (King Crimson's clone struck:
+     * TimeSkips), down on its knee and up again, once the server tells of it and until it is stopped short.
+     */
+    private static void begun(UUID id,Tree t){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.motion(id,Math.round((RISE_FROM+RISE)*20),
+            ()->TREES.get(id)!=t||!Float.isNaN(t.stopped)||t.here&&t.serverStart==Long.MIN_VALUE?-1:Math.round((t.age(0)+t.ahead)*20),n->t.ahead+=n/20f);
+    }
     /** (2.160.0) Whether {@code id} is the local player's, their H predicted here (the server takes the engine's input). */
     private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&GoldCasts.engine();}
     /** (2.160.0) Whether this H's tree still stands (as far as this client knows: from its burst till it has withered back into the ground). */
@@ -216,7 +226,7 @@ public final class GoldTree {
             if(old!=null)old.sound.cut();
             var t=new Tree(now,0,StandRush.ticks,net.minecraft.util.math.MathHelper.wrapDegrees(pl.getYaw()),pl.getPos());
             t.here=true;t.pressedAt=now;t.prior=old==null?0:old.ready;t.ready=t.prior;t.cap=HELD;t.skin=GoldSkin.of(id);
-            TREES.put(id,t);
+            TREES.put(id,t);begun(id,t);
         }
         return did;
     }
@@ -287,13 +297,14 @@ public final class GoldTree {
     static float leaves(Tree t){return rises(t)+LEAVE;}
     /** How far down on its knee, its palm on the ground, it is {@code a} seconds in (0 at rest, 1 kneeling). */
     public static float kneel(Tree t,float a){
+        a+=t.ahead;
         float down=smooth(a/TOUCH);
         return down*(1-smooth((a-rises(t))/riseTakes(t)));
     }
     /** How far it is pinned to the ground where it touched it (1 there; 0 following its user wherever they are). */
-    static float pinned(Tree t,float a){return 1-smooth((a-rises(t))/(riseTakes(t)*.8f));}
+    static float pinned(Tree t,float a){return 1-smooth((a+t.ahead-rises(t))/(riseTakes(t)*.8f));}
     /** Whether it shows in it {@code a} seconds in. */
-    static boolean shows(Tree t,float a){return a>=0&&a<=leaves(t)+RETURN;}
+    static boolean shows(Tree t,float a){return a>=0&&a+t.ahead<=leaves(t)+RETURN;}
     /** Adds its stances {@code a} seconds in into {@code w}: from its rest down on its knee, and back. */
     public static void stances(Tree t,float a,float[] w){float k=kneel(t,a);w[GROUND]+=k;w[IDLE]+=1-k;}
     /**
@@ -304,15 +315,16 @@ public final class GoldTree {
         float a=t.age(delta);if(!shows(t,a))return false;
         java.util.Arrays.fill(scratch,0);
         stances(t,a,scratch);
-        float in=smooth(a/TAKE)*(1-smooth((a-leaves(t))/RETURN));
+        float in=smooth(a/TAKE)*(1-smooth((a+t.ahead-leaves(t))/RETURN));
         for(int i=0;i<scratch.length;i++)look.weights[i]=look.weights[i]*(1-in)+scratch[i]*in;
-        shape.engage=smooth(a/COME)*(1-smooth((a-leaves(t))/RETURN));
+        shape.engage=smooth(a/COME)*(1-smooth((a+t.ahead-leaves(t))/RETURN));
         shape.yaw=t.yaw;shape.side=SIDE;shape.ahead=AHEAD;shape.inward=1;shape.raise=(float)-StandPresence.UP;shape.lean=0;
         shape.pin(t.spot,pinned(t,a));
         return true;
     }
     /** How brightly its aura burns (0 to 1): up as its palm goes to the ground, at its height as the tree bursts up, then dying away. */
     static float glow(Tree t,float a){
+        a+=t.ahead;
         float up=smooth((a-.12f)/(BURST-.12f)),off=1-smooth((a-BURST)/.6f);
         if(!Float.isNaN(t.stopped))off=Math.min(off,1-smooth((a-t.stopped)/.2f));
         return up*off;

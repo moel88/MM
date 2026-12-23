@@ -117,7 +117,7 @@ public final class GoldBeatdown {
 
     /** A beatdown as this client heard of it: its opening punch, and the cutscene if one came of it. */
     public static final class Beat {
-        public final UUID user;public final long start;final long serverAge,received;public final float yaw,aim;final int seed;
+        public final UUID user;public final long start;final long serverAge;long received;public final float yaw,aim;final int seed;
         /** (2.156.0) The skin its user's Gold Experience is drawn in (GoldSkin: its fists and size go by it); set as it begins and every frame it is drawn. */
         public GoldSkin skin=GoldSkin.ORIGINAL;
         /** Its way and its right. */
@@ -133,6 +133,8 @@ public final class GoldBeatdown {
         /** When it ended (seconds; NaN while it runs) and whether it was cut short. */
         float ended=Float.NaN;boolean cut;
         boolean cried;StandAttack.Shout voice;
+        /** (2.238.0) Time was erased out of its opening punch here: its clock is not the server's (a cutscene of it is drawn anew from the word). */
+        boolean skipped;
         /** The world tick G is ready again (0: not known, the cutscene still on). */
         long ready;
         /**
@@ -201,7 +203,7 @@ public final class GoldBeatdown {
                 if(type==GoldExperienceBeatdown.START){
                     var beat=BEATS.get(user);
                     // (2.160.0) the cutscene is the server's: one whose punch was drawn here is drawn from its word, as for anyone
-                    if(beat==null||!beat.is(start)||beat.here){beat=new Beat(user,start,now-start,yaw,Float.NaN);BEATS.put(user,beat);}
+                    if(beat==null||!beat.is(start)||beat.here||beat.skipped){beat=new Beat(user,start,now-start,yaw,Float.NaN);BEATS.put(user,beat);}
                     beat.victim=victim;beat.victimId=victimId;beat.from=from;beat.victimFrom=victimFrom;beat.hold=hold;beat.drift=drift;beat.lift=lift;beat.high=Math.max(lift,high);beat.land=land;beat.damage=damage;
                     beat.scene=true;beat.sceneAt=Math.max(CUT,beat.age(0));beat.landedAt=CUT;beat.met=victim;beat.ready=0;
                     beat.above=above(mc.world,beat);
@@ -239,7 +241,7 @@ public final class GoldBeatdown {
                     glowAt=Long.MIN_VALUE;
                 }
                 var old=beat;
-                beat=new Beat(user,start,now-start,yaw,aim);beat.ready=ready;BEATS.put(user,beat);
+                beat=new Beat(user,start,now-start,yaw,aim);beat.ready=ready;BEATS.put(user,beat);begun(beat);
                 if(old!=null&&old.voice!=null)old.voice.fade();
             }
             case GoldExperienceBeatdown.LANDED->{
@@ -262,6 +264,11 @@ public final class GoldBeatdown {
             }
             default->{}
         }
+    }
+    /** (2.238.0) An opening punch begins to be drawn: time can be erased out of it (King Crimson's clone struck: TimeSkips), once the server tells of it, until it is stopped short or a cutscene comes of it. */
+    private static void begun(Beat b){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.blow(b.user,BEAT_CUT,BEAT_OPENER_LENGTH,
+            ()->BEATS.get(b.user)!=b||b.scene||!Float.isNaN(b.stopped)||b.here&&b.serverStart==Long.MIN_VALUE?-1:b.serverAge+ticks-b.received,n->{b.received-=n;b.skipped=true;});
     }
     /** (2.160.0) Whether {@code b} is an opening punch thrown here as its glow ended whose word (OPEN) has not come yet (and lately: one the server never threw is let be). */
     private static boolean awaited(Beat b){return b!=null&&b.here&&b.serverStart==Long.MIN_VALUE&&!b.scene&&b.age(0)<BEAT_OPENER_LENGTH/20f;}
@@ -1010,7 +1017,7 @@ public final class GoldBeatdown {
         var old=BEATS.get(id);if(old!=null&&old.voice!=null)old.voice.fade();
         var beat=new Beat(id,now,0,yaw,GoldCasts.aim(mc,yaw,false));
         beat.here=true;beat.pressedAt=at;beat.prior=glowPrior;beat.ready=glowPrior;
-        BEATS.put(id,beat);
+        BEATS.put(id,beat);begun(beat);
     }
     /** (2.160.0) A beatdown predicted here that the server never began (CastPrediction: {@code start} its press's tick here): its glow fades as one cut short, its punch thrown here stops short, its cooldown as it was. */
     static void undo(long start){
