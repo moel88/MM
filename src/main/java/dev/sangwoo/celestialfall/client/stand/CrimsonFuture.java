@@ -458,7 +458,8 @@ public final class CrimsonFuture {
         for(var t:all){
             if(t.ghost==null||t.there<.5f||t.failed)continue;
             float share=(float)(t.head-Math.floor(t.head));
-            try{t.ghost.draw(mc,camera.subtract(t.parting(delta)),share,layer->new Red(c.consumers().getBuffer(layer),view,turn),p->{});phantoms++;}
+            // (faces of bodies only: not its name, its shadow, a glint)
+            try{t.ghost.draw(mc,camera.subtract(t.parting(delta)),share,layer->layer.getVertexFormat()!=VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL?CrimsonShot.NOTHING:new Red(c.consumers().getBuffer(layer),view,turn),p->{});phantoms++;}
             catch(Exception|LinkageError e){t.failed=true;CelestialFall.LOGGER.error("What will be is not shown any more",e);}
         }
         var into=c.consumers().getBuffer(net.minecraft.client.render.RenderLayer.getEntityCutoutNoCull(WHITE));to=new Lit(into,view,turn);

@@ -64,7 +64,7 @@ final class CrimsonShot {
             :layer.toString().startsWith("RenderType[eyes")||layer.toString().startsWith("RenderLayer[eyes")?LIGHT:SOLID;
         KINDS.put(layer,is);return is;
     }
-    private static final VertexConsumer NOTHING=new VertexConsumer(){
+    static final VertexConsumer NOTHING=new VertexConsumer(){
         @Override public VertexConsumer vertex(double x,double y,double z){return this;}
         @Override public VertexConsumer color(int r,int g,int b,int a){return this;}
         @Override public VertexConsumer texture(float u,float v){return this;}

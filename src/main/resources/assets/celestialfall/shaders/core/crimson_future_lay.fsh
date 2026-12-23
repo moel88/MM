@@ -40,6 +40,8 @@ void main() {
     float d = texelFetch(Sampler2, p, 0).r, me = away(texelFetch(Sampler1, p, 0).r), world = away(d);
     float seen = smoothstep(-0.02, 0.07 + 0.002 * me, world - me);
     if (mark && !pane) seen = max(seen, 0.6);
+    // (a pane lies a hair over the ground: that near it would be half there, and brown over grass)
+    if (pane) seen = smoothstep(-0.03, 0.0, world - me);
     if (seen <= 0.0) discard;
 
     float past = me + (mark ? 0.03 : 0.05) + 5.0 * me * Lens.z;
@@ -48,8 +50,8 @@ void main() {
     vec3 behind = texelFetch(Sampler3, p, 0).rgb;
     vec3 glass = mix(vec3(0.11, 0.0, 0.03), vec3(1.0, 0.24, 0.36), dot(behind, vec3(0.3, 0.5, 0.2)));
     if (pane) {
-        // (the ground keeps its grain; its green goes, or grass under it would be brown)
-        vec3 red = behind * vec3(1.15, 0.3, 0.48) + vec3(0.32, 0.0, 0.10) + vec3(0.25, 0.22, 0.25) * c.g;
+        // (the ground keeps its grain, not its colour)
+        vec3 red = dot(behind, vec3(0.3, 0.55, 0.15)) * vec3(1.0, 0.16, 0.42) + vec3(0.30, 0.0, 0.09) + vec3(0.25, 0.22, 0.25) * c.g;
         fragColor = vec4(mix(behind, red, c.b), seen);
         return;
     }
