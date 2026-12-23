@@ -2401,7 +2401,7 @@ public final class SkillShots implements ClientModInitializer {
                     // clone stands there and it is away in the time erased, where "FAKEKGO@n" walks it for "frn" ticks (40),
                     // "fspd" blocks a second (4.317) the way "fdir" degrees (90) round from the player's facing, as its own
                     // client's moves would (what one who strikes the clone sees: punch it with CLICK)
-                    if(what.equals("FAKEKY")){if(age==at)server(p->{boolean ok=fakePlayer!=null&&dev.sangwoo.celestialfall.stand.KingCrimsonClone.request(fakePlayer);log.append("  fake Y ").append(ok?"at ":"refused at ").append(age).append('\n');});continue;}
+                    if(what.equals("FAKEKY")){if(age==at)server(p->{boolean ok=fakePlayer!=null&&dev.sangwoo.celestialfall.stand.KingCrimsonClone.request(fakePlayer,false);log.append("  fake Y ").append(ok?"at ":"refused at ").append(age).append('\n');});continue;}
                     if(what.equals("FAKEKGO")){int n=(int)opt("frn",40);if(age>=at&&age<at+n){boolean first=age==at;server(p->{var fake=fakePlayer;if(fake==null)return;
                             var d=dev.sangwoo.celestialfall.stand.KingCrimsonClone.describe(fake);if(d==null||d[0]<1)return;
                             if(first)fakeRunYaw=p.getYaw()+(float)opt("fdir",90);

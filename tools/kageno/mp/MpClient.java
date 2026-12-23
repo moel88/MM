@@ -1402,19 +1402,21 @@ public final class MpClient implements ClientModInitializer {
      * King Crimson's Y, the clone and the time erased (2.236.0, MP_ONLY=crimsony): the caster takes King Crimson, the
      * watcher no stand, the cooldowns on, the watcher 3 blocks in front ("DIST3" after "SOUTH"). Y with the stand in:
      * nothing. Q, Y: the time erased on the caster's screen at once, its body left standing for the watcher; W up to the
-     * watcher and two punches at it, then on through it: nothing on the watcher, nothing told of where the caster is; over
+     * watcher, two punches and R tapped at it, then on through it: nothing on the watcher, nothing told of where the caster is; over
      * 100 ticks after the press, the caster seen where it walked to. Y again: refused (45 s from its end). The cooldowns
      * off: Y, W through the watcher, which then strikes the body ("STRIKE+"): no harm, over at once, the picture of time
      * going on the watcher's screen alone, the caster where it walked to. A punch, Y two ticks on (the punch broken off: it
      * lands on no one) and Y again ten ticks on: over where it is. Y,
      * W, Q (nothing: the stand stays out), and a blow by command ("HITME"): over too, no harm. With 300 ms on each ("LAG",
      * "WLAG"): Y, W, the watcher strikes; Y left to run its length, W through the watcher; the watcher striking the caster
-     * as it presses Y (staggered on the server by then or not: whichever, both agree in the end).
+     * as it presses Y (staggered on the server by then or not: whichever, both agree in the end); a punch, and
+     * R two ticks on (the punch broken off, R thrown at once and never taken back); Y and Y again seven ticks on (over on
+     * both); the punch and R once more with the lag gone.
      */
     private static final String[] CRIMSONY_SCRIPT={
         "5 CRIMSON","6 WNOSTAND","8 NOCDOFF","28 SOUTH","30 DIST3","35 HEAL",
         "45 Y",
-        "60 Q","80 SOUTH","82 DIST3","86 HEAL","95 Y","102 W+","109 W-","114 M1","126 M1","142 W+","164 W-",
+        "60 Q","80 SOUTH","82 DIST3","86 HEAL","95 Y","102 W+","109 W-","114 M1","126 M1","136 R","158 W+","180 W-",
         "215 SOUTH","217 DIST3","225 Y",
         "240 NOCDON","246 SOUTH","248 DIST3","252 HEAL","254 CHEAL","262 Y","270 W+","292 W-","300 STRIKE+","308 STRIKE-",
         "345 SOUTH","347 DIST3","358 M1","360 Y","370 Y",
@@ -1422,8 +1424,11 @@ public final class MpClient implements ClientModInitializer {
         "480 LAG","481 WLAG","500 SOUTH","504 DIST3","508 HEAL","510 CHEAL","525 Y","533 W+","555 W-","565 STRIKE+","573 STRIKE-",
         "640 SOUTH","644 DIST3","660 Y","668 W+","690 W-",
         "800 SOUTH","804 DIST3","808 HEAL","810 CHEAL","820 STRIKE+","824 Y","840 STRIKE-",
-        "940 LAGOFF",
-        "970 END"};
+        "920 SOUTH","924 DIST3","928 HEAL","930 CHEAL","940 M1","942 R",
+        "1000 SOUTH","1004 DIST3","1010 Y","1017 Y",
+        "1040 LAGOFF",
+        "1060 SOUTH","1062 DIST3","1066 HEAL","1068 CHEAL","1080 M1","1082 R",
+        "1200 END"};
     /**
      * Stone Free's H, the lasso (2.209.0, MP_ONLY=stonelasso): the caster takes Stone Free, the watcher no stand, the
      * cooldowns on, the watcher 4 blocks in front ("DIST4"). H with the stand in: nothing. Q, then H 6 blocks off: the
@@ -2485,17 +2490,7 @@ public final class MpClient implements ClientModInitializer {
      * ("WALK+": how far it got) and presses its own Q and C once each time it is asked.
      */
     private void crimsonWatch(){
-        long now=mc.world.getTime();
-        for(var p:mc.world.getPlayers()){
-            String who=p==mc.player?"my":name(p.getUuid())+"'s";
-            var id=p.getUuid();String k=dev.sangwoo.celestialfall.client.stand.CrimsonPunch.describe(id,0),e=dev.sangwoo.celestialfall.client.stand.CrimsonErase.describe(id,0),w=dev.sangwoo.celestialfall.client.stand.CrimsonWound.describe(p,0);
-            String[] kv=k==null?null:k.split(","),ev=e==null?null:e.split(","),wv=w.equals("none")?null:w.split(",");
-            String shape=(kv==null?"none":"landed "+kv[1]+" struck "+kv[2]+" did "+kv[3]+" stopped "+kv[4])
-                +"; hold "+(ev==null?"none":(ev[1].equals("NaN")?"erasing":"jumped")+(ev[2].equals("NaN")?"":", through them "+ev[2]+" s after")+(ev[3].equals("NaN")?"":", out "+ev[3]+" s after")+(ev[4].equals("NaN")?"":", over")+", target "+ev[5]+" did "+ev[6])
-                +"; hole "+(wv==null?"none":(Float.parseFloat(wv[0])>0?"open":"shut")+" bleeds "+wv[2]+" over "+wv[3]);
-            if(!shape.equals(crSeen.put(id,shape)))note(String.format(Locale.ROOT,"%s R: punch %s (%s; held %s); ready in %d; at %.2f %.2f %.2f yaw %.0f",who,shape,k+" | "+e+" | "+w,dev.sangwoo.celestialfall.client.stand.CrimsonPunch.held(id),
-                dev.sangwoo.celestialfall.client.stand.CrimsonPunch.ready(id)-now,p.getX(),p.getY(),p.getZ(),p.getYaw()));
-        }
+        crimsonRs();
         float h=mc.player.getHealth();
         if(crHealth>=0&&Math.abs(h-crHealth)>1e-3f)note(String.format(Locale.ROOT,"my health %.1f -> %.1f",crHealth,h));crHealth=h;
         var at=mc.player.getPos();float yaw=BotandCamera.STATE.yaw;
@@ -2517,6 +2512,20 @@ public final class MpClient implements ClientModInitializer {
         if(crQUntil>0&&age>=crQUntil){key(GLFW_KEY_Q,false);crQUntil=0;}
         if(crCUntil>0&&age>=crCUntil){key(GLFW_KEY_C,false);crCUntil=0;}
     }
+    /** Each player's R, tapped and held, and the hole it leaves, as they change here (also in MP_ONLY=crimsony). */
+    private void crimsonRs(){
+        long now=mc.world.getTime();
+        for(var p:mc.world.getPlayers()){
+            String who=p==mc.player?"my":name(p.getUuid())+"'s";
+            var id=p.getUuid();String k=dev.sangwoo.celestialfall.client.stand.CrimsonPunch.describe(id,0),e=dev.sangwoo.celestialfall.client.stand.CrimsonErase.describe(id,0),w=dev.sangwoo.celestialfall.client.stand.CrimsonWound.describe(p,0);
+            String[] kv=k==null?null:k.split(","),ev=e==null?null:e.split(","),wv=w.equals("none")?null:w.split(",");
+            String shape=(kv==null?"none":"landed "+kv[1]+" struck "+kv[2]+" did "+kv[3]+" stopped "+kv[4])
+                +"; hold "+(ev==null?"none":(ev[1].equals("NaN")?"erasing":"jumped")+(ev[2].equals("NaN")?"":", through them "+ev[2]+" s after")+(ev[3].equals("NaN")?"":", out "+ev[3]+" s after")+(ev[4].equals("NaN")?"":", over")+", target "+ev[5]+" did "+ev[6])
+                +"; hole "+(wv==null?"none":(Float.parseFloat(wv[0])>0?"open":"shut")+" bleeds "+wv[2]+" over "+wv[3]);
+            if(!shape.equals(crSeen.put(id,shape)))note(String.format(Locale.ROOT,"%s R: punch %s (%s; held %s); ready in %d; at %.2f %.2f %.2f yaw %.0f",who,shape,k+" | "+e+" | "+w,dev.sangwoo.celestialfall.client.stand.CrimsonPunch.held(id),
+                dev.sangwoo.celestialfall.client.stand.CrimsonPunch.ready(id)-now,p.getX(),p.getY(),p.getZ(),p.getYaw()));
+        }
+    }
     private String cyOwn="",cyPainted="",cyWhere="";private boolean cyPictured,cyStriking,cyStunned;private int cyDrawn,cyStrikeAt,cyGoing;private float cyHealth=-1;private double cyNumber;
     private net.minecraft.util.math.Vec3d cyAt;private final java.util.Map<java.util.UUID,net.minecraft.util.math.Vec3d> cyBodies=new java.util.HashMap<>();
     /**
@@ -2528,6 +2537,7 @@ public final class MpClient implements ClientModInitializer {
      * watcher strikes at the caster's body every 12 ticks while asked ("STRIKE+").
      */
     private void crimsonCloneWatch(){
+        crimsonRs();
         long now=mc.world.getTime();
         String d=dev.sangwoo.celestialfall.client.stand.CrimsonClone.describe(0),shape=d.replaceAll("[0-9.]+ s in","in");
         if(!shape.equals(cyOwn)){cyOwn=shape;note(String.format(Locale.ROOT,"Y: %s; %s; I am at %.2f %.2f %.2f; ready in %d",d,dev.sangwoo.celestialfall.client.stand.CrimsonVoid.describe(),mc.player.getX(),mc.player.getY(),mc.player.getZ(),

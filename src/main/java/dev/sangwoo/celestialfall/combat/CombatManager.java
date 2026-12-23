@@ -191,14 +191,14 @@ public final class CombatManager {
     }
     public static boolean busy(PlayerEntity p) {return busy(p,true);}
     /** {@link #busy} but for a punch of their bare hands ({@code punching} false, 2.236.0): King Crimson's R and Y break one off ({@link #stopPunch}). */
-    public static boolean busy(PlayerEntity p,boolean punching) {return busyOtherwise(p,punching)||dev.sangwoo.celestialfall.isosang.IsosangAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaHeal.busy(p);}
+    public static boolean busy(PlayerEntity p,boolean punching) {return occupied(p,punching)||dev.sangwoo.celestialfall.isosang.IsosangAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaHeal.busy(p);}
     /**
      * {@link #busy} but for a hit of Lee So-sang's sword holding them (2.77.0, IsosangAttack.busy): the sword asks this
      * before its next hit, kept from a press while the last one holds them. (2.114.0) Nor for a hit of X Chara's knife
      * (XCharaAttack.busy), which asks it the same way.
      */
-    public static boolean busyOtherwise(PlayerEntity p) {return busyOtherwise(p,true);}
-    private static boolean busyOtherwise(PlayerEntity p,boolean punching) {
+    public static boolean busyOtherwise(PlayerEntity p) {return occupied(p,true);}
+    private static boolean occupied(PlayerEntity p,boolean punching) {
         if(!dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld()))return false;
         if(HitStun.stunned(p)||dev.sangwoo.celestialfall.stand.KagenoManager.busy(p)||dev.sangwoo.celestialfall.stand.StarPlatinumRush.rushing(p)
             ||dev.sangwoo.celestialfall.stand.StarPlatinumInhale.inhaling(p)||dev.sangwoo.celestialfall.stand.GoldExperienceHeal.selfing(p)||dev.sangwoo.celestialfall.stand.StoneFreeBody.sewing(p)||dev.sangwoo.celestialfall.stand.StarPlatinumBeatdown.involved(p)||dev.sangwoo.celestialfall.stand.StandArrow.stabbing(p)

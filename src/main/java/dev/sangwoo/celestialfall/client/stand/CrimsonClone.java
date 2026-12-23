@@ -295,12 +295,12 @@ public final class CrimsonClone {
             if(o.age(0)*20<KingCrimsonRules.CLONE_LEAST)return;
             // over here at once; the server has them where their last move told, this one with it
             look(mc);over(mc,o,KingCrimsonClone.AGAIN);
-            EngineClient.skill(PREDICTION,SkillKeys.Y,SkillKeys.TAP,null,CastPrediction.RELEASED);
+            EngineClient.skill(PREDICTION,SkillKeys.Y,KingCrimsonClone.RETURN,null,CastPrediction.RELEASED);
             return;
         }
         // the clone faces as they do as they press it: the server is told that first
         look(mc);
-        EngineClient.skill(PREDICTION,SkillKeys.Y,SkillKeys.TAP,null,predict(mc));
+        EngineClient.skill(PREDICTION,SkillKeys.Y,KingCrimsonClone.ERASE,null,predict(mc));
     }
     private static void look(MinecraftClient mc){
         BotandCamera.prepareInteraction();var p=mc.player;

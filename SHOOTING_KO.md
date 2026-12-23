@@ -860,7 +860,7 @@
 - 영상(2.236.0, 실제 맵, 960x540): 첫 우주는 셰이더를 처음 쓰느라 몇 틱 끊기므로 저장하지 않는 예열 항목 둘(시전자의 화면, 때린 사람의 화면)을 앞에 두고, `cool=1`인 항목을 맨 뒤에 둔다. 공통 `M="at=210.5/81/432.5/0/0;time=6000;hurt=0;camyaw=0"`.
   - 시전자의 화면: `SUMMON;stand=king_crimson;$M;dummy=0;cool=1;fstand=star_platinum;fname=Enemy;fskin=steve;fhp=400;fphys=1;cfw=5;fto=1.9;fwt=26;len=134;hud=1;dist=6;pitch=15;turn=38:0/54:78;then=FAKE@1/KEY_Q@4/KEY_Y@34/KEYDOWN_A@54/FAKEWALK@56/KEYUP_A@80/FAKER@88/UNFAKE@133`(카메라가 옆으로 돌아 적을 지나가는 것과 적이 분신을 때리는 것이 한 화면에 든다. `FAKER@88`의 주먹이 99틱쯤 분신에 닿는다). `slows=0:3/30:6`.
   - 때린 사람의 화면: 위의 가짜 사용자 항목에 `len=106;hud=1;dist=5;pitch=16;slows=0:3/44:5/62:11/78:5`(그림이 화면을 덮는 동안이 가장 무겁다).
-  - 지워진 시간 속의 공격: 어깨 너머(시프트 잠금)로 찍어야 자기 몸이 적을 가리지 않는다. `dummy=1;dfw=2.0;len=126;hud=1;dist=4.2;pitch=12;slows=0:3/28:4;then=FREECAM@3/KEY_SHIFT@6/KEY_Q@8/KEY_Y@34/CLICK@52/CLICK@61/CLICK@70/KEY_R@80/KEY_Y@110`. 1인칭에는 맨손 주먹이 나오지 않는다.
+  - 지워진 시간 속의 공격: 뒤쪽 옆에서 본다(`orbit`). 1인칭에는 맨손 주먹이 나오지 않고, 등 뒤나 어깨 너머(시프트 잠금)에서는 분신과 스탠드가 적을 가린다. `dummy=1;dfw=3.2;len=126;hud=1;orbit=4.7/1.9/0/-62/1.55/0/1.05;slows=0:3/28:4/78:5;then=KEY_Q@4/KEY_Y@34/KEYDOWN_W@46/KEYUP_W@54/CLICK@60/CLICK@69/KEY_R@79/KEY_Y@108`.
   - 소리: `slows=`와 `save=`를 뺀 같은 항목을 `SHOTS_RECORD=1 … 320x180 1`로 한 번 더 돌려 `mux_engine.py … clock`으로 넣는다(세 장면 모두 소리의 때가 항목의 틱에 묶여 있다).
 - 멀티플레이: `MP_ONLY=crimsony python3 tools/kageno/mp/run_mp.py 폴더`(`MpClient.CRIMSONY_SCRIPT`).
 

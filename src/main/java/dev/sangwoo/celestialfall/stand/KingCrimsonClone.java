@@ -67,6 +67,13 @@ public final class KingCrimsonClone {
     public static final int BEGAN=0,STANDS=1,ENDED=2;
     /** Why it is over: its time was up; its user pressed Y again; the clone was struck; the stand went in or its user is gone; something else moved the body. */
     public static final int TIME=0,AGAIN=1,STRUCK=2,AWAY=3,TAKEN=4;
+    /**
+     * What Y asks (the engine input's flags): the time erased; or, by one whose client has them away in it, that it be
+     * over. Told apart, so that neither is taken for the other as they cross what the server does meanwhile: a second Y
+     * from one whose client has not heard yet that the first began does not end it, and one that meant to end it does not
+     * begin another as it was over already.
+     */
+    public static final int ERASE=SkillKeys.TAP,RETURN=SkillKeys.HOLD;
     private static final int RATE=20;
     /** The body is not where this left it by more than this: something else moved it (blocks). */
     private static final double MOVED=1;
@@ -80,6 +87,8 @@ public final class KingCrimsonClone {
         Vec3d at=Vec3d.ZERO,free=Vec3d.ZERO;float yaw,pitch;boolean ground,off;
         /** Who struck the clone (it is over at the tick's end). */
         final Set<LivingEntity> by=new LinkedHashSet<>();
+        /** Y was pressed again before it may be over (CLONE_LEAST): it is as soon as it may. */
+        boolean again;
         int window,presses;
         State(ServerPlayerEntity p){world=p.getServerWorld();user=p;}
     }
@@ -120,14 +129,14 @@ public final class KingCrimsonClone {
     /** Y on the combat engine (engine.Attacks.Skill), taken as it comes: the time erased, or, erased already, over. */
     public static final Attacks.Skill SKILL=new Attacks.Skill(){
         @Override public boolean skills(ServerPlayerEntity p,int code){return code==SkillKeys.Y&&StandManager.kingCrimson(p);}
-        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){return input(p);}
+        @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){return input(p,flags==RETURN);}
     };
     /** Y pressed, counted against RATE. Returns whether it did something. */
-    static boolean input(ServerPlayerEntity p){
+    static boolean input(ServerPlayerEntity p,boolean back){
         var s=state(p);int second=p.getServer()==null?0:p.getServer().getTicks()/20;
         if(s.window!=second){s.window=second;s.presses=0;}
         if(++s.presses>RATE)return false;
-        return request(p);
+        return request(p,back);
     }
     /** Whether Y may erase the time now: the stand out, its user free (a punch of their bare hands is broken off for it), its R not under way, nothing holding them, and it ready again. */
     private static boolean may(ServerPlayerEntity p,State s,long now){
@@ -135,17 +144,19 @@ public final class KingCrimsonClone {
             ||StarPlatinumTimeStop.holds(p)||XCharaPull.caught(p))return false;
         return now>=s.ready||NoCooldownState.enabled(p);
     }
-    /** Y: the time is erased from now if it may be, or, erased already, over where its user is. Returns whether it did either. */
-    public static boolean request(ServerPlayerEntity p){
+    /** Y: the time is erased from now if it may be, or ({@code back}: RETURN), erased already, over where its user is. Returns whether it did what it asked. */
+    public static boolean request(ServerPlayerEntity p,boolean back){
         long now=p.getWorld().getTime();var s=state(p);
         if(s.on&&s.user==p){
-            if(now-s.start<CLONE_LEAST)return false;
-            end(s,AGAIN,now);return true;
+            if(!back)return false;
+            // (its client keeps CLONE_LEAST by its own clock: over a line whose lag varies the press may be here sooner)
+            if(now-s.start<CLONE_LEAST)s.again=true;else end(s,AGAIN,now);
+            return true;
         }
-        if(!may(p,s,now))return false;
+        if(back||!may(p,s,now))return false;
         // (the clone stands at rest: a punch it was in lands on no one)
         CombatManager.stopPunch(p);
-        s.user=p;s.on=true;s.start=now;s.by.clear();s.off=false;
+        s.user=p;s.on=true;s.start=now;s.by.clear();s.off=s.again=false;
         s.stands=s.at=s.free=p.getPos();s.yaw=MathHelper.wrapDegrees(p.getYaw());s.pitch=p.getPitch();s.ground=p.isOnGround();
         // the way they were going (their last two ticks'): the clone comes to a halt from it
         Vec3d way=p.getPos().subtract(Rewind.feet(p,now-2)).multiply(.5);
@@ -232,6 +243,7 @@ public final class KingCrimsonClone {
                 else if(u.getPos().squaredDistanceTo(s.stands)>MOVED*MOVED)over(s,TAKEN,now,false);
                 else if(!s.by.isEmpty())end(s,STRUCK,now);
                 else if(!KingCrimsonPunch.punches(u))end(s,AWAY,now);
+                else if(s.again&&now-s.start>=CLONE_LEAST)end(s,AGAIN,now);
                 else if(now-s.start>=CLONE_LENGTH)end(s,TIME,now);
                 else settle(s);
             }

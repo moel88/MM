@@ -91,7 +91,9 @@ class CutsceneFlashTest {
         boolean struck=false;
         for(var m:node("dev/sangwoo/celestialfall/mixin/LivingCombatMixin").methods)if(calls(m,GLOW,"struck"))struck=true;
         assertTrue(struck,"LivingEntity.damage's blows reach the glow");
-        assertTrue(calls(method("dev/sangwoo/celestialfall/combat/CombatManager","busyOtherwise"),GLOW,"glowing"),"busy");
+        // (2.236.0: both ask occupied, King Crimson's R and Y without a bare punch under way)
+        for(var asks:new String[]{"busy","busyOtherwise"})assertTrue(node("dev/sangwoo/celestialfall/combat/CombatManager").methods.stream().anyMatch(m->m.name.equals(asks)&&calls(m,"dev/sangwoo/celestialfall/combat/CombatManager","occupied")),asks);
+        assertTrue(calls(method("dev/sangwoo/celestialfall/combat/CombatManager","occupied"),GLOW,"glowing"),"busy");
         assertTrue(calls(method("dev/sangwoo/celestialfall/combat/CombatManager","actionLocked"),GLOW,"glowing"),"action locked");
         assertTrue(calls(method("dev/sangwoo/celestialfall/stand/StandSummon","toggle"),GLOW,"glowing"),"the stand stays as it is");
         // their client: actions locked (only walking), the body facing the camera, the lens held still through the slow walk
