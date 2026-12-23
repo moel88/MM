@@ -281,15 +281,15 @@ public final class CombatClient {
         n.travel=m.travel;n.previousTravel=m.previousTravel;n.grounded=m.grounded;n.air=m.air;n.previousAir=m.previousAir;
         MOVEMENT.put(id,n);
     }
-    /** A tick of a double's: {@code fights}: its fists are up. */
-    public static void doubled(AbstractClientPlayerEntity p,boolean fights){
-        var s=STATES.getOrDefault(p.getUuid(),EMPTY);long now=p.getWorld().getTime();
-        STATES.put(p.getUuid(),new Snapshot(0,s.attack,s.attackStart,false,0,0,-1000,0,1,0,fights?now+40:0));
+    /** A tick of a double's, its fists up; (2.240.0) whether its guard is, and the world's tick its last dash began with its way (EngineNet.DASH's). */
+    public static void doubled(AbstractClientPlayerEntity p,boolean guard,long dash,int forward,int side){
+        var s=STATES.getOrDefault(p.getUuid(),EMPTY);long now=p.getWorld().getTime();float l=(float)Math.hypot(forward,side);
+        STATES.put(p.getUuid(),new Snapshot(0,s.attack,s.attackStart,guard,0,0,dash,0,l<.1f?1:forward/l,l<.1f?0:side/l,now+40));
         stride(p,now);
     }
     /** The bare punch a double throws: which, and the world's tick it began (0: none). */
     public static void doubled(UUID id,int attack,long start){
-        var s=STATES.getOrDefault(id,EMPTY);STATES.put(id,new Snapshot(0,attack,start,false,0,0,-1000,0,1,0,s.combatUntil));
+        var s=STATES.getOrDefault(id,EMPTY);STATES.put(id,new Snapshot(0,attack,start,s.guard,0,0,s.dashStart,0,s.forward,s.side,s.combatUntil));
     }
     public static void undoubled(UUID id){DOUBLES.remove(id);MOVEMENT.remove(id);STATES.remove(id);PoseBlend.forget(id);}
     private static float approach(float a,float b,float step){return MathHelper.lerp(step,a,b);}

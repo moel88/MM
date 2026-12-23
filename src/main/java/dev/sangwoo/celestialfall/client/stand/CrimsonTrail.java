@@ -64,7 +64,8 @@ final class CrimsonTrail {
     static List<Tile> tiles(Vec3d feet,float yaw,double reach,int wide){
         var out=new ArrayList<Tile>();Vec3d ahead=facing(yaw);
         for(double d=FIRST;d<=reach-.15&&out.size()<TILES;d+=PACE)out.add(new Tile(feet.add(ahead.multiply(d)),ahead,(float)(d/reach)*(wide==0?1:.55f)));
-        int n=(int)Math.floor(Math.toRadians(wide)*reach/PACE/1.1);
+        // (a ring too wide for so many has them further apart: it is whole)
+        int n=Math.min((int)Math.floor(Math.toRadians(wide)*reach/PACE/1.1),(TILES-out.size())/2);
         for(int i=1;i<=n;i++)for(int k=-1;k<=1;k+=2){
             if(wide==180&&i==n&&k>0||out.size()>=TILES)continue;
             var way=facing(yaw+k*(float)wide*i/n);out.add(new Tile(feet.add(way.multiply(reach)),way,.55f+.45f*i/n));

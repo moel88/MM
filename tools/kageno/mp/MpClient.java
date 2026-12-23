@@ -1935,7 +1935,11 @@ public final class MpClient implements ClientModInitializer {
     }
     /** (2.107.1, MP_ONLY=death) The death time the watcher last saw the caster's dead body at (-1: none seen dead). */
     private int bodyLast=-1;
-    private void attack(boolean down){var k=InputUtil.Type.MOUSE.createFromCode(GLFW_MOUSE_BUTTON_LEFT);KeyBinding.setKeyPressed(k,down);if(down)KeyBinding.onKeyPressed(k);}
+    /** (2.240.0: one whom King Crimson's Epitaph has caught has it late, as a mouse's button is: MouseMixin's way.) */
+    private void attack(boolean down){
+        if(dev.sangwoo.celestialfall.client.stand.CrimsonDelay.mouse(mc.getWindow().getHandle(),GLFW_MOUSE_BUTTON_LEFT,down?GLFW_PRESS:GLFW_RELEASE,0))return;
+        var k=InputUtil.Type.MOUSE.createFromCode(GLFW_MOUSE_BUTTON_LEFT);KeyBinding.setKeyPressed(k,down);if(down)KeyBinding.onKeyPressed(k);
+    }
     private String name(UUID id){var p=mc.world.getPlayerByUuid(id);return p==null?id.toString().substring(0,8):p.getGameProfile().getName();}
     /** The watcher looks a little up at G's pillar from outside; otherwise both look slightly down at each other. */
     /** (2.93.0) The sword of the caster's own formation nearest {@code deg} degrees clockwise of where the camera looks, 3.5 to 10 blocks off, not the one it stands on (-1 for none). */

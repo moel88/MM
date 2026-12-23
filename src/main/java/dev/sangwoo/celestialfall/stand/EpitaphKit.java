@@ -285,7 +285,7 @@ public final class EpitaphKit {
             hand(KagenoManager.SKILLS,SkillKeys.T,kageno(KagenoRules.T,6.4,KagenoRules.T_STRIKE,8.6,40).flags(KagenoRules.T_PRESS,SkillKeys.TAP),
                 new Art(Use.STRIKE,0,8,KagenoRules.RUSH_SLASHES[0],KagenoRules.inputEnd(KagenoRules.RUSH)).over(14,0).flags(SkillKeys.HOLD).legs(0,999,0));
             hand(KagenoManager.SKILLS,SkillKeys.Y,kageno(KagenoRules.Y,3.6,10,4,180),null);
-            hand(KagenoManager.SKILLS,SkillKeys.H,kageno(KagenoRules.H,8,KagenoRules.H_BURST,8,180),null);
+            hand(KagenoManager.SKILLS,SkillKeys.H,strike(0,5,GLOW+KagenoRules.H_BURST,GLOW+KagenoRules.inputEnd(KagenoRules.H)).over(KagenoRules.HIGHEST_RADIUS,180).legs(1-dev.sangwoo.celestialfall.combat.CutsceneGlow.SLOW,GLOW,0).ready(p->KagenoManager.ready(p,KagenoRules.H)),null);
             hand(KagenoManager.SKILLS,SkillKeys.G,self(KagenoRules.inputEnd(KagenoRules.G)).legs(0,999,0),null);
             hand(KagenoManager.SKILLS,SkillKeys.Q,self(0).free(),null);
             // X Chara: the knife's (rooted for as long as each holds), and what the hack does
@@ -304,7 +304,7 @@ public final class EpitaphKit {
             // Lee So-sang: the sweep, tapped or held; her formation and G hold her where they put her
             hand(IsosangAttack.LINE,SkillKeys.E,self(0).free().ready(IsosangAttack::eReady).when(p->!IsosangAttack.charged(p)).line(m->{if(m instanceof IsosangSwings i)i.empower();}),null);
             hand(IsosangAttack.LINE,SkillKeys.R,sweep(SkillKeys.TAP),sweep(SkillKeys.HOLD));
-            hand(IsosangAttack.LINE,SkillKeys.G,strike(0,8,IsosangRules.G_IMPACT,IsosangRules.G_HOLD).legs(0,999,0).ready(IsosangAttack::gReady),null);
+            hand(IsosangAttack.LINE,SkillKeys.G,strike(0,8,GLOW+IsosangRules.G_IMPACT,GLOW+IsosangRules.G_HOLD).legs(1-dev.sangwoo.celestialfall.combat.CutsceneGlow.SLOW,GLOW,0).ready(IsosangAttack::gReady),null);
             hand(IsosangAttack.LINE,SkillKeys.H,strike(0,6,IsosangRules.FORMATION_IMPACT_AT,60).over(6,180).legs(0,999,0).ready(IsosangAttack::hReady),null);
             hand(dev.sangwoo.celestialfall.samurai.SamuraiUltimate.SKILL,SkillKeys.G,strike(0,6,dev.sangwoo.celestialfall.samurai.SamuraiRules.ARRIVE,dev.sangwoo.celestialfall.samurai.SamuraiRules.END).legs(0,999,0).ready(dev.sangwoo.celestialfall.samurai.SamuraiUltimate::ready),null);
         }

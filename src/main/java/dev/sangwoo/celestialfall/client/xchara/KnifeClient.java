@@ -112,6 +112,8 @@ public final class KnifeClient {
     }
     /** What this client was told of slam {@code id} (null: none). */
     public static Slam slam(UUID id){return SLAMS.get(id);}
+    /** (2.240.0) The slam {@code id} of someone a second ahead of themselves (client.stand.CrimsonActs) as it is drawn: up from where they stand, as high as it goes. */
+    public static void doubled(UUID id,boolean on){if(on)SLAMS.put(id,new Slam((float)dev.sangwoo.celestialfall.xchara.SlamRules.RISE,0,0));else SLAMS.remove(id);}
     /**
      * (2.128.0) The slam's three sounds, the user's own out of their video (tools/xchara/extract_slam.py): the knife's
      * lighting as it starts, the leap's as they leave the ground, and the landing's, each started SLAM_SOUND_BEFORE

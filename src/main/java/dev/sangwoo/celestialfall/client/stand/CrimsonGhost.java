@@ -104,21 +104,24 @@ final class CrimsonGhost {
         var now=p==null?CrimsonActs.Who.HANDS:CrimsonActs.of(p);if(now!=who){who=now;acts.clear();}
         CrimsonActs.forget(acts,tick);
         if(from.act()==KingCrimsonEpitaph.LET){for(var a:acts)if(a.act==KingCrimsonEpitaph.PRESS&&a.code==from.code()&&a.let==Long.MAX_VALUE)a.let=tick;}
+        else if(from.act()==KingCrimsonEpitaph.DASH){dashed=tick;dashForward=from.swing()/3-1;dashSide=from.swing()%3-1;}
         else if(from.act()!=KingCrimsonEpitaph.NOTHING){
             var a=new CrimsonActs.Act(tick,from.act(),from.code(),from.swing(),from.flags(),from.yaw(),from.at());acts.addLast(a);
-            if(p!=null)CrimsonActs.begins(this,a);
             // (a weapon or a tool in the hand: Minecraft's own swing of the arm)
             if(p!=null&&a.basic()&&!p.getMainHandStack().isEmpty()&&(who==CrimsonActs.Who.HANDS||who==CrimsonActs.Who.CRIMSON))swung=tick;
         }
+        if(p!=null)CrimsonActs.begins(this);
         body.lastHandSwingProgress=body.handSwingProgress;float swing=(tick+1-swung)/6f;body.handSwingProgress=swing>=0&&swing<1?swing:0;
         if(body.lastHandSwingProgress>body.handSwingProgress)body.lastHandSwingProgress=0;
         if(p!=null){
-            CombatClient.doubled(p,true);
+            CombatClient.doubled(p,on.guard(),p.getWorld().getTime()-Math.min(1000,tick-dashed),dashForward,dashSide);
             if(standOf!=who||stand==null){standOf=who;stand=StandDouble.of(p);}
             if(stand!=null)stand.follow(p);
         }
     }
     private long swung=Long.MIN_VALUE/4;
+    /** (2.240.0) When its last dash began, and which way it went. */
+    private long dashed=Long.MIN_VALUE/4;private int dashForward=1,dashSide;
     void gone(){CombatClient.undoubled(id);}
 
     /** Where its feet are {@code delta} into its tick. */
