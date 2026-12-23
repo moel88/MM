@@ -63,7 +63,7 @@ public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEnti
     }
     /**
      * (2.234.0, user request: "나 자러갈거니까 킹크림슨 아우라 까지 만들어놔 질문은 하지 말고") The auras round the figures drawn this
-     * frame: so far King Crimson is only its figure, and this is where its aura is seen. None round one stopped in a time stop.
+     * frame (a user's stand has its own from {@link CrimsonPresence}). None round one stopped in a time stop.
      */
     static void bearers(List<StandAuraLayer.Bearer> into){
         for(var s:SHOWN)if(s.strength()>=.01f&&!s.body().isInvisible()&&!StandTimeStop.stopped(s.body()))

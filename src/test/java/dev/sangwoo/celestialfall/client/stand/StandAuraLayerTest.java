@@ -605,8 +605,8 @@ class StandAuraLayerTest {
         assertTrue(layer.contains("p.f(\"Cut\",b.cut());")&&layer.contains("p.f(\"Cut\",g.one().cut());"),"both its light and its dial are told");
     }
     /**
-     * (2.234.0, user request: "나 자러갈거니까 킹크림슨 아우라 까지 만들어놔 질문은 하지 말고") King Crimson is so far only its figure:
-     * its figure is wrapped in it, wherever what it does at rest has its body glide, and no other stand's figure in anything.
+     * (2.234.0, user request: "나 자러갈거니까 킹크림슨 아우라 까지 만들어놔 질문은 하지 말고") King Crimson's figure
+     * is wrapped in it (a user's stand has its own: CrimsonPresence), wherever what it does at rest has its body glide, and no other stand's figure in anything.
      */
     @Test void itsFigureIsWrappedInItAndNoOthersIs()throws Exception{
         var stands=Path.of("src/main/java/dev/sangwoo/celestialfall/client/stand");int figures=0;

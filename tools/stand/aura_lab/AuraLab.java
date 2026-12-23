@@ -110,7 +110,7 @@ public final class AuraLab implements ClientModInitializer {
         crimson=new KingCrimsonEntity(KingCrimson.TYPE,w);crimson.refreshPositionAndAngles(to.x,at.y,to.z,yaw,0);crimson.setHeadYaw(yaw);crimson.setBodyYaw(yaw);crimson.setFresh(fresh);
         w.spawnEntity(crimson);
     }
-    /** One look's aura drawn as another's: how a stand and its user will wear what only a figure does yet. */
+    /** One look's aura drawn as another's: how a stand and its user would wear it (made for King Crimson's before it was a stand of its own). */
     @SuppressWarnings({"unchecked","rawtypes"}) static void wear(String look,String as)throws Exception{
         Object to=null,from=null;
         for(Object l:Class.forName(layer().getName()+"$Look").getEnumConstants()){if(l.toString().equals(look))to=l;if(l.toString().equals(as))from=l;}

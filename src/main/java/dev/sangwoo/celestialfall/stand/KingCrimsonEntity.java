@@ -20,13 +20,14 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * King Crimson's body (2.225.0, user request: "킹크림슨으로 가자 원작을 참고해서 모델링을 만들어줘 이거 기반으로 만들면 되는데 저
- * 스킨은 눈이 너무 착하거든 원작 킹크림슨은 눈이 ㅈㄴ 살벌하니까 그거 반영해서 만들어줘", with the skin they sent). So far only its
- * looks: as an entity it is a figure that stands where it is summoned ("/botand crimson [idle|stand|summon|hero|clear]", OP) and
+ * 스킨은 눈이 너무 착하거든 원작 킹크림슨은 눈이 ㅈㄴ 살벌하니까 그거 반영해서 만들어줘", with the skin they sent). As
+ * an entity it is a figure that stands where it is summoned ("/botand crimson [idle|stand|summon|hero|clear]", OP) and
  * holds a stance, as Crazy Diamond's figure does ({@link CrazyDiamondEntity}); its body, texture and stances come from
  * tools/stand/sculpt_king_crimson.py and make_king_crimson.py (2.226.0, user request: "모델링을 전체적으로 갈아엎고 새로
  * 만들어서": a body of its own in place of the one built from that skin), its motion from the client's KingCrimsonModel.
  * (2.232.0, user request: "이제 킹크림슨에게 생기를 넣자") It has a movement and acts at rest of its own, and comes out as a stand
- * does when it is summoned.
+ * does when it is summoned. (2.235.0) The stand its user calls out with Q is not this in the world but a body each client draws
+ * beside them (client/stand/CrimsonPresence), with this one's look and stances.
  */
 public class KingCrimsonEntity extends MobEntity implements GeoEntity {
     private static final TrackedData<Integer> STANCE=DataTracker.registerData(KingCrimsonEntity.class,TrackedDataHandlerRegistry.INTEGER);

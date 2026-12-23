@@ -1367,22 +1367,22 @@ public final class MpClient implements ClientModInitializer {
      * King Crimson's R, tapped and held (2.235.0, MP_ONLY=crimsonr): the caster takes King Crimson, the watcher no stand,
      * the cooldowns on, the watcher 3 blocks in front ("DIST3", after "SOUTH": the caster turned south again, where its
      * camera looks). R with the stand in: nothing. Q, R: 12 on the watcher 12 ticks on, thrown 3 later, the hole through
-     * its belly on both clients, 2 a second five times; R again: refused (25 s from its end). The cooldowns off: R on the
-     * watcher's guard: 8, no hole, no bleeding. R and the caster struck as it winds up ("HITME"): stopped short. R held at
+     * its belly on both clients, 2 a second five times; R again, and R held: both refused (one cooldown for the two, 25 s
+     * from its end). The cooldowns off: R on the watcher's guard: 8, no hole, no bleeding. R and the caster struck as it winds up ("HITME"): stopped short. R held at
      * the watcher 8 blocks off: the time erased (the picture on the caster's screen alone), the caster behind the watcher
      * as it jumps, the watcher gone some way or its guard up, 6 ticks on the arm through it: 10, held up 60 ticks (its W
-     * and its evasive do nothing), torn out: 10, 3 a second five times. Then four times with the watcher's own Stone Free
-     * out ("WSTONE", "WQ"): one of its skills used, a way gone, or its guard. In the last the caster is struck as it holds
+     * and its evasive do nothing, on its own screen neither), torn out: 10, 3 a second five times. Then four times with the
+     * watcher's own Stone Free out ("WSTONE", "WQ"): one of its skills used, a way gone, or its guard. In the last the caster is struck as it holds
      * it ("HITME"): the arm slips out, no last harm, the bleeding all the same. R held with the watcher 14 blocks off: nothing
-     * begins. With 300 ms on each ("LAG", "WLAG"): R tapped, and held. R held and Q as it holds it: let go of. R held at the
-     * watcher with 15 health left ("WLOW"): it dies as the arm is torn out, and comes back whole. The cooldowns on: R, and
-     * R held at once after it: refused (one cooldown for the two).
+     * begins. With 300 ms on each ("LAG", "WLAG"): R tapped, and held. R held and Q as it holds it: nothing
+     * (its stand stays out until its arm is out of them). R held at the watcher with 15 health left ("WLOW"), bleeding
+     * still from the one before: it dies on the arm, its user free at once, and comes back whole.
      */
     private static final String[] CRIMSONR_SCRIPT={
         "5 CRIMSON","6 WNOSTAND","8 NOCDOFF","28 SOUTH","30 DIST3","35 HEAL",
         "45 R",
         "60 Q","80 DIST3","84 HEAL","90 R",
-        "130 R",
+        "130 R","150 R+","164 R-",
         "228 NOCDON","234 SOUTH","236 DIST3","240 HEAL","244 GUARD+","255 R","285 GUARD-",
         "298 SOUTH","300 DIST3","304 HEAL","312 R","318 HITME",
         "343 SOUTH","345 DIST8","350 HEAL","360 R+","374 R-","395 WALK+","410 WALK-","415 WC",
@@ -1397,9 +1397,7 @@ public final class MpClient implements ClientModInitializer {
         "1370 LAGOFF",
         "1385 SOUTH","1387 DIST8","1391 HEAL","1400 R+","1414 R-","1440 Q",
         "1460 Q","1480 SOUTH","1482 DIST8","1486 HEAL","1492 WLOW","1500 R+","1514 R-",
-        "1660 NOCDOFF","1664 SOUTH","1668 DIST3","1672 HEAL","1680 R",
-        "1720 SOUTH","1722 DIST8","1730 R+","1744 R-",
-        "1790 END"};
+        "1660 END"};
     /**
      * Stone Free's H, the lasso (2.209.0, MP_ONLY=stonelasso): the caster takes Stone Free, the watcher no stand, the
      * cooldowns on, the watcher 4 blocks in front ("DIST4"). H with the stand in: nothing. Q, then H 6 blocks off: the

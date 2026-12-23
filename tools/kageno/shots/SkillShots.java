@@ -163,7 +163,8 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * stop stops mid-stride, end the walk before time stops: the walk moves it whatever holds it), "HURT@n" deals the player "hurt" damage from it through the game's
  * own blow path and "FLING@n" throws the player "fly" blocks a tick away from it ("flyup" up) through the time stop's
  * hold, as a punch's throw is (the fake has no stand attacks of its own: the server runs those for listed players
- * only), and "UNFAKE@n" takes it away. (2.92.0) "fstand=isosang" makes the fake a Lee So-sang user ("fname" its name)
+ * only), and "UNFAKE@n" takes it away. (2.235.0) "fphys=1" has it fall and fly as a player's own client would, and
+ * "erseed=N" chooses what King Crimson's erased time has whom it is for do ({@link #crimsonTarget}). (2.92.0) "fstand=isosang" makes the fake a Lee So-sang user ("fname" its name)
  * and "FAKEG@n" has it cast G by the real rules, to film one of the others in its blast's ground: the log gets when the
  * player's camera goes into its cutscene and out of it, and every half second how loud it sounds for them (no one is
  * struck: the server forgets a fake's swing the next tick). stand.csv gets the time stop (its age, whether time is stopped, when it moved
@@ -512,6 +513,13 @@ public final class SkillShots implements ClientModInitializer {
                         sv+=String.format(Locale.ROOT,", dummy %.2f ahead %.2f right %.2f up, health %.1f, wound %s, guard %s",o.dotProduct(f),o.dotProduct(right),o.y,d.getHealth(),w==null?"none":(now-w[0])+"/"+(w[1]<0?"held":""+(now-w[1]))+"/"+(w[2]<0?"-":""+(w[2]-now)),
                             d instanceof dev.sangwoo.celestialfall.training.TrainingDummyEntity t?t.guarding()?"up":"down":"-");
                     }
+                }
+                // (the fake player it is for: where it is from the user, its health, its wound, its guard)
+                var kf=fakePlayer;if(kf!=null&&!kf.isRemoved()&&server!=null){
+                    var sp=server.getPlayerManager().getPlayer(ku);long now=server.getOverworld().getTime();
+                    if(sp!=null){var o=kf.getPos().subtract(sp.getPos());long[] w=dev.sangwoo.celestialfall.stand.KingCrimsonWound.state(kf);
+                        sv+=String.format(Locale.ROOT,", fake %d %.2f ahead %.2f right %.2f up, health %.1f, wound %s, guard %s, hole here %s",kf.getId(),o.dotProduct(f),o.dotProduct(right),o.y,kf.getHealth(),w==null?"none":(now-w[0])+"/"+(w[1]<0?"held":""+(now-w[1]))+"/"+(w[2]<0?"-":""+(w[2]-now)),
+                            dev.sangwoo.celestialfall.combat.CombatManager.guarding(kf)?"up":"down",dev.sangwoo.celestialfall.client.stand.CrimsonWound.describe(mc.world.getEntityById(kf.getId()),0));}
                 }
                 String here="dummy not here";if(kd!=null){var o=kd.getPos().subtract(mc.player.getPos());here=String.format(Locale.ROOT,"here %.2f ahead %.2f right %.2f up",o.dotProduct(f),o.dotProduct(right),o.y);}
                 log.append(String.format(Locale.ROOT,"  crimson R at %d: punch %s (%s), erase %s, picture %s, shake %.2f/%.2f, hole %s (%d drawn, %d cut), blood %s; %s; %s%n",age,kp,dev.sangwoo.celestialfall.client.stand.CrimsonPunch.predictedDescribe(ku),ke,
@@ -1661,6 +1669,25 @@ public final class SkillShots implements ClientModInitializer {
         }
     }
     private float opt(String key,float fallback){var v=opts.get(key);return v==null?fallback:Float.parseFloat(v);}
+    /**
+     * (2.235.0) Whom King Crimson's R is for, each tick on the server. "fphys=1": the fake player ("FAKE@n" with "fhp=") moves
+     * as a player's own client would have it, which it has none of: it falls, flies when it is thrown and slides to a stop;
+     * held in the time erased it stands where time left it (each client draws it up on the arm). "erseed=N": what the erased
+     * time has them do is drawn from this seed (KingCrimsonErase's own dice, thrown again each tick until time jumps), so that
+     * a film shows the one of the three it is to show; tools/kageno/shots/erseed.py finds the seeds.
+     */
+    private void crimsonTarget(){
+        server(p->{
+            long[] on=dev.sangwoo.celestialfall.stand.KingCrimsonErase.describe(p);
+            if(opts.containsKey("erseed")&&(on==null||on[0]==1))try{
+                var dice=dev.sangwoo.celestialfall.stand.KingCrimsonErase.class.getDeclaredField("RANDOM");dice.setAccessible(true);
+                ((java.util.Random)dice.get(null)).setSeed(Long.parseLong(opts.get("erseed").trim()));
+            }catch(ReflectiveOperationException e){log.append("  the erased time's dice could not be set: ").append(e).append('\n');}
+            var fake=fakePlayer;if(opt("fphys",0)<=0||fake==null||fake.isRemoved()||!fake.isAlive())return;
+            boolean held=on!=null&&(on[0]==2||on[0]==3)&&on[6]==fake.getId();
+            if(held)fake.setVelocity(net.minecraft.util.math.Vec3d.ZERO);else fake.travel(net.minecraft.util.math.Vec3d.ZERO);
+        });
+    }
     /** Camera looks along camyaw (default north); the character's facing is given relative to it. */
     private float camLook(){return opt("camyaw",180);}
     private float facing(float face){return camLook()+180+face;}
@@ -1882,6 +1909,7 @@ public final class SkillShots implements ClientModInitializer {
                     for(int i=1;i<at.length;i++)if(age==Integer.parseInt(at[i].trim())){final int hit=i;server(p->{if(faces.length>hit&&!faces[hit].isBlank())face(p,Float.parseFloat(faces[hit]));KagenoManager.input(p,M1);});}
                 }
                 if(current.equals("RUSH")&&age<14)server(p->KagenoManager.input(p,KagenoRules.PULSE));
+                if(opt("fphys",0)>0||opts.containsKey("erseed"))crimsonTarget();
                 if(current.equals("BASE")){
                     if((age==10||age==40)&&mc.player.isOnGround())mc.player.jump();
                     if(age==70||age==85)server(p->p.damage(p.getDamageSources().generic(),1));
