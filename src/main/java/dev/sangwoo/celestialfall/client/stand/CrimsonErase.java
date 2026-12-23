@@ -40,8 +40,8 @@ import static dev.sangwoo.celestialfall.combat.MotionPose.*;
  * <li>time has jumped: its user stands behind whom it was for, the stand between the two, its fist already on its way; where
  * it stood, a red phantom of it crumbles. Whom it was for is where the time that is gone left them: everyone, they too,
  * sees them there from one frame to the next;
- * <li>its arm goes through the middle of their belly and holds them up off the ground, jerking, clutching at the arm that
- * sticks out of them; halfway it drives it further in and they go limp; and it tears it out.
+ * <li>its arm goes through the middle of their belly and holds them up off the ground, writhing, its fist sticking out of
+ * them before nothing of theirs; halfway it drives it further in and they go limp; and it tears it out.
  * </ul>
  * A player it holds is kept there by their own client ({@link #drive}); the rest are drawn where they are to be
  * ({@link #offset}). Told that it is over sooner (its user struck, the stand gone in), its arm slips out at once.
@@ -66,14 +66,14 @@ public final class CrimsonErase {
      * Its user's camera from the jump on (the third person's): straight behind them it saw only their own back. For a place
      * behind whom it holds and to their left, the ways it may look (degrees from theirs, to the right) and how far to the
      * right of its user it then stands (blocks), the first with room for it (a place to their right: the other way round):
-     * from behind their right, its arm and what sticks out of them beside its user on the screen; from their left; and along
-     * a passage.
+     * from beside them, their right first, so that its user, the stand, whom it holds and its arm coming out of their belly
+     * are side by side on the screen, none before another; and, along a passage, from behind their right.
      */
-    static final float[][] VIEWS={{-50,.9f},{75,-.9f},{-25,.9f},{0,.9f}};
-    /** Room enough (of its way back from its user), how far down it looks at the least and at the most (degrees). */
-    static final double VIEW_CLEAR=.85;static final float VIEW_LEAST=8,VIEW_MOST=28;
+    static final float[][] VIEWS={{-95,1.25f},{95,-1.25f},{-55,.95f},{-25,.9f},{0,.9f}};
+    /** Room enough (of its way back from its user), how near them it comes (blocks, if it is no nearer as it is), how far down it looks (of the way down to whom it holds; at the least and at the most, degrees). */
+    static final double VIEW_CLEAR=.85,VIEW_NEAR=4.3;static final float VIEW_DOWN=.75f,VIEW_LEAST=8,VIEW_MOST=24;
     /** Its arm out of them, the camera turns onto them and stands behind its user again, unless its user has turned it: after how long, and how long that takes (seconds). */
-    static final float VIEW_STAYS=.12f,VIEW_BACK=.55f;
+    static final float VIEW_STAYS=.05f,VIEW_BACK=.6f;
     /** In the shift lock, whose body faces the camera's way: how long its user, held looking at them until then, takes to turn to it (seconds). */
     static final float FACES=.35f;
     /** How long a cast here waits for the server's word of what is next before it is given up (seconds past when it was due). */
@@ -241,11 +241,11 @@ public final class CrimsonErase {
         var c=BotandCamera.STATE;
         c.yaw=e.lookYaw;c.pitch=MathHelper.clamp(e.lookPitch,-80,80);
         if(c.firstPerson())return;
-        c.pitch=MathHelper.clamp(e.lookPitch,VIEW_LEAST,VIEW_MOST);c.collisionDistance=c.distance;
+        c.pitch=MathHelper.clamp(e.lookPitch*VIEW_DOWN,VIEW_LEAST,VIEW_MOST);c.collisionDistance=c.distance;
         Vec3d eye=e.to.add(0,user.getStandingEyeHeight(),0);double most=-1;
         for(float[] v:VIEWS){
             float[] w=way(v,e);
-            double clear=BotandCamera.clear(eye,w[0],c.pitch,w[1]);
+            double clear=BotandCamera.clear(eye,w[0],c.pitch,w[1],Math.min(c.distance,VIEW_NEAR));
             if(clear>most+1e-3){most=clear;e.viewYaw=e.viewFrom=w[0];e.viewShoulder=w[1];}
             if(clear>=VIEW_CLEAR)break;
         }
@@ -436,8 +436,8 @@ public final class CrimsonErase {
     private static float grip(Erase e,float u){return Float.isNaN(u)?0:Float.isNaN(e.tornAt)?1:1-smooth((u-e.tornAt)/.35f);}
     /**
      * Turns whom it holds as it has them (after the renderer's turn to where they face, before they are drawn): their back to
-     * it whichever way they look, and tipped about its arm, their chest thrown back as it goes through them and hanging
-     * forward over it after.
+     * it whichever way they look, and tipped about its arm, their chest thrown back as it goes through them and sinking
+     * forward a little after.
      */
     public static void turn(Entity en,float delta,float bodyYaw,MatrixStack m){
         if(ERASES.isEmpty()||en==null)return;
@@ -451,31 +451,37 @@ public final class CrimsonErase {
         m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-tip));
         m.translate(0,-belly,0);
     }
-    /** How far forward their whole body hangs over its arm (degrees; back: negative). */
+    /** How far forward their whole body is tipped about its arm (degrees; back: negative). */
     static float tip(Erase e,float u){
         if(Float.isNaN(e.stabbedAt)||u<e.stabbedAt)return 0;
         float v=u-e.stabbedAt,out=Float.isNaN(e.tornAt)?0:smooth((u-e.tornAt)/.3f);
-        float k=-13*smooth(v/.05f)*(1-smooth((v-.1f)/.32f))+11*smooth((v-.18f)/.5f);
+        float k=-13*smooth(v/.05f)*(1-smooth((v-.1f)/.32f))+3*smooth((v-.18f)/.5f);
         float deep=CrimsonMoves.DEEPER-CrimsonMoves.STABS;
-        if(Float.isNaN(e.tornAt)||e.tornAt-e.stabbedAt>deep)k+=-12*DiamondRushHits.bump(v,deep,.16f)+5*smooth((v-deep-.1f)/.6f);
+        if(Float.isNaN(e.tornAt)||e.tornAt-e.stabbedAt>deep)k+=-10*DiamondRushHits.bump(v,deep,.16f)+3*smooth((v-deep-.1f)/.6f);
         if(!Float.isNaN(e.tornAt))k-=9*DiamondRushHits.bump(u,e.tornAt,.12f);
         return k*(1-out);
     }
     /**
      * Their arms and legs (players and the training dummies, whose limbs are the motion rig's): flung back as its arm goes
-     * through them; clutching at it with both hands, quivering; jerked again as it drives it further in, and hanging limp;
-     * yanked back with it as it comes out, and doubled over.
+     * through them; writhing on it, trembling; jerked again as it drives it further in, and hanging limp; yanked back with it
+     * as it comes out, and doubled over.
      */
     public static MotionPose limbs(LivingEntity en,MotionPose pose,float delta){
         if(ERASES.isEmpty()||en==null)return pose;
-        var e=holding(en.getId());if(e==null||Float.isNaN(e.stabbedAt))return pose;
-        float u=e.since(delta),v=u-e.stabbedAt;if(v<0)return pose;
+        var e=holding(en.getId());
+        return e==null?pose:posed(e,e.since(delta),(en.age+delta)/20f,pose);
+    }
+    /** The same, {@code u} seconds after the jump, on a clock of their own ({@code time}, seconds). */
+    static MotionPose posed(Erase e,float u,float time,MotionPose pose){
+        if(Float.isNaN(e.stabbedAt))return pose;
+        float v=u-e.stabbedAt;if(v<0)return pose;
         float w=Float.isNaN(e.tornAt)?-1:u-e.tornAt;
         if(w>.75f)return pose;
-        float time=(en.age+delta)/20f,deep=CrimsonMoves.DEEPER-CrimsonMoves.STABS;
+        float deep=CrimsonMoves.DEEPER-CrimsonMoves.STABS;
         boolean driven=v>deep&&(w<0||v-w>deep);
-        // hanging on it: clutching, and once driven further in, limp
-        MotionPose hang=MotionPose.blend(clutching(time,1-.45f*smooth((v-.3f)/.9f)),limp(time),driven?smooth((v-deep-.12f)/.5f):0);
+        // hung up on it: writhing, and once it is driven further in, limp
+        float sunk=smooth((v-.3f)/.9f);
+        MotionPose hang=MotionPose.blend(writhing(time,1-.45f*sunk,sunk),limp(time),driven?smooth((v-deep-.12f)/.5f):0);
         // flung back as it goes through them, and again, less, as it is driven in
         float flung=smooth(v/.045f)*(1-smooth((v-.13f)/.3f));
         if(driven)flung=Math.max(flung,.7f*smooth((v-deep)/.05f)*(1-smooth((v-deep-.09f)/.28f)));
@@ -491,7 +497,7 @@ public final class CrimsonErase {
     static MotionPose pierced(float time){
         float f1=(float)Math.sin(time*41),f2=(float)Math.sin(time*53+1.1f);
         MotionPose p=new MotionPose();
-        p.rot(HEAD,-34+2*f1,4,3);
+        p.rot(HEAD,-20+2*f1,5,3);
         p.rot(BODY,-15,3,0);
         p.rot(RIGHT_ARM,42+3*f2,0,46+3*f1).rot(LEFT_ARM,36+3*f1,0,-52-3*f2);
         p.elbow[0]=-34;p.elbow[1]=-26;
@@ -499,29 +505,33 @@ public final class CrimsonErase {
         p.knee[0]=38;p.knee[1]=26;
         return p;
     }
-    /** Up off their feet on it: bowed over it, both hands at the arm sticking out of their belly, quivering ({@code strain}), the legs kicking a little. */
-    static MotionPose clutching(float time,float strain){
+    /**
+     * Up off their feet on it, their back against its shoulder: writhing ({@code strain}), the arms flung out and trembling at
+     * their sides, the head sinking from thrown back to forward ({@code sunk}, 0 to 1), the legs kicking a little. Nothing of
+     * theirs is before the fist sticking out of their belly, from whichever side it is seen: they clutched at it with both
+     * hands until 2.235.0 was filmed through its user's eyes, and hid it.
+     */
+    static MotionPose writhing(float time,float strain,float sunk){
         float f1=(float)Math.sin(time*37),f2=(float)Math.sin(time*29+1.7f),a=(float)Math.sin(time*5.3f),b=(float)Math.sin(time*4.1f+1.2f);
         MotionPose p=new MotionPose();
-        p.rot(HEAD,24+5*b+2.5f*f1*strain,5*a,3*f2*strain);
-        p.rot(BODY,12+1.5f*b+.9f*f2*strain,1.2f*f1*strain,1.5f*a);
-        // (both hands on its arm, where it comes out of them)
-        p.rot(RIGHT_ARM,-13+1.6f*f1*strain,-46,14+1.4f*f2*strain).rot(LEFT_ARM,5+1.6f*f2*strain,47,-4-1.4f*f1*strain);
-        p.elbow[0]=-72+2.2f*f2*strain;p.elbow[1]=-95+2.2f*f1*strain;
-        p.rot(RIGHT_LEG,-6+13*a*strain,2,4).rot(LEFT_LEG,4-11*a*strain,-2,-4);
-        p.knee[0]=22+14*b*strain;p.knee[1]=16-12*b*strain;
+        p.rot(HEAD,-8+27*sunk+4*b+2.5f*f1*strain,6*a,3*f2*strain);
+        p.rot(BODY,-5+1.5f*b+.9f*f2*strain,1.2f*f1*strain,1.5f*a);
+        p.rot(RIGHT_ARM,21-9*sunk+4*b*strain+2*f1*strain,0,30-14*sunk+1.8f*f2*strain).rot(LEFT_ARM,17-6*sunk-4*a*strain+2*f2*strain,0,-34+16*sunk-1.8f*f1*strain);
+        p.elbow[0]=-26+6*sunk+3*f2*strain;p.elbow[1]=-21+4*sunk+3*f1*strain;
+        p.rot(RIGHT_LEG,2+13*a*strain,2,4).rot(LEFT_LEG,8-11*a*strain,-2,-4);
+        p.knee[0]=24+14*b*strain;p.knee[1]=18-12*b*strain;
         return p;
     }
-    /** All strength gone: hanging over it, the head down, the arms and the legs straight down, swaying a little. */
+    /** All strength gone: hung up on it, the head down, the arms and the legs straight down, swaying a little. */
     static MotionPose limp(float time){
         float a=(float)Math.sin(time*2.7f),b=(float)Math.sin(time*2.1f+.9f),f=(float)Math.sin(time*31)*(.5f+.5f*(float)Math.sin(time*3.3f));
         MotionPose p=new MotionPose();
-        p.rot(HEAD,43+2.5f*b,3*a,4+2*a);
-        p.rot(BODY,20+1.5f*b,1.5f*a,2);
+        p.rot(HEAD,41+2.5f*b,3*a,5+2*a);
+        p.rot(BODY,4+1.2f*b,1.5f*a,2);
         // (straight down whatever way they are bowed)
-        p.rot(RIGHT_ARM,-26+3.5f*a+f,0,5+1.5f*b).rot(LEFT_ARM,-23+3.5f*b-f,0,-6-1.5f*a);
-        p.elbow[0]=-7-2*b;p.elbow[1]=-10-2*a;
-        p.rot(RIGHT_LEG,-3+2.5f*b,1,3).rot(LEFT_LEG,-9-2.5f*a,-1,-3);
+        p.rot(RIGHT_ARM,-2+3.5f*a+f,0,6+1.5f*b).rot(LEFT_ARM,1+3.5f*b-f,0,-7-1.5f*a);
+        p.elbow[0]=-8-2*b;p.elbow[1]=-11-2*a;
+        p.rot(RIGHT_LEG,2+2.5f*b,1,3).rot(LEFT_LEG,-4-2.5f*a,-1,-3);
         p.knee[0]=12+2*a;p.knee[1]=19+2*b;
         return p;
     }
@@ -569,6 +579,11 @@ public final class CrimsonErase {
     public static double cameraShoulder(double base,float delta){
         var e=own();if(e==null||!e.jumped()||e.viewShoulder==0)return base;
         return base+(e.viewShoulder-base)*(1-back(e,e.since(delta)));
+    }
+    /** How far back from the local player their camera stands ({@code base}: without this). */
+    public static double cameraDistance(double base,float delta){
+        var e=own();if(e==null||!e.jumped()||e.viewShoulder==0||base<=VIEW_NEAR)return base;
+        return base+(VIEW_NEAR-base)*(1-back(e,e.since(delta)));
     }
     /** Which way the local player's camera, looking {@code yaw} now, is to look this frame: onto whom it held, once its arm is out of them (NaN: as it does; for good once its user has turned it themselves). */
     public static float cameraTurn(float yaw,float delta){

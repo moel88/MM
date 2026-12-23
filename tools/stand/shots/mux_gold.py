@@ -57,6 +57,12 @@ of the same entry (the frog's return, the fly's, the tree's withering) is laid b
          before's); the release (the same tick) and its going round come with it
   mcirc  (2.211.0) the same strip's going round (stone_free_mobius_circulate) from the tick it was made, the strip's age
          on its first 'stone M at' line: an entry no blow lets go of (heard only with the camera near the strip)
+  crimson (2.235.0) King Crimson's R tapped: the blow's sound (star_platinum_heavy_hit, the mod's own), begun 10 ticks in
+         (client/stand/CrimsonPunch: BLOW_LEAD before its fist lands), from the shots' 'crimson R at' lines (the punch's
+         age under a second: an entry's first lines can still hold the entry before's); the blood's sounds come with it
+  erase  (2.235.0) King Crimson's R held: the time going (king_crimson_erase, from the recording of it the user sent),
+         begun 7 ticks in (client/stand/CrimsonErase.TIME_FROM), from the same lines; its arm through them, driven
+         further in and torn out come with it
 """
 import math
 import os
@@ -115,6 +121,10 @@ KINDS = {
     # first lines still hold the entry before's strip, slid 1 but drawn 0), and its going round from its start
     'mobius': ('stone_free_mobius_block', 0, r'stone M at (\d+): [01],[0-9.]+,[0-9.]+,1,[1-9]'),
     'mcirc': ('stone_free_mobius_circulate', 0, r'stone M at (\d+): 1,([0-9.]+),'),
+    # (2.235.0) King Crimson's R: the blow's sound, 10 ticks into the punch (its age the first field), and the time going,
+    # 7 ticks into the hold
+    'crimson': ('star_platinum_heavy_hit', 10, r'crimson R at (\d+): punch (0\.\d+),'),
+    'erase': ('king_crimson_erase', 7, r'crimson R at (\d+): punch [^\n]*?, erase (0\.\d+),'),
 }
 
 

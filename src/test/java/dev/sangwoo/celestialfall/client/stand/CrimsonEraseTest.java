@@ -8,6 +8,8 @@ import dev.sangwoo.celestialfall.stand.KingCrimsonStance;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.util.math.Vec3d;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 import static dev.sangwoo.celestialfall.client.stand.CrimsonErase.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -76,16 +78,53 @@ class CrimsonEraseTest {
             assertEquals(0,last,1e-4,"upright again");
         }
         var e=held(OUT);
-        assertTrue(tip(e,STABS+.06f)<-8,"their chest thrown back as it goes through them");assertTrue(tip(e,1.5f)>8,"hanging over it");
-        // both hands at the arm that sticks out of them (bent in to it); limp, they hang straight down
+        assertTrue(tip(e,STABS+.06f)<-8,"their chest thrown back as it goes through them");assertTrue(tip(e,1.5f)>1&&tip(e,3)>tip(e,1.5f)&&tip(e,3)<10,"hung up on it, sinking forward a little");
+        // the head thrown back at first, and down in the end; limp, their arms hang straight down
         for(float t=0;t<3;t+=.1f){
-            var c=clutching(t,1);assertTrue(c.elbow[0]<-60&&c.elbow[1]<-80);assertTrue(c.joint[MotionPose.RIGHT_ARM][1]<-35&&c.joint[MotionPose.LEFT_ARM][1]>35,"across to the arm");
+            assertTrue(writhing(t,1,0).joint[MotionPose.HEAD][0]<5&&writhing(t,.55f,1).joint[MotionPose.HEAD][0]>10,"the head sinks");
             var l=limp(t);assertTrue(l.joint[MotionPose.HEAD][0]>35,"the head down");assertTrue(l.elbow[0]>-16&&l.elbow[1]>-16);
-            // (as far as they are bowed over it, so far their arms hang back from their chest)
-            assertEquals(0,l.joint[MotionPose.BODY][0]+l.joint[MotionPose.RIGHT_ARM][0]+6,8);
+            // (tipped forward as they are, their forearms swing about straight down)
+            assertEquals(0,tip(e,3)+l.joint[MotionPose.BODY][0]+l.joint[MotionPose.RIGHT_ARM][0]+l.elbow[0],9);assertEquals(0,tip(e,3)+l.joint[MotionPose.BODY][0]+l.joint[MotionPose.LEFT_ARM][0]+l.elbow[1],9);
         }
-        assertTrue(pierced(0).joint[MotionPose.HEAD][0]<-25&&pierced(0).joint[MotionPose.BODY][0]<-10,"flung back");
+        assertTrue(pierced(0).joint[MotionPose.HEAD][0]<-15&&pierced(0).joint[MotionPose.BODY][0]<-10,"flung back");
         assertTrue(torn().joint[MotionPose.RIGHT_ARM][0]<-60,"the arms left ahead as it is torn out");
+    }
+    /**
+     * How far ahead of the middle of whom it holds (blocks) the foremost of their arms and their body are at the height its
+     * fist comes out of them at, {@code half} up and down from there: placed as the motion rig places them (MotionRig), tipped
+     * as they are on its arm.
+     */
+    private static double ahead(MotionPose p,float tip,double half){
+        float k=(float)Math.PI/180;double belly=CrimsonPunch.belly(1.8),most=-9;
+        var torso=new Quaternionf().rotationZYX(p.joint[MotionPose.BODY][2]*k,p.joint[MotionPose.BODY][1]*k,p.joint[MotionPose.BODY][0]*k);
+        var hip=new Vector3f(0,12,0).rotate(torso);var body=new Vector3f(p.shift-hip.x,12+p.bob-hip.y,p.lean-hip.z);
+        for(int part=0;part<5;part++){
+            // the body; each arm's two halves
+            int i=(part-1)/2;boolean fore=part>0&&part%2==0;float[] a=i==0?p.joint[MotionPose.RIGHT_ARM]:p.joint[MotionPose.LEFT_ARM];
+            for(int n=0;n<9*9*9;n++){
+                float x=n%9/8f,y=n/9%9/8f,z=n/81/8f;Vector3f v;
+                if(part==0)v=new Vector3f(-4+8*x,12*y,-2+4*z).rotate(torso).add(body);
+                else{
+                    v=new Vector3f((i==0?-3:-1)+4*x,fore?6*y:-2+6*y,-2+4*z);if(fore)v.rotateX(p.elbow[i]*k).add(0,4,0);
+                    v.rotate(new Quaternionf(torso).mul(new Quaternionf().rotationZYX(a[2]*k,a[1]*k,a[0]*k))).add(new Vector3f(i==0?-5:5,2,0).rotate(torso)).add(body);
+                }
+                // (blocks up from their belly, and ahead of it)
+                double up=(24.016-v.y)*.9375/16-belly,fwd=-v.z*.9375/16,c=Math.cos(tip*k),s=Math.sin(tip*k);
+                if(Math.abs(up*c-fwd*s)<half)most=Math.max(most,fwd*c+up*s);
+            }
+        }
+        return most;
+    }
+    /** Filmed through its user's eyes, both their hands were on the arm that stuck out of them, and hid it: nothing of theirs is before its fist now, seen from either side, for as long as it is through them. */
+    @Test void itsFistIsSeenOutOfThemFromEitherSide(){
+        var e=held(Float.NaN);
+        for(float clock:new float[]{0,3.7f,11.2f,58.9f})for(float u=STABS+.03f;u<OUT;u+=FRAME){
+            float deep=Math.min(1,Math.max(0,(u-CrimsonMoves.DEEPER-.07f)*1e3f));
+            double knuckles=CrimsonMoves.BEYOND+FURTHER*deep,before=ahead(posed(e,u,clock+u,new MotionPose()),tip(e,u),.09);
+            assertTrue(knuckles-before>.1+.08*deep,"at "+u+" ("+clock+"): its fist "+knuckles+", their arms and body "+before);
+        }
+        // (the arm the user asked to stay through them is there to be seen: a fist's length and more past their belly)
+        assertTrue(CrimsonMoves.BEYOND>.33&&CrimsonMoves.BEYOND+FURTHER>.45);
     }
     /** Across the screen of a camera at {@code cam} looking {@code yaw} (its middle 0, its edges 1): a point, and half a width of {@code half} blocks there. */
     private static double[] screen(Vec3d cam,float yaw,Vec3d at,double half){
@@ -94,18 +133,23 @@ class CrimsonEraseTest {
     }
     /** Seen from straight behind its user, their own back hid all of it: wherever they stand behind whom it holds, and whichever way has room, their camera shows it beside them. */
     @Test void itsUserSeesItBesideThem(){
-        assertTrue(VIEW_LEAST>0&&VIEW_MOST<40&&VIEWS[0][0]<-35,"first from the side its arm is on");
+        assertTrue(VIEW_LEAST>0&&VIEW_MOST<40&&VIEWS[0][0]<-80&&VIEWS[1][0]>80,"first from beside them");
         for(double[] place:new double[][]{{KingCrimsonRules.BEHIND,KingCrimsonRules.BESIDE},{1.6,.85},{2.4,.6},{1.25,1}})for(int side:new int[]{1,-1})for(float yaw:new float[]{0,70,-160})for(float[] v:VIEWS){
             var e=held(OUT);e.yaw=yaw;e.spot=new Vec3d(40,3,-7);
             Vec3d f=Vec3d.fromPolar(0,yaw),r=new Vec3d(-f.z,0,f.x);e.to=e.spot.subtract(f.multiply(place[0])).subtract(r.multiply(side*place[1]));
             float[] w=way(v,e);
-            var s=new dev.sangwoo.celestialfall.combat.OrbitCameraState();s.yaw=w[0];s.pitch=13;var o=s.offset(dev.sangwoo.celestialfall.combat.OrbitCameraState.DEFAULT_DISTANCE,w[1]);
+            var s=new dev.sangwoo.celestialfall.combat.OrbitCameraState();s.yaw=w[0];s.pitch=10;var o=s.offset(VIEW_NEAR,w[1]);
             Vec3d cam=e.to.add(o.x(),o.y(),o.z());String how=place[0]+" behind, "+side*v[0]+" degrees";
-            double[] user=screen(cam,w[0],e.to,.3),them=screen(cam,w[0],e.spot,.25),fist=screen(cam,w[0],e.spot.add(f.multiply(.45)),0);
+            // (the stand itself is about .7 behind them, a little to its user's side of their middle)
+            double[] user=screen(cam,w[0],e.to,.3),them=screen(cam,w[0],e.spot,.25),fist=screen(cam,w[0],e.spot.add(f.multiply(.45)),0),
+                stand=screen(cam,w[0],e.spot.subtract(f.multiply(.72)).subtract(r.multiply(side*.18)),.25);
             assertTrue(Math.abs(them[0]-user[0])>them[1]+user[1],"clear of their back: "+how);
-            assertTrue(Math.abs(them[0])<.2&&Math.abs(user[0])<.2,"both near the middle: "+how);
-            // from the side the arm comes out of them past their own body
-            if(Math.abs(v[0])>=50)assertTrue(Math.abs(fist[0]-user[0])>Math.abs(them[0]-user[0])+them[1]*.5,"what sticks out of them is seen: "+how);
+            assertTrue(Math.abs(them[0])<.4&&Math.abs(user[0])<.4&&Math.abs(fist[0])<.4,"all near the middle: "+how);
+            // from beside them nothing is before the arm coming out of them, nor before where it goes in
+            if(Math.abs(v[0])>=90){
+                assertTrue(Math.abs(fist[0]-user[0])>Math.abs(them[0]-user[0])+them[1]*1.4,"what sticks out of them is seen: "+how);
+                assertTrue(Math.abs(them[0]-stand[0])>(them[1]+stand[1])*.9,"the stand is not before them: "+how);
+            }
         }
     }
     /** Its clock breaks as time jumps, whenever that is: waiting at the last moment for the word of it. */

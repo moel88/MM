@@ -283,10 +283,12 @@ public final class BotandCamera {
         // held where they stood: their camera goes with the body they see
         var thrown=dev.sangwoo.celestialfall.client.xchara.CloneClient.offset(mc.player,delta);
         if(thrown!=null)eye=eye.add(thrown);
-        var offset=STATE.offset(STATE.distance,shoulder(delta));
+        // (2.235.0) nearer while King Crimson holds someone for them
+        double length=dev.sangwoo.celestialfall.client.stand.CrimsonErase.cameraDistance(STATE.distance,delta);
+        var offset=STATE.offset(length,shoulder(delta));
         Vec3d desired=eye.add(offset.x(),offset.y(),offset.z());
         double fraction=clearFraction(eye,desired);
-        double distance=STATE.clip(STATE.distance*fraction,lastClipFrame==frameId?0:dt),ratio=STATE.distance<.001?0:distance/STATE.distance;
+        double distance=STATE.clip(length*fraction,lastClipFrame==frameId?0:dt),ratio=length<.001?0:distance/length;
         lastClipFrame=frameId;
         Vec3d camera=eye.add(desired.subtract(eye).multiply(ratio));
         // Lee So-sang's finisher draws its user's camera back for the giant cut (2.77.1), as far as nothing is in the way
@@ -303,9 +305,9 @@ public final class BotandCamera {
     }
     /** How far right of the player the camera stands (blocks): the shift lock's, or (2.93.0) through Lee So-sang's formation its own (IsosangClient.cameraShoulder), or (2.235.0) beside whom King Crimson holds (CrimsonErase.cameraShoulder: to the left too). */
     public static double shoulder(float delta){return dev.sangwoo.celestialfall.client.stand.CrimsonErase.cameraShoulder(Math.max(STATE.shoulder,dev.sangwoo.celestialfall.client.isosang.IsosangClient.cameraShoulder(delta)),delta);}
-    /** (2.235.0) How much of its way back from {@code eye} the camera would have, looking {@code yaw} and {@code pitch} from {@code shoulder} blocks to the right (0 to 1: nothing in the way). */
-    public static double clear(Vec3d eye,float yaw,float pitch,double shoulder){
-        var s=new OrbitCameraState();s.yaw=yaw;s.pitch=pitch;var o=s.offset(STATE.distance,shoulder);
+    /** (2.235.0) How much of its way back from {@code eye} the camera would have, looking {@code yaw} and {@code pitch} from {@code shoulder} blocks to the right and {@code length} blocks back (0 to 1: nothing in the way). */
+    public static double clear(Vec3d eye,float yaw,float pitch,double shoulder,double length){
+        var s=new OrbitCameraState();s.yaw=yaw;s.pitch=pitch;var o=s.offset(length,shoulder);
         return clearFraction(eye,eye.add(o.x(),o.y(),o.z()));
     }
     /** Swept camera volume rather than one centre ray: corners stay clear of walls. */

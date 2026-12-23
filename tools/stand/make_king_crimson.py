@@ -10,13 +10,14 @@ src/main/resources/assets/celestialfall, or under OUT, and writes beside them:
 
   stands/king_crimson_poses.json   each stance: each bone's turn in degrees as Blockbench writes it (added to the bone's
                                    own) and its offset in units
-  stands/king_crimson_fists.json   where each fist's knuckles and each shoulder are in each stance (for the effects its
-                                   skills will have), and the lowest point of the body in it
+  stands/king_crimson_fists.json   where each fist's knuckles and each shoulder are in each stance (for its skills: where
+                                   its arm goes through whom it strikes, and its light), and the lowest point of the body in it
 
-So far it is a figure to look at ("/botand crimson", OP): it comes out curled up as a stand does ('summon'), opens into the
-emperor's pose ('hero') and floats at rest ('idle'), now and then doing something of its own (client/stand/CrimsonIdle:
-the stances 'idle_brow' and on, which its acts go through); or it stands straight to be looked at ('stand'). Its skills,
-and their stances, are made as the user names them. A stance is written as Crazy Diamond's are
+It comes out curled up as a stand does ('summon'), opens into the emperor's pose ('hero') and floats at rest ('idle'), now
+and then doing something of its own (client/stand/CrimsonIdle: the stances 'idle_brow' and on, which its acts go through);
+its figure ("/botand crimson", OP) can stand straight to be looked at too ('stand'). A user's stand (2.235.0) goes through
+its skills' stances besides (R: client/stand/CrimsonMoves); those of the skills to come are made as the user names them. A
+stance is written as Crazy Diamond's are
 (tools/stand/make_crazy_diamond.py, sharing tools/stand/rig.py): every bone turned outright or aimed, an arm reaching its
 grip to a place (model units, soles at 0, the front towards -z and the left side towards +x as the geo.json has them) with
 the point of its elbow out one way.
