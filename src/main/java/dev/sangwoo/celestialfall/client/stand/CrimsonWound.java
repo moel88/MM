@@ -42,6 +42,8 @@ public final class CrimsonWound {
     static final float BURSTS=.13f;
     /** The blood on the body has run down between these (seconds from its opening; the second picture over the first). */
     static final float RUN0=.35f,RUN1=3.2f;
+    /** How far over its place on the chest a damage number is, clear of the hole (blocks). */
+    static final double NUMBER_UP=.31;
     static final long NONE=KingCrimsonWound.NEVER/2;
 
     /** One who has it. */
@@ -137,6 +139,8 @@ public final class CrimsonWound {
         if(WOUNDS.isEmpty()||e==null)return 0;
         var w=WOUNDS.get(e.getId());return w==null?0:open(w,delta);
     }
+    /** How far up the damage number over {@code e} is to be from where it is on others (blocks), not to hide the hole (HitFeedback). */
+    public static double clear(Entity e,float delta){return holed(e)?NUMBER_UP*Math.min(1,open(e,delta)):0;}
     static Wound of(int id){return WOUNDS.get(id);}
     static Collection<Wound> all(){return WOUNDS.values();}
     static float opened(Wound w,float delta){return open(w,delta);}

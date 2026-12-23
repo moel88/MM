@@ -97,7 +97,8 @@ public final class HitFeedback {
             else{var shown=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.offset(e,delta);if(shown!=null){feet=feet.add(shown);out=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.clearance(e,delta);}
                 // (2.212.0) or on one Stone Free's beatdown draws elsewhere, as they are drawn
                 else{var sewn=dev.sangwoo.celestialfall.client.stand.StoneBeatdown.offset(e,delta);if(sewn!=null)feet=feet.add(sewn);}}
-            Vec3d chest=feet.add(0,e.getHeight()*.62,0),toCam=mc.gameRenderer.getCamera().getPos().subtract(chest);
+            // (2.235.0) and up clear of the hole King Crimson's arm left in their belly: it is there for as long as they bleed, a hit a second
+            Vec3d chest=feet.add(0,e.getHeight()*.62+dev.sangwoo.celestialfall.client.stand.CrimsonWound.clear(e,delta),0),toCam=mc.gameRenderer.getCamera().getPos().subtract(chest);
             Vec3d at=toCam.lengthSquared()<1e-4?chest:chest.add(toCam.normalize().multiply(e.getWidth()*.5+.35+out));
             matrices.push();matrices.translate(at.x,at.y,at.z);matrices.multiply(mc.gameRenderer.getCamera().getRotation());
             float s=.026f*pop;matrices.scale(-s,-s,s);

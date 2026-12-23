@@ -72,6 +72,14 @@ class StandCallTest {
             "its call or the going as it starts to come out or go back");
         assertFalse(presence.contains("StandCall.changed(mc,p,out);")||presence.contains("StandCall.changed(mc,p,true);"),"not Star Platinum's call");
     }
+    /** (2.235.0) King Crimson has no call of his own yet (the user has sent none): he comes out silently, and goes as the others do. */
+    @Test void kingCrimsonComesOutSilentUntilHeHasACall()throws Exception{
+        assertNull(cue(null,true,true,true),"called out: nothing of another stand's");
+        assertEquals(DISMISS,cue(null,false,false,true),"called back: the sound the other stands go with");
+        assertNull(cue(null,true,true,false));assertNull(cue(null,false,false,false));
+        String presence=Files.readString(java.nio.file.Path.of("src/main/java/dev/sangwoo/celestialfall/client/stand/CrimsonPresence.java"));
+        assertTrue(presence.contains("StandCall.changed(mc,p,out,null);")&&presence.contains("StandCall.changed(mc,p,true,null);"));
+    }
     @Test void theRecordingsAreTheMods()throws Exception{
         var json=sounds();
         for(String name:new String[]{SUMMON,DISMISS,DIAMOND_SUMMON,GOLD_SUMMON,STONE_SUMMON}){

@@ -96,7 +96,9 @@ public final class FxTex {
         /** (2.213.0, Stone Free's G) The same arm stitched with its thread: a seam along it a little toward its lit side, sewn across with short stitches, in its darkest tone. */
         LIMB_STITCH("limb_stitch"),
         /** (2.235.0, King Crimson's R) A piece of the time it erases: a square, a bright band inside its edge, one corner chipped off in small squares; it wears away in small squares. */
-        PIECE("piece");
+        PIECE("piece"),
+        /** (2.235.0, King Crimson's R) The square front its blow throws open: a keen square line at 0.8 of the shape's half, small squares of it trailing in behind it; it wears away square by square. */
+        FRAME("frame");
         final String key;
         float u0,v0,u1,v1;
         /** Height over width. */

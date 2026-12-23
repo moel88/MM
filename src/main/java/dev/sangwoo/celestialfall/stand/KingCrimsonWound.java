@@ -108,6 +108,8 @@ public final class KingCrimsonWound {
         long now=w.world.getTime();WOUNDS.remove(e.getUuid());
         w.since=w.bleedSince=w.until=NEVER;tell(w,STAUNCHED,now);
     }
+    /** The wound is gone at once (a training dummy made whole again): closed, and no more blood of it. */
+    public static void close(LivingEntity e){var w=of(e);if(w!=null)end(e.getUuid(),w,w.world.getTime());}
     private static void tick(MinecraftServer server){
         if(WOUNDS.isEmpty())return;
         for(var entry:new ArrayList<>(WOUNDS.entrySet())){

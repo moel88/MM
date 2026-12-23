@@ -25,6 +25,10 @@ class ProgressionTest {
         assertEquals(375,StandStats.get("stone_free").health());assertTrue(StandStats.known("stone_free"));
         assertEquals("스톤 프리",StandStats.get("stone_free").korean());assertEquals("stand.botand.stone_free",StandStats.get("stone_free").translation());
         assertTrue(java.util.Arrays.asList(StandStats.ids()).contains("stone_free"));
+        // (2.235.0) King Crimson, a stand a player can have with his R: as Star Platinum's until the user gives another number
+        assertEquals(400,StandStats.get("king_crimson").health());assertTrue(StandStats.known("king_crimson"));
+        assertEquals("킹 크림슨",StandStats.get("king_crimson").korean());assertEquals("stand.botand.king_crimson",StandStats.get("king_crimson").translation());
+        assertTrue(java.util.Arrays.asList(StandStats.ids()).contains("king_crimson"));
         // one the mod does not know is as one with none
         assertEquals(350,StandStats.get("nobody").health());
         for(String id:StandStats.ids())assertTrue(StandStats.known(id)&&StandStats.get(id).health()>=300,id);

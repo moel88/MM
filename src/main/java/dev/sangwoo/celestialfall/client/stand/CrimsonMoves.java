@@ -20,8 +20,8 @@ import static dev.sangwoo.celestialfall.stand.KingCrimsonStance.*;
  * <li>PUNCH (R tapped, {@link CrimsonPunch}): it winds its whole body up behind its fist, holds it there trembling, and
  * drives it straight through whom it meets in a deep lunge; its arm stays through them a moment and is torn out.</li>
  * <li>ERASE (R held, {@link CrimsonErase}, until time jumps): it gathers itself and opens into the emperor's pose.</li>
- * <li>IMPALE (from the jump on): behind them already, its fist wound up, it runs them through at once and holds them up on
- * its arm; halfway it drives it further in, and at last tears it out.</li>
+ * <li>IMPALE (from the jump on): behind them already, its fist wound up, it draws it back a little more and runs them
+ * through, and holds them up on its arm; halfway it drives it further in, and at last tears it out.</li>
  * </ul>
  */
 final class CrimsonMoves {
@@ -48,7 +48,7 @@ final class CrimsonMoves {
             case PUNCH->List.of(k(0,IDLE,1,0),k(WOUND,COIL,.94f,.05f),k(GOES,COIL,1.06f,.012f),k(.525f,THRUST,1,.004f),k(THRU,THROUGH,1.02f,.004f),
                 k(LEAVES,THROUGH,1.03f,.006f),k(TORN,RIP,1.05f,.012f),k(1.02f,RIP,.96f,.03f),k(HOME-.08f,IDLE,1,.04f));
             case ERASE->List.of(k(0,IDLE,1,0),k(GATHERED,SUMMON,.42f,.02f),k(OPEN,HERO,1.06f,.03f),k(.62f,HERO,1,.03f),k(CLOSED-.2f,IDLE,1,.08f));
-            default->List.of(k(0,COIL,1,0),k(.05f,COIL,1.05f,.002f),k(.1f,THRUST,1,.002f),k(STABS+.02f,HELD,1.03f,.004f),k(STABS+.25f,HELD,1,.02f),
+            default->List.of(k(0,COIL,1,0),k(STABS-.1f,COIL,1.06f,.002f),k(STABS-.05f,THRUST,1,.002f),k(STABS+.02f,HELD,1.03f,.004f),k(STABS+.25f,HELD,1,.02f),
                 k(DEEPER-.06f,HELD,.97f,.02f),k(DEEPER+.06f,DEEP,1.06f,.012f),k(DEEPER+.4f,DEEP,1,.03f),k(OUT,DEEP,.98f,.01f),
                 k(TORN_OUT,RIP,1.06f,.012f),k(TORN_OUT+.16f,RIP,.97f,.03f),k(REST-.06f,IDLE,1,.04f));
         });

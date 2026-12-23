@@ -106,13 +106,17 @@ public final class BotandCamera {
             STATE.yaw=cage;
             if(locked())faceCamera();
         }
+        // (2.235.0) King Crimson's arm out of whom it held, the camera that stood to one side for it turns onto them
+        float onto=STATE.firstPerson()||cinematic||mc.isPaused()?Float.NaN:dev.sangwoo.celestialfall.client.stand.CrimsonErase.cameraTurn(STATE.yaw,mc.getTickDelta());
+        if(!Float.isNaN(onto))STATE.yaw=onto;
         // (2.142.0) the shift lock as Roblox's: the body faces where the camera looks at once, each frame drawn
         if(!cinematic&&!mc.isPaused())lockBody();
         if(wasCinematic&&!cinematic){rightDrag=false;lastFrame=now;}
         wasCinematic=cinematic;
         // a teleport (more than 8 blocks a frame) puts the camera behind the player; (2.96.0) not a step Lee So-sang's
-        // formation carries them (Z's flight, T's dash and its flight on: their first tick can go further)
-        var p=mc.player.getPos();if(lastPlayerPos!=null&&lastPlayerPos.squaredDistanceTo(p)>64&&!dev.sangwoo.celestialfall.client.isosang.IsosangClient.carried(mc.player.getUuid(),mc.getTickDelta())){STATE.yaw=mc.player.getYaw();STATE.collisionDistance=STATE.distance;}
+        // formation carries them (Z's flight, T's dash and its flight on: their first tick can go further); (2.235.0) nor time
+        // jumping for King Crimson's user, whose camera has its own place then
+        var p=mc.player.getPos();if(lastPlayerPos!=null&&lastPlayerPos.squaredDistanceTo(p)>64&&!dev.sangwoo.celestialfall.client.isosang.IsosangClient.carried(mc.player.getUuid(),mc.getTickDelta())&&!dev.sangwoo.celestialfall.client.stand.CrimsonErase.localRooted()){STATE.yaw=mc.player.getYaw();STATE.collisionDistance=STATE.distance;}
         lastPlayerPos=p;
         Perspective wanted=STATE.firstPerson()?Perspective.FIRST_PERSON:Perspective.THIRD_PERSON_BACK;
         if(mc.options.getPerspective()!=wanted){mc.options.setPerspective(wanted);mc.worldRenderer.scheduleTerrainUpdate();}
@@ -157,6 +161,8 @@ public final class BotandCamera {
         // (2.148.0) their soul out of their body: the body does not turn with the camera
         if(dev.sangwoo.celestialfall.client.stand.SoulClient.out())return;
         if(acting())aim();else face(sight(false));
+        // (2.235.0) King Crimson's user, held behind whom it holds, looks at them wherever the camera is
+        dev.sangwoo.celestialfall.client.stand.CrimsonErase.face(p,MinecraftClient.getInstance().getTickDelta());
         p.prevYaw=p.getYaw();p.prevPitch=p.getPitch();p.prevHeadYaw=p.headYaw;
         if(CombatClient.animate(p))p.prevBodyYaw=p.bodyYaw=p.getYaw();
     }
@@ -295,8 +301,13 @@ public final class BotandCamera {
         // (2.97.0) her Y: round to her side, low behind her, back to her (the user's videos of it)
         return dev.sangwoo.celestialfall.client.isosang.IsosangClient.cageCamera(new CinematicDirector.Pose(camera,STATE.yaw,STATE.pitch,0),delta);
     }
-    /** How far right of the player the camera stands (blocks): the shift lock's, or (2.93.0) through Lee So-sang's formation its own (IsosangClient.cameraShoulder). */
-    public static double shoulder(float delta){return Math.max(STATE.shoulder,dev.sangwoo.celestialfall.client.isosang.IsosangClient.cameraShoulder(delta));}
+    /** How far right of the player the camera stands (blocks): the shift lock's, or (2.93.0) through Lee So-sang's formation its own (IsosangClient.cameraShoulder), or (2.235.0) beside whom King Crimson holds (CrimsonErase.cameraShoulder: to the left too). */
+    public static double shoulder(float delta){return dev.sangwoo.celestialfall.client.stand.CrimsonErase.cameraShoulder(Math.max(STATE.shoulder,dev.sangwoo.celestialfall.client.isosang.IsosangClient.cameraShoulder(delta)),delta);}
+    /** (2.235.0) How much of its way back from {@code eye} the camera would have, looking {@code yaw} and {@code pitch} from {@code shoulder} blocks to the right (0 to 1: nothing in the way). */
+    public static double clear(Vec3d eye,float yaw,float pitch,double shoulder){
+        var s=new OrbitCameraState();s.yaw=yaw;s.pitch=pitch;var o=s.offset(STATE.distance,shoulder);
+        return clearFraction(eye,eye.add(o.x(),o.y(),o.z()));
+    }
     /** Swept camera volume rather than one centre ray: corners stay clear of walls. */
     private static double clearFraction(Vec3d eye,Vec3d end) {
         var mc=MinecraftClient.getInstance();double fraction=1,length=eye.distanceTo(end);

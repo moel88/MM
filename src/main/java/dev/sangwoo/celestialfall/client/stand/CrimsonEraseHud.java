@@ -25,7 +25,7 @@ import net.minecraft.util.Identifier;
  * Under the HUD, as the other pictures over a player's screen (DiamondBloodHud), and not in a cutscene.
  */
 public final class CrimsonEraseHud {
-    static final Identifier SHEET=CelestialFall.id("textures/effect/king_crimson_erase.png");
+    static final Identifier SHEET=new Identifier("celestialfall","textures/effect/king_crimson_erase.png");
     /** Its pictures' size and how many are in a row of the sheet (the tool's W, H, COLS). */
     static final int W=640,H=386,COLS=4;
     /** When each of its pictures begins in the clip (seconds from the first: the tool's TIMES), and when the last is over. */

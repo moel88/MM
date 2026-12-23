@@ -628,6 +628,37 @@ def piece(n, seed):
     return R, G * (R > 0), B
 
 
+def frame(n, seed, r0=.8):
+    """
+    (2.235.0) The square front King Crimson's blow throws open, a shock ring as he has it (everything of his is a
+    square): a keen square line, its red trailing in behind it by a few steps of small squares, little squares of it
+    knocked in and out along it, its corners whole. It wears away square by square. Light, and matter with a thin line
+    of ink round it.
+    """
+    x, y = grid(n * SS)
+    aa = 2.2 / (n * SS) * 2
+    c = np.maximum(np.abs(x), np.abs(y))
+    rng = np.random.default_rng(seed)
+    m = 40
+    cx, cy = np.floor((x + 1) * m / 2).astype(int).clip(0, m - 1), np.floor((y + 1) * m / 2).astype(int).clip(0, m - 1)
+    # the small squares' own distance from the front, inward (steps of a square), and their dice
+    mid = 1 - (np.arange(m) + .5) * 2 / m
+    deep = (r0 - np.maximum(np.abs(mid)[None, :], np.abs(mid)[:, None]))[cy, cx] * m / 2
+    dice = rng.random((m, m))[cy, cx]
+    line = smooth(-aa, aa, r0 - c) * smooth(-aa, aa, c - r0 + .05)
+    trail = (deep > .6) * (dice < np.clip(.95 - deep * .21, 0, 1)) * (deep < 5)
+    # (a few knocked out of the line on its far side)
+    loose = (deep < -.6) * (deep > -1.7) * (dice < .13)
+    keen = smooth(-aa, aa, r0 - c) * smooth(-aa, aa, c - r0 + .02)
+    R = np.maximum.reduce([.6 * line + .2 * keen, .46 * trail * np.clip(1.05 - deep * .17, 0, 1), .5 * loose])
+    # its order: the trail first (the deepest of it), then the line, square by square
+    order = np.clip(.98 - .115 * np.clip(deep, 0, 6) - .5 * rng.random((m, m))[cy, cx], .04, 1)
+    G = np.where(R > 0, np.where(loose, .3 + .2 * dice, order), 0)
+    # (its cover as matter: the line and its ink, and every square)
+    B = np.maximum.reduce([smooth(-aa, aa, r0 + .022 - c) * smooth(-aa, aa, c - r0 + .068), trail * 1.0, loose * 1.0])
+    return np.clip(R, 0, 1), np.where(B > 0, np.maximum(G, order), G), B
+
+
 def shrink(a):
     h, w = a.shape
     return a.reshape(h // SS, SS, w // SS, SS).mean(axis=(1, 3))
@@ -672,6 +703,8 @@ SHAPES = [
     ('blade', 512, 256, lambda: blood_blade(512, 256, 1101)),
     # (2.235.0) King Crimson's R: a piece of the time it erases
     ('piece', 128, 128, lambda: piece(128, 1201)),
+    # (2.235.0) and the square front its blow throws open
+    ('frame', 256, 256, lambda: frame(256, 1202)),
 ]
 SIZE = 2048
 PAD = 4
@@ -679,7 +712,7 @@ PAD = 4
 
 # (2.213.0) Shapes put where the shelves left room, once the others are laid on them (so that adding one moves none of the
 # others): the first place from the top, then the left, on a grid of 64 pixels.
-LATE = {'limb_stitch', 'piece'}
+LATE = {'limb_stitch', 'piece', 'frame'}
 
 
 def layout():

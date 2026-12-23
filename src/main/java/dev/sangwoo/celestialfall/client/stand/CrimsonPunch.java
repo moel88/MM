@@ -55,8 +55,17 @@ public final class CrimsonPunch {
     static final float LUNGE=CrimsonMoves.GOES-.005f,LUNGED=.68f,BACK_FROM=1.02f,BACK=1.46f;
     /** Stopped short, seconds until it has let go of the blow and is back. */
     static final float CUT=.2f,CUT_BACK=.45f;
-    /** Where its hips are while it is wound up: this far ahead of its user at the least, and this much further back than where it strikes from (blocks). At the blow they are no nearer its user than NEAR. */
-    static final float WAITS=.75f,STEPS=1f,NEAR=.55f;
+    /**
+     * It strikes in across its user's line this far (degrees): it stands to their right, turned in on whom it strikes, so that
+     * from behind its user, where the game's camera is, it and its arm going through them are not hidden by its user's back
+     * (Stone Free's strong punch is to its user's right front for the same). One closer to its user than NEAR blocks it strikes
+     * in at from further round, by as much as CLOSE more at the closest: from where it stands there is room for it beside its
+     * user.
+     */
+    static final float ACROSS=36,NEAR=2,CLOSE=34;
+    static float across(float far){return ACROSS+CLOSE*smooth((NEAR-far)/(NEAR-.5f));}
+    /** How much further back than where it strikes from it is wound up, along its own line (blocks): no less than STEP_LEAST, and no further behind its user than BESIDE while there is room. */
+    static final float STEPS=1f,STEP_LEAST=.35f,BESIDE=.35f;
     /** With no one in its way it strikes this far ahead of its user (blocks, to where the middle of someone would be). */
     static final float NO_ONE=2.15f;
     /** How far up a body its arm goes through (of its height), and how far off its own height that may take it (blocks, down and up). */
@@ -78,7 +87,7 @@ public final class CrimsonPunch {
         /** Where they last stood here (null: never seen), and their height. */
         Vec3d last;float height=1.8f;
         /** From the blow on: where it was struck from (its user's feet then), which way, how far they were from there and how much higher they stood (null: not yet). */
-        Vec3d pin;float pinYaw,pinFar;double pinUp;
+        Vec3d pin;float pinYaw,pinFar=NO_ONE;double pinUp;
         /** Where its blow landed (their belly, or where its fist went with no one there), fixed as it is first drawn landed: its burst plays there. */
         Vec3d hitAt;
         /** Its fist's knuckles and its shoulder this frame (the world's), and the frame they were set in. */
@@ -94,6 +103,8 @@ public final class CrimsonPunch {
         public float age(float delta){return (serverAge+StandRush.ticks-received+Math.max(0,Math.min(1,delta)))/20f;}
         /** When it is back at its user's shoulder (seconds on its clock). */
         float end(){return Float.isNaN(stopped)?Math.max(BACK,CrimsonMoves.HOME):Math.min(Math.max(BACK,CrimsonMoves.HOME),stopped+CUT_BACK);}
+        /** The way its stand faces and its arm goes (degrees). */
+        float strikes(){return MathHelper.wrapDegrees((pin!=null||last!=null?pinYaw:yaw)-across(pinFar));}
         public boolean landed(){return !Float.isNaN(landedAt);}
         /** Whether it got through to whom it met (through them, or through their guard). */
         public boolean hit(){return did==KingCrimsonPunch.STRUCK||did==KingCrimsonPunch.GUARDED;}
@@ -239,14 +250,17 @@ public final class CrimsonPunch {
     static double belly(double height){return height*BELLY;}
     /**
      * Where it stands {@code t} seconds in for one whose middle is {@code far} blocks from its user and whose feet are
-     * {@code up} blocks above theirs, {@code height} tall: {blocks ahead of its user towards them, blocks to its right,
-     * blocks above where it floats beside them}. At the blow the point of its arm that is to be in their middle is there.
+     * {@code up} blocks above theirs, {@code height} tall: {blocks ahead of its user towards them, blocks to its user's
+     * right, blocks above where it floats beside them}. It stands to its user's right and strikes in across their line
+     * ({@link #across}), wound up a step back along its own; at the blow the point of its arm that is to be in their middle
+     * is there.
      */
     static float[] stands(float t,float far,double up,double height){
         float[] through=CrimsonMoves.through(KingCrimsonStance.THROUGH);
-        float strikes=Math.max(NEAR,far-through[0]),waits=Math.max(WAITS,strikes-STEPS),k=lunged(t);
+        double cos=Math.cos(Math.toRadians(across(far))),sin=Math.sin(Math.toRadians(across(far)));
+        double strikes=far-cos*through[0]-sin*through[1],step=MathHelper.clamp((strikes+BESIDE)/cos,STEP_LEAST,STEPS)*(1-lunged(t));
         float raise=(float)MathHelper.clamp(up+belly(height)-through[2]-StandPresence.UP,DOWN,HIGH);
-        return new float[]{waits+(strikes-waits)*k,-through[1]*k,raise*smooth((t-.26f)/(CrimsonMoves.MEETS-.26f))};
+        return new float[]{(float)(strikes-cos*step),(float)(sin*(through[0]+step)-cos*through[1]),raise*smooth((t-.26f)/(CrimsonMoves.MEETS-.26f))};
     }
     /** How strongly its light gathers and flares {@code t} seconds in (0 to 1): up as it winds up, most at the blow, dying after it. */
     static float gathers(float t,float stopped){
@@ -288,7 +302,7 @@ public final class CrimsonPunch {
         }
         float[] at=stands(t,p.pinFar,p.pinUp,p.height);
         if(p.pin!=null)shape.pin(p.pin,1);
-        shape.yaw=p.pinYaw;shape.ahead=(float)Math.hypot(at[0],at[1]);shape.side=(float)Math.toDegrees(Math.atan2(at[1],at[0]));shape.raise=at[2];
+        shape.yaw=p.strikes();shape.ahead=(float)Math.hypot(at[0],at[1]);shape.side=(float)Math.toDegrees(Math.atan2(at[1],at[0]))+across(p.pinFar);shape.raise=at[2];
     }
     /** Which way and how far off whom it is for is from {@code home} (its user's feet), and how much higher: into the punch. */
     private static void aim(Punch p,Vec3d home,float t){

@@ -196,6 +196,8 @@ public final class TrainingDummyEntity extends PathAwareEntity implements Monste
         setHealth(getMaxHealth());clearStatusEffects();extinguish();timeUntilRegen=0;syncCombat();
         // (2.173.0) nothing of Crazy Diamond's blood left on it either (it stays on whom it lands for 20 s)
         dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.wipe(this);
+        // (2.235.0) nor a hole of King Crimson's through it, which would go on bleeding
+        dev.sangwoo.celestialfall.stand.KingCrimsonWound.close(this);
     }
     private void syncCombat() {
         dataTracker.set(ATTACK,combat.attack);dataTracker.set(ATTACK_START,combat.attackStart);

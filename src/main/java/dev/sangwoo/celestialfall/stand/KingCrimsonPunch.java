@@ -189,7 +189,7 @@ public final class KingCrimsonPunch {
             return;
         }
         if(!CombatManager.damageWithoutKnockback(e,blow,PUNCH_DAMAGE)){send(p,s,LANDED,e,NOBODY);return;}
-        p.onAttacking(e);feedback(p,e,PUNCH_DAMAGE,way,true);
+        p.onAttacking(e);feedback(p,e,PUNCH_DAMAGE,way,false);
         // its arm is through them: they hang on it a moment, and fly off it
         KingCrimsonWound.open(e,p,way,PUNCH_BLEED);
         CombatManager.stagger(e,now+PUNCH_THROWS);

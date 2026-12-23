@@ -60,11 +60,13 @@ public final class KingCrimsonRules {
     public static final double ERASE_REACH=12,ERASE_WIDE=.35,ERASE_WIDER=.035;
     /**
      * From the press: time jumps (ERASE_JUMP: as the picture its user sees has covered their whole screen; no sooner than
-     * ERASE_LEAST after the server hears of it, for the word to be out before it); from the jump: its arm is through them;
+     * ERASE_LEAST after the server hears of it, for the word to be out before it); from the jump: its arm is through them
+     * (STAB_AFTER: as that picture has cleared, so that its user sees it go through; they stand there till then, whatever
+     * they did in the time erased there to be seen, and get nowhere: KingCrimsonErase.held);
      * from there: it drives its arm further in, and tears it out (the user's three seconds); from there: its user is free
      * and it is over (ticks).
      */
-    public static final int ERASE_JUMP=9,ERASE_LEAST=2,STAB_AFTER=3,DEEPER_AFTER=30,HELD_TICKS=60,RECOVERY=10;
+    public static final int ERASE_JUMP=9,ERASE_LEAST=2,STAB_AFTER=6,DEEPER_AFTER=30,HELD_TICKS=60,RECOVERY=10;
     /** Torn off its arm, they can do nothing for so much longer (ticks). */
     public static final int DOWN=10;
     /** What its arm deals as it goes through them, and as it is torn out. */

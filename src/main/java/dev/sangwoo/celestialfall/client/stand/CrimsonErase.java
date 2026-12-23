@@ -62,6 +62,20 @@ public final class CrimsonErase {
     static final float LEFT_LASTS=.5f,LEFT=.9f;
     /** How hard it shakes the camera of its user and of whom it holds (degrees): its arm through them, driven further in, torn out; and how fast that dies away. */
     static final float SHAKE_STAB=1.4f,SHAKE_DEEPER=.8f,SHAKE_TEAR=1.5f,SHAKE_TAU=.1f;
+    /**
+     * Its user's camera from the jump on (the third person's): straight behind them it saw only their own back. For a place
+     * behind whom it holds and to their left, the ways it may look (degrees from theirs, to the right) and how far to the
+     * right of its user it then stands (blocks), the first with room for it (a place to their right: the other way round):
+     * from behind their right, its arm and what sticks out of them beside its user on the screen; from their left; and along
+     * a passage.
+     */
+    static final float[][] VIEWS={{-50,.9f},{75,-.9f},{-25,.9f},{0,.9f}};
+    /** Room enough (of its way back from its user), how far down it looks at the least and at the most (degrees). */
+    static final double VIEW_CLEAR=.85;static final float VIEW_LEAST=8,VIEW_MOST=28;
+    /** Its arm out of them, the camera turns onto them and stands behind its user again, unless its user has turned it: after how long, and how long that takes (seconds). */
+    static final float VIEW_STAYS=.12f,VIEW_BACK=.55f;
+    /** In the shift lock, whose body faces the camera's way: how long its user, held looking at them until then, takes to turn to it (seconds). */
+    static final float FACES=.35f;
     /** How long a cast here waits for the server's word of what is next before it is given up (seconds past when it was due). */
     static final float LOST=2;
 
@@ -88,6 +102,8 @@ public final class CrimsonErase {
         StandAttack.Heavy time;boolean timed,stabHeard,deeperHeard,tearHeard;
         /** Which parts of its blood have been thrown here (CrimsonPunchFx). */
         int thrown;
+        /** The local player's camera as time jumped (NaN: not turned, or theirs again): which way it looks, the way it first did, and how far to their right it stands. */
+        float viewYaw=Float.NaN,viewFrom,viewShoulder;
         /** Drawn here as its user's key was held (the local player's): its press's tick here, the server's start once told (MIN_VALUE: not yet). */
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE;
         boolean is(long s){return start==s||serverStart==s;}
@@ -103,6 +119,8 @@ public final class CrimsonErase {
         public boolean undone(){return undone;}
         /** When it was over since the jump (NaN: it is not over, or it was before the jump). */
         float overSince(){return over()&&jumped()?(float)(overAt-jumpAt):Float.NaN;}
+        /** Seconds since the jump at which whom it held was let go of, or it was over (NaN: not yet). */
+        float released(){return Float.isNaN(tornAt)?overSince():tornAt;}
         /** Its clock as time jumped (seconds; NaN: not yet). */
         public float jumpAt(){return (float)jumpAt;}
         public float overAt(){return overAt;}
@@ -157,15 +175,15 @@ public final class CrimsonErase {
     private static void event(MinecraftClient mc,UUID id,Word w){
         CrimsonPunch.rest(id,w.ready,true);
         var e=ERASES.get(id);
+        if(CrimsonPunch.own(mc,id)&&w.type==KingCrimsonErase.ERASING){
+            // the local player's, predicted here: the one drawn here knows the server's start now (asked first, whatever that
+            // start is: it may well be the very tick of the press here)
+            long here=CrimsonPunch.PREDICTION.began(w.start,mc.world.getTime());
+            if(here==CastPrediction.NONE)CrimsonPunch.PREDICTION.took(w.start,mc.world.getTime());
+            else if(e!=null&&e.here&&e.pressedAt==here){e.serverStart=w.start;e.undone=false;e.overAt=Float.NaN;tell(mc,id,e,w);return;}
+        }
         if(e==null||!e.is(w.start)){
             if(w.type==KingCrimsonErase.OVER)return;
-            boolean own=CrimsonPunch.own(mc,id);
-            if(own&&w.type==KingCrimsonErase.ERASING){
-                // the local player's, predicted here: the one drawn here knows the server's start now
-                long here=CrimsonPunch.PREDICTION.began(w.start,mc.world.getTime());
-                if(here==CastPrediction.NONE)CrimsonPunch.PREDICTION.took(w.start,mc.world.getTime());
-                else if(e!=null&&e.here&&e.pressedAt==here){e.serverStart=w.start;e.undone=false;e.overAt=Float.NaN;tell(mc,id,e,w);return;}
-            }
             if(e!=null&&e.time!=null)e.time.fade();
             e=new Erase(w.start,w.now-w.start,StandRush.ticks,(int)(w.start*31+id.getLeastSignificantBits()));
             e.pictured=CrimsonPunch.own(mc,id)&&w.now-w.start<6;
@@ -209,7 +227,7 @@ public final class CrimsonErase {
             else{
                 // (the game has put its own player there; the camera has its own way of looking)
                 user.setBodyYaw(e.lookYaw);user.prevBodyYaw=e.lookYaw;user.setHeadYaw(e.lookYaw);user.prevHeadYaw=e.lookYaw;
-                BotandCamera.STATE.yaw=e.lookYaw;BotandCamera.STATE.pitch=MathHelper.clamp(e.lookPitch,-80,80);
+                view(e,user);
             }
         }
         var them=mc.world.getEntityById(e.target);
@@ -217,6 +235,26 @@ public final class CrimsonErase {
             if(l!=mc.player)put(l,e.spot,e.yaw,l.getPitch(),false);
             else{l.setBodyYaw(e.yaw);l.prevBodyYaw=e.yaw;}
         }
+    }
+    /** The local player's camera is where it shows whom it holds, and its arm in them, beside its user (in the first person they look at them). */
+    private static void view(Erase e,PlayerEntity user){
+        var c=BotandCamera.STATE;
+        c.yaw=e.lookYaw;c.pitch=MathHelper.clamp(e.lookPitch,-80,80);
+        if(c.firstPerson())return;
+        c.pitch=MathHelper.clamp(e.lookPitch,VIEW_LEAST,VIEW_MOST);c.collisionDistance=c.distance;
+        Vec3d eye=e.to.add(0,user.getStandingEyeHeight(),0);double most=-1;
+        for(float[] v:VIEWS){
+            float[] w=way(v,e);
+            double clear=BotandCamera.clear(eye,w[0],c.pitch,w[1]);
+            if(clear>most+1e-3){most=clear;e.viewYaw=e.viewFrom=w[0];e.viewShoulder=w[1];}
+            if(clear>=VIEW_CLEAR)break;
+        }
+        c.yaw=e.viewYaw;
+    }
+    /** One of {@link #VIEWS} for the place its user has: {the way the camera looks, how far to its user's right it stands}. */
+    static float[] way(float[] v,Erase e){
+        Vec3d f=Vec3d.fromPolar(0,e.yaw);float side=(e.to.x-e.spot.x)*-f.z+(e.to.z-e.spot.z)*f.x>0?-1:1;
+        return new float[]{MathHelper.wrapDegrees(e.yaw+side*v[0]),side*v[1]};
     }
     /** {@code e} is there at once: not sliding there over the three ticks the game takes to bring a tracked body to its new place. */
     private static void put(LivingEntity e,Vec3d at,float yaw,float pitch,boolean looks){
@@ -467,7 +505,7 @@ public final class CrimsonErase {
         MotionPose p=new MotionPose();
         p.rot(HEAD,24+5*b+2.5f*f1*strain,5*a,3*f2*strain);
         p.rot(BODY,12+1.5f*b+.9f*f2*strain,1.2f*f1*strain,1.5f*a);
-        // (their hands on its arm where it comes out of them: S/v235/reach.py's angles)
+        // (both hands on its arm, where it comes out of them)
         p.rot(RIGHT_ARM,-13+1.6f*f1*strain,-46,14+1.4f*f2*strain).rot(LEFT_ARM,5+1.6f*f2*strain,47,-4-1.4f*f1*strain);
         p.elbow[0]=-72+2.2f*f2*strain;p.elbow[1]=-95+2.2f*f1*strain;
         p.rot(RIGHT_LEG,-6+13*a*strain,2,4).rot(LEFT_LEG,4-11*a*strain,-2,-4);
@@ -523,6 +561,29 @@ public final class CrimsonErase {
             if(!Float.isNaN(e.tornAt))most=Math.max(most,SHAKE_TEAR*DiamondRushHits.bump(u,e.tornAt,SHAKE_TAU));
         }
         return most;
+    }
+
+    /** How far on its way back behind its user their camera is {@code u} seconds after the jump (0 to 1). */
+    private static float back(Erase e,float u){float from=e.released();return Float.isNaN(from)?0:smooth((u-from-VIEW_STAYS)/VIEW_BACK);}
+    /** How far to the right of the local player their camera stands ({@code base}: without this). */
+    public static double cameraShoulder(double base,float delta){
+        var e=own();if(e==null||!e.jumped()||e.viewShoulder==0)return base;
+        return base+(e.viewShoulder-base)*(1-back(e,e.since(delta)));
+    }
+    /** Which way the local player's camera, looking {@code yaw} now, is to look this frame: onto whom it held, once its arm is out of them (NaN: as it does; for good once its user has turned it themselves). */
+    public static float cameraTurn(float yaw,float delta){
+        var e=own();if(e==null||Float.isNaN(e.viewYaw))return Float.NaN;
+        if(Math.abs(MathHelper.wrapDegrees(yaw-e.viewYaw))>.05f){e.viewYaw=Float.NaN;return Float.NaN;}
+        float k=back(e,e.since(delta));if(k<=0)return Float.NaN;
+        float at=MathHelper.wrapDegrees(e.viewFrom+MathHelper.wrapDegrees(e.lookYaw-e.viewFrom)*k);
+        e.viewYaw=k<1?at:Float.NaN;return at;
+    }
+    /** The local player's body, which the shift lock has just turned to the camera's way: held looking at whom it holds, and turning to that way once its arm is out of them. */
+    public static void face(PlayerEntity p,float delta){
+        var e=own();if(e==null||!e.jumped()||e.undone||e.to.equals(e.from))return;
+        float from=e.released(),k=Float.isNaN(from)?1:1-smooth((e.since(delta)-from)/FACES);if(k<=0)return;
+        float yaw=MathHelper.wrapDegrees(p.getYaw()+MathHelper.wrapDegrees(e.lookYaw-p.getYaw())*k);
+        p.setYaw(yaw);p.setHeadYaw(yaw);p.setPitch(p.getPitch()+(e.lookPitch-p.getPitch())*k);
     }
 
     // ───────────────────────────── what others ask ─────────────────────────────
