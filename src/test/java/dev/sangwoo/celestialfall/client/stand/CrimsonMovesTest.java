@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** (2.235.0) King Crimson's body through its R (CrimsonMoves): on the server's times, from rest and back to rest, no jump at 60 fps, its fist fastest as it goes through them, and where on its arm they are. */
 class CrimsonMovesTest {
     private static final float FRAME=1/60f;
-    private static final String[] SKILLS={"the punch","the time erased","its arm through them"};
+    private static final String[] SKILLS={"the punch","the time erased","its arm through them","its blow into a back"};
     private static KingCrimsonLook at(int skill,float u){var l=new KingCrimsonLook();CrimsonPunch.take(l,skill,u,1);return l;}
     private static double far(float[] a,float[] b){return Math.sqrt((a[0]-b[0])*(a[0]-b[0])+(a[1]-b[1])*(a[1]-b[1])+(a[2]-b[2])*(a[2]-b[2]));}
 
@@ -44,7 +44,8 @@ class CrimsonMovesTest {
             float[] last=null;
             for(float u=0;u<=LENGTHS[s]+.1f;u+=FRAME){
                 float[] p=new float[6];poses.pose(b.name(),at(s,u),u,p);
-                boolean blow=s==PUNCH&&u>GOES-.03f&&u<TORN+.06f||s==IMPALE&&(u<STABS+.1f||Math.abs(u-DEEPER)<.12f||u>OUT-.03f&&u<TORN_OUT+.08f);
+                boolean blow=s==PUNCH&&u>GOES-.03f&&u<TORN+.06f||s==IMPALE&&(u<STABS+.1f||Math.abs(u-DEEPER)<.12f||u>OUT-.03f&&u<TORN_OUT+.08f)
+                    ||s==BACKSTAB&&(Math.abs(u-STABS)<.14f||Math.abs(u-DEEPER)<.12f||u>OUT-.03f&&u<TORN_OUT+.08f);
                 if(last!=null){
                     double t=GoldRushTest.turn(last,p);
                     assertTrue(t<(blow?48:15),SKILLS[s]+": "+b.name()+" turns "+t+" degrees in a frame at "+u);
@@ -56,17 +57,19 @@ class CrimsonMovesTest {
     }
     /** Its fist is fastest just as it goes through them: still before, still in them after. */
     @Test void itsFistIsFastestAsItGoesThroughThem(){
-        float[][] when={{PUNCH,GOES,THRU+.02f},{IMPALE,STABS-.11f,STABS+.03f}};
+        float[][] when={{PUNCH,GOES,THRU+.02f},{IMPALE,STABS-.11f,STABS+.03f},{BACKSTAB,STABS-.11f,STABS+.03f}};
         for(float[] w:when){
             int s=(int)w[0];double most=0;float at=0;
             for(float u=0;u<=(s==PUNCH?LEAVES:STABS+1);u+=FRAME){double d=far(along(s,u,false),along(s,u+FRAME,false));if(d>most){most=d;at=u;}}
             assertTrue(at>=w[1]&&at<=w[2],SKILLS[s]+": fastest at "+at);assertTrue(most>.14,SKILLS[s]+": "+most+" blocks in a frame");
         }
         // held in them it hardly moves
-        for(float u=STABS+.3f;u<DEEPER-.1f;u+=FRAME)assertTrue(far(along(IMPALE,u,false),along(IMPALE,u+FRAME,false))<.01,"at "+u);
+        for(int s:new int[]{IMPALE,BACKSTAB})for(float u=STABS+(s==IMPALE?.3f:.8f);u<DEEPER-.1f;u+=FRAME)assertTrue(far(along(s,u,false),along(s,u+FRAME,false))<.01,SKILLS[s]+" at "+u);
         // and the arm comes out as fast as a blow goes in
-        double out=0;for(float u=OUT-.02f;u<TORN_OUT;u+=FRAME)out=Math.max(out,far(along(IMPALE,u,false),along(IMPALE,u+FRAME,false)));
-        assertTrue(out>.1,"torn out "+out+" blocks in a frame");
+        for(int s:new int[]{IMPALE,BACKSTAB}){
+            double out=0;for(float u=OUT-.02f;u<TORN_OUT;u+=FRAME)out=Math.max(out,far(along(s,u,false),along(s,u+FRAME,false)));
+            assertTrue(out>.1,SKILLS[s]+": torn out "+out+" blocks in a frame");
+        }
     }
     /** Where the middle of whom it goes through is on its arm: between its fist, all of it out in front of them, and its shoulder; as its body is drawn it is the same place. */
     @Test void itsForearmIsWhatIsInThem(){
@@ -80,7 +83,7 @@ class CrimsonMovesTest {
         }
         // the places the tool wrote are where the rig has them
         var rig=new CrimsonRig();
-        for(int stance:new int[]{COIL,THRUST,THROUGH,RIP,HELD,DEEP}){
+        for(int stance:new int[]{COIL,THRUST,THROUGH,RIP,HELD,DEEP,DIVE,BORNE,BORNE_DEEP}){
             var look=new KingCrimsonLook();look.only(stance);
             var hand=rig.pose(look,0).point("right_hand",-5.75,12.5,0);
             float[] f=knuckles(stance);
@@ -99,7 +102,7 @@ class CrimsonMovesTest {
     @Test void itsFistsNeverHideItsEyes(){
         var rig=new CrimsonRig();
         for(int s=0;s<LENGTHS.length;s++)for(float u=0;u<LENGTHS[s];u+=.05f){
-            if(s==PUNCH&&u>GOES-.05f&&u<TORN+.1f||s==IMPALE&&(u<STABS||u>OUT-.05f&&u<TORN_OUT+.1f))continue;
+            if(s==PUNCH&&u>GOES-.05f&&u<TORN+.1f||s==IMPALE&&(u<STABS||u>OUT-.05f&&u<TORN_OUT+.1f)||s==BACKSTAB&&(Math.abs(u-STABS)<.1f||u>OUT-.05f&&u<TORN_OUT+.1f))continue;
             rig.pose(at(s,u),u);
             for(double x:new double[]{-2.4,-1.1,1.1,2.4}){
                 var eye=rig.point("head",x,27.4,-4.2);

@@ -72,8 +72,8 @@ public final class KingCrimsonEpitaph {
     public static final Identifier WILL=CelestialFall.id("king_crimson_epitaph_will_v1");
     /** The event's kinds: it begins; it is on (told again every second, and as one taken is free of it); it is over. */
     public static final int BEGAN=0,ON=1,ENDED=2;
-    /** Why it is over: its time was up; its stand went in or its user is gone. */
-    public static final int TIME=0,AWAY=1;
+    /** Why it is over: its time was up; its stand went in or its user is gone; it ran one it had caught through from behind. */
+    public static final int TIME=0,AWAY=1,PIERCED=2;
     /** The plan's kinds: what will be, more of it; it is broken off. */
     public static final int STEPS=0,BROKEN=1;
     /** What a step's bits say. */
@@ -176,6 +176,10 @@ public final class KingCrimsonEpitaph {
     public static boolean foresees(LivingEntity p){var s=STATES.get(p.getUuid());return s!=null&&s.on&&s.user==p;}
     /** Whether {@code e} is caught now. */
     public static boolean caught(LivingEntity e){return of(e)!=null;}
+    /** Whether {@code p}'s own Epitaph, on now, has {@code e} (its brand is on them). */
+    public static boolean has(LivingEntity p,LivingEntity e){var c=of(e);return c!=null&&c.by.on&&c.by.user==p;}
+    /** {@code p}'s King Crimson has run one it had caught through from behind ({@link KingCrimsonErase#strike}): the future is seen no more from now on (user request: "등을 쳐서 구멍을 뚫는순간 미래예지는 끝나게"), and all it had caught are free. */
+    static void pierced(ServerPlayerEntity p){var s=STATES.get(p.getUuid());if(s!=null&&s.on&&s.user==p)over(s,PIERCED,s.world.getTime());}
     /** Whether its body goes by a mind's plan now (a boss's or a dummy's). */
     public static boolean drives(LivingEntity e){var c=of(e);return c!=null&&c.mind!=null&&c.drives;}
     /** Whom the mind that plays {@code e} fights (null: none does). */

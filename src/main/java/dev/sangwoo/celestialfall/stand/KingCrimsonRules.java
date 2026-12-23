@@ -147,6 +147,38 @@ public final class KingCrimsonRules {
     }
 
     /**
+     * (2.240.0) The blow into the brand on their back: its user's basic attack from behind one that H has caught, while H is
+     * on. King Crimson runs them through where the brand lies, STAB_AFTER ticks on as its R held does (BACK_DAMAGE), and H is
+     * over that moment; its arm stays in them HELD_TICKS (the user's three seconds), they on their knees, driven further in
+     * DEEPER_AFTER ticks on, and is torn out (BACK_RIP, and they bleed BACK_BLEED a second): 115 in all, more than any
+     * other blow of this mod (mine: the user's "매우 큰 데미지"). They can do nothing for BACK_DOWN ticks more, fallen forward
+     * onto their hands. It has no cooldown but H's own.
+     */
+    public static final float BACK_DAMAGE=80,BACK_RIP=20,BACK_BLEED=3;
+    public static final int BACK_DOWN=16;
+    /**
+     * How near their near side its user is for it (as far as a bare fist reaches), how far above or below their feet, how far
+     * from straight behind them (degrees), and how far off them their eyes may be (degrees); and how much more of each the
+     * server lets through (by as much as the two may see them differently).
+     */
+    public static final double BACK_REACH=3.15,BACK_HIGH=1.6,BACK_ASIDE=75,BACK_LOOK=60,BACK_REACH_MORE=.6,BACK_HIGH_MORE=.6,BACK_ASIDE_MORE=25,BACK_LOOK_MORE=20;
+    /**
+     * Whether a basic attack goes into the back of one that stands {@code dx, dy, dz} from its user (feet to feet), {@code
+     * half} wide to each side, their body facing {@code faces} and its user looking {@code looks} (yaws, degrees); {@code
+     * more}: how much of what the server lets through beyond that (0 the client, 1 the server).
+     */
+    public static boolean strikesBack(double dx,double dy,double dz,double half,float faces,float looks,double more){
+        double flat=Math.hypot(dx,dz);
+        if(flat-half>BACK_REACH+BACK_REACH_MORE*more||Math.abs(dy)>BACK_HIGH+BACK_HIGH_MORE*more)return false;
+        // (the way from its user to them; right on top of them, the way its user looks)
+        double way=flat<.25?looks:Math.toDegrees(Math.atan2(-dx,dz));
+        return apart(way,faces)<=BACK_ASIDE+BACK_ASIDE_MORE*more&&apart(way,looks)<=BACK_LOOK+BACK_LOOK_MORE*more;
+    }
+    /** When its arm is through them for a basic attack at {@code pressed} on its presser's clock (negative: none) that the server takes at {@code now}: STAB_AFTER ticks after the press, if there are two left to tell everyone. */
+    public static long stabs(long now,long pressed){return Math.max(now+2,(pressed<0?now:Math.min(now,pressed))+STAB_AFTER);}
+    private static double apart(double a,double b){double d=Math.abs(a-b)%360;return d>180?360-d:d;}
+
+    /**
      * Whether one looking from {@code ex, ey, ez} along the unit {@code lx, ly, lz} looks at a body (its middle at {@code x,
      * z}, from {@code y0} to {@code y1}, {@code half} wide to each side): how far off their line it is as a share of what
      * may be (0 right at it, 1 the farthest; the least is whom it takes), or NaN if they do not, or it is too far off.

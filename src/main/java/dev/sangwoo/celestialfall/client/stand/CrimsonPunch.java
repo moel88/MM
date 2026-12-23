@@ -509,7 +509,7 @@ public final class CrimsonPunch {
     }
     /** An R predicted here that the server never began (CastPrediction: {@code start} its press's tick here): it stops short. */
     static void undo(long start){
-        CrimsonErase.undo(start);
+        CrimsonErase.undo(start,false);
         var mc=MinecraftClient.getInstance();if(mc.player==null)return;
         var p=PUNCHES.get(mc.player.getUuid());
         if(p==null||!p.here||p.pressedAt!=start||p.serverStart!=Long.MIN_VALUE)return;

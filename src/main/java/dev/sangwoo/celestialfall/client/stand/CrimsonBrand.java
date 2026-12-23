@@ -36,7 +36,8 @@ import org.joml.Vector3f;
  * It is stamped as the squares of the Epitaph's wave have closed on them (CrimsonWaveFx), hot, and cools to a glow in the
  * charred cloth. The ten seconds burn away along its frame as along a fuse, from the middle of its top round to the right;
  * it flares as something they did a while ago comes out of their body; and it crumbles as they are let go. On the back it
- * lies where an arm goes through them ({@link CrimsonWound#BACK}): it breaks about that hole.
+ * lies where an arm goes through them ({@link CrimsonWound#BACK}): it breaks about that hole. While its user's basic attack
+ * would go into it there (CrimsonErase.aimed), it burns hotter and squares close on it, on their screen alone.
  * <p>
  * All of it is cells a quarter of a skin's pixel wide, as King Crimson's own blocks are, lying on the body as it is drawn
  * this frame (a player's, a boss's over its clothes, a training dummy's); from far off some of them are drawn as one, their
@@ -84,6 +85,8 @@ public final class CrimsonBrand extends FeatureRenderer<AbstractClientPlayerEnti
     static final float CLOSES=.24f,COOLS=.75f,CRUMBLES=.62f,FLARES=.34f;
     /** When the frame begins to burn (seconds after H), about when the first of them are stamped. */
     static final float LIT=.35f;
+    /** In reach of its user's fist: how long one square closing on it takes, and one beat of its light (seconds). */
+    static final float CALLS=.8f;
     /** How long one cell takes to fly off as it crumbles (seconds). */
     private static final float FLIES=.32f;
     private static final Identifier WHITE=new Identifier("textures/misc/white.png");
@@ -148,6 +151,9 @@ public final class CrimsonBrand extends FeatureRenderer<AbstractClientPlayerEnti
         final float at;float over=Float.NaN;
         /** This client's tick something late last came out of them. */
         long flared=Long.MIN_VALUE/2;
+        /** How much it is shown to be in reach of its user's fist, here as they are the local player, this tick and the one before (0 to 1). */
+        float hot,hotWas;
+        float hot(float delta){return hotWas+(hot-hotWas)*Math.max(0,Math.min(1,delta));}
         /** Its middle on the chest and on the back as last drawn, the ways out, across (to the right as it is seen) and down it there; the tick that was. */
         final Vec3d[] middle=new Vec3d[2],out=new Vec3d[2],across=new Vec3d[2],down=new Vec3d[2];long seen=Long.MIN_VALUE/2;
         Mark(CrimsonEpitaph.Sight by,UUID body,int entity,float at){this.by=by;this.body=body;this.entity=entity;this.at=at;seed=by.seed()+entity*37;}
@@ -177,8 +183,10 @@ public final class CrimsonBrand extends FeatureRenderer<AbstractClientPlayerEnti
                 MARKS.put(bodies[i],new Mark(s,bodies[i],ids[i],at));
             }
         }
+        var aimed=MARKS.isEmpty()?null:CrimsonErase.aimed(mc,dev.sangwoo.celestialfall.client.BotandCamera.STATE.yaw);
         for(var it=MARKS.values().iterator();it.hasNext();){
             var m=it.next();
+            m.hotWas=m.hot;m.hot=Math.max(0,Math.min(1,m.hot+(aimed!=null&&aimed.getId()==m.entity&&m.since(0)>0?.25f:-.25f)));
             if(Float.isNaN(m.over)&&(!m.by.on()||!m.by.has(m.body)))m.over=m.by.on()?m.by.age(0):m.by.overAt;
             if(!Float.isNaN(m.over)&&m.over(0)>CRUMBLES+.1f){it.remove();continue;}
             var f=CrimsonEpitaph.future(m.body);var step=f==null||!f.whole()?null:f.at(f.clock());
@@ -291,6 +299,7 @@ public final class CrimsonBrand extends FeatureRenderer<AbstractClientPlayerEnti
     private static void lights(Mark m,float u,float over,float delta){
         float age=u+m.at,fresh=1-Ease.smooth(u,.04f,COOLS),breath=.5f+.5f*(float)Math.sin(age*2.6f),flared=(StandRush.ticks-m.flared+delta)/20f;
         float flare=flared<0||flared>FLARES?0:Ease.smooth(flared,0,.03f)*(1-Ease.smooth(flared,.06f,FLARES));
+        float hot=m.hot(delta)*(.42f+.2f*(float)Math.sin(age*Math.PI*2/CALLS));
         // the last two seconds of it: it gutters
         float gutters=over>=0?0:1-Ease.smooth(CrimsonEpitaph.LENGTH-age,.2f,2.2f),let=over<0?0:Ease.smooth(over,0,.07f);
         for(int i=0;i<N*N;i++){
@@ -300,7 +309,7 @@ public final class CrimsonBrand extends FeatureRenderer<AbstractClientPlayerEnti
             else if(w=='F'){float dt=burnt(age)-ALONG[i]*(CrimsonEpitaph.LENGTH-LIT);h=dt>=0?.10f+.90f*(float)Math.exp(-dt/.24):.60f+.05f*breath+.05f*flick+.38f*(float)Math.exp(dt/.13);h+=.07f*(DEEP[i]-.5f);}
             else h=(w=='*'?.90f:w=='t'?.55f:.63f)+.06f*breath+.07f*flick+.12f*(DEEP[i]-.6f);
             if(w!='.'){
-                h+=(1-h)*Math.max(fresh*.95f,let)+flare*.32f;
+                h+=(1-h)*Math.max(hot,Math.max(fresh*.95f,let))+flare*.32f;
                 h*=1-gutters*(.18f+.34f*Math.max(0,(float)Math.sin(age*15+seed*2.6)*(float)Math.sin(age*6.1+1)));
             }
             glow(h,RGB,i*3);
@@ -388,6 +397,16 @@ public final class CrimsonBrand extends FeatureRenderer<AbstractClientPlayerEnti
                 float flared=(StandRush.ticks-m.flared+delta)/20f,flare=flared<0||flared>FLARES?0:Ease.smooth(flared,0,.03f)*(1-Ease.smooth(flared,.06f,FLARES));
                 float on=over<0?1:1-Ease.smooth(over,.1f,CRUMBLES*.8f);
                 mesh.sprite(c.add(out.multiply(.14)),.34+.05*flare,0,Shape.GLOW,CrimsonPunchFx.light((.13f+.2f*flare+.12f*Ease.window(over,0,.3f,.05f,.2f))*on*Ease.smooth(u,0,.05f),1));
+                float hot=k==1&&over<0?m.hot(delta):0;
+                if(hot>.01f){
+                    // (its user's alone) here: squares close on it, one after another, and a glow stands in it
+                    float age=u+m.at;
+                    for(int n=0;n<2;n++){
+                        float v=age/CALLS+n*.5f;v-=(float)Math.floor(v);
+                        CrimsonPunchFx.frame(mesh,c.add(out.multiply(.05+.22*(1-v)*(1-v))),side,up,seal*(1.12+.95*(1-v)*(1-v)),0,.8f*hot*Ease.window(v,0,1,.5f,.2f),0,seed+301+n*7);
+                    }
+                    mesh.sprite(c.add(out.multiply(.16)),.46,0,Shape.GLOW,CrimsonPunchFx.light(.24f*hot,1.05f));
+                }
                 if(over>=0&&over<CRUMBLES&&!m.pierced())CrimsonPunchFx.flung(mesh,c.add(out.multiply(-CrimsonPunchFx.IN)),out,over,4,.38,floor,seed+91);
             }
         }

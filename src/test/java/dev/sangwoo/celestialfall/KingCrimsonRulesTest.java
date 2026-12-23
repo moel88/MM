@@ -125,6 +125,33 @@ class KingCrimsonRulesTest {
         // back from it, a blow that was on its way to the clone (judged as far back as the engine goes) finds no one
         assertTrue(CLONE_SAFE>=dev.sangwoo.celestialfall.engine.Rewind.MAX&&CLONE_SAFE<=12,"half a second at the most: "+CLONE_SAFE);
     }
+    /** (2.240.0) "미래예지를 맞은 적에게만 … 등을 평타로 치면": from behind them, near enough and looked at; nothing else is a blow into a back. */
+    @Test void aBasicAttackGoesIntoABackOnlyFromBehindIt(){
+        // they stand at the end of each of these ways from its user, looking the way they are gone at (their back to its user)
+        for(int yaw=-180;yaw<180;yaw+=15)for(double far:new double[]{.6,1.5,2.8}){
+            double r=Math.toRadians(yaw),x=-Math.sin(r)*far,z=Math.cos(r)*far;
+            assertTrue(strikesBack(x,0,z,.3,yaw,yaw,0),"right behind them");
+            assertFalse(strikesBack(x,0,z,.3,yaw+180,yaw,0),"to their face");assertFalse(strikesBack(x,0,z,.3,yaw+180,yaw,1),"nor on the server");
+            assertFalse(strikesBack(x,0,z,.3,yaw+95,yaw,0),"from their side");
+            assertTrue(strikesBack(x,0,z,.3,(float)(yaw+BACK_ASIDE-2),yaw,0)&&strikesBack(x,0,z,.3,(float)(yaw-BACK_ASIDE+2),yaw,0),"from behind to a side");
+            assertFalse(strikesBack(x,0,z,.3,yaw,(float)(yaw+BACK_LOOK+3),0),"looking away from them");
+            assertFalse(strikesBack(x,BACK_HIGH+.1,z,.3,yaw,yaw,0),"over its user's head");
+            // the server has them where they were a moment ago: a little more is let through, never their front
+            assertTrue(strikesBack(x,BACK_HIGH+.3,z,.3,(float)(yaw+BACK_ASIDE+15),(float)(yaw+BACK_LOOK+10),1));assertTrue(BACK_ASIDE+BACK_ASIDE_MORE<=100);
+        }
+        double most=BACK_REACH+.3;
+        assertTrue(strikesBack(0,0,most-.01,.3,0,0,0)&&!strikesBack(0,0,most+.01,.3,0,0,0),"as far as the bare hands reach");
+        assertTrue(strikesBack(0,0,most+.4,.3,0,0,1)&&!strikesBack(0,0,most+.7,.3,0,0,1));
+        assertTrue(strikesBack(0,0,0,.3,30,30,0),"right on top of them, the way they look tells");assertFalse(strikesBack(0,0,0,.3,30,-150,0));
+    }
+    /** Its arm is through them STAB_AFTER ticks after its user's own press, however long the word took, and never before everyone could be told. */
+    @Test void aBackIsPiercedAsItsUserSawIt(){
+        assertEquals(100+STAB_AFTER,stabs(100,100));assertEquals(97+STAB_AFTER,stabs(100,97),"three ticks late");
+        assertEquals(102,stabs(100,80),"however late");assertEquals(100+STAB_AFTER,stabs(100,-1),"no clock of theirs");assertEquals(100+STAB_AFTER,stabs(100,140),"none that is ahead");
+        // "매우 큰 데미지": over half of a stand's health with what it bleeds, more than any one blow of its R
+        assertTrue(BACK_DAMAGE>PUNCH_DAMAGE&&BACK_DAMAGE+BACK_RIP>=100);assertEquals(60,HELD_TICKS,"three seconds");
+        assertTrue(BACK_DOWN<DEEPER_AFTER);
+    }
     /** "분신은 가만히 서 있고": one running, jumping or falling as it is left comes to a halt as anyone who lets go of their keys, and stays. */
     @Test void theCloneComesToAHalt(){
         for(double speed:new double[]{0,.12,.28,.6}){

@@ -101,23 +101,28 @@ public final class KingCrimsonPunch {
 
     /** R on the combat engine (engine.Attacks.Skill): with its presser's time, tapped (SkillKeys.TAP: the punch) or held (HOLD: the time erased), taken as it comes. */
     public static final dev.sangwoo.celestialfall.engine.Attacks.Skill SKILL=new dev.sangwoo.celestialfall.engine.Attacks.Skill(){
-        @Override public boolean skills(ServerPlayerEntity p,int code){return code==dev.sangwoo.celestialfall.engine.SkillKeys.R&&StandManager.kingCrimson(p);}
+        // (2.240.0) and the basic attack into the brand on a back
+        @Override public boolean skills(ServerPlayerEntity p,int code){return (code==dev.sangwoo.celestialfall.engine.SkillKeys.R||code==dev.sangwoo.celestialfall.engine.SkillKeys.BACK)&&StandManager.kingCrimson(p);}
         @Override public boolean press(ServerPlayerEntity p,int code,int flags,long t,long pressed,byte[] payload){
+            if(code==dev.sangwoo.celestialfall.engine.SkillKeys.BACK)return payload!=null&&payload.length==4&&counts(p)&&KingCrimsonErase.strike(p,pressed,java.nio.ByteBuffer.wrap(payload).getInt());
             return pressed(p,pressed,flags==dev.sangwoo.celestialfall.engine.SkillKeys.HOLD);
         }
     };
     /** R at {@code pressed} on its presser's clock (negative: none), tapped or held, counted against RATE. Returns whether it began. */
     static boolean pressed(ServerPlayerEntity p,long pressed,boolean held){
+        return counts(p)&&(held?KingCrimsonErase.request(p,pressed):request(p,pressed));
+    }
+    /** One more press of theirs in this second: whether it is within RATE. */
+    private static boolean counts(ServerPlayerEntity p){
         var s=state(p);int second=p.getServer()==null?0:p.getServer().getTicks()/20;
         if(s.window!=second){s.window=second;s.presses=0;}
-        if(++s.presses>RATE)return false;
-        return held?KingCrimsonErase.request(p,pressed):request(p,pressed);
+        return ++s.presses<=RATE;
     }
     /** Whether R, tapped or held, may begin now: the stand out, its user free (2.236.0: a punch of their bare hands is broken off for it, CombatManager.stopPunch), neither of the two on, and it ready again. */
-    static boolean may(ServerPlayerEntity p,long now){
-        if(!punches(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p,false)||CombatManager.cinematic(p)||StarPlatinumRush.rushing(p)||KingCrimsonErase.erasing(p))return false;
-        var s=state(p);
-        return !s.flying(now)&&(now>=s.ready||NoCooldownState.enabled(p));
+    static boolean may(ServerPlayerEntity p,long now){return free(p,now)&&(now>=state(p).ready||NoCooldownState.enabled(p));}
+    /** The same whether R is ready or not (2.240.0: the blow into the brand on a back). */
+    static boolean free(ServerPlayerEntity p,long now){
+        return punches(p)&&!p.isSleeping()&&!p.hasVehicle()&&!CombatManager.busy(p,false)&&!CombatManager.cinematic(p)&&!StarPlatinumRush.rushing(p)&&!KingCrimsonErase.erasing(p)&&!state(p).flying(now);
     }
     /** R tapped: the punch starts now if it may (pressed at {@code pressed} on its presser's clock; negative: none). Returns whether it did. */
     public static boolean request(ServerPlayerEntity p,long pressed){

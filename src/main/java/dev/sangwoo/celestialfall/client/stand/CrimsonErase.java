@@ -48,6 +48,11 @@ import static dev.sangwoo.celestialfall.combat.MotionPose.*;
  * <p>
  * All of it goes by its own clock: {@link Erase#age} from the press, and from the jump on {@link Erase#since}, which begins
  * as this client hears of the jump.
+ * <p>
+ * (2.240.0) The basic attack into the brand on the back of one the Epitaph has caught (KingCrimsonErase.strike: {@link
+ * Erase#back}) is one of these from its second step on, with no time erased: {@link #strike} begins it here at once for its
+ * user, the stand flies at that back from their shoulder ({@link CrimsonBackstab}: how it and whom it strikes move), its user
+ * steps up beside it, and their camera goes round to the side as the arm goes through.
  */
 public final class CrimsonErase {
     /** Stopped short, seconds until the stand has let go of what it did, and is back at its user's shoulder. */
@@ -81,6 +86,18 @@ public final class CrimsonErase {
     static final float VIEW_STAYS=.05f,VIEW_BACK=.6f;
     /** In the shift lock, whose body faces the camera's way: how long its user, held looking at them until then, takes to turn to it (seconds). */
     static final float FACES=.35f;
+    /** (2.240.0, the blow into a back) How long it flies at them from its user's shoulder at the most, and how long the two it is between take to be where the server has them (seconds). */
+    static final float FLIES=.2f,SETTLES=.15f;
+    /**
+     * Its arm goes through them as the server's word of it comes, a tick or so after it is due: until then its track goes by a
+     * little slower ({@code PACE}) and waits with its fist at their back ({@code WAITS}), and then it catches up within
+     * {@code CATCHES} seconds.
+     */
+    static final float PACE=.84f,WAITS=CrimsonMoves.STABS-.03f,CATCHES=.045f;
+    /** The camera begins to go round to the side so long after the press (or as the server's word of it comes), takes so long, and is its user's again once they have turned it so far themselves (degrees). */
+    static final float VIEW_FROM=.04f,VIEW_ROUND=.62f,VIEW_TAKEN=14,VIEW_LET=.35f;
+    /** Its shakes: its arm through them; their knees on the ground. */
+    static final float SHAKE_BACK=2f,SHAKE_KNEES=.7f;
     /** How long a cast here waits for the server's word of what is next before it is given up (seconds past when it was due). */
     static final float LOST=2;
 
@@ -111,6 +128,18 @@ public final class CrimsonErase {
         int thrown;
         /** The local player's camera as time jumped (NaN: not turned, or theirs again): which way it looks, the way it first did, and how far to their right it stands. */
         float viewYaw=Float.NaN,viewFrom,viewShoulder;double viewNear=VIEW_NEAR;
+        /** (2.240.0) The blow into the brand on their back: no time is erased for it (its clock since the jump is its age). */
+        boolean back;
+        /** How long it flies at them here (seconds); whether the server has told of it here, and since when (this client's ticks). */
+        float flies=FLIES;boolean told;long toldAt;
+        /** Where its user's client had whom it strikes until the server's word of it, the way they faced, and its clock as that came (NaN: they are where it says). */
+        Vec3d spotWas=Vec3d.ZERO;float yawWas,movedAt=Float.NaN;
+        /** Heard here: it goes at them; their knees, and their hands, on the ground. */
+        boolean goesHeard,kneesHeard,handsHeard;
+        /** Its user's camera, going round to the side: its clock as it begins (NaN: it does not), the way it looked then and is to look down, the way it was to look and looked in the frame it last went on in, how far its user has turned it themselves, and its clock as they took it back (NaN: not). */
+        float viewAt=Float.NaN,viewBase,viewBasePitch,viewPitch,viewPlan,viewPlanPitch,viewLooks,viewOff,viewOffPitch,viewLeft=Float.NaN;long viewFrame=-99;
+        /** Seconds since this client began to draw it, {@code u} seconds on. */
+        float seen(float u){return u-serverAge/20f;}
         /** Drawn here as its user's key was held (the local player's): its press's tick here, the server's start once told (MIN_VALUE: not yet). */
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE;
         boolean is(long s){return start==s||serverStart==s;}
@@ -137,7 +166,7 @@ public final class CrimsonErase {
          * over before it jumped, it breaks all the same.
          */
         public float cut(float delta){
-            if(undone)return KingCrimsonLook.NEVER;
+            if(undone||back)return KingCrimsonLook.NEVER;
             float t=age(delta),u=since(delta);
             if(!Float.isNaN(u))return u;
             if(over())return t-overAt;
@@ -149,6 +178,8 @@ public final class CrimsonErase {
     private static Erase holds;
     private static Object world;
     private static CrimsonPuppet phantom;
+    /** (2.240.0) The blow into a back as its user's client begins it at once (R has nothing to do with it: CrimsonPunch.PREDICTION is R's). */
+    static final CastPrediction BACK_STRIKE=EngineClient.register(new CastPrediction("king_crimson_back",start->undo(start,true)));
     private CrimsonErase(){}
 
     public static void initialize(){
@@ -157,7 +188,7 @@ public final class CrimsonErase {
             UUID user=b.readUuid();Identifier dimension=b.readIdentifier();
             w.now=b.readLong();w.start=b.readLong();w.jumped=b.readLong();w.stabbed=b.readLong();w.torn=b.readLong();w.ready=b.readLong();
             w.target=b.readInt();w.act=b.readByte();
-            w.spot=vec(b);w.yaw=b.readFloat();w.from=vec(b);w.fromYaw=b.readFloat();w.to=vec(b);w.lookYaw=b.readFloat();w.lookPitch=b.readFloat();
+            w.spot=vec(b);w.yaw=b.readFloat();w.from=vec(b);w.fromYaw=b.readFloat();w.to=vec(b);w.lookYaw=b.readFloat();w.lookPitch=b.readFloat();w.back=b.readBoolean();
             if(!finite(w.spot)||!finite(w.from)||!finite(w.to)||!Float.isFinite(w.yaw)||!Float.isFinite(w.fromYaw)||!Float.isFinite(w.lookYaw)||!Float.isFinite(w.lookPitch))return;
             mc.execute(()->{
                 if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dimension))return;
@@ -171,29 +202,34 @@ public final class CrimsonErase {
     private static Vec3d vec(net.minecraft.network.PacketByteBuf b){return new Vec3d(b.readDouble(),b.readDouble(),b.readDouble());}
     private static boolean finite(Vec3d v){return Double.isFinite(v.x)&&Double.isFinite(v.y)&&Double.isFinite(v.z);}
     /** The server's word of one: all there is to know of it (KingCrimsonErase.send). */
-    private static final class Word {int type,how,target,act;long now,start,jumped,stabbed,torn,ready;Vec3d spot,from,to;float yaw,fromYaw,lookYaw,lookPitch;}
+    private static final class Word {int type,how,target,act;long now,start,jumped,stabbed,torn,ready;Vec3d spot,from,to;float yaw,fromYaw,lookYaw,lookPitch;boolean back;}
     private static void clear(MinecraftClient mc){
         for(var e:ERASES.values())if(e.time!=null)mc.getSoundManager().stop(e.time);
-        ERASES.clear();holds=null;phantom=null;
+        ERASES.clear();holds=null;phantom=null;BACK_STRIKE.clear();
     }
     /** Another world than what is kept here was of: all of it is let go. */
     private static void changed(MinecraftClient mc){if(world==mc.world)return;clear(mc);world=mc.world;}
 
     private static void event(MinecraftClient mc,UUID id,Word w){
-        CrimsonPunch.rest(id,w.ready,true);
+        if(!w.back)CrimsonPunch.rest(id,w.ready,true);
         var e=ERASES.get(id);
-        if(CrimsonPunch.own(mc,id)&&w.type==KingCrimsonErase.ERASING){
+        if(CrimsonPunch.own(mc,id)&&w.type==(w.back?KingCrimsonErase.JUMPED:KingCrimsonErase.ERASING)){
             // the local player's, predicted here: the one drawn here knows the server's start now (asked first, whatever that
             // start is: it may well be the very tick of the press here)
-            long here=CrimsonPunch.PREDICTION.began(w.start,mc.world.getTime());
-            if(here==CastPrediction.NONE)CrimsonPunch.PREDICTION.took(w.start,mc.world.getTime());
-            else if(e!=null&&e.here&&e.pressedAt==here){e.serverStart=w.start;e.undone=false;e.overAt=Float.NaN;tell(mc,id,e,w);return;}
+            var mine=w.back?BACK_STRIKE:CrimsonPunch.PREDICTION;
+            long here=mine.began(w.start,mc.world.getTime());
+            if(here==CastPrediction.NONE)mine.took(w.start,mc.world.getTime());
+            else if(e!=null&&e.here&&e.back==w.back&&e.pressedAt==here){e.serverStart=w.start;e.undone=false;e.overAt=Float.NaN;tell(mc,id,e,w);return;}
         }
         if(e==null||!e.is(w.start)){
             if(w.type==KingCrimsonErase.OVER)return;
             if(e!=null&&e.time!=null)e.time.fade();
             e=new Erase(w.start,w.now-w.start,StandRush.ticks,(int)(w.start*31+id.getLeastSignificantBits()));
-            e.pictured=CrimsonPunch.own(mc,id)&&w.now-w.start<6;
+            e.pictured=!w.back&&CrimsonPunch.own(mc,id)&&w.now-w.start<6;
+            if(w.back){
+                e.back=true;e.jumpAt=0;e.flies=MathHelper.clamp(CrimsonMoves.STABS-e.serverAge/20f-.04f,.06f,FLIES);
+                if(w.type==KingCrimsonErase.JUMPED)leaves(id,e);
+            }
             ERASES.put(id,e);begun(id,e);
         }
         tell(mc,id,e,w);
@@ -208,8 +244,18 @@ public final class CrimsonErase {
     }
     /** What a word tells of {@code e} that was not known here yet. */
     private static void tell(MinecraftClient mc,UUID id,Erase e,Word w){
+        boolean first=e.back&&!e.told;
+        if(first){
+            e.told=true;e.toldAt=StandRush.ticks;
+            // (its user's client had them where it saw them)
+            if(e.here){e.spotWas=e.spot;e.yawWas=e.yaw;e.movedAt=e.since(0);}
+        }
         e.target=w.target;e.act=w.act;e.spot=w.spot;e.yaw=w.yaw;e.from=w.from;e.fromYaw=w.fromYaw;e.to=w.to;e.lookYaw=w.lookYaw;e.lookPitch=w.lookPitch;
         if(mc.world.getEntityById(e.target) instanceof LivingEntity l)e.height=l.getHeight();
+        if(first){
+            if(mc.player!=null&&mc.player.getId()==e.target&&w.torn==KingCrimsonErase.NEVER)holds=e;
+            if(CrimsonPunch.own(mc,id)&&w.type==KingCrimsonErase.JUMPED)view(e,mc.player);
+        }
         if(w.jumped!=KingCrimsonErase.NEVER&&!e.jumped()){
             boolean now=w.type==KingCrimsonErase.JUMPED;
             // (as this client hears of it; one told of it later is as far on as they are)
@@ -232,10 +278,14 @@ public final class CrimsonErase {
             if(!e.jumped()&&e.time!=null)e.time.fade();
         }
     }
-    /** Time has jumped here: its user and whom it is for are where it left them from this frame on, and its user looks at them. */
-    private static void jumped(MinecraftClient mc,UUID id,Erase e){
+    /** The stand goes from where it was last drawn: what it leaves there ({@link #left}). */
+    private static void leaves(UUID id,Erase e){
         var shown=CrimsonPresence.shown(id);var body=CrimsonPresence.lastDrawn(id);
         if(shown!=null&&body!=null){e.left=new KingCrimsonLook();e.left.set(shown);e.leftAt=body.at();e.leftYaw=body.yaw();}
+    }
+    /** Time has jumped here: its user and whom it is for are where it left them from this frame on, and its user looks at them. */
+    private static void jumped(MinecraftClient mc,UUID id,Erase e){
+        leaves(id,e);
         var user=mc.world.getPlayerByUuid(id);
         if(user!=null&&!e.to.equals(e.from)){
             if(user!=mc.player)put(user,e.to,e.lookYaw,e.lookPitch,true);
@@ -251,20 +301,26 @@ public final class CrimsonErase {
             else{l.setBodyYaw(e.yaw);l.prevBodyYaw=e.yaw;}
         }
     }
-    /** The local player's camera is where it shows whom it holds, and its arm in them, beside its user (in the first person they look at them). */
+    /**
+     * The local player's camera is where it shows whom it holds, and its arm in them, beside its user (in the first person they
+     * look at them): there at once as time jumps; for a blow into a back it goes round to there ({@link #round}).
+     */
     private static void view(Erase e,PlayerEntity user){
-        var c=BotandCamera.STATE;
-        c.yaw=e.lookYaw;c.pitch=MathHelper.clamp(e.lookPitch,-80,80);
-        if(c.firstPerson())return;
-        c.pitch=MathHelper.clamp(e.lookPitch*VIEW_DOWN,VIEW_LEAST,VIEW_MOST);c.collisionDistance=c.distance;
+        var c=BotandCamera.STATE;float pitch=MathHelper.clamp(e.lookPitch*VIEW_DOWN,VIEW_LEAST,VIEW_MOST);
+        if(!e.back){
+            c.yaw=e.lookYaw;c.pitch=MathHelper.clamp(e.lookPitch,-80,80);
+            if(c.firstPerson())return;
+            c.pitch=pitch;c.collisionDistance=c.distance;
+        }
         Vec3d eye=e.to.add(0,user.getStandingEyeHeight(),0);double most=-1;
         boolean theirs=user.getWorld().getEntityById(e.target) instanceof dev.sangwoo.celestialfall.stand.StandHolder h&&h.botand$isStandOut();
         for(int i=0;i<VIEWS.length;i++){
-            float[] w=way(tried(i,e,theirs),e);double near=near(i,e,theirs),clear=BotandCamera.clear(eye,w[0],c.pitch,w[1],Math.min(c.distance,near));
+            float[] w=way(tried(i,e,theirs),e);double near=near(i,e,theirs),clear=BotandCamera.clear(eye,w[0],pitch,w[1],Math.min(c.distance,near));
             if(clear>most+1e-3){most=clear;e.viewYaw=e.viewFrom=w[0];e.viewShoulder=w[1];e.viewNear=near;}
             if(clear>=VIEW_CLEAR)break;
         }
-        c.yaw=e.viewYaw;
+        if(!e.back){c.yaw=e.viewYaw;return;}
+        e.viewAt=Math.max(VIEW_FROM,e.since(0));e.viewBase=e.viewYaw=c.yaw;e.viewBasePitch=e.viewLooks=c.pitch;e.viewPitch=pitch;
     }
     /** Which side of whom it holds its user stands on, seen from behind them (1: their left, -1: their right). */
     private static float side(Erase e){Vec3d f=Vec3d.fromPolar(0,e.yaw);return (e.to.x-e.spot.x)*-f.z+(e.to.z-e.spot.z)*f.x>0?-1:1;}
@@ -312,6 +368,8 @@ public final class CrimsonErase {
     static final float TIME_BURST=.125f,TIME_FROM=KingCrimsonRules.ERASE_JUMP/20f+.03f-TIME_BURST;
     /** Its arm through them, driven further in, torn out: recordings the mod had. */
     static final float STAB_VOLUME=1f,DEEPER_VOLUME=.7f,TEAR_VOLUME=1f;
+    /** (2.240.0) And of a blow into a back: it goes at them (when, seconds after the press), the blow itself, their knees and their hands on the ground. */
+    static final float GOES_HEARD=.16f,GOES_VOLUME=.8f,BACK_VOLUME=1f,KNEES_VOLUME=.95f,HANDS_VOLUME=.6f;
     private static void sounds(MinecraftClient mc,UUID id,Erase e,float t,float u){
         boolean mine=mc.player!=null&&mc.player.getUuid().equals(id);
         if(mine&&!e.timed&&t+.026f>=TIME_FROM){
@@ -324,11 +382,21 @@ public final class CrimsonErase {
         if(Float.isNaN(u))return;
         boolean ours=mine||mc.player!=null&&mc.player.getId()==e.target;
         float volume=GoldSounds.volume(mc,ours,e.spot);
+        if(e.back&&!e.goesHeard&&u+.026f>=GOES_HEARD){
+            e.goesHeard=true;if(!e.over()&&Float.isNaN(e.stabbedAt))GoldSounds.play(mc,"stand_arrow_swing",volume*GOES_VOLUME,.72f);
+        }
         if(!e.stabHeard&&!Float.isNaN(e.stabbedAt)){
             e.stabHeard=true;
+            if(e.back)GoldSounds.play(mc,"star_platinum_heavy_hit",volume*BACK_VOLUME,.9f);
             GoldSounds.play(mc,"stand_arrow_stab",volume*STAB_VOLUME,.86f);GoldSounds.play(mc,"crazy_diamond_blood_splat",volume*STAB_VOLUME,1);
         }
-        if(!e.deeperHeard&&e.in()&&u+.026f>=CrimsonMoves.DEEPER){
+        if(e.back&&!Float.isNaN(e.stabbedAt)){
+            // down on their knees; and, let go of, on their hands
+            float v=u-e.stabbedAt,w=Float.isNaN(e.tornAt)?-1:u-e.tornAt;
+            if(!e.kneesHeard&&v+.026f>=CrimsonBackstab.DOWN){e.kneesHeard=true;if(w<0&&v<CrimsonBackstab.DOWN+.5f)GoldSounds.play(mc,"stand_arrow_knee",volume*KNEES_VOLUME,.84f);}
+            if(!e.handsHeard&&w+.026f>=CrimsonBackstab.HANDS){e.handsHeard=true;if(w<CrimsonBackstab.HANDS+.5f)GoldSounds.play(mc,"stand_arrow_knee_2",volume*HANDS_VOLUME,.9f);}
+        }
+        if(!e.deeperHeard&&e.in()&&u+.026f>=deeper(e)){
             e.deeperHeard=true;GoldSounds.play(mc,"crazy_diamond_blood_flick",volume*DEEPER_VOLUME,.8f);
         }
         if(!e.tearHeard&&!Float.isNaN(e.tornAt)){
@@ -345,20 +413,30 @@ public final class CrimsonErase {
         float from=Math.min(tornAt,CrimsonMoves.OUT),left=CrimsonMoves.OUT-from,hurry=HURRIED*Math.min(1,left/.3f),k=u-tornAt;
         return k<hurry?from+left*smooth(k/hurry):CrimsonMoves.OUT+k-hurry;
     }
+    /** The same for {@code e}: for a blow into a back on its own track (CrimsonMoves.BACKSTAB), which goes by the server's word of when its arm goes through them. */
+    static float into(Erase e,float u){
+        if(!e.back)return into(u,e.tornAt);
+        if(Float.isNaN(e.stabbedAt))return Math.min(u*PACE,WAITS);
+        float v=u-e.stabbedAt;
+        if(v<CATCHES){float from=Math.min(e.stabbedAt*PACE,WAITS);return from+(CrimsonMoves.STABS+CATCHES-from)*Math.max(0,v)/CATCHES;}
+        return into(CrimsonMoves.STABS+v,CrimsonMoves.STABS+e.tornAt-e.stabbedAt);
+    }
+    /** When it drives its arm further in, on the clock since the jump (NaN: a back it has not struck yet). */
+    static float deeper(Erase e){return e.back?e.stabbedAt+CrimsonBackstab.DEEP:CrimsonMoves.DEEPER;}
     /** How much of what it was let go of short has it still, {@code u} seconds after the jump ({@code over}: when it was over; NaN: not). One whose arm was in them (torn out by then) tears it out to the end. */
     private static float cutShort(Erase e,float u,float seconds){
         float over=e.overSince();
         return Float.isNaN(over)||!Float.isNaN(e.tornAt)?1:1-smooth((u-over+e.erased)/seconds);
     }
-    static float has(Erase e,float u){return (1-smooth((into(u,e.tornAt)-CrimsonMoves.REST+.2f)/.25f))*cutShort(e,u,CUT);}
-    /** How far from its user's shoulder at its place behind them it is (0 to 1): there at once, as time jumps. */
-    static float engage(Erase e,float u){return (1-smooth((into(u,e.tornAt)-BACK_FROM)/(BACK-BACK_FROM)))*cutShort(e,u,CUT_BACK);}
+    static float has(Erase e,float u){return (1-smooth((into(e,u)-CrimsonMoves.REST+.2f)/.25f))*cutShort(e,u,CUT)*(e.back?smooth(e.seen(u)/CrimsonPunch.TAKE):1);}
+    /** How far from its user's shoulder at its place behind them it is (0 to 1): there at once, as time jumps; for a blow into a back it flies there. */
+    static float engage(Erase e,float u){return (1-smooth((into(e,u)-BACK_FROM)/(BACK-BACK_FROM)))*cutShort(e,u,CUT_BACK)*(e.back?smooth(e.seen(u)/e.flies):1);}
     static boolean shows(Erase e,float t,float u){
         if(t<0)return false;
         if(Float.isNaN(u))return !e.over()||t<e.overAt+CUT;
         float over=e.overSince();
         if(!Float.isNaN(over)&&Float.isNaN(e.tornAt))return u+e.erased<over+CUT_BACK;
-        return into(u,e.tornAt)<BACK;
+        return into(e,u)<BACK;
     }
     /** What it has the stand do this frame: its stances over the pose it had, and its place. Returns whether it shows. */
     static boolean pose(Erase e,PlayerEntity user,float delta,KingCrimsonLook look,GoldRush.Shape shape){
@@ -368,13 +446,14 @@ public final class CrimsonErase {
             CrimsonPunch.take(look,CrimsonMoves.ERASE,e.over()?Math.min(t,e.overAt):t,has);
             return true;
         }
-        float over=e.overSince(),into=into(!Float.isNaN(over)&&Float.isNaN(e.tornAt)?Math.min(u,over+.06f):u,e.tornAt);
-        CrimsonPunch.take(look,CrimsonMoves.IMPALE,into,has(e,u));
-        var at=place(e,u);float[] hips=hips(into,e.height);
+        float over=e.overSince(),into=into(e,!Float.isNaN(over)&&Float.isNaN(e.tornAt)?Math.min(u,over+.06f):u);
+        CrimsonPunch.take(look,e.back?CrimsonMoves.BACKSTAB:CrimsonMoves.IMPALE,into,has(e,u));
+        var at=place(e,u);float[] hips=e.back?CrimsonBackstab.feet(into,e.height):hips(into,e.height);
         shape.engage=engage(e,u);shape.inward=0;shape.lean=0;shape.pin(at,1);
-        shape.yaw=e.yaw;shape.ahead=(float)Math.hypot(hips[0],hips[1]);shape.side=(float)Math.toDegrees(Math.atan2(hips[1],hips[0]));
+        shape.yaw=yaw(e,u);shape.ahead=(float)Math.hypot(hips[0],hips[1]);shape.side=(float)Math.toDegrees(Math.atan2(hips[1],hips[0]));
         // (never down into the ground, with one so small that its arm would go over them)
-        shape.raise=(float)Math.max(hips[2]-StandPresence.UP,e.spot.y-at.y-StandPresence.UP+.02);
+        // (bent over one on their knees its feet are drawn up under it: no lower than over one as tall as a player)
+        shape.raise=(float)Math.max(hips[2]-StandPresence.UP,e.back?CrimsonBackstab.feet(into,CrimsonBackstab.TALL)[2]-StandPresence.UP:e.spot.y-at.y-StandPresence.UP+.02);
         return true;
     }
     /** Where its feet are from those of whom its arm is through, {@code into} its track, {@code height} tall: {blocks ahead the way they face, to their right, up}. */
@@ -384,26 +463,36 @@ public final class CrimsonErase {
         float[] out=new float[3];for(int i=0;i<3;i++)out[i]=-(a[i]+(b[i]-a[i])*k);
         out[2]+=(float)CrimsonPunch.belly(height);return out;
     }
-    /** Where whom it holds is {@code u} seconds after the jump: where time left them, and off their feet once its arm is through them; torn off it, where they were (their own flight goes on from there). */
+    /** Where whom it is for stands, and the way they face: for a blow into a back, on its user's screen, from where that had them to where the server says they are, within SETTLES. */
+    private static float settled(Erase e,float u){return Float.isNaN(e.movedAt)?1:smooth((u-e.movedAt)/SETTLES);}
+    private static Vec3d spot(Erase e,float u){float k=settled(e,u);return k>=1?e.spot:e.spotWas.lerp(e.spot,k);}
+    static float yaw(Erase e,float u){float k=settled(e,u);return k>=1?e.yaw:MathHelper.wrapDegrees(e.yawWas+MathHelper.wrapDegrees(e.yaw-e.yawWas)*k);}
+    /** Where whom it holds is {@code u} seconds after the jump: where time left them, and off their feet once its arm is through them (one struck in the back is on their knees); torn off it, where they were (their own flight goes on from there). */
     static Vec3d place(Erase e,float u){
-        if(Float.isNaN(e.stabbedAt))return e.spot;
+        if(Float.isNaN(e.stabbedAt)||e.back)return spot(e,u);
         float held=Math.min(u,Float.isNaN(e.tornAt)?u:e.tornAt)-e.stabbedAt;
         return e.spot.add(0,KingCrimsonRules.LIFT*KingCrimsonRules.lifted(held*20),0);
+    }
+    /** (the blow into a back) Where in the world the hole through them is {@code u} seconds on (before it strikes: where it is to be; torn out: where it was). */
+    static Vec3d hole(Erase e,float u){
+        float v=Float.isNaN(e.stabbedAt)?0:Math.min(u,Float.isNaN(e.tornAt)?u:e.tornAt)-e.stabbedAt;
+        float[] h=CrimsonBackstab.hole(v,e.height);Vec3d f=Vec3d.fromPolar(0,yaw(e,u));
+        return place(e,u).add(f.x*h[0]-f.z*h[1],h[2],f.z*h[0]+f.x*h[1]);
     }
     /** How much brighter its aura burns for it than at rest: gathering until time jumps, flaring as its arm goes through them, further in, and out. */
     static float glow(Erase e,float delta){
         float t=e.age(delta),u=e.since(delta);
         if(Float.isNaN(u))return .9f*smooth(t/(KingCrimsonRules.ERASE_JUMP/20f))*(e.over()?1-smooth((t-e.overAt)/CUT):1);
-        float k=.9f*(1-smooth(u/.35f))+.25f*has(e,u);
+        float k=(e.back?.8f*smooth(e.seen(u)/.2f)*(Float.isNaN(e.stabbedAt)?1:1-smooth((u-e.stabbedAt)/.4f)):.9f*(1-smooth(u/.35f)))+.25f*has(e,u);
         if(!Float.isNaN(e.stabbedAt))k+=.55f*StandPunch.kick(u,e.stabbedAt,.2f);
-        if(e.in())k+=.3f*StandPunch.kick(u,CrimsonMoves.DEEPER,.18f);
+        if(e.in())k+=.3f*StandPunch.kick(u,deeper(e),.18f);
         if(!Float.isNaN(e.tornAt))k+=.55f*StandPunch.kick(u,e.tornAt,.2f);
         return Math.min(1.2f,k);
     }
     /** Where its fist's knuckles and its shoulder are this frame, once its body is put where it stands (CrimsonPresence): for its light and the blood. */
     static void drawn(Erase e,float delta,Vec3d at,float yaw,float scale){
         float t=e.age(delta),u=e.since(delta);e.frame=CrimsonPunch.frames();
-        int skill=Float.isNaN(u)?CrimsonMoves.ERASE:CrimsonMoves.IMPALE;float into=Float.isNaN(u)?t:into(u,e.tornAt);
+        int skill=Float.isNaN(u)?CrimsonMoves.ERASE:e.back?CrimsonMoves.BACKSTAB:CrimsonMoves.IMPALE;float into=Float.isNaN(u)?t:into(e,u);
         e.fist=CrimsonPunch.world(at,yaw,scale,CrimsonMoves.along(skill,into,false));
         e.shoulder=CrimsonPunch.world(at,yaw,scale,CrimsonMoves.along(skill,into,true));
     }
@@ -435,16 +524,29 @@ public final class CrimsonErase {
     /**
      * Call at the start of every client tick, before the player moves: the local player, whom time left somewhere and whose
      * belly its arm is about to go through, is given the velocity that keeps them there, and lifts them as it holds them up;
-     * until the server's word lets go of them, or they die or ride.
+     * until the server's word lets go of them, or they die or ride. (2.240.0: one it is about to strike in the back, over
+     * their first ticks; and the local player who strikes, to their place beside it.)
      */
     public static void drive(MinecraftClient mc){
-        var p=mc.player;var e=holds;if(e==null)return;
+        var p=mc.player;if(p!=null&&mc.world!=null&&!mc.isPaused())steps(p);
+        var e=holds;if(e==null)return;
         if(p==null||mc.world==null){holds=null;return;}
         if(mc.isPaused())return;
         if(!p.isAlive()||p.hasVehicle()||p.getId()!=e.target||e.over()||p.getPos().squaredDistanceTo(e.spot)>16){letGo(mc);return;}
         // (where they are to be as this tick ends)
-        var at=place(e,e.since(1));
-        p.setVelocity(at.x-p.getX(),at.y-p.getY(),at.z-p.getZ());p.setSprinting(false);p.fallDistance=0;
+        var at=place(e,e.since(1));double k=e.back?share(e):1;
+        p.setVelocity((at.x-p.getX())*k,(at.y-p.getY())*k,(at.z-p.getZ())*k);p.setSprinting(false);p.fallDistance=0;
+    }
+    /** How much of what is left of their way to their places the two of a blow into a back go this tick (0 to 1): all of it within SETTLES of the server's word. */
+    private static double share(Erase e){return 1d/Math.max(1,Math.round(SETTLES*20)+1-(StandRush.ticks-e.toldAt));}
+    /** The local player, who strikes a back: their keys are not theirs now, and they step to their place beside it as soon as the server has told it, turning to whom it holds. */
+    private static void steps(PlayerEntity p){
+        var e=own();if(e==null||!e.back||!localRooted()||!p.isAlive()||p.hasVehicle())return;
+        double x=e.told?e.to.x-p.getX():0,z=e.told?e.to.z-p.getZ():0,k=e.told?share(e):0;if(x*x+z*z>16)k=0;
+        p.setVelocity(x*k,p.getVelocity().y,z*k);p.setSprinting(false);
+        // (in the shift lock their body goes by face)
+        p.setYaw(p.getYaw()+MathHelper.clamp(MathHelper.wrapDegrees(e.lookYaw-p.getYaw()),-36,36));p.setHeadYaw(p.getYaw());
+        p.setPitch(p.getPitch()+(e.lookPitch-p.getPitch())*.4f);
     }
     /** How far {@code en} is drawn from where the game has them this frame (null: no way), so that whom it holds is on its arm however their place comes over the line. */
     public static Vec3d offset(Entity en,float delta){
@@ -452,11 +554,17 @@ public final class CrimsonErase {
         var e=holding(en.getId());if(e==null)return null;
         float u=e.since(delta);if(Float.isNaN(u))return null;
         var off=place(e,u).subtract(en.getLerpedPos(delta));
+        if(e.back)off=off.multiply(smooth(e.seen(u)/SETTLES));
         if(!Float.isNaN(e.tornAt)){float k=1-smooth((u-e.tornAt)/.12f);if(k<=0)return null;off=off.multiply(k);}
         return off.lengthSquared()<1e-8||off.lengthSquared()>36?null:off;
     }
     /** How strongly it has {@code e}'s one {@code u} seconds after the jump: their body turned to where it is to face, from the jump until a moment after its arm is out (0 to 1). */
-    private static float grip(Erase e,float u){return Float.isNaN(u)?0:Float.isNaN(e.tornAt)?1:1-smooth((u-e.tornAt)/.35f);}
+    private static float grip(Erase e,float u){
+        if(Float.isNaN(u))return 0;
+        // (one on their knees is turned as they are until they get up)
+        if(e.back)return smooth(e.seen(u)/SETTLES)*(Float.isNaN(e.tornAt)?1:1-smooth((u-e.tornAt-CrimsonBackstab.RISES)/(CrimsonBackstab.UP-CrimsonBackstab.RISES)));
+        return Float.isNaN(e.tornAt)?1:1-smooth((u-e.tornAt)/.35f);
+    }
     /**
      * Turns whom it holds as it has them (after the renderer's turn to where they face, before they are drawn): their back to
      * it whichever way they look, and tipped about its arm, their chest thrown back as it goes through them and sinking
@@ -466,8 +574,8 @@ public final class CrimsonErase {
         if(ERASES.isEmpty()||en==null)return;
         var e=holding(en.getId());if(e==null)return;
         float u=e.since(delta),grip=grip(e,u);if(grip<.001f)return;
-        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(MathHelper.wrapDegrees(bodyYaw-e.yaw)*grip));
-        float tip=tip(e,u);if(Math.abs(tip)<.01f)return;
+        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(MathHelper.wrapDegrees(bodyYaw-yaw(e,u))*grip));
+        float tip=e.back?0:tip(e,u);if(Math.abs(tip)<.01f)return;
         double belly=CrimsonPunch.belly(en.getHeight());
         m.translate(0,belly,0);
         // (local +z is behind the body: a positive x turn tips the head back)
@@ -491,6 +599,8 @@ public final class CrimsonErase {
      */
     public static MotionPose limbs(LivingEntity en,MotionPose pose,float delta){
         if(ERASES.isEmpty()||en==null)return pose;
+        // (2.240.0) and those of one whose basic attack it is: their fist goes with its
+        if(en instanceof PlayerEntity p){var mine=ERASES.get(p.getUuid());if(mine!=null&&mine.back&&!mine.undone&&!(mine.over()&&Float.isNaN(mine.stabbedAt)))pose=CrimsonBackstab.striker(into(mine,mine.since(delta)),pose);}
         var e=holding(en.getId());
         return e==null?pose:posed(e,e.since(delta),(en.age+delta)/20f,pose);
     }
@@ -499,6 +609,7 @@ public final class CrimsonErase {
         if(Float.isNaN(e.stabbedAt))return pose;
         float v=u-e.stabbedAt;if(v<0)return pose;
         float w=Float.isNaN(e.tornAt)?-1:u-e.tornAt;
+        if(e.back)return CrimsonBackstab.pose(v,w,time,pose);
         if(w>.75f)return pose;
         float deep=CrimsonMoves.DEEPER-CrimsonMoves.STABS;
         boolean driven=v>deep&&(w<0||v-w>deep);
@@ -589,8 +700,10 @@ public final class CrimsonErase {
             var e=entry.getValue();
             if(!entry.getKey().equals(mc.player.getUuid())&&e.target!=mc.player.getId())continue;
             float u=e.since(delta);if(Float.isNaN(u)||Float.isNaN(e.stabbedAt))continue;
-            most=Math.max(most,SHAKE_STAB*DiamondRushHits.bump(u,e.stabbedAt,SHAKE_TAU));
-            if(Float.isNaN(e.tornAt)||e.tornAt>CrimsonMoves.DEEPER)most=Math.max(most,SHAKE_DEEPER*DiamondRushHits.bump(u,CrimsonMoves.DEEPER,SHAKE_TAU));
+            most=Math.max(most,(e.back?SHAKE_BACK:SHAKE_STAB)*DiamondRushHits.bump(u,e.stabbedAt,SHAKE_TAU));
+            float deeper=deeper(e);
+            if(e.back)most=Math.max(most,SHAKE_KNEES*DiamondRushHits.bump(u,e.stabbedAt+CrimsonBackstab.DOWN,SHAKE_TAU));
+            if(Float.isNaN(e.tornAt)||e.tornAt>deeper)most=Math.max(most,SHAKE_DEEPER*DiamondRushHits.bump(u,deeper,SHAKE_TAU));
             if(!Float.isNaN(e.tornAt))most=Math.max(most,SHAKE_TEAR*DiamondRushHits.bump(u,e.tornAt,SHAKE_TAU));
         }
         return most;
@@ -601,25 +714,54 @@ public final class CrimsonErase {
     /** How far to the right of the local player their camera stands ({@code base}: without this). */
     public static double cameraShoulder(double base,float delta){
         var e=own();if(e==null||!e.jumped()||e.viewShoulder==0)return base;
-        return base+(e.viewShoulder-base)*(1-back(e,e.since(delta)));
+        return base+(e.viewShoulder-base)*beside(e,e.since(delta));
     }
     /** How far back from the local player their camera stands ({@code base}: without this). */
     public static double cameraDistance(double base,float delta){
         var e=own();if(e==null||!e.jumped()||e.viewShoulder==0||base<=e.viewNear)return base;
-        return base+(e.viewNear-base)*(1-back(e,e.since(delta)));
+        return base+(e.viewNear-base)*beside(e,e.since(delta));
+    }
+    /** How much of its place beside whom it holds their camera has {@code u} seconds after the jump (0 to 1). */
+    private static float beside(Erase e,float u){
+        float k=1-back(e,u);if(!e.back)return k;
+        if(Float.isNaN(e.viewAt))return 0;
+        k*=smooth((u-e.viewAt)/VIEW_ROUND);return Float.isNaN(e.viewLeft)?k:k*(1-smooth((u-e.viewLeft)/VIEW_LET));
     }
     /** Which way the local player's camera, looking {@code yaw} now, is to look this frame: onto whom it held, once its arm is out of them (NaN: as it does; for good once its user has turned it themselves). */
     public static float cameraTurn(float yaw,float delta){
         var e=own();if(e==null||Float.isNaN(e.viewYaw))return Float.NaN;
+        if(e.back)return round(e,yaw,delta);
         if(Math.abs(MathHelper.wrapDegrees(yaw-e.viewYaw))>.05f){e.viewYaw=Float.NaN;return Float.NaN;}
         float k=back(e,e.since(delta));if(k<=0)return Float.NaN;
         float at=MathHelper.wrapDegrees(e.viewFrom+MathHelper.wrapDegrees(e.lookYaw-e.viewFrom)*k);
         e.viewYaw=k<1?at:Float.NaN;return at;
     }
+    /** (the blow into a back) The way its user's camera is to look {@code u} seconds on, whatever they turn it themselves: {yaw, pitch}. */
+    static float[] planned(Erase e,float u){
+        float there=smooth((u-e.viewAt)/VIEW_ROUND);
+        return new float[]{e.viewBase+MathHelper.wrapDegrees(e.viewFrom-e.viewBase)*there+MathHelper.wrapDegrees(e.lookYaw-e.viewFrom)*back(e,u),e.viewBasePitch+(e.viewPitch-e.viewBasePitch)*there};
+    }
+    /**
+     * (the blow into a back) The camera goes round to the side as it strikes, and behind its user again once its arm is out:
+     * this frame's part of that way is put on top of however they turn it themselves, a little; far, and it is theirs.
+     */
+    private static float round(Erase e,float yaw,float delta){
+        var c=BotandCamera.STATE;float u=e.since(delta);long frame=CrimsonPunch.frames();
+        float[] way=planned(e,u);float plan=way[0],down=way[1];
+        // (not in the frames since it last went on: the first person, a cutscene)
+        boolean on=frame-e.viewFrame<=2;e.viewFrame=frame;
+        if(on){
+            e.viewOff+=MathHelper.wrapDegrees(yaw-e.viewYaw);e.viewOffPitch+=c.pitch-e.viewLooks;
+            if(Math.hypot(e.viewOff,e.viewOffPitch)>VIEW_TAKEN){e.viewLeft=u;e.viewYaw=Float.NaN;return Float.NaN;}
+            yaw=MathHelper.wrapDegrees(yaw+plan-e.viewPlan);c.pitch=MathHelper.clamp(c.pitch+down-e.viewPlanPitch,-80,80);
+        }
+        e.viewPlan=plan;e.viewPlanPitch=down;e.viewLooks=c.pitch;e.viewYaw=back(e,u)<1?yaw:Float.NaN;
+        return on?yaw:Float.NaN;
+    }
     /** The local player's body, which the shift lock has just turned to the camera's way: held looking at whom it holds, and turning to that way once its arm is out of them. */
     public static void face(PlayerEntity p,float delta){
-        var e=own();if(e==null||!e.jumped()||e.undone||e.to.equals(e.from))return;
-        float from=e.released(),k=Float.isNaN(from)?1:1-smooth((e.since(delta)-from)/FACES);if(k<=0)return;
+        var e=own();if(e==null||!e.jumped()||e.undone||e.to.equals(e.from)&&!e.back)return;
+        float from=e.released(),k=Float.isNaN(from)?1:1-smooth((e.since(delta)-from)/FACES);if(e.back)k*=smooth(e.seen(e.since(delta))/SETTLES);if(k<=0)return;
         float yaw=MathHelper.wrapDegrees(p.getYaw()+MathHelper.wrapDegrees(e.lookYaw-p.getYaw())*k);
         p.setYaw(yaw);p.setHeadYaw(yaw);p.setPitch(p.getPitch()+(e.lookPitch-p.getPitch())*k);
     }
@@ -673,10 +815,45 @@ public final class CrimsonErase {
         }
         return did;
     }
-    /** One predicted here that the server never began ({@code start}: its press's tick here): it is let go of. */
-    static void undo(long start){
+    // ───────────────────────────── the basic attack into a brand on a back (2.240.0) ─────────────────────────────
+
+    /** The way {@code e}'s body faces (KingCrimsonErase's). */
+    private static float faces(LivingEntity e){return MathHelper.wrapDegrees(e instanceof PlayerEntity||e instanceof dev.sangwoo.celestialfall.training.TrainingDummyEntity?e.getYaw():e.getBodyYaw());}
+    /**
+     * Whom a basic attack of the local player's, looking {@code looks} (degrees), now goes into the back of, as this client
+     * sees them (the server's KingCrimsonErase.strike): of those their Epitaph has caught, the nearest whose back is to them;
+     * null: it is a blow like any other.
+     */
+    static LivingEntity aimed(MinecraftClient mc,float looks){
+        var s=CrimsonEpitaph.own();var p=mc.player;
+        if(s==null||!s.on()||p==null||mc.world==null||!CrimsonPunch.free(mc)||!EngineClient.canEngine()||CrimsonClone.localAway())return null;
+        LivingEntity best=null;double least=Double.MAX_VALUE;
+        for(int id:s.ids()){
+            if(!(mc.world.getEntityById(id) instanceof LivingEntity e)||!e.isAlive()||e.hasVehicle()||holding(id)!=null)continue;
+            double x=e.getX()-p.getX(),z=e.getZ()-p.getZ(),far=x*x+z*z;
+            if(far>=least||!KingCrimsonRules.strikesBack(x,e.getY()-p.getY(),z,e.getWidth()*.5,faces(e),looks,0)||!p.canSee(e))continue;
+            least=far;best=e;
+        }
+        return best;
+    }
+    /** The local player's basic attack (CombatClient.punch, which has turned them to what it is aimed at): into the back of one their Epitaph has caught, King Crimson goes at that back at once, and the server is asked. Returns whether it was one. */
+    public static boolean strike(){
+        var mc=MinecraftClient.getInstance();var p=mc.player;if(p==null||mc.world==null||!CrimsonEpitaph.localForesees())return false;
+        changed(mc);
+        var them=aimed(mc,p.getYaw());if(them==null)return false;
+        long now=mc.world.getTime();UUID id=p.getUuid();
+        int did=BACK_STRIKE.press(now,true);EngineClient.breakOff();
+        var old=ERASES.get(id);if(old!=null&&old.time!=null)old.time.fade();
+        var e=new Erase(now,0,StandRush.ticks,(int)(now*31+id.getLeastSignificantBits()));
+        e.back=e.here=true;e.jumpAt=0;e.pressedAt=now;e.target=them.getId();e.height=them.getHeight();e.spot=them.getPos();e.yaw=faces(them);
+        e.from=e.to=p.getPos();e.fromYaw=e.lookYaw=p.getYaw();e.lookPitch=p.getPitch();
+        leaves(id,e);ERASES.put(id,e);begun(id,e);
+        return EngineClient.skill(BACK_STRIKE,dev.sangwoo.celestialfall.engine.SkillKeys.BACK,dev.sangwoo.celestialfall.engine.SkillKeys.TAP,java.nio.ByteBuffer.allocate(4).putInt(them.getId()).array(),did);
+    }
+    /** One predicted here that the server never began ({@code start}: its press's tick here; {@code back}: a blow into a back, not R held): it is let go of. */
+    static void undo(long start,boolean back){
         var e=own();
-        if(e==null||!e.here||e.pressedAt!=start||e.serverStart!=Long.MIN_VALUE)return;
+        if(e==null||e.back!=back||!e.here||e.pressedAt!=start||e.serverStart!=Long.MIN_VALUE)return;
         e.undone=true;if(!e.over())e.overAt=e.age(0);
         if(e.time!=null)e.time.fade();
     }

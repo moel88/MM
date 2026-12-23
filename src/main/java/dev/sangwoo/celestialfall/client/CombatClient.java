@@ -202,6 +202,8 @@ public final class CombatClient {
             BotandCamera.aim();
             // Rotation is sent before the custom attack so its contact uses the same aim.
             mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
+            // (2.240.0) into the back of one King Crimson's Epitaph has caught, it is the stand's
+            if(dev.sangwoo.celestialfall.client.stand.CrimsonErase.strike()){lastPunch=ticks;return true;}
             // (2.157.0) the punch starts here at once and goes to the server with its number (EngineClient)
             dev.sangwoo.celestialfall.client.engine.EngineClient.attack();lastPunch=ticks;
         }

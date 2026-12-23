@@ -278,6 +278,40 @@ POSES = {
         'right_leg': {'rot': (26, 0, 5)}, 'right_shin': {'rot': (20, 0, 0)},
         'left_leg': {'rot': (-42, 0, -5)}, 'left_shin': {'rot': (58, 0, 0)},
     },
+    # ---- the blow into the Epitaph's brand on their back (2.240.0, a basic attack from behind while its user foresees). It
+    # runs them through as they stand (r_coil, r_thrust): side on to them in the deepest of lunges, leaning so far over to its
+    # left that its face is past their shoulder, not behind their head
+    'b_through': {
+        'root': {'pos': (0, -3, 0)},
+        'hips': {'rot': (16, -26, 14)}, 'torso': {'rot': (10, -14, 24)}, 'chest': {'rot': (6, -18, 16)},
+        'head': {'gaze': (4, -6, -14)},
+        'right_arm': {'out': ((-.04, -.26, -.96), (-.5, -1, .1))},
+        'left_arm': {'hold': ((.50, -.60, .30), (1, 0, .3))},
+        'right_leg': {'rot': (50, 0, 8)}, 'right_shin': {'rot': (18, 0, 0)},
+        'left_leg': {'rot': (-88, -24, -12)}, 'left_shin': {'rot': (104, 0, 0)},
+    },
+    # and bears down on them until they are on their knees: diving over them from behind, its arm aslant down through their
+    # back, square to it as they bow, its left hand on their shoulder, its front leg outside theirs. (Over one kneeling on the
+    # ground: how low it may come is the skill's too)
+    'b_held': {
+        'root': {'pos': (0, -1.2, 0)},
+        'hips': {'rot': (24, -18, 8)}, 'torso': {'rot': (12, -8, 7)}, 'chest': {'rot': (3, -10, 5)},
+        'head': {'gaze': (5, 0, 0)},
+        'right_arm': {'out': ((-.12, -.50, -.84), (-.7, -.2, .6))},
+        'left_arm': {'out': ((-.21, .01, -.94), (1, -.4, 0))},
+        'right_leg': {'rot': (30, 0, 7)}, 'right_shin': {'rot': (34, 0, 0)},
+        'left_leg': {'rot': (-92, -34, -6)}, 'left_shin': {'rot': (132, 0, 0)},
+    },
+    # and driven further in, its whole weight behind it, its head tipped to theirs
+    'b_deep': {
+        'root': {'pos': (0, -2.2, 0)},
+        'hips': {'rot': (28, -26, 9)}, 'torso': {'rot': (13, -10, 8)}, 'chest': {'rot': (2, -12, 6)},
+        'head': {'gaze': (2, 0, -7)},
+        'right_arm': {'out': ((-.08, -.50, -.855), (-.7, -.2, .5))},
+        'left_arm': {'out': ((-.12, -.11, -.94), (1, -.4, 0))},
+        'right_leg': {'rot': (36, 0, 7)}, 'right_shin': {'rot': (30, 0, 0)},
+        'left_leg': {'rot': (-98, -40, -6)}, 'left_shin': {'rot': (136, 0, 0)},
+    },
 }
 
 

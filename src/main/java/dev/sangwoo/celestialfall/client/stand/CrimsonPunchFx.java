@@ -47,8 +47,12 @@ import static dev.sangwoo.celestialfall.client.stand.StoneRushFx.GUARD_BLUE;
  * <li>its arm through them from behind: a burst and the squares where its fist comes out of their belly, and blood on
  * ahead; less of it as it drives it further in; a smear back after its fist as it tears it out, and blood both ways.
  * </ul>
- * No impact frame: the screen is only shaken ({@link CrimsonPunch#shake}, {@link CrimsonErase#shake}). Every one is a
- * function of the skill's own clock. Should the textured effects not be drawable, a plain burst is drawn instead.
+ * R has no impact frame: the screen is only shaken ({@link CrimsonPunch#shake}, {@link CrimsonErase#shake}).
+ * <p>
+ * (2.240.0) The basic attack into the Epitaph's brand on a back ({@link #pierced}), the end of what its user foresaw, is as
+ * strong as the punch and more: its fist's light and the air past it as it goes at them, the burst of it coming out of their
+ * chest and a smaller one where it went in, an impact frame in its own crimson for a frame or two, and the square front run
+ * out over the floor as their knees meet it; driven further in and torn out as R held is. Every one is a function of the skill's own clock. Should the textured effects not be drawable, a plain burst is drawn instead.
  */
 final class CrimsonPunchFx {
     private CrimsonPunchFx(){}
@@ -60,6 +64,9 @@ final class CrimsonPunchFx {
     static final double FRAME_FRONT=.8;
     /** How far before and behind the middle of their body it goes in and comes out (blocks). */
     static final double IN=.24;
+    /** The blow into a back: half its burst (blocks), how far its air is blasted on, and its impact frame's colours (its crimson, StandPunch's kind of frame). */
+    static final double BACK_HALF=BURST_HALF,BACK_BLAST=4.8;
+    static final FxFrame.ImpactLook LOOK=new FxFrame.ImpactLook(0x2a0410,0xffe2e2,0xfff0ee,0x140208,0xa8122c);
     static final int DRAWN_IN=16,FLUNG=20,SPARK_COUNT=18,GUARD_SPARKS=10,RISING=18;
     static final double FAR=96;
 
@@ -83,9 +90,10 @@ final class CrimsonPunchFx {
     }
     /** R held: its clock, seconds since the jump (NaN: not yet). */
     record Held(UUID user,CrimsonErase.Erase e,float t,float u,Vec3d feet){
-        Vec3d go(){return way(e.yaw);}
+        /** The way its arm goes through them {@code u} seconds after the jump: straight on; into a back a little down, and more as it bears down on them. */
+        Vec3d go(float u){return e.back?CrimsonBackstab.way(CrimsonErase.yaw(e,u),CrimsonErase.into(e,u)):way(e.yaw);}
         /** The middle of whom it holds, where its arm goes through them, {@code u} seconds after the jump. */
-        Vec3d middle(float u){return CrimsonErase.place(e,u).add(0,CrimsonPunch.belly(e.height),0);}
+        Vec3d middle(float u){return e.back?CrimsonErase.hole(e,u):CrimsonErase.place(e,u).add(0,CrimsonPunch.belly(e.height),0);}
     }
     private static final List<Shown> FRAME=new ArrayList<>();
     private static final List<Held> HELD=new ArrayList<>();
@@ -137,15 +145,21 @@ final class CrimsonPunchFx {
     /** The hold's: as its arm goes through them, as it drives it further in, as it tears it out. */
     private static void bleed(MinecraftClient mc,Held h){
         var e=h.e;if(Float.isNaN(h.u)||Float.isNaN(e.stabbedAt))return;
-        Vec3d go=h.go();
+        // (a blow into a back throws more of it, and further)
+        Vec3d go=h.go(e.stabbedAt);double big=e.back?1.3:1;
         if((e.thrown&1)==0&&h.u>=e.stabbedAt){
             e.thrown|=1;Vec3d c=h.middle(e.stabbedAt);
-            CrimsonBloodFx.spray(mc,born(h.u-e.stabbedAt),c.add(go.multiply(IN+.12)),go,.9,24,2.6,8.5,.5,e.seed+301);
-            CrimsonBloodFx.spray(mc,born(h.u-e.stabbedAt),c.subtract(go.multiply(IN)),go.multiply(-1),.35,7,1,3,.8,e.seed+401);
+            CrimsonBloodFx.spray(mc,born(h.u-e.stabbedAt),c.add(go.multiply(IN+.12)),go,.9,(int)(24*big),2.6*big,8.5*big,.5,e.seed+301);
+            CrimsonBloodFx.spray(mc,born(h.u-e.stabbedAt),c.subtract(go.multiply(IN)),go.multiply(-1),.35,(int)(7*big),1*big,3*big,.8,e.seed+401);
         }
-        float deep=CrimsonMoves.DEEPER;
+        float deep=CrimsonErase.deeper(e);
+        if(e.back)go=h.go(Float.isNaN(e.tornAt)?h.u:e.tornAt);
         if((e.thrown&2)==0&&h.u>=deep&&(Float.isNaN(e.tornAt)||e.tornAt>deep)){
             e.thrown|=2;CrimsonBloodFx.spray(mc,born(h.u-deep),h.middle(deep).add(go.multiply(IN+.1)),go,.62,15,1.8,6,.55,e.seed+501);
+        }
+        if((e.thrown&8)==0&&e.back&&h.u>=e.stabbedAt+CrimsonBackstab.DOWN&&Float.isNaN(e.tornAt)){
+            // jolted out of it as their knees meet the ground
+            e.thrown|=8;float at=e.stabbedAt+CrimsonBackstab.DOWN;CrimsonBloodFx.spray(mc,born(h.u-at),h.middle(at).add(go.multiply(IN+.1)),go,.5,10,1.2,4,.6,e.seed+801);
         }
         if((e.thrown&4)==0&&!Float.isNaN(e.tornAt)&&h.u>=e.tornAt){
             e.thrown|=4;Vec3d c=h.middle(e.tornAt);
@@ -176,8 +190,9 @@ final class CrimsonPunchFx {
             loose(m,h);
             if(Float.isNaN(h.u))continue;
             left(m,h);
-            var e=h.e;if(Float.isNaN(e.stabbedAt))continue;
-            Vec3d go=h.go();float stabbed=h.u-e.stabbedAt;double floor=e.spot.y+.03;
+            var e=h.e;if(e.back){pierced(m,h);continue;}
+            if(Float.isNaN(e.stabbedAt))continue;
+            Vec3d go=h.go(h.u);float stabbed=h.u-e.stabbedAt;double floor=e.spot.y+.03;
             if(stabbed>=0&&stabbed<1.1f){
                 Vec3d c=h.middle(e.stabbedAt);
                 burst(m,c.add(go.multiply(IN+.1)),go,stabbed,STAB_HALF,.8,e.seed+17);
@@ -201,6 +216,37 @@ final class CrimsonPunchFx {
                     if(CrimsonErase.drawn(e))smear(m,c.add(go.multiply(.3)),e.fist,torn<.1f?.8f:.8f*(1-Ease.smooth(torn,.1f,.13f)),Ease.smooth(torn,.03f,.2f),.2,e.seed+421);
                 }
             }
+        }
+    }
+
+    /** (2.240.0) The blow into the brand on a back: its fist as it goes at them; right through them; their knees on the floor; driven further in; torn out. */
+    private static void pierced(FxTex.Mesh m,Held h){
+        var e=h.e;float u=h.u;int seed=e.seed;double floor=e.spot.y+.03;
+        if(CrimsonErase.drawn(e)&&!(e.over()&&Float.isNaN(e.stabbedAt)))goes(m,e.fist,h.go(u),CrimsonErase.into(e,u),CrimsonMoves.STABS-.075f,CrimsonMoves.STABS+.03f,1,1,seed);
+        if(Float.isNaN(e.stabbedAt))return;
+        float v=u-e.stabbedAt;
+        if(v>=0&&v<1.1f){
+            Vec3d c=h.middle(e.stabbedAt),go=h.go(e.stabbedAt),chest=c.add(go.multiply(IN+.1));
+            burst(m,chest,go,v,BACK_HALF,1,seed+17);
+            burst(m,c.subtract(go.multiply(IN)),go,v,DEEPER_HALF,.5,seed+23);
+            blast(m,chest,go,v,BACK_BLAST,seed+31);
+            flung(m,c,go,v,FLUNG,1,floor,seed+61);
+            sparks(m,c.add(go.multiply(IN)),go,v,SPARK_COUNT,1,floor,seed+91);
+        }
+        float knees=v-CrimsonBackstab.DOWN;
+        if(knees>=0&&knees<1&&(Float.isNaN(e.tornAt)||e.tornAt>e.stabbedAt+CrimsonBackstab.DOWN))floor(m,e.spot,knees,.95,seed+191);
+        float at=CrimsonErase.deeper(e),deeper=u-at;
+        if(deeper>=0&&deeper<1&&(Float.isNaN(e.tornAt)||e.tornAt>at)){
+            Vec3d c=h.middle(at),go=h.go(at);
+            burst(m,c.add(go.multiply(IN+.1)),go,deeper,DEEPER_HALF*1.2,.6,seed+217);
+            flung(m,c,go,deeper,7,.75,floor,seed+261);
+        }
+        float torn=Float.isNaN(e.tornAt)?-1:u-e.tornAt;
+        if(torn>=0&&torn<1){
+            Vec3d c=h.middle(e.tornAt),go=h.go(e.tornAt),back=go.multiply(-1);
+            burst(m,c.add(back.multiply(IN)),back,torn,STAB_HALF,.75,seed+417);
+            flung(m,c,back,torn,FLUNG*2/3,.85,floor,seed+461);
+            if(CrimsonErase.drawn(e))smear(m,c.add(go.multiply(.3)),e.fist,torn<.1f?.8f:.8f*(1-Ease.smooth(torn,.1f,.13f)),Ease.smooth(torn,.03f,.2f),.2,seed+421);
         }
     }
 
@@ -256,12 +302,16 @@ final class CrimsonPunchFx {
     }
     /** As it goes: a square front thrown open where its fist was wound up, a short smear of light after its fist and thin streaks of air past it, worn away from their tails once it has landed. */
     static void goes(FxTex.Mesh m,Shown s){
-        var p=s.p;float t=s.t,from=CrimsonMoves.GOES+.015f,meets=CrimsonMoves.MEETS;if(t<from||t>meets+.24f||!Float.isNaN(p.stopped)&&p.stopped<from)return;
-        Vec3d way=s.go(),side=right(way),upv=up(way,side);double sc=s.scale;int seed=s.seed();
-        float gone=Float.isNaN(p.stopped)?1:1-Ease.smooth(t,p.stopped,p.stopped+.06f);
+        var p=s.p;float from=CrimsonMoves.GOES+.015f;if(!Float.isNaN(p.stopped)&&p.stopped<from)return;
+        goes(m,p.fist,s.go(),s.t,from,CrimsonMoves.MEETS,Float.isNaN(p.stopped)?1:1-Ease.smooth(s.t,p.stopped,p.stopped+.06f),s.scale,s.seed());
+    }
+    /** The same for a {@code fist} (its knuckles) that goes {@code way} from {@code from} on and lands at {@code meets}, {@code t} seconds in; {@code gone}: how much of it there still is. */
+    static void goes(FxTex.Mesh m,Vec3d fist,Vec3d way,float t,float from,float meets,float gone,double sc,int seed){
+        if(t<from||t>meets+.24f)return;
+        Vec3d side=right(way),upv=up(way,side);
         // how far it has come, no more than what it has come by
         double far=Math.min(1.55,.2+2.2*Ease.unit(t,from,meets))*sc;
-        Vec3d tail=p.fist.subtract(way.multiply(far)),head=p.fist.add(way.multiply(.12));
+        Vec3d tail=fist.subtract(way.multiply(far)),head=fist.add(way.multiply(.12));
         float a=Ease.smooth(t,from,from+.035f)*gone,wear=Ease.smooth(t,meets,meets+.18f);
         smear(m,tail,head,.8f*a,wear,.21*sc,seed+3);
         for(int k=0;k<6;k++){
@@ -272,7 +322,7 @@ final class CrimsonPunchFx {
         }
         float u=(t-from)/.26f;
         if(u>=0&&u<1){
-            Vec3d c=p.fist.subtract(way.multiply(Math.min(far,1.1*sc)));
+            Vec3d c=fist.subtract(way.multiply(Math.min(far,1.1*sc)));
             frame(m,c,side,upv,(.14+.56*Ease.out(u,0,.7f))*sc,.25+.5*u,.85f*gone,Ease.smooth(u,.25f,1),seed+33);
         }
     }
@@ -439,7 +489,7 @@ final class CrimsonPunchFx {
         var e=h.e;float u=h.u;if(u<0||u>=SQUARES)return;
         Vec3d go=way(e.fromYaw),side=right(go),upv=new Vec3d(0,1,0);
         for(int n=0;n<2;n++){
-            Vec3d feet=n==0?e.leftAt:e.from;if(feet==null||n==1&&e.from.squaredDistanceTo(e.to)<.25)continue;
+            Vec3d feet=n==0?e.leftAt:e.from;if(feet==null||n==1&&(e.back||e.from.squaredDistanceTo(e.to)<.25))continue;
             Vec3d c=feet.add(0,n==0?1.05:.95,0);int sd=e.seed+n*131+71;
             if(u<.32f)frame(m,c,side,upv,.35+.6*Ease.out(u,0,.22f),.1+.25*Ease.out(u,0,.3f),.8f*Ease.smooth(u,0,.02f),Ease.smooth(u,.06f,.3f),sd);
             for(int k=0;k<(n==0?14:9);k++){
@@ -462,7 +512,7 @@ final class CrimsonPunchFx {
         }
         for(var h:HELD){
             float since=Float.isNaN(h.u)||Float.isNaN(h.e.stabbedAt)?-1:h.u-h.e.stabbedAt;if(since<0||since>=BURST)continue;
-            to.at(h.middle(h.e.stabbedAt).add(h.go().multiply(IN)),h.go(),.55,since,false,h.e.seed);
+            to.at(h.middle(h.e.stabbedAt).add(h.go(h.e.stabbedAt).multiply(IN)),h.go(h.e.stabbedAt),h.e.back?.7:.55,since,false,h.e.seed);
         }
     }
     private static float shown(float since){return Ease.smooth(since,0,.012f)*(float)Math.pow(1-since/BURST,.7);}
@@ -496,10 +546,15 @@ final class CrimsonPunchFx {
             var e=h.e;
             if(Float.isNaN(h.u)){float a=Ease.smooth(h.t,0,.4f)*(e.over()?1-Ease.smooth(h.t,e.overAt,e.overAt+.2f):1);if(a>.01f)f.light(h.feet.add(0,1.2,0),0xff3a50,4.5f,.8f*a);continue;}
             if(Float.isNaN(e.stabbedAt))continue;
-            float k=1.7f*FxLib.kick(h.u,e.stabbedAt,.13f);
-            if(Float.isNaN(e.tornAt)||e.tornAt>CrimsonMoves.DEEPER)k=Math.max(k,FxLib.kick(h.u,CrimsonMoves.DEEPER,.12f));
+            float k=(e.back?2.3f:1.7f)*FxLib.kick(h.u,e.stabbedAt,.13f),deeper=CrimsonErase.deeper(e);
+            if(e.back){
+                // (a big blow's impact frame: in and out over a frame or two, for those near it)
+                float s=h.u-e.stabbedAt,near=(float)Math.max(0,1-h.middle(e.stabbedAt).distanceTo(camera)/24)*Ease.smooth(s,-.01f,.02f)*(1-Ease.smooth(s,.07f,.11f));
+                if(near>0)f.impact(near,0,LOOK);
+            }
+            if(Float.isNaN(e.tornAt)||e.tornAt>deeper)k=Math.max(k,FxLib.kick(h.u,deeper,.12f));
             if(!Float.isNaN(e.tornAt))k=Math.max(k,1.5f*FxLib.kick(h.u,e.tornAt,.13f));
-            if(k>.01f)f.light(h.middle(h.u).add(h.go().multiply(.6)),0xff5a66,6,k);
+            if(k>.01f)f.light(h.middle(h.u).add(h.go(h.u).multiply(.6)),0xff5a66,6,k);
         }
     }
     /** For the checks: how many punches and holds have their light shown this frame. */

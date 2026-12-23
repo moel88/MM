@@ -61,10 +61,18 @@ import static dev.sangwoo.celestialfall.stand.KingCrimsonRules.*;
  * </ol>
  * A blow landing on its user while it holds them has its arm slip out early: they bleed from it, the last harm is not done.
  * The cooldown runs from its end (2.44.0's rule), however it ended. Everyone near hears of each step with all there is to
- * know of it (king_crimson_erase_event_v1), so that one who hears of it late draws the same.
+ * know of it (king_crimson_erase_event_v2), so that one who hears of it late draws the same.
+ * <p>
+ * (2.240.0, user request: "그리고 미래예지 상태에서 아무 적 뒤로 이동하여 등을 평타로 치면 매우 큰 데미지와 팔을 몸에 3초동안 넣어 구멍이 뚫리고
+ * 무릎읗 꿇게 하게 등을 쳐서 구멍을 뚫는순간 미래예지는 끝나게", and right after: "아무적이 아니고 미래예지를 맞은 적에게만") The blow into the brand on
+ * the back of one its user's Epitaph has caught ({@link #strike}) goes the same way from its second step on, with no time
+ * erased: their basic attack from behind them has King Crimson fly at that back ({@code back}). They are held where they
+ * stand from then on, and it runs them through where the brand lies (BACK_DAMAGE; {@link KingCrimsonEpitaph#pierced}: the
+ * Epitaph is over that moment), bears down on them until they are on their knees, and tears its arm out (BACK_RIP); they
+ * fall forward. Its user steps to the nearest place there is room at behind them, beside it. R's cooldown has no part in it.
  */
 public final class KingCrimsonErase {
-    public static final Identifier EVENT=CelestialFall.id("king_crimson_erase_event_v1");
+    public static final Identifier EVENT=CelestialFall.id("king_crimson_erase_event_v2");
     /** The event's kinds: the time begins to be erased; it has jumped; its arm is through them; it is out of them; it is over; told again. */
     public static final int ERASING=0,JUMPED=1,STABBED=2,TORN=3,OVER=4,TOLD=5;
     /**
@@ -85,6 +93,8 @@ public final class KingCrimsonErase {
 
     private static final class Cast {
         final ServerWorld world;ServerPlayerEntity user;
+        /** (2.240.0) The blow into the brand on their back: no time is erased for it, it begins at its second step. */
+        boolean back;
         /** 0: none. 1: the time being erased. 2: it has jumped, its arm not yet through them. 3: through them. 4: out of them, its user not yet free. */
         int phase;
         /** When it began, when it is to jump, when it did, when its arm went through them and came out, when it is over (NEVER: not yet). */
@@ -161,6 +171,45 @@ public final class KingCrimsonErase {
         send(s,ERASING,DONE,now);
         return true;
     }
+    /** The way {@code e}'s body faces (as {@link #jump} has it). */
+    private static float faces(LivingEntity e){return MathHelper.wrapDegrees(e instanceof PlayerEntity||e instanceof TrainingDummyEntity?e.getYaw():e.getBodyYaw());}
+    /**
+     * (2.240.0) A basic attack of {@code p}'s into the back of the one with the entity id {@code id}, whom their Epitaph, on
+     * now, has caught ({@link KingCrimsonRules#strikesBack}; where they stood as its presser, whose clock was at {@code
+     * pressed}, saw them): King Crimson goes at that back from this moment. Its clock runs from the press, as far as there is
+     * still time to tell everyone of it. Returns whether it does.
+     */
+    static boolean strike(ServerPlayerEntity p,long pressed,int id){
+        long now=p.getWorld().getTime();
+        if(!(p.getServerWorld().getEntityById(id) instanceof LivingEntity e)||!KingCrimsonEpitaph.has(p,e))return false;
+        if(!KingCrimsonPunch.free(p,now)||StarPlatinumTimeStop.holds(p)||XCharaPull.caught(p)||!takes(p,e)||caught(e)||e.hasVehicle()||StarPlatinumTimeStop.stopped(e))return false;
+        long delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
+        Vec3d d=GoldRewind.feet(e,GoldRewind.then(now,delta),now).subtract(p.getPos());
+        if(!strikesBack(d.x,d.y,d.z,e.getWidth()*.5,faces(e),p.getYaw(),1)||!p.canSee(e))return false;
+        CombatManager.stopPunch(p);
+        var s=new Cast(p);CASTS.put(p.getUuid(),s);
+        s.back=true;s.target=e;s.act=NOTHING;s.own=e instanceof ServerPlayerEntity&&!(e instanceof BossPlayer);
+        s.start=s.jumps=s.jumped=KingCrimsonRules.stabs(now,pressed)-STAB_AFTER;
+        s.from=s.to=p.getPos();s.fromYaw=MathHelper.wrapDegrees(p.getYaw());s.yaw=faces(e);
+        s.spot=KingCrimsonClone.away(e)?e.getPos():ground(s,e,e.getPos());
+        beside(s);
+        s.phase=2;
+        p.clearActiveItem();if(p.currentScreenHandler!=p.playerScreenHandler)p.closeHandledScreen();
+        p.setSprinting(false);p.setVelocity(Vec3d.ZERO);p.velocityModified=true;
+        if(!s.own){e.setVelocity(Vec3d.ZERO);e.velocityModified=true;}e.fallDistance=0;
+        send(s,JUMPED,DONE,now);
+        return true;
+    }
+    /** Its user's place for the blow into a back: the nearest of the places behind them there is room at (where they stand, with none), and the way they look from it. */
+    private static void beside(Cast s){
+        Vec3d f=Vec3d.fromPolar(0,s.yaw);double least=Double.MAX_VALUE;
+        for(double[] o:PLACES){
+            var at=at(s,s.spot,f,o);if(at==null)continue;
+            double far=at.squaredDistanceTo(s.from);if(far>=least)continue;
+            least=far;s.to=at;
+        }
+        turnsTo(s);
+    }
     /** A blow landed on this player (HitStun.attackerDamaged; a stagger or an incapacitation: CombatManager): its arm slips out of whom it holds, or it is over before it was through them. */
     public static void struck(ServerPlayerEntity p){
         var s=on(p);if(s==null||s.phase==1||s.phase==4)return;
@@ -215,7 +264,7 @@ public final class KingCrimsonErase {
         s.from=p.getPos();s.fromYaw=MathHelper.wrapDegrees(p.getYaw());
         if(e.hasVehicle())e.stopRiding();
         s.own=e instanceof ServerPlayerEntity&&!(e instanceof BossPlayer);
-        s.yaw=MathHelper.wrapDegrees(e instanceof PlayerEntity||e instanceof TrainingDummyEntity?e.getYaw():e.getBodyYaw());
+        s.yaw=faces(e);
         Vec3d stood=e.getPos();float faced=s.yaw;
         s.spot=ground(s,e,stood);
         // (2.236.0) but King Crimson's own clone of its user: it does nothing and is moved nowhere, and its arm strikes it (KingCrimsonClone.takes)
@@ -307,27 +356,33 @@ public final class KingCrimsonErase {
     }
     /** Its user's place behind them, and the way they face for there to be one (turned as little as it takes), and the way its user looks from it: at them. */
     private static void place(Cast s){
-        var p=s.user;s.to=s.from;
+        s.to=s.from;
         for(float turn:TURNS){
             var at=behind(s,s.spot,s.yaw+turn);
             if(at==null)continue;
             s.to=at;s.yaw=MathHelper.wrapDegrees(s.yaw+turn);break;
         }
-        double dx=s.spot.x-s.to.x,dz=s.spot.z-s.to.z,flat=Math.hypot(dx,dz);
+        turnsTo(s);
+    }
+    /** The way its user looks from their place: at whom it is for. */
+    private static void turnsTo(Cast s){
+        var p=s.user;double dx=s.spot.x-s.to.x,dz=s.spot.z-s.to.z,flat=Math.hypot(dx,dz);
         s.lookYaw=flat<1e-3?s.yaw:MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(-dx,dz)));
         double dy=s.spot.y+s.target.getHeight()*.62-(s.to.y+p.getStandingEyeHeight());
         s.lookPitch=(float)MathHelper.clamp(-Math.toDegrees(Math.atan2(dy,Math.max(.5,flat))),-30,30);
     }
     /** A place for its user behind one standing at {@code spot} the way {@code yaw}, on the ground about as high and in sight of them, or null. */
     private static Vec3d behind(Cast s,Vec3d spot,float yaw){
-        var p=s.user;Vec3d f=Vec3d.fromPolar(0,yaw);
-        for(double[] o:PLACES){
-            double x=spot.x-f.x*o[0]+f.z*o[1],z=spot.z-f.z*o[0]-f.x*o[1],y=SlamGround.floor(s.world,p,x,z,spot.y+1.1,spot.y-2.6);
-            if(Double.isNaN(y))continue;
-            Vec3d at=new Vec3d(x,y,z);
-            if(clear(s.world,p,at.add(0,p.getStandingEyeHeight(),0),spot.add(0,s.target.getHeight()*.6,0))&&clear(s.world,p,at.add(0,.6,0),spot.add(0,.6,0)))return at;
-        }
+        Vec3d f=Vec3d.fromPolar(0,yaw);
+        for(double[] o:PLACES){var at=at(s,spot,f,o);if(at!=null)return at;}
         return null;
+    }
+    /** The place {@code o} (one of PLACES) behind one standing at {@code spot} facing {@code f}, on the ground about as high and in sight of them, or null: no room there. */
+    private static Vec3d at(Cast s,Vec3d spot,Vec3d f,double[] o){
+        var p=s.user;double x=spot.x-f.x*o[0]+f.z*o[1],z=spot.z-f.z*o[0]-f.x*o[1],y=SlamGround.floor(s.world,p,x,z,spot.y+1.1,spot.y-2.6);
+        if(Double.isNaN(y))return null;
+        Vec3d at=new Vec3d(x,y,z);
+        return clear(s.world,p,at.add(0,p.getStandingEyeHeight(),0),spot.add(0,s.target.getHeight()*.6,0))&&clear(s.world,p,at.add(0,.6,0),spot.add(0,.6,0))?at:null;
     }
     private static boolean clear(ServerWorld world,ServerPlayerEntity p,Vec3d a,Vec3d b){
         return world.raycast(new RaycastContext(a,b,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p)).getType()==HitResult.Type.MISS;
@@ -335,8 +390,8 @@ public final class KingCrimsonErase {
 
     // ───────────────────────────── its arm ─────────────────────────────
 
-    /** Where whom it has is due {@code now}: where time left them, and off their feet once its arm is through them. */
-    private static Vec3d due(Cast s,long now){return s.stabbed==NEVER?s.spot:s.spot.add(0,LIFT*lifted(now-s.stabbed),0);}
+    /** Where whom it has is due {@code now}: where time left them, and off their feet once its arm is through them (not one struck in the back: they go down on their knees). */
+    private static Vec3d due(Cast s,long now){return s.stabbed==NEVER||s.back?s.spot:s.spot.add(0,LIFT*lifted(now-s.stabbed),0);}
     /** Whom it has is kept there this tick: here, unless they are a player (their own client keeps them: client CrimsonErase.drive). */
     private static void keep(Cast s,long now){
         var e=s.target;e.fallDistance=0;
@@ -353,15 +408,21 @@ public final class KingCrimsonErase {
         HitStun.release(e.getUuid());
         e.timeUntilRegen=0;
         // (what no harm reaches it goes through as through air: their evasive, the strip a blow slides along)
-        if(!CombatManager.damageWithoutKnockback(e,KingCrimsonPunch.source(s.world,p),STAB_DAMAGE)){end(s,MISSED,now);return;}
+        float harm=s.back?BACK_DAMAGE:STAB_DAMAGE;
+        if(!CombatManager.damageWithoutKnockback(e,KingCrimsonPunch.source(s.world,p),harm)){end(s,MISSED,now);return;}
+        // (2.240.0) through the brand on their back: the Epitaph is over from this moment on
+        if(s.back)KingCrimsonEpitaph.pierced(p);
         // (what that set off may have had its user let go already)
         if(s.phase!=2)return;
-        p.onAttacking(e);KingCrimsonPunch.feedback(p,e,STAB_DAMAGE,s.yaw,false);
+        p.onAttacking(e);KingCrimsonPunch.feedback(p,e,harm,s.yaw,false);
         s.stabbed=now;s.phase=3;
-        KingCrimsonWound.pierce(e,p,s.yaw,false);
-        CombatManager.incapacitate(e,HELD_TICKS+DOWN,HELD_TICKS+DOWN,1);
+        KingCrimsonWound.pierce(e,p,s.yaw,s.back);
+        CombatManager.incapacitate(e,HELD_TICKS+down(s),HELD_TICKS+down(s),1);
         send(s,STABBED,DONE,now);
     }
+    /** How long they can do nothing once they are off its arm (ticks). */
+    private static int down(Cast s){return s.back?BACK_DOWN:DOWN;}
+    private static float bleeds(Cast s){return s.back?BACK_BLEED:ERASE_BLEED;}
     /** The skill they used in the time erased is let go of (one that goes on while its key is held). */
     private static void letGo(Cast s,long now){
         if(s.skill==null)return;
@@ -373,9 +434,11 @@ public final class KingCrimsonErase {
         var p=s.user;var e=s.target;
         s.phase=4;s.torn=now;s.over=now+RECOVERY;
         e.timeUntilRegen=0;
-        if(CombatManager.damageWithoutKnockback(e,KingCrimsonPunch.source(s.world,p),RIP_DAMAGE)){p.onAttacking(e);KingCrimsonPunch.feedback(p,e,RIP_DAMAGE,s.yaw,false);}
-        KingCrimsonWound.tear(e,p,s.yaw,ERASE_BLEED,false);
-        if(e.isAlive()&&!e.isRemoved())dev.sangwoo.celestialfall.engine.Launch.at(e,Vec3d.fromPolar(0,s.yaw).multiply(RIP_FLING).add(0,RIP_UP,0));
+        float harm=s.back?BACK_RIP:RIP_DAMAGE;
+        if(CombatManager.damageWithoutKnockback(e,KingCrimsonPunch.source(s.world,p),harm)){p.onAttacking(e);KingCrimsonPunch.feedback(p,e,harm,s.yaw,false);}
+        KingCrimsonWound.tear(e,p,s.yaw,bleeds(s),s.back);
+        // (one on their knees falls forward where they are)
+        if(!s.back&&e.isAlive()&&!e.isRemoved())dev.sangwoo.celestialfall.engine.Launch.at(e,Vec3d.fromPolar(0,s.yaw).multiply(RIP_FLING).add(0,RIP_UP,0));
         rest(s,s.over);
         send(s,TORN,DONE,now);
     }
@@ -384,8 +447,8 @@ public final class KingCrimsonErase {
         if(s.phase!=3){end(s,how,now);return;}
         var e=s.target;s.phase=4;s.torn=now;
         if(e!=null&&e.isAlive()&&!e.isRemoved()){
-            KingCrimsonWound.tear(e,s.user.isRemoved()?null:s.user,s.yaw,ERASE_BLEED,false);
-            CombatManager.cut(e,s.stabbed+HELD_TICKS+DOWN,now+DOWN);
+            KingCrimsonWound.tear(e,s.user.isRemoved()?null:s.user,s.yaw,bleeds(s),s.back);
+            CombatManager.cut(e,s.stabbed+HELD_TICKS+down(s),now+down(s));
             if(!s.own){e.setVelocity(Vec3d.ZERO);e.velocityModified=true;}
         }
         send(s,TORN,how,now);
@@ -400,8 +463,8 @@ public final class KingCrimsonErase {
     }
     /** Its user is gone from its world. */
     private static void lose(Cast s,long now){stop(s,AWAY,now);CASTS.remove(s.user.getUuid(),s);}
-    /** R rests from {@code end} (KingCrimsonPunch: tap and hold share it). */
-    private static void rest(Cast s,long end){KingCrimsonPunch.rest(s.user,NoCooldownState.enabled(s.user)?end:ready(end));}
+    /** R rests from {@code end} (KingCrimsonPunch: tap and hold share it). The blow into a back has nothing to do with it. */
+    private static void rest(Cast s,long end){if(!s.back)KingCrimsonPunch.rest(s.user,NoCooldownState.enabled(s.user)?end:ready(end));}
 
     /** Tells every player near its user (or near where they stood), them and whom it is for, all there is to know of it. */
     private static void send(Cast s,int type,int how,long now){
@@ -413,7 +476,7 @@ public final class KingCrimsonErase {
             b.writeByte(type);b.writeByte(how);b.writeUuid(p.getUuid());b.writeIdentifier(world.getRegistryKey().getValue());
             b.writeLong(now);b.writeLong(s.start);b.writeLong(s.jumped);b.writeLong(s.stabbed);b.writeLong(s.torn);b.writeLong(KingCrimsonPunch.ready(p));
             b.writeInt(s.target==null?-1:s.target.getId());b.writeByte(s.act);
-            vec(b,s.spot);b.writeFloat(s.yaw);vec(b,s.from);b.writeFloat(s.fromYaw);vec(b,s.to);b.writeFloat(s.lookYaw);b.writeFloat(s.lookPitch);
+            vec(b,s.spot);b.writeFloat(s.yaw);vec(b,s.from);b.writeFloat(s.fromYaw);vec(b,s.to);b.writeFloat(s.lookYaw);b.writeFloat(s.lookPitch);b.writeBoolean(s.back);
             ServerPlayNetworking.send(viewer,EVENT,b);
         }
     }
