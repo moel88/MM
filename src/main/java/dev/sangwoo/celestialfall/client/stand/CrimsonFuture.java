@@ -74,8 +74,8 @@ public final class CrimsonFuture {
     static final float LIVE=.78f,OVER=.42f,BLOW=.94f,PASSED=.14f;
     /** The more phantoms there are, the clearer the glass each is: by this much for each of two more. */
     static final float CROWD=.1f;
-    /** The arm on its way: how long before it lands (ticks) each picture of it is, and how solid. */
-    private static final double[] SWUNG={2.2,1.1};private static final float[] SWINGS={.24f,.46f};
+    /** The arm on its way: how long before it lands (ticks) each picture of it is, and how solid. Those are shown that are well on their way (CrimsonTrail.Way.under): a sword is by the first, a jab by the last. */
+    private static final double[] SWUNG={2.2,1.3,.6};private static final float[] SWINGS={.22f,.34f,.5f};
     /** The stroke of small blocks: how far apart, how large where it begins and where it lands (half a side), how long it takes to stand (seconds). */
     static final double APART=.13;static final float SMALL=.028f,LARGE=.078f,STANDS=.12f;
     /** The square: half a side of it, how much more the one closing on it has as it appears, how thick, and how long it is seen once it is shut (seconds). */
@@ -324,7 +324,7 @@ public final class CrimsonFuture {
             for(int n=0;n<SWUNG.length;n++){
                 boolean some=false;
                 for(var t:all)for(var b:t.blows)if(b.way!=null)for(var a:b.arms){
-                    if(a.nth!=n||a.tick<b.way.ticks()[0]-.3)continue;if(!some)begin();some=true;
+                    if(a.nth!=n||!b.way.under(a.tick))continue;if(!some)begin();some=true;
                     a.shot.draw(body,view,camera,projection,SWINGS[n],a.left(now,GOES)*CrimsonPunch.smooth((now-b.readAt)/.08f),0,b.way.arm(a.tick));
                 }
                 if(some)lay(mc,c,w,h);
@@ -334,7 +334,7 @@ public final class CrimsonFuture {
             float live=LIVE-CROWD*MathHelper.clamp(many-1,0,2);
             for(var t:all){
                 if(t.shown!=null&&t.there>0){t.shown.draw(body,view,camera,projection,MathHelper.lerp(t.ahead,OVER,live),t.there,0,null);phantoms++;}
-                for(var b:t.blows)if(b.image!=null&&b.read){float k=b.image.left(now,BREAKS);b.image.shot.draw(body,view,camera,projection,BLOW,k,k<1?.35f:0,b.way==null?null:b.way.arm(b.image.tick));blowsShown++;}
+                for(var b:t.blows)if(b.image!=null&&b.way!=null){float k=b.image.left(now,BREAKS);b.image.shot.draw(body,view,camera,projection,BLOW,k,k<1?.35f:0,b.way.arm(b.image.tick));blowsShown++;}
             }
             lay(mc,c,w,h);
             boolean ways=false;for(var t:all)for(var b:t.blows)ways|=b.way!=null;

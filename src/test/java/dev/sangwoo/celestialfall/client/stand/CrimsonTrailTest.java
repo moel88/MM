@@ -123,6 +123,8 @@ class CrimsonTrailTest {
             assertTrue(away>20);
         }
         assertEquals(CrimsonTrail.STAND,way.arm(10).limb(),0);assertEquals(CrimsonTrail.FORE,way.arm(8).limb(),0);
+        // (a picture of it is kept of where it is well on its way, not of the fist still at the head, nor of what is there as it lands)
+        assertTrue(!way.under(-3)&&!way.under(6)&&!way.under(7),"drawn back");assertTrue(way.under(8.5),"on its way");assertTrue(!way.under(10)&&!way.under(11),"there");
         // (coming in from the side)
         for(double turned:new double[]{0,.5}){
             var turning=new ArrayList<CrimsonTrail.Sample>();Vec3d along=new Vec3d(-turned,0,-1).normalize();

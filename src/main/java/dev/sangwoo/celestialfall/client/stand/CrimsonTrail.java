@@ -27,6 +27,8 @@ final class CrimsonTrail {
             int at=0;for(int i=1;i<seen.length;i++)if(Math.abs(seen[i]-tick)<Math.abs(seen[at]-tick))at=i;
             return arms[at];
         }
+        /** Whether what strikes is well on its way at {@code tick}: gone from where it was drawn back to (by the head, the shoulder), and not yet where it lands. */
+        boolean under(double tick){Vec3d at=arm(tick).at();return at.distanceTo(arms[0].at())>=GONE&&at.distanceTo(arm(ticks[lands]).at())>=SHORT_OF;}
     }
     /**
      * The arm that strikes, as the line through its middle: where that begins, in the middle of the fist or at what strikes,
@@ -42,6 +44,8 @@ final class CrimsonTrail {
      * most a body's own is, with what it holds (blocks). From how far off its middle a stand's fist has gone beyond its arm.
      */
     static final float STAND=1.05f,FORE=.7f,STRETCHED=6,SHORT=.95f,LONG=2.5f;static final double BEYOND=2.4;
+    /** How far from where it was drawn back to, and from where it lands, what strikes is well on its way (blocks). */
+    static final double GONE=.42,SHORT_OF=.3;
     /** How thick a stand's arm is about its middle; where the middle is only guessed at, and a body's own, how thick at its end and how much more a block back. */
     static final float FIST=.3f,GUESSED=.36f,HAND=.31f,WIDENS=.24f;
     /** Of the corners this near what strikes and no further beside its way back, those as far back as this are its fist's and those on to there its forearm's (blocks); fewer than so many of either do not tell where its middle goes. */
