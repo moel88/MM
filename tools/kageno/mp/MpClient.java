@@ -1376,7 +1376,7 @@ public final class MpClient implements ClientModInitializer {
      * it ("HITME"): the arm slips out, no last harm, the bleeding all the same. R held with the watcher 14 blocks off: nothing
      * begins. With 300 ms on each ("LAG", "WLAG"): R tapped, and held. R held and Q as it holds it: nothing
      * (its stand stays out until its arm is out of them). R held at the watcher with 15 health left ("WLOW"), bleeding
-     * still from the one before: it dies on the arm, its user free at once, and comes back whole.
+     * still from the one before: it dies on the arm or as it is torn out, its user free at once, and comes back whole.
      */
     private static final String[] CRIMSONR_SCRIPT={
         "5 CRIMSON","6 WNOSTAND","8 NOCDOFF","28 SOUTH","30 DIST3","35 HEAL",

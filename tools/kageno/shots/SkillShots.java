@@ -163,8 +163,9 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * stop stops mid-stride, end the walk before time stops: the walk moves it whatever holds it), "HURT@n" deals the player "hurt" damage from it through the game's
  * own blow path and "FLING@n" throws the player "fly" blocks a tick away from it ("flyup" up) through the time stop's
  * hold, as a punch's throw is (the fake has no stand attacks of its own: the server runs those for listed players
- * only), and "UNFAKE@n" takes it away. (2.235.0) "fphys=1" has it fall and fly as a player's own client would, and
- * "erseed=N" chooses what King Crimson's erased time has whom it is for do ({@link #crimsonTarget}). (2.92.0) "fstand=isosang" makes the fake a Lee So-sang user ("fname" its name)
+ * only), and "UNFAKE@n" takes it away. (2.235.0) "fphys=1" has it fall and fly as a player's own client would, its
+ * casts going on as a listed player's, "erseed=N" chooses what King Crimson's erased time has whom it is for do
+ * ({@link #crimsonTarget}), and "FAKEKR@n" has a "fstand=king_crimson" hold R at the player. (2.92.0) "fstand=isosang" makes the fake a Lee So-sang user ("fname" its name)
  * and "FAKEG@n" has it cast G by the real rules, to film one of the others in its blast's ground: the log gets when the
  * player's camera goes into its cutscene and out of it, and every half second how loud it sounds for them (no one is
  * struck: the server forgets a fake's swing the next tick). stand.csv gets the time stop (its age, whether time is stopped, when it moved
@@ -1672,7 +1673,9 @@ public final class SkillShots implements ClientModInitializer {
     /**
      * (2.235.0) Whom King Crimson's R is for, each tick on the server. "fphys=1": the fake player ("FAKE@n" with "fhp=") moves
      * as a player's own client would have it, which it has none of: it falls, flies when it is thrown and slides to a stop;
-     * held in the time erased it stands where time left it (each client draws it up on the arm). "erseed=N": what the erased
+     * held in the time erased it is where time left it, off its feet once the arm is through it (client CrimsonErase.drive). It
+     * is also where the server looks players up by their id, so that a skill it is made to use goes on until it is stopped, as a
+     * player's does ({@link #listed}). "erseed=N": what the erased
      * time has them do is drawn from this seed (KingCrimsonErase's own dice, thrown again each tick until time jumps), so that
      * a film shows the one of the three it is to show; tools/kageno/shots/erseed.py finds the seeds.
      */
@@ -1685,8 +1688,24 @@ public final class SkillShots implements ClientModInitializer {
             }catch(ReflectiveOperationException e){log.append("  the erased time's dice could not be set: ").append(e).append('\n');}
             var fake=fakePlayer;if(opt("fphys",0)<=0||fake==null||fake.isRemoved()||!fake.isAlive())return;
             boolean held=on!=null&&(on[0]==2||on[0]==3)&&on[6]==fake.getId();
-            if(held)fake.setVelocity(net.minecraft.util.math.Vec3d.ZERO);else fake.travel(net.minecraft.util.math.Vec3d.ZERO);
+            if(!held){crimsonFloor=Double.NaN;fake.travel(net.minecraft.util.math.Vec3d.ZERO);return;}
+            if(Double.isNaN(crimsonFloor))crimsonFloor=fake.getY();
+            double up=on[0]==2?0:dev.sangwoo.celestialfall.stand.KingCrimsonRules.LIFT*dev.sangwoo.celestialfall.stand.KingCrimsonRules.lifted(p.getWorld().getTime()-on[3]);
+            fake.setVelocity(net.minecraft.util.math.Vec3d.ZERO);fake.setPosition(fake.getX(),crimsonFloor+up,fake.getZ());fake.setOnGround(up<=0);
         });
+    }
+    /** The floor under the stand-in King Crimson's arm holds up (NaN: it holds none). */
+    private double crimsonFloor=Double.NaN;
+    /**
+     * Puts the stand-in where the server looks players up by their id, or takes it out of there: its casts go on as a player's
+     * do then (the server's ticks forget a cast whose player is not found there). It is in no other list of the server's.
+     */
+    @SuppressWarnings("unchecked")
+    private void listed(net.minecraft.server.MinecraftServer server,net.minecraft.server.network.ServerPlayerEntity fake,boolean in){
+        try{var field=net.minecraft.server.PlayerManager.class.getDeclaredField("playerMap");field.setAccessible(true);
+            var map=(Map<UUID,net.minecraft.server.network.ServerPlayerEntity>)field.get(server.getPlayerManager());
+            if(in)map.put(fake.getUuid(),fake);else map.remove(fake.getUuid(),fake);
+        }catch(ReflectiveOperationException e){log.append("  the stand-in could not be listed: ").append(e).append('\n');}
     }
     /** Camera looks along camyaw (default north); the character's facing is given relative to it. */
     private float camLook(){return opt("camyaw",180);}
@@ -2284,14 +2303,14 @@ public final class SkillShots implements ClientModInitializer {
                             var to=p.getPos().add(f.multiply(opt("cfw",6))).add(right.multiply(opt("crt",0)));float yaw=p.getYaw()+180;
                             fake.refreshPositionAndAngles(to.x,p.getY(),to.z,yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);
                             // (2.173.0) a stand that comes out by Q is out (Star Platinum's, Gold Experience's, Crazy Diamond's)
-                            ((StandHolder)fake).botand$setStand(fstand);((StandHolder)fake).botand$setStandOut(fstand.equals("star_platinum")||fstand.equals("gold_experience")||fstand.equals("crazy_diamond"));
+                            ((StandHolder)fake).botand$setStand(fstand);((StandHolder)fake).botand$setStandOut(fstand.equals("star_platinum")||fstand.equals("gold_experience")||fstand.equals("crazy_diamond")||fstand.equals("king_crimson"));
                             // (2.177.0) "fhp": its health (a fake player has 20: Crazy Diamond's beatdown would kill it, not lock it in the rock), and it can be struck
                             // (a fake player never ticks: its three seconds of invulnerability on joining would never run out, every blow refused)
                             if(opts.containsKey("fhp")){float hp=(float)opt("fhp",20);fake.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(hp);fake.setHealth(hp);
                                 try{var join=net.minecraft.server.network.ServerPlayerEntity.class.getDeclaredField("joinInvulnerabilityTicks");join.setAccessible(true);join.setInt(fake,0);}
                                 catch(ReflectiveOperationException e){log.append("  the stand-in's invulnerability on joining could not be cleared: ").append(e).append('\n');}}
                             p.networkHandler.sendPacket(net.minecraft.network.packet.s2c.play.PlayerListS2CPacket.entryFromPlayer(List.of(fake)));
-                            boolean in=w.spawnEntity(fake);fakePlayer=fake;
+                            boolean in=w.spawnEntity(fake);fakePlayer=fake;if(opt("fphys",0)>0)listed(p.getServer(),fake,true);
                             log.append("  fake ").append(fstand).append(" user ").append(in?"in":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f, %.2f) facing %.0f, tick %d%n",to.x,to.y,to.z,yaw,age));});continue;}
                     if(what.equals("FAKEG")){if(age==at)server(p->{boolean ok=fakePlayer!=null&&dev.sangwoo.celestialfall.isosang.IsosangAttack.ultimate(fakePlayer);log.append("  fake G ").append(ok?"at ":"refused at ").append(age).append('\n');});continue;}
                     // (2.176.0) "FAKEDG@n": the fake Crazy Diamond user turns to the player and presses G by the real rules
@@ -2345,6 +2364,12 @@ public final class SkillShots implements ClientModInitializer {
                             fake.refreshPositionAndAngles(next.x,p.getY(),next.z,yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);
                             if(left==1)log.append(String.format(Locale.ROOT,"  fake walked up to (%.2f, %.2f) by %d%n",next.x,next.z,age));});}continue;}
                     if(what.equals("FAKER")){if(age==at)server(p->{boolean ok=fakePlayer!=null&&dev.sangwoo.celestialfall.stand.StarPlatinumAttack.heavy(fakePlayer);log.append("  fake R ").append(ok?"at ":"refused at ").append(age).append('\n');});continue;}
+                    // "FAKEKR@n" (2.235.0, "fstand=king_crimson"): it holds R by the real rules (KingCrimsonErase): the time is
+                    // erased for the player it faces, who is then the one on its arm (what whom it is for sees of it)
+                    if(what.equals("FAKEKR")){if(age==at)server(p->{boolean ok=false;
+                        if(fakePlayer!=null)try{var m=dev.sangwoo.celestialfall.stand.KingCrimsonErase.class.getDeclaredMethod("request",net.minecraft.server.network.ServerPlayerEntity.class,long.class);m.setAccessible(true);
+                            ok=(boolean)m.invoke(null,fakePlayer,-1L);}catch(ReflectiveOperationException e){log.append("  its R could not be held: ").append(e).append('\n');}
+                        log.append("  fake R held ").append(ok?"at ":"refused at ").append(age).append('\n');});continue;}
                     // "FAKERUN@n" (2.75.0): from shot tick n for "frn" ticks (60) the fake user walks at a player's pace, "fspd"
                     // (4.317) blocks a second, the way "fdir" degrees (90) round from the player's facing as it starts (90:
                     // across in front of them, to their right), facing that way: a step a tick, and none while a time stop
@@ -2453,7 +2478,7 @@ public final class SkillShots implements ClientModInitializer {
                             log.append("  husk ").append(in?"in":"refused").append(String.format(Locale.ROOT," at (%.2f, %.2f) health %.0f, tick %d%n",to.x,to.z,h.getHealth(),age));});continue;}
                     if(what.equals("UNHUSK")){if(age==at)server(p->{if(p.getServerWorld().getEntityById(huskId) instanceof net.minecraft.entity.LivingEntity h){h.discard();log.append("  husk away at ").append(age).append('\n');}huskId=-1;});continue;}
                     if(what.equals("UNMATE")){if(age==at)server(p->{if(mate!=null){for(var q:p.getServer().getPlayerManager().getPlayerList())q.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.PlayerRemoveS2CPacket(List.of(mate.getUuid())));mate.discard();mate=null;log.append("  mate gone at ").append(age).append('\n');}});continue;}
-                    if(what.equals("UNFAKE")){if(age==at)server(p->{if(fakePlayer!=null){p.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.PlayerRemoveS2CPacket(List.of(fakePlayer.getUuid())));fakePlayer.discard();fakePlayer=null;log.append("  fake gone at ").append(age).append('\n');}});continue;}
+                    if(what.equals("UNFAKE")){if(age==at)server(p->{if(fakePlayer!=null){listed(p.getServer(),fakePlayer,false);p.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.PlayerRemoveS2CPacket(List.of(fakePlayer.getUuid())));fakePlayer.discard();fakePlayer=null;log.append("  fake gone at ").append(age).append('\n');}});continue;}
                     // (2.110.0) "CHAT@n": the chat opened with "chat" (a command, e.g. "/botand vanilla") typed in it, as a
                     // player types it (KEY_ENTER sends it); the log gets the map as this client has it and the player's game
                     // mode, as it opens and each 10 ticks after for 30 ticks

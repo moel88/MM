@@ -96,7 +96,9 @@ public final class HitFeedback {
             // (2.176.0) on one Crazy Diamond's beatdown draws elsewhere (2.180.0: knocked back, pinned against the rock, in it) as they are drawn, and out of the rock
             else{var shown=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.offset(e,delta);if(shown!=null){feet=feet.add(shown);out=dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.clearance(e,delta);}
                 // (2.212.0) or on one Stone Free's beatdown draws elsewhere, as they are drawn
-                else{var sewn=dev.sangwoo.celestialfall.client.stand.StoneBeatdown.offset(e,delta);if(sewn!=null)feet=feet.add(sewn);}}
+                else{var sewn=dev.sangwoo.celestialfall.client.stand.StoneBeatdown.offset(e,delta);if(sewn!=null)feet=feet.add(sewn);
+                    // (2.235.0) or on one on King Crimson's arm, up off their feet as they are drawn, before the game has them there
+                    else{var pierced=dev.sangwoo.celestialfall.client.stand.CrimsonErase.offset(e,delta);if(pierced!=null)feet=feet.add(pierced);}}}
             // (2.235.0) and up clear of the hole King Crimson's arm left in their belly: it is there for as long as they bleed, a hit a second
             Vec3d chest=feet.add(0,e.getHeight()*.62+dev.sangwoo.celestialfall.client.stand.CrimsonWound.clear(e,delta),0),toCam=mc.gameRenderer.getCamera().getPos().subtract(chest);
             Vec3d at=toCam.lengthSquared()<1e-4?chest:chest.add(toCam.normalize().multiply(e.getWidth()*.5+.35+out));
