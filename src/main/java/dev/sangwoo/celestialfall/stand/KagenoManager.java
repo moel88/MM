@@ -310,6 +310,8 @@ public final class KagenoManager {
             for(var e:near(c.world,c.origin,radius,p,false,c.then())){
                 // (2.152.0) Gold Experience's tree is not one to hold (its blows on it come back all the same)
                 if(e instanceof GoldTreeEntity)continue;
+                // (2.236.0) nor King Crimson's clone: taken hold of, it is struck
+                if(KingCrimsonClone.struck(e,p))continue;
                 c.targets.put(e,e.getPos());CombatManager.interrupt(e);if(e instanceof PlayerEntity target)cancelCaster(target);
             }
         }
@@ -328,8 +330,8 @@ public final class KagenoManager {
         // (2.110.0) not one in their vanilla mode (VanillaMode): nobody's skills take them
         return world.getEntitiesByClass(LivingEntity.class,new Box(origin,origin).expand(radius+1+since),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
             &&!(e instanceof PlayerEntity q&&dev.sangwoo.celestialfall.map.VanillaMode.on(q))
-            // (2.157.0) nor one untouchable from their evasive
-            &&!dev.sangwoo.celestialfall.combat.CombatManager.untouchable(e)
+            // (2.157.0) nor one untouchable from their evasive (2.236.0: King Crimson's clone is there to be struck)
+            &&(!dev.sangwoo.celestialfall.combat.CombatManager.untouchable(e)||KingCrimsonClone.away(e))
             &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity)&&inside(feet(e,then,now).squaredDistanceTo(origin),radius)&&(!sight||p.canSee(e)));
     }
     /** (2.160.0) Where {@code e}'s feet were at {@code then} (engine.Rewind), or are: as they stand if {@code then} is not before {@code now}. */
@@ -351,7 +353,7 @@ public final class KagenoManager {
         long then=dev.sangwoo.celestialfall.engine.Swings.seen(now,c.startPressed,M1_HIT,c.timed);
         Vec3d center=c.player.getPos(),facing=Vec3d.fromPolar(0,c.yaw);
         var near=c.world.getEntitiesByClass(LivingEntity.class,new Box(center,center).expand(M1_REACH+1+.6*(now-then)),e->e!=c.player&&e.isAlive()&&!e.isSpectator()&&e.canHit()
-            &&!(e instanceof PlayerEntity q&&dev.sangwoo.celestialfall.map.VanillaMode.on(q))&&!CombatManager.untouchable(e)&&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity));
+            &&!(e instanceof PlayerEntity q&&dev.sangwoo.celestialfall.map.VanillaMode.on(q))&&(!CombatManager.untouchable(e)||KingCrimsonClone.away(e))&&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity));
         List<LivingEntity> met=new ArrayList<>();
         for(var e:near){
             Vec3d at=dev.sangwoo.celestialfall.engine.Rewind.feet(e,then);

@@ -199,7 +199,7 @@ public final class StoneFreeMobius {
                 Vec3d chest=o.getPos().add(0,o.getHeight()*.5,0);
                 if(s.world.raycast(new RaycastContext(eye,chest,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p)).getType()!=HitResult.Type.MISS)continue;
                 // (out of it by their evasive, or on a strip of their own: it goes by them)
-                if(CombatManager.untouchable(o))continue;
+                if(CombatManager.untouchable(o,p))continue;
                 hit.add(o);did.add(strike(p,o,blow,back,feet));
             }
         }

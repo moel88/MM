@@ -430,7 +430,7 @@ public final class StarPlatinumAttack {
                 if(CombatManager.breakGuard(e,HEAVY_BREAK))broke.add(e);
                 // (2.94.0) Lee So-sang's H's dodge keeps its blow from her, as any other's (IsosangAttack.dodges): no cutscene
                 // (2.157.0) nor reaches one untouchable from their evasive
-                else if(!e.isInvulnerableTo(source)&&!dev.sangwoo.celestialfall.combat.CombatManager.untouchable(e)&&!dev.sangwoo.celestialfall.isosang.IsosangAttack.dodges(e,source)&&StarPlatinumBeatdown.begin(p,e,s.start,s.yaw)){
+                else if(!e.isInvulnerableTo(source)&&!dev.sangwoo.celestialfall.combat.CombatManager.untouchable(e,p)&&!dev.sangwoo.celestialfall.isosang.IsosangAttack.dodges(e,source)&&StarPlatinumBeatdown.begin(p,e,s.start,s.yaw)){
                     struck.add(e);p.onAttacking(e);
                     // it lands without harm (the cutscene's blows deal it): a hit all the same (2.108.0), and the count is held
                     // open through the cutscene's words to its landing (the uppercut comes some 4 s on)

@@ -27,5 +27,7 @@ public abstract class FormationFloatMixin {
         else if(dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.lifted(player)){floating=false;floatingTicks=0;}
         // (2.235.0) nor one hanging on King Crimson's arm for its three seconds
         else if(dev.sangwoo.celestialfall.stand.KingCrimsonErase.held(player)){floating=false;floatingTicks=0;}
+        // (2.236.0) nor its user's clone, wherever its user was when they left it (their moves are not the body's meanwhile)
+        else if(dev.sangwoo.celestialfall.stand.KingCrimsonClone.away(player)){floating=false;floatingTicks=0;}
     }
 }

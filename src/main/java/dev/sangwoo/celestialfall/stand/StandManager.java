@@ -27,7 +27,7 @@ public final class StandManager {
     public static boolean crazyDiamond(PlayerEntity p){return has(p,"crazy_diamond");}
     /** Stone Free's user on the map (2.190.0): Q brings it out beside its user and sends it back (StandSummon); since 2.199.0 its rush on E (StarPlatinumRush), its one skill. */
     public static boolean stoneFree(PlayerEntity p){return has(p,"stone_free");}
-    /** King Crimson's user on the map (2.235.0): Q brings it out beside its user and sends it back (StandSummon); its R, the blow through the belly (KingCrimsonPunch) and the time erased (KingCrimsonErase). */
+    /** King Crimson's user on the map (2.235.0): Q brings it out beside its user and sends it back (StandSummon); its R, the blow through the belly (KingCrimsonPunch) and the time erased (KingCrimsonErase); (2.236.0) its Y, the clone left standing (KingCrimsonClone). */
     public static boolean kingCrimson(PlayerEntity p){return has(p,"king_crimson");}
     private static boolean has(PlayerEntity p,String stand){
         // (2.110.0) the map as it is for them: one in their vanilla mode has no stand nor character (VanillaMode)
@@ -42,6 +42,8 @@ public final class StandManager {
     }
     public static void initialize(){
         KagenoManager.initialize();StandSummon.initialize();StarPlatinumAttack.initialize();StarPlatinumRush.initialize();GoldExperienceOverdrive.initialize();GoldExperienceHeal.initialize();GoldExperienceBeatdown.initialize();GoldExperienceLife.initialize();GoldExperienceTree.initialize();GoldExperienceAttack.initialize();CrazyDiamondAttack.initialize();CrazyDiamondPunch.initialize();CrazyDiamondBreak.initialize();CrazyDiamondBeatdown.initialize();CrazyDiamondMode.initialize();CrazyDiamondBlood.initialize();StoneFreeAttack.initialize();StoneFreePunch.initialize();StoneFreeBody.initialize();StoneFreeSever.initialize();StoneFreeLasso.initialize();StoneFreeMobius.initialize();StoneFreeBeatdown.initialize();KingCrimsonPunch.initialize();KingCrimsonErase.initialize();KingCrimsonWound.initialize();StarPlatinumInhale.initialize();StarPlatinumBeatdown.initialize();StarPlatinumTimeStop.initialize();StandArrow.initialize();
+        // (2.236.0: after them all, so that a blow of theirs on King Crimson's clone is answered the tick it lands)
+        KingCrimsonClone.initialize();
         // (after the stands' own ticks, which may set a cooldown as a move they cut off ends)
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(StandManager::forgetOthers);
         ServerPlayNetworking.registerGlobalReceiver(SKILL,(server,player,handler,buf,response)->{
@@ -80,7 +82,8 @@ public final class StandManager {
             // ((2.202.0) and its Y's two)
             if(!"stone_free".equals(ProgressManager.profile(p).stand())){StoneFreeAttack.forget(p);StoneFreePunch.forget(p);StoneFreeBody.forget(p);StoneFreeSever.forget(p);StoneFreeLasso.forget(p);StoneFreeMobius.forget(p);StoneFreeBeatdown.forget(p);}
             // (2.235.0) King Crimson's R's cooldown, tapped or held
-            if(!"king_crimson".equals(ProgressManager.profile(p).stand()))KingCrimsonPunch.forget(p);
+            // ((2.236.0) and its Y's)
+            if(!"king_crimson".equals(ProgressManager.profile(p).stand())){KingCrimsonPunch.forget(p);KingCrimsonClone.forget(p);}
             // (2.77.0) Lee So-sang's sword's rest after a combo, as Star Platinum's punches'
             if(!"isosang".equals(ProgressManager.profile(p).stand()))dev.sangwoo.celestialfall.isosang.IsosangAttack.forget(p);
             // (2.112.0) X Chara's G's cooldown

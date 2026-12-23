@@ -211,7 +211,7 @@ public final class StarPlatinumInhale {
             if(!inhaleLane(d.dotProduct(f),d.dotProduct(right),d.y,e.getWidth()*.5)||!p.canSee(e))continue;
             if(e instanceof PlayerEntity other&&(!p.shouldDamagePlayer(other)||other instanceof ServerPlayerEntity sp&&CombatManager.cinematic(sp)))continue;
             // (2.157.0: nor one untouchable from their evasive)
-            if(held(e)||StarPlatinumTimeStop.stopped(e)||e instanceof GoldTreeEntity||CombatManager.untouchable(e))continue;
+            if(held(e)||StarPlatinumTimeStop.stopped(e)||e instanceof GoldTreeEntity||CombatManager.untouchable(e,p))continue;
             Long last=s.guards.get(e.getUuid());
             // a guard holds it off: heard and seen the first tick it does, seen again every so often while it goes on doing so
             if(CombatManager.guardTakes(e,at,last==null)){

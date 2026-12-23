@@ -21,6 +21,13 @@ package dev.sangwoo.celestialfall.stand;
  * The numbers are mine (offered with the questions of 2.235.0 as what I would take, and told as to be changed): what the
  * tap deals with its bleed is 22, the hold 35, the cooldown 25 seconds. How far the tap throws, that a guard keeps the
  * belly whole, how far off the hold takes hold of time and that it takes someone to use it on are mine too.
+ * <p>
+ * <b>Y</b> (2.236.0, user request: "Y스킬 만들자 Y를 누르면 내 캐릭터의 분신이 생기고 시간이 날아가고 본체는 투명인 상태에서 적을
+ * 관통하거나 공격을 아예 안 맞아 그리고 분신은 가만히 서 있고 적이 분신을 때리는 순간 시간 날아가는게 끝나고 분신은 사라지고 내가
+ * 투명위치에서 서있던 자리에서 투명이 풀려 적은 분신을 때리는 순간 저 영상의 이펙트가 나오게 시전자는 안 나오게"; asked and answered: five
+ * seconds if no one strikes the clone, "공격해도 주먹이나 스킬이 적을 관통해서 데미지가 안 들어감", a cooldown of 45 seconds, the
+ * original's dark sky of stars on its user's own screen). {@link KingCrimsonClone} has all of it: a clone of its user
+ * stands where they stood, for CLONE_LENGTH ticks at most, while they walk unseen and untouched in the time erased.
  */
 public final class KingCrimsonRules {
     private KingCrimsonRules(){}
@@ -81,6 +88,27 @@ public final class KingCrimsonRules {
     public static final double LIFT=.45;public static final int LIFT_TICKS=4;
     /** How it throws them off its arm as it tears it out: ahead of them and up (blocks a tick). */
     public static final double RIP_FLING=.42,RIP_UP=.12;
+
+    // ───────────────────────────── Y: the clone, and its user in the time erased ─────────────────────────────
+
+    /** How long the time stays erased if no one strikes the clone (the user's five seconds), and Y's cooldown from its end (their 45) (ticks). */
+    public static final int CLONE_LENGTH=100,CLONE_COOLDOWN=900;
+    public static long cloneReady(long end){return end+CLONE_COOLDOWN;}
+    /**
+     * Y pressed again ends it where its user is, no sooner than CLONE_LEAST after it began (a key pressed twice in a hurry
+     * does not); once it is over nothing reaches its user for CLONE_SAFE more (mine: a blow already on its way to the
+     * clone, judged where its striker saw it, engine.Rewind, does not strike them where they come out) (ticks).
+     */
+    public static final int CLONE_LEAST=6,CLONE_SAFE=10;
+    /** How far its user may get in one move of theirs (blocks: what their client says is not taken past that). */
+    public static final double CLONE_STEP=10;
+    /** What the clone keeps of the way its user was going, each tick, on the ground and off it (the game's own: it comes to a halt as one who lets go of their keys does), and what pulls it down. */
+    public static final double CLONE_GRIP=.546,CLONE_DRIFT=.91,CLONE_FALL=.08,CLONE_DRAG=.98;
+    /** The clone's way next tick after {@code x, y, z} this one (blocks a tick), it standing on the ground or not. */
+    public static double[] cloneWay(double x,double y,double z,boolean ground){
+        double k=ground?CLONE_GRIP:CLONE_DRIFT;
+        return new double[]{x*k,((ground?0:y)-CLONE_FALL)*CLONE_DRAG,z*k};
+    }
 
     /**
      * Whether one looking from {@code ex, ey, ez} along the unit {@code lx, ly, lz} looks at a body (its middle at {@code x,

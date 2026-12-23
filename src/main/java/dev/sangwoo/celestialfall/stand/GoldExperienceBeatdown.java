@@ -242,7 +242,7 @@ public final class GoldExperienceBeatdown {
         var source=world.getDamageSources().playerAttack(p);
         // (Lee So-sang's H's dodge keeps its blow from her, as any other's: no cutscene)
         // (2.157.0: nor one untouchable from their evasive)
-        if(e.isInvulnerableTo(source)||dev.sangwoo.celestialfall.combat.CombatManager.untouchable(e)||dev.sangwoo.celestialfall.isosang.IsosangAttack.dodges(e,source)||!begin(p,e,s.start,s.yaw)){send(p,s,LANDED,e,false);return;}
+        if(e.isInvulnerableTo(source)||dev.sangwoo.celestialfall.combat.CombatManager.untouchable(e,p)||dev.sangwoo.celestialfall.isosang.IsosangAttack.dodges(e,source)||!begin(p,e,s.start,s.yaw)){send(p,s,LANDED,e,false);return;}
         p.onAttacking(e);
         // it lands without harm (the cutscene's blows deal it): a hit all the same, and the count is held open to its landing
         dev.sangwoo.celestialfall.combat.HitCounter.struck(p,e);

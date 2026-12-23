@@ -15,6 +15,8 @@ public abstract class GuardBreakNetworkMixin {
     @Unique private static final String MAIN="Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V";
     @Inject(method="onPlayerMove",at=@At(value="INVOKE",target=MAIN,shift=At.Shift.AFTER),cancellable=true)
     private void botand$hitstunMovement(PlayerMoveC2SPacket packet,CallbackInfo ci) {
+        // (2.236.0) away in the time King Crimson's Y erases: their moves are not their body's, which stands there as their clone
+        if(dev.sangwoo.celestialfall.stand.KingCrimsonClone.moved(player,packet)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.stand.KagenoManager.frozen(player)){
             dev.sangwoo.celestialfall.stand.KagenoManager.freeze(player);
             if(packet.changesPosition()&&(Math.abs(packet.getX(player.getX())-player.getX())>1e-6||Math.abs(packet.getY(player.getY())-player.getY())>1e-6||Math.abs(packet.getZ(player.getZ())-player.getZ())>1e-6))player.networkHandler.requestTeleport(player.getX(),player.getY(),player.getZ(),player.getYaw(),player.getPitch());

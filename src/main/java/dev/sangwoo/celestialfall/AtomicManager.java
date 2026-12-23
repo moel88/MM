@@ -97,6 +97,8 @@ public final class AtomicManager {
         var box=caster.getBoundingBox().expand(radius+since,radius*.5+since,radius+since);
         for(var e:world.getEntitiesByClass(LivingEntity.class,box,e->e.isAlive()&&e!=caster&&!e.isSpectator())){
             if((then<now?dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).squaredDistanceTo(caster.getPos()):e.squaredDistanceTo(caster))>radius*radius)continue;
+            // (2.236.0) nor King Crimson's clone, whose user is away (it stands still as it is)
+            if(dev.sangwoo.celestialfall.stand.KingCrimsonClone.away(e))continue;
             if(!(e instanceof Monster)&&!(e instanceof net.minecraft.entity.player.PlayerEntity target&&caster instanceof net.minecraft.entity.player.PlayerEntity owner&&owner.shouldDamagePlayer(target)))continue;
             e.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.SLOWNESS,80,6,false,false,true),caster);
         }

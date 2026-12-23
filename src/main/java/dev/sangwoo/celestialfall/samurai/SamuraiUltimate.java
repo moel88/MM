@@ -210,8 +210,8 @@ public final class SamuraiUltimate {
         if(e==p||!e.isAlive()||e.isRemoved()||e.isSpectator()||!e.canHit()||e.getWorld()!=p.getWorld())return false;
         if(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity||e instanceof dev.sangwoo.celestialfall.stand.GoldFlyEntity||e instanceof dev.sangwoo.celestialfall.stand.GoldTreeEntity)return false;
         if(e instanceof PlayerEntity other&&!p.shouldDamagePlayer(other))return false;
-        // (2.157.0) nor one untouchable from their evasive
-        if(dev.sangwoo.celestialfall.combat.CombatManager.untouchable(e))return false;
+        // (2.157.0) nor one untouchable from their evasive (2.236.0: King Crimson's clone is taken for its user)
+        if(dev.sangwoo.celestialfall.combat.CombatManager.untouchable(e)&&!dev.sangwoo.celestialfall.stand.KingCrimsonClone.away(e))return false;
         Vec3d eye=p.getEyePos(),chest=feet(e,then).add(0,e.getHeight()*.55,0);
         if(eye.squaredDistanceTo(chest)>range*range)return false;
         if(p.getWorld().raycast(new RaycastContext(eye,chest,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p)).getType()!=HitResult.Type.MISS)return false;
@@ -261,6 +261,8 @@ public final class SamuraiUltimate {
                 // a guard up toward its user, any tick of it, blocks it
                 if(CombatManager.guardTakes(t,u.getPos(),true)){end(d,BLOCKED);continue;}
                 if(age<DASH)continue;
+                // (2.236.0) King Crimson's clone: struck, and no one there
+                if(dev.sangwoo.celestialfall.stand.KingCrimsonClone.struck(t,u)){end(d,CUT);continue;}
                 // the one marked gone too far, out of sight, or caught by another's cutscene or stopped time meanwhile: called off
                 // (2.160.0: where its user saw them as it came to the dash there)
                 long then=dev.sangwoo.celestialfall.engine.Rewind.back(d.world.getTime(),d.delta);

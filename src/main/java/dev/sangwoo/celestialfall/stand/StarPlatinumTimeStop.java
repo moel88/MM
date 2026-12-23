@@ -235,6 +235,8 @@ public final class StarPlatinumTimeStop {
         long then=dev.sangwoo.celestialfall.engine.Swings.seen(now,s.start-Math.max(0,s.delta),TS_WIND,s.delta>=0);
         for(var e:s.world.getEntitiesByClass(LivingEntity.class,new Box(s.center,s.center).expand(TS_RANGE+.6*(now-then)),e->e!=s.user&&e.isAlive()&&!e.isSpectator()&&!(e instanceof GoldTreeEntity))){
             if(dev.sangwoo.celestialfall.engine.Rewind.feet(e,then).squaredDistanceTo(s.center)>r2||passedBy(e))continue;
+            // (2.236.0) one away in the time King Crimson's Y erases (their clone stands there as it did) is stopped as they come back (late)
+            if(KingCrimsonClone.away(e)){s.resisting.put(e,now);BY_RESISTING.put(e.getUuid(),s);continue;}
             // (2.75.0) one who resists it moves on for their two seconds, untouched; it stops them as those run out (late)
             if(resists(e)){s.resisting.put(e,timeStopResistedUntil(now));BY_RESISTING.put(e.getUuid(),s);dev.sangwoo.celestialfall.boss.Bosses.provoke(e,s.user);continue;}
             hold(s,e);
@@ -265,7 +267,7 @@ public final class StarPlatinumTimeStop {
         for(var it=s.resisting.entrySet().iterator();it.hasNext();){
             var r=it.next();var e=r.getKey();
             boolean gone=!e.isAlive()||e.isRemoved()||e.getWorld()!=s.world||e.isSpectator();
-            if(!gone&&now<r.getValue())continue;
+            if(!gone&&(now<r.getValue()||KingCrimsonClone.away(e)))continue;
             it.remove();BY_RESISTING.remove(e.getUuid(),s);
             if(!gone&&!passedBy(e)){hold(s,e);more=true;}
         }

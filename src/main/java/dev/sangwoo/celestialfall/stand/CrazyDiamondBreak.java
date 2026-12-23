@@ -321,7 +321,7 @@ public final class CrazyDiamondBreak {
             Vec3d chest=e.getPos().add(0,e.getHeight()*.5,0);
             if(world.raycast(new RaycastContext(from,chest,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p)).getType()!=HitResult.Type.MISS)continue;
             // out of it by their evasive: nothing lands on them
-            if(CombatManager.untouchable(e))continue;
+            if(CombatManager.untouchable(e,p))continue;
             if(CombatManager.guardTakes(e,p.getPos(),false)){
                 // taken as a guard takes every blow (CombatManager.block): a perfect one turns its user back, one worn down may break
                 boolean perfect=CombatManager.perfectGuard(e);

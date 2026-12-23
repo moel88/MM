@@ -207,7 +207,7 @@ public final class StoneFreeSever {
     private static void contact(ServerPlayerEntity p,Cast s,long now){
         var e=first(p,s,GoldRewind.then(now,s.delta));
         // (untouchable from their evasive: it goes through them as every blow does)
-        if(e==null||CombatManager.untouchable(e)){
+        if(e==null||CombatManager.untouchable(e,p)){
             s.phase=0;s.end=s.start+SEVER_MISSED;s.ready=NoCooldownState.enabled(p)?s.end:severReady(s.end);
             send(p,s,MISSED,null,0);return;
         }

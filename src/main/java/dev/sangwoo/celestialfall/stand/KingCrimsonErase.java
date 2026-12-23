@@ -217,12 +217,16 @@ public final class KingCrimsonErase {
         s.yaw=MathHelper.wrapDegrees(e instanceof PlayerEntity||e instanceof TrainingDummyEntity?e.getYaw():e.getBodyYaw());
         Vec3d stood=e.getPos();float faced=s.yaw;
         s.spot=ground(s,e,stood);
-        act(s,now);
+        // (2.236.0) but King Crimson's own clone of its user: it does nothing and is moved nowhere, and its arm strikes it (KingCrimsonClone.takes)
+        boolean clone=KingCrimsonClone.away(e);
+        if(clone)s.spot=stood;else act(s,now);
         place(s);
         s.phase=2;s.jumped=now;
         boolean turned=Math.abs(MathHelper.wrapDegrees(s.yaw-faced))>.01f;
-        if(turned||s.spot.squaredDistanceTo(stood)>1e-6)put(e,s.spot,s.yaw,turned);
-        e.setVelocity(Vec3d.ZERO);e.velocityModified=true;e.fallDistance=0;
+        if(!clone){
+            if(turned||s.spot.squaredDistanceTo(stood)>1e-6)put(e,s.spot,s.yaw,turned);
+            e.setVelocity(Vec3d.ZERO);e.velocityModified=true;e.fallDistance=0;
+        }
         if(e instanceof MobEntity mob)mob.getNavigation().stop();
         if(!s.to.equals(s.from)){
             p.networkHandler.requestTeleport(s.to.x,s.to.y,s.to.z,s.lookYaw,s.lookPitch);p.setHeadYaw(s.lookYaw);p.setBodyYaw(s.lookYaw);
@@ -253,7 +257,9 @@ public final class KingCrimsonErase {
     /** One of their stand's or character's own skills that is ready (E, R or T, or with none of those Y; no ultimate) is used, as if they had pressed its key. */
     private static boolean uses(Cast s,LivingEntity e,long now){
         if(!(e instanceof ServerPlayerEntity v)||e instanceof BossPlayer||CombatManager.actionLocked(v))return false;
-        List<Integer> keys=new ArrayList<>(List.of(SkillKeys.E,SkillKeys.R,SkillKeys.T));Collections.shuffle(keys,RANDOM);keys.add(SkillKeys.Y);
+        List<Integer> keys=new ArrayList<>(List.of(SkillKeys.E,SkillKeys.R,SkillKeys.T));Collections.shuffle(keys,RANDOM);
+        // (2.236.0: not King Crimson's own Y, which would have them out of the time erased for them)
+        if(!StandManager.kingCrimson(v))keys.add(SkillKeys.Y);
         for(int code:keys){
             var skill=Attacks.skill(v,code);
             if(skill==null)continue;

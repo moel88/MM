@@ -30,7 +30,8 @@
     "AutoRespawnMixin",
     "DeadBodyMixin",
     "EraseCubeMixin",
-    "EraseCarryMixin"
+    "EraseCarryMixin",
+    "CloneStruckMixin"
   ],
   "injectors": {
     "defaultRequire": 1

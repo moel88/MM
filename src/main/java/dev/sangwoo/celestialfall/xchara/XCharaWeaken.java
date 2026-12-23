@@ -180,6 +180,8 @@ public final class XCharaWeaken {
             // a guard up toward its user, any tick of it, blocks it
             if(CombatManager.guardTakes(t,u.getPos(),true)){end(d,BLOCKED);continue;}
             if(age<APPLY)continue;
+            // (2.236.0) King Crimson's clone: struck, and no one there
+            if(dev.sangwoo.celestialfall.stand.KingCrimsonClone.struck(t,u)){end(d,CUT);continue;}
             // the weakening takes: for its full time, anew if they were weakened already
             long now=d.world.getTime();
             WEAK.put(t.getUuid(),new Weak(t,now+LASTS,u.getUuid()));

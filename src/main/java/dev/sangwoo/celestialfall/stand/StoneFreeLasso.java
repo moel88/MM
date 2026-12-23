@@ -223,7 +223,7 @@ public final class StoneFreeLasso {
     private static void contact(ServerPlayerEntity p,Cast s,long now){
         var e=first(p,s,GoldRewind.then(now,s.delta));
         // (untouchable from their evasive: it goes through them as every blow does)
-        if(e==null||CombatManager.untouchable(e)){
+        if(e==null||CombatManager.untouchable(e,p)){
             s.phase=0;s.end=now+LASSO_MISSED;s.ready=s.end;
             send(p.getUuid(),p,s,MISSED,now,null,-1,null,null,0,Float.NaN);return;
         }
@@ -300,7 +300,7 @@ public final class StoneFreeLasso {
             Vec3d feet=GoldRewind.feet(o,then,now);
             if(!lassoTouches(a.x,a.y,a.z,b.x,b.y,b.z,width,height,feet.x,feet.y,feet.z,o.getWidth(),o.getHeight()))continue;
             // out of it by their evasive: it goes through them
-            if(CombatManager.untouchable(o))continue;
+            if(CombatManager.untouchable(o,p))continue;
             s.laps.put(o,lap);
             int done=strike(p,o,blow,LASSO_SWEEP_DAMAGE,hub,LASSO_PUSH,LASSO_PUSH_UP);
             if(hit==null){hit=new ArrayList<>();did=new ArrayList<>();}
@@ -374,7 +374,7 @@ public final class StoneFreeLasso {
             if(!lassoArea(seen.x,seen.y,seen.z,o.getWidth()*.5))continue;
             Vec3d chest=o.getPos().add(0,o.getHeight()*.5,0);
             if(s.world.raycast(new RaycastContext(eye,chest,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p)).getType()!=HitResult.Type.MISS)continue;
-            if(CombatManager.untouchable(o))continue;
+            if(CombatManager.untouchable(o,p))continue;
             hit.add(o);did.add(strike(p,o,blow,LASSO_AREA_DAMAGE,land,LASSO_KNOCK,LASSO_KNOCK_UP));
         }
         send(p.getUuid(),p,s,SLAMMED,now,e,vdid,hit,did,0,Float.NaN);

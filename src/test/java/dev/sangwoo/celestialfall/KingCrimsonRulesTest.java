@@ -115,4 +115,53 @@ class KingCrimsonRulesTest {
         assertTrue(read.apply("xchara/XCharaPull.java").contains("KingCrimsonErase.held("));
         assertTrue(read.apply("boss/BossThreats.java").contains("KingCrimsonPunch.coming("));
     }
+
+    // ───────────────────────────── Y (2.236.0) ─────────────────────────────
+
+    /** Asked and answered: five seconds if no one strikes the clone, a cooldown of 45 from its end. */
+    @Test void theCloneStandsFiveSecondsAndRestsFortyFiveFromItsEnd(){
+        assertEquals(5*20,CLONE_LENGTH);assertEquals(45*20,CLONE_COOLDOWN);assertEquals(1000+900,cloneReady(1000));
+        assertTrue(CLONE_LEAST>=4&&CLONE_LEAST<=10,"Y pressed twice in a hurry does not end it: "+CLONE_LEAST);
+        // back from it, a blow that was on its way to the clone (judged as far back as the engine goes) finds no one
+        assertTrue(CLONE_SAFE>=dev.sangwoo.celestialfall.engine.Rewind.MAX&&CLONE_SAFE<=12,"half a second at the most: "+CLONE_SAFE);
+    }
+    /** "분신은 가만히 서 있고": one running, jumping or falling as it is left comes to a halt as anyone who lets go of their keys, and stays. */
+    @Test void theCloneComesToAHalt(){
+        for(double speed:new double[]{0,.12,.28,.6}){
+            double[] v={speed,0,0};double gone=0;int still=-1;
+            for(int t=0;t<40;t++){gone+=v[0];v=cloneWay(v[0],v[1],v[2],true);if(still<0&&v[0]<.003)still=t;}
+            assertTrue(still>=0&&still<=10,"still within half a second from "+speed+": "+still);
+            assertTrue(gone<=speed*2.3,"not far from where it was left: "+gone);
+        }
+        // off the ground it falls as the game's bodies do, and slows less
+        double[] v={.2,.42,0};double y=0,most=0;for(int t=0;t<12;t++){y+=v[1];most=Math.max(most,y);v=cloneWay(v[0],v[1],v[2],false);}
+        assertTrue(most>1.1&&most<1.3,"a jump's height left to it: "+most);assertTrue(y<most,"and down again");assertTrue(v[0]>.05);
+        // on the ground nothing of a fall is kept
+        assertEquals(-CLONE_FALL*CLONE_DRAG,cloneWay(0,-1.5,0,true)[1],1e-9);
+    }
+    /**
+     * What the rest of the server asks of it: its user does nothing that reaches anyone and nothing reaches them; what
+     * strikes one with harm is heard of before the game asks anything of them, what takes hold of one without names who
+     * does; their moves are not their body's.
+     */
+    @Test void theRestOfTheServerAsksTheClone()throws Exception{
+        String root="src/main/java/dev/sangwoo/celestialfall/";
+        java.util.function.Function<String,String> read=f->{try{return Files.readString(Path.of(root+f));}catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}};
+        String combat=read.apply("combat/CombatManager.java");
+        for(String each:new String[]{"KingCrimsonClone.outside(","KingCrimsonClone.struck(","KingCrimsonClone.away("})assertTrue(combat.contains(each),each);
+        assertTrue(read.apply("mixin/GuardBreakNetworkMixin.java").contains("KingCrimsonClone.moved("));
+        assertTrue(read.apply("mixin/CloneStruckMixin.java").contains("KingCrimsonClone.takes("));
+        assertTrue(Files.readString(Path.of("src/main/resources/celestialfall.mixins.json")).contains("\"CloneStruckMixin\""));
+        assertTrue(read.apply("mixin/FormationFloatMixin.java").contains("KingCrimsonClone.away("),"a clone left in the air is not thrown out for flying");
+        String stands=read.apply("stand/StandManager.java");
+        assertTrue(stands.contains("KingCrimsonClone.initialize()")&&stands.contains("KingCrimsonClone.forget("));
+        assertTrue(stands.indexOf("KingCrimsonClone.initialize()")>stands.indexOf("StoneFreeBeatdown.initialize()"),"after what strikes it, to answer the tick it is struck");
+        assertTrue(read.apply("stand/StandSummon.java").contains("KingCrimsonClone.away("),"Q does nothing meanwhile");
+        // the holds that deal no harm first
+        for(String f:new String[]{"stand/CrazyDiamondBeatdown","stand/GoldExperienceBeatdown","stand/StoneFreeBeatdown","stand/StarPlatinumAttack","stand/CrazyDiamondBreak","stand/StarPlatinumInhale","stand/StoneFreeLasso","stand/StoneFreeMobius","stand/StoneFreeSever"})
+            assertTrue(java.util.regex.Pattern.compile("untouchable\\((e|o),p\\)").matcher(read.apply(f+".java")).find(),f);
+        for(String f:new String[]{"xchara/XCharaUltimate","xchara/XCharaClone","xchara/XCharaWeaken","xchara/XCharaPull","samurai/SamuraiUltimate","stand/KagenoManager"})
+            assertTrue(read.apply(f+".java").contains("KingCrimsonClone.struck("),f);
+        for(String f:new String[]{"stand/KingCrimsonErase","stand/StarPlatinumTimeStop","AtomicManager"})assertTrue(read.apply(f+".java").contains("KingCrimsonClone.away("),f);
+    }
 }
