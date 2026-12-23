@@ -91,22 +91,35 @@ class CrimsonTrailTest {
             if(out<2)assertEquals(CrimsonTrail.STAND,way.limb(),1e-6);else assertTrue(way.limb()>3&&way.limb()<4,"its fingers and its arm: "+way.limb());
         }
     }
-    /** Only the arm is left of a blow: which way it goes back from what strikes is told by the corners near there, not by the head over it; of too few, it goes to the chest. */
-    @Test void whichWayTheArmGoesBack(){
+    /** Only the arm is left of a blow: its middle goes through its fist and its forearm, near enough that the head over it is not it; where they are not seen, back to the body, and wider. */
+    @Test void onlyTheArmIsLeft(){
         for(double turned:new double[]{0,.5}){
-            // a stand's forearm out before it to the fist, coming in from the side; its head and its chest a block behind
+            // a stand's forearm (a fifth of a block about its middle) out before it to the fist, coming in from the side; its head and its chest a block behind
             var samples=new ArrayList<CrimsonTrail.Sample>();Vec3d along=new Vec3d(-turned,0,-1).normalize();
             for(double t=0;t<=11.5;t+=.5){
-                var spots=new float[3*40];var fist=new Vec3d(.3,1.5,1+1.2*Math.min(1,t/10));
-                for(int i=0;i<30;i++){var c=fist.add(along.multiply(.02*i)).add(.08*(i%2*2-1),.08*(i/2%2*2-1),0);spots[i*3]=(float)c.x;spots[i*3+1]=(float)c.y;spots[i*3+2]=(float)c.z;}
-                for(int i=30;i<40;i++){spots[i*3]=.05f*(i-35);spots[i*3+1]=1.2f+.09f*(i-30);spots[i*3+2]=.6f;}
+                var spots=new float[3*58];var fist=new Vec3d(.3,1.5,1+1.2*Math.min(1,t/10));
+                for(int i=0;i<48;i++){var c=fist.add(along.multiply(.1*(i/4))).add(i%2==0?.15:-.15,i/2%2==0?.15:-.15,0);spots[i*3]=(float)c.x;spots[i*3+1]=(float)c.y;spots[i*3+2]=(float)c.z;}
+                for(int i=48;i<58;i++){spots[i*3]=.05f*(i-53);spots[i*3+1]=1.2f+.09f*(i-48);spots[i*3+2]=.3f;}
                 samples.add(new CrimsonTrail.Sample(t,Vec3d.ZERO,Vec3d.ZERO,0,new float[][]{{0,1.8f,.25f},spots}));
             }
-            var way=CrimsonTrail.way(samples,10,APART);assertEquals(CrimsonTrail.FIST,way.thick(),0);
-            for(double t:new double[]{8,10,11}){var back=way.back(t);assertEquals(1,back.length(),1e-6);assertTrue(back.dotProduct(along)>.9,"along the forearm (from a corner of the fist to its middle) at "+t+": "+back);}
+            var way=CrimsonTrail.way(samples,10,APART);
+            for(double t:new double[]{8,10,11}){
+                var arm=way.arm(t);assertEquals(CrimsonTrail.FIST,arm.thick(),0);assertEquals(0,arm.widens(),0);assertEquals(1,arm.back().length(),1e-6);
+                assertTrue(arm.back().dotProduct(along)>.985,"along the forearm at "+t+": "+arm.back());
+                // from the fist to the elbow the middle of the forearm is the line's, and every corner of it is of the arm
+                Vec3d fist=new Vec3d(.3,1.5,1+1.2*Math.min(1,t/10)),tip=samples.get((int)(t*2)).at(CrimsonGhost.STAND,tipOf(samples.get((int)(t*2))));
+                for(double d=0;d<=.9;d+=.1)for(int k=0;k<4;k++){
+                    Vec3d o=fist.add(along.multiply(d)).add(k%2==0?.15:-.15,k<2?.15:-.15,0).subtract(tip.add(arm.from()));
+                    assertTrue(o.subtract(arm.back().multiply(o.dotProduct(arm.back()))).length()<CrimsonTrail.FIST,"it is of the arm "+d+" back at "+t);
+                }
+            }
         }
-        var few=CrimsonTrail.way(seen(Vec3d.ZERO,0,0,11.5,CrimsonTrailTest::straight),10,APART);
-        assertEquals(1,few.back(10).length(),1e-6);assertTrue(few.back(10).z<-.8,"back to the body: "+few.back(10));
+        var few=CrimsonTrail.way(seen(Vec3d.ZERO,0,0,11.5,CrimsonTrailTest::straight),10,APART).arm(10);
+        assertEquals(1,few.back().length(),1e-6);assertTrue(few.back().z<-.5,"back to the body: "+few.back());assertTrue(few.widens()>0);
+    }
+    /** The corner of a stand furthest out south of it. */
+    private static int tipOf(CrimsonTrail.Sample s){
+        var c=s.spots()[CrimsonGhost.STAND];int at=0;for(int i=0;i<c.length;i+=3)if(c[i+2]>c[at+2])at=i;return at;
     }
     /** The ground a far-reaching blow passes over: a row the way it goes; of one that sweeps the bow of its end; a ring of one that goes all round. */
     @Test void theGroundItPassesOver(){

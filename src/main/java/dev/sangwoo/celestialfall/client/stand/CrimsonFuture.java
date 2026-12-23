@@ -316,7 +316,7 @@ public final class CrimsonFuture {
             boolean faint=false;for(var t:all)faint|=!t.images.isEmpty();
             if(faint){
                 begin();
-                for(var t:all)for(var i:t.images){i.shot.draw(body,view,camera,projection,PASSED,i.left(now,GOES),0,null,0,null,0);left++;}
+                for(var t:all)for(var i:t.images){i.shot.draw(body,view,camera,projection,PASSED,i.left(now,GOES),0,null,0,null);left++;}
                 lay(mc,c,w,h);
             }
             // (each of an arm's pictures is laid by itself, or the nearest would hide those behind it: the first the faintest)
@@ -324,7 +324,7 @@ public final class CrimsonFuture {
                 boolean some=false;
                 for(var t:all)for(var b:t.blows)if(b.way!=null)for(var a:b.arms){
                     if(a.nth!=n||a.tick<b.way.ticks()[0]-.3)continue;if(!some)begin();some=true;
-                    a.shot.draw(body,view,camera,projection,SWINGS[n],a.left(now,GOES)*CrimsonPunch.smooth((now-b.readAt)/.08f),0,b.way.at(a.tick),b.way.limb(),b.way.back(a.tick),b.way.thick());
+                    a.shot.draw(body,view,camera,projection,SWINGS[n],a.left(now,GOES)*CrimsonPunch.smooth((now-b.readAt)/.08f),0,b.way.at(a.tick),b.way.limb(),b.way.arm(a.tick));
                 }
                 if(some)lay(mc,c,w,h);
             }
@@ -332,8 +332,8 @@ public final class CrimsonFuture {
             float many=0;for(var t:all)if(t.shown!=null)many+=t.there;
             float live=LIVE-CROWD*MathHelper.clamp(many-1,0,2);
             for(var t:all){
-                if(t.shown!=null&&t.there>0){t.shown.draw(body,view,camera,projection,MathHelper.lerp(t.ahead,OVER,live),t.there,0,null,0,null,0);phantoms++;}
-                for(var b:t.blows)if(b.image!=null&&b.read){float k=b.image.left(now,BREAKS);b.image.shot.draw(body,view,camera,projection,BLOW,k,k<1?.35f:0,b.way==null?null:b.way.tip(),b.way==null?0:b.way.limb(),b.way==null?null:b.way.back(b.contact),b.way==null?0:b.way.thick());blowsShown++;}
+                if(t.shown!=null&&t.there>0){t.shown.draw(body,view,camera,projection,MathHelper.lerp(t.ahead,OVER,live),t.there,0,null,0,null);phantoms++;}
+                for(var b:t.blows)if(b.image!=null&&b.read){float k=b.image.left(now,BREAKS);b.image.shot.draw(body,view,camera,projection,BLOW,k,k<1?.35f:0,b.way==null?null:b.way.tip(),b.way==null?0:b.way.limb(),b.way==null?null:b.way.arm(b.contact));blowsShown++;}
             }
             lay(mc,c,w,h);
             boolean ways=false;for(var t:all)for(var b:t.blows)ways|=b.way!=null;
