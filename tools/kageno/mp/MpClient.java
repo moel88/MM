@@ -1441,30 +1441,33 @@ public final class MpClient implements ClientModInitializer {
      */
     private static final String[] CRIMSONSKIP_SCRIPT=crimsonSkips();
     /**
-     * King Crimson's H, the Epitaph (2.239.0, MP_ONLY=crimsonepitaph): the caster takes King Crimson, the watcher Star
-     * Platinum. H with the stand in: nothing. Q, H with the watcher 6 blocks in front, the cooldowns on: it is out of its
-     * own hands on both clients at once, its own W, basic attack, E, C and Q do nothing ("WK:"), its body goes by the plan
-     * the caster was told a second before, its blows land on the caster at the ticks foretold; the caster walks half as
-     * fast again. Ten seconds on it is over: the watcher walks and strikes by itself again, and H is refused (2 minutes).
-     * The cooldowns off: the watcher 12 blocks off, no one is taken; Q: over at once with the stand. The watcher 5 blocks
-     * off, the caster strikes it twice as it comes: its future is broken off and made up anew, no blow within the second
-     * after. Then with 300 ms on each ("LAG", "WLAG"), the watcher with Kageno, and Lee So-sang; the caster slain in the
-     * last ("KILL"): over at once, the watcher in its own hands. Last the watcher thrown out of the game while it is
-     * played ("WKICK"): nothing of it is left on the caster's client.
+     * King Crimson's H, the Epitaph (2.239.0; made anew in 2.240.0, MP_ONLY=crimsonepitaph): the caster takes King Crimson,
+     * the watcher Star Platinum. H with the stand in: nothing. Q, H with the watcher 6 blocks in front, the cooldowns on:
+     * branded on both clients at once, its own W, basic attacks, E held, guard, dash and jump ("WK:") each reach its body 30
+     * ticks after its hands did them, and the caster is told where it will be and what it will do before that; the caster
+     * walks half as fast again. Its S is down as the ten seconds are over: its body has it at once. H again: refused (2
+     * minutes). The cooldowns off: the watcher 12 blocks off, no one is taken; Q: over at once with the stand.
+     * The watcher 2.4 blocks off with its back to the caster ("BACKn"), H, a basic attack: King Crimson's arm goes through
+     * it, H is over that very tick, its keys do nothing for three seconds, and are its own at once after that. Facing the
+     * caster: an ordinary blow; its back to it with no H on: an ordinary blow. With 300 ms on each ("LAG", "WLAG"): H on
+     * the watcher with Kageno, then the blow into its back. Last with Lee So-sang, the caster slain ("KILL"): over at once,
+     * the watcher's keys its own; and with X Chara the watcher thrown out of the game ("WKICK"): nothing is left of it.
      */
     private static final String[] CRIMSONEPITAPH_SCRIPT={
         "5 CRIMSON","6 WSTAND:star_platinum","8 NOCDOFF","28 SOUTH","30 DIST6","35 HEAL","36 CHEAL",
         "45 H",
         "60 Q","62 WK:OUT","84 SOUTH","86 DIST6","90 HEAL","91 CHEAL",
-        "100 H","112 WK:W+","130 WK:W-","136 WK:M1","146 WK:E","156 WK:C","166 WK:Q","200 S+","230 S-",
-        "316 WK:S+","330 WK:S-","336 WK:M1","345 H",
+        "100 H","110 WK:W+","128 WK:W-","132 WK:M1","142 WK:M1","154 WK:E+","170 WK:E-","184 WK:F+","196 WK:F-","200 S+","204 WK:C","214 WK:JUMP+","217 WK:JUMP-","222 WK:A+","225 S-","240 WK:A-",
+        "290 WK:S+","315 WK:S-","322 WK:M1","345 H",
         "365 NOCDON","370 SOUTH","372 DIST12","376 HEAL","378 CHEAL","386 H","396 WK:A+","406 WK:A-","420 Q",
-        "440 Q","460 SOUTH","462 DIST5","466 HEAL","468 CHEAL","476 H","500 M1","530 M1","560 R",
-        "690 LAG","691 WLAG","700 WSTAND:kageno","704 SOUTH","708 DIST6","714 HEAL","716 CHEAL","730 H","745 WK:W+","765 WK:W-","775 WK:M1","800 S+","825 S-",
-        "950 WK:S+","965 WK:S-",
-        "985 LAGOFF","990 WSTAND:isosang","994 SOUTH","998 DIST6","1002 HEAL","1004 CHEAL","1015 H","1100 KILL","1112 WK:S+","1124 WK:S-",
-        "1230 Q","1250 WSTAND:x_chara","1254 SOUTH","1258 DIST6","1262 HEAL","1264 CHEAL","1275 H","1340 WKICK",
-        "1400 END"};
+        "440 Q","460 SOUTH","462 BACK2.4","466 HEAL","468 CHEAL","476 H","492 M1","500 WK:W+","512 WK:W-","572 WK:S+","586 WK:S-",
+        "610 SOUTH","612 DIST2.4","616 HEAL","618 CHEAL","626 H","640 M1","655 Q",
+        "668 Q","675 SOUTH","677 BACK2.4","681 HEAL","692 M1",
+        "720 LAG","721 WLAG","730 WSTAND:kageno","734 SOUTH","738 DIST6","744 HEAL","746 CHEAL","760 H","775 WK:W+","793 WK:W-","800 WK:M1","812 WK:M1","835 WK:R","860 S+","885 S-",
+        "985 SOUTH","988 BACK2.4","994 HEAL","996 CHEAL","1010 H","1032 M1",
+        "1120 LAGOFF","1125 WSTAND:isosang","1129 SOUTH","1133 DIST6","1137 HEAL","1139 CHEAL","1150 H","1160 WK:M1","1172 WK:M1","1190 WK:T","1235 KILL","1238 WK:S+","1250 WK:S-",
+        "1365 Q","1385 WSTAND:x_chara","1389 SOUTH","1393 DIST6","1397 HEAL","1399 CHEAL","1410 H","1420 WK:M1","1475 WKICK",
+        "1530 END"};
     private static String[] crimsonSkips(){
         var s=new ArrayList<>(List.of("5 CRIMSON","8 NOCOOL","24 Q"));int t=50;
         String[] cases={"none M1","star_platinum M1","star_platinum E+70","star_platinum R","gold_experience E+60","crazy_diamond E+60","crazy_diamond H",
@@ -2306,6 +2309,8 @@ public final class MpClient implements ClientModInitializer {
         if(step.equals("WAWAKEN")){if(down)command("botand progress awaken Watcher");return;}
         // (2.68.0: "DISTn", n blocks in front: the time stop's 20 blocks)
         if(step.equals("HOME")||step.equals("FAR")||step.equals("AWAY")||step.startsWith("DIST")){if(down){String c="execute as Caster at @s rotated ~ 0 run tp Watcher ^ ^ ^"+(step.equals("FAR")?"4.5":step.equals("AWAY")?"8":step.startsWith("DIST")?step.substring(4):"2.5")+" facing entity Caster feet";note("command "+c);mc.player.networkHandler.sendChatCommand(c);}return;}
+        // (2.240.0, MP_ONLY=crimsonepitaph) "BACKn": the watcher n blocks before the caster, its back to it
+        if(step.startsWith("BACK")&&Character.isDigit(step.charAt(4))){if(down)command("execute as Caster at @s rotated ~ 0 run tp Watcher ^ ^ ^"+step.substring(4)+" 0 0");return;}
         // (2.101.0) "WPOSf/r": the watcher f blocks ahead of the caster and r to its right, facing it
         if(step.startsWith("WPOS")){if(down){String[] v=step.substring(4).split("/");String c="execute as Caster at @s rotated ~ 0 run tp Watcher ^"+(-Double.parseDouble(v[1]))+" ^ ^"+v[0]+" facing entity Caster feet";note("command "+c);mc.player.networkHandler.sendChatCommand(c);}return;}
         // 2.68.0: the watcher's walk asked for (the file OUT/walk), as its guard is
@@ -2676,39 +2681,41 @@ public final class MpClient implements ClientModInitializer {
         }catch(Exception e){note("ERROR "+e);}
         if(skUpAt>0&&age>=skUpAt){skPress(skKey,false);skUpAt=0;}
     }
-    private String ceOwn="",cePlan="",ceCounts="",ceScreen="";private final java.util.Map<java.util.UUID,String> ceMotions=new java.util.HashMap<>();private float ceHealth=-1;private boolean ceStunned,ceWalks;
-    private net.minecraft.util.math.Vec3d ceAt;private double ceOff,ceBehind;private int ceOffs,ceBehinds;private final ArrayList<Double> ceSteps=new ArrayList<>();private final java.util.Set<String> ceTold=new java.util.HashSet<>();
+    private String ceOwn="",ceCounts="",ceScreen="";private final java.util.Map<java.util.UUID,String> ceMotions=new java.util.HashMap<>();private float ceHealth=-1;private boolean ceStunned,ceWalks;
+    private net.minecraft.util.math.Vec3d ceAt;private final ArrayList<Double> ceSteps=new ArrayList<>();private final java.util.Set<String> ceTold=new java.util.HashSet<>();
+    private String ceKeys="";private final java.util.Map<Long,String> cePlans=new java.util.HashMap<>();
     /**
-     * King Crimson's H as this client has it (2.239.0, MP_ONLY=crimsonepitaph): who looks into the future and whom each has
-     * taken, as it changes (CrimsonEpitaph.describe, its clocks apart); every blow foretold, once, with how many ticks
-     * before it lands it was; how far this client's own body is from where its plan has it, and the other's as seen here
-     * from where the plan had it (and how many ticks ago), the most of a second; what each player's attacks drew here;
-     * steps of more than half a block in a tick; how fast it walks by its own keys; what its screen shows, its health and
-     * its stagger as they change; the predictions' counters. The watcher presses its keys as asked ("WK:").
+     * King Crimson's H as this client has it (2.239.0, 2.240.0, MP_ONLY=crimsonepitaph): who looks into the future and whom
+     * each has taken, as it changes (CrimsonEpitaph.describe, its clocks apart); every step told of what will be, as it
+     * comes ("plan": the server's tick, where, what it does then; how many ticks ahead); every blow foretold, once, with how
+     * many ticks before it lands it was; which keys this client's own body has down, as they change (late, while it is
+     * caught); what each player's attacks drew here; steps of more than half a block in a tick; how fast it walks by its own
+     * keys; what its screen shows, its health and its stagger as they change; the predictions' counters; each player's R and
+     * the blow into a back, and its hole (crimsonRs). The watcher presses its keys as asked ("WK:").
      */
     private void crimsonEpitaphWatch(){
-        long now=mc.world.getTime();var me=mc.player.getUuid();
+        crimsonRs();
+        long now=mc.world.getTime();var me=mc.player.getUuid();var o=mc.options;
         String d=dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.describe(0),shape=d.replaceAll("(on|undone|over) [0-9.]+ s","$1").replaceAll("clock \\d+ to -?\\d+","").replaceAll("pending.*$","");
         if(!shape.equals(ceOwn)){ceOwn=shape;note(String.format(Locale.ROOT,"H here at %d: %s; ready in %d; I am at %.2f %.2f %.2f",now,d,dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.rests(me)-now,mc.player.getX(),mc.player.getY(),mc.player.getZ()));}
         String screen=dev.sangwoo.celestialfall.client.stand.CrimsonEpitaphHud.describe(0).split(" ")[0];
         if(!screen.equals(ceScreen)){ceScreen=screen;note("my screen shows: "+screen);}
+        String keys=(o.forwardKey.isPressed()?"W":"")+(o.backKey.isPressed()?"S":"")+(o.leftKey.isPressed()?"A":"")+(o.rightKey.isPressed()?"D":"")+(o.jumpKey.isPressed()?" jump":"")+(o.attackKey.isPressed()?" attack":"")
+            +(dev.sangwoo.celestialfall.client.CombatClient.guardKey().isPressed()?" guard":"")+(dev.sangwoo.celestialfall.client.CombatClient.dashKey().isPressed()?" dash":"");
+        if(!keys.equals(ceKeys)){ceKeys=keys;note("my body's keys at "+now+": "+(keys.isEmpty()?"none":keys.trim())+(dev.sangwoo.celestialfall.client.stand.CrimsonDelay.late()?" (late)":""));}
         for(var p:mc.world.getPlayers()){
             String who=p==mc.player?"my":name(p.getUuid())+"'s";
             for(long[] s:dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.strikes(p.getUuid()))
                 if(ceTold.add(p.getUuid()+"/"+s[0]))note(String.format(Locale.ROOT,"foretold: %s blow lands at tick %d, %d ticks from now (act %d, key %d, %d of its row)",who,s[0],s[0]-s[1],s[2],s[3],s[4]));
+            for(int k=-26;k<=0;k++){
+                var f=dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.foretold(p.getUuid(),k);if(f==null)continue;
+                String step=String.format(Locale.ROOT,"%.3f %.3f %.3f %d",f[1],f[2],f[3],(int)f[4]);
+                if(!step.equals(cePlans.put((long)f[0],step)))note("plan "+(long)f[0]+" "+step+" told "+(-k)+" ahead");
+            }
             String m=dev.sangwoo.celestialfall.client.engine.TimeSkips.describe(p.getUuid());var motion=new StringBuilder();
             if(!m.equals("none"))for(String one:m.split(" ")){int age=Integer.parseInt(one.split("/")[0]),length=Integer.parseInt(one.split("/")[1]);motion.append(" from ").append(now-age).append(" to ").append(now-age+length);}
             if(!motion.toString().equals(ceMotions.getOrDefault(p.getUuid(),"")))note(who+" motions here at "+now+":"+(motion.isEmpty()?" none":motion));
             ceMotions.put(p.getUuid(),motion.toString());
-            var at=p.getPos();
-            if(p==mc.player){
-                var f=dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.foretold(me,0);
-                if(f!=null&&dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.localCaught()){ceOff=Math.max(ceOff,Math.sqrt(at.squaredDistanceTo(f[1],f[2],f[3])));if(++ceOffs>=20){note(String.format(Locale.ROOT,"my body by the plan at tick %d: %.3f blocks off it at most, over %d ticks; at %.2f %.2f %.2f",(long)f[0],ceOff,ceOffs,at.x,at.y,at.z));ceOff=0;ceOffs=0;}}
-            }else{
-                double best=1e9;int back=0;
-                for(int k=0;k<14;k++){var f=dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.foretold(p.getUuid(),k);if(f==null)continue;double o=Math.sqrt(at.squaredDistanceTo(f[1],f[2],f[3]));if(o<best-.005){best=o;back=k;}}
-                if(best<1e8){ceBehind=Math.max(ceBehind,best);if(++ceBehinds>=20){note(String.format(Locale.ROOT,"%s body as seen here: %.3f blocks at most off where its plan had it (last %d ticks ago)",who,ceBehind,back));ceBehind=0;ceBehinds=0;}}
-            }
         }
         var at=mc.player.getPos();
         if(ceAt!=null&&ceAt.distanceTo(at)>.9)note(String.format(Locale.ROOT,"I am elsewhere at once: %.2f %.2f %.2f -> %.2f %.2f %.2f (%.2f blocks)",ceAt.x,ceAt.y,ceAt.z,at.x,at.y,at.z,ceAt.distanceTo(at)));
@@ -2723,7 +2730,7 @@ public final class MpClient implements ClientModInitializer {
         if(!counts.toString().equals(ceCounts)){ceCounts=counts.toString();note("prediction: "+desc);}
         if(!caster)asked();
     }
-    private void skPress(String k,boolean down){if(k.equals("M1"))attack(down);else key(org.lwjgl.glfw.GLFW.GLFW_KEY_A+k.charAt(0)-'A',down);}
+    private void skPress(String k,boolean down){if(k.equals("M1"))attack(down);else if(k.equals("JUMP"))key(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE,down);else key(org.lwjgl.glfw.GLFW.GLFW_KEY_A+k.charAt(0)-'A',down);}
     private final java.util.Map<java.util.UUID,String> smSeen=new java.util.HashMap<>();private float smHealth=-1,smShake,smHealed;private boolean smStriking,smStunned;private int smStrikeAt,smHealTicks;private double smNumber;
     /**
      * Stone Free's H, the Möbius strip, as this client has it (2.210.0, MP_ONLY=stonemobius): each player's strip as it

@@ -136,6 +136,22 @@ class EpitaphMindTest {
         }
     }
     /** Broken off and begun again, it strikes nothing for a second and a half. */
+    /** For H's first second and a half its body is as it was when it was caught, as a player's is whose keys are on their way; then it fights as ever. */
+    @Test void atFirstItStaysAsItWas(){
+        for(int seed=0;seed<8;seed++){
+            var who=new Fighter(star(),List.of(),List.of());var band=new ArrayList<EpitaphMind>();
+            for(int i=0;i<2;i++){var m=new EpitaphMind(who,new Floor(),band,1200,seed*2+i);m.still=1000+EPITAPH_DELAY;band.add(m);}
+            var all=run(band,new double[][]{{5,0},{5.4,.3}},now->t->new double[]{0,0,0});
+            for(int i=0;i<2;i++){
+                var steps=all.get(i);check(who,steps);
+                for(var st:steps)if(st.tick()<=1000+EPITAPH_DELAY){
+                    assertEquals(i==0?5:5.4,st.x(),1e-9);assertEquals(i==0?0:.3,st.z(),1e-9);assertEquals(0,st.yaw(),1e-6);assertFalse(st.run());assertEquals(EpitaphMind.NOTHING,st.act());
+                }
+                var then=steps.get(EPITAPH_DELAY+12);assertTrue(Math.hypot(then.x()-steps.get(0).x(),then.z()-steps.get(0).z())>.5,"it does not get going");
+                assertTrue(blows(steps,t->new double[]{0,0},star().reach())[1]>=3);
+            }
+        }
+    }
     @Test void begunAgainItWaitsAsLong(){
         var who=new Fighter(star(),List.of(),List.of());var band=new ArrayList<EpitaphMind>();var m=new EpitaphMind(who,new Floor(),band,1200,3);band.add(m);
         EpitaphMind.Foe foe=t->new double[]{0,0,0};

@@ -30,14 +30,23 @@ package dev.sangwoo.celestialfall.stand;
  * stands where they stood, for CLONE_LENGTH ticks at most, while they walk unseen and untouched in the time erased.
  * <p>
  * <b>H</b>, the Epitaph (2.239.0, user request: "이번에는 H 에피타프 플레이어 머리에서 에피타프가 생기고 미래를 예지 할 수 있어 미래예지를
- * 사용하면 일단 속도가 1.5배 올라가고 적은 10초동안 통제권을 잃고 ai가 대신 싸워주고 그래서 킹크림슨 플레이어는 미래 예지로 상대가 미래에
- * 어떻게 때릴지 붉은색 잔상으로 궤적을 읽을 수 있어 광역 스킬이야"; asked and answered: whom the AI fights "킹 크림슨 사용자", with what "평타와
- * 일반 스킬" (their basic attack and their E, R, T and Y), how far it takes them "8칸", its cooldown "2분"). {@link
- * KingCrimsonEpitaph} has all of it: every enemy within EPITAPH_RANGE as H is pressed is out of their own hands for
- * EPITAPH_LENGTH ticks and fights its user by a mind ({@link EpitaphMind}) that makes up its mind PLAN ticks ahead and does
- * what it made up then; its user sees it EPITAPH_LEAD ticks before it comes, as red phantoms. That it is a second ahead,
- * who counts as an enemy (players, the bosses, the training dummies), that it begins even with no one near and what ends
- * it sooner are mine.
+ * 사용하면 일단 속도가 1.5배 올라가고 … 킹크림슨 플레이어는 미래 예지로 상대가 미래에 어떻게 때릴지 붉은색 잔상으로 궤적을 읽을 수 있어 광역
+ * 스킬이야"; made anew in 2.240.0, user request: "자동으로 싸우는거 말고 적의 공격을 1.5초 지연시키는 방법을 사용하는건 어때?", "그럼 1초 뒤에
+ * 미래를 볼 수 있지 않나 애피타프로"; asked and answered: "몸 전체가 1.5초 늦게", "가드·대시까지 전부", how one caught is to know of it "몸에
+ * 낙인이 찍힘", how far it takes them "8칸", its cooldown "2분"). {@link KingCrimsonEpitaph} has all of it: for EPITAPH_LENGTH
+ * ticks the bodies of all enemies within EPITAPH_RANGE as H is pressed do what their players' hands do EPITAPH_DELAY ticks
+ * later, all of it; its user sees it EPITAPH_LEAD ticks before it comes, as red phantoms ({@link EpitaphForecast}). The
+ * bosses and the training dummies, who have no hands at any key, fight its user by a mind that makes itself up as long
+ * before ({@link EpitaphMind}). That it is seen a second ahead, who counts as an enemy, that it begins even with no one near
+ * and what ends it sooner are mine.
+ * <p>
+ * <b>The blow into a back</b> (2.240.0, user request: "그리고 미래예지 상태에서 아무 적 뒤로 이동하여 등을 평타로 치면 매우 큰 데미지와 팔을 몸에
+ * 3초동안 넣어 구멍이 뚫리고 무릎읗 꿇게 하게 등을 쳐서 구멍을 뚫는순간 미래예지는 끝나게", and right after: "아무적이 아니고 미래예지를 맞은
+ * 적에게만"): while H is on, the basic attack of its user into the back of one it has caught ({@link #strikesBack}) is King
+ * Crimson's arm through the brand there STAB_AFTER ticks later: BACK_DAMAGE, on their knees on it for HELD_TICKS (the
+ * user's three seconds), torn out BACK_RIP and BACK_BLEED a second for the bleed's five; H is over the tick it goes through
+ * them ({@link KingCrimsonErase} has it, as R held's second half). How much "매우 큰" is (115 in all, a third of King
+ * Crimson's own health) and how much of what is behind them is their back are mine.
  */
 public final class KingCrimsonRules {
     private KingCrimsonRules(){}

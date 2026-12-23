@@ -246,6 +246,7 @@ public final class KingCrimsonEpitaph {
     private static void take(State s,LivingEntity e,long now){
         var c=new Taken(s,e);s.taken.add(c);TAKEN.put(e.getUuid(),c);
         if(c.mind==null)return;
+        c.mind.still=s.start+EPITAPH_DELAY;
         s.band.add(c.mind);if(!(e instanceof ServerPlayerEntity v))return;
         // a boss: whatever it was at with its hands is let go of
         if(v.hasVehicle())v.stopRiding();

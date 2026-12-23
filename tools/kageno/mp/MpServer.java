@@ -170,7 +170,7 @@ public final class MpServer implements ModInitializer {
         if(STONESEVER_ONLY)stoneSever(server);
         if(CRIMSONR_ONLY)crimsonR(server);
         if(CRIMSONY_ONLY||CRIMSONSKIP_ONLY)crimsonY(server);
-        if(CRIMSONEPITAPH_ONLY)crimsonH(server);
+        if(CRIMSONEPITAPH_ONLY){crimsonH(server);crimsonR(server);}
         if(STONELASSO_ONLY)stoneLasso(server);
         if(STONEMOBIUS_ONLY){stoneMobius(server);stoneLasso(server);}
         if(DIAMONDMODE_ONLY){goldRush(server);diamondMode(server);}
@@ -841,9 +841,10 @@ public final class MpServer implements ModInitializer {
     private final java.util.Map<UUID,String> chState=new java.util.HashMap<>();private final java.util.Map<UUID,Float> chHealth=new java.util.HashMap<>();
     /**
      * Each player's H as the server runs it (2.239.0, MP_ONLY=crimsonepitaph): as any of it changes, whether they look
-     * into the future (since when, until when, ready again when, how many they took), whether they are out of their own
-     * hands (whether a mind plays them now, which plan it is), how fast they are against their own speed, whether they are
-     * staggered, their stand; their health as it changes; where one who is played stands, every second.
+     * into the future (since when, until when, ready again when, how many they took), whether they are taken (whether
+     * what will be of them is told now, which future it is), how fast they are against their own speed, whether they are
+     * staggered, their stand; their health as it changes; where one who is taken stands, every tick ("real": the server's
+     * tick, where, which way: held to the "plan" lines of the caster's client).
      */
     private void crimsonH(MinecraftServer server){
         long now=server.getOverworld().getTime();
@@ -855,10 +856,10 @@ public final class MpServer implements ModInitializer {
             String state=(d==null?"-":(long)d[0]+"/"+(long)d[1]+"/"+(long)d[2]+"/"+(long)d[3]+"/"+(long)d[4])+"|"+(t==null?"-":(long)t[0]+"/"+(long)t[1])+"|"+quick+"|"+staggered+"|"+out+"|"+p.isAlive();
             if(!state.equals(chState.put(p.getUuid(),state)))note(server,String.format(java.util.Locale.ROOT,"crimson H at tick %d: %s %s; %s; speed x%.2f of its base%s; staggered %s; its stand %s out %s; alive %s; at %.2f %.2f %.2f",
                 now,who,d==null?"has never used it":String.format(java.util.Locale.ROOT,"%s (from %d to %d, ready again %+d from now, %d taken)",d[0]>0?"looks into the future":"does not",(long)d[1],(long)d[2],(long)d[3]-now,(long)d[4]),
-                t==null?"in its own hands":"TAKEN, a mind plays it "+(t[0]>0)+", plan "+(long)t[1],speed.getValue()/speed.getBaseValue(),quick?" (the Epitaph's)":"",staggered,ProgressManager.profile(p).stand(),out,p.isAlive(),p.getX(),p.getY(),p.getZ()));
+                t==null?"in its own hands":"TAKEN, its future told "+(t[0]>0)+", #"+(long)t[1],speed.getValue()/speed.getBaseValue(),quick?" (the Epitaph's)":"",staggered,ProgressManager.profile(p).stand(),out,p.isAlive(),p.getX(),p.getY(),p.getZ()));
             float h=p.getHealth();Float was=chHealth.put(p.getUuid(),h);
             if(was!=null&&Math.abs(h-was)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"%s %s %.1f at tick %d (health %.1f)",who,h<was?"lost":"gained",Math.abs(h-was),now,h));
-            if(t!=null&&now%20==0)note(server,String.format(java.util.Locale.ROOT,"%s is played at tick %d: at %.2f %.2f %.2f, %d ticks made up, does %d now",who,now,p.getX(),p.getY(),p.getZ(),(long)t[2],(long)t[3]));
+            if(t!=null)note(server,String.format(java.util.Locale.ROOT,"real %d %.3f %.3f %.3f %.0f",now,p.getX(),p.getY(),p.getZ(),p.getYaw()));
         }
     }
     /** Only the time erased of whoever strikes King Crimson's clone (2.238.0, MP_ONLY=crimsonskip). */

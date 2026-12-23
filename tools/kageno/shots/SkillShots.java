@@ -165,7 +165,7 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * hold, as a punch's throw is (the fake has no stand attacks of its own: the server runs those for listed players
  * only), and "UNFAKE@n" takes it away. (2.235.0) "fphys=1" has it fall and fly as a player's own client would, its
  * casts going on as a listed player's, "erseed=N" chooses what King Crimson's erased time has whom it is for do
- * ({@link #crimsonTarget}), and "FAKEKR@n" has a "fstand=king_crimson" hold R at the player. (2.236.0) "FAKEKY@n" has it press Y (its clone stands there), "FAKEKGO@n" walk on in the time erased, "FAKEKH@n" (2.239.0) press H (this client's player near it is caught), and "CAIM@n" (2.238.0) turns the camera onto the clone (from up on Lee So-sang's formation). (2.92.0) "fstand=isosang" makes the fake a Lee So-sang user ("fname" its name)
+ * ({@link #crimsonTarget}), and "FAKEKR@n" has a "fstand=king_crimson" hold R at the player. (2.236.0) "FAKEKY@n" has it press Y (its clone stands there), "FAKEKGO@n" walk on in the time erased, "FAKEKB@n" (2.240.0) strike this client's player in the back, "FAKESTUN@n" keeps the stand-in staggered for "fstun" ticks (40); "fturn" turns whoever is brought in so far round, "FAKEKH@n" (2.239.0) press H (this client's player near it is caught), and "CAIM@n" (2.238.0) turns the camera onto the clone (from up on Lee So-sang's formation). (2.92.0) "fstand=isosang" makes the fake a Lee So-sang user ("fname" its name)
  * and "FAKEG@n" has it cast G by the real rules, to film one of the others in its blast's ground: the log gets when the
  * player's camera goes into its cutscene and out of it, and every half second how loud it sounds for them (no one is
  * struck: the server forgets a fake's swing the next tick). stand.csv gets the time stop (its age, whether time is stopped, when it moved
@@ -1675,7 +1675,8 @@ public final class SkillShots implements ClientModInitializer {
             // ticks on): kept out of reach and brought in instead, it was drawn short of where it stood (the game's
             // tracker sends its turn just after the move, and a client stops the move's 3-tick slide where it is at that)
             if(opt("dhold",0)>0&&l instanceof dev.sangwoo.celestialfall.training.TrainingDummyEntity held)nextCombo(held,p.getServerWorld().getTime()+1_000_000);
-            l.setHealth(l.getMaxHealth());l.refreshPositionAndAngles(show?at.x:at.x+70,y,at.z,yaw+180,0);l.setVelocity(0,0,0);
+            // ("dturn" (2.240.0): turned so far round from facing the player)
+            l.setHealth(l.getMaxHealth());l.refreshPositionAndAngles(show?at.x:at.x+70,y,at.z,yaw+180+(float)opt("dturn",0),0);l.setVelocity(0,0,0);
         }
     }
     /** Sets when a training dummy throws its next combo ("dhold"). */
@@ -1760,7 +1761,7 @@ public final class SkillShots implements ClientModInitializer {
         var fake=opts.containsKey("fhp")?new net.fabricmc.fabric.api.entity.FakePlayer(w,profile){@Override public boolean isInvulnerableTo(net.minecraft.entity.damage.DamageSource source){return false;}}
                 :net.fabricmc.fabric.api.entity.FakePlayer.get(w,profile);
         var f=net.minecraft.util.math.Vec3d.fromPolar(0,p.getYaw());var right=new net.minecraft.util.math.Vec3d(-f.z,0,f.x);
-        var to=p.getPos().add(f.multiply(ahead)).add(right.multiply(side));var d=p.getPos().subtract(to);float yaw=turned?(float)Math.toDegrees(Math.atan2(-d.x,d.z)):p.getYaw()+180;
+        var to=p.getPos().add(f.multiply(ahead)).add(right.multiply(side));var d=p.getPos().subtract(to);float yaw=(turned?(float)Math.toDegrees(Math.atan2(-d.x,d.z)):p.getYaw()+180)+(float)opt("fturn",0);
         fake.refreshPositionAndAngles(to.x,p.getY(),to.z,yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);
         // (2.173.0) a stand that comes out by Q is out (Star Platinum's, Gold Experience's, Crazy Diamond's)
         ((StandHolder)fake).botand$setStand(stand);((StandHolder)fake).botand$setStandOut(stand.equals("star_platinum")||stand.equals("gold_experience")||stand.equals("crazy_diamond")||stand.equals("king_crimson"));
@@ -2036,7 +2037,7 @@ public final class SkillShots implements ClientModInitializer {
                 // (2.239.0) "reads=FROM/TO": the player reads King Crimson's future and dodges by it (SkillShotsReads)
                 if(opts.containsKey("reads")){
                     String[] v=opts.get("reads").split("/");int from=Integer.parseInt(v[0].trim()),to=Integer.parseInt(v[1].trim());
-                    if(age==from)reads=new SkillShotsReads(new SkillShotsReads.Keys(){@Override public void key(int k,boolean down){SkillShots.this.key(k,down);}@Override public void click(boolean down){button(down);}},log);
+                    if(age==from)reads=new SkillShotsReads(new SkillShotsReads.Keys(){@Override public void key(int k,boolean down){SkillShots.this.key(k,down);}@Override public void click(boolean down){button(down);}@Override public void free(){camFree=true;}},log,(int)opt("behind",-1));
                     if(reads!=null&&age<to)reads.tick(age);
                     if(reads!=null&&age==to){log.append("  reads: ").append(reads.said()).append('\n');reads.stop();reads=null;}
                 }
@@ -2480,6 +2481,15 @@ public final class SkillShots implements ClientModInitializer {
                     // "FAKEKH@n" (2.239.0, "fstand=king_crimson;fphys=1"): it presses H by the real rules (KingCrimsonEpitaph): this
                     // client's player near it is out of their own hands for ten seconds and a mind plays them at it
                     if(what.equals("FAKEKH")){if(age==at)server(p->{boolean ok=fakePlayer!=null&&dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.request(fakePlayer,-1);log.append("  fake H ").append(ok?"at ":"refused at ").append(age).append('\n');});continue;}
+                    // "FAKEKB@n" (2.240.0): it strikes this client's player in the back by the real rules (KingCrimsonErase.strike: its
+                    // Epitaph must have caught them, and it be behind them, "cfw=-2.2;fturn=180")
+                    if(what.equals("FAKEKB")){if(age==at)server(p->{boolean ok=false;
+                        if(fakePlayer!=null)try{var m=dev.sangwoo.celestialfall.stand.KingCrimsonErase.class.getDeclaredMethod("strike",net.minecraft.server.network.ServerPlayerEntity.class,long.class,int.class);m.setAccessible(true);
+                            ok=(boolean)m.invoke(null,fakePlayer,-1L,p.getId());}catch(ReflectiveOperationException e){log.append("  its blow could not be struck: ").append(e).append('\n');}
+                        log.append("  fake strikes a back ").append(ok?"at ":"refused at ").append(age).append('\n');});continue;}
+                    // "FAKESTUN@n" (2.240.0): it is staggered for "fstun" ticks (40): it stands where it is as it is (a mind that
+                    // plays it for King Crimson's Epitaph does not begin till then)
+                    if(what.equals("FAKESTUN")){if(age==at)server(p->{if(fakePlayer!=null)dev.sangwoo.celestialfall.combat.CombatManager.stagger(fakePlayer,p.getWorld().getTime()+(long)opt("fstun",40));log.append("  fake staggered at ").append(age).append('\n');});continue;}
                     if(what.equals("FAKEKGO")){int n=(int)opt("frn",40);if(age>=at&&age<at+n){boolean first=age==at;server(p->{var fake=fakePlayer;if(fake==null)return;
                             var d=dev.sangwoo.celestialfall.stand.KingCrimsonClone.describe(fake);if(d==null||d[0]<1)return;
                             if(first)fakeRunYaw=p.getYaw()+(float)opt("fdir",90);
@@ -2511,7 +2521,7 @@ public final class SkillShots implements ClientModInitializer {
                             if(!kept){p.setVelocity(v);p.velocityModified=true;}
                             log.append(String.format(Locale.ROOT,"  fling (%.2f, %.2f, %.2f) %s at %d%n",v.x,v.y,v.z,kept?"kept for when time moves":"now",age));});continue;}
                     // 2.69.0: the boss. "BOSS@n" brings Kujo Jotaro in "bfw" blocks (7) ahead of the player ("brt" to their right),
-                    // facing them, neutral, with "bhp" health (his whole); "BOSSANGRY@n" angers him with the player as a blow of
+                    // facing them ("bturn" (2.240.0): turned so far round from that), neutral, with "bhp" health (his whole); "BOSSANGRY@n" angers him with the player as a blow of
                     // theirs would; "BOSSHP@n" sets his health to "bhp2" (after "BOSSANGRY": a calm boss heals where he stands, 50
                     // a tick, so "bhp" under his whole only lasts until he is angered); "BOSSKILL@n" fells him with a blow of the
                     // player's (his reward, his boxes); "UNBOSS@n" takes him off. "pfull=1" keeps the player's health up (whole
@@ -2519,7 +2529,7 @@ public final class SkillShots implements ClientModInitializer {
                     if(what.equals("BOSS")){if(age==at)server(p->{
                             var w=p.getServerWorld();var f=net.minecraft.util.math.Vec3d.fromPolar(0,p.getYaw());var right=new net.minecraft.util.math.Vec3d(-f.z,0,f.x);
                             var to=p.getPos().add(f.multiply(opt("bfw",7))).add(right.multiply(opt("brt",0)));
-                            var b=dev.sangwoo.celestialfall.boss.Bosses.spawn(w,bossKind(),new net.minecraft.util.math.Vec3d(to.x,p.getY(),to.z),p.getYaw()+180,(float)opt("bhp",0));
+                            var b=dev.sangwoo.celestialfall.boss.Bosses.spawn(w,bossKind(),new net.minecraft.util.math.Vec3d(to.x,p.getY(),to.z),p.getYaw()+180+(float)opt("bturn",0),(float)opt("bhp",0));
                             log.append(String.format(Locale.ROOT,"  boss %s at (%.2f, %.2f) tick %d, health %.0f%n",b==null?"refused":"in",to.x,to.z,age,b==null?0:b.getHealth()));});continue;}
                     if(what.equals("BOSSANGRY")){if(age==at)server(p->{var b=dev.sangwoo.celestialfall.boss.Bosses.live(bossKind());if(b!=null)dev.sangwoo.celestialfall.boss.Bosses.provoke(b,p);log.append("  boss angered at ").append(age).append('\n');});continue;}
                     if(what.equals("BOSSHP")){if(age==at)server(p->{var b=dev.sangwoo.celestialfall.boss.Bosses.live(bossKind());if(b!=null)b.setHealth((float)opt("bhp2",2400));log.append("  boss health set at ").append(age).append('\n');});continue;}

@@ -31,6 +31,16 @@ class CrimsonBackstabTest {
         return 24-ArrowStabPose.toModel(p,end).y;
     }
 
+    /** How far before them a forearm comes at the most (pixels of a player's body, the way they face; the hand's end, or the elbow, and half as thick as it is). */
+    private static float before(MotionPose p,int i){
+        float[] r=p.joint[i==0?MotionPose.RIGHT_ARM:MotionPose.LEFT_ARM];float most=-99;
+        for(float down:new float[]{0,6}){
+            var end=new Vector3f(0,down,0).rotateX(p.elbow[i]*RAD).add(0,4,0).rotate(new Quaternionf().rotationZYX(r[2]*RAD,r[1]*RAD,r[0]*RAD)).add(i==0?-5:5,2,0);
+            most=Math.max(most,-ArrowStabPose.toModel(p,end).z);
+        }
+        return most+2;
+    }
+
     @Test void itsTimesAreTheServers(){
         assertEquals(CrimsonMoves.DEEPER-STABS,DEEP,1e-6);assertEquals(OUT-STABS,HELD,1e-6);assertEquals(3,HELD,1e-6,"the user's three seconds");
         assertTrue(DOWN<.5f&&DOWN*20<KingCrimsonRules.BACK_DOWN,"on their knees at once");assertTrue(HANDS<RISES&&RISES<UP);
@@ -60,7 +70,10 @@ class CrimsonBackstabTest {
             var p=pose(v,-1,v,own);
             // (a knee is halfway down a leg of twelve: the hips come down four pixels as the shins are laid on the ground, ArrowStabPose.legs)
             assertEquals(4,p.bob,.35f,"their hips down at "+v+": "+p.bob);assertTrue(p.knee[0]>70&&p.knee[1]>70,"both knees bent at "+v+": "+p.knee[0]+", "+p.knee[1]);
-            assertTrue(p.joint[MotionPose.BODY][0]>10&&p.joint[MotionPose.BODY][0]<48,"bent over it at "+v);
+            assertTrue(p.joint[MotionPose.BODY][0]>4&&p.joint[MotionPose.BODY][0]<36,"held up by it at "+v+": "+p.joint[MotionPose.BODY][0]);
+            // from beside them its fist is seen before their arms, which hang at their sides (but as they fold over it, and are jerked up again)
+            float at=STABS+v;float[] fist=CrimsonMoves.along(CrimsonMoves.BACKSTAB,at,false),f=feet(at,TALL);
+            for(int i=0;i<2;i++)if(v>.6f)assertTrue((f[0]+fist[0])*16/.9375f-before(p,i)>2.5f,"their arm before its fist at "+v+": "+((f[0]+fist[0])*16/.9375f-before(p,i)));
             for(int i=0;i<2;i++)assertTrue(hand(p,i)>.2f,"their hand in the ground at "+v+": "+hand(p,i));
         }
         assertTrue(pose(HELD-.05f,-1,0,own).joint[MotionPose.HEAD][0]>35,"the head hangs in the end");assertTrue(pose(.05f,-1,0,own).joint[MotionPose.HEAD][0]<-15,"flung back at first");
@@ -147,6 +160,20 @@ class CrimsonBackstabTest {
             for(float u=0;u<6;u+=FRAME){float[] now=CrimsonErase.planned(e,u);assertTrue(Math.abs(now[0]-last[0])<5&&Math.abs(now[1]-last[1])<1,"by "+(now[0]-last[0])+" at "+u);last=now;}
             assertEquals(0,net.minecraft.util.math.MathHelper.wrapDegrees(last[0]-base),1e-3,"behind its user again");
             assertEquals(0,net.minecraft.util.math.MathHelper.wrapDegrees(CrimsonErase.planned(e,1.5f)[0]-e.viewFrom),1e-3,"beside them while its arm is in them");
+        }
+    }
+    /** Its user and whom it goes into see it from one place, before them to one side, whichever side its user stands on: its fist comes out of their chest toward it. */
+    @Test void bothSeeItFromOnePlace(){
+        for(float facing:new float[]{0,130,-77})for(float left:new float[]{.6f,-.6f})for(boolean theirs:new boolean[]{false,true}){
+            var e=at(STABS,Float.NaN);e.yaw=facing;Vec3d f=Vec3d.fromPolar(0,facing),l=new Vec3d(f.z,0,-f.x);e.spot=new Vec3d(3,64,-8);e.to=e.spot.add(f.multiply(-1.3)).add(l.multiply(left));
+            float yaw=facing+CrimsonErase.side(e)*CrimsonErase.ROUND[theirs&&left>0?1:0];Vec3d at=null;
+            for(var feet:new Vec3d[]{e.to,e.spot}){
+                double[] w=CrimsonErase.round(e,feet,yaw);Vec3d look=Vec3d.fromPolar(0,yaw),right=new Vec3d(-look.z,0,look.x);
+                Vec3d camera=feet.add(right.multiply(w[0])).subtract(look.multiply(w[1]*Math.cos(Math.toRadians(CrimsonErase.ROUND_DOWN))));
+                if(at!=null)assertEquals(0,at.distanceTo(camera),2e-3);at=camera;
+                assertTrue(camera.subtract(e.spot).dotProduct(f)>.7,"not before them: "+camera.subtract(e.spot).dotProduct(f));
+                assertTrue(w[1]>2&&w[1]<4.6,"it stands "+w[1]+" back");
+            }
         }
     }
     /** Its user's own fist goes out with its, and comes back. */

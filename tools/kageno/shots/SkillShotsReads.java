@@ -16,15 +16,21 @@ import static org.lwjgl.glfw.GLFW.*;
  * Epitaph shows them (CrimsonEpitaph.blows): it steps out of the ground each blow to come passes over, stays near, turns
  * its camera after the nearest of those taken, and strikes back once a few have gone by and none is about to land. All of
  * it through the game's own keys, as a hand would press them. What became of each blow is logged (met it, or missed).
+ * <p>
+ * (2.240.0) "behind=N": from the shot tick N on it goes round behind the nearest of them instead, out of the way of what
+ * is to come, and strikes the brand on its back as soon as a basic attack goes into it (KingCrimsonRules.strikesBack);
+ * the camera is the game's own from then on (as "FREECAM"), and it stands still. It does not strike by R then.
  */
 final class SkillShotsReads {
-    interface Keys {void key(int key,boolean down);void click(boolean down);}
+    interface Keys {void key(int key,boolean down);void click(boolean down);void free();}
     private final MinecraftClient mc=MinecraftClient.getInstance();private final Keys keys;private final StringBuilder log;
     /** The camera's way as the last tick had it and as this one has (NaN: it is not turned here). */
     private float was=Float.NaN,yaw=Float.NaN;
     private boolean w,a,s,d,clicked,punched;private int way=-1,kept,gone,rest,hold;private Vec3d start;private float health;
     private final java.util.Set<Long> landed=new java.util.HashSet<>();private int met,missed;
-    SkillShotsReads(Keys keys,StringBuilder log){this.keys=keys;this.log=log;}
+    /** The shot tick it goes behind them from (-1: it does not), and when it struck there (0: not yet). */
+    private final int behind;private int struck;
+    SkillShotsReads(Keys keys,StringBuilder log,int behind){this.keys=keys;this.log=log;this.behind=behind;}
 
     void stop(){press(-1,0);if(clicked){keys.click(false);clicked=false;}if(punched){keys.key(GLFW_KEY_R,false);punched=false;}was=yaw=Float.NaN;}
     String said(){return String.format(Locale.ROOT,"%d of the blows foretold met the player, %d missed",met,missed);}
@@ -42,6 +48,7 @@ final class SkillShotsReads {
 
     void tick(int age){
         var me=mc.player;if(me==null)return;Vec3d at=me.getPos();if(start==null){start=at;health=me.getHealth();}
+        if(struck>0){if(clicked&&age>struck+1){keys.click(false);clicked=false;}return;}
         // whom it took, and all that is still to come of them
         var foes=new ArrayList<LivingEntity>();var blows=new ArrayList<double[]>();LivingEntity nearest=null;
         for(var e:mc.world.getEntities())if(e instanceof LivingEntity l&&l!=me&&l.isAlive()){
@@ -62,7 +69,20 @@ final class SkillShotsReads {
         double far=nearest.getPos().subtract(at).horizontalLength();int soon=99;for(var b:blows)if(on(b,at.x,at.z))soon=Math.min(soon,(int)b[0]);
         if(hold>0){hold--;press(-1,0);return;}
         if(rest>0)rest--;
-        if(gone>=2&&rest==0&&soon>12&&far<2.9&&Math.abs(MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(-(nearest.getX()-at.x),nearest.getZ()-at.z))-yaw))<30){
+        boolean goes=behind>=0&&age>=behind;
+        if(goes&&dev.sangwoo.celestialfall.stand.KingCrimsonRules.strikesBack(nearest.getX()-at.x,nearest.getY()-at.y,nearest.getZ()-at.z,nearest.getWidth()/2,nearest.getYaw(),yaw,-.35)){
+            press(-1,0);keys.click(true);clicked=true;struck=age;was=yaw=Float.NaN;keys.free();
+            log.append(String.format(Locale.ROOT,"  reads: strikes its back at %d, %.2f from it%n",age,far));return;
+        }
+        // (round it, not through it: a point on the way to its back, as far off as it goes round)
+        Vec3d back=null;
+        if(goes){
+            double fx=-Math.sin(Math.toRadians(nearest.getYaw())),fz=Math.cos(Math.toRadians(nearest.getYaw())),rx=at.x-nearest.getX(),rz=at.z-nearest.getZ();
+            double turn=Math.atan2(rx*-fz-rz*-fx,rx*-fx+rz*-fz),step=Math.min(Math.abs(turn),Math.toRadians(60))*-Math.signum(turn),r=Math.abs(turn)<Math.toRadians(40)?2.1:2.7,l=Math.max(.01,Math.hypot(rx,rz));
+            double c=Math.cos(-step),s1=Math.sin(-step),nx=(rx*c-rz*s1)/l,nz=(rx*s1+rz*c)/l;
+            back=nearest.getPos().add(nx*r,0,nz*r);
+        }
+        if(behind<0&&gone>=2&&rest==0&&soon>12&&far<2.9&&Math.abs(MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(-(nearest.getX()-at.x),nearest.getZ()-at.z))-yaw))<30){
             keys.key(GLFW_KEY_R,true);punched=true;gone=0;rest=50;hold=12;press(-1,0);log.append("  reads: strikes back at ").append(age).append('\n');return;
         }
         // which way: out of every blow's ground by the time it lands, near them, not through them, not away from the place
@@ -71,7 +91,8 @@ final class SkillShotsReads {
             double r=Math.toRadians(yaw+i*45),ux=i<0?0:-Math.sin(r),uz=i<0?0:Math.cos(r),cost=i==way?0:.9;if(i<0)cost+=.2;
             for(var b:blows)if(b[0]>=0&&b[0]<=20){double n=Math.min(b[0],9)*PACE;if(on(b,at.x+ux*n,at.z+uz*n))cost+=40*(1-b[0]/28);}
             double ex=at.x+ux*PACE*6,ez=at.z+uz*PACE*6;
-            for(var e:foes){double q=Math.hypot(e.getX()-ex,e.getZ()-ez);cost+=e==nearest?(gone>=2&&soon>12?Math.max(0,q-2.2)*2.2:Math.pow(q-3.1,2)*.5):0;if(q<1.3)cost+=(1.3-q)*8;}
+            if(back!=null){double n=Math.min(6*PACE,Math.hypot(back.x-at.x,back.z-at.z));cost+=Math.hypot(back.x-at.x-ux*n,back.z-at.z-uz*n)*6;ex=at.x+ux*n;ez=at.z+uz*n;}
+            for(var e:foes){double q=Math.hypot(e.getX()-ex,e.getZ()-ez);cost+=e==nearest?back!=null?0:(behind<0&&gone>=2&&soon>12?Math.max(0,q-2.2)*2.2:Math.pow(q-3.1,2)*.5):0;if(q<1.3)cost+=(1.3-q)*8;}
             double out=Math.hypot(ex-start.x,ez-start.z);if(out>5)cost+=(out-5)*2;
             if(cost<best){best=cost;go=i;}
         }

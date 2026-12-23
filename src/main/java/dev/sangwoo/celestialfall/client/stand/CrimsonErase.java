@@ -52,7 +52,7 @@ import static dev.sangwoo.celestialfall.combat.MotionPose.*;
  * (2.240.0) The basic attack into the brand on the back of one the Epitaph has caught (KingCrimsonErase.strike: {@link
  * Erase#back}) is one of these from its second step on, with no time erased: {@link #strike} begins it here at once for its
  * user, the stand flies at that back from their shoulder ({@link CrimsonBackstab}: how it and whom it strikes move), its user
- * steps up beside it, and their camera goes round to the side as the arm goes through.
+ * steps up beside it, and the camera of both goes round before them to one side as the arm goes through.
  */
 public final class CrimsonErase {
     /** Stopped short, seconds until the stand has let go of what it did, and is back at its user's shoulder. */
@@ -82,6 +82,14 @@ public final class CrimsonErase {
      * a stand of their own out: it floats behind their right shoulder, and stood between a camera there and all of it.
      */
     static final double VIEW_PAST=3.5;
+    /**
+     * (2.240.0) The same for a blow into a back, for its user and for whom it goes into, who see it from the same place: the
+     * ways the camera may look for a user behind them to their left (degrees from the way they face, to the right; a user to
+     * their right: the other way round), before them to one side first, so that its fist comes out of their chest toward it;
+     * how far it is from what it is on, and how far behind them that is (blocks), how far down it looks (degrees), and how
+     * much lower than their eyes it is, as they are on their knees (blocks).
+     */
+    static final float[] ROUND={-116,116,-72,72,-28,0};static final double ROUND_OFF=3.1,ROUND_ON=.4;static final float ROUND_DOWN=12,ROUND_LOW=.6f;
     /** Its arm out of them, the camera turns onto them and stands behind its user again, unless its user has turned it: after how long, and how long that takes (seconds). */
     static final float VIEW_STAYS=.05f,VIEW_BACK=.6f;
     /** In the shift lock, whose body faces the camera's way: how long its user, held looking at them until then, takes to turn to it (seconds). */
@@ -128,6 +136,8 @@ public final class CrimsonErase {
         int thrown;
         /** The local player's camera as time jumped (NaN: not turned, or theirs again): which way it looks, the way it first did, and how far to their right it stands. */
         float viewYaw=Float.NaN,viewFrom,viewShoulder;double viewNear=VIEW_NEAR;
+        /** (2.240.0) The way it is to look in the end, if that is not the way its user looks at them (whom a blow went into: the way they face). */
+        float viewTo=Float.NaN;
         /** (2.240.0) The blow into the brand on their back: no time is erased for it (its clock since the jump is its age). */
         boolean back;
         /** How long it flies at them here (seconds); whether the server has told of it here, and since when (this client's ticks). */
@@ -136,7 +146,7 @@ public final class CrimsonErase {
         Vec3d spotWas=Vec3d.ZERO;float yawWas,movedAt=Float.NaN;
         /** Heard here: it goes at them; their knees, and their hands, on the ground. */
         boolean goesHeard,kneesHeard,handsHeard;
-        /** Its user's camera, going round to the side: its clock as it begins (NaN: it does not), the way it looked then and is to look down, the way it was to look and looked in the frame it last went on in, how far its user has turned it themselves, and its clock as they took it back (NaN: not). */
+        /** The local player's camera, its user's or that of whom it goes into, going round to the side: its clock as it begins (NaN: it does not), the way it looked then and is to look down, the way it was to look and looked in the frame it last went on in, how far its user has turned it themselves, and its clock as they took it back (NaN: not). */
         float viewAt=Float.NaN,viewBase,viewBasePitch,viewPitch,viewPlan,viewPlanPitch,viewLooks,viewOff,viewOffPitch,viewLeft=Float.NaN;long viewFrame=-99;
         /** Seconds since this client began to draw it, {@code u} seconds on. */
         float seen(float u){return u-serverAge/20f;}
@@ -253,8 +263,8 @@ public final class CrimsonErase {
         e.target=w.target;e.act=w.act;e.spot=w.spot;e.yaw=w.yaw;e.from=w.from;e.fromYaw=w.fromYaw;e.to=w.to;e.lookYaw=w.lookYaw;e.lookPitch=w.lookPitch;
         if(mc.world.getEntityById(e.target) instanceof LivingEntity l)e.height=l.getHeight();
         if(first){
-            if(mc.player!=null&&mc.player.getId()==e.target&&w.torn==KingCrimsonErase.NEVER)holds=e;
-            if(CrimsonPunch.own(mc,id)&&w.type==KingCrimsonErase.JUMPED)view(e,mc.player);
+            if(mc.player!=null&&mc.player.getId()==e.target&&w.torn==KingCrimsonErase.NEVER){holds=e;if(w.type==KingCrimsonErase.JUMPED)round(e,mc.player,e.spot);}
+            if(CrimsonPunch.own(mc,id)&&w.type==KingCrimsonErase.JUMPED)round(e,mc.player,e.to);
         }
         if(w.jumped!=KingCrimsonErase.NEVER&&!e.jumped()){
             boolean now=w.type==KingCrimsonErase.JUMPED;
@@ -301,17 +311,12 @@ public final class CrimsonErase {
             else{l.setBodyYaw(e.yaw);l.prevBodyYaw=e.yaw;}
         }
     }
-    /**
-     * The local player's camera is where it shows whom it holds, and its arm in them, beside its user (in the first person they
-     * look at them): there at once as time jumps; for a blow into a back it goes round to there ({@link #round}).
-     */
+    /** The local player's camera is, as time jumps, where it shows whom it holds, and its arm in them, beside its user (in the first person they look at them). */
     private static void view(Erase e,PlayerEntity user){
         var c=BotandCamera.STATE;float pitch=MathHelper.clamp(e.lookPitch*VIEW_DOWN,VIEW_LEAST,VIEW_MOST);
-        if(!e.back){
-            c.yaw=e.lookYaw;c.pitch=MathHelper.clamp(e.lookPitch,-80,80);
-            if(c.firstPerson())return;
-            c.pitch=pitch;c.collisionDistance=c.distance;
-        }
+        c.yaw=e.lookYaw;c.pitch=MathHelper.clamp(e.lookPitch,-80,80);
+        if(c.firstPerson())return;
+        c.pitch=pitch;c.collisionDistance=c.distance;
         Vec3d eye=e.to.add(0,user.getStandingEyeHeight(),0);double most=-1;
         boolean theirs=user.getWorld().getEntityById(e.target) instanceof dev.sangwoo.celestialfall.stand.StandHolder h&&h.botand$isStandOut();
         for(int i=0;i<VIEWS.length;i++){
@@ -319,11 +324,31 @@ public final class CrimsonErase {
             if(clear>most+1e-3){most=clear;e.viewYaw=e.viewFrom=w[0];e.viewShoulder=w[1];e.viewNear=near;}
             if(clear>=VIEW_CLEAR)break;
         }
-        if(!e.back){c.yaw=e.viewYaw;return;}
-        e.viewAt=Math.max(VIEW_FROM,e.since(0));e.viewBase=e.viewYaw=c.yaw;e.viewBasePitch=e.viewLooks=c.pitch;e.viewPitch=pitch;
+        c.yaw=e.viewYaw;
+    }
+    /**
+     * (a blow into a back) From now on the camera of {@code who}, the local player, who is to stand at {@code feet} through it (its
+     * user, or whom it goes into), goes round to where it shows both ({@link #round(Erase,float,float)}).
+     */
+    private static void round(Erase e,PlayerEntity who,Vec3d feet){
+        var c=BotandCamera.STATE;boolean theirs=who.getWorld().getEntityById(e.target) instanceof dev.sangwoo.celestialfall.stand.StandHolder h&&h.botand$isStandOut();
+        Vec3d eye=feet.add(0,who.getStandingEyeHeight()-ROUND_LOW,0);double most=-1;
+        for(int i=0;i<ROUND.length;i++){
+            float yaw=MathHelper.wrapDegrees(e.yaw+side(e)*ROUND[i<2&&past(e,theirs)?1-i:i]);double[] at=round(e,feet,yaw);
+            double clear=BotandCamera.clear(eye,yaw,ROUND_DOWN,at[0],Math.min(c.distance,at[1]));
+            if(clear>most+1e-3){most=clear;e.viewFrom=yaw;e.viewShoulder=(float)at[0];e.viewNear=at[1];}
+            if(clear>=VIEW_CLEAR)break;
+        }
+        if(feet==e.spot)e.viewTo=e.yaw;
+        e.viewAt=Math.max(VIEW_FROM,e.since(0));e.viewBase=e.viewYaw=c.yaw;e.viewBasePitch=e.viewLooks=c.pitch;e.viewPitch=ROUND_DOWN;
+    }
+    /** Where the camera that looks {@code yaw} is from one at {@code feet} for it: {how far to their right, how far back from them}, ROUND_OFF from what it is on. */
+    static double[] round(Erase e,Vec3d feet,float yaw){
+        Vec3d on=e.spot.subtract(Vec3d.fromPolar(0,e.yaw).multiply(ROUND_ON)).subtract(feet),l=Vec3d.fromPolar(0,yaw);
+        return new double[]{on.x*-l.z+on.z*l.x,(ROUND_OFF-on.x*l.x-on.z*l.z)/Math.cos(Math.toRadians(ROUND_DOWN))};
     }
     /** Which side of whom it holds its user stands on, seen from behind them (1: their left, -1: their right). */
-    private static float side(Erase e){Vec3d f=Vec3d.fromPolar(0,e.yaw);return (e.to.x-e.spot.x)*-f.z+(e.to.z-e.spot.z)*f.x>0?-1:1;}
+    static float side(Erase e){Vec3d f=Vec3d.fromPolar(0,e.yaw);return (e.to.x-e.spot.x)*-f.z+(e.to.z-e.spot.z)*f.x>0?-1:1;}
     /** Whether the first way to look is from their left past its user: they have a stand out ({@code theirs}), which the first of {@link #VIEWS} would have before it. */
     private static boolean past(Erase e,boolean theirs){return theirs&&side(e)>0;}
     /** The {@code i}th of {@link #VIEWS} to try. */
@@ -711,14 +736,24 @@ public final class CrimsonErase {
 
     /** How far on its way back behind its user their camera is {@code u} seconds after the jump (0 to 1). */
     private static float back(Erase e,float u){float from=e.released();return Float.isNaN(from)?0:smooth((u-from-VIEW_STAYS)/VIEW_BACK);}
+    /** The one the local player's camera has a place for: the blow into their own back, or theirs (null: none). */
+    private static Erase viewed(float delta){
+        var p=MinecraftClient.getInstance().player;if(p==null||ERASES.isEmpty())return null;
+        for(var e:ERASES.values())if(e.back&&e.target==p.getId()&&!Float.isNaN(e.viewAt)&&(!Float.isNaN(e.viewYaw)||beside(e,e.since(delta))>0))return e;
+        return ERASES.get(p.getUuid());
+    }
+    /** (a blow into a back) How much lower than the local player's eyes their camera looks from (blocks). */
+    public static double cameraLow(float delta){
+        var e=viewed(delta);return e==null||!e.back||e.viewShoulder==0?0:ROUND_LOW*beside(e,e.since(delta));
+    }
     /** How far to the right of the local player their camera stands ({@code base}: without this). */
     public static double cameraShoulder(double base,float delta){
-        var e=own();if(e==null||!e.jumped()||e.viewShoulder==0)return base;
+        var e=viewed(delta);if(e==null||!e.jumped()||e.viewShoulder==0)return base;
         return base+(e.viewShoulder-base)*beside(e,e.since(delta));
     }
     /** How far back from the local player their camera stands ({@code base}: without this). */
     public static double cameraDistance(double base,float delta){
-        var e=own();if(e==null||!e.jumped()||e.viewShoulder==0||base<=e.viewNear)return base;
+        var e=viewed(delta);if(e==null||!e.jumped()||e.viewShoulder==0||base<=e.viewNear)return base;
         return base+(e.viewNear-base)*beside(e,e.since(delta));
     }
     /** How much of its place beside whom it holds their camera has {@code u} seconds after the jump (0 to 1). */
@@ -729,20 +764,20 @@ public final class CrimsonErase {
     }
     /** Which way the local player's camera, looking {@code yaw} now, is to look this frame: onto whom it held, once its arm is out of them (NaN: as it does; for good once its user has turned it themselves). */
     public static float cameraTurn(float yaw,float delta){
-        var e=own();if(e==null||Float.isNaN(e.viewYaw))return Float.NaN;
+        var e=viewed(delta);if(e==null||Float.isNaN(e.viewYaw))return Float.NaN;
         if(e.back)return round(e,yaw,delta);
         if(Math.abs(MathHelper.wrapDegrees(yaw-e.viewYaw))>.05f){e.viewYaw=Float.NaN;return Float.NaN;}
         float k=back(e,e.since(delta));if(k<=0)return Float.NaN;
         float at=MathHelper.wrapDegrees(e.viewFrom+MathHelper.wrapDegrees(e.lookYaw-e.viewFrom)*k);
         e.viewYaw=k<1?at:Float.NaN;return at;
     }
-    /** (the blow into a back) The way its user's camera is to look {@code u} seconds on, whatever they turn it themselves: {yaw, pitch}. */
+    /** (the blow into a back) The way that camera is to look {@code u} seconds on, whatever they turn it themselves: {yaw, pitch}. */
     static float[] planned(Erase e,float u){
-        float there=smooth((u-e.viewAt)/VIEW_ROUND);
-        return new float[]{e.viewBase+MathHelper.wrapDegrees(e.viewFrom-e.viewBase)*there+MathHelper.wrapDegrees(e.lookYaw-e.viewFrom)*back(e,u),e.viewBasePitch+(e.viewPitch-e.viewBasePitch)*there};
+        float there=smooth((u-e.viewAt)/VIEW_ROUND),to=Float.isNaN(e.viewTo)?e.lookYaw:e.viewTo;
+        return new float[]{e.viewBase+MathHelper.wrapDegrees(e.viewFrom-e.viewBase)*there+MathHelper.wrapDegrees(to-e.viewFrom)*back(e,u),e.viewBasePitch+(e.viewPitch-e.viewBasePitch)*there};
     }
     /**
-     * (the blow into a back) The camera goes round to the side as it strikes, and behind its user again once its arm is out:
+     * (the blow into a back) The camera goes round to the side as it strikes, and behind them again once its arm is out:
      * this frame's part of that way is put on top of however they turn it themselves, a little; far, and it is theirs.
      */
     private static float round(Erase e,float yaw,float delta){

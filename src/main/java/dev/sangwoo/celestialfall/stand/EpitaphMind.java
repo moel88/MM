@@ -21,7 +21,8 @@ import static dev.sangwoo.celestialfall.stand.KingCrimsonRules.*;
  * elsewhere by then. It aims at where the one it fights will be as far as can be told from now ({@link Foe}): one who
  * stands still or runs straight on is struck, one who turns away after it made up its mind is not. Only something that
  * takes hold of the body breaks it off (KingCrimsonEpitaph), and then it begins afresh ({@link #begin}): it goes for as long
- * first, so that no key is ever pressed that was not foreseen.
+ * first, so that no key is ever pressed that was not foreseen. As H catches it, its body stays as it was for as long, neither
+ * walking nor turning ({@link #still}): as late as a player's, whose keys are all on their way then.
  * <p>
  * It fights as a player does: it runs up to them (round what is in the way), strikes with its character's basic attack, now
  * and then with a skill ({@link EpitaphKit}), waits a moment after a combo circling them, and does not crowd them with the
@@ -75,6 +76,8 @@ final class EpitaphMind {
 
     private final Fighter who;private final Land land;private final List<EpitaphMind> band;private final Random random;
     final long end;
+    /** The last tick at which its body stays where it is and as it faces (KingCrimsonEpitaph: H's first EPITAPH_DELAY). */
+    long still=Long.MIN_VALUE;
     private EpitaphKit.Basic basic;private Swings.Combo line;
     private double x,y,z,vx,vy,vz;private float yaw,pitch;private boolean ground;
     /** The tick it began at, and the last it has made up its mind about. */
@@ -166,10 +169,11 @@ final class EpitaphMind {
             }
         }
         // (it keeps facing the way it strikes until its blow has landed, or goes on turning to them as long as its skill lets it)
-        boolean fixed=art==null?t<=contact:art.turns>0?t>pressed+art.turns:t<=contact&&art.use!=EpitaphKit.Use.SELF;
+        boolean waits=t<=still;if(waits){wx=wz=0;run=false;}
+        boolean fixed=waits||(art==null?t<=contact:art.turns>0?t>pressed+art.turns:t<=contact&&art.use!=EpitaphKit.Use.SELF);
         if(!fixed)yaw+=(float)Math.max(-rate,Math.min(rate,turn(want-yaw)*(held?1:.5)));
         float down=(float)Math.max(-60,Math.min(60,-Math.toDegrees(Math.atan2(f[1]+1.05-(y+1.62),Math.max(.6,d)))));
-        pitch+=(down-pitch)*.5f;
+        if(!waits)pitch+=(down-pitch)*.5f;
         go(t,wx,wz);
         boolean blow=t==contact&&contact>born;
         return new Step(t,x,y,z,(float)turn(yaw),pitch,ground,run&&Math.hypot(vx,vz)>pace*.6,act,code,swing,blow,false,done);
@@ -238,7 +242,7 @@ final class EpitaphMind {
     /** One tick of its walk, wanting to go {@code wx, wz} blocks in it. */
     private void go(long t,double wx,double wz){
         // (kept apart from the others taken, where they will be then)
-        for(var m:band){
+        if(t>still)for(var m:band){
             if(m==this||m.line==null)continue;
             double ox=x-m.x,oz=z-m.z,o=Math.hypot(ox,oz);
             if(o<1.5&&Math.abs(y-m.y)<2){double k=(1.5-o)*.12;if(o<1e-3){ox=circle;oz=.3;o=1;}wx+=ox/o*k;wz+=oz/o*k;}

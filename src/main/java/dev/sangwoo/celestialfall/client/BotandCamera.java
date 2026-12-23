@@ -304,6 +304,9 @@ public final class BotandCamera {
         // held where they stood: their camera goes with the body they see
         var thrown=dev.sangwoo.celestialfall.client.xchara.CloneClient.offset(mc.player,delta);
         if(thrown!=null)eye=eye.add(thrown);
+        // (2.240.0) lower, while its arm is through someone on their knees
+        double low=dev.sangwoo.celestialfall.client.stand.CrimsonErase.cameraLow(delta);
+        if(low>1e-3)eye=eye.add(0,-low,0);
         // (2.235.0) nearer while King Crimson holds someone for them
         double length=dev.sangwoo.celestialfall.client.stand.CrimsonErase.cameraDistance(STATE.distance,delta);
         var offset=STATE.offset(length,shoulder(delta));
