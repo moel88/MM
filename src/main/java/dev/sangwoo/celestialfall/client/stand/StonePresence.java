@@ -178,21 +178,9 @@ public final class StonePresence {
             // (2.199.0) the rush: the afterimages of its flying arms, pale blue, each a body of its own (2.212.0: and its beatdown's rush's)
             if(rush!=null||s.beat!=null){
                 for(int i=0;i<StoneRush.PHANTOMS.length;i++){
-                    if(s.arms[i]==null)s.arms[i]=new StonePuppet(mc.world);
-                    var arm=s.arms[i];arm.skin=s.puppet.skin;
-                    java.util.Arrays.fill(arm.look.weights,0);
-                    float a=(rush!=null?StoneRush.phantom(rush,i,delta,arm.look):StoneBeatdown.phantom(s.beat,i,delta,arm.look))*look.alpha;if(a<.02f)continue;
-                    arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
-                    arm.look.red=StoneRush.RED;arm.look.green=StoneRush.GREEN;arm.look.blue=StoneRush.BLUE;arm.look.solid=false;
-                    // (2.216.0, the clip's: its many arms see-through, pale lavender, fainter, no glow) its beatdown's
-                    if(rush==null){arm.look.alpha=a*GHOST_SEEN;arm.look.red=GHOST_ARM_RED;arm.look.green=GHOST_ARM_GREEN;arm.look.blue=GHOST_ARM_BLUE;}
-                    arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
-                    // (2.215.0) its beatdown's: its flying arms from where its acting has its shoulders
-                    arm.look.acted=look.acted;if(look.acted)System.arraycopy(look.act,0,arm.look.act,0,look.act.length);
-                    arm.age=s.puppet.age;
-                    var b=StoneRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
+                    var arm=arm(s,rush,i,delta);if(arm==null)continue;var b=arm.getPos();
                     // added light, lit by themselves (StoneFreeRenderer), as Crazy Diamond's
-                    dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                    dispatcher.render(arm,b.x-cam.x,b.y-cam.y,b.z-cam.z,arm.getYaw(),delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
                 }
             }
             // (2.222.0) its basic attack's strikes: faint blue afterimages of the whole stand a moment behind it, each a body
@@ -294,6 +282,36 @@ public final class StonePresence {
         if(look.reach<=0)return box;
         var at=puppet.getPos();
         return box.union(new net.minecraft.util.math.Box(at,at.add(look.toX,look.toY,look.toZ)).expand(.6));
+    }
+    /** One of its rush's flying arms (no rush: its beatdown's, 2.212.0) as it is this frame, put where it is by the body {@code s} has (null: that one does not show). */
+    private static StonePuppet arm(Presence s,StandRush.Rush rush,int i,float delta){
+        if(s.arms[i]==null)s.arms[i]=new StonePuppet(MinecraftClient.getInstance().world);
+        var arm=s.arms[i];arm.skin=s.puppet.skin;var look=s.puppet.look;
+        java.util.Arrays.fill(arm.look.weights,0);
+        float a=(rush!=null?StoneRush.phantom(rush,i,delta,arm.look):StoneBeatdown.phantom(s.beat,i,delta,arm.look))*look.alpha;if(a<.02f)return null;
+        arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
+        arm.look.red=StoneRush.RED;arm.look.green=StoneRush.GREEN;arm.look.blue=StoneRush.BLUE;arm.look.solid=false;
+        // (2.216.0, the clip's: its many arms see-through, pale lavender, fainter, no glow) its beatdown's
+        if(rush==null){arm.look.alpha=a*GHOST_SEEN;arm.look.red=GHOST_ARM_RED;arm.look.green=GHOST_ARM_GREEN;arm.look.blue=GHOST_ARM_BLUE;}
+        arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
+        // (2.215.0) its beatdown's: its flying arms from where its acting has its shoulders
+        arm.look.acted=look.acted;if(look.acted)System.arraycopy(look.act,0,arm.look.act,0,look.act.length);
+        arm.age=s.puppet.age;
+        var b=StoneRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
+        return arm;
+    }
+    /** (2.239.0) A stand of this kind beside a body of its own that is not in the world, there from the start and drawn by whoever has it (StandDouble). */
+    static StandDouble doubled(PlayerEntity p){
+        var s=new Presence(p,MinecraftClient.getInstance());s.since=Long.MIN_VALUE/4;
+        return new StandDouble(){
+            @Override public void follow(PlayerEntity p){s.follow(p);s.puppet.age++;}
+            @Override public void place(PlayerEntity p,float delta,java.util.function.Consumer<net.minecraft.entity.Entity> bodies){
+                var look=s.puppet.look;var rush=s.place(p,delta,look);if(look.alpha<.003f)return;
+                bodies.accept(s.puppet);if(rush==null)return;
+                s.body=new StandPresence.Body(s.puppet.getPos(),s.puppet.getYaw(),look.scale);
+                for(int i=0;i<StoneRush.PHANTOMS.length;i++){var arm=arm(s,rush,i,delta);if(arm!=null)bodies.accept(arm);}
+            }
+        };
     }
     /**
      * The blue aura's bearers this frame: each stand that shows and its user, as strong as its glow (none round one

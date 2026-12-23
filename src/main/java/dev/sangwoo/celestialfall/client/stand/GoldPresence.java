@@ -165,14 +165,8 @@ public final class GoldPresence {
             // the muda rush (2.147.0): the afterimages of its flying arms, golden, each a body of its own
             if(rush!=null){
                 for(int i=0;i<GoldRush.PHANTOMS.length;i++){
-                    if(s.arms[i]==null)s.arms[i]=new GoldPuppet(mc.world);
-                    var arm=s.arms[i];
-                    float a=GoldRush.phantom(rush,i,delta,arm.look)*look.alpha;if(a<.02f)continue;
-                    arm.look.armsOnly=true;arm.look.ghost=false;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
-                    arm.look.red=GoldRush.RED;arm.look.green=GoldRush.GREEN;arm.look.blue=GoldRush.BLUE;
-                    arm.age=s.puppet.age;arm.skin=s.puppet.skin;
-                    var b=GoldRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
-                    dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),dispatcher.getLight(arm,delta));
+                    var arm=arm(s,rush,i,delta);if(arm==null)continue;var b=arm.getPos();
+                    dispatcher.render(arm,b.x-cam.x,b.y-cam.y,b.z-cam.z,arm.getYaw(),delta,c.matrixStack(),c.consumers(),dispatcher.getLight(arm,delta));
                 }
             }
             // (2.150.0) the beatdown's rush: afterimages of its arms, leaning as it leans (2.161.3: its own eighteen, see-through
@@ -222,6 +216,30 @@ public final class GoldPresence {
             }
             look.set(ghost);s.put(p,delta,look,s.front?s.shape:null);
         }
+    }
+    /** One of its rush's flying arms as it is this frame, put where it is by the body {@code s} has (null: that one does not show). */
+    private static GoldPuppet arm(Presence s,StandRush.Rush rush,int i,float delta){
+        if(s.arms[i]==null)s.arms[i]=new GoldPuppet(MinecraftClient.getInstance().world);
+        var arm=s.arms[i];var look=s.puppet.look;
+        float a=GoldRush.phantom(rush,i,delta,arm.look)*look.alpha;if(a<.02f)return null;
+        arm.look.armsOnly=true;arm.look.ghost=false;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
+        arm.look.red=GoldRush.RED;arm.look.green=GoldRush.GREEN;arm.look.blue=GoldRush.BLUE;
+        arm.age=s.puppet.age;arm.skin=s.puppet.skin;
+        var b=GoldRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
+        return arm;
+    }
+    /** (2.239.0) A stand of this kind beside a body of its own that is not in the world, there from the start and drawn by whoever has it (StandDouble). */
+    static StandDouble doubled(PlayerEntity p){
+        var s=new Presence(p,MinecraftClient.getInstance());s.since=Long.MIN_VALUE/4;
+        return new StandDouble(){
+            @Override public void follow(PlayerEntity p){s.follow(p);s.puppet.age++;}
+            @Override public void place(PlayerEntity p,float delta,java.util.function.Consumer<net.minecraft.entity.Entity> bodies){
+                var look=s.puppet.look;var rush=s.place(p,delta,look);if(look.alpha<.003f)return;
+                bodies.accept(s.puppet);if(rush==null)return;
+                s.body=new StandPresence.Body(s.puppet.getPos(),s.puppet.getYaw(),look.scale);
+                for(int i=0;i<GoldRush.PHANTOMS.length;i++){var arm=arm(s,rush,i,delta);if(arm!=null)bodies.accept(arm);}
+            }
+        };
     }
     /**
      * The golden aura's bearers this frame: each stand that shows and its user, as strong as its glow (none round one

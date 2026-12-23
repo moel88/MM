@@ -89,14 +89,16 @@ class CooldownHudTest {
         for(int slot=0;slot<=CooldownHud.STONE_SEW;slot++)
             if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE&&slot!=CooldownHud.FINGER&&slot!=CooldownHud.TIME_STOP&&slot!=CooldownHud.BEATDOWN&&slot!=CooldownHud.STONE_SEW)assertFalse(CooldownHud.shows(slot,"stone_free"),"slot "+slot);
     }
-    /** King Crimson, besides the dash and the evade: (2.235.0) R's box, named for which of the two it rests from; (2.236.0) Y's, its user's clone, in the inhale's. */
-    @Test void kingCrimsonHasHisRAndHisY(){
+    /** King Crimson, besides the dash and the evade: (2.235.0) R's box, named for which of the two it rests from; (2.236.0) Y's, its user's clone, in the inhale's; (2.239.0) H's, the Epitaph, in the time stop's. */
+    @Test void kingCrimsonHasHisRHisYAndHisH(){
         assertTrue(CooldownHud.shows(CooldownHud.HEAVY,"king_crimson"));
         assertTrue(CooldownHud.shows(CooldownHud.INHALE,"king_crimson"));
+        assertTrue(CooldownHud.shows(CooldownHud.TIME_STOP,"king_crimson"));
         for(int slot=0;slot<=CooldownHud.STONE_SEW;slot++)
-            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE)assertFalse(CooldownHud.shows(slot,"king_crimson"),"slot "+slot);
+            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE&&slot!=CooldownHud.TIME_STOP)assertFalse(CooldownHud.shows(slot,"king_crimson"),"slot "+slot);
         assertEquals("시간 삭제",CooldownHud.TIME_ERASED);
         assertEquals("분신",CooldownHud.CLONE_LEFT);
+        assertEquals("에피타프",CooldownHud.EPITAPH);
     }
     @Test void theDashIsEveryones(){
         for(String stand:StandStats.ids())assertTrue(CooldownHud.shows(CooldownHud.DASH,stand),stand);
@@ -118,6 +120,8 @@ class CooldownHudTest {
             if(slot==CooldownHud.TIME_STOP&&stand.equals("crazy_diamond")){assertTrue(CooldownHud.shows(slot,stand));continue;}
             // (2.208.0) and Stone Free's H's, the net drawn tight (its own cooldown, not one the server keeps)
             if(slot==CooldownHud.TIME_STOP&&stand.equals("stone_free")){assertTrue(CooldownHud.shows(slot,stand));continue;}
+            // (2.239.0) and King Crimson's H's, the Epitaph (its own cooldown, not one the server keeps)
+            if(slot==CooldownHud.TIME_STOP&&stand.equals("king_crimson")){assertTrue(CooldownHud.shows(slot,stand));continue;}
             // (2.212.0) and the beatdown's is Stone Free's G's too (its own cooldown, not one the server keeps)
             if(slot==CooldownHud.BEATDOWN&&stand.equals("stone_free")){assertTrue(CooldownHud.shows(slot,stand));continue;}
             assertEquals(stand.equals(skill.stand),CooldownHud.shows(slot,stand),skill+" for "+stand);

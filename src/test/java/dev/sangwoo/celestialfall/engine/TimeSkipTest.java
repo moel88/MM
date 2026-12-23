@@ -126,6 +126,7 @@ class TimeSkipTest {
         Map.entry("stand/GoldHeal",NO_ATTACK),Map.entry("stand/DiamondMode",NO_ATTACK),
         Map.entry("stand/StoneBody",NO_ATTACK),Map.entry("stand/StoneMobius",NO_ATTACK),
         Map.entry("stand/CrimsonClone",NO_ATTACK),Map.entry("stand/CrimsonWound","what its arm left in whom it struck"),
+        Map.entry("stand/CrimsonEpitaph",NO_ATTACK),
         Map.entry("xchara/WeakenClient",CALLED_OFF),Map.entry("xchara/PullClient",CALLED_OFF),Map.entry("xchara/CloneClient",CALLED_OFF),
         Map.entry("xchara/XCharaClient",CALLED_OFF),
         Map.entry("xchara/EraseClient",XCHARA_WORLD),Map.entry("xchara/BladeShot",XCHARA_WORLD),Map.entry("xchara/XSlash",XCHARA_WORLD),

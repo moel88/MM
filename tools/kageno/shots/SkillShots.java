@@ -560,6 +560,19 @@ public final class SkillShots implements ClientModInitializer {
                     dev.sangwoo.celestialfall.client.stand.CrimsonRush.describe(0),dev.sangwoo.celestialfall.client.stand.CrimsonBodies.trailing(),sv));
             }
         }
+        // (2.239.0) King Crimson's H: what its user knows of the time to come and what the last frame drew of it, and on the
+        // server the user's own ("on, start, end, ready, taken") and what is made of the stand-in ("driven, key held, ...").
+        if(mc.player!=null&&mc.world!=null&&age%4==0&&(dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.own()!=null||dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.localCaught())){
+            var server=mc.getServer();String sv="no server";
+            if(server!=null){
+                var sp=server.getPlayerManager().getPlayer(mc.player.getUuid());
+                sv="server "+java.util.Arrays.toString(dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.describe(sp))+" now "+server.getOverworld().getTime();
+                if(fakePlayer!=null)sv+=", fake's "+java.util.Arrays.toString(dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.describeTaken(fakePlayer))+String.format(Locale.ROOT," at %.2f %.2f %.2f health %.1f",fakePlayer.getX(),fakePlayer.getY(),fakePlayer.getZ(),fakePlayer.getHealth());
+                if(sp!=null)sv+=String.format(Locale.ROOT,", mine %.1f",sp.getHealth());
+            }
+            log.append(String.format(Locale.ROOT,"  epitaph at %d: %s; %s; here %.2f %.2f %.2f; %s%n",age,dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.describe(0),dev.sangwoo.celestialfall.client.stand.CrimsonFuture.describe(),
+                mc.player.getX(),mc.player.getY(),mc.player.getZ(),sv));
+        }
         // (2.202.0) Stone Free's Y, the body come undone into thread and the sewing: every tick while either shows, both as
         // drawn here ("on,age,used,left,holes,open,ended,why" and "on,age,stitched,healed,stopped"), their predictions,
         // how many bodies, pieces of thread, loose places, holes and stitches the last frame drew, how many bodies have

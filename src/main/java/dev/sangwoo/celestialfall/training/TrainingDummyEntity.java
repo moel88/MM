@@ -185,6 +185,8 @@ public final class TrainingDummyEntity extends PathAwareEntity implements Monste
         raisedUntil=until;combat.guard(true,now);syncCombat();
         return combat.guarding;
     }
+    /** (2.239.0) A double of one that is not in the world (the Epitaph shows it a second ahead: client.stand.CrimsonGhost): the punch it throws (0: none), and the world's tick it began. */
+    public void shows(int attack,long start){dataTracker.set(ATTACK,attack);dataTracker.set(ATTACK_START,start);dataTracker.set(GUARD,false);}
     /** (2.239.0) A punch the mind that plays it throws now (King Crimson's H). Returns whether it began. */
     public boolean strikes(long now){boolean did=combat.requestAttack(now);if(did)syncCombat();return did;}
     /** (2.134.0) Glitched (CombatManager.seal, X Chara's great X slash): it raises no guard for {@code ticks} (its guard, if up, goes down now). */

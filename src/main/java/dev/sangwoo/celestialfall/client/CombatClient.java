@@ -160,7 +160,7 @@ public final class CombatClient {
     }
     public static boolean connected(){return MapClient.enabled()&&ClientPlayNetworking.canSend(CombatManager.INPUT);}
     /** Nothing but walking goes through (and, dead and waiting to come back, DeathView, 2.107.0, not even that: only the view moves). */
-    public static boolean actionLocked(){var mc=MinecraftClient.getInstance();return MapClient.enabled()&&(DeathView.active()||CutsceneFlash.localGlowing()||StandClient.locked()||dev.sangwoo.celestialfall.client.stand.StandRush.localRushing()||dev.sangwoo.celestialfall.client.stand.StandInhale.localInhaling()||dev.sangwoo.celestialfall.client.stand.GoldHeal.localSelfing()||dev.sangwoo.celestialfall.client.stand.StoneBody.localSewing()||dev.sangwoo.celestialfall.client.stand.GoldTree.localHolding()||dev.sangwoo.celestialfall.client.stand.StandInhale.localHeld()||dev.sangwoo.celestialfall.client.stand.DiamondPunch.localHeld()||dev.sangwoo.celestialfall.client.stand.DiamondBreak.localHolding()||dev.sangwoo.celestialfall.client.stand.DiamondBreak.localLifted()||dev.sangwoo.celestialfall.client.stand.StoneLasso.localHolding()||dev.sangwoo.celestialfall.client.stand.StoneLasso.localHeld()||dev.sangwoo.celestialfall.client.stand.CrimsonErase.localErasing()||dev.sangwoo.celestialfall.client.stand.CrimsonErase.localHeld()||HitStunClient.localStunned()||mc.player!=null&&mc.world!=null&&snapshot(mc.player.getUuid()).locked(mc.world.getTime()));}
+    public static boolean actionLocked(){var mc=MinecraftClient.getInstance();return MapClient.enabled()&&(DeathView.active()||CutsceneFlash.localGlowing()||StandClient.locked()||dev.sangwoo.celestialfall.client.stand.StandRush.localRushing()||dev.sangwoo.celestialfall.client.stand.StandInhale.localInhaling()||dev.sangwoo.celestialfall.client.stand.GoldHeal.localSelfing()||dev.sangwoo.celestialfall.client.stand.StoneBody.localSewing()||dev.sangwoo.celestialfall.client.stand.GoldTree.localHolding()||dev.sangwoo.celestialfall.client.stand.StandInhale.localHeld()||dev.sangwoo.celestialfall.client.stand.DiamondPunch.localHeld()||dev.sangwoo.celestialfall.client.stand.DiamondBreak.localHolding()||dev.sangwoo.celestialfall.client.stand.DiamondBreak.localLifted()||dev.sangwoo.celestialfall.client.stand.StoneLasso.localHolding()||dev.sangwoo.celestialfall.client.stand.StoneLasso.localHeld()||dev.sangwoo.celestialfall.client.stand.CrimsonErase.localErasing()||dev.sangwoo.celestialfall.client.stand.CrimsonErase.localHeld()||dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.localCaught()||HitStunClient.localStunned()||mc.player!=null&&mc.world!=null&&snapshot(mc.player.getUuid()).locked(mc.world.getTime()));}
     /** The articulated rig drives this player (on the ground and in a jump or fall; not for sneaking, swimming, gliding, sleeping or riding). */
     public static boolean animate(AbstractClientPlayerEntity p) {
         return MapClient.enabled()&&p.isAlive()&&!p.isSpectator()&&!p.isSneaking()&&!p.isInSneakingPose()&&!p.isSwimming()&&!p.isFallFlying()&&!p.isSleeping()&&!p.hasVehicle()
@@ -188,7 +188,9 @@ public final class CombatClient {
             // (2.212.0) nor while Stone Free's has them (sewn to the wall as it ends)
             &&dev.sangwoo.celestialfall.client.stand.StoneBeatdown.running(mc.player)==null
             // (2.235.0) nor on King Crimson's arm (a grab: the server lets none evade off it)
-            &&!dev.sangwoo.celestialfall.client.stand.CrimsonErase.localHeld();
+            &&!dev.sangwoo.celestialfall.client.stand.CrimsonErase.localHeld()
+            // (2.239.0) nor out of their own hands by King Crimson's Epitaph (the server hears none of their keys)
+            &&!dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.localCaught();
     }
     public static boolean punch() {
         var mc=MinecraftClient.getInstance();
@@ -231,34 +233,62 @@ public final class CombatClient {
             // stopped in Star Platinum's time stop (2.67.0): its stride, its landing and its guard's ease stay where they
             // were, to go on as time moves again (the body holds its pose meanwhile, MotionPlayerModel)
             if(dev.sangwoo.celestialfall.client.stand.StandTimeStop.stopped(p))continue;
-            Movement m=MOVEMENT.computeIfAbsent(p.getUuid(),id->new Movement());
-            double dx=m.ready?p.getX()-m.x:0,dz=m.ready?p.getZ()-m.z:0,dy=m.ready?p.getY()-m.y:0;
-            m.x=p.getX();m.y=p.getY();m.z=p.getZ();m.ready=true;
-            // Airborne look and landings: a landing after a real fall dips the body, harder for a faster fall.
-            boolean ground=p.isOnGround();
-            m.previousVy=m.vy;m.vy=Math.abs(dy)>3?0:(float)dy;m.previousAir=m.air;m.air=approach(m.air,ground?0:1,.5f);
-            if(!ground)m.fall=Math.min(m.fall,m.vy);
-            else{if(!m.grounded&&m.fall<-.3f){m.landAt=now;m.landPower=Math.min(1,.35f+(-m.fall-.3f)/.6f);}m.fall=0;}
-            m.grounded=ground;
-            double distance=Math.hypot(dx,dz);if(distance>1.5)distance=0;
-            double yaw=Math.toRadians(p.getYaw()),f=-Math.sin(yaw)*dx+Math.cos(yaw)*dz,side=Math.cos(yaw)*dx+Math.sin(yaw)*dz;
-            m.previousPhase=m.phase;m.previousAmount=m.amount;m.previousGuard=m.guard;m.previousTravel=m.travel;
-            float speed=(float)Math.min(1,distance/.2);
-            m.amount=approach(m.amount,p.isOnGround()?speed:0,.35f);
-            m.travel=approach(m.travel,speed,.35f);
-            if(distance>.005) {m.forward=approach(m.forward,(float)(f/Math.max(distance,.001)),.35f);m.side=approach(m.side,(float)(side/Math.max(distance,.001)),.35f);}
-            m.sprint=approach(m.sprint,p.isSprinting()?1:0,.25f);
-            if(p.isOnGround())m.phase+=(float)(distance/(1.7+.6*m.sprint)*Math.PI*2);
-            Snapshot s=snapshot(p.getUuid());m.combat=approach(m.combat,now<s.combatUntil?1:0,.18f);m.guard=approach(m.guard,s.guard?1:0,.45f);
-            m.smoothPressure=approach(m.smoothPressure,s.pressure,.25f);
-            // (2.142.0) the body faces the way the player does, whichever way they walk (Roblox's characters: no head
-            // turning on a body left behind, no body turned the way it sidesteps): the legs step sideways and back
-            // (MotionClips.locomotion's forward and side are by this same yaw). 2.141.0 and before eased it 40% a tick
-            // toward that and left Minecraft turning it toward the way walked, so a sidestep stood about 45° round.
-            if(animate(p))p.bodyYaw=p.getYaw();
+            stride(p,now);
         }
+        alive.addAll(DOUBLES);
         if(ticks%100==0){MOVEMENT.keySet().retainAll(alive);STATES.keySet().retainAll(alive);AHEAD.keySet().retainAll(alive);}
     }
+    /** One tick of how a body goes: its stride, its landings, its fists up. */
+    private static void stride(AbstractClientPlayerEntity p,long now){
+        Movement m=MOVEMENT.computeIfAbsent(p.getUuid(),id->new Movement());
+        double dx=m.ready?p.getX()-m.x:0,dz=m.ready?p.getZ()-m.z:0,dy=m.ready?p.getY()-m.y:0;
+        m.x=p.getX();m.y=p.getY();m.z=p.getZ();m.ready=true;
+        // Airborne look and landings: a landing after a real fall dips the body, harder for a faster fall.
+        boolean ground=p.isOnGround();
+        m.previousVy=m.vy;m.vy=Math.abs(dy)>3?0:(float)dy;m.previousAir=m.air;m.air=approach(m.air,ground?0:1,.5f);
+        if(!ground)m.fall=Math.min(m.fall,m.vy);
+        else{if(!m.grounded&&m.fall<-.3f){m.landAt=now;m.landPower=Math.min(1,.35f+(-m.fall-.3f)/.6f);}m.fall=0;}
+        m.grounded=ground;
+        double distance=Math.hypot(dx,dz);if(distance>1.5)distance=0;
+        double yaw=Math.toRadians(p.getYaw()),f=-Math.sin(yaw)*dx+Math.cos(yaw)*dz,side=Math.cos(yaw)*dx+Math.sin(yaw)*dz;
+        m.previousPhase=m.phase;m.previousAmount=m.amount;m.previousGuard=m.guard;m.previousTravel=m.travel;
+        float speed=(float)Math.min(1,distance/.2);
+        m.amount=approach(m.amount,p.isOnGround()?speed:0,.35f);
+        m.travel=approach(m.travel,speed,.35f);
+        if(distance>.005) {m.forward=approach(m.forward,(float)(f/Math.max(distance,.001)),.35f);m.side=approach(m.side,(float)(side/Math.max(distance,.001)),.35f);}
+        m.sprint=approach(m.sprint,p.isSprinting()?1:0,.25f);
+        if(p.isOnGround())m.phase+=(float)(distance/(1.7+.6*m.sprint)*Math.PI*2);
+        Snapshot s=snapshot(p.getUuid());m.combat=approach(m.combat,now<s.combatUntil?1:0,.18f);m.guard=approach(m.guard,s.guard?1:0,.45f);
+        m.smoothPressure=approach(m.smoothPressure,s.pressure,.25f);
+        // (2.142.0) the body faces the way the player does, whichever way they walk (Roblox's characters: no head
+        // turning on a body left behind, no body turned the way it sidesteps): the legs step sideways and back
+        // (MotionClips.locomotion's forward and side are by this same yaw). 2.141.0 and before eased it 40% a tick
+        // toward that and left Minecraft turning it toward the way walked, so a sidestep stood about 45° round.
+        if(animate(p))p.bodyYaw=p.getYaw();
+    }
+
+    // ───────────────────────────── a body of someone's that is not in the world ─────────────────────────────
+
+    /** (2.239.0) The doubles King Crimson's Epitaph shows a second ahead (client.stand.CrimsonGhost), by an id of their own: they walk and strike as the bodies they are of do. */
+    private static final Set<UUID> DOUBLES=new HashSet<>();
+    /** A double of {@code of}'s body: it goes on from the stride that body is in. */
+    public static void doubled(UUID id,UUID of){
+        DOUBLES.add(id);var m=MOVEMENT.get(of);if(m==null)return;
+        var n=new Movement();n.phase=m.phase;n.previousPhase=m.previousPhase;n.amount=m.amount;n.previousAmount=m.previousAmount;n.forward=m.forward;n.side=m.side;n.sprint=m.sprint;n.combat=m.combat;
+        n.travel=m.travel;n.previousTravel=m.previousTravel;n.grounded=m.grounded;n.air=m.air;n.previousAir=m.previousAir;
+        MOVEMENT.put(id,n);
+    }
+    /** A tick of a double's: {@code fights}: its fists are up. */
+    public static void doubled(AbstractClientPlayerEntity p,boolean fights){
+        var s=STATES.getOrDefault(p.getUuid(),EMPTY);long now=p.getWorld().getTime();
+        STATES.put(p.getUuid(),new Snapshot(0,s.attack,s.attackStart,false,0,0,-1000,0,1,0,fights?now+40:0));
+        stride(p,now);
+    }
+    /** The bare punch a double throws: which, and the world's tick it began (0: none). */
+    public static void doubled(UUID id,int attack,long start){
+        var s=STATES.getOrDefault(id,EMPTY);STATES.put(id,new Snapshot(0,attack,start,false,0,0,-1000,0,1,0,s.combatUntil));
+    }
+    public static void undoubled(UUID id){DOUBLES.remove(id);MOVEMENT.remove(id);STATES.remove(id);PoseBlend.forget(id);}
     private static float approach(float a,float b,float step){return MathHelper.lerp(step,a,b);}
     /** How much a player is walking (0 still, 1 at walking pace or faster), eased over a few ticks like the walk cycle's stride. */
     public static float moving(UUID id,float delta){Movement m=MOVEMENT.get(id);return m==null?0:MathHelper.lerp(delta,m.previousAmount,m.amount);}

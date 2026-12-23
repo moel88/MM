@@ -73,6 +73,8 @@ public final class KingCrimsonEpitaph {
     public static final int STEPS=0,BROKEN=1;
     /** What a step's bits say. */
     public static final int GROUND=1,RUNS=2,BLOW=4;
+    /** What a step has a body do: nothing new, a basic attack, a key pressed, the one it held let go. */
+    public static final int NOTHING=0,BASIC=1,PRESS=2,LET=3;
     /** Its user's speed (the client keeps its lens still while it is on: StandFovMixin). */
     public static final UUID SPEED=UUID.fromString("0f1f7e02-6c53-4f0e-9d61-5b2a7e4c2390");
     private static final int RATE=20;
@@ -463,7 +465,13 @@ public final class KingCrimsonEpitaph {
         for(var st:steps){
             b.writeLong(st.tick());b.writeDouble(st.x());b.writeDouble(st.y());b.writeDouble(st.z());b.writeFloat(st.yaw());b.writeFloat(st.pitch());
             b.writeByte((st.ground()?GROUND:0)|(st.run()?RUNS:0)|(st.blow()?BLOW:0));
-            b.writeByte(st.act());b.writeByte(st.code());b.writeByte(st.swing());b.writeByte(st.art()==null?0:st.art().flags[0]);
+            b.writeByte(st.act());
+            if(st.act()==EpitaphMind.NOTHING)continue;
+            b.writeByte(st.code());b.writeByte(st.swing());b.writeByte(st.art()==null?0:st.art().flags[0]);
+            // (how far it reaches and when its first blow comes: a blow whose picture their client has none of is read by these)
+            var basic=st.act()==EpitaphMind.BASIC?c.mind.basic():null;boolean strikes=st.act()==EpitaphMind.PRESS&&st.art()!=null&&st.art().use!=EpitaphKit.Use.SELF;
+            b.writeFloat(basic!=null?(float)basic.reach():strikes?(float)st.art().far():0);
+            b.writeByte(basic!=null?basic.contact().applyAsInt(st.swing()):strikes?st.art().contact():0);
         }
         sends(c.by.user,PLAN,b);
         if(c.body instanceof ServerPlayerEntity v&&!(v instanceof BossPlayer))sends(v,PLAN,b);

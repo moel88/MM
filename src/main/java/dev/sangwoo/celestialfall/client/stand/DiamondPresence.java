@@ -156,19 +156,10 @@ public final class DiamondPresence {
             // the rush: the afterimages of its flying arms, pink, each a body of its own
             if(rush!=null){
                 for(int i=0;i<DiamondRush.PHANTOMS.length;i++){
-                    if(s.arms[i]==null)s.arms[i]=new DiamondPuppet(mc.world);
-                    var arm=s.arms[i];
-                    float a=DiamondRush.phantom(rush,i,delta,arm.look)*look.alpha;if(a<.02f)continue;
-                    arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
-                    // (2.172.0) yellow for a rush that heals
-                    boolean heals=rush.heals();
-                    arm.look.red=DiamondRush.RED;arm.look.green=heals?YELLOW_GREEN:DiamondRush.GREEN;arm.look.blue=heals?YELLOW_BLUE:DiamondRush.BLUE;
-                    arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
-                    arm.age=s.puppet.age;arm.skin=s.puppet.skin;
-                    var b=DiamondRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
+                    var arm=arm(s,rush,i,delta);if(arm==null)continue;var b=arm.getPos();
                     // added light, lit by themselves (CrazyDiamondRenderer): its armour is dark steel, and see-through in the
                     // world's light they read as dark smoke (the first test shots)
-                    dispatcher.render(arm,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                    dispatcher.render(arm,b.x-cam.x,b.y-cam.y,b.z-cam.z,arm.getYaw(),delta,c.matrixStack(),c.consumers(),net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE);
                 }
             }
             // (2.176.0) its beatdown's rush: the afterimages of its flying arms, pink, as its rush's (2.179.0: drawn in close by its shoulders, DiamondBeatdown.phantomBody)
@@ -272,6 +263,33 @@ public final class DiamondPresence {
     static final int FLURRY_GHOSTS=2;static final float FLURRY_GAP=.16f,FLURRY_GHOST=.3f;
     /** (2.181.0) Its flying arms' tint over their khaki (CrazyDiamondModel.khaki): a little warmer in the clip's yellow light. */
     static final float FLURRY_RED=1f,FLURRY_GREEN=.98f,FLURRY_BLUE=.9f;
+    /** One of its rush's flying arms as it is this frame, put where it is by the body {@code s} has (null: that one does not show). */
+    private static DiamondPuppet arm(Presence s,StandRush.Rush rush,int i,float delta){
+        if(s.arms[i]==null)s.arms[i]=new DiamondPuppet(MinecraftClient.getInstance().world);
+        var arm=s.arms[i];var look=s.puppet.look;
+        float a=DiamondRush.phantom(rush,i,delta,arm.look)*look.alpha;if(a<.02f)return null;
+        arm.look.armsOnly=true;arm.look.alpha=a;arm.look.out=1;arm.look.scale=look.scale;arm.look.shadow=0;arm.look.glow=0;arm.look.lean=arm.look.roll=0;
+        // (2.172.0) yellow for a rush that heals
+        boolean heals=rush.heals();
+        arm.look.red=DiamondRush.RED;arm.look.green=heals?YELLOW_GREEN:DiamondRush.GREEN;arm.look.blue=heals?YELLOW_BLUE:DiamondRush.BLUE;
+        arm.look.trailF=arm.look.trailS=arm.look.lagF=arm.look.lagS=arm.look.swingF=arm.look.swingS=arm.look.lead=0;
+        arm.age=s.puppet.age;arm.skin=s.puppet.skin;
+        var b=DiamondRush.phantomBody(s.body,i);arm.place(b.at(),b.yaw());
+        return arm;
+    }
+    /** (2.239.0) A stand of this kind beside a body of its own that is not in the world, there from the start and drawn by whoever has it (StandDouble). */
+    static StandDouble doubled(PlayerEntity p){
+        var s=new Presence(p,MinecraftClient.getInstance());s.since=Long.MIN_VALUE/4;
+        return new StandDouble(){
+            @Override public void follow(PlayerEntity p){s.follow(p);s.puppet.age++;}
+            @Override public void place(PlayerEntity p,float delta,java.util.function.Consumer<net.minecraft.entity.Entity> bodies){
+                var look=s.puppet.look;var rush=s.place(p,delta,look);if(look.alpha<.003f)return;
+                bodies.accept(s.puppet);if(rush==null)return;
+                s.body=new StandPresence.Body(s.puppet.getPos(),s.puppet.getYaw(),look.scale);
+                for(int i=0;i<DiamondRush.PHANTOMS.length;i++){var arm=arm(s,rush,i,delta);if(arm!=null)bodies.accept(arm);}
+            }
+        };
+    }
     /**
      * The pink aura's bearers this frame: each stand that shows and its user, as strong as its glow (none round one
      * stopped in a time stop: its flames would stir).

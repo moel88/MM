@@ -31,7 +31,7 @@ import static dev.sangwoo.celestialfall.stand.KingCrimsonRules.*;
  */
 final class EpitaphMind {
     /** What a step does as its tick ends: nothing; the next basic attack; a skill's key pressed; a held key let go. */
-    static final int NOTHING=0,BASIC=1,PRESS=2,LET=3;
+    static final int NOTHING=KingCrimsonEpitaph.NOTHING,BASIC=KingCrimsonEpitaph.BASIC,PRESS=KingCrimsonEpitaph.PRESS,LET=KingCrimsonEpitaph.LET;
     /**
      * One tick of what will be: where the body is as {@code tick} ends, the way it looks, whether it stands on the ground
      * and whether it runs; what it does then ({@code act}; {@code code}: the skill's key; {@code swing}: which of its basic
@@ -101,6 +101,8 @@ final class EpitaphMind {
     }
     /** A key turned down (its press did nothing): left alone for {@code ticks} from {@code now}. */
     void leave(int code,long now,int ticks){rests.merge(code,now+ticks,Math::max);}
+    /** What it strikes with by its basic attack, as it began. */
+    EpitaphKit.Basic basic(){return basic;}
     /** Whether it has made up its mind that far already. */
     boolean knows(long tick){return last>=tick;}
     /** Whether it is striking at {@code tick}, as far as it has made up its mind (a combo not seen through yet: that too). */

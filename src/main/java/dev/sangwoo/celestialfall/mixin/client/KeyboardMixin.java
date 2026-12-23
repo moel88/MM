@@ -15,6 +15,8 @@ public abstract class KeyboardMixin {
         if(dev.sangwoo.celestialfall.client.commerce.CommerceClient.key(window,key,action)){ci.cancel();return;}
         // (2.236.0) King Crimson's Y, the time erased with its clone left standing (and in it Q does nothing: asked before the stands' Q)
         if(dev.sangwoo.celestialfall.client.stand.CrimsonClone.key(window,key,action,modifiers)){ci.cancel();return;}
+        // (2.239.0) its H, the Epitaph
+        if(dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.key(window,key,action,modifiers)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.client.stand.StandPresence.key(window,key,action,modifiers)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.client.stand.StandRush.key(window,key,action,modifiers)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.client.stand.StandAttack.heavyKey(window,key,action,modifiers)){ci.cancel();return;}

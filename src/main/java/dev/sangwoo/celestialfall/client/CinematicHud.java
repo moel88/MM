@@ -16,6 +16,7 @@ public final class CinematicHud {
         if(!CinematicDirector.isActive()&&mc.options.hudHidden&&mc.currentScreen==null){
             dev.sangwoo.celestialfall.client.stand.DiamondBloodHud.render(delta);
             dev.sangwoo.celestialfall.client.stand.CrimsonEraseHud.render(delta);
+            dev.sangwoo.celestialfall.client.stand.CrimsonEpitaphHud.render(delta);
         }
         // (2.87.0) Lee So-sang's G: a moment of black as its cutscene cuts back to the game, under the HUD (the videos')
         float black=dev.sangwoo.celestialfall.client.isosang.IsosangCinema.afterBlack(delta);

@@ -267,9 +267,11 @@ public final class CooldownHud {
         // (2.210.0) and Stone Free's H's, the Möbius strip ('뫼비우스의 띠'): from when it comes undone (its own name and
         // length; not kept in the ledger). (The lasso that was its H, 2.209.0, is the OP command's only: it has no rest.)
         if(!stone)dev.sangwoo.celestialfall.client.stand.StoneMobius.forget(p.getUuid());
-        long timeStop=gold?dev.sangwoo.celestialfall.client.stand.GoldTree.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondBreak.ready(p.getUuid()):stone?dev.sangwoo.celestialfall.client.stand.StoneMobius.ready(p.getUuid()):!star?0:ledger?LongCooldownsClient.ready(LongCooldowns.Skill.TIME_STOP):dev.sangwoo.celestialfall.client.stand.StandTimeStop.ready(p.getUuid());
-        int timeStopLength=gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.TREE_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BREAK_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.MOBIUS_COOLDOWN:ledger?LongCooldownsClient.length(LongCooldowns.Skill.TIME_STOP):dev.sangwoo.celestialfall.stand.StarPlatinumRules.TS_COOLDOWN;
-        if(timeStop!=timeStopSeen){show(TIME_STOP,gold?TREE:diamond?BREAK_RESTORE:stone?STONE_MOBIUS:timeStopName(),timeStop-time,timeStopLength,now);timeStopSeen=timeStop;}
+        // (2.239.0) and King Crimson's H's, the Epitaph: from when its user no longer looks into the future
+        if(!crimson)dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.forget(p.getUuid());
+        long timeStop=crimson?dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.rests(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldTree.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondBreak.ready(p.getUuid()):stone?dev.sangwoo.celestialfall.client.stand.StoneMobius.ready(p.getUuid()):!star?0:ledger?LongCooldownsClient.ready(LongCooldowns.Skill.TIME_STOP):dev.sangwoo.celestialfall.client.stand.StandTimeStop.ready(p.getUuid());
+        int timeStopLength=crimson?dev.sangwoo.celestialfall.stand.KingCrimsonRules.EPITAPH_COOLDOWN:gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.TREE_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BREAK_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.MOBIUS_COOLDOWN:ledger?LongCooldownsClient.length(LongCooldowns.Skill.TIME_STOP):dev.sangwoo.celestialfall.stand.StarPlatinumRules.TS_COOLDOWN;
+        if(timeStop!=timeStopSeen){show(TIME_STOP,crimson?EPITAPH:gold?TREE:diamond?BREAK_RESTORE:stone?STONE_MOBIUS:timeStopName(),timeStop-time,timeStopLength,now);timeStopSeen=timeStop;}
         // Lee So-sang's attack (2.77.0): only its rest after a combo, as the others' (the server's ready tick, told with each hit's news)
         boolean isosang=shows(ISOSANG,stand);if(!isosang)dev.sangwoo.celestialfall.client.isosang.IsosangClient.forget(p.getUuid());
         long sword=isosang?dev.sangwoo.celestialfall.client.isosang.IsosangClient.ready(p.getUuid()):0;
@@ -383,7 +385,8 @@ public final class CooldownHud {
         if(slot==STONE_SEW)return "stone_free".equals(stand);
         // (2.235.0) the heavy punch's box King Crimson's R's, tapped or held
         // (2.236.0) and the inhale's its Y's, its clone
-        if((slot==HEAVY||slot==INHALE)&&"king_crimson".equals(stand))return true;
+        // (2.239.0) and the time stop's its H's, the Epitaph
+        if((slot==HEAVY||slot==INHALE||slot==TIME_STOP)&&"king_crimson".equals(stand))return true;
         return (slot<DASH?"kageno":"star_platinum").equals(stand);
     }
     /**
@@ -418,6 +421,8 @@ public final class CooldownHud {
     static final String TIME_ERASED="시간 삭제";
     /** (2.236.0) King Crimson's Y in the inhale's box: its user's clone, left standing in the time they erase. */
     static final String CLONE_LEFT="분신";
+    /** (2.239.0) King Crimson's H in the time stop's box: the Epitaph on its user's brow (the user's word for it: "H 에피타프"). */
+    static final String EPITAPH="에피타프";
     /** Stone Free's H in the list (2.209.0): the time stop's box, named for what it is (the lasso it swings). */
     static final String STONE_MOBIUS="뫼비우스의 띠";
     /** Crazy Diamond's R in the list (2.171.0): the heavy punch's box, named for its own (the blow that comes back). */

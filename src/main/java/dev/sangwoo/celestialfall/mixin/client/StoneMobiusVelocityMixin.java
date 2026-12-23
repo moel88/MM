@@ -22,6 +22,8 @@ abstract class StoneMobiusVelocityMixin {
         if(mc.player!=null&&packet.getId()==mc.player.getId()
             // (2.236.0) nor, away in the time they erased, does what moves the clone that stands for them (CrimsonClone)
             &&(dev.sangwoo.celestialfall.client.stand.StoneMobius.localWearing()||dev.sangwoo.celestialfall.client.stand.CrimsonClone.localAway()))ci.cancel();
+        // (2.239.0) one played by a mind (King Crimson's Epitaph) is thrown as anyone is: its plan lets go of the body here at once
+        else if(mc.player!=null&&packet.getId()==mc.player.getId())dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.thrown(packet.getVelocityX()/8000.0,packet.getVelocityY()/8000.0,packet.getVelocityZ()/8000.0);
     }
     /** (2.236.0) Nor does an explosion by King Crimson's user's clone. */
     @org.spongepowered.asm.mixin.injection.Redirect(method="onExplosion",at=@At(value="INVOKE",target="Lnet/minecraft/client/network/ClientPlayerEntity;setVelocity(Lnet/minecraft/util/math/Vec3d;)V"),require=0)

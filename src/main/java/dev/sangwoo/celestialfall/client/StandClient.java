@@ -173,6 +173,8 @@ public final class StandClient {
         dev.sangwoo.celestialfall.client.stand.StoneLasso.drive(mc);
         // (2.235.0) on King Crimson's arm (its R held): kept where time left them, and held up, by their own client
         dev.sangwoo.celestialfall.client.stand.CrimsonErase.drive(mc);
+        // (2.239.0) out of their own hands by King Crimson's Epitaph (H): their body goes where the mind that plays it has it go
+        dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.drive(mc);
         STATES.entrySet().removeIf(e->mc.world.getPlayerByUuid(e.getKey())==null);
         if(holdingT){if(!StandManager.kageno(mc.player)||mc.currentScreen!=null||!mc.isWindowFocused()){send(CANCEL);holdingT=false;}else if(ticks%3==0)send(PULSE);}
         for(var c:CASTS.values())if(KagenoRules.frozen(c.skill,c.age(0))){
@@ -218,7 +220,9 @@ public final class StandClient {
         var speed=p.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED);
         return speed!=null&&(speed.getModifier(KagenoManager.R_SLOW)!=null||speed.getModifier(KagenoManager.E_SLOW)!=null||speed.getModifier(dev.sangwoo.celestialfall.stand.StarPlatinumRush.SLOW)!=null||speed.getModifier(dev.sangwoo.celestialfall.stand.GoldExperienceHeal.SLOW)!=null||speed.getModifier(dev.sangwoo.celestialfall.stand.StoneFreeBody.SLOW)!=null
             // (2.109.0) a skill with a cutscene's glow, before it is cast (CutsceneGlow)
-            ||speed.getModifier(dev.sangwoo.celestialfall.combat.CutsceneGlow.SLOW_ID)!=null);
+            ||speed.getModifier(dev.sangwoo.celestialfall.combat.CutsceneGlow.SLOW_ID)!=null
+            // (2.239.0) and faster while King Crimson's user looks into the future: the lens stays as it is too
+            ||speed.getModifier(dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.SPEED)!=null);
     }
     /** Q shadow mark: some stand user's live mark sits on this entity (drawn as a black silhouette). */
     public static boolean shadowMarked(net.minecraft.entity.Entity e){

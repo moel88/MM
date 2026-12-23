@@ -57,6 +57,8 @@ public final class BotandCamera {
     public static boolean walking(){return gameplay()&&(!CinematicDirector.isActive()||dev.sangwoo.celestialfall.client.isosang.GArenaClient.shared());}
     public static boolean locked(){return STATE.shiftLock||STATE.firstPerson();}
     public static boolean sprinting() {
+        // (2.239.0) out of their own hands by King Crimson's Epitaph: as the mind that plays them has it
+        if(dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.localCaught())return dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.runs();
         var mc=MinecraftClient.getInstance();if(!walking()||CombatClient.actionLocked()||!STATE.run)return false;
         var p=mc.player;var s=CombatClient.snapshot(p.getUuid());
         return !s.guard()&&s.attack()==0&&s.dashAge(mc.world.getTime())>=7&&!p.hasVehicle()&&!p.isUsingItem()
@@ -136,7 +138,8 @@ public final class BotandCamera {
     }
     public static void scroll(double vertical) {if(viewControls())STATE.scroll(vertical);}
     public static void faceCamera() {
-        if(!controls()||dev.sangwoo.celestialfall.client.stand.SoulClient.out())return;var p=MinecraftClient.getInstance().player;
+        // (2.239.0) nor while King Crimson's Epitaph has them out of their own hands: only the view is theirs, their body looks where its mind has it look
+        if(!controls()||dev.sangwoo.celestialfall.client.stand.SoulClient.out()||dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.localCaught())return;var p=MinecraftClient.getInstance().player;
         p.setYaw(STATE.yaw);p.setPitch(STATE.pitch);p.setHeadYaw(STATE.yaw);
     }
     /**
@@ -159,7 +162,7 @@ public final class BotandCamera {
     private static void lockBody() {
         if(!locked()||!controls())return;var p=MinecraftClient.getInstance().player;
         // (2.148.0) their soul out of their body: the body does not turn with the camera
-        if(dev.sangwoo.celestialfall.client.stand.SoulClient.out())return;
+        if(dev.sangwoo.celestialfall.client.stand.SoulClient.out()||dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.localCaught())return;
         if(acting())aim();else face(sight(false));
         // (2.235.0) King Crimson's user, held behind whom it holds, looks at them wherever the camera is
         dev.sangwoo.celestialfall.client.stand.CrimsonErase.face(p,MinecraftClient.getInstance().getTickDelta());
@@ -174,7 +177,7 @@ public final class BotandCamera {
      * the server aims by the player's sight went .65 of a block to the left of the crosshair.)
      */
     public static void aim() {
-        if(!controls()||dev.sangwoo.celestialfall.client.stand.SoulClient.out())return;
+        if(!controls()||dev.sangwoo.celestialfall.client.stand.SoulClient.out()||dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.localCaught())return;
         if(HitStunClient.aimCapturedTarget())return;
         face(sight(true));
     }
@@ -232,6 +235,8 @@ public final class BotandCamera {
             input.pressingForward=input.pressingBack=input.pressingLeft=input.pressingRight=false;
             return;
         }
+        // (2.239.0) out of their own hands by King Crimson's Epitaph: their body goes and looks as the mind that plays it has it (CrimsonEpitaph.drive)
+        if(dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.steers(input))return;
         // (held by Star Platinum's inhale, 2.62.0: their keys still work, at a twentieth of their speed, "그냥 95% 슬로우";
         // the suction keeps them where it draws them, client/stand/StandInhale.drive)
         // (2.107.0) and dead, waiting to be brought back (DeathView): no key moves them

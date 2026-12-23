@@ -177,6 +177,17 @@ public final class CrimsonPresence {
         var dispatcher=MinecraftClient.getInstance().getEntityRenderDispatcher();VertexConsumerProvider buffers=c.consumers();
         dispatcher.render(puppet,at.x-cam.x,at.y-cam.y,at.z-cam.z,yaw,delta,c.matrixStack(),buffers,dispatcher.getLight(puppet,delta));
     }
+    /** (2.239.0) A stand of this kind beside a body of its own that is not in the world, there from the start and drawn by whoever has it (StandDouble). */
+    static StandDouble doubled(PlayerEntity p){
+        var s=new Presence(p,MinecraftClient.getInstance());s.since=Long.MIN_VALUE/4;
+        return new StandDouble(){
+            @Override public void follow(PlayerEntity p){s.follow(p);s.puppet.age++;}
+            @Override public void place(PlayerEntity p,float delta,java.util.function.Consumer<net.minecraft.entity.Entity> bodies){
+                var look=s.puppet.look;s.place(p,delta,look);s.puppet.phantoms.clear();
+                if(look.alpha>=.003f)bodies.accept(s.puppet);
+            }
+        };
+    }
     /** What of it has to be in sight for it to be drawn: as far as its arm reaches out of it, and as its acts glide it. */
     static Box bounds(CrimsonPuppet puppet){return puppet.getBoundingBox().expand(1.9,.6,1.9);}
     /**

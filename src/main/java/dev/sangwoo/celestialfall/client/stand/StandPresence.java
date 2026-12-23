@@ -213,15 +213,8 @@ public final class StandPresence {
             // rushing: the afterimages of its flying arms first (each a body of its own: GeckoLib poses a body once a
             // frame, so the afterimages of the main body below keep its pose)
             for(int i=0;i<StandRush.phantoms();i++){
-                var ph=s.phantom(i,mc);var pl=ph.look;pl.set(look);ph.skin=skin;
-                float a=StandRush.phantom(p.getUuid(),i,delta,pl)*look.alpha;
-                if(a<.02f)continue;
-                // (its stances, its arms' sizes and how strongly each arm shows: StandRush.phantom)
-                java.util.Arrays.fill(pl.under,0);pl.over=1;
-                pl.armsOnly=true;pl.alpha=a;pl.red=.66f;pl.green=.54f;pl.blue=1;pl.shadow=0;pl.glow=0;
-                var b=StandRush.phantomBody(s.body,i);
-                ph.age=s.puppet.age;ph.place(b.at(),b.yaw());
-                dispatcher.render(ph,b.at().x-cam.x,b.at().y-cam.y,b.at().z-cam.z,b.yaw(),delta,c.matrixStack(),c.consumers(),dispatcher.getLight(ph,delta));
+                var ph=arm(s,p,i,delta);if(ph==null)continue;var b=ph.getPos();
+                dispatcher.render(ph,b.x-cam.x,b.y-cam.y,b.z-cam.z,ph.getYaw(),delta,c.matrixStack(),c.consumers(),dispatcher.getLight(ph,delta));
                 DRAWN.add(new Drawn(ph,p,delta));
             }
             var at=s.puppet.getPos();float yaw=s.puppet.getYaw();
@@ -272,6 +265,32 @@ public final class StandPresence {
             if(shows(c,p))bearers.add(StandAuraLayer.Bearer.user(p,k,StandAuraLayer.Look.STAR,0,flare));
         }
         glow(mc,c,bearers);
+    }
+    /** One of its rush's flying arms as it is this frame, put where it is by the body {@code s} has (null: that one does not show). */
+    private static StandPuppet arm(Presence s,PlayerEntity p,int i,float delta){
+        var look=s.puppet.look;var ph=s.phantom(i,MinecraftClient.getInstance());var pl=ph.look;pl.set(look);ph.skin=s.puppet.skin;
+        float a=StandRush.phantom(p.getUuid(),i,delta,pl)*look.alpha;
+        if(a<.02f)return null;
+        // (its stances, its arms' sizes and how strongly each arm shows: StandRush.phantom)
+        java.util.Arrays.fill(pl.under,0);pl.over=1;
+        pl.armsOnly=true;pl.alpha=a;pl.red=.66f;pl.green=.54f;pl.blue=1;pl.shadow=0;pl.glow=0;
+        var b=StandRush.phantomBody(s.body,i);
+        ph.age=s.puppet.age;ph.place(b.at(),b.yaw());
+        return ph;
+    }
+    /** (2.239.0) A stand of this kind beside a body of its own that is not in the world, there from the start and drawn by whoever has it (StandDouble). */
+    static StandDouble doubled(PlayerEntity p){
+        var s=new Presence(p,MinecraftClient.getInstance());s.since=Long.MIN_VALUE/4;
+        return new StandDouble(){
+            @Override public void follow(PlayerEntity p){s.follow(p);s.puppet.age++;}
+            @Override public void place(PlayerEntity p,float delta,java.util.function.Consumer<Entity> bodies){
+                if(StarPlatinumSkin.theirs(p))s.puppet.skin=StarPlatinumSkin.of(p).number();
+                var look=s.puppet.look;s.place(p,delta,look);if(look.alpha<.003f)return;
+                s.body=new Body(s.puppet.getPos(),s.puppet.getYaw(),look.scale,StarPlatinumSkin.of(s.puppet.skin));
+                bodies.accept(s.puppet);
+                for(int i=0;i<StandRush.phantoms();i++){var arm=arm(s,p,i,delta);if(arm!=null)bodies.accept(arm);}
+            }
+        };
     }
     /** Whether this player's body shows to the camera (not the one it looks out of in the first person, and in view). */
     static boolean shows(WorldRenderContext c,PlayerEntity p){

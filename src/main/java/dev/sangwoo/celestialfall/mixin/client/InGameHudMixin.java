@@ -50,6 +50,8 @@ public abstract class InGameHudMixin {
             dev.sangwoo.celestialfall.client.stand.DiamondBloodHud.render(delta);
             // (2.235.0) King Crimson's R held: time going, over its user's screen
             dev.sangwoo.celestialfall.client.stand.CrimsonEraseHud.render(delta);
+            // (2.239.0) his H's: the edges of the screen of one who looks into the future, and of whom they took
+            dev.sangwoo.celestialfall.client.stand.CrimsonEpitaphHud.render(delta);
         }
     }
     @Inject(method="render",at=@At("HEAD"),cancellable=true)
