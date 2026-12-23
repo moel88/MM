@@ -258,6 +258,13 @@ public final class SkillShots implements ClientModInitializer {
     /** "holds=1/0/..." (2.49.1): the entry's meteor shatter rolls in order, 1 holds together and 0 shatters (SkillShotsMeteorMixin). */
     private static final Deque<Boolean> HOLDS=new ConcurrentLinkedDeque<>();
     public static Boolean nextHold(){return HOLDS.poll();}
+    /**
+     * "onlook=1" (2.238.0): King Crimson's clone goes here as one who only looks on has it, though this client's player struck
+     * it: at once, with no painting over the screen (SkillShotsOnlookMixin).
+     */
+    private static volatile boolean onlook;public static boolean onlook(){return onlook;}
+    /** How many times time was erased out of an attack here, as last logged (2.238.0). */
+    private int skipsSeen;
     private volatile boolean filming;private volatile long serverStart=-1;private volatile net.minecraft.util.math.Vec3d spot=net.minecraft.util.math.Vec3d.ZERO;
     private final Set<String> moving=new HashSet<>();private final StringBuilder actorLog=new StringBuilder();
     private static final java.util.Map<String,Float> ACTOR_HEALTH=new java.util.HashMap<>();
@@ -533,6 +540,11 @@ public final class SkillShots implements ClientModInitializer {
         // (CrimsonClone.describe: how long it has been, where the clone stands, when the world began to come back, when it was
         // over and how; the prediction), what is drawn of the world breaking up (CrimsonVoid.describe), where its user is from
         // where the shot began (ahead, to the right, up), and the server's (on, start, ready, the clone's place, its user's)
+        // ((2.238.0) time erased out of what someone was doing (TimeSkips): whose, and each motion of theirs that was on, "from>to/length" in ticks)
+        if(dev.sangwoo.celestialfall.client.engine.TimeSkips.skips!=skipsSeen){
+            skipsSeen=dev.sangwoo.celestialfall.client.engine.TimeSkips.skips;
+            log.append("  time erased at ").append(age).append(": ").append(dev.sangwoo.celestialfall.client.engine.TimeSkips.last).append(mc.player!=null&&dev.sangwoo.celestialfall.client.engine.TimeSkips.last.startsWith(mc.player.getUuidAsString())?" (the player)":" (another)").append('\n');
+        }
         if(mc.player!=null&&mc.world!=null){
             String cl=dev.sangwoo.celestialfall.client.stand.CrimsonClone.describe(0);
             if((dev.sangwoo.celestialfall.client.stand.CrimsonClone.own()!=null||!cl.contains("going 0"))&&age%2==0){
@@ -1922,6 +1934,7 @@ public final class SkillShots implements ClientModInitializer {
                         int[] acts=null;if(opts.containsKey(k[0])){String[] v=opts.get(k[0]).split("/");acts=new int[v.length];for(int i=0;i<v.length;i++)acts[i]=Integer.parseInt(v[i].trim());log.append("  ").append(k[0]).append(' ').append(opts.get(k[0])).append('\n');}
                         var f=idle.getDeclaredField(k[1]);f.setAccessible(true);f.set(null,acts);
                         var from=idle.getDeclaredField(k[2]);from.setAccessible(true);from.setDouble(null,Double.NaN);}
+                     onlook=opt("onlook",0)>0;
                      // (2.236.0) "voidplain=1": King Crimson's erased time as it is drawn under a shader pack's mod (no picture of the
                      // world to break up, no bodies see-through), without one
                      try{

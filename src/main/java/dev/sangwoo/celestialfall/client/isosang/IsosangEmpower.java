@@ -265,13 +265,14 @@ final class IsosangEmpower {
     private static final Map<Long,Way> FORESEEN=new LinkedHashMap<>();
     /**
      * Sword {@code i}'s way: the server's word, else (the caster's own client, the throw due) the way their sight goes now
-     * as the server picks it, held from the first frame it is foreseen; null until either.
+     * as the server picks it, held from the first frame it is foreseen; null until either. (2.238.0: one not thrown by the
+     * time erased out of its hit never is, IsosangAttack.skip.)
      */
     static Way way(Fx c,int i){
         var told=IsosangClient.swords(c.cast.id());
         if(told!=null&&told[i]!=null)return new Way(told[i].from(),told[i].dir(),told[i].end(),told[i].thrown()/20f,told[i].landed());
         float at=blow(IsosangRules.THROWS,i);
-        var mc=c.mc;if(mc.player==null||!c.cast.caster().equals(mc.player.getUuid())||c.sec<at)return null;
+        var mc=c.mc;if(mc.player==null||!c.cast.caster().equals(mc.player.getUuid())||c.sec<at||IsosangClient.ahead(c.cast.id())>0)return null;
         long key=c.cast.id().getLeastSignificantBits()*5+i;var w=FORESEEN.get(key);if(w!=null)return w;
         w=foresee(mc,mc.player,i,at);FORESEEN.put(key,w);while(FORESEEN.size()>48)FORESEEN.remove(FORESEEN.keySet().iterator().next());
         return w;
@@ -439,7 +440,7 @@ final class IsosangEmpower {
                 var w=way(c,i);if(w!=null)sword(c,m,t,w,i);
             }
             for(int i=0;i<IsosangRules.SWORD_FROM.length;i++){var e=struckBy(c,i);var w=way(c,i);if(e==null||w==null)continue;float at=w.reach(w.end());burst(c,m,chestOf(c,e,at),w.dir(),at,.55,i*7);}
-            lightning(c,m,t);
+            lightning(c,m,bodySec(c));
         }else if(combo==IsosangRules.THRUST){
             giantGlow(c,m,t);
             if(!flies(c.cast))return;

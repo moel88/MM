@@ -409,6 +409,8 @@ public final class IsosangSlash implements Fx.Skill {
     /** Sword hand and blade direction at clip time {@code sec} of hit {@code combo}, on the caster as drawn. */
     static Vec3d[] blade(Fx c,int combo,float sec){return KagenoClips.blade(c.pos,c.cast.yaw(),R6.poseOf(hit(combo).frame(sec)));}
     static Vec3d[] bladeNow(Fx c){return blade(c,c.cast.combo(),c.sec);}
+    /** (2.238.0) Her body's clock in a hit (seconds): ahead of the hit's own once time is erased out of her motion alone (IsosangClient.skip); the light on her blade goes by it. */
+    static float bodySec(Fx c){return c.sec+IsosangClient.ahead(c.cast.id())/20f;}
     /** The same, standing at {@code feet} facing {@code yaw} (for the tests). */
     static Vec3d[] blade(Vec3d feet,float yaw,int combo,float sec){return KagenoClips.blade(feet,yaw,R6.poseOf(hit(combo).frame(sec)));}
 
@@ -950,7 +952,7 @@ public final class IsosangSlash implements Fx.Skill {
         if(finale(c.cast.combo())){SwordFinale.additive(c,m);return;}
         if(empowered(c.cast.combo())){IsosangEmpower.additive(c,m);EmpowerLights.additive(c,m);return;}
         float t=c.sec;int combo=c.cast.combo();Vec3d feet=anchor(c);float yaw=c.cast.yaw();
-        aura(c,m,t,combo);
+        aura(c,m,bodySec(c),combo);
         for(var s:arcs(combo)){var sw=band(feet,yaw,s,t);if(sw!=null&&t<s.eat1())edgeGlow(m,sw,s.style(),edgeLit(s,t),inks(s,sw,t));}
         if(combo<4)for(var s:arcs(combo))sweep(m,feet,yaw,s,t);
         sparks(c,m,t,combo,feet,yaw);
@@ -1590,7 +1592,7 @@ public final class IsosangSlash implements Fx.Skill {
         if(finale(c.cast.combo())){SwordFinale.frame(c,f);return;}
         if(empowered(c.cast.combo())){IsosangEmpower.frame(c,f);return;}
         float t=c.sec;int combo=c.cast.combo();Vec3d feet=anchor(c);float yaw=c.cast.yaw();
-        float g=Math.min(1.3f,glow(t,combo));
+        float g=Math.min(1.3f,glow(bodySec(c),combo));
         if(g>.02f){var hb=bladeNow(c);f.light(hb[0].add(hb[1].multiply(.9)),AURA[1],4,.4f*g);}
         for(var w:strikes(c,combo)){float k=FxLib.kick(t,w.when(),.08f);if(k>.01f)f.light(w.at(),0xcfe4ff,combo==4?6:5,(combo==4?1.1f:.85f)*k);}
         if(combo==1){float k=FxLib.kick(t,.25f,.12f);if(k>.01f)f.light(world(feet,yaw,v(.4,1.6,-.4)),0x7fb0ff,7,.7f*k);}

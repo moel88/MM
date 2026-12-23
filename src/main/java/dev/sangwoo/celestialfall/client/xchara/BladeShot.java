@@ -65,6 +65,8 @@ public final class BladeShot {
     static final class Blade {
         Vec3d from,dir;double reach=Double.NaN;
         int struck=-1;double far=Double.NaN;boolean took;Vec3d mid;
+        /** (2.238.0) How far its clock is behind its skill's (ticks): time erased out of its user's motion, not out of its flight ({@link #late}). */
+        int late;
     }
     private static final Map<UUID,Blade[]> TOLD=new HashMap<>();
     /** How long one is drawn for (seconds): the last knife's flight at its longest, and what it leaves. */
@@ -124,6 +126,11 @@ public final class BladeShot {
         return all[k];
     }
     static Blade told(UUID id,int k){var all=TOLD.get(id);return all==null?null:all[k];}
+    /**
+     * (2.238.0) {@code n} ticks are erased out of skill {@code id} (KnifeClient.skip), its knife {@code last} still to go:
+     * those in flight go on by the clock they had; the others never go, and are gone at once (as those not told of in time).
+     */
+    static void late(UUID id,int last,int n){for(int k=0;k<last;k++){var b=blade(id,k);b.late=b.from==null?-(int)UNTOLD:n;}}
     /** What was told of the skills this client draws no more is forgotten (KnifeClient's tick). */
     static void keep(java.util.Set<UUID> ids){TOLD.keySet().retainAll(ids);}
     static void clear(){TOLD.clear();}
@@ -154,6 +161,7 @@ public final class BladeShot {
      * yet). Null while there is nothing of it to draw.
      */
     public static Pose pose(Vec3d stood,float yaw,int k,float age,float stopped,Blade told){
+        if(told!=null)age-=told.late;
         if(age<ShotRules.APPEAR[k])return null;
         float lit=(age-ShotRules.APPEAR[k])/20f,in=Ease.smooth(age,ShotRules.APPEAR[k],ShotRules.APPEAR[k]+2.4f);
         Vec3d hang=spot(stood,yaw,k).add(0,.045*Math.sin(age/20.0*5+k*1.7),0),ahead=hangs(stood,yaw,k);
@@ -188,9 +196,9 @@ public final class BladeShot {
     private static float stopped(StandClient.Cast c){float u=KnifeClient.until(c.id());return u==Float.MAX_VALUE?Float.MAX_VALUE:u*20;}
     static Pose pose(StandClient.Cast c,int k,float age){return pose(c.origin(),c.yaw(),k,age,stopped(c),told(c.id(),k));}
     /** The ticks into its skill knife {@code k} is seen to land on whom it struck (NaN: it struck no one, as far as is told). */
-    static float landed(Blade b,int k){return b==null||b.struck<0||Double.isNaN(b.far)?Float.NaN:(float)(ShotRules.FIRE[k]+ShotRules.reached(b.far));}
+    static float landed(Blade b,int k){return b==null||b.struck<0||Double.isNaN(b.far)?Float.NaN:(float)(ShotRules.FIRE[k]+b.late+ShotRules.reached(b.far));}
     /** The ticks into its skill knife {@code k}'s flight ends at a block or as far as it goes (NaN: not told, or it struck someone). */
-    static float ended(Blade b,int k){return b==null||b.from==null||b.struck>=0?Float.NaN:(float)(ShotRules.FIRE[k]+ShotRules.reached(b.reach));}
+    static float ended(Blade b,int k){return b==null||b.from==null||b.struck>=0?Float.NaN:(float)(ShotRules.FIRE[k]+b.late+ShotRules.reached(b.reach));}
 
     // ───────────────────────────── the knives themselves ─────────────────────────────
 

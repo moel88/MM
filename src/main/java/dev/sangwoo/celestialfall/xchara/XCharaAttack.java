@@ -104,6 +104,7 @@ public final class XCharaAttack {
         dev.sangwoo.celestialfall.engine.Attacks.register(ENGINE);
         // (2.160.0) and its skills with the hack off
         dev.sangwoo.celestialfall.engine.Attacks.register(KNIFE);
+        dev.sangwoo.celestialfall.engine.TimeSkip.register(XCharaAttack::skip);
         ServerTickEvents.END_SERVER_TICK.register(XCharaAttack::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->STATES.remove(handler.player.getUuid()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server->STATES.clear());
@@ -462,6 +463,22 @@ public final class XCharaAttack {
             if(s.combo==CUTTER_DASH&&s.to!=null&&!s.arrived&&now>=s.start+CutterRules.DASH_TO)arrive(p,s);
             while(s.blows<blows(s.combo)&&now>=s.start+blowAt(s.combo,s.blows))blow(p,s,now);
         }
+    }
+    /**
+     * (2.238.0) Its user's time is erased (engine.TimeSkip): a skill of the knife's goes on from its last fifth, or from just
+     * short of the last of its blows (XCharaCombo.span), as if it had begun that much sooner (its hold, its end and its
+     * cooldown with it), and none of the blows between comes. The three cuts' going forward, or a dive, under way then is
+     * over: they are where it was to end. What a skill let go or marked keeps its own time; of a basic attack only the
+     * picture is cut (KnifeClient). AIMED tells when it is ready.
+     */
+    private static void skip(ServerPlayerEntity p,long now){
+        var s=STATES.get(p.getUuid());if(s==null||s.world!=p.getServerWorld()||!skill(s.combo))return;
+        int n=dev.sangwoo.celestialfall.engine.TimeSkip.ticks(now-s.start,span(s.combo));if(n==0)return;
+        if(s.combo==CUTTER_DASH&&s.to!=null&&!s.arrived)arrive(p,s);
+        if(s.combo==SLAM&&s.land!=null&&s.blows==0)touchDown(p,s);
+        ready(p,s);s.beginSkill(s.start-n,s.combo);
+        while(s.blows<blows(s.combo)&&now>=s.start+blowAt(s.combo,s.blows))s.blows++;
+        send(p,s,AIMED,-1,null);
     }
     /** The hit in flight stops short (or the combo is cut off between hits): the attack rests from now. */
     private static void stop(ServerPlayerEntity p,State s,long now){

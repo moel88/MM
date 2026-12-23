@@ -50,7 +50,7 @@ final class EmpowerLights {
     static void overlay(Fx c,EffectMesh m){
         int combo=c.cast.combo();float t=c.sec;
         if(combo==0){gather(c,m,t);eMoon(c,m,t);}
-        else if(combo==THROWS)crouchSparks(c,m,t);
+        else if(combo==THROWS)crouchSparks(c,m,bodySec(c));
         else if(combo==THRUST&&IsosangEmpower.flies(c.cast)){
             giantTrace(c,m,t);giantMoon(c,m,t);hangLightning(c,m,t);gemGlint(c,m,t);parting(c,m,t);struck(c,m,t);landing(c,m,t);
         }

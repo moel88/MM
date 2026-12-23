@@ -91,7 +91,7 @@ public final class OverwriteSlam {
     /** This player's knife as their slam has it this frame (the hack's look, HackMode.knifeLook), or null if they are in none or it is black. */
     public static HackLook.Frame knife(UUID id,float delta){
         var c=KnifeClient.slamOf(id);if(c==null)return null;
-        float[] l=lit(c.age(delta)/20f,stopped(c));if(l==null)return null;
+        float[] l=lit((c.age(delta)+KnifeClient.ahead(c.id()))/20f,stopped(c));if(l==null)return null;
         return new HackLook.Frame(l[0]>0,l[1],HackMode.clock(delta)/20f,(int)(id.getLeastSignificantBits()^id.getMostSignificantBits()>>>17));
     }
 

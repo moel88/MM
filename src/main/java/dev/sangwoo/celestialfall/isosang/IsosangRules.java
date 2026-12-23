@@ -83,6 +83,13 @@ public final class IsosangRules {
     public static final int[] HOLD={0,10,12,22,18,14,16,21,826,IsosangRules.G_HOLD,IsosangRules.VOLLEY_HOLD,IsosangRules.LUNGE_FREE,IsosangRules.CAGE_HOLD,IsosangRules.FINALE_HOLD};
     /** How long each hit runs (ticks) until its user is back in their stance: the clients draw its motion this long (2.81.0: and R's; 2.82.0: and H's; 2.83.0: and G's). */
     public static final int[] LENGTH={0,18,18,25,32,22,30,24,826,IsosangRules.G_HOLD,IsosangRules.VOLLEY_LENGTH,IsosangRules.LUNGE_LENGTH,IsosangRules.CAGE_LENGTH,IsosangRules.FINALE_LENGTH};
+    /**
+     * (2.238.0) How long {@code combo}'s attack is as time is erased out of it (engine.TimeSkip: its last fifth is left):
+     * as long as it runs, but T, Y and H again only so long that what is left begins just short of their last blow, which
+     * still lands (H again: as she is down on the ground). 0: none is (H's formation keeps its own time, G strikes as it
+     * ends).
+     */
+    public static int span(int combo){return switch(combo){case FORMATION,ULTIMATE->0;case LUNGE->19;case CAGE->21;case FINALE->85;default->LENGTH[combo];};}
     /** A press this many ticks or fewer before the next hit may start is kept, and starts it then. */
     public static final int BUFFER=8;
     /** The next hit must start within this many ticks of when it may, or the combo breaks. */

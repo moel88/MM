@@ -123,6 +123,7 @@ public final class CorruptionKnives {
      * yet). Null while there is nothing of it to draw.
      */
     public static Pose pose(Vec3d feet,float yaw,int k,float sec,float stopped,BladeShot.Blade told){
+        if(told!=null)sec-=told.late/20f;
         float appear=KnivesRules.APPEAR/20f,fire=fire(k);
         if(sec<appear)return null;
         float in=Ease.smooth(sec,appear,appear+.07f);
@@ -151,9 +152,9 @@ public final class CorruptionKnives {
     private static float stopped(StandClient.Cast c){return KnifeClient.until(c.id());}
     static Pose pose(StandClient.Cast c,int k,float sec){return pose(c.origin(),c.yaw(),k,sec,stopped(c),BladeShot.told(c.id(),k));}
     /** The seconds into its throw knife {@code k} is seen to land on whom it struck (NaN: it struck no one, as far as is told). */
-    static float landed(BladeShot.Blade b,int k){return b==null||b.struck<0||Double.isNaN(b.far)?Float.NaN:(float)((KnivesRules.FIRE[k]+KnivesRules.reached(b.far))/20);}
+    static float landed(BladeShot.Blade b,int k){return b==null||b.struck<0||Double.isNaN(b.far)?Float.NaN:(float)((KnivesRules.FIRE[k]+b.late+KnivesRules.reached(b.far))/20);}
     /** The seconds into its throw knife {@code k}'s flight ends at a block or as far as it goes (NaN: not told, or it struck someone). */
-    static float ended(BladeShot.Blade b,int k){return b==null||b.from==null||b.struck>=0?Float.NaN:(float)((KnivesRules.FIRE[k]+KnivesRules.reached(b.reach))/20);}
+    static float ended(BladeShot.Blade b,int k){return b==null||b.from==null||b.struck>=0?Float.NaN:(float)((KnivesRules.FIRE[k]+b.late+KnivesRules.reached(b.reach))/20);}
     static int seed(StandClient.Cast c,int k){return (int)(c.start()*31+k*13+11);}
     /** Which of the knife's bursts knife {@code k} leaves on whom it strikes, and how big (the video's grow with each). */
     static int burstOf(int k){return k==KnivesRules.KNIVES-1?XCharaCombo.HACK_LUNGE:XCharaCombo.HACK_SLASH;}

@@ -156,6 +156,12 @@ public final class XCharaCombo {
     public static int blowAt(int combo,int i){return BLOWS[combo][i];}
     /** The tick into hit {@code combo} its last blow lands on. */
     public static int lastBlow(int combo){return BLOWS[combo][BLOWS[combo].length-1];}
+    /**
+     * (2.238.0) How long hit {@code combo} is as time is erased out of it (engine.TimeSkip: only its last fifth is left):
+     * its whole length; one of several blows (the three cuts, the knives let go one after another) so long that what is
+     * left begins a tick short of the last, which still comes.
+     */
+    public static int span(int combo){return blows(combo)>1?Math.round((lastBlow(combo)-1)*dev.sangwoo.celestialfall.engine.TimeSkip.LEFT/(dev.sangwoo.celestialfall.engine.TimeSkip.LEFT-1f)):LENGTH[combo];}
     /** The damage of hit {@code combo}'s blow {@code i}. */
     public static float damage(int combo,int i){return DAMAGE[combo][i];}
     /** All of hit {@code combo}'s blows together. */

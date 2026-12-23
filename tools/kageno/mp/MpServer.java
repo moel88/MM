@@ -62,7 +62,7 @@ public final class MpServer implements ModInitializer {
         ground=w.getTopY(Heightmap.Type.MOTION_BLOCKING,0,0);
         for(int x=-30;x<=30;x++)for(int z=-30;z<=30;z++)w.setBlockState(new BlockPos(x,ground-1,z),((x>>2)+(z>>2)&1)==0?Blocks.LIGHT_GRAY_CONCRETE.getDefaultState():Blocks.POLISHED_ANDESITE.getDefaultState());
         note(server,"started ground="+ground+" map="+MapGate.enabled(w)+" dedicated="+server.isDedicated());
-        if(ENGINE_ONLY||SWINGS_ONLY)dev.sangwoo.celestialfall.engine.EngineDebug.trace=line->note(server,"engine: "+line);
+        if(ENGINE_ONLY||SWINGS_ONLY||CRIMSONSKIP_ONLY)dev.sangwoo.celestialfall.engine.EngineDebug.trace=line->note(server,"engine: "+line);
         // (2.156.0, MP_ONLY=standskin) what is saved for the caster (a server started again: MP_RESTART=1)
         if(STANDSKIN_ONLY){var id=net.minecraft.util.Uuids.getOfflinePlayerUuid("Caster");var state=dev.sangwoo.celestialfall.progression.ProgressState.get(server);
             note(server,"saved for the caster: stand "+state.profile(id).stand()+", skin "+state.skin(id));}
@@ -169,7 +169,7 @@ public final class MpServer implements ModInitializer {
         if(STONEY_ONLY)stoneY(server);
         if(STONESEVER_ONLY)stoneSever(server);
         if(CRIMSONR_ONLY)crimsonR(server);
-        if(CRIMSONY_ONLY)crimsonY(server);
+        if(CRIMSONY_ONLY||CRIMSONSKIP_ONLY)crimsonY(server);
         if(STONELASSO_ONLY)stoneLasso(server);
         if(STONEMOBIUS_ONLY){stoneMobius(server);stoneLasso(server);}
         if(DIAMONDMODE_ONLY){goldRush(server);diamondMode(server);}
@@ -211,7 +211,7 @@ public final class MpServer implements ModInitializer {
             var last=logged.get(p.getUuid());
             if(last==null||last.squaredDistanceTo(p.getPos())>1){logged.put(p.getUuid(),p.getPos());note(server,String.format(java.util.Locale.ROOT,"pos %s %.2f %.2f %.2f",p.getGameProfile().getName(),p.getX(),p.getY(),p.getZ()));}
             // (the beatdown's own check, 2.64.0: its damage is the point, so nobody is healed but by the script's HEAL)
-            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!STONEG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&!CRIMSONR_ONLY&&!CRIMSONY_ONLY&&!STONELASSO_ONLY&&!STONEMOBIUS_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
+            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!STONEG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&!CRIMSONR_ONLY&&!CRIMSONY_ONLY&&!CRIMSONSKIP_ONLY&&!STONELASSO_ONLY&&!STONEMOBIUS_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
         }
         idle=!busy;
     }
@@ -835,6 +835,8 @@ public final class MpServer implements ModInitializer {
         String where=String.format(java.util.Locale.ROOT,"the watcher %.2f off the caster (%.2f before its own back, %.2f up), %.2f from where the hold found it",Math.hypot(d.x,d.z),d.x*f.x+d.z*f.z,d.y,Math.hypot(w.getX()-crFrom.x,w.getZ()-crFrom.z));
         if(!where.equals(crWhere)){crWhere=where;note(server,"tick "+now+": "+where);}
     }
+    /** Only the time erased of whoever strikes King Crimson's clone (2.238.0, MP_ONLY=crimsonskip). */
+    static final boolean CRIMSONSKIP_ONLY="crimsonskip".equals(System.getProperty("botand.mp.only"));
     /** Only King Crimson's Y, the clone and the time erased (2.236.0, MP_ONLY=crimsony). */
     static final boolean CRIMSONY_ONLY="crimsony".equals(System.getProperty("botand.mp.only"));
     private final java.util.Map<UUID,String> cyState=new java.util.HashMap<>();private final java.util.Map<UUID,Float> cyHealth=new java.util.HashMap<>();

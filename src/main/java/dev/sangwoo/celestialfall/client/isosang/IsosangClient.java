@@ -302,6 +302,11 @@ public final class IsosangClient {
     private static final Map<UUID,UUID> ALIAS=new HashMap<>();
     /** (2.158.0) Each predicted hit's start on this client's world clock, by its id here. */
     private static final Map<UUID,Long> HERE=new HashMap<>();
+    /** (2.238.0) How many ticks her body's motion in a hit that throws something is ahead of the hit's own clock ({@link #skip}), by its id here. */
+    private static final Map<UUID,Integer> AHEAD=new HashMap<>();
+    static int ahead(UUID swing){return AHEAD.getOrDefault(swing,0);}
+    /** (2.238.0) When (this client's ticks) time was last erased out of the local player's T: she is on the far sword in one step ({@link #carried}). */
+    private static int cut=-100;
     /** (2.158.0) The server's id of a hit it began that is soon to begin here on this client's tick (SwingPrediction.UPCOMING). */
     private static UUID upcoming;
     private static UUID here(UUID id){return ALIAS.getOrDefault(id,id);}
@@ -331,7 +336,7 @@ public final class IsosangClient {
         UUID id=UUID.randomUUID();
         var cast=new StandClient.Cast(id,mc.player.getUuid(),dim,IsosangRules.SKILL,combo,start,now,StandClient.ticks(),mc.player.getPos(),net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw()),List.of());
         KagenoClips.begin(cast);
-        SWINGS.put(id,cast);STRUCK.put(id,new int[IsosangRules.blows(combo)][]);HERE.put(id,start);
+        SWINGS.put(id,cast);STRUCK.put(id,new int[IsosangRules.blows(combo)][]);HERE.put(id,start);begun(cast);
         if(machine().empowered)EMPOWERED.add(id);
         if(PREDICTED.prediction.boundFor(combo)!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE&&upcoming!=null){ALIAS.put(upcoming,id);upcoming=null;}
         voice(mc,id,mc.player.getUuid(),combo);
@@ -344,6 +349,39 @@ public final class IsosangClient {
         SWINGS.values().removeIf(c->STOPPED.contains(c.id())&&HERE.containsKey(c.id())&&c.age(0)<IsosangRules.blowAt(c.combo(),0));
     }
     private static UUID drawnAt(long start,int combo){for(var c:SWINGS.values())if(c.combo()==combo&&HERE.getOrDefault(c.id(),Long.MIN_VALUE)==start)return c.id();return null;}
+    /**
+     * (2.238.0) A swing begins to be drawn here, heard or predicted: time can be erased out of it (King Crimson's clone
+     * struck: engine/TimeSkips) once the server has told of it and until it is stopped short. Not out of H's formation,
+     * which keeps its own time, nor G, which strikes as it ends (IsosangRules.span).
+     */
+    private static void begun(StandClient.Cast cast){
+        UUID id=cast.id();int span=IsosangRules.span(cast.combo());if(span<=0)return;
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.motion(cast.caster(),span,()->{
+            var c=SWINGS.get(id);return c==null||STOPPED.contains(id)||AHEAD.containsKey(id)||HERE.containsKey(id)&&!ALIAS.containsValue(id)?-1:(long)c.age(0);
+        },n->skip(id,n));
+    }
+    /** (2.238.0) {@code n} ticks are erased out of a swing drawn here: its clock goes on by them, as on the server (IsosangAttack.skip). */
+    private static void skip(UUID id,int n){
+        var mc=MinecraftClient.getInstance();var was=SWINGS.get(id);int combo=was.combo();
+        // what a hit threw (the slash, the swords, the giant sword and her leap back with it) keeps its own time: her body's motion alone is cut
+        if(combo==4||combo==IsosangRules.THROWS||combo==IsosangRules.THRUST){AHEAD.put(id,n);KagenoClips.ahead(id,n);return;}
+        var c=was.later(n);SWINGS.put(id,c);if(heldBy!=null&&heldBy.id().equals(id))heldBy=c;
+        boolean own=mc.player!=null&&mc.player.getUuid().equals(c.caster());
+        // ready again that much sooner
+        var ready=switch(combo){case IsosangRules.SWEEP->R_READY;case IsosangRules.VOLLEY->V_READY;case IsosangRules.LUNGE->T_READY;case IsosangRules.CAGE->Y_READY;case IsosangRules.FINALE->H_READY;default->null;};
+        if(ready!=null)ready.computeIfPresent(c.caster(),(k,v)->v>0?v-n:v);
+        if(own&&combo==IsosangRules.SWEEP)machine().skipSweep(n);
+        // T: her way through her formation and the light of her flight on by it too (she stands on the far sword at once)
+        if(own&&combo==IsosangRules.LUNGE)cut=ticks;
+        if(combo==IsosangRules.LUNGE)for(var e:RUSHES.entrySet()){
+            var r=e.getValue();if(!r.swing().equals(id))continue;
+            long hop=r.start()+IsosangRules.LUNGE_HOP;e.setValue(new Rush(r.start()-n,r.run(),id));
+            PERCHES.computeIfPresent(e.getKey(),(k,p)->p.moved()==hop?new Perch(p.on(),p.from(),hop-n):p);
+            FLIGHTS.computeIfPresent(e.getKey(),(k,all)->{all.replaceAll(f->f.moved()==hop?new Flight(f.from(),f.to(),hop-n,f.start()):f);return all;});
+        }
+        // (a hit's sound and R's ring out)
+        if(ready!=null&&combo!=IsosangRules.SWEEP)voiceOn(mc,c);
+    }
 
     // ---- (2.160.0) her skills on the combat engine ----
 
@@ -440,7 +478,7 @@ public final class IsosangClient {
         UUID id=UUID.randomUUID();
         SWEEPS.put(id,new Sweep(feet,yaw,target));
         var cast=new StandClient.Cast(id,me.getUuid(),dim,IsosangRules.SKILL,IsosangRules.SWEEP,start,now,StandClient.ticks(),me.getPos(),yaw,List.of());
-        KagenoClips.begin(cast);SWINGS.put(id,cast);STRUCK.put(id,new int[IsosangRules.blows(IsosangRules.SWEEP)][]);HERE.put(id,start);rHere++;
+        KagenoClips.begin(cast);SWINGS.put(id,cast);STRUCK.put(id,new int[IsosangRules.blows(IsosangRules.SWEEP)][]);HERE.put(id,start);rHere++;begun(cast);
         if(PREDICTED.prediction.boundFor(IsosangRules.SWEEP)!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE&&upcoming!=null){ALIAS.put(upcoming,id);upcoming=null;}
         voice(mc,id,me.getUuid(),IsosangRules.SWEEP);
     }
@@ -579,7 +617,7 @@ public final class IsosangClient {
             if(cast.age(0)/20f>=life(combo))return;
             // (2.95.0: H's basic attack moves no body, standing on in the formation's)
             if(combo!=IsosangRules.VOLLEY)KagenoClips.begin(cast);
-            SWINGS.put(id,cast);STRUCK.put(id,new int[IsosangRules.blows(combo)][]);
+            SWINGS.put(id,cast);STRUCK.put(id,new int[IsosangRules.blows(combo)][]);begun(cast);
             // (2.87.0) G: the fire round her after its cutscene
             if(combo==IsosangRules.ULTIMATE)FallingSword.begin(cast);
             if(empowered)EMPOWERED.add(id);
@@ -662,7 +700,7 @@ public final class IsosangClient {
     static boolean animating(StandClient.Cast c){
         // (2.113.0) H's formation: until she is down after its swords flare, whenever its gauge ran dry
         if(c.combo()==IsosangRules.FORMATION)return c.age(0)<(plannedEnd(c.id())+IsosangRules.H_TAIL)*20+1;
-        return IsosangRules.drawn(c.combo())&&c.combo()!=IsosangRules.VOLLEY&&c.age(0)<KagenoSkills.of(IsosangRules.SKILL).clip(c.combo()).length()*20+1;
+        return IsosangRules.drawn(c.combo())&&c.combo()!=IsosangRules.VOLLEY&&c.age(0)+ahead(c.id())<KagenoSkills.of(IsosangRules.SKILL).clip(c.combo()).length()*20+1;
     }
     /**
      * How long a swing of this kind is drawn for (seconds, 2.82.0): H's formation its whole length and the ink and mist
@@ -838,6 +876,8 @@ public final class IsosangClient {
      * more than 8 blocks).
      */
     public static boolean carried(UUID caster,float delta){
+        // (2.238.0) or time was just erased out of the local player's T
+        if(ticks-cut<=2)return true;
         for(var c:SWINGS.values()){
             if(c.combo()!=IsosangRules.FORMATION||!c.caster().equals(caster)||STOPPED.contains(c.id()))continue;
             double age=c.age(delta);
@@ -1415,7 +1455,7 @@ public final class IsosangClient {
         // 2.82.0: H's formation lasts its whole length, lifeOf)
         SWINGS.values().removeIf(c->!c.dimension().equals(id)||c.age(0)>=(c.combo()==0?20:lifeOf(c)*20)||c.age(0)<0||gone(mc,c));
         STRUCK.keySet().retainAll(SWINGS.keySet());STOPPED.retainAll(SWINGS.keySet());EMPOWERED.retainAll(SWINGS.keySet());SWORDS.keySet().retainAll(SWINGS.keySet());SWEEPS.keySet().retainAll(SWINGS.keySet());
-        HERE.keySet().retainAll(SWINGS.keySet());ALIAS.values().retainAll(SWINGS.keySet());
+        HERE.keySet().retainAll(SWINGS.keySet());ALIAS.values().retainAll(SWINGS.keySet());AHEAD.keySet().retainAll(SWINGS.keySet());
         FORMATIONS.keySet().retainAll(SWINGS.keySet());FORMATION_ENDS.keySet().retainAll(SWINGS.keySet());FORMATION_PLANS.keySet().retainAll(SWINGS.keySet());ENDED.retainAll(SWINGS.keySet());FORMATION_STRUCK.keySet().retainAll(SWINGS.keySet());
         PERCHES.keySet().retainAll(SWINGS.keySet());FLIGHTS.keySet().retainAll(SWINGS.keySet());PLACES.keySet().retainAll(SWINGS.keySet());
         ULTIMATES.keySet().retainAll(SWINGS.keySet());ULTIMATE_ENDS.keySet().retainAll(SWINGS.keySet());
@@ -1464,7 +1504,7 @@ public final class IsosangClient {
     }
     public static void clear(MinecraftClient mc){
         for(var v:VOICES.values())mc.getSoundManager().stop(v);
-        SWINGS.clear();STRUCK.clear();STOPPED.clear();READY.clear();VOICES.clear();EMPOWERED.clear();CHARGED.clear();E_READY.clear();SWORDS.clear();SWEEPS.clear();R_READY.clear();ALIAS.clear();HERE.clear();upcoming=null;
+        SWINGS.clear();STRUCK.clear();STOPPED.clear();READY.clear();VOICES.clear();EMPOWERED.clear();CHARGED.clear();E_READY.clear();SWORDS.clear();SWEEPS.clear();R_READY.clear();ALIAS.clear();HERE.clear();AHEAD.clear();upcoming=null;
         FORMATIONS.clear();FORMATION_ENDS.clear();FORMATION_PLANS.clear();H_READY.clear();ENDED.clear();FORMATION_STRUCK.clear();ULTIMATES.clear();ULTIMATE_ENDS.clear();G_READY.clear();world=null;heldR=false;
         PERCHES.clear();FLIGHTS.clear();Z_STATES.clear();PLACES.clear();
         VOLLEYS.clear();VOLLEY_ENDS.clear();V_READY.clear();SwordVolley.clear();
@@ -1499,6 +1539,11 @@ public final class IsosangClient {
         // (2.97.0) Y's, from the user's second video of it
         String name=combo==IsosangRules.SWEEP?"isosang_r":combo==IsosangRules.VOLLEY?"isosang_volley":combo==IsosangRules.LUNGE?"isosang_t":combo==IsosangRules.CAGE?"isosang_y":"isosang_m1_"+combo;
         var s=new Sound(CelestialFall.id(name),v);VOICES.put(id,s);mc.getSoundManager().play(s);
+    }
+    /** (2.238.0) Time was erased out of a cast of many strokes ({@link #skip}): its one recording, which holds all their sounds, goes on from where the cast is now. */
+    private static void voiceOn(MinecraftClient mc,StandClient.Cast c){
+        var v=VOICES.get(c.id());if(v==null||v.fading>=0)return;
+        v.fade();var s=new Sound(v.getId(),v.full,v.loud,Math.max(0,c.age(0)-(c.serverNow()-c.start()))/20f);VOICES.put(c.id(),s);mc.getSoundManager().play(s);
     }
     /**
      * H's sound (2.82.18, user request with their video of H: "처음부터 끝날때까지 소리가 나야함 영상처럼"): its
@@ -1584,16 +1629,21 @@ public final class IsosangClient {
      * loudness set by the distance (as it starts, or (2.82.18) every tick by its loud: one that does plays even when it
      * starts too far off to be heard).
      */
-    static final class Sound extends AbstractSoundInstance implements TickableSoundInstance {
+    static final class Sound extends AbstractSoundInstance implements TickableSoundInstance,net.fabricmc.fabric.api.client.sound.v1.FabricSoundInstance {
         private float full;private int fading=-1;private boolean done,begun;
         private final java.util.function.DoubleSupplier loud;
+        /** (2.238.0) How far into its recording it begins (seconds: engine/Partway). */
+        private final float from;
         Sound(Identifier id,float volume){this(id,volume,null);}
-        Sound(Identifier id,float volume,java.util.function.DoubleSupplier loud){
+        Sound(Identifier id,float volume,java.util.function.DoubleSupplier loud){this(id,volume,loud,0);}
+        Sound(Identifier id,float volume,java.util.function.DoubleSupplier loud,float from){
             super(id,SoundCategory.PLAYERS,Random.create());
-            this.loud=loud;
+            this.loud=loud;this.from=from;
             this.volume=full=volume;pitch=1;attenuationType=SoundInstance.AttenuationType.NONE;relative=true;x=y=z=0;
         }
         void fade(){if(fading<0)fading=0;}
+        @Override public net.minecraft.client.sound.WeightedSoundSet getSoundSet(net.minecraft.client.sound.SoundManager manager){var set=super.getSoundSet(manager);if(from>0)sound=dev.sangwoo.celestialfall.client.engine.Partway.streamed(sound);return set;}
+        @Override public java.util.concurrent.CompletableFuture<net.minecraft.client.sound.AudioStream> getAudioStream(net.minecraft.client.sound.SoundLoader loader,Identifier id,boolean repeatInstantly){return dev.sangwoo.celestialfall.client.engine.Partway.stream(loader,id,repeatInstantly,from);}
         @Override public boolean canPlay(){return !done&&(fading<0||begun);}
         @Override public boolean isDone(){return done;}
         @Override public boolean shouldAlwaysPlay(){return loud!=null;}

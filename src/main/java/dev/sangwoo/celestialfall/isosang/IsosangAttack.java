@@ -162,7 +162,7 @@ public final class IsosangAttack {
      * how many of its blows have landed.
      */
     private static final class Finale {
-        final UUID id,form;final long start,formStart;final Vec3d spot,centre;final float yaw,formYaw;final int variant,on;int blows;
+        final UUID id,form;long start,skipped;final long formStart;final Vec3d spot,centre;final float yaw,formYaw;final int variant,on;int blows;
         /** (2.160.0) Its press's delta (-1 for none). */
         long delta=-1;
         Finale(UUID id,long start,Vec3d spot,float yaw,int variant,Formation f){
@@ -187,7 +187,7 @@ public final class IsosangAttack {
      * its swords have struck.
      */
     private static final class Volley {
-        final UUID id;final long start;final float yaw;final int target;final Vec3d point,centre;Vec3d last;int blows;
+        final UUID id;long start,skipped;final float yaw;final int target;final Vec3d point,centre;Vec3d last;int blows;
         /** (2.160.0) Its press's delta (-1 for none): its foe followed and struck where its presser saw. */
         long delta=-1;
         Volley(UUID id,long start,float yaw,int target,Vec3d point,Vec3d centre){this.id=id;this.start=start;this.yaw=yaw;this.target=target;this.point=point;this.last=point;this.centre=centre;}
@@ -298,7 +298,7 @@ public final class IsosangAttack {
      * has let go of it (struck or held after it began to turn: the sword sweeps on, the body is free).
      */
     private static final class Sweep {
-        final UUID id;final long start;final Vec3d at;final float yaw;final int target;final Set<UUID> struck=new HashSet<>();boolean released;
+        final UUID id;long start,skipped;final Vec3d at;final float yaw;final int target;final Set<UUID> struck=new HashSet<>();boolean released;
         /** (2.160.0) Its press's delta (engine.Rewind.delta: -1 for none): its blade passes judged where its presser saw. */
         long delta=-1;
         Sweep(UUID id,long start,Vec3d at,float yaw,int target){this.id=id;this.start=start;this.at=at;this.yaw=yaw;this.target=target;}
@@ -386,6 +386,7 @@ public final class IsosangAttack {
         dev.sangwoo.celestialfall.engine.Attacks.register(LINE);
         dev.sangwoo.celestialfall.engine.Attacks.register(CASTS);
         ServerTickEvents.END_SERVER_TICK.register(IsosangAttack::tick);
+        dev.sangwoo.celestialfall.engine.TimeSkip.register(IsosangAttack::skip);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
             // (2.82.0) a formation under way ends with them: every viewer is told, its swords go
             var st=STATES.get(handler.player.getUuid());if(st!=null&&st.form!=null)end(handler.player,st,handler.player.getWorld().getTime());
@@ -1625,6 +1626,42 @@ public final class IsosangAttack {
         }
     }
     /**
+     * (2.238.0) They struck King Crimson's clone (engine.TimeSkip): what of theirs goes on by itself goes on from its last
+     * stretch (IsosangRules.span), the blows between never struck, each ready again that much sooner: R (not one let go of:
+     * its sword sweeps on in its own time), H's basic attack, every T whose blows are still to come (she stands on the far
+     * sword at once), Y (whom it caged let go as its swords go), H again (she is down on the ground at once). Its news names
+     * it by the start it had ({@code start+skipped}, send). A basic attack's rhythm stays as it is, but its cuts in the time
+     * gone, and the swords of E's first not thrown yet, never come. H's formation keeps its own time, and G strikes as it
+     * ends: nothing is left of it to cut.
+     */
+    private static void skip(ServerPlayerEntity p,long now){
+        var s=STATES.get(p.getUuid());if(s==null||s.world!=p.getWorld())return;
+        if((s.combo>=1&&s.combo<=3||s.combo==THROWS)&&dev.sangwoo.celestialfall.engine.TimeSkip.ticks(now-s.start,span(s.combo))>0)s.blows=blows(s.combo);
+        var w=s.sweep;
+        if(w!=null&&!w.released){int n=dev.sangwoo.celestialfall.engine.TimeSkip.ticks(now-w.start,span(SWEEP));w.start-=n;w.skipped+=n;s.skipSweep(n);}
+        if(s.volley!=null)s.vReady-=skip(s.volley,VOLLEY,now);
+        for(var l:s.lunges){
+            int n=skip(l.aim,LUNGE,now);if(l!=s.lunge)continue;
+            s.tReady-=n;var f=s.form;if(f!=null&&f.lunging(now)){f.moved-=n;f.lungeAt-=n;}
+        }
+        var c=s.cage;
+        if(c!=null){
+            long free=c.aim.start+CAGE_FREE;int n=skip(c.aim,CAGE,now);if(s.yReady>0)s.yReady-=n;
+            if(n>0)for(var id:c.caged)if(p.getServerWorld().getEntity(id) instanceof LivingEntity e)CombatManager.cut(e,free,free-n);
+        }
+        var u=s.finale;
+        if(u!=null){
+            int n=dev.sangwoo.celestialfall.engine.TimeSkip.ticks(now-u.start,span(FINALE));u.start-=n;u.skipped+=n;if(s.hReady>0)s.hReady-=n;
+            if(n>0)while(u.blows<blows(FINALE)&&blowAt(FINALE,u.blows)<=now-u.start)u.blows++;
+        }
+    }
+    /** (2.238.0) Time erased out of one of {@code combo}'s casts: its start that much sooner, the blows between dropped. How many ticks. */
+    private static int skip(Volley v,int combo,long now){
+        int n=dev.sangwoo.celestialfall.engine.TimeSkip.ticks(now-v.start,span(combo));v.start-=n;v.skipped+=n;
+        if(n>0)while(v.blows<blows(combo)&&blowAt(combo,v.blows)<=now-v.start)v.blows++;
+        return n;
+    }
+    /**
      * The hit in flight stops short (or the combo is cut off between hits): the attack rests from now. (2.80.0) A hit of
      * the empowered combo stopped short spends the empowerment: E's cooldown runs from now (as every skill cut short).
      */
@@ -1909,12 +1946,14 @@ public final class IsosangAttack {
     private static void send(ServerPlayerEntity p,UUID id,int combo,long start,float yaw,int type,int blow,List<LivingEntity> struck,Sword sword,Sweep sweep,Formation form,Ultimate ult,Volley volley,Lunge lunge,Cage cage,Finale finale){
         GArenaServer.event(p,id,combo,start,type);
         var s=state(p);var world=p.getServerWorld();long now=world.getTime();
+        // (2.238.0) time erased out of what the news is of (skip): named by the start it had, its clock as it is now
+        long skipped=volley!=null?volley.skipped:finale!=null?finale.skipped:s.sweep!=null&&id.equals(s.sweep.id)?s.sweep.skipped:0;
         for(var viewer:world.getPlayers()){
             if(viewer!=p&&viewer.squaredDistanceTo(p)>128*128&&(struck==null||!struck.contains(viewer)))continue;
             if(!ServerPlayNetworking.canSend(viewer,EVENT))continue;
             var b=PacketByteBufs.create();
             b.writeUuid(p.getUuid());b.writeIdentifier(world.getRegistryKey().getValue());b.writeByte(viewer==p&&selfType>=0?selfType:type);b.writeUuid(id);b.writeByte(combo);b.writeByte(blow);
-            b.writeLong(start);b.writeLong(now);b.writeDouble(p.getX());b.writeDouble(p.getY());b.writeDouble(p.getZ());b.writeFloat(yaw);b.writeLong(s.ready);
+            b.writeLong(start+skipped);b.writeLong(now+skipped);b.writeDouble(p.getX());b.writeDouble(p.getY());b.writeDouble(p.getZ());b.writeFloat(yaw);b.writeLong(s.ready);
             int n=struck==null?0:struck.size();b.writeVarInt(n);
             for(int i=0;i<n;i++){var e=struck.get(i);b.writeUuid(e.getUuid());b.writeInt(e.getId());b.writeDouble(e.getX());b.writeDouble(e.getY());b.writeDouble(e.getZ());}
             b.writeBoolean(s.empowered&&id.equals(s.id)||combo==THROWS||combo==THRUST);b.writeBoolean(s.charged);b.writeLong(s.eReady);

@@ -219,6 +219,11 @@ public class IsosangSwings extends Swings.Combo {
         if(!turning){sweepStart=Long.MIN_VALUE;if(!noCooldown)rReady=t+R_COOLDOWN;}
         return true;
     }
+    /** (2.238.0) {@code n} ticks are erased out of R's sweep (engine.TimeSkip): it lets go of her, is over and is ready again that much sooner. */
+    public void skipSweep(int n){
+        if(sweepStart==Long.MIN_VALUE)return;
+        sweepStart-=n;if(free!=Long.MIN_VALUE)free-=n;if(rReady>0)rReady-=n;
+    }
     /**
      * H or G begins (2.82.0's unfold, 2.83.0's ultimate): the combo in flight ends with no rest, a press or R kept is
      * dropped. Whether an empowered combo under way was spent by it (the caller's to spend, if it does not itself).

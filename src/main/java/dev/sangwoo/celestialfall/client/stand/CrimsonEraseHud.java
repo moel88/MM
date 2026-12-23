@@ -22,7 +22,8 @@ import net.minecraft.util.Identifier;
  * of them ({@link #at}). How fast it goes by follows the cast (CrimsonErase): it has closed just before time can jump, waits
  * closed, still drawing nearer, for the server's word that it has, and opens at that.
  * <p>
- * Under the HUD, as the other pictures over a player's screen (DiamondBloodHud), and not in a cutscene.
+ * Under the HUD, as the other pictures over a player's screen (DiamondBloodHud), and not in a cutscene (2.238.0: but for one
+ * who struck King Crimson's user's clone from within their own: CinematicHud).
  */
 public final class CrimsonEraseHud {
     static final Identifier SHEET=new Identifier("celestialfall","textures/effect/king_crimson_erase.png");
@@ -93,6 +94,8 @@ public final class CrimsonEraseHud {
         var e=CrimsonErase.of(p.getUuid());if(e==null||!e.pictured)return null;
         return at(e.age(delta),e.since(delta),e.overAt(),e.undone());
     }
+    /** (2.238.0) Over a cutscene of the local player's: only what one who struck a clone sees. */
+    public static void struckInCutscene(float delta){if(CrimsonClone.hit()!=null)render(delta);}
     public static void render(float delta){
         var mc=MinecraftClient.getInstance();
         var s=now(delta);if(s==null||program==null)return;

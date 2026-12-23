@@ -57,14 +57,25 @@ public final class TimeSkips {
     public static void blow(UUID user,int contact,int length,LongSupplier age,IntConsumer on){MOTIONS.add(new Motion(user,contact,length,age,on));}
     /** The time of {@code user} is erased (the server's word): what is drawn of their attacks goes on from its last fifth. */
     public static void skip(UUID user){
+        var did=new StringBuilder();
         for(var m:new ArrayList<>(MOTIONS)){
             if(!m.user.equals(user))continue;
             long age=m.age.getAsLong();
-            if(m.contact>=0&&age<m.contact-EARLY)continue;
-            int n=TimeSkip.ticks(age,m.length);if(n<=0)continue;
+            int n=m.contact>=0&&age<m.contact-EARLY?0:TimeSkip.ticks(age,m.length);
+            if(age>=0)did.append(' ').append(age).append('>').append(age+Math.max(0,n)).append('/').append(m.length);
+            if(n<=0)continue;
             m.on.accept(n);
             if(m.contact>=0)HELD.merge(user,now+m.length-age,Math::max);
         }
+        skips++;last=user+did.toString();
+    }
+    /** For the capture tools and the checks: how many times time was erased here, and the last: whose, and each motion of theirs that was on ("from>to/length", ticks). */
+    public static int skips;public static String last="";
+    /** For the same: every motion of {@code user}'s that is on here, "its age/its length" (ticks). */
+    public static String describe(UUID user){
+        var s=new StringBuilder();
+        for(var m:MOTIONS)if(m.user.equals(user)){long age=m.age.getAsLong();if(age>=0&&age<m.length)s.append(s.isEmpty()?"":" ").append(age).append('/').append(m.length);}
+        return s.isEmpty()?"none":s.toString();
     }
     /**
      * Whether the server still holds {@code user} in a single blow whose end was erased here: their client begins nothing

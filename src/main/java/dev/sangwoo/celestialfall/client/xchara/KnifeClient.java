@@ -222,7 +222,7 @@ public final class KnifeClient {
         UUID id=UUID.randomUUID();
         var cast=new StandClient.Cast(id,mc.player.getUuid(),dim,XCharaCombo.SKILL,combo,start,now,StandClient.ticks(),mc.player.getPos(),net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw()),List.of());
         KagenoClips.begin(cast);
-        SWINGS.put(id,cast);STRUCK.put(id,new int[XCharaCombo.blows(combo)][]);HERE.put(id,start);
+        SWINGS.put(id,cast);STRUCK.put(id,new int[XCharaCombo.blows(combo)][]);HERE.put(id,start);begun(cast);
         // (2.160.0) one of the knife's skills begun here: what the server settles as it begins, as this client judges it
         // (the slam's rise and how far forward, the three cuts' going forward), the server's word taking over as it comes
         if(combo==XCharaCombo.SLAM){
@@ -243,6 +243,48 @@ public final class KnifeClient {
             var v=VOICES.get(c.id());if(v!=null)v.fade();
         }
         SWINGS.values().removeIf(c->STOPPED.containsKey(c.id())&&STOPPED.get(c.id())<2);
+    }
+    /** (2.238.0) How far the body's motion in a slam or a great X is ahead of its swing's own clock (ticks), by its id: time erased out of what its user does, not out of the ground or the X there by then ({@link #skip}). */
+    private static final Map<UUID,Integer> AHEAD=new HashMap<>();
+    static int ahead(UUID id){return AHEAD.getOrDefault(id,0);}
+    /** (2.238.0) The skills of one blow that was in the time erased, and never came: how far into each (seconds) it is drawn ({@link #until}). */
+    private static final Map<UUID,Float> ERASED=new HashMap<>();
+    /**
+     * A swing begins to be drawn; (2.238.0) time can be erased out of it (King Crimson's clone struck: TimeSkips), once the
+     * server tells of it and until it is stopped short (or is the three cuts of the other kind, which are said so themselves).
+     */
+    private static void begun(StandClient.Cast cast){
+        UUID id=cast.id();int combo=cast.combo();
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.motion(cast.caster(),XCharaCombo.span(combo),()->{
+            var c=SWINGS.get(id);
+            return c==null||c.combo()!=combo||STOPPED.containsKey(id)||HERE.containsKey(id)&&!ALIAS.containsValue(id)?-1:(long)c.age(0)+ahead(id);
+        },n->skip(id,n));
+    }
+    /**
+     * (2.238.0) {@code n} ticks are erased out of swing {@code id} (a skill's on the server too: XCharaAttack.skip). It goes
+     * on that much further; the slam and the great X with the body alone (the ground, the X go on by the swing's clock), and
+     * knives in flight by the clock they had (BladeShot.late). The blows between that the server never told of never came;
+     * the last of several is still to come, and their one recording goes on from there.
+     */
+    private static void skip(UUID id,int n){
+        var mc=MinecraftClient.getInstance();var c=SWINGS.get(id);int combo=c.combo(),i=0;var told=STRUCK.get(id);
+        if(combo==XCharaCombo.SLAM||combo==XCharaCombo.XSLASH){AHEAD.put(id,n);KagenoClips.ahead(id,n);}
+        // (LEAD: a basic attack holds its user as long as it did, as on the server; another's body is held to where the cuts took it as long too)
+        else{SWINGS.put(id,c.later(n));LEAD.put(id,(float)n);}
+        if(!XCharaCombo.skill(combo))return;
+        // (its own user's clock is the server's word now, not ahead of it; the prediction's machine as far on, its cooldown as the server told)
+        if(own(mc,c.caster())){LEAD.remove(id);var m=machine();if(m.combo==combo){m.start-=n;m.skillEnd-=n;}}
+        while(told!=null&&i<told.length&&told[i]!=null)i++;
+        if(told==null||i==told.length)return;
+        var v=VOICES.get(id);
+        if(told.length==1)ERASED.put(id,Math.max(0,Math.min(c.age(0),XCharaCombo.blowAt(combo,0)-.5f))/20f);
+        else{
+            while(i<told.length-1)told[i++]=new int[0];
+            if(!XCharaCombo.cutter(combo))BladeShot.late(id,i,n);
+            if(v!=null)mc.getSoundManager().play(new dev.sangwoo.celestialfall.client.engine.Partway.Voice(v.getId().getPath(),v.full(),(c.age(0)+n-soundAt(combo))/20f));
+        }
+        if(v!=null)v.fade();
+        var more=MORE_VOICES.get(id);if(more!=null)for(var w:more)if(!w.begun())w.fade();
     }
     /** (2.158.0) The local player's predicted hit {@code combo} begun at {@code start} on this client's clock (its id here; null if none shows). */
     private static UUID drawnAt(long start,int combo){for(var c:SWINGS.values())if(c.combo()==combo&&HERE.getOrDefault(c.id(),Long.MIN_VALUE)==start)return c.id();return null;}
@@ -324,7 +366,7 @@ public final class KnifeClient {
                 here=PREDICTED.began(other,start,ready,now);
                 if(here!=dev.sangwoo.celestialfall.engine.SwingPrediction.NONE&&here!=dev.sangwoo.celestialfall.engine.SwingPrediction.UPCOMING&&here!=dev.sangwoo.celestialfall.engine.SwingPrediction.LEFT){
                     drawnAs=other;var drawn=drawnAt(here,other);
-                    if(drawn!=null){var c=SWINGS.get(drawn);SWINGS.put(drawn,new StandClient.Cast(c.id(),c.caster(),c.dimension(),c.skill(),combo,c.start(),c.serverNow(),c.received(),c.origin(),c.yaw(),c.targets(),c.aims()));if(combo!=XCharaCombo.CUTTER_DASH)DASHES.remove(drawn);}
+                    if(drawn!=null){var c=SWINGS.get(drawn);SWINGS.put(drawn,new StandClient.Cast(c.id(),c.caster(),c.dimension(),c.skill(),combo,c.start(),c.serverNow(),c.received(),c.origin(),c.yaw(),c.targets(),c.aims()));begun(SWINGS.get(drawn));if(combo!=XCharaCombo.CUTTER_DASH)DASHES.remove(drawn);}
                     var m=machine();if(m.combo==other)m.combo=combo;
                 }
             }
@@ -342,7 +384,7 @@ public final class KnifeClient {
             if(serverNow-start>LATE)return;
             var cast=new StandClient.Cast(id,caster,dim,XCharaCombo.SKILL,combo,start,serverNow,StandClient.ticks(),at,yaw,List.of());
             KagenoClips.begin(cast);
-            SWINGS.put(id,cast);STRUCK.put(id,new int[XCharaCombo.blows(combo)][]);
+            SWINGS.put(id,cast);STRUCK.put(id,new int[XCharaCombo.blows(combo)][]);begun(cast);
             voice(mc,cast);
         }else if(type==XCharaAttack.LANDED){
             var cast=SWINGS.get(id);var told=STRUCK.get(id);
@@ -374,7 +416,7 @@ public final class KnifeClient {
         var dim=mc.world.getRegistryKey().getValue();
         SWINGS.values().removeIf(c->!c.dimension().equals(dim)||c.age(0)>=KnifeCombo.life(c.combo())*20||c.age(0)<0||gone(mc,c));
         STRUCK.keySet().retainAll(SWINGS.keySet());STOPPED.keySet().retainAll(SWINGS.keySet());VOICES.keySet().retainAll(SWINGS.keySet());
-        HERE.keySet().retainAll(SWINGS.keySet());ALIAS.values().retainAll(SWINGS.keySet());LEAD.keySet().retainAll(SWINGS.keySet());
+        HERE.keySet().retainAll(SWINGS.keySet());ALIAS.values().retainAll(SWINGS.keySet());LEAD.keySet().retainAll(SWINGS.keySet());AHEAD.keySet().retainAll(SWINGS.keySet());ERASED.keySet().retainAll(SWINGS.keySet());
         SLAMS.keySet().retainAll(SWINGS.keySet());DASHES.keySet().retainAll(SWINGS.keySet());MORE_VOICES.keySet().retainAll(SWINGS.keySet());BladeShot.keep(SWINGS.keySet());XSlash.keep(SWINGS.keySet());
         // (2.128.0) up in the air of their own slam: where the middle of the screen points, told every tick until the dive's word comes
         if(mc.player!=null)OverwriteSlam.tellAim(mc);
@@ -390,7 +432,7 @@ public final class KnifeClient {
     public static void clear(){
         for(var v:VOICES.values())v.fade();
         for(var l:MORE_VOICES.values())for(var v:l)v.fade();
-        SWINGS.clear();STRUCK.clear();STOPPED.clear();READY.clear();ALIAS.clear();HERE.clear();LEAD.clear();upcoming=null;nextDash=null;JAB_READY.clear();SLAM_READY.clear();SLAMS.clear();CUTTER_READY.clear();SHOT_READY.clear();KNIVES_READY.clear();ERASE_READY.clear();XSLASH_READY.clear();DASHES.clear();VOICES.clear();MORE_VOICES.clear();BladeShot.clear();XSlash.clear();KnifeCombo.clear();CorruptionJab.clear();OverwriteSlam.clear();world=null;
+        SWINGS.clear();STRUCK.clear();STOPPED.clear();READY.clear();ALIAS.clear();HERE.clear();LEAD.clear();AHEAD.clear();ERASED.clear();upcoming=null;nextDash=null;JAB_READY.clear();SLAM_READY.clear();SLAMS.clear();CUTTER_READY.clear();SHOT_READY.clear();KNIVES_READY.clear();ERASE_READY.clear();XSLASH_READY.clear();DASHES.clear();VOICES.clear();MORE_VOICES.clear();BladeShot.clear();XSlash.clear();KnifeCombo.clear();CorruptionJab.clear();OverwriteSlam.clear();world=null;
     }
 
     // ───────────────────────────── sounds ─────────────────────────────
@@ -472,15 +514,15 @@ public final class KnifeClient {
         heard(String.format(java.util.Locale.ROOT,"%s hit %d, told %.0f ticks in, played %d later at %.2f",sound,cast.combo(),cast.age(0),Math.max(0,wait),v.full()));
     }
     /** Whether this swing's body clip still plays (it is the body's motion until then, unless it stopped short). */
-    static boolean animating(StandClient.Cast c){return c.age(0)<KnifeCombo.clipOf(c.combo()).length()*20+1;}
+    static boolean animating(StandClient.Cast c){return c.age(0)+ahead(c.id())<KnifeCombo.clipOf(c.combo()).length()*20+1;}
     /** The latest swing of this player whose body clip still plays and did not stop short (KagenoClips.animated), or null. */
     public static StandClient.Cast animated(UUID id){
         StandClient.Cast best=null;
         for(var c:SWINGS.values())if(c.caster().equals(id)&&!STOPPED.containsKey(c.id())&&animating(c))best=c;
         return best;
     }
-    /** How far into swing {@code id} (seconds) its blows are drawn: all of it, or until it stopped short. */
-    public static float until(UUID id){var s=STOPPED.get(id);return s==null?Float.MAX_VALUE:s/20f;}
+    /** How far into swing {@code id} (seconds) its blows are drawn: all of it, or until it stopped short (2.238.0: or its one blow was erased). */
+    public static float until(UUID id){var s=STOPPED.get(id);return Math.min(s==null?Float.MAX_VALUE:s/20f,ERASED.getOrDefault(id,Float.MAX_VALUE));}
     /** Whether swing {@code id} came to its blow {@code i}: it did not stop short before it. */
     static boolean cameTo(StandClient.Cast c,int i){return XCharaCombo.blowAt(c.combo(),i)/20f<=until(c.id())+1e-4f;}
     /** Whom blow {@code i} of swing {@code id} struck, by the server's word (null until it is told). */
@@ -553,7 +595,7 @@ public final class KnifeClient {
     public static boolean movementLocked(){
         var mc=MinecraftClient.getInstance();if(mc.player==null||!MapClient.enabled())return false;
         // (2.160.0) a skill begun here ahead of the server's clock holds them until the server's hold is over too (its blows struck from where they stand)
-        for(var c:SWINGS.values())if(c.caster().equals(mc.player.getUuid())&&!STOPPED.containsKey(c.id())&&c.age(0)-lead(c.id())<XCharaCombo.HOLD[c.combo()])return true;
+        for(var c:SWINGS.values())if(c.caster().equals(mc.player.getUuid())&&!STOPPED.containsKey(c.id())&&c.age(0)-lead(c.id())+ahead(c.id())<XCharaCombo.HOLD[c.combo()])return true;
         return false;
     }
     /** Whether this player's attack key swings X Chara's knife now: theirs, on the map, holding neither the meteor pickaxe nor a fruit. */
