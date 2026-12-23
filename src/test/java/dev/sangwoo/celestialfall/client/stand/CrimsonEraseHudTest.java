@@ -86,7 +86,8 @@ class CrimsonEraseHudTest {
         var code=Files.readString(Path.of("src/main/java/dev/sangwoo/celestialfall/client/stand/CrimsonEraseHud.java"));
         assertTrue(code.contains("CrimsonErase.of(p.getUuid());if(e==null||!e.pictured)return null;"));
         var erase=Files.readString(Path.of("src/main/java/dev/sangwoo/celestialfall/client/stand/CrimsonErase.java"));
-        assertTrue(erase.contains("e.pictured=CrimsonPunch.own(mc,id)"));assertTrue(erase.contains("mine&&!e.timed"),"nor hears it");
+        // (2.240.0: and never with the blow into a back, which erases no time)
+        assertTrue(erase.contains("e.pictured=!w.back&&CrimsonPunch.own(mc,id)"));assertTrue(erase.contains("mine&&!e.timed"),"nor hears it");
         var hud=Files.readString(Path.of("src/main/java/dev/sangwoo/celestialfall/mixin/client/InGameHudMixin.java"));
         assertTrue(hud.contains("CrimsonEraseHud.render("));
     }
