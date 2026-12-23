@@ -30,5 +30,5 @@
   - 예측: 톡도 꾹도 누른 사람의 화면에서는 바로 시작하고(`EngineClient`), 서버가 받지 않으면 되돌린다. 시간이 뛰는 것은 서버의 말을 기다린다.
   - **다른 스킬을 만들 때**: 새 잡기·컷씬은 `KingCrimsonErase.held`인 상대를 잡지 않는다. 사용자를 끊는 새 규칙은 `KingCrimsonPunch.struck`·`KingCrimsonErase.struck`을 거친다(`CombatManager`의 경직·무력화와 `HitStun`은 이미 부른다). 새 스킬은 그대로 시간 삭제의 '스킬 하나'로 쓰인다(`Attacks.skill`: E·R·T·Y).
   - 내가 정한 것(바꿀 수 있다고 알렸다): 피해·출혈·쿨타임의 숫자 전부(톡 12+10, 꾹 10+10+15, 25초), 톡의 날아가는 거리, 가드하면 배가 뚫리지 않는 것, 꾹이 상대를 바라봐야 시작하는 것과 12칸, 시간이 지워지는 동안 사용자가 무적인 것, 올린 가드가 뒤에서 오는 팔을 막지 못하는 것, 궁극기는 저절로 쓰지 않는 것, 1.5초에 더 깊이 넣는 것, 화면 이펙트를 쓰는 사람만 보는 것, 카메라가 비켜서는 것, 이펙트의 모양과 색, 찌르기·뽑기·타격 소리.
-  - 촬영과 확인: `SHOOTING_KO.md`의 '킹 크림슨 R'. 멀티플레이 확인은 `MP_ONLY=crimsonr`.
+  - 촬영과 확인: `SHOOTING_KO.md`의 '킹 크림슨 스탠드와 R'. 멀티플레이 확인은 `MP_ONLY=crimsonr`.
   - 테스트: `KingCrimsonRulesTest`(숫자, 길, 바라보는 상대, 뛰는 때, 출혈), `CrimsonMovesTest`(자세의 곡선에 모서리가 없음, 뚫는 자리), `CrimsonPunchTest`(배 한가운데, 사용자 오른쪽에 서고 겹치지 않음, 되돌리기), `CrimsonEraseTest`(3초, 늦은 소식, 자리, 카메라에 보임, 상대의 스탠드가 카메라 앞에 서지 않음), `CrimsonEraseHudTest`(그림 사이, 덮고 기다림, 다른 이에게는 없음), `CrimsonWoundTest`(구멍의 열림과 닫힘, 숫자의 자리).
