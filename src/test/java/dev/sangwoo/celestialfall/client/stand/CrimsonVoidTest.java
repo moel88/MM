@@ -146,6 +146,22 @@ class CrimsonVoidTest {
         assertEquals(1,CrimsonBodies.left(0),0);assertEquals(0,CrimsonBodies.left(CrimsonBodies.LASTS),1e-6);
         float last=1;for(float t=0;t<CrimsonBodies.LASTS;t+=1/60f){float now=CrimsonBodies.left(t);assertTrue(now<=last&&last-now<.09f);last=now;}
     }
+    @Test void anAfterimageHidesNeitherThemNorTheScreen(){
+        // the camera behind them, running from it: one between it and them is thin; one beside or beyond them is as it is
+        var eye=new Vec3d(0,66,-6);var now=new Vec3d(0,64,0);
+        assertEquals(CrimsonBodies.BEFORE,CrimsonBodies.aside(eye,new Vec3d(0,64,-1.5),now),1e-3);
+        assertEquals(1,CrimsonBodies.aside(eye,new Vec3d(-2.5,64,-.5),now),1e-3);assertEquals(1,CrimsonBodies.aside(eye,new Vec3d(0,64,1.5),now),0);
+        // out of their own eyes: one just left, or dashed back through, is not there against the camera; it comes without a jump as they get away from it
+        var eyes=now.add(0,1.62,0);
+        assertEquals(0,CrimsonBodies.off(eyes,now.add(CrimsonBodies.NEAR,0,0)),0);assertEquals(1,CrimsonBodies.off(eyes,now.add(0,0,-CrimsonBodies.FAR)),1e-6);
+        float last=0;for(double d=0;d<3;d+=.02){float at=CrimsonBodies.off(eyes,now.add(d*.6,0,d*.8));assertTrue(at>=last&&at-last<.04f);last=at;}
+        // the camera behind them (4 to 6 blocks): all of it
+        assertEquals(1,CrimsonBodies.off(eye,new Vec3d(-1.05,64,0)),0);
+    }
+    @Test void theListSaysNothingOfItWhileTheTimeIsErased(){
+        var id=java.util.UUID.nameUUIDFromBytes("rests".getBytes());
+        assertEquals(0,CrimsonClone.rests(id,true));assertEquals(CrimsonClone.ready(id),CrimsonClone.rests(id,false));
+    }
     @Test void theCameraIsThrownByTheSoundAndComesToRest(){
         // drawn in up to the snap, thrown wide with it, at rest in the space, drawn in and let go as it comes back; over a frame or two, never at once
         float end=KingCrimsonRules.CLONE_LENGTH/20f-CrimsonClone.LEAD,last=CrimsonRush.kick(0,0,-1);assertEquals(0,last,0);

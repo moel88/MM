@@ -174,6 +174,9 @@ public final class CrimsonClone {
     }
     /** The tick Y is ready again as the server last told (0: it has not been used), for the cooldown list. */
     public static long ready(UUID id){return READY.getOrDefault(id,0L);}
+    /** (2.237.0) The same for the list: none while the time is erased here (it rests from when that is over, though the server's word has it ready sooner with the cooldowns off). */
+    static long rests(UUID id,boolean away){return away?0:ready(id);}
+    public static long rests(UUID id){return rests(id,localAway());}
     public static void forget(UUID id){READY.remove(id);}
 
     // ───────────────────────────── the server's word ─────────────────────────────

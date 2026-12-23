@@ -104,9 +104,12 @@ public final class CrimsonBodies {
 
     /** How much of a body standing at {@code at} is drawn for a camera at {@code eye} (0 to 1). */
     static float there(Vec3d eye,Vec3d at){
-        // (above its head or under its feet it is out of it as well)
-        double up=Math.max(0,Math.max(at.y-.1-eye.y,eye.y-at.y-2)),d=Math.sqrt((eye.x-at.x)*(eye.x-at.x)+(eye.z-at.z)*(eye.z-at.z)+up*up);
-        return CrimsonPunch.smooth((float)((d-INSIDE)/(OUTSIDE-INSIDE)));
+        return CrimsonPunch.smooth((float)((out(eye,at)-INSIDE)/(OUTSIDE-INSIDE)));
+    }
+    /** How far a camera at {@code eye} is from the middle of a body standing at {@code at}, to any side (above its head or under its feet it is out of it as well). */
+    private static double out(Vec3d eye,Vec3d at){
+        double up=Math.max(0,Math.max(at.y-.1-eye.y,eye.y-at.y-2));
+        return Math.sqrt((eye.x-at.x)*(eye.x-at.x)+(eye.z-at.z)*(eye.z-at.z)+up*up);
     }
 
     private static void render(WorldRenderContext c){
@@ -177,12 +180,15 @@ public final class CrimsonBodies {
         return BEFORE+(1-BEFORE)*CrimsonPunch.smooth((float)((off-5)/13));
     }
     static final float BEFORE=.3f;
+    /** How much of one shows this near the camera (none within NEAR blocks of it, all of it from FAR on): out of their own eyes one they have just left, or dash back through, is no more than red plates across the screen. */
+    static float off(Vec3d eye,Vec3d at){return CrimsonPunch.smooth((float)((out(eye,at)-NEAR)/(FAR-NEAR)));}
+    static final float NEAR=1.1f,FAR=2.4f;
     private static void trails(MinecraftClient mc,WorldRenderContext c,Vec3d eye,float delta){
         var p=mc.player;var now=p.getLerpedPos(delta);
         var all=new ArrayList<>(TRAILS);all.sort(java.util.Comparator.comparingDouble(t->-t.at.squaredDistanceTo(eye)));
         for(var t:all){
             float age=age(t,delta);if(age<0||age>=LASTS)continue;
-            float shows=clear(t.at.distanceTo(now))*aside(eye,t.at,now),left=Math.min(left(age),there(eye,t.at));if(shows<=.01f||left<=0)continue;
+            float shows=clear(t.at.distanceTo(now))*aside(eye,t.at,now)*off(eye,t.at),left=left(age);if(shows<=.01f||left<=0)continue;
             laid(mc,c,t.at,t.yaw,FAINT*shows,left,0,.35f+.65f*(1-age/LASTS),()->body(mc,c,p,t.at,t.yaw,t.head,t.pitch,t.pose,delta,masks));
         }
     }

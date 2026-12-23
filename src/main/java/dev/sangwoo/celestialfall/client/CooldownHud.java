@@ -241,7 +241,7 @@ public final class CooldownHud {
         if(!stone)dev.sangwoo.celestialfall.client.stand.StoneBody.forget(p.getUuid());
         // (2.236.0) and King Crimson's Y's, its clone: from when the time erased is over
         if(!crimson)dev.sangwoo.celestialfall.client.stand.CrimsonClone.forget(p.getUuid());
-        long inhale=crimson?dev.sangwoo.celestialfall.client.stand.CrimsonClone.ready(p.getUuid()):star?dev.sangwoo.celestialfall.client.stand.StandInhale.ready(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldHeal.ready(p.getUuid()):stone?dev.sangwoo.celestialfall.client.stand.StoneBody.ready(p.getUuid()):0;
+        long inhale=crimson?dev.sangwoo.celestialfall.client.stand.CrimsonClone.rests(p.getUuid()):star?dev.sangwoo.celestialfall.client.stand.StandInhale.ready(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldHeal.ready(p.getUuid()):stone?dev.sangwoo.celestialfall.client.stand.StoneBody.ready(p.getUuid()):0;
         if(inhale!=inhaleSeen){show(INHALE,crimson?CLONE_LEFT:gold?HEALING:stone?STONE_UNRAVEL:inhaleName(),inhale-time,crimson?dev.sangwoo.celestialfall.stand.KingCrimsonRules.CLONE_COOLDOWN:gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.HEAL_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.BODY_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.INHALE_COOLDOWN,now);inhaleSeen=inhale;}
         long sew=stone?dev.sangwoo.celestialfall.client.stand.StoneBody.sewReady(p.getUuid()):0;
         if(sew!=stoneSewSeen){show(STONE_SEW,STONE_SEWING,sew-time,dev.sangwoo.celestialfall.stand.StoneFreeRules.SEW_COOLDOWN,now);stoneSewSeen=sew;}
