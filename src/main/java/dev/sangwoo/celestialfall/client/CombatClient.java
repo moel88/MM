@@ -170,7 +170,8 @@ public final class CombatClient {
     public static boolean punch() {
         var mc=MinecraftClient.getInstance();
         if(!combatInput()||!CombatManager.bare(mc.player))return false;
-        if(!HitStunClient.aimCapturedTarget()&&mc.crosshairTarget!=null&&mc.crosshairTarget.getType()==HitResult.Type.BLOCK)return false;
+        // (2.236.0: in the time King Crimson erased nothing is mined, nor is what they look at in their fists' way)
+        if(!dev.sangwoo.celestialfall.client.stand.CrimsonClone.localAway()&&!HitStunClient.aimCapturedTarget()&&mc.crosshairTarget!=null&&mc.crosshairTarget.getType()==HitResult.Type.BLOCK)return false;
         if(ticks-lastPunch>=3) {
             BotandCamera.aim();
             // Rotation is sent before the custom attack so its contact uses the same aim.
@@ -184,7 +185,8 @@ public final class CombatClient {
         if(!MapClient.enabled()){clear();return;}
         if(world!=mc.world){clear();world=mc.world;}
         ticks++;
-        boolean pressed=combatInput()&&GUARD.isPressed();
+        // (2.236.0: no guard in the time King Crimson erased: there is nothing to guard from, and it is not their body there)
+        boolean pressed=combatInput()&&GUARD.isPressed()&&!dev.sangwoo.celestialfall.client.stand.CrimsonClone.localAway();
         // (2.157.0) the guard goes up here at once (EngineClient); sent as it changes and every few ticks while held, as before
         boolean sendGuard=pressed!=guardHeld||pressed&&ticks%5==0;
         if(sendGuard&&pressed){BotandCamera.aim();sendLook();}

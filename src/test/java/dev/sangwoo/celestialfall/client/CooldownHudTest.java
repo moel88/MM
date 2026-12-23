@@ -89,12 +89,14 @@ class CooldownHudTest {
         for(int slot=0;slot<=CooldownHud.STONE_SEW;slot++)
             if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE&&slot!=CooldownHud.FINGER&&slot!=CooldownHud.TIME_STOP&&slot!=CooldownHud.BEATDOWN&&slot!=CooldownHud.STONE_SEW)assertFalse(CooldownHud.shows(slot,"stone_free"),"slot "+slot);
     }
-    /** (2.235.0) King Crimson: R's box alone, besides the dash and the evade, named for which of the two it rests from. */
-    @Test void kingCrimsonHasHisR(){
+    /** King Crimson, besides the dash and the evade: (2.235.0) R's box, named for which of the two it rests from; (2.236.0) Y's, its user's clone, in the inhale's. */
+    @Test void kingCrimsonHasHisRAndHisY(){
         assertTrue(CooldownHud.shows(CooldownHud.HEAVY,"king_crimson"));
+        assertTrue(CooldownHud.shows(CooldownHud.INHALE,"king_crimson"));
         for(int slot=0;slot<=CooldownHud.STONE_SEW;slot++)
-            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.HEAVY)assertFalse(CooldownHud.shows(slot,"king_crimson"),"slot "+slot);
+            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE)assertFalse(CooldownHud.shows(slot,"king_crimson"),"slot "+slot);
         assertEquals("시간 삭제",CooldownHud.TIME_ERASED);
+        assertEquals("분신",CooldownHud.CLONE_LEFT);
     }
     @Test void theDashIsEveryones(){
         for(String stand:StandStats.ids())assertTrue(CooldownHud.shows(CooldownHud.DASH,stand),stand);

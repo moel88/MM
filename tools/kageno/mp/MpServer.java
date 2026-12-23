@@ -169,6 +169,7 @@ public final class MpServer implements ModInitializer {
         if(STONEY_ONLY)stoneY(server);
         if(STONESEVER_ONLY)stoneSever(server);
         if(CRIMSONR_ONLY)crimsonR(server);
+        if(CRIMSONY_ONLY)crimsonY(server);
         if(STONELASSO_ONLY)stoneLasso(server);
         if(STONEMOBIUS_ONLY){stoneMobius(server);stoneLasso(server);}
         if(DIAMONDMODE_ONLY){goldRush(server);diamondMode(server);}
@@ -210,7 +211,7 @@ public final class MpServer implements ModInitializer {
             var last=logged.get(p.getUuid());
             if(last==null||last.squaredDistanceTo(p.getPos())>1){logged.put(p.getUuid(),p.getPos());note(server,String.format(java.util.Locale.ROOT,"pos %s %.2f %.2f %.2f",p.getGameProfile().getName(),p.getX(),p.getY(),p.getZ()));}
             // (the beatdown's own check, 2.64.0: its damage is the point, so nobody is healed but by the script's HEAL)
-            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!STONEG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&!CRIMSONR_ONLY&&!STONELASSO_ONLY&&!STONEMOBIUS_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
+            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!STONEG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&!CRIMSONR_ONLY&&!CRIMSONY_ONLY&&!STONELASSO_ONLY&&!STONEMOBIUS_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
         }
         idle=!busy;
     }
@@ -833,6 +834,28 @@ public final class MpServer implements ModInitializer {
         var d=w.getPos().subtract(c.getPos());var f=net.minecraft.util.math.Vec3d.fromPolar(0,w.getYaw());
         String where=String.format(java.util.Locale.ROOT,"the watcher %.2f off the caster (%.2f before its own back, %.2f up), %.2f from where the hold found it",Math.hypot(d.x,d.z),d.x*f.x+d.z*f.z,d.y,Math.hypot(w.getX()-crFrom.x,w.getZ()-crFrom.z));
         if(!where.equals(crWhere)){crWhere=where;note(server,"tick "+now+": "+where);}
+    }
+    /** Only King Crimson's Y, the clone and the time erased (2.236.0, MP_ONLY=crimsony). */
+    static final boolean CRIMSONY_ONLY="crimsony".equals(System.getProperty("botand.mp.only"));
+    private final java.util.Map<UUID,String> cyState=new java.util.HashMap<>();private final java.util.Map<UUID,Float> cyHealth=new java.util.HashMap<>();
+    /**
+     * Each player's Y as the server runs it (2.236.0, MP_ONLY=crimsony): as any of it changes, whether they are away in the
+     * time they erased (since when, ready again when), whether nothing reaches them, where their body stands (the clone)
+     * and where they are, whether they are staggered, their stand; their health as it changes.
+     */
+    private void crimsonY(MinecraftServer server){
+        long now=server.getOverworld().getTime();
+        for(var p:server.getPlayerManager().getPlayerList()){
+            String who=caster(p)?"the caster":"the watcher";
+            double[] d=dev.sangwoo.celestialfall.stand.KingCrimsonClone.describe(p);
+            boolean away=dev.sangwoo.celestialfall.stand.KingCrimsonClone.away(p),outside=dev.sangwoo.celestialfall.stand.KingCrimsonClone.outside(p),staggered=dev.sangwoo.celestialfall.combat.CombatManager.staggered(p),out=((StandHolder)p).botand$isStandOut();
+            String state=(d==null?"-":(long)d[1]+"/"+(long)d[2])+"/"+away+"/"+outside+"/"+staggered+"/"+out;
+            if(!state.equals(cyState.put(p.getUuid(),state)))note(server,String.format(java.util.Locale.ROOT,"crimson Y at tick %d: %s %s%s; nothing reaches it %s, staggered %s; its stand out %s; its body at %.2f %.2f %.2f%s",
+                now,who,away?"away in the time erased, begun "+(now-(long)d[1])+" ago":"here",d==null?"":", ready again in "+((long)d[2]-now),outside,staggered,out,p.getX(),p.getY(),p.getZ(),
+                d==null?"":String.format(java.util.Locale.ROOT,", itself at %.2f %.2f %.2f",d[6],d[7],d[8])));
+            float h=p.getHealth();Float was=cyHealth.put(p.getUuid(),h);
+            if(was!=null&&Math.abs(h-was)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"%s %s %.1f at tick %d (health %.1f), away %s",who,h<was?"lost":"gained",Math.abs(h-was),now,h,away));
+        }
     }
     /** Only Stone Free's H, the lasso (2.209.0, MP_ONLY=stonelasso). */
     static final boolean STONELASSO_ONLY="stonelasso".equals(System.getProperty("botand.mp.only"));

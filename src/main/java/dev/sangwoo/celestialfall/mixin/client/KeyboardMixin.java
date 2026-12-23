@@ -13,6 +13,8 @@ public abstract class KeyboardMixin {
     private void botand$dash(long window,int key,int scanCode,int action,int modifiers,CallbackInfo ci) {
         if(dev.sangwoo.celestialfall.client.loot.FieldLootClient.key(window,key,action)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.client.commerce.CommerceClient.key(window,key,action)){ci.cancel();return;}
+        // (2.236.0) King Crimson's Y, the time erased with its clone left standing (and in it Q does nothing: asked before the stands' Q)
+        if(dev.sangwoo.celestialfall.client.stand.CrimsonClone.key(window,key,action,modifiers)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.client.stand.StandPresence.key(window,key,action,modifiers)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.client.stand.StandRush.key(window,key,action,modifiers)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.client.stand.StandAttack.heavyKey(window,key,action,modifiers)){ci.cancel();return;}

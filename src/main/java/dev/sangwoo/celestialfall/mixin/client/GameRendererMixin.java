@@ -62,7 +62,7 @@ public abstract class GameRendererMixin {
         dev.sangwoo.celestialfall.client.stand.TimeStopView.post(delta);
     }
     @Inject(method="close",at=@At("HEAD"))
-    private void celestialfall$release(CallbackInfo ci) { AnimePostProcessor.release();dev.sangwoo.celestialfall.client.vfx.FxLayer.release();dev.sangwoo.celestialfall.client.stand.TimeStopView.release(); }
+    private void celestialfall$release(CallbackInfo ci) { AnimePostProcessor.release();dev.sangwoo.celestialfall.client.vfx.FxLayer.release();dev.sangwoo.celestialfall.client.stand.TimeStopView.release();dev.sangwoo.celestialfall.client.stand.CrimsonVoid.release();dev.sangwoo.celestialfall.client.stand.CrimsonBodies.release(); }
     @Inject(method="getViewDistance",at=@At("RETURN"),cancellable=true)
     private void celestialfall$wideFog(CallbackInfoReturnable<Float> cir) {
         if(dev.sangwoo.celestialfall.client.HeavenClient.wideCinematic())

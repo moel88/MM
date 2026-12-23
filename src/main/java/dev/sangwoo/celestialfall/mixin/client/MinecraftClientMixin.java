@@ -19,6 +19,8 @@ public abstract class MinecraftClientMixin {
         // (2.148.0) their soul out of their body (Gold Experience's overdrive): its blows, which pass through everything
         if(dev.sangwoo.celestialfall.client.stand.SoulClient.attack()){cir.setReturnValue(false);return;}
         if(CombatClient.actionLocked()){cir.setReturnValue(false);return;}
+        // (2.236.0) away in the time King Crimson erased: their blows are on their own screen alone, and pass through everything
+        if(dev.sangwoo.celestialfall.client.stand.CrimsonClone.localAway()){dev.sangwoo.celestialfall.client.stand.CrimsonClone.attack();cir.setReturnValue(false);return;}
         if(dev.sangwoo.celestialfall.client.commerce.CommerceClient.clickFruit()){cir.setReturnValue(false);return;}
         // the meteor pickaxe strikes meteors (2.49.0) and does nothing else, the stand's attack included
         if(dev.sangwoo.celestialfall.client.meteor.MeteorClient.attack()){cir.setReturnValue(false);return;}
@@ -29,13 +31,13 @@ public abstract class MinecraftClientMixin {
             ||dev.sangwoo.celestialfall.client.xchara.KnifeClient.punch()||CombatClient.punch())cir.setReturnValue(false);
     }
     @Inject(method="doItemUse",at=@At("HEAD"),cancellable=true)
-    private void botand$use(CallbackInfo ci){if(CombatClient.actionLocked())ci.cancel();else {BotandCamera.prepareInteraction();if(dev.sangwoo.celestialfall.client.StandClient.useSkill())ci.cancel();}}
+    private void botand$use(CallbackInfo ci){if(CombatClient.actionLocked()||dev.sangwoo.celestialfall.client.stand.CrimsonClone.localAway())ci.cancel();else {BotandCamera.prepareInteraction();if(dev.sangwoo.celestialfall.client.StandClient.useSkill())ci.cancel();}}
     @Inject(method="doItemPick",at=@At("HEAD"),cancellable=true)
-    private void botand$pick(CallbackInfo ci){if(CombatClient.actionLocked())ci.cancel();}
+    private void botand$pick(CallbackInfo ci){if(CombatClient.actionLocked()||dev.sangwoo.celestialfall.client.stand.CrimsonClone.localAway())ci.cancel();}
     @Inject(method="handleBlockBreaking",at=@At("HEAD"),cancellable=true)
     private void botand$break(boolean breaking,CallbackInfo ci) {
         if(dev.sangwoo.celestialfall.client.meteor.MeteorClient.breaking(breaking)){var mc=(MinecraftClient)(Object)this;if(mc.interactionManager!=null)mc.interactionManager.cancelBlockBreaking();ci.cancel();return;}
-        if(CombatClient.actionLocked()||dev.sangwoo.celestialfall.client.StandClient.visible(((MinecraftClient)(Object)this).player)||dev.sangwoo.celestialfall.client.isosang.IsosangClient.attacks(((MinecraftClient)(Object)this).player)||dev.sangwoo.celestialfall.client.xchara.KnifeClient.attacks(((MinecraftClient)(Object)this).player)||dev.sangwoo.celestialfall.client.stand.StandAttack.punching()||dev.sangwoo.celestialfall.client.stand.GoldCombo.punching()||dev.sangwoo.celestialfall.client.stand.DiamondCombo.punching()||dev.sangwoo.celestialfall.client.stand.StoneCombo.punching()||dev.sangwoo.celestialfall.client.commerce.CommerceClient.fruitInHand()) {var mc=(MinecraftClient)(Object)this;if(mc.interactionManager!=null)mc.interactionManager.cancelBlockBreaking();ci.cancel();}
+        if(CombatClient.actionLocked()||dev.sangwoo.celestialfall.client.stand.CrimsonClone.localAway()||dev.sangwoo.celestialfall.client.StandClient.visible(((MinecraftClient)(Object)this).player)||dev.sangwoo.celestialfall.client.isosang.IsosangClient.attacks(((MinecraftClient)(Object)this).player)||dev.sangwoo.celestialfall.client.xchara.KnifeClient.attacks(((MinecraftClient)(Object)this).player)||dev.sangwoo.celestialfall.client.stand.StandAttack.punching()||dev.sangwoo.celestialfall.client.stand.GoldCombo.punching()||dev.sangwoo.celestialfall.client.stand.DiamondCombo.punching()||dev.sangwoo.celestialfall.client.stand.StoneCombo.punching()||dev.sangwoo.celestialfall.client.commerce.CommerceClient.fruitInHand()) {var mc=(MinecraftClient)(Object)this;if(mc.interactionManager!=null)mc.interactionManager.cancelBlockBreaking();ci.cancel();}
     }
     @Redirect(method="handleInputEvents",at=@At(value="INVOKE",target="Lnet/minecraft/client/Mouse;isCursorLocked()Z"))
     private boolean botand$freeCursorMining(net.minecraft.client.Mouse mouse){return mouse.isCursorLocked()||BotandCamera.controls();}
@@ -45,6 +47,12 @@ public abstract class MinecraftClientMixin {
         // (2.148.0) their soul out of their body (Gold Experience's overdrive): the body can do nothing, but the attack key
         // is the soul's (its blows pass through everything: nothing is sent)
         if(dev.sangwoo.celestialfall.client.stand.SoulClient.out())while(mc.options.attackKey.wasPressed())dev.sangwoo.celestialfall.client.stand.SoulClient.attack();
+        // (2.236.0) away in the time King Crimson erased: the attack key is their own screen's, nothing else of these goes through
+        if(dev.sangwoo.celestialfall.client.stand.CrimsonClone.localAway()&&!CombatClient.actionLocked()){
+            for(var key:new net.minecraft.client.option.KeyBinding[]{mc.options.useKey,mc.options.pickItemKey,mc.options.dropKey,mc.options.swapHandsKey,mc.options.inventoryKey})while(key.wasPressed()){}
+            for(var key:mc.options.hotbarKeys)while(key.wasPressed()){}
+            return;
+        }
         if(!CombatClient.actionLocked())return;
         for(var key:new net.minecraft.client.option.KeyBinding[]{mc.options.attackKey,mc.options.useKey,mc.options.pickItemKey,mc.options.dropKey,mc.options.swapHandsKey,mc.options.inventoryKey})while(key.wasPressed()){}
         for(var key:mc.options.hotbarKeys)while(key.wasPressed()){}

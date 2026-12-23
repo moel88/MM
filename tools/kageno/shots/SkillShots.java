@@ -165,7 +165,7 @@ import static dev.sangwoo.celestialfall.stand.KagenoRules.*;
  * hold, as a punch's throw is (the fake has no stand attacks of its own: the server runs those for listed players
  * only), and "UNFAKE@n" takes it away. (2.235.0) "fphys=1" has it fall and fly as a player's own client would, its
  * casts going on as a listed player's, "erseed=N" chooses what King Crimson's erased time has whom it is for do
- * ({@link #crimsonTarget}), and "FAKEKR@n" has a "fstand=king_crimson" hold R at the player. (2.92.0) "fstand=isosang" makes the fake a Lee So-sang user ("fname" its name)
+ * ({@link #crimsonTarget}), and "FAKEKR@n" has a "fstand=king_crimson" hold R at the player. (2.236.0) "FAKEKY@n" has it press Y (its clone stands there) and "FAKEKGO@n" walk on in the time erased. (2.92.0) "fstand=isosang" makes the fake a Lee So-sang user ("fname" its name)
  * and "FAKEG@n" has it cast G by the real rules, to film one of the others in its blast's ground: the log gets when the
  * player's camera goes into its cutscene and out of it, and every half second how loud it sounds for them (no one is
  * struck: the server forgets a fake's swing the next tick). stand.csv gets the time stop (its age, whether time is stopped, when it moved
@@ -528,6 +528,23 @@ public final class SkillShots implements ClientModInitializer {
                     dev.sangwoo.celestialfall.client.stand.CrimsonWoundFeature.drawn,dev.sangwoo.celestialfall.client.stand.CrimsonWoundFeature.cut,java.util.Arrays.toString(dev.sangwoo.celestialfall.client.stand.CrimsonWound.blood()),sv,here));
             }
             crimsonPunchLast=kp;crimsonEraseLast=ke;
+        }
+        // (2.236.0) King Crimson's Y ("KEY_Y@n"), every other tick while one's time is erased or a clone goes: this client's
+        // (CrimsonClone.describe: how long it has been, where the clone stands, when the world began to come back, when it was
+        // over and how; the prediction), what is drawn of the world breaking up (CrimsonVoid.describe), where its user is from
+        // where the shot began (ahead, to the right, up), and the server's (on, start, ready, the clone's place, its user's)
+        if(mc.player!=null&&mc.world!=null){
+            String cl=dev.sangwoo.celestialfall.client.stand.CrimsonClone.describe(0);
+            if((dev.sangwoo.celestialfall.client.stand.CrimsonClone.own()!=null||!cl.contains("going 0"))&&age%2==0){
+                var server=mc.getServer();String sv="no server";
+                if(server!=null){
+                    var sp=server.getPlayerManager().getPlayer(mc.player.getUuid());
+                    sv="server "+java.util.Arrays.toString(dev.sangwoo.celestialfall.stand.KingCrimsonClone.describe(sp))+" now "+server.getOverworld().getTime();
+                    if(fakePlayer!=null)sv+=", fake's "+java.util.Arrays.toString(dev.sangwoo.celestialfall.stand.KingCrimsonClone.describe(fakePlayer))+String.format(Locale.ROOT," health %.1f",fakePlayer.getHealth());
+                    if(sp!=null)sv+=String.format(Locale.ROOT,", health %.1f",sp.getHealth());
+                }
+                log.append(String.format(Locale.ROOT,"  clone at %d: %s; %s; here %.2f %.2f %.2f; %s%n",age,cl,dev.sangwoo.celestialfall.client.stand.CrimsonVoid.describe(),mc.player.getX(),mc.player.getY(),mc.player.getZ(),sv));
+            }
         }
         // (2.202.0) Stone Free's Y, the body come undone into thread and the sewing: every tick while either shows, both as
         // drawn here ("on,age,used,left,holes,open,ended,why" and "on,age,stitched,healed,stopped"), their predictions,
@@ -2370,6 +2387,16 @@ public final class SkillShots implements ClientModInitializer {
                         if(fakePlayer!=null)try{var m=dev.sangwoo.celestialfall.stand.KingCrimsonErase.class.getDeclaredMethod("request",net.minecraft.server.network.ServerPlayerEntity.class,long.class);m.setAccessible(true);
                             ok=(boolean)m.invoke(null,fakePlayer,-1L);}catch(ReflectiveOperationException e){log.append("  its R could not be held: ").append(e).append('\n');}
                         log.append("  fake R held ").append(ok?"at ":"refused at ").append(age).append('\n');});continue;}
+                    // "FAKEKY@n" (2.236.0, "fstand=king_crimson;fphys=1"): it presses Y by the real rules (KingCrimsonClone): its
+                    // clone stands there and it is away in the time erased, where "FAKEKGO@n" walks it for "frn" ticks (40),
+                    // "fspd" blocks a second (4.317) the way "fdir" degrees (90) round from the player's facing, as its own
+                    // client's moves would (what one who strikes the clone sees: punch it with CLICK)
+                    if(what.equals("FAKEKY")){if(age==at)server(p->{boolean ok=fakePlayer!=null&&dev.sangwoo.celestialfall.stand.KingCrimsonClone.request(fakePlayer);log.append("  fake Y ").append(ok?"at ":"refused at ").append(age).append('\n');});continue;}
+                    if(what.equals("FAKEKGO")){int n=(int)opt("frn",40);if(age>=at&&age<at+n){boolean first=age==at;server(p->{var fake=fakePlayer;if(fake==null)return;
+                            var d=dev.sangwoo.celestialfall.stand.KingCrimsonClone.describe(fake);if(d==null||d[0]<1)return;
+                            if(first)fakeRunYaw=p.getYaw()+(float)opt("fdir",90);
+                            var stride=net.minecraft.util.math.Vec3d.fromPolar(0,fakeRunYaw).multiply(opt("fspd",4.317f)/20);
+                            dev.sangwoo.celestialfall.stand.KingCrimsonClone.moved(fake,new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Full(d[6]+stride.x,d[7],d[8]+stride.z,fakeRunYaw,0,true));});}continue;}
                     // "FAKERUN@n" (2.75.0): from shot tick n for "frn" ticks (60) the fake user walks at a player's pace, "fspd"
                     // (4.317) blocks a second, the way "fdir" degrees (90) round from the player's facing as it starts (90:
                     // across in front of them, to their right), facing that way: a step a tick, and none while a time stop

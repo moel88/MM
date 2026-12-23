@@ -23,6 +23,7 @@ public abstract class IsosangSkyMixin {
     }
     @Inject(method="renderClouds(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FDDD)V",at=@At("HEAD"),cancellable=true)
     private void botand$ultimateClouds(MatrixStack matrices,Matrix4f projection,float tickDelta,double x,double y,double z,CallbackInfo ci){
-        if(dev.sangwoo.celestialfall.client.isosang.GStage.hidden()||(dev.sangwoo.celestialfall.client.xchara.XCharaClient.spaceHidden()||dev.sangwoo.celestialfall.client.samurai.SamuraiClient.flat()||dev.sangwoo.celestialfall.client.stand.DiamondStage.hidden()||dev.sangwoo.celestialfall.client.stand.StoneStage.hidden())||IsosangCinema.dark(tickDelta)>.6f)ci.cancel();
+        // (2.236.0: in the time King Crimson erased the clouds break up with the sky, drawn before: CrimsonVoid)
+        if(dev.sangwoo.celestialfall.client.stand.CrimsonVoid.hidden()||dev.sangwoo.celestialfall.client.isosang.GStage.hidden()||(dev.sangwoo.celestialfall.client.xchara.XCharaClient.spaceHidden()||dev.sangwoo.celestialfall.client.samurai.SamuraiClient.flat()||dev.sangwoo.celestialfall.client.stand.DiamondStage.hidden()||dev.sangwoo.celestialfall.client.stand.StoneStage.hidden())||IsosangCinema.dark(tickDelta)>.6f)ci.cancel();
     }
 }

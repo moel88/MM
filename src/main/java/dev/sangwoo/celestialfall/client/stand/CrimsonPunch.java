@@ -95,6 +95,8 @@ public final class CrimsonPunch {
         StandAttack.Heavy blow;boolean blowAsked,blowJudged,bled;
         /** Which parts of its blood have been thrown here (CrimsonPunchFx). */
         int thrown;
+        /** (2.236.0) Thrown in the time its user erased (CrimsonClone): on their own screen alone, through everyone. */
+        boolean apart;
         /** Drawn here as its user's key went up (the local player's): its press's tick here, the server's start once told (MIN_VALUE: not yet). */
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE;
         boolean is(long s){return start==s||serverStart==s;}
@@ -453,10 +455,31 @@ public final class CrimsonPunch {
     private static void send(MinecraftClient mc,boolean hold){
         if(!engine()||mc.player==null||mc.world==null)return;
         changed(mc);
+        // (2.236.0) in the time they erased it is on their own screen alone: nothing is sent
+        if(CrimsonClone.localAway()){if(!hold)apart(mc);return;}
         // the server judges it by the way they face as it takes the key: it is told that way first
         BotandCamera.prepareInteraction();
         mc.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround(mc.player.getYaw(),mc.player.getPitch(),mc.player.isOnGround()));
         EngineClient.skill(PREDICTION,SkillKeys.R,hold?SkillKeys.HOLD:SkillKeys.TAP,null,hold?CrimsonErase.predict(mc):predict(mc));
+    }
+    /**
+     * (2.236.0) R tapped in the time they erased (CrimsonClone; user: "공격해도 주먹이나 스킬이 적을 관통해서 데미지가 안 들어감"):
+     * their stand throws it before them on their own screen alone, through whoever is there; it meets no one, makes no sound
+     * of meeting anyone, and spends no cooldown. Only one whose R is ready throws it.
+     */
+    private static void apart(MinecraftClient mc){
+        var pl=mc.player;long now=mc.world.getTime();UUID id=pl.getUuid();
+        if(!free(mc)||now<ready(id))return;
+        BotandCamera.prepareInteraction();
+        float yaw=MathHelper.wrapDegrees(pl.getYaw());
+        var old=PUNCHES.get(id);if(old!=null&&old.blow!=null)old.blow.fade();
+        var p=new Punch(now,0,StandRush.ticks,yaw,0,(int)(now*31+id.getLeastSignificantBits()));
+        p.apart=true;p.blowAsked=p.blowJudged=true;PUNCHES.put(id,p);
+    }
+    /** (2.236.0) They are out of the time they erased: a punch thrown in it stops where it is. */
+    static void apartOver(){
+        var mc=MinecraftClient.getInstance();var p=mc.player==null?null:PUNCHES.get(mc.player.getUuid());
+        if(p!=null&&p.apart&&Float.isNaN(p.stopped)&&p.age(0)<CrimsonMoves.HOME)p.stopped=Math.max(0,p.age(0));
     }
     /** Whether R may begin here as far as this client knows (the stand out, its user free as the engine has it, neither of the two on; the cooldown apart). */
     static boolean free(MinecraftClient mc){

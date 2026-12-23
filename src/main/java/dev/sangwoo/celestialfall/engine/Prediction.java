@@ -62,7 +62,20 @@ public final class Prediction {
 
     public Prediction(CombatState shadow){this.shadow=shadow;}
 
-    public void clear(){pending.clear();told=null;answeredAt=-1000;offset=Long.MIN_VALUE;drawn=kept=0;serverNumber=0;serverStart=0;}
+    /**
+     * (2.236.0) What this player does now is theirs alone (King Crimson's user in the time they erased, CrimsonClone: nothing
+     * of it is sent, and the server's word is of the clone that stands for them): their punches are not held to the server's.
+     * Once it is over, those drawn meanwhile and the server's word before are forgotten: the next press begins afresh.
+     */
+    public void apart(boolean on){
+        if(apart==on)return;
+        apart=on;
+        if(!on){told=null;drawn=kept=0;serverNumber=0;serverStart=0;shadow.attack=shadow.combo=0;shadow.queued=shadow.queuedFresh=false;}
+    }
+    public boolean apart(){return apart;}
+    private boolean apart;
+
+    public void clear(){apart=false;pending.clear();told=null;answeredAt=-1000;offset=Long.MIN_VALUE;drawn=kept=0;serverNumber=0;serverStart=0;}
     /** The punch this client is on: the one under way, or else the last while its combo goes on (0 if none). */
     public int on(){return shadow.attack>0?shadow.attack:shadow.combo;}
     public int waiting(){return pending.size();}
@@ -158,7 +171,7 @@ public final class Prediction {
     public void check(long now){
         note();
         var s=told;
-        if(s==null)return;
+        if(s==null||apart)return;
         // what this client drew that the server has not is taken back only once every press of the attack key is
         // answered and none for a while (a held key's next press may yet bring it); what the server has that this
         // client has not is taken up at once

@@ -1399,6 +1399,31 @@ public final class MpClient implements ClientModInitializer {
         "1460 Q","1480 SOUTH","1482 DIST8","1486 HEAL","1492 WLOW","1500 R+","1514 R-",
         "1660 END"};
     /**
+     * King Crimson's Y, the clone and the time erased (2.236.0, MP_ONLY=crimsony): the caster takes King Crimson, the
+     * watcher no stand, the cooldowns on, the watcher 3 blocks in front ("DIST3" after "SOUTH"). Y with the stand in:
+     * nothing. Q, Y: the time erased on the caster's screen at once, its body left standing for the watcher; W up to the
+     * watcher and two punches at it, then on through it: nothing on the watcher, nothing told of where the caster is; over
+     * 100 ticks after the press, the caster seen where it walked to. Y again: refused (45 s from its end). The cooldowns
+     * off: Y, W through the watcher, which then strikes the body ("STRIKE+"): no harm, over at once, the picture of time
+     * going on the watcher's screen alone, the caster where it walked to. Y and Y again ten ticks on: over where it is. Y,
+     * W, Q (nothing: the stand stays out), and a blow by command ("HITME"): over too, no harm. With 300 ms on each ("LAG",
+     * "WLAG"): Y, W, the watcher strikes; Y left to run its length, W through the watcher; the watcher striking the caster
+     * as it presses Y (staggered on the server by then or not: whichever, both agree in the end).
+     */
+    private static final String[] CRIMSONY_SCRIPT={
+        "5 CRIMSON","6 WNOSTAND","8 NOCDOFF","28 SOUTH","30 DIST3","35 HEAL",
+        "45 Y",
+        "60 Q","80 SOUTH","82 DIST3","86 HEAL","95 Y","102 W+","109 W-","114 M1","126 M1","142 W+","164 W-",
+        "215 SOUTH","217 DIST3","225 Y",
+        "240 NOCDON","246 SOUTH","248 DIST3","252 HEAL","254 CHEAL","262 Y","270 W+","292 W-","300 STRIKE+","308 STRIKE-",
+        "345 SOUTH","347 DIST3","360 Y","370 Y",
+        "395 SOUTH","397 DIST3","401 HEAL","403 CHEAL","410 Y","416 W+","428 W-","434 Q","446 HITME",
+        "480 LAG","481 WLAG","500 SOUTH","504 DIST3","508 HEAL","510 CHEAL","525 Y","533 W+","555 W-","565 STRIKE+","573 STRIKE-",
+        "640 SOUTH","644 DIST3","660 Y","668 W+","690 W-",
+        "800 SOUTH","804 DIST3","808 HEAL","810 CHEAL","820 STRIKE+","824 Y","840 STRIKE-",
+        "940 LAGOFF",
+        "970 END"};
+    /**
      * Stone Free's H, the lasso (2.209.0, MP_ONLY=stonelasso): the caster takes Stone Free, the watcher no stand, the
      * cooldowns on, the watcher 4 blocks in front ("DIST4"). H with the stand in: nothing. Q, then H 6 blocks off: the
      * loop gets there 8 ticks on and catches the watcher, whose own client swings it up and round the swing's middle at
@@ -1778,7 +1803,7 @@ public final class MpClient implements ClientModInitializer {
         "1045 END"};
     /** (2.160.0) The characters' skills on the combat engine: one of MP_ONLY=goskills, xcskills, isskills, kgskills. */
     private static final boolean SKILLS2160=java.util.Set.of("goskills","xcskills","isskills","kgskills").contains(ONLY);
-    private static final String[] STEPS=ONLY.equals("goskills")?GOSKILLS_SCRIPT:ONLY.equals("xcskills")?XCSKILLS_SCRIPT:ONLY.equals("isskills")?ISSKILLS_SCRIPT:ONLY.equals("kgskills")?KGSKILLS_SCRIPT:ONLY.equals("spskills")?SPSKILLS_SCRIPT:ONLY.equals("swings")?SWINGS_SCRIPT:ONLY.equals("engine")?ENGINE_SCRIPT:ONLY.equals("standskin")?STANDSKIN_SCRIPT:ONLY.equals("goldm1")?GOLDM1_SCRIPT:ONLY.equals("diamondm1")?DIAMONDM1_SCRIPT:ONLY.equals("stonem1")?STONEM1_SCRIPT:ONLY.equals("goldtree")?GOLDTREE_SCRIPT:ONLY.equals("goldlife")?GOLDLIFE_SCRIPT:ONLY.equals("goldbeat")?GOLDBEAT_SCRIPT:ONLY.equals("diamondg")?DIAMONDG_SCRIPT:ONLY.equals("stoneg")?STONEG_SCRIPT:ONLY.equals("goldheal")?GOLDHEAL_SCRIPT:ONLY.equals("goldover")?GOLDOVER_SCRIPT:ONLY.equals("stonerush")?STONERUSH_SCRIPT:ONLY.equals("stonesever")?STONESEVER_SCRIPT:ONLY.equals("crimsonr")?CRIMSONR_SCRIPT:ONLY.equals("stonelasso")?STONELASSO_SCRIPT:ONLY.equals("stonemobius")?STONEMOBIUS_SCRIPT:ONLY.equals("stoney")?STONEY_SCRIPT:ONLY.equals("stonepunch")?STONEPUNCH_SCRIPT:ONLY.equals("diamondrush")?DIAMONDRUSH_SCRIPT:ONLY.equals("diamondpunch")?DIAMONDPUNCH_SCRIPT:ONLY.equals("diamondmode")?DIAMONDMODE_SCRIPT:ONLY.equals("diamondt")?DIAMONDT_SCRIPT:ONLY.equals("diamondh")?DIAMONDH_SCRIPT:ONLY.equals("goldrush")?GOLDRUSH_SCRIPT:ONLY.equals("samurai")?SAMURAI_SCRIPT:ONLY.equals("xcharax")?XCHARAX_SCRIPT:ONLY.equals("xcharaerase")?XCHARAERASE_SCRIPT:ONLY.equals("xcharaknives")?XCHARAKNIVES_SCRIPT:ONLY.equals("xcharashot")?XCHARASHOT_SCRIPT:ONLY.equals("xcharacut")?XCHARACUT_SCRIPT:ONLY.equals("xcharaslam")?XCHARASLAM_SCRIPT:ONLY.equals("xcharay")?XCHARAY_SCRIPT:ONLY.equals("xcharaz")?XCHARAZ_SCRIPT:ONLY.equals("xcharat")?XCHARAT_SCRIPT:ONLY.equals("xcharae")?XCHARAE_SCRIPT:ONLY.equals("xcharaplain")?XCHARAPLAIN_SCRIPT:ONLY.equals("xcharaq")?XCHARAQ_SCRIPT:ONLY.equals("xcharam1")?XCHARAM1_SCRIPT:ONLY.equals("isosanggauge")?ISOSANGGAUGE_SCRIPT:ONLY.equals("xchara")?XCHARA_SCRIPT:ONLY.equals("vanilla")?VANILLA_SCRIPT:ONLY.equals("glow")?GLOW_SCRIPT:ONLY.equals("death")?DEATH_SCRIPT:ONLY.equals("isosanghh")?ISOSANGHH_SCRIPT:ONLY.equals("isosangy")?ISOSANGY_SCRIPT:ONLY.equals("isosangt")?ISOSANGT_SCRIPT:ONLY.equals("isosangvolley")?ISOSANGVOLLEY_SCRIPT:ONLY.equals("isosangdodge")?ISOSANGDODGE_SCRIPT:ONLY.equals("isosangz")?ISOSANGZ_SCRIPT:ONLY.equals("isosangg")?ISOSANGG_SCRIPT:ONLY.equals("isosangh")?ISOSANGH_SCRIPT:ONLY.equals("isosangr")?ISOSANGR_SCRIPT:ONLY.equals("isosange")?ISOSANGE_SCRIPT:ONLY.equals("isosang")?ISOSANG_SCRIPT:ONLY.equals("resist")?RESIST_SCRIPT:ONLY.equals("fresh")?FRESH_SCRIPT:ONLY.equals("swap")?SWAP_SCRIPT:ONLY.equals("cooldowns")?COOLDOWNS_SCRIPT:ONLY.equals("call")?CALL_SCRIPT:ONLY.equals("beatdown")?BEATDOWN_SCRIPT:ONLY.equals("timestop")?TIMESTOP_SCRIPT:ONLY.equals("stagger")?STAGGER_SCRIPT:ONLY.equals("boss")?BOSS_SCRIPT:ONLY.equals("xcharaboss")?XCHARABOSS_SCRIPT:ONLY.equals("arrow")?ARROW_SCRIPT:SCRIPT;
+    private static final String[] STEPS=ONLY.equals("goskills")?GOSKILLS_SCRIPT:ONLY.equals("xcskills")?XCSKILLS_SCRIPT:ONLY.equals("isskills")?ISSKILLS_SCRIPT:ONLY.equals("kgskills")?KGSKILLS_SCRIPT:ONLY.equals("spskills")?SPSKILLS_SCRIPT:ONLY.equals("swings")?SWINGS_SCRIPT:ONLY.equals("engine")?ENGINE_SCRIPT:ONLY.equals("standskin")?STANDSKIN_SCRIPT:ONLY.equals("goldm1")?GOLDM1_SCRIPT:ONLY.equals("diamondm1")?DIAMONDM1_SCRIPT:ONLY.equals("stonem1")?STONEM1_SCRIPT:ONLY.equals("goldtree")?GOLDTREE_SCRIPT:ONLY.equals("goldlife")?GOLDLIFE_SCRIPT:ONLY.equals("goldbeat")?GOLDBEAT_SCRIPT:ONLY.equals("diamondg")?DIAMONDG_SCRIPT:ONLY.equals("stoneg")?STONEG_SCRIPT:ONLY.equals("goldheal")?GOLDHEAL_SCRIPT:ONLY.equals("goldover")?GOLDOVER_SCRIPT:ONLY.equals("stonerush")?STONERUSH_SCRIPT:ONLY.equals("stonesever")?STONESEVER_SCRIPT:ONLY.equals("crimsonr")?CRIMSONR_SCRIPT:ONLY.equals("crimsony")?CRIMSONY_SCRIPT:ONLY.equals("stonelasso")?STONELASSO_SCRIPT:ONLY.equals("stonemobius")?STONEMOBIUS_SCRIPT:ONLY.equals("stoney")?STONEY_SCRIPT:ONLY.equals("stonepunch")?STONEPUNCH_SCRIPT:ONLY.equals("diamondrush")?DIAMONDRUSH_SCRIPT:ONLY.equals("diamondpunch")?DIAMONDPUNCH_SCRIPT:ONLY.equals("diamondmode")?DIAMONDMODE_SCRIPT:ONLY.equals("diamondt")?DIAMONDT_SCRIPT:ONLY.equals("diamondh")?DIAMONDH_SCRIPT:ONLY.equals("goldrush")?GOLDRUSH_SCRIPT:ONLY.equals("samurai")?SAMURAI_SCRIPT:ONLY.equals("xcharax")?XCHARAX_SCRIPT:ONLY.equals("xcharaerase")?XCHARAERASE_SCRIPT:ONLY.equals("xcharaknives")?XCHARAKNIVES_SCRIPT:ONLY.equals("xcharashot")?XCHARASHOT_SCRIPT:ONLY.equals("xcharacut")?XCHARACUT_SCRIPT:ONLY.equals("xcharaslam")?XCHARASLAM_SCRIPT:ONLY.equals("xcharay")?XCHARAY_SCRIPT:ONLY.equals("xcharaz")?XCHARAZ_SCRIPT:ONLY.equals("xcharat")?XCHARAT_SCRIPT:ONLY.equals("xcharae")?XCHARAE_SCRIPT:ONLY.equals("xcharaplain")?XCHARAPLAIN_SCRIPT:ONLY.equals("xcharaq")?XCHARAQ_SCRIPT:ONLY.equals("xcharam1")?XCHARAM1_SCRIPT:ONLY.equals("isosanggauge")?ISOSANGGAUGE_SCRIPT:ONLY.equals("xchara")?XCHARA_SCRIPT:ONLY.equals("vanilla")?VANILLA_SCRIPT:ONLY.equals("glow")?GLOW_SCRIPT:ONLY.equals("death")?DEATH_SCRIPT:ONLY.equals("isosanghh")?ISOSANGHH_SCRIPT:ONLY.equals("isosangy")?ISOSANGY_SCRIPT:ONLY.equals("isosangt")?ISOSANGT_SCRIPT:ONLY.equals("isosangvolley")?ISOSANGVOLLEY_SCRIPT:ONLY.equals("isosangdodge")?ISOSANGDODGE_SCRIPT:ONLY.equals("isosangz")?ISOSANGZ_SCRIPT:ONLY.equals("isosangg")?ISOSANGG_SCRIPT:ONLY.equals("isosangh")?ISOSANGH_SCRIPT:ONLY.equals("isosangr")?ISOSANGR_SCRIPT:ONLY.equals("isosange")?ISOSANGE_SCRIPT:ONLY.equals("isosang")?ISOSANG_SCRIPT:ONLY.equals("resist")?RESIST_SCRIPT:ONLY.equals("fresh")?FRESH_SCRIPT:ONLY.equals("swap")?SWAP_SCRIPT:ONLY.equals("cooldowns")?COOLDOWNS_SCRIPT:ONLY.equals("call")?CALL_SCRIPT:ONLY.equals("beatdown")?BEATDOWN_SCRIPT:ONLY.equals("timestop")?TIMESTOP_SCRIPT:ONLY.equals("stagger")?STAGGER_SCRIPT:ONLY.equals("boss")?BOSS_SCRIPT:ONLY.equals("xcharaboss")?XCHARABOSS_SCRIPT:ONLY.equals("arrow")?ARROW_SCRIPT:SCRIPT;
     /** Walking speed windows (script ticks, inclusive) and the lens's FOV windows (script ticks) logged by the caster. */
     private static final int[][] SPEED={{282,312},{330,360},{3340,3375}},LENS={{126,142},{312,340},{3320,3400}};
     private final ExecutorService writer=Executors.newSingleThreadExecutor(r->{var t=new Thread(r,"mp-writer");t.setDaemon(true);return t;});
@@ -1921,7 +1946,7 @@ public final class MpClient implements ClientModInitializer {
                 if(ONLY.equals("xcharashot")||ONLY.equals("xcharaknives")){hackWatch();shotWatch();}
                 if(age%4==0)shot();
                 if(caster){
-                    if(age%40==0&&held.isEmpty()&&!(ONLY.equals("crimsonr")&&crimsonOn()))face();
+                    if(age%40==0&&held.isEmpty()&&!(ONLY.equals("crimsonr")&&crimsonOn())&&!(ONLY.equals("crimsony")&&dev.sangwoo.celestialfall.client.stand.CrimsonClone.own()!=null))face();
                     measure();
                     if(ONLY.equals("glow"))glowWatch();
                     if(ONLY.equals("vanilla"))vanillaWatch();
@@ -1931,6 +1956,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("stoney"))stoneYWatch();
                     if(ONLY.equals("stonesever"))stoneSeverWatch();
                     if(ONLY.equals("crimsonr"))crimsonWatch();
+                    if(ONLY.equals("crimsony"))crimsonCloneWatch();
                     if(ONLY.equals("stonelasso"))stoneLassoWatch();
                     if(ONLY.equals("stonemobius")){stoneMobiusWatch();stoneLassoWatch();}
                     if(ONLY.equals("diamondmode"))diamondModeWatch();
@@ -1962,6 +1988,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("stoney"))stoneYWatch();
                     if(ONLY.equals("stonesever"))stoneSeverWatch();
                     if(ONLY.equals("crimsonr"))crimsonWatch();
+                    if(ONLY.equals("crimsony"))crimsonCloneWatch();
                     if(ONLY.equals("stonelasso"))stoneLassoWatch();
                     if(ONLY.equals("stonemobius")){stoneMobiusWatch();stoneLassoWatch();}
                     if(ONLY.equals("diamondmode"))diamondModeWatch();
@@ -1988,7 +2015,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("glow"))glowWatch();
                     if(ONLY.equals("vanilla"))vanillaWatch();
                     if(ONLY.equals("isosanggauge")||ONLY.equals("isosang")||ONLY.equals("isosange")||ONLY.equals("isosangr")||ONLY.equals("isosangh")||ONLY.equals("isosangg")||ONLY.equals("isosangz")||ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh"))watcherStill();
-                    if(age>(SKILLS2160?3700:ONLY.equals("engine")?1500:ONLY.equals("standskin")?1700:ONLY.equals("goldm1")?900:ONLY.equals("diamondm1")?1000:ONLY.equals("stonem1")?1350:ONLY.equals("goldtree")?1300:ONLY.equals("goldlife")?1400:ONLY.equals("goldbeat")?1400:ONLY.equals("diamondg")?1650:ONLY.equals("stoneg")?1750:ONLY.equals("goldheal")?720:ONLY.equals("goldover")?700:ONLY.equals("stonerush")?1300:ONLY.equals("stonesever")?2700:ONLY.equals("crimsonr")?2500:ONLY.equals("stonelasso")?2700:ONLY.equals("stonemobius")?1150:ONLY.equals("stoney")?2400:ONLY.equals("stonepunch")?1100:ONLY.equals("diamondrush")?1100:ONLY.equals("diamondpunch")?1000:ONLY.equals("diamondmode")?1200:ONLY.equals("diamondt")?1100:ONLY.equals("diamondh")?1400:ONLY.equals("goldrush")?900:ONLY.equals("xcharax")?900:ONLY.equals("xcharaerase")?1700:ONLY.equals("xcharacut")?760:ONLY.equals("xcharaslam")?1000:ONLY.equals("xcharay")?700:ONLY.equals("xcharaz")?900:ONLY.equals("xcharat")?1500:ONLY.equals("xcharae")?2400:ONLY.equals("xcharaplain")?1000:ONLY.equals("xcharaq")?900:ONLY.equals("xcharam1")?1200:ONLY.equals("isosanggauge")?1000:ONLY.equals("xchara")?760:ONLY.equals("vanilla")?800:ONLY.equals("glow")?1500:ONLY.equals("isosangg")?700:ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh")?600:ONLY.equals("isosangh")||ONLY.equals("isosangz")?1300:ONLY.equals("isosangr")?1800:ONLY.equals("isosang")||ONLY.equals("isosange")?900:ONLY.equals("beatdown")?1600:ONLY.equals("timestop")||ONLY.equals("resist")?1000:ONLY.equals("stagger")?1400:ONLY.equals("boss")?2600:ONLY.equals("arrow")?1100:ONLY.equals("call")?900:ONLY.equals("cooldowns")?3400:ONLY.equals("swap")?1300:ONLY.equals("fresh")?1700:ONLY.equals("death")?1200:4400)){note("ERROR watcher timeout");phase=3;age=0;}
+                    if(age>(SKILLS2160?3700:ONLY.equals("engine")?1500:ONLY.equals("standskin")?1700:ONLY.equals("goldm1")?900:ONLY.equals("diamondm1")?1000:ONLY.equals("stonem1")?1350:ONLY.equals("goldtree")?1300:ONLY.equals("goldlife")?1400:ONLY.equals("goldbeat")?1400:ONLY.equals("diamondg")?1650:ONLY.equals("stoneg")?1750:ONLY.equals("goldheal")?720:ONLY.equals("goldover")?700:ONLY.equals("stonerush")?1300:ONLY.equals("stonesever")?2700:ONLY.equals("crimsonr")?2500:ONLY.equals("crimsony")?1700:ONLY.equals("stonelasso")?2700:ONLY.equals("stonemobius")?1150:ONLY.equals("stoney")?2400:ONLY.equals("stonepunch")?1100:ONLY.equals("diamondrush")?1100:ONLY.equals("diamondpunch")?1000:ONLY.equals("diamondmode")?1200:ONLY.equals("diamondt")?1100:ONLY.equals("diamondh")?1400:ONLY.equals("goldrush")?900:ONLY.equals("xcharax")?900:ONLY.equals("xcharaerase")?1700:ONLY.equals("xcharacut")?760:ONLY.equals("xcharaslam")?1000:ONLY.equals("xcharay")?700:ONLY.equals("xcharaz")?900:ONLY.equals("xcharat")?1500:ONLY.equals("xcharae")?2400:ONLY.equals("xcharaplain")?1000:ONLY.equals("xcharaq")?900:ONLY.equals("xcharam1")?1200:ONLY.equals("isosanggauge")?1000:ONLY.equals("xchara")?760:ONLY.equals("vanilla")?800:ONLY.equals("glow")?1500:ONLY.equals("isosangg")?700:ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh")?600:ONLY.equals("isosangh")||ONLY.equals("isosangz")?1300:ONLY.equals("isosangr")?1800:ONLY.equals("isosang")||ONLY.equals("isosange")?900:ONLY.equals("beatdown")?1600:ONLY.equals("timestop")||ONLY.equals("resist")?1000:ONLY.equals("stagger")?1400:ONLY.equals("boss")?2600:ONLY.equals("arrow")?1100:ONLY.equals("call")?900:ONLY.equals("cooldowns")?3400:ONLY.equals("swap")?1300:ONLY.equals("fresh")?1700:ONLY.equals("death")?1200:4400)){note("ERROR watcher timeout");phase=3;age=0;}
                 }
                 if(phase==2&&(mc.world==null||mc.player==null)){note("ERROR lost connection");phase=3;age=0;}
             }
@@ -2273,7 +2300,7 @@ public final class MpClient implements ClientModInitializer {
             return;
         }
         String k=step.replaceAll("[+-]$","");boolean press=step.endsWith("+")||!step.endsWith("-")&&down;
-        if(down&&press&&!k.equals("W"))face();
+        if(down&&press&&!k.equals("W")&&!(ONLY.equals("crimsony")&&dev.sangwoo.celestialfall.client.stand.CrimsonClone.localAway()))face();
         if(down||!step.endsWith("+"))note((press?"press ":"release ")+k);
         switch(k){
             case "M1"->attack(press);
@@ -2488,6 +2515,40 @@ public final class MpClient implements ClientModInitializer {
         }catch(Exception e){note("ERROR "+e);}
         if(crQUntil>0&&age>=crQUntil){key(GLFW_KEY_Q,false);crQUntil=0;}
         if(crCUntil>0&&age>=crCUntil){key(GLFW_KEY_C,false);crCUntil=0;}
+    }
+    private String cyOwn="",cyPainted="",cyWhere="";private boolean cyPictured,cyStriking,cyStunned;private int cyDrawn,cyStrikeAt,cyGoing;private float cyHealth=-1;private double cyNumber;
+    private net.minecraft.util.math.Vec3d cyAt;private final java.util.Map<java.util.UUID,net.minecraft.util.math.Vec3d> cyBodies=new java.util.HashMap<>();
+    /**
+     * King Crimson's Y as this client has it (2.236.0, MP_ONLY=crimsony): its own time erased as it changes here
+     * (CrimsonClone.describe, its clock apart), with where it is itself; how much of the world is broken up
+     * (CrimsonVoid.describe); every step of its own body and of the other's of more than half a block in a tick; clones
+     * going; the picture of time going over its own screen as it comes and goes, and for how many frames; its health and
+     * its stagger as they change; what the prediction took back or up; the caster's own damage number on the watcher. The
+     * watcher strikes at the caster's body every 12 ticks while asked ("STRIKE+").
+     */
+    private void crimsonCloneWatch(){
+        long now=mc.world.getTime();
+        String d=dev.sangwoo.celestialfall.client.stand.CrimsonClone.describe(0),shape=d.replaceAll("[0-9.]+ s in","in");
+        if(!shape.equals(cyOwn)){cyOwn=shape;note(String.format(Locale.ROOT,"Y: %s; %s; I am at %.2f %.2f %.2f; ready in %d",d,dev.sangwoo.celestialfall.client.stand.CrimsonVoid.describe(),mc.player.getX(),mc.player.getY(),mc.player.getZ(),
+            dev.sangwoo.celestialfall.client.stand.CrimsonClone.ready(mc.player.getUuid())-now));}
+        for(var p:mc.world.getPlayers()){
+            var at=p.getPos();var was=cyBodies.put(p.getUuid(),at);
+            if(was!=null&&was.distanceTo(at)>.5)note(String.format(Locale.ROOT,"%s elsewhere at once: %.2f %.2f %.2f -> %.2f %.2f %.2f (%.2f blocks); not drawn by the game: %s",p==mc.player?"I am":name(p.getUuid())+" is",was.x,was.y,was.z,at.x,at.y,at.z,was.distanceTo(at),dev.sangwoo.celestialfall.client.stand.CrimsonClone.hides(p)));
+            if(p!=mc.player&&age%20==0){String w=String.format(Locale.ROOT,"%.1f %.1f %.1f",at.x,at.y,at.z);if(!w.equals(cyWhere)){cyWhere=w;note(name(p.getUuid())+" stands at "+w+" here");}}
+        }
+        String shown=dev.sangwoo.celestialfall.client.stand.CrimsonEraseHud.describe(0);boolean pictured=!shown.equals("none");
+        if(pictured!=cyPictured){cyPictured=pictured;note(pictured?"time goes over my screen ("+shown+")":"it is gone from my screen ("+(dev.sangwoo.celestialfall.client.stand.CrimsonEraseHud.drawn-cyDrawn)+" frames)");if(pictured)cyDrawn=dev.sangwoo.celestialfall.client.stand.CrimsonEraseHud.drawn;}
+        float h=mc.player.getHealth();if(cyHealth>=0&&Math.abs(h-cyHealth)>1e-3f)note(String.format(Locale.ROOT,"my health %.1f -> %.1f",cyHealth,h));cyHealth=h;
+        boolean stunned=dev.sangwoo.celestialfall.client.HitStunClient.localStunned();if(stunned!=cyStunned){cyStunned=stunned;note(stunned?"I am staggered":"I am staggered no more");}
+        flag("prediction",dev.sangwoo.celestialfall.client.engine.EngineClient.describe().replaceAll("^.*?(undone.*)$","$1"));
+        if(caster){
+            for(var p:mc.world.getPlayers())if(p!=mc.player){double n=damageNumber(p.getId());if(Math.abs(n-cyNumber)>1e-3){if(n>0)note(String.format(Locale.ROOT,"my damage number on %s %.2f",name(p.getUuid()),n));cyNumber=n;}}
+            return;
+        }
+        boolean strike=Files.exists(OUT.resolve("strike"));
+        if(strike!=cyStriking){cyStriking=strike;cyStrikeAt=age;note(strike?"striking at the caster":"striking no more");}
+        if(strike&&(age-cyStrikeAt)%12==0){face();attack(true);note("strike");}
+        if((age-cyStrikeAt)%12==1)attack(false);
     }
     private final java.util.Map<java.util.UUID,String> smSeen=new java.util.HashMap<>();private float smHealth=-1,smShake,smHealed;private boolean smStriking,smStunned;private int smStrikeAt,smHealTicks;private double smNumber;
     /**

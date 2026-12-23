@@ -25,7 +25,7 @@ public abstract class BeatdownRenderMixin {
     @Inject(method="getPositionOffset",at=@At("RETURN"),cancellable=true)
     private void botand$beatdownPlace(Entity e,float delta,CallbackInfoReturnable<Vec3d> ci){
         // (2.148.0) their own soul drawn where it walks: none of the body's offsets
-        if(dev.sangwoo.celestialfall.client.stand.SoulClient.drawing(e))return;
+        if(dev.sangwoo.celestialfall.client.stand.SoulClient.drawing(e)||dev.sangwoo.celestialfall.client.stand.CrimsonBodies.drawing(e))return;
         var offset=StandBeatdown.offset(e,delta);if(offset!=null)ci.setReturnValue(ci.getReturnValue().add(offset));
         // (2.212.0) Stone Free's beatdown: the one struck knocked back, thrown up and sewn to the wall where its cutscene shows them
         var sewn=dev.sangwoo.celestialfall.client.stand.StoneBeatdown.offset(e,delta);if(sewn!=null)ci.setReturnValue(ci.getReturnValue().add(sewn));
@@ -61,6 +61,8 @@ public abstract class BeatdownRenderMixin {
     }
     @Inject(method="shouldRender",at=@At("HEAD"),cancellable=true)
     private void botand$beatdownSeen(Entity e,Frustum frustum,double x,double y,double z,CallbackInfoReturnable<Boolean> ci){
+        // (2.236.0) King Crimson's user in the time they erased is drawn by it (see-through), and one whose clone was just struck is not there yet
+        if(dev.sangwoo.celestialfall.client.stand.CrimsonClone.hides(e)){ci.setReturnValue(false);return;}
         // (2.66.0: not drawn while its shot is from their own eyes)
         if(StandBeatdown.hidden(e)){ci.setReturnValue(false);return;}
         // (2.212.0) Stone Free's beatdown: nobody but its two in its painted shots, nor whoever the camera is inside

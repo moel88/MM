@@ -62,11 +62,27 @@ public final class EngineClient {
     private static long now(MinecraftClient mc){return mc.world.getTime();}
     /** Sends a press: its number, the world time this client shows, the two ways pressed; what it did here and the punch under way before it. */
     private static void send(int action,int a,int b,int did,int attack){
-        if(!ClientPlayNetworking.canSend(EngineNet.INPUT))return;
+        // (2.236.0) away in the time King Crimson erased: what they do is on their own screen alone
+        if(PREDICTION.apart()||!ClientPlayNetworking.canSend(EngineNet.INPUT))return;
         var mc=MinecraftClient.getInstance();if(mc.world==null)return;
         int seq=PREDICTION.sent(action,did,attack,now(mc));
         var buf=PacketByteBufs.create();EngineNet.writeInput(buf,action,seq,now(mc),a,b);
         ClientPlayNetworking.send(EngineNet.INPUT,buf);
+    }
+    /**
+     * (2.236.0) This client's player is away in the time King Crimson erased (CrimsonClone): their fists, their dash and the
+     * rest go on here as ever, on their own screen alone. None of it is sent (the server has their clone stand there), and
+     * the server's word on the clone's fists is not theirs. {@link #back}: they are there again. A blow of theirs under way
+     * is let go of and a dash stops, and the server's cooldowns are theirs again (what they did meanwhile spent none).
+     */
+    public static void apart(){PREDICTION.apart(true);}
+    public static void back(){
+        if(!PREDICTION.apart())return;
+        PREDICTION.apart(false);
+        var mc=MinecraftClient.getInstance();if(mc.world==null||mc.player==null)return;
+        long now=now(mc);
+        if(shadow.dashing(now))shadow.stopDash(now);
+        drive=-1;shadow.dashReady=CombatClient.told(mc.player.getUuid()).dashReady();
     }
     private static void send(int action,int a,int b,boolean took){send(action,a,b,took?Prediction.STARTED:Prediction.NOTHING,PREDICTION.on());}
     private static void sound(SoundEvent sound,float volume,float pitch){
@@ -288,8 +304,8 @@ public final class EngineClient {
         if(k!=null){k.tick(now);k.prediction.answer(swung?s.ackSeq():-1,s.ackOk(),s.swing(),now);}
         // a dash or evasive undone stops here; one taken up runs here from when the server began it (the server pushes none
         // for a client of the engine's: CombatState.driven)
-        if(answer.undone()==drive)drive=-1;
-        if(mc.player!=null&&(answer.adopted()==EngineNet.DASH||answer.adopted()==EngineNet.EVADE)){
+        if(answer.undone()==drive&&!PREDICTION.apart())drive=-1;
+        if(mc.player!=null&&!PREDICTION.apart()&&(answer.adopted()==EngineNet.DASH||answer.adopted()==EngineNet.EVADE)){
             boolean evade=answer.adopted()==EngineNet.EVADE;float yaw=mc.player.getYaw();
             if(evade)shadow.evadeYaw=yaw;else shadow.dashYaw=yaw;
             start(answer.adopted(),yaw,evade?s.evadeForward():s.forward(),evade?s.evadeSide():s.side());
@@ -301,7 +317,7 @@ public final class EngineClient {
             if(drive==EngineNet.DASH)drive=-1;
         }
         // the cooldowns as the server has them once nothing of theirs is on its way
-        if(PREDICTION.settled()){
+        if(PREDICTION.settled()&&!PREDICTION.apart()){
             if(!shadow.dashing(now))shadow.dashReady=Math.max(shadow.dashReady,s.dashReady());
             if(!shadow.evading(now))shadow.evadeReady=s.evadeReady();
         }

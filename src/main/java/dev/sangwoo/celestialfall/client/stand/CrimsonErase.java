@@ -270,7 +270,7 @@ public final class CrimsonErase {
         return new float[]{MathHelper.wrapDegrees(e.yaw+side*v[0]),side*v[1]};
     }
     /** {@code e} is there at once: not sliding there over the three ticks the game takes to bring a tracked body to its new place. */
-    private static void put(LivingEntity e,Vec3d at,float yaw,float pitch,boolean looks){
+    static void put(LivingEntity e,Vec3d at,float yaw,float pitch,boolean looks){
         e.setPosition(at);e.resetPosition();
         float face=looks||!(e instanceof PlayerEntity)?yaw:e.getYaw();
         e.setYaw(face);e.prevYaw=face;e.setBodyYaw(yaw);e.prevBodyYaw=yaw;

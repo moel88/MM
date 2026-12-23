@@ -136,10 +136,14 @@ public final class CrimsonPresence {
             s.held.set(look);s.heldAt=s.puppet.getPos();s.heldYaw=s.puppet.getYaw();s.heldDelta=delta;
             if(look.alpha<.003f)continue;
             var at=s.puppet.getPos();float yaw=s.puppet.getYaw();
+            // (2.236.0) its user away in the time they erased: they see it see-through beside them (CrimsonBodies); or, their
+            // clone struck by this client's player, the painting not over the screen yet: the clone's is seen
+            boolean apart=CrimsonClone.hides(p);
             s.body=new StandPresence.Body(at,yaw,look.scale);s.bodyFrame=frames;
             // (where its skill's fist is, now that its body is placed)
             if(s.at instanceof CrimsonPunch.Punch f)CrimsonPunch.drawn(f,delta,at,yaw,look.scale);
             else if(s.at instanceof CrimsonErase.Erase f)CrimsonErase.drawn(f,delta,at,yaw,look.scale);
+            if(apart){s.puppet.phantoms.clear();CrimsonBodies.stand(p,s.puppet,at);continue;}
             if(c.frustum()!=null&&!c.frustum().isVisible(bounds(s.puppet)))continue;
             s.drawn=true;
             draw(s.puppet,at,yaw,delta,cam,c);
@@ -161,6 +165,14 @@ public final class CrimsonPresence {
         }
         CrimsonErase.left(mc,c);
     }
+    /** Its place beside one whose feet are at {@code feet}, facing {@code yaw} (StandPresence's: behind their right shoulder). */
+    static Vec3d slot(Vec3d feet,float yaw){
+        double r=Math.toRadians(yaw),fx=-Math.sin(r),fz=Math.cos(r);
+        // Minecraft's yaw: 0 faces south (+z); the right hand is then west (-x)
+        return feet.add(-fz*StandPresence.RIGHT-fx*StandPresence.BACK,StandPresence.UP,fx*StandPresence.RIGHT-fz*StandPresence.BACK);
+    }
+    /** (2.236.0) This player is somewhere else from one frame to the next (out of the time they erased): their stand is by them there at once. */
+    static void jumped(UUID owner){var s=ALL.get(owner);if(s!=null){s.follow.started=false;s.lastAt=null;s.carried=Vec3d.ZERO;}}
     static void draw(CrimsonPuppet puppet,Vec3d at,float yaw,float delta,Vec3d cam,WorldRenderContext c){
         var dispatcher=MinecraftClient.getInstance().getEntityRenderDispatcher();VertexConsumerProvider buffers=c.consumers();
         dispatcher.render(puppet,at.x-cam.x,at.y-cam.y,at.z-cam.z,yaw,delta,c.matrixStack(),buffers,dispatcher.getLight(puppet,delta));
@@ -173,7 +185,7 @@ public final class CrimsonPresence {
      */
     static void bearers(MinecraftClient mc,WorldRenderContext c,List<StandAuraLayer.Bearer> into){
         for(var s:ALL.values()){
-            if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible()||StandTimeStop.stopped(p))continue;
+            if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible()||StandTimeStop.stopped(p)||CrimsonClone.hides(p))continue;
             var look=s.puppet.look;float k=MathHelper.clamp(look.glow,0,1);
             if(k<.01f)continue;
             if(s.drawn)into.add(StandAuraLayer.Bearer.stand(s.puppet,p,k,StandAuraLayer.Look.CRIMSON,0,look.glow-1,s.puppet.off,look.cut));
@@ -259,11 +271,7 @@ public final class CrimsonPresence {
             var slot=slot(p,(float)follow.yaw);
             follow.move(slot.x,slot.y,slot.z,p.getX(),p.getZ(),StandPresence.GAP,StandPresence.JUMP);
         }
-        static Vec3d slot(PlayerEntity p,float yaw){
-            double r=Math.toRadians(yaw),fx=-Math.sin(r),fz=Math.cos(r);
-            // Minecraft's yaw: 0 faces south (+z); the right hand is then west (-x)
-            return p.getPos().add(-fz*StandPresence.RIGHT-fx*StandPresence.BACK,StandPresence.UP,fx*StandPresence.RIGHT-fz*StandPresence.BACK);
-        }
+        static Vec3d slot(PlayerEntity p,float yaw){return CrimsonPresence.slot(p.getPos(),yaw);}
         /**
          * What its user's R has it do at the moment {@code delta} of the tick, over what it did ({@code look}) and where it
          * floats ({@link #shape}): the newer of the two that shows (they share a cooldown: never together, but with

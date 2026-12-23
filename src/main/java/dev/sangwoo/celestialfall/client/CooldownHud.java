@@ -239,8 +239,10 @@ public final class CooldownHud {
         // (2.202.0) and Stone Free's Y's, its body come undone into thread: from when it is over (its time up, its passes
         // used, or put away); its Y held, the sewing, has a box of its own
         if(!stone)dev.sangwoo.celestialfall.client.stand.StoneBody.forget(p.getUuid());
-        long inhale=star?dev.sangwoo.celestialfall.client.stand.StandInhale.ready(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldHeal.ready(p.getUuid()):stone?dev.sangwoo.celestialfall.client.stand.StoneBody.ready(p.getUuid()):0;
-        if(inhale!=inhaleSeen){show(INHALE,gold?HEALING:stone?STONE_UNRAVEL:inhaleName(),inhale-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.HEAL_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.BODY_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.INHALE_COOLDOWN,now);inhaleSeen=inhale;}
+        // (2.236.0) and King Crimson's Y's, its clone: from when the time erased is over
+        if(!crimson)dev.sangwoo.celestialfall.client.stand.CrimsonClone.forget(p.getUuid());
+        long inhale=crimson?dev.sangwoo.celestialfall.client.stand.CrimsonClone.ready(p.getUuid()):star?dev.sangwoo.celestialfall.client.stand.StandInhale.ready(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldHeal.ready(p.getUuid()):stone?dev.sangwoo.celestialfall.client.stand.StoneBody.ready(p.getUuid()):0;
+        if(inhale!=inhaleSeen){show(INHALE,crimson?CLONE_LEFT:gold?HEALING:stone?STONE_UNRAVEL:inhaleName(),inhale-time,crimson?dev.sangwoo.celestialfall.stand.KingCrimsonRules.CLONE_COOLDOWN:gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.HEAL_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.BODY_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.INHALE_COOLDOWN,now);inhaleSeen=inhale;}
         long sew=stone?dev.sangwoo.celestialfall.client.stand.StoneBody.sewReady(p.getUuid()):0;
         if(sew!=stoneSewSeen){show(STONE_SEW,STONE_SEWING,sew-time,dev.sangwoo.celestialfall.stand.StoneFreeRules.SEW_COOLDOWN,now);stoneSewSeen=sew;}
         // its beatdown (2.64.0): from when its blow is over, or its cutscene (the server's ready tick, told with its punches'
@@ -380,7 +382,8 @@ public final class CooldownHud {
         if((slot==TIME_STOP||slot==BEATDOWN)&&"stone_free".equals(stand))return true;
         if(slot==STONE_SEW)return "stone_free".equals(stand);
         // (2.235.0) the heavy punch's box King Crimson's R's, tapped or held
-        if(slot==HEAVY&&"king_crimson".equals(stand))return true;
+        // (2.236.0) and the inhale's its Y's, its clone
+        if((slot==HEAVY||slot==INHALE)&&"king_crimson".equals(stand))return true;
         return (slot<DASH?"kageno":"star_platinum").equals(stand);
     }
     /**
@@ -413,6 +416,8 @@ public final class CooldownHud {
     static final String STONE_SEVER="절단";
     /** King Crimson's R held in the list (2.235.0): the heavy punch's box, which tapped it goes by the box's own name, named for what it does. */
     static final String TIME_ERASED="시간 삭제";
+    /** (2.236.0) King Crimson's Y in the inhale's box: its user's clone, left standing in the time they erase. */
+    static final String CLONE_LEFT="분신";
     /** Stone Free's H in the list (2.209.0): the time stop's box, named for what it is (the lasso it swings). */
     static final String STONE_MOBIUS="뫼비우스의 띠";
     /** Crazy Diamond's R in the list (2.171.0): the heavy punch's box, named for its own (the blow that comes back). */

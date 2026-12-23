@@ -20,6 +20,8 @@ public abstract class XCharaSpaceMixin {
         if(light<0)light=dev.sangwoo.celestialfall.client.stand.DiamondStage.light(entity);
         // (2.212.0) and Stone Free's
         if(light<0)light=dev.sangwoo.celestialfall.client.stand.StoneStage.light(entity);
+        // (2.236.0) and everyone in the time King Crimson erased, as its user sees them
+        if(light<0){int own=ci.getReturnValueI(),there=dev.sangwoo.celestialfall.client.stand.CrimsonVoid.light(entity,own);if(there!=own)light=there;}
         if(light>=0)ci.setReturnValue(light);
     }
 }

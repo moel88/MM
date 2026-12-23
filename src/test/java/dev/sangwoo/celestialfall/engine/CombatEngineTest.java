@@ -367,6 +367,31 @@ class CombatEngineTest {
         if(shown>0&&shownTo-shownAt+1>=CombatState.DURATION[shown])whole.append(shown).append(' ');
         return prediction;
     }
+    /** (2.236.0) Away in the time King Crimson erased, a player's fists are their own screen's: nothing the server says of the clone that stands for them stops or starts one, and once they are back the next press begins afresh. */
+    @Test void punchesThrownApartAreNotHeldToTheServers(){
+        var shadow=new CombatState();var prediction=new Prediction(shadow);var host=new CombatState();
+        // a punch both threw, long over
+        assertEquals(Prediction.STARTED,prediction.attack(10));int seq=prediction.sent(EngineNet.ATTACK,Prediction.STARTED,0,10);
+        host.requestAttack(12);prediction.answer(seq,true,told(host),14);
+        for(long t=15;t<90;t++){shadow.tick(t);host.tick(t);prediction.check(t);}
+        prediction.apart(true);assertTrue(prediction.apart());
+        // three presses nobody hears of: all drawn, the server's word (nothing under way there) taking none of them back
+        int drawn=0,last=0;
+        for(long t=90;t<130;t++){
+            shadow.tick(t);prediction.check(t);if(t==100)prediction.answer(-1,false,told(host),t);
+            if(t%8==2)prediction.attack(t);
+            if(shadow.attack>0&&shadow.attack!=last){drawn++;last=shadow.attack;}
+        }
+        assertTrue(drawn>=3,"drawn "+drawn);assertEquals(0,prediction.undone);assertEquals(0,prediction.adopted);assertEquals(0,prediction.waiting());
+        // back: the one under way is let go of, and the first press after it is a fresh first punch, kept as the server throws it
+        prediction.apart(false);assertEquals(0,shadow.attack);assertEquals(0,prediction.on());
+        prediction.check(131);assertEquals(0,shadow.attack);
+        assertEquals(Prediction.STARTED,prediction.attack(132));assertEquals(1,shadow.attack);seq=prediction.sent(EngineNet.ATTACK,Prediction.STARTED,0,132);
+        for(long t=133;t<136;t++){shadow.tick(t);prediction.check(t);}
+        host.requestAttack(134);prediction.answer(seq,true,told(host),136);assertEquals(1,shadow.attack);assertEquals(132,shadow.attackStart);
+        for(long t=137;t<142;t++)prediction.check(t);
+        assertEquals(1,shadow.attack);assertEquals(0,prediction.undone);assertEquals(0,prediction.adopted);
+    }
     private static Prediction.Told told(CombatState s){
         return new Prediction.Told(s.attack,s.attackStart,s.queued,s.dashStart,s.dashForward,s.dashSide,s.dashReady,s.evadeStart,s.evadeForward,s.evadeSide,s.evadeReady);
     }

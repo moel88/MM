@@ -388,11 +388,13 @@ public final class CloneClient {
     private record Drawing(LivingEntity entity,R6.Frame frame){}
     private static Drawing drawing;
     /** Whether {@code e} is being drawn as the double now (its renderer's own hooks for the one it copies stand aside). */
-    public static boolean doubling(Entity e){return drawing!=null&&drawing.entity==e||dev.sangwoo.celestialfall.client.stand.SoulClient.drawing(e);}
+    public static boolean doubling(Entity e){return drawing!=null&&drawing.entity==e||dev.sangwoo.celestialfall.client.stand.SoulClient.drawing(e)||dev.sangwoo.celestialfall.client.stand.CrimsonBodies.drawing(e);}
     /** The double's limbs while {@code e} is drawn as it, or null. */
     public static MotionPose doublePose(LivingEntity e){
         // (2.148.0) their own soul out of their body (Gold Experience's overdrive): drawn again where it walks, in its own pose
         if(dev.sangwoo.celestialfall.client.stand.SoulClient.drawing(e))return dev.sangwoo.celestialfall.client.stand.SoulClient.pose(MinecraftClient.getInstance().getTickDelta());
+        // (2.236.0) King Crimson's user's clone, at rest where they left it
+        if(dev.sangwoo.celestialfall.client.stand.CrimsonBodies.drawing(e))return dev.sangwoo.celestialfall.client.stand.CrimsonBodies.pose(e);
         return drawing!=null&&drawing.entity==e?drawing.frame.joints():null;
     }
     /** Where the double's feet are this frame (its clip steps it about where it stands). */

@@ -57,7 +57,9 @@
     "DeathMessageMixin",
     "GoldBeatdownUnhurtMixin",
     "StoneSeverLimbMixin",
-    "StoneSeverPoseMixin"
+    "StoneSeverPoseMixin",
+    "WorldRendererAccess",
+    "ClonePushMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -62,6 +62,8 @@ public final class CelestialFallClient implements ClientModInitializer {
         dev.sangwoo.celestialfall.client.stand.StoneBeatdown.initialize();dev.sangwoo.celestialfall.client.stand.StoneStage.initialize();
         // (2.235.0) King Crimson's R, tapped and held
         dev.sangwoo.celestialfall.client.stand.CrimsonPunch.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonErase.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonWound.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonEraseHud.initialize();
+        // (2.236.0) its Y, the time erased with its clone left standing: the world breaking up into space, and the bodies in it (after the stands, above)
+        dev.sangwoo.celestialfall.client.stand.CrimsonClone.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonVoid.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonBodies.initialize();
         dev.sangwoo.celestialfall.client.stand.DiamondMode.initialize();
         dev.sangwoo.celestialfall.client.stand.DiamondBlood.initialize();
         // (2.176.0) its G, the beatdown
