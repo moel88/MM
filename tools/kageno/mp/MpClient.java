@@ -2163,7 +2163,7 @@ public final class MpClient implements ClientModInitializer {
         if(step.startsWith("WSTAND:")){if(down)command("botand progress stand Watcher "+step.substring(7));return;}
         // (2.239.0, MP_ONLY=crimsonepitaph) the watcher thrown out of the game
         if(step.equals("WKICK")){if(down)command("kick Watcher");return;}
-        if(step.startsWith("WK:")){if(down){try{Files.writeString(OUT.resolve("wk"),step.substring(3)+" "+age);}catch(Exception e){fail(e);}note("the watcher asked for its "+step.substring(3));}return;}
+        if(step.startsWith("WK:")){if(down){try{Files.writeString(OUT.resolve("wk"),step.substring(3)+" "+age+"\n",StandardOpenOption.CREATE,StandardOpenOption.APPEND);}catch(Exception e){fail(e);}note("the watcher asked for its "+step.substring(3));}return;}
         if(step.equals("LAG")){if(down)command("botand engine lag Caster 300");return;}
         if(step.equals("WLAG")){if(down)command("botand engine lag Watcher 300");return;}
         if(step.equals("LAGOFF")){if(down)command("botand engine lag @a 0");return;}
@@ -2636,7 +2636,7 @@ public final class MpClient implements ClientModInitializer {
         if(strike&&(age-cyStrikeAt)%12==0){face();attack(true);note("strike");}
         if((age-cyStrikeAt)%12==1)attack(false);
     }
-    private final java.util.Map<java.util.UUID,String> skSeen=new java.util.HashMap<>();private int skSkips,skUpAt;private String skAsked="",skKey="",skCounts="",skOwn="";private float skHealth=-1;private boolean skPictured;
+    private final java.util.Map<java.util.UUID,String> skSeen=new java.util.HashMap<>();private int skSkips,skUpAt;private String skKey="",skCounts="",skOwn="";private float skHealth=-1;private boolean skPictured;
     /**
      * Time erased of whoever strikes the clone, as this client has it (2.238.0, MP_ONLY=crimsonskip): every motion of each
      * player's attacks drawn here, by the tick it began on and its length, as they change (TimeSkips.describe: one that is
@@ -2666,13 +2666,19 @@ public final class MpClient implements ClientModInitializer {
         float h=mc.player.getHealth();if(skHealth>=0&&Math.abs(h-skHealth)>1e-3f)note(String.format(Locale.ROOT,"my health %.1f -> %.1f",skHealth,h));skHealth=h;
         if(!caster)asked();
     }
-    /** The watcher presses its keys as asked ("WK:", the file OUT/wk). */
+    private int wkDone,wkAt=-1000,wkAsked=-1000;
+    /**
+     * The watcher presses its keys as asked ("WK:", a line each in the file OUT/wk; 2.240.0: one after another and as far
+     * apart as they were asked for, up to 8 ticks: a client that had fallen behind missed one its next had been written over).
+     */
     private void asked(){
         long now=mc.world.getTime();
         try{
-            var f=OUT.resolve("wk");String asked=Files.exists(f)?Files.readString(f):"";
-            if(!asked.equals(skAsked)&&!asked.isEmpty()){
-                skAsked=asked;String k=asked.split(" ")[0];boolean hold=k.endsWith("+"),up=k.endsWith("-");k=k.replaceAll("[+-]$","");
+            var f=OUT.resolve("wk");String all=Files.exists(f)?Files.readString(f):"";
+            var lines=all.substring(0,all.lastIndexOf('\n')+1).split("\n");
+            String asked=all.indexOf('\n')>=0&&wkDone<lines.length?lines[wkDone]:"";int at=asked.isEmpty()?0:Integer.parseInt(asked.split(" ")[1]);
+            if(!asked.isEmpty()&&age-wkAt>=Math.min(8,at-wkAsked)){
+                wkDone++;wkAt=age;wkAsked=at;String k=asked.split(" ")[0];boolean hold=k.endsWith("+"),up=k.endsWith("-");k=k.replaceAll("[+-]$","");
                 // ("OUT": Q, unless its stand is out: it stays out from one case to the next, another given it too)
                 if(k.equals("OUT"))k=((dev.sangwoo.celestialfall.stand.StandHolder)mc.player).botand$isStandOut()?"":"Q";
                 if(k.isEmpty()){}else if(!up){face();skPress(k,true);skKey=k;skUpAt=hold?0:age+1;}else{skPress(k,false);skKey="";}
