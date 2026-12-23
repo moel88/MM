@@ -862,7 +862,8 @@
   - 때린 사람의 화면: 위의 가짜 사용자 항목에 `len=106;hud=1;dist=5;pitch=16;slows=0:3/44:5/62:11/78:5`(그림이 화면을 덮는 동안이 가장 무겁다).
   - 지워진 시간 속의 공격: 뒤쪽 옆에서 본다(`orbit`). 1인칭에는 맨손 주먹이 나오지 않고, 등 뒤나 어깨 너머(시프트 잠금)에서는 분신과 스탠드가 적을 가린다. `dummy=1;dfw=3.2;len=126;hud=1;orbit=4.7/1.9/0/-62/1.55/0/1.05;slows=0:3/28:4/78:5;then=KEY_Q@4/KEY_Y@34/KEYDOWN_W@46/KEYUP_W@54/CLICK@60/CLICK@69/KEY_R@79/KEY_Y@108`.
   - 소리: `slows=`와 `save=`를 뺀 같은 항목을 `SHOTS_RECORD=1 … 320x180 1`로 한 번 더 돌려 `mux_engine.py … clock`으로 넣는다(세 장면 모두 소리의 때가 항목의 틱에 묶여 있다).
-- 멀티플레이: `MP_ONLY=crimsony python3 tools/kageno/mp/run_mp.py 폴더`(`MpClient.CRIMSONY_SCRIPT`).
+- 멀티플레이: `MP_ONLY=crimsony python3 tools/kageno/mp/run_mp.py 폴더`(`MpClient.CRIMSONY_SCRIPT`, 약 4분. 먼저 `./gradlew --stop`, 버전을 올린 jar가 있어야 한다). `server.txt`의 'crimson Y at tick N: the caster away in the time erased, begun K ago, ready again in X; nothing reaches it …; its body at 분신 자리, itself at 사용자 자리', 두 접속자의 `log.txt`의 'Y: on|over 나이 s in, clone at …', 'time goes over my screen', 'Caster is elsewhere at once: a -> b', 'my health a -> b'. 2.236.0 결과: 스탠드가 들어가 있으면 Y는 아무 일도 하지 않음. 누르면 시전자의 화면에서 바로 시작하고, 구경하는 쪽에서는 시전자가 그 자리에 서 있는 채로 100틱 뒤 걸어간 자리(6.25칸 앞)에 한 번에 나타남. 그 사이의 주먹 둘과 R 톡은 상대의 체력을 바꾸지 않고, 상대를 걸어서 지나감. 쿨타임은 끝난 때부터 900틱이고 그 안의 Y는 거절됨. 분신을 때리면 체력 그대로 바로 끝나고, 'time goes over my screen'은 때린 쪽 기록에만 있음(시전자는 0번). 평타 2틱 뒤의 Y는 그 주먹을 끊어 아무도 맞지 않고, 다시 Y를 누르면 그 자리에서 끝남. 지워진 시간 속의 Q는 아무 일도 하지 않음. 서로 300ms 지연에서도 같음: 맞는 것과 동시에 누른 Y는 서버가 거절해 시전자의 화면이 0.3초 만에 돌아오고, 평타 바로 뒤의 R은 되돌려지지 않고, 7틱 간격으로 두 번 누른 Y는 양쪽 모두 끝남.
+  - 두 접속자가 메모리를 6GB씩 쓴다. 2.236.0의 첫 실행은 기계의 메모리가 모자라 구경하는 쪽이 꺼졌다: `run_mp.py`가 C 라이브러리의 할당 설정(`MALLOC_ARENA_MAX` 등)을 넣은 뒤로는 하나에 0.3GB씩 줄어 2GB가 남았다.
 
 ### 스탠드 아우라 (2.233.0: 스탠드마다 다른 아우라, 2.234.0: 킹 크림슨의 것. 그 전의 모습들의 촬영은 `DEV_HISTORY_KO.md`의 2.191.0~2.196.0)
 - 규칙은 `rules/stands/aura.md`. 움직이는 이펙트이므로 영상을 보낸다. 소리는 없다. 서버 규칙과 네트워크가 바뀌지 않으면 멀티플레이는 하지 않는다.

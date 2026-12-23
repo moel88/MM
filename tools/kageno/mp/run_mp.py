@@ -200,6 +200,10 @@ try:
         procs.append(subprocess.Popen(['Xvfb', f':{display}', '-screen', '0', '854x480x24', '-nolisten', 'tcp'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         time.sleep(2)
         cenv = env.copy(); cenv.update({'DISPLAY': f':{display}', 'LIBGL_ALWAYS_SOFTWARE': 'true', 'GALLIUM_DRIVER': 'llvmpipe', 'ALSOFT_DRIVERS': 'null'})
+        # (2.236.0: a client takes some 6 GB of memory outside Java under the software renderer; two of them and the server came to
+        # more than the machine has, and one was killed. With few pools in the C library and what is freed given back at once
+        # each takes .3 GB less, and 2 GB were left at the least)
+        cenv.update({'MALLOC_ARENA_MAX': '2', 'MALLOC_MMAP_THRESHOLD_': '262144', 'MALLOC_TRIM_THRESHOLD_': '262144'})
         c = subprocess.Popen(['java', '-Xmx2G', f'-Dbotand.mp.role={role}', f'-Dbotand.mp.out={out}', *only,
                               f'-Dfabric.gameJarPath={LOOM / MC / "minecraft-client.jar"}', '-cp', cp,
                               'net.fabricmc.loader.impl.launch.knot.KnotClient', '--username', name, '--version', MC, '--accessToken', '0',

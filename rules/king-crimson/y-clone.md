@@ -21,4 +21,4 @@
   - **다른 스킬을 만들 때**: 새 공격은 `CombatManager.untouchable(상대, 때리는 이)`를 거치면 분신을 때린 것으로 친다. 피해 없이 상대를 붙잡거나 표식을 남기는 새 스킬은 `KingCrimsonClone.struck(상대, 쓰는 이)`를 먼저 부르고 참이면 그만둔다. 새 화면 연출은 지워진 시간의 화면(`CrimsonVoid.hidden()`) 동안 월드에 그려도 되지만 땅에 붙는 것은 자리가 없다.
   - 내가 정한 것(바꿀 수 있다고 알렸다): 스탠드도 분신 곁에 서 있는 것, 보스와 몹도 분신에 속는 것, 다시 Y를 누르면 끝나는 것, 지워진 시간에 걷기·달리기·점프·대시가 되고 가드·R 꾹·Q·아이템이 안 되는 것, 자기 화면에서만 나오는 주먹과 R 톡이 쿨타임을 쓰지 않는 것, 나타난 뒤 0.5초 무적, 구경하는 사람에게는 분신이 진홍 블록으로 부서지는 것, 소리(R의 시간 날아가는 소리), 목록의 이름 '분신', 발밑에 남는 땅.
   - 촬영과 확인: `SHOOTING_KO.md`의 '킹 크림슨 Y'. 멀티플레이 확인은 `MP_ONLY=crimsony`.
-  - 테스트: `KingCrimsonRulesTest`(숫자, 분신이 멈추는 길, 쿨타임), `CrimsonVoidTest`(셰이더와 같은 셈, 1초 안에 다 부서지고 끝나기 전에 돌아옴, 발밑에 남는 땅, 때린 사람의 그림이 시작하는 자리), `CombatEngineTest.punchesThrownApartAreNotHeldToTheServers`, `CooldownHudTest.kingCrimsonHasHisRAndHisY`.
+  - 테스트: `KingCrimsonRulesTest`(숫자, 분신이 멈추는 길, 쿨타임), `CrimsonVoidTest`(셰이더와 같은 셈, 1초 안에 다 부서지고 끝나기 전에 돌아옴, 발밑에 남는 땅, 때린 사람의 그림이 시작하는 자리), `CombatEngineTest.punchesThrownApartAreNotHeldToTheServers`·`aPunchBrokenOffByASkillDoesNotComeBack`(평타를 끊고 나간 Y와 R), `CooldownHudTest.kingCrimsonHasHisRAndHisY`.
