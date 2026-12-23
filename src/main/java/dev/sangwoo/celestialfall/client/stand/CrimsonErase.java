@@ -72,6 +72,11 @@ public final class CrimsonErase {
     static final float[][] VIEWS={{-95,1.25f},{95,-1.25f},{-55,.95f},{-25,.9f},{0,.9f}};
     /** Room enough (of its way back from its user), how near them it comes (blocks, if it is no nearer as it is), how far down it looks (of the way down to whom it holds; at the least and at the most, degrees). */
     static final double VIEW_CLEAR=.85,VIEW_NEAR=4.3;static final float VIEW_DOWN=.75f,VIEW_LEAST=8,VIEW_MOST=24;
+    /**
+     * As near as this from the side its user stands on, whom it then looks past. That side comes first when whom it holds has
+     * a stand of their own out: it floats behind their right shoulder, and stood between a camera there and all of it.
+     */
+    static final double VIEW_PAST=3.5;
     /** Its arm out of them, the camera turns onto them and stands behind its user again, unless its user has turned it: after how long, and how long that takes (seconds). */
     static final float VIEW_STAYS=.05f,VIEW_BACK=.6f;
     /** In the shift lock, whose body faces the camera's way: how long its user, held looking at them until then, takes to turn to it (seconds). */
@@ -103,7 +108,7 @@ public final class CrimsonErase {
         /** Which parts of its blood have been thrown here (CrimsonPunchFx). */
         int thrown;
         /** The local player's camera as time jumped (NaN: not turned, or theirs again): which way it looks, the way it first did, and how far to their right it stands. */
-        float viewYaw=Float.NaN,viewFrom,viewShoulder;
+        float viewYaw=Float.NaN,viewFrom,viewShoulder;double viewNear=VIEW_NEAR;
         /** Drawn here as its user's key was held (the local player's): its press's tick here, the server's start once told (MIN_VALUE: not yet). */
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE;
         boolean is(long s){return start==s||serverStart==s;}
@@ -243,17 +248,25 @@ public final class CrimsonErase {
         if(c.firstPerson())return;
         c.pitch=MathHelper.clamp(e.lookPitch*VIEW_DOWN,VIEW_LEAST,VIEW_MOST);c.collisionDistance=c.distance;
         Vec3d eye=e.to.add(0,user.getStandingEyeHeight(),0);double most=-1;
-        for(float[] v:VIEWS){
-            float[] w=way(v,e);
-            double clear=BotandCamera.clear(eye,w[0],c.pitch,w[1],Math.min(c.distance,VIEW_NEAR));
-            if(clear>most+1e-3){most=clear;e.viewYaw=e.viewFrom=w[0];e.viewShoulder=w[1];}
+        boolean theirs=user.getWorld().getEntityById(e.target) instanceof dev.sangwoo.celestialfall.stand.StandHolder h&&h.botand$isStandOut();
+        for(int i=0;i<VIEWS.length;i++){
+            float[] w=way(tried(i,e,theirs),e);double near=near(i,e,theirs),clear=BotandCamera.clear(eye,w[0],c.pitch,w[1],Math.min(c.distance,near));
+            if(clear>most+1e-3){most=clear;e.viewYaw=e.viewFrom=w[0];e.viewShoulder=w[1];e.viewNear=near;}
             if(clear>=VIEW_CLEAR)break;
         }
         c.yaw=e.viewYaw;
     }
+    /** Which side of whom it holds its user stands on, seen from behind them (1: their left, -1: their right). */
+    private static float side(Erase e){Vec3d f=Vec3d.fromPolar(0,e.yaw);return (e.to.x-e.spot.x)*-f.z+(e.to.z-e.spot.z)*f.x>0?-1:1;}
+    /** Whether the first way to look is from their left past its user: they have a stand out ({@code theirs}), which the first of {@link #VIEWS} would have before it. */
+    private static boolean past(Erase e,boolean theirs){return theirs&&side(e)>0;}
+    /** The {@code i}th of {@link #VIEWS} to try. */
+    static float[] tried(int i,Erase e,boolean theirs){return VIEWS[i<2&&past(e,theirs)?1-i:i];}
+    /** How near its user the camera is for it, at most (blocks). */
+    static double near(int i,Erase e,boolean theirs){return i==0&&past(e,theirs)?VIEW_PAST:VIEW_NEAR;}
     /** One of {@link #VIEWS} for the place its user has: {the way the camera looks, how far to its user's right it stands}. */
     static float[] way(float[] v,Erase e){
-        Vec3d f=Vec3d.fromPolar(0,e.yaw);float side=(e.to.x-e.spot.x)*-f.z+(e.to.z-e.spot.z)*f.x>0?-1:1;
+        float side=side(e);
         return new float[]{MathHelper.wrapDegrees(e.yaw+side*v[0]),side*v[1]};
     }
     /** {@code e} is there at once: not sliding there over the three ticks the game takes to bring a tracked body to its new place. */
@@ -582,8 +595,8 @@ public final class CrimsonErase {
     }
     /** How far back from the local player their camera stands ({@code base}: without this). */
     public static double cameraDistance(double base,float delta){
-        var e=own();if(e==null||!e.jumped()||e.viewShoulder==0||base<=VIEW_NEAR)return base;
-        return base+(VIEW_NEAR-base)*(1-back(e,e.since(delta)));
+        var e=own();if(e==null||!e.jumped()||e.viewShoulder==0||base<=e.viewNear)return base;
+        return base+(e.viewNear-base)*(1-back(e,e.since(delta)));
     }
     /** Which way the local player's camera, looking {@code yaw} now, is to look this frame: onto whom it held, once its arm is out of them (NaN: as it does; for good once its user has turned it themselves). */
     public static float cameraTurn(float yaw,float delta){

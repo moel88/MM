@@ -152,6 +152,33 @@ class CrimsonEraseTest {
             }
         }
     }
+    /**
+     * Whom it holds may have a stand of their own out (filmed: it floated behind their right shoulder, between their user's
+     * camera and King Crimson, and hid the whole of it but the fist): the first way to look has it on the far side of all of
+     * them, from wherever its user stands, and its user's own back, nearer now, is still not before any of it.
+     */
+    @Test void aStandOfTheirsIsNotBeforeIt(){
+        for(double[] place:new double[][]{{KingCrimsonRules.BEHIND,KingCrimsonRules.BESIDE},{1.6,.85},{2.4,.6}})for(int side:new int[]{1,-1})for(float yaw:new float[]{0,70,-160}){
+            var e=held(OUT);e.yaw=yaw;e.spot=new Vec3d(40,3,-7);
+            Vec3d f=Vec3d.fromPolar(0,yaw),r=new Vec3d(-f.z,0,f.x);e.to=e.spot.subtract(f.multiply(place[0])).subtract(r.multiply(side*place[1]));
+            Vec3d theirs=e.spot.add(r.multiply(StandPresence.RIGHT)).subtract(f.multiply(StandPresence.BACK)),stand=e.spot.subtract(f.multiply(.72)).subtract(r.multiply(side*.18));
+            for(boolean out:new boolean[]{true,false}){
+                float[] w=way(tried(0,e,out),e);String how=place[0]+" behind, their user "+(side>0?"left":"right")+", a stand out: "+out;
+                var s=new dev.sangwoo.celestialfall.combat.OrbitCameraState();s.yaw=w[0];s.pitch=10;var o=s.offset(near(0,e,out),w[1]);
+                Vec3d cam=e.to.add(o.x(),o.y(),o.z()),look=Vec3d.fromPolar(0,w[0]);
+                if(out)assertTrue(theirs.subtract(stand).dotProduct(look)>.6&&theirs.subtract(e.spot).dotProduct(look)>.6,"beyond all of them: "+how);
+                else assertArrayEquals(VIEWS[0],tried(0,e,false),"as it is without one: "+how);
+                double[] user=screen(cam,w[0],e.to,.3),them=screen(cam,w[0],e.spot,.25),fist=screen(cam,w[0],e.spot.add(f.multiply(.45)),0),its=screen(cam,w[0],stand,.25);
+                assertTrue(Math.abs(its[0]-user[0])>its[1]+user[1],"its user is not before it: "+how);
+                assertTrue(Math.abs(them[0]-its[0])>(them[1]+its[1])*.9&&Math.abs(fist[0]-user[0])>Math.abs(them[0]-user[0])+them[1]*1.4,"it, whom it holds and its fist are side by side: "+how);
+                assertTrue(Math.abs(user[0])<.45&&Math.abs(fist[0])<.45,"all near the middle: "+how);
+            }
+            // every way is still tried, each once
+            assertEquals(java.util.Set.of(VIEWS[0],VIEWS[1]),java.util.Set.of(tried(0,e,true),tried(1,e,true)));
+            for(int i=2;i<VIEWS.length;i++)assertSame(VIEWS[i],tried(i,e,true));
+        }
+        assertTrue(VIEW_PAST<VIEW_NEAR);
+    }
     /** Its clock breaks as time jumps, whenever that is: waiting at the last moment for the word of it. */
     @Test void theClockAtItsWaistWaitsForTheJump(){
         var e=new Erase(0,0,0,5);
