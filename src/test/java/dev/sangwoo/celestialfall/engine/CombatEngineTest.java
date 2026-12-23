@@ -392,6 +392,40 @@ class CombatEngineTest {
         for(long t=137;t<142;t++)prediction.check(t);
         assertEquals(1,shadow.attack);assertEquals(0,prediction.undone);assertEquals(0,prediction.adopted);
     }
+    /**
+     * (2.236.0) A bare punch broken off by a skill begun over it (King Crimson's R): it stops here at once, and the server's
+     * word from before it took that skill (the punch still on there, the next one's press kept) brings back neither the punch
+     * nor the next, nor where the server never began the skill and throws the punch out. The next press begins afresh, held
+     * to the server's as ever.
+     */
+    @Test void aPunchBrokenOffByASkillDoesNotComeBack(){
+        for(int lag=0;lag<=6;lag+=2)for(boolean kept:new boolean[]{false,true})for(boolean refused:new boolean[]{false,true}){
+            var shadow=new CombatState();var prediction=new Prediction(shadow);var host=new CombatState();
+            var word=new Prediction.Told[80];var acks=new int[80];java.util.Arrays.fill(acks,-1);
+            int seq=-1,second=-1,third=-1;String at="lag "+lag+(kept?" kept":"")+(refused?" refused":"");
+            for(long t=10;t<70;t++){
+                if(t==10){assertEquals(Prediction.STARTED,prediction.attack(t),at);seq=prediction.sent(EngineNet.ATTACK,Prediction.STARTED,0,t);}
+                if(kept&&t==16){assertEquals(Prediction.KEPT,prediction.attack(t),at);second=prediction.sent(EngineNet.ATTACK,Prediction.KEPT,1,t);}
+                if(t==17){
+                    assertTrue(shadow.attacking(t),at);prediction.breakOff(t);
+                    assertEquals(0,shadow.attack,at);assertFalse(shadow.queued,at);assertFalse(shadow.hitDue(t),at);
+                }
+                if(!refused&&t==50){assertEquals(Prediction.STARTED,prediction.attack(t),at);assertEquals(1,shadow.attack,at);third=prediction.sent(EngineNet.ATTACK,Prediction.STARTED,0,t);}
+                // the server, the way there later; its word each tick, the way back later
+                long h=t-lag;
+                if(h==10){host.requestAttack(t,h);acks[(int)t+lag]=seq;}
+                if(kept&&h==16){host.requestAttack(t,h);acks[(int)t+lag]=second;}
+                if(!refused&&h==17){assertTrue(host.attacking(t),at);host.attack=host.combo=0;host.queued=host.queuedFresh=false;}
+                if(!refused&&h==50){host.requestAttack(t,h);acks[(int)t+lag]=third;}
+                word[(int)t+lag]=told(host);
+                if(word[(int)t]!=null)prediction.answer(acks[(int)t],true,word[(int)t],t);
+                shadow.tick(t);prediction.check(t);host.tick(t);
+                if(t>=17&&t<50)assertEquals(0,shadow.attack,at+" at "+t);
+            }
+            assertEquals(0,prediction.undone,at+": "+prediction.last);assertEquals(0,prediction.adopted,at+": "+prediction.last);
+            assertEquals(refused?kept?2:1:2,host.serial,at);
+        }
+    }
     private static Prediction.Told told(CombatState s){
         return new Prediction.Told(s.attack,s.attackStart,s.queued,s.dashStart,s.dashForward,s.dashSide,s.dashReady,s.evadeStart,s.evadeForward,s.evadeSide,s.evadeReady);
     }

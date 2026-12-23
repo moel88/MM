@@ -189,13 +189,16 @@ public final class CombatManager {
         s.dashYaw=p.getYaw();p.setSprinting(false);sound(p,SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP,.35f,1.25f);sync(p,s);
         return true;
     }
-    public static boolean busy(PlayerEntity p) {return busyOtherwise(p)||dev.sangwoo.celestialfall.isosang.IsosangAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaHeal.busy(p);}
+    public static boolean busy(PlayerEntity p) {return busy(p,true);}
+    /** {@link #busy} but for a punch of their bare hands ({@code punching} false, 2.236.0): King Crimson's R and Y break one off ({@link #stopPunch}). */
+    public static boolean busy(PlayerEntity p,boolean punching) {return busyOtherwise(p,punching)||dev.sangwoo.celestialfall.isosang.IsosangAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaHeal.busy(p);}
     /**
      * {@link #busy} but for a hit of Lee So-sang's sword holding them (2.77.0, IsosangAttack.busy): the sword asks this
      * before its next hit, kept from a press while the last one holds them. (2.114.0) Nor for a hit of X Chara's knife
      * (XCharaAttack.busy), which asks it the same way.
      */
-    public static boolean busyOtherwise(PlayerEntity p) {
+    public static boolean busyOtherwise(PlayerEntity p) {return busyOtherwise(p,true);}
+    private static boolean busyOtherwise(PlayerEntity p,boolean punching) {
         if(!dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld()))return false;
         if(HitStun.stunned(p)||dev.sangwoo.celestialfall.stand.KagenoManager.busy(p)||dev.sangwoo.celestialfall.stand.StarPlatinumRush.rushing(p)
             ||dev.sangwoo.celestialfall.stand.StarPlatinumInhale.inhaling(p)||dev.sangwoo.celestialfall.stand.GoldExperienceHeal.selfing(p)||dev.sangwoo.celestialfall.stand.StoneFreeBody.sewing(p)||dev.sangwoo.celestialfall.stand.StarPlatinumBeatdown.involved(p)||dev.sangwoo.celestialfall.stand.StandArrow.stabbing(p)
@@ -220,7 +223,7 @@ public final class CombatManager {
         if(CutsceneGlow.glowing(p))return true;
         var e=STATES.get(p.getUuid());if(e==null)return false;
         // (2.157.0: and the evasive's dash)
-        long n=p.getWorld().getTime();return e.state.locked(n)||e.state.attacking(n)||e.state.dashing(n)||e.state.evading(n)||e.state.guarding;
+        long n=p.getWorld().getTime();return e.state.locked(n)||punching&&e.state.attacking(n)||e.state.dashing(n)||e.state.evading(n)||e.state.guarding;
     }
     public static boolean actionLocked(PlayerEntity p) {
         if(!dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld()))return false;
@@ -425,6 +428,11 @@ public final class CombatManager {
             world.spawnParticles(ParticleTypes.ELECTRIC_SPARK,target.getX(),target.getY()+1.15,target.getZ(),9,.25,.22,.15,.07);
         }
         return true;
+    }
+    /** (2.236.0) Breaks off a punch of their bare hands that is under way, its blow and the next one's kept press with it. */
+    public static void stopPunch(ServerPlayerEntity p) {
+        var s=state(p);if(!s.attacking(p.getWorld().getTime()))return;
+        s.attack=s.combo=0;s.queued=s.queuedFresh=false;sync(p,s);
     }
     public static void interrupt(LivingEntity target) {
         if(!dev.sangwoo.celestialfall.map.MapGate.enabled(target.getWorld()))return;

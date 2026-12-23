@@ -75,7 +75,21 @@ public final class Prediction {
     public boolean apart(){return apart;}
     private boolean apart;
 
-    public void clear(){apart=false;pending.clear();told=null;answeredAt=-1000;offset=Long.MIN_VALUE;drawn=kept=0;serverNumber=0;serverStart=0;}
+    /**
+     * (2.236.0) The bare punch under way here is broken off at {@code now}, its kept press with it: a skill of theirs begins
+     * over it, as the server has it (King Crimson's R: CombatManager.stopPunch). The server's word from before it took
+     * that skill still tells of the punch: for {@link #HEEDLESS} ticks none of it is taken up here (a server that never
+     * began the skill throws the punch out by then: nothing of it but its swing goes unseen).
+     */
+    public void breakOff(long now){
+        if(!shadow.attacking(now))return;
+        note();
+        shadow.attack=shadow.combo=0;shadow.queued=shadow.queuedFresh=false;shadow.hitDone=true;broken=now;
+    }
+    private long broken=-1000;
+    static final int HEEDLESS=20;
+
+    public void clear(){apart=false;broken=-1000;pending.clear();told=null;answeredAt=-1000;offset=Long.MIN_VALUE;drawn=kept=0;serverNumber=0;serverStart=0;}
     /** The punch this client is on: the one under way, or else the last while its combo goes on (0 if none). */
     public int on(){return shadow.attack>0?shadow.attack:shadow.combo;}
     public int waiting(){return pending.size();}
@@ -172,6 +186,8 @@ public final class Prediction {
         note();
         var s=told;
         if(s==null||apart)return;
+        // (a punch broken off here is still under way in the server's word from before it)
+        if(shadow.attack<=0&&now<broken+HEEDLESS)return;
         // what this client drew that the server has not is taken back only once every press of the attack key is
         // answered and none for a while (a held key's next press may yet bring it); what the server has that this
         // client has not is taken up at once

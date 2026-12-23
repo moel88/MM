@@ -17,6 +17,12 @@ in the repository. What it was recorded from was not said, and nothing in it nam
 
 Whoever cut the sound could not listen to it: where it begins, bursts and dips was read from its levels and its waveform.
 
+Since 2.236.0 the same picture and sound are also what King Crimson's Y shows the one who struck its user's clone. The user
+sent a second clip for it ("적은 분신을 때리는 순간 저 영상의 이펙트가 나오게 시전자는 안 나오게": to the enemy, the effect of that clip the
+moment they strike the clone, and not to its user), 1.83 s long, of the same painting from where it has half closed on.
+Nothing was cut out of that one: the mod begins the first clip's pictures at the one it begins at (`CrimsonEraseHud.HALF`).
+It is not in the repository either.
+
 ## Before the mod is shared
 
 The painting and the sound are someone else's work in a video, and whose was not said. If the mod is given to others, the

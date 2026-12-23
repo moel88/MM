@@ -75,4 +75,14 @@ class CrimsonVoidTest {
         assertTrue(CrimsonBodies.SEEN>.25f&&CrimsonBodies.SEEN<.6f);
         assertTrue(CrimsonBodies.SOLID<CrimsonClone.BACK);
     }
+    @Test void theCloneIsNotDrawnRoundTheCameraStandingInIt(){
+        // the first person, as the key is pressed: the eyes are the clone's own (the inside of its face would fill the screen)
+        var at=new Vec3d(10,64,-7);var eyes=at.add(0,1.62,0);
+        assertEquals(0,CrimsonBodies.there(eyes,at),0);
+        // it is built up as they walk off, and whole a step and a half on, whichever way
+        float last=0;for(double d=0;d<2;d+=.02){float now=CrimsonBodies.there(eyes.add(d*.6,0,d*.8),at);assertTrue(now>=last&&now-last<.06f,"without a jump");last=now;}
+        assertEquals(1,CrimsonBodies.there(eyes.add(0,0,-1.5),at),0);
+        // over it (they jump out of it) and with the camera behind them it is whole
+        assertEquals(1,CrimsonBodies.there(at.add(0,3.5,0),at),0);assertEquals(1,CrimsonBodies.there(at.add(0,2.4,-4),at),0);
+    }
 }

@@ -55,7 +55,8 @@ void main() {
         col = mix(col, vec3(1.0, 0.1, 0.24) * (0.6 + 0.6 * dot(col, vec3(0.3, 0.5, 0.2))), hot);
     }
     float lum = dot(col, vec3(0.3, 0.5, 0.2));
-    col = mix(col, lum * vec3(0.72, 0.6, 1.12) + col * 0.25, Look.z);
+    // (lifted a little: a dark skin is still there to be seen before the black of the space)
+    col = mix(col, (lum * 0.9 + 0.125) * vec3(0.8, 0.68, 1.16) + col * 0.3, Look.z);
     gl_FragDepth = d;
     fragColor = vec4(col, c.a * Look.x);
 }

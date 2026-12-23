@@ -45,7 +45,13 @@ import org.lwjgl.opengl.GL30;
  */
 public final class CrimsonBodies {
     /** How solid its user sees themselves in it; how long they take to go so (seconds) and to be solid again. */
-    static final float SEEN=.42f,CLEARS=.24f;static final float SOLID=.28f;
+    static final float SEEN=.57f,CLEARS=.24f;static final float SOLID=.28f;
+    /**
+     * How near a clone the camera may come before it is not all there (blocks from its middle: none of it within INSIDE,
+     * all of it from OUTSIDE on, built up of its blocks between): its user's own eyes are in its head as it is left behind,
+     * and nothing but the inside of its face was on their screen till they had walked out of it (the first look at it).
+     */
+    static final double INSIDE=.62,OUTSIDE=1.3;
     /** How far into the violet of the space they are drawn (0 to 1). */
     private static final float DUSK=.55f;
     private static ShaderProgram lay;private static SimpleFramebuffer picture;private static StandAuraLayer.Masks masks;
@@ -78,21 +84,32 @@ public final class CrimsonBodies {
     public static boolean drawing(Entity e){return drawing!=null&&drawing==e;}
     public static MotionPose pose(Entity e){return drawing(e)?pose:null;}
 
+    /** How much of a body standing at {@code at} is drawn for a camera at {@code eye} (0 to 1). */
+    static float there(Vec3d eye,Vec3d at){
+        // (above its head or under its feet it is out of it as well)
+        double up=Math.max(0,Math.max(at.y-.1-eye.y,eye.y-at.y-2)),d=Math.sqrt((eye.x-at.x)*(eye.x-at.x)+(eye.z-at.z)*(eye.z-at.z)+up*up);
+        return CrimsonPunch.smooth((float)((d-INSIDE)/(OUTSIDE-INSIDE)));
+    }
+
     private static void render(WorldRenderContext c){
         var mc=MinecraftClient.getInstance();var stand=beside;beside=null;
         if(mc.world==null||mc.player==null||c.consumers()==null)return;
         var o=CrimsonClone.own();
         if(o==null&&CrimsonClone.GONE.isEmpty())return;
-        float delta=c.tickDelta();
-        // those whole: drawn as anyone is
-        if(o!=null&&!o.over())whole(mc,c,mc.player,o.clone(delta),o.yaw,o.stand,CrimsonClone.stand(o,delta),CrimsonClone.standYaw(o,delta),delta);
+        float delta=c.tickDelta();var eye=c.camera().getPos();
+        // those whole: drawn as anyone is (its user's own clone but for what of it their eyes are in)
+        boolean mine=o!=null&&!o.over();Vec3d at=mine?o.clone(delta):null,standAt=mine?CrimsonClone.stand(o,delta):null;
+        float body=mine?there(eye,at):0,its=mine&&o.stand!=null?there(eye,standAt):0,all=able()?1:.5f;
+        if(mine)whole(mc,c,body<all?null:mc.player,at,o.yaw,its<all?null:o.stand,standAt,CrimsonClone.standYaw(o,delta),delta);
         for(var g:CrimsonClone.GONE)if(g.struck&&g.left(delta)>0&&mc.world.getEntityById(g.entity) instanceof PlayerEntity p&&p.getUuid().equals(g.user))
             whole(mc,c,p,g.at,g.yaw,g.stand,g.standAt,g.standYaw,delta);
         if(!able())return;
         // all there is so far on the screen, its depth too
         if(c.consumers() instanceof VertexConsumerProvider.Immediate i)i.draw();
-        for(var g:CrimsonClone.GONE)if(!g.struck&&g.left(delta)>0&&mc.world.getEntityById(g.entity) instanceof PlayerEntity p&&p.getUuid().equals(g.user))
-            laid(mc,c,g.at,g.yaw,1,g.left(delta),0,()->{
+        if(body>0&&body<1)laid(mc,c,at,o.yaw,1,body,0,()->body(mc,c,mc.player,at,o.yaw,delta,masks));
+        if(its>0&&its<1)laid(mc,c,standAt,o.yaw,1,its,0,()->puppet(mc,c,o.stand,standAt,CrimsonClone.standYaw(o,delta),delta,masks));
+        for(var g:CrimsonClone.GONE)if(!g.struck&&g.left(delta)>0&&there(eye,g.at)>0&&mc.world.getEntityById(g.entity) instanceof PlayerEntity p&&p.getUuid().equals(g.user))
+            laid(mc,c,g.at,g.yaw,1,Math.min(g.left(delta),there(eye,g.at)),0,()->{
                 body(mc,c,p,g.at,g.yaw,delta,masks);
                 if(g.stand!=null)puppet(mc,c,g.stand,g.standAt,g.standYaw,delta,masks);
             });
@@ -109,7 +126,7 @@ public final class CrimsonBodies {
 
     private static void whole(MinecraftClient mc,WorldRenderContext c,PlayerEntity p,Vec3d at,float yaw,CrimsonPuppet stand,Vec3d standAt,float standYaw,float delta){
         if(c.frustum()!=null&&!c.frustum().isVisible(new Box(at,at).expand(3)))return;
-        body(mc,c,p,at,yaw,delta,c.consumers());
+        if(p!=null)body(mc,c,p,at,yaw,delta,c.consumers());
         if(stand!=null)puppet(mc,c,stand,standAt,standYaw,delta,c.consumers());
     }
     /** {@code p} again, standing at rest at {@code at} (no name, no shadow, no fire: the game's own renderer of theirs alone). */

@@ -52,6 +52,22 @@ float hash(ivec3 c) {
 }
 float smoothed(float v) { v = clamp(v, 0.0, 1.0); return v * v * (3.0 - 2.0 * v); }
 
+// How a pixel of a block's side burns as it breaks loose (0: not at all, 1: brightest): the outermost row in runs of a few
+// pixels, hot here and all but out there, now and then one beside it. in1: how many rows in from the edge it is.
+float ember(ivec2 pixel, float in1, ivec3 id) {
+    float h = hash(id * 16 + ivec3(pixel, 3)), run = hash(id * 16 + ivec3(pixel / 3, 9));
+    if (in1 < 0.5) return smoothstep(0.26, 0.82, 0.6 * run + 0.4 * h);
+    if (in1 < 1.5) return step(h, 0.26) * smoothstep(0.35, 0.9, run) * 0.85;
+    return in1 < 2.5 ? step(h, 0.05) * 0.4 : 0.0;
+}
+// ... and as it has cooled to hot (1 to 0): those that burn least go out first.
+vec3 burnt(vec3 c, float burns, float in1, float hot) {
+    float b = clamp(burns - (1.0 - hot) * 0.95, 0.0, 1.0);
+    c *= 1.0 - (in1 < 0.5 ? 0.5 : 0.0) * hot * (1.0 - b);
+    c = mix(c, vec3(0.62, 0.02, 0.105), smoothstep(0.0, 0.3, b));
+    return mix(c, vec3(1.0, 0.25, 0.31), smoothstep(0.35, 1.0, b));
+}
+
 float value(vec3 p) {
     ivec3 c = ivec3(floor(p));
     vec3 f = p - vec3(c);
@@ -144,8 +160,9 @@ void main() {
     float d = Plain == 1 ? 1.0 : texelFetch(Sampler1, p, 0).r;
     vec3 own = Plain == 1 ? vec3(0.0) : texelFetch(Sampler0, p, 0).rgb;
 
-    // there: how much of the square this point is on is there; colour: how much of its own it has still; heat: it is about to go
-    float there, colour, heat = 0.0, crack = 0.0, m, h, edge;
+    // there: how much of the square this point is on is there; colour: how much of its own it has still; heat: it is about to
+    // go; embers: how this pixel of its picture burns then (less than 0: it is too far off for its pixels)
+    float there, colour, heat = 0.0, crack = 0.0, m, h, edge, embers = -1.0, ring = 9.0, coarse = 1.0;
     if (d < 1.0) {
         w = Inv * vec4(screen, d * 2.0 - 1.0, 1.0);
         vec3 rel = w.xyz / w.w;
@@ -170,6 +187,15 @@ void main() {
         m = a.x > a.y && a.x > a.z ? max(f.y, f.z) : a.y > a.z ? max(f.x, f.z) : max(f.x, f.y);
         h = hash(id);
         edge = max(0.045 / cell, dist * Pixel * 1.2 / cell);
+        // (as the pieces burn along their edges, crimson_shard)
+        float wide = dist * Pixel * 16.0;
+        if (wide < 1.0) {
+            vec3 cube = clamp(floor((in1 - whole) * 16.0), 0.0, 15.0);
+            vec2 pixel = a.x > a.y && a.x > a.z ? cube.yz : a.y > a.z ? cube.xz : cube.xy, from = min(pixel, 15.0 - pixel);
+            ring = min(from.x, from.y);
+            embers = ember(ivec2(pixel), ring, id);
+            coarse = smoothstep(0.55, 1.0, wide);
+        }
 
         float far = away(mid, From), when = breaks(far, h);
         float out1 = far < Pieces && cell < 1.5 ? step(When.x, when) : 1.0 - clamp((When.x - when) / Breaks.w, 0.0, 1.0);
@@ -198,26 +224,42 @@ void main() {
         vec2 f = abs(on * 3.0 - sub - 0.5), whole = abs(on - 0.5);
         m = max(f.x, f.y);
         edge = max(0.03, Pixel * 27.0);
-        float cracks = breaks(60.0, 0.0) + 0.02 + 0.2 * pane - 0.1 * max(0.0, dir.y), when = cracks + 0.13 * h;
+        // (under a shader pack's mod all there is goes this way: what is under the camera first, as far off as the ground there)
+        float far = Plain == 1 && dir.y < -0.05 ? min(60.0, 3.5 / -dir.y - 3.5) : 60.0;
+        float cracks = breaks(far, 0.0) + 0.02 + 0.2 * pane - 0.1 * max(0.0, dir.y), when = cracks + 0.13 * h;
         there = 1.0 - clamp((When.x - when) / 0.2, 0.0, 1.0);
         colour = 1.0 - smoothstep(when - 0.06, when + 0.14, When.x);
-        heat = smoothstep(when - 0.05, when, When.x) * 0.45;
+        heat = smoothstep(when - 0.05, when, When.x) * (1.0 - smoothstep(when + 0.12, when + 0.3, When.x)) * 0.45;
         crack = smoothstep(cracks - 0.16, cracks - 0.02, When.x) * (1.0 - smoothstep(when, when + 0.1, When.x));
         if (When.y >= 0.0) {
             float back = lands(60.0, 0.0) + 0.06 * pane + 0.05 * h;
             there = max(there, clamp((When.y - back) / 0.12 + 1.0, 0.0, 1.0));
             colour = max(colour, smoothstep(back - 0.06, back + 0.08, When.y));
+            // (the squares' edges are out as they meet: only the cracks between the panes are left, and heal)
+            heat = max(heat, smoothstep(back - 0.12, back - 0.07, When.y) * (1.0 - smoothstep(back - 0.03, back + 0.04, When.y)) * 0.45);
             crack = max(crack, smoothstep(back - 0.1, back, When.y) * (1.0 - smoothstep(back + 0.02, back + 0.18, When.y)));
         }
-        float thin = max(0.012, Pixel * 9.0);
-        crack *= smoothstep(0.5 - thin, 0.5 - thin * 0.4, max(whole.x, whole.y));
+        // the cracks between them: each runs along its side from one end of it to the other as it comes, and shrinks back as it
+        // goes, and there is none along some (the two panes beside it know it by the same place)
+        bool upright = whole.x > whole.y;
+        ivec2 at1 = ivec2(cell) + (upright ? ivec2(on.x > 0.5 ? 1 : 0, 0) : ivec2(0, on.y > 0.5 ? 1 : 0));
+        float s = hash(ivec3(at1, int(cube.z) + (upright ? 660 : 670))), run = upright ? on.y : on.x;
+        run = fract(s * 7.0) > 0.5 ? 1.0 - run : run;
+        float thin = max(0.007 + 0.012 * s, Pixel * 7.0);
+        crack = step(0.3, s) * (0.45 + 0.55 * s) * step(run, crack * 1.6) * smoothstep(0.5 - thin, 0.5 - thin * 0.4, max(whole.x, whole.y));
     }
     if (there <= 0.0 || m > 0.5 * there && there < 0.9999) {
         gl_FragDepth = 1.0;
         fragColor = vec4(space(dir), 1.0);
         return;
     }
-    if (Plain == 1) discard;
+    if (Plain == 1) {
+        // (its picture is not to be had: it is left as it is, but for the cracks)
+        if (crack < 0.3) discard;
+        gl_FragDepth = 1.0;
+        fragColor = vec4(CRIMSON * 0.9, 1.0);
+        return;
+    }
     gl_FragDepth = d;
     // out of the light of the world: its own colours gone dark and violet, each square a little unlike the next
     float lum = dot(own, vec3(0.3, 0.5, 0.2));
@@ -225,7 +267,8 @@ void main() {
     dusk *= mix(0.4, 1.0, there);
     vec3 c = mix(dusk, own, clamp(colour, 0.0, 1.0));
     float rim = smoothstep(0.5 * there - edge, 0.5 * there - edge * 0.25, m);
-    c = mix(c, CRIMSON * mix(0.75, 1.25, heat), rim * max(heat, (1.0 - colour) * (1.0 - there) * 0.55));
+    vec3 lined = mix(c, CRIMSON * mix(0.75, 1.1, heat), rim * (0.35 + 0.55 * h) * max(heat, (1.0 - colour) * (1.0 - there) * 0.55));
+    c = embers >= 0.0 && there > 0.9999 ? mix(burnt(c, embers, ring, heat), lined, coarse) : lined;
     c = mix(c + CRIMSON * heat * 0.07, CRIMSON * 1.1, crack);
     fragColor = vec4(c, 1.0);
 }

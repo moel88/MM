@@ -113,15 +113,16 @@ public final class KingCrimsonPunch {
         if(++s.presses>RATE)return false;
         return held?KingCrimsonErase.request(p,pressed):request(p,pressed);
     }
-    /** Whether R, tapped or held, may begin now: the stand out, its user free, neither of the two on, and it ready again. */
+    /** Whether R, tapped or held, may begin now: the stand out, its user free (2.236.0: a punch of their bare hands is broken off for it, CombatManager.stopPunch), neither of the two on, and it ready again. */
     static boolean may(ServerPlayerEntity p,long now){
-        if(!punches(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p)||StarPlatinumRush.rushing(p)||KingCrimsonErase.erasing(p))return false;
+        if(!punches(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p,false)||CombatManager.cinematic(p)||StarPlatinumRush.rushing(p)||KingCrimsonErase.erasing(p))return false;
         var s=state(p);
         return !s.flying(now)&&(now>=s.ready||NoCooldownState.enabled(p));
     }
     /** R tapped: the punch starts now if it may (pressed at {@code pressed} on its presser's clock; negative: none). Returns whether it did. */
     public static boolean request(ServerPlayerEntity p,long pressed){
         long now=p.getWorld().getTime();if(!may(p,now))return false;
+        CombatManager.stopPunch(p);
         var s=state(p);
         s.start=now;s.yaw=MathHelper.wrapDegrees(p.getYaw());s.landed=false;s.delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed);
         s.ready=NoCooldownState.enabled(p)?now+PUNCH_LENGTH:KingCrimsonRules.ready(now+PUNCH_LENGTH);

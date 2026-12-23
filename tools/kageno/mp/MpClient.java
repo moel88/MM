@@ -1405,7 +1405,8 @@ public final class MpClient implements ClientModInitializer {
      * watcher and two punches at it, then on through it: nothing on the watcher, nothing told of where the caster is; over
      * 100 ticks after the press, the caster seen where it walked to. Y again: refused (45 s from its end). The cooldowns
      * off: Y, W through the watcher, which then strikes the body ("STRIKE+"): no harm, over at once, the picture of time
-     * going on the watcher's screen alone, the caster where it walked to. Y and Y again ten ticks on: over where it is. Y,
+     * going on the watcher's screen alone, the caster where it walked to. A punch, Y two ticks on (the punch broken off: it
+     * lands on no one) and Y again ten ticks on: over where it is. Y,
      * W, Q (nothing: the stand stays out), and a blow by command ("HITME"): over too, no harm. With 300 ms on each ("LAG",
      * "WLAG"): Y, W, the watcher strikes; Y left to run its length, W through the watcher; the watcher striking the caster
      * as it presses Y (staggered on the server by then or not: whichever, both agree in the end).
@@ -1416,7 +1417,7 @@ public final class MpClient implements ClientModInitializer {
         "60 Q","80 SOUTH","82 DIST3","86 HEAL","95 Y","102 W+","109 W-","114 M1","126 M1","142 W+","164 W-",
         "215 SOUTH","217 DIST3","225 Y",
         "240 NOCDON","246 SOUTH","248 DIST3","252 HEAL","254 CHEAL","262 Y","270 W+","292 W-","300 STRIKE+","308 STRIKE-",
-        "345 SOUTH","347 DIST3","360 Y","370 Y",
+        "345 SOUTH","347 DIST3","358 M1","360 Y","370 Y",
         "395 SOUTH","397 DIST3","401 HEAL","403 CHEAL","410 Y","416 W+","428 W-","434 Q","446 HITME",
         "480 LAG","481 WLAG","500 SOUTH","504 DIST3","508 HEAL","510 CHEAL","525 Y","533 W+","555 W-","565 STRIKE+","573 STRIKE-",
         "640 SOUTH","644 DIST3","660 Y","668 W+","690 W-",

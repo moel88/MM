@@ -655,7 +655,7 @@ public final class CrimsonErase {
         var e=CrimsonPunch.free(mc)?looked(mc):null;
         int did=CrimsonPunch.PREDICTION.press(now,e!=null,GoldCasts.ready(CrimsonPunch.ready(id)));
         if(GoldCasts.started(did)){
-            changed(mc);
+            changed(mc);EngineClient.breakOff();
             var old=ERASES.get(id);if(old!=null&&old.time!=null)old.time.fade();
             var n=new Erase(now,0,StandRush.ticks,(int)(now*31+id.getLeastSignificantBits()));
             n.here=n.pictured=true;n.pressedAt=now;n.target=e.getId();n.height=e.getHeight();n.spot=e.getPos();n.from=n.to=pl.getPos();n.yaw=e.getBodyYaw();

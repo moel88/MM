@@ -1920,6 +1920,14 @@ public final class SkillShots implements ClientModInitializer {
                         int[] acts=null;if(opts.containsKey(k[0])){String[] v=opts.get(k[0]).split("/");acts=new int[v.length];for(int i=0;i<v.length;i++)acts[i]=Integer.parseInt(v[i].trim());log.append("  ").append(k[0]).append(' ').append(opts.get(k[0])).append('\n');}
                         var f=idle.getDeclaredField(k[1]);f.setAccessible(true);f.set(null,acts);
                         var from=idle.getDeclaredField(k[2]);from.setAccessible(true);from.setDouble(null,Double.NaN);}
+                     // (2.236.0) "voidplain=1": King Crimson's erased time as it is drawn under a shader pack's mod (no picture of the
+                     // world to break up, no bodies see-through), without one
+                     try{
+                         boolean plain=opt("voidplain",0)>0;
+                         var v=Class.forName("dev.sangwoo.celestialfall.client.stand.CrimsonVoid").getDeclaredField("failed");v.setAccessible(true);v.setBoolean(null,plain);
+                         var b=Class.forName("dev.sangwoo.celestialfall.client.stand.CrimsonBodies").getDeclaredField("failed");b.setAccessible(true);b.setBoolean(null,plain);
+                         if(plain)log.append("  the erased time as under a shader pack\n");
+                     }catch(ReflectiveOperationException e){log.append("  voidplain: ").append(e).append('\n');}
                      // (2.232.0) "crimsonidle=A/B/…": King Crimson's figure's (epitaph 0, erase 1, emperor 2, grip 3, loom 4), one after
                      // another from a moment after it is at rest; "crimsonidle=none": none of them (for a photo) (CrimsonFigure.demo)
                      {int[] acts=null;if(opts.containsKey("crimsonidle")){String o=opts.get("crimsonidle");String[] v=o.equals("none")?new String[0]:o.split("/");acts=new int[v.length];for(int i=0;i<v.length;i++)acts[i]=Integer.parseInt(v[i].trim());log.append("  crimsonidle ").append(o).append('\n');}
@@ -2050,7 +2058,9 @@ public final class SkillShots implements ClientModInitializer {
                         // its ring), and by its end what it struck, the dummy's health and until when it was caged
                         if(what.equals("KEY_Y")&&age==at){var aim=dev.sangwoo.celestialfall.client.isosang.IsosangClient.cageAimNow(mc);
                             if(aim!=null)log.append(String.format(Locale.ROOT,"  Y aims at %s (%.2f, %.2f, %.2f) at %d%n",aim.target()<0?"no one":aim.target()==dummyId?"the dummy":"entity "+aim.target(),aim.point().x,aim.point().y,aim.point().z,age));
-                            if(daimHeld||paimPoint!=null)log.append("  camera let go at ").append(age).append('\n');daimHeld=false;paimPoint=null;camKept=true;}
+                            if(daimHeld||paimPoint!=null)log.append("  camera let go at ").append(age).append('\n');daimHeld=false;paimPoint=null;
+                            // (2.236.0: hers alone does; King Crimson's leaves the camera to the entry, "turn=" and all)
+                            camKept=!"king_crimson".equals(opts.get("stand"));}
                         // (2.128.0) X Chara's slam (G with the hack off): by the server, the one in flight (how high it rises, where
                         // it comes down), where the player is from where they began, the dummy's health and how long it is held; and
                         // how far from where they are this client draws them

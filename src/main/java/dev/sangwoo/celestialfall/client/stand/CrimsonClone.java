@@ -309,7 +309,8 @@ public final class CrimsonClone {
     /** Y pressed here: the time is erased at once if it may be (the cooldown's edge left to the server). What it did. */
     private static int predict(MinecraftClient mc){
         var p=mc.player;long now=mc.world.getTime();
-        boolean free=EngineClient.free()&&!EngineClient.attacking()&&!StandRush.localRushing()&&!CrimsonPunch.localPunching()&&!CrimsonErase.localErasing()&&!CrimsonErase.localHeld()
+        // (a punch under way does not keep it waiting: the server breaks it off, and here it goes on in the time erased)
+        boolean free=EngineClient.free()&&!StandRush.localRushing()&&!CrimsonPunch.localPunching()&&!CrimsonErase.localErasing()&&!CrimsonErase.localHeld()
             &&!p.isSleeping()&&!p.hasVehicle()&&!StandTimeStop.stopped(p);
         int did=PREDICTION.press(now,free,GoldCasts.ready(ready(p.getUuid())));
         if(did==Prediction.STARTED){

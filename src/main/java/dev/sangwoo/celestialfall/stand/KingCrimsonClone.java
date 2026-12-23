@@ -129,9 +129,9 @@ public final class KingCrimsonClone {
         if(++s.presses>RATE)return false;
         return request(p);
     }
-    /** Whether Y may erase the time now: the stand out, its user free, its R not under way, nothing holding them, and it ready again. */
+    /** Whether Y may erase the time now: the stand out, its user free (a punch of their bare hands is broken off for it), its R not under way, nothing holding them, and it ready again. */
     private static boolean may(ServerPlayerEntity p,State s,long now){
-        if(!KingCrimsonPunch.punches(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p)||CombatManager.cinematic(p)||KingCrimsonPunch.punching(p)||KingCrimsonErase.erasing(p)
+        if(!KingCrimsonPunch.punches(p)||p.isSleeping()||p.hasVehicle()||CombatManager.busy(p,false)||CombatManager.cinematic(p)||KingCrimsonPunch.punching(p)||KingCrimsonErase.erasing(p)
             ||StarPlatinumTimeStop.holds(p)||XCharaPull.caught(p))return false;
         return now>=s.ready||NoCooldownState.enabled(p);
     }
@@ -143,6 +143,8 @@ public final class KingCrimsonClone {
             end(s,AGAIN,now);return true;
         }
         if(!may(p,s,now))return false;
+        // (the clone stands at rest: a punch it was in lands on no one)
+        CombatManager.stopPunch(p);
         s.user=p;s.on=true;s.start=now;s.by.clear();s.off=false;
         s.stands=s.at=s.free=p.getPos();s.yaw=MathHelper.wrapDegrees(p.getYaw());s.pitch=p.getPitch();s.ground=p.isOnGround();
         // the way they were going (their last two ticks'): the clone comes to a halt from it

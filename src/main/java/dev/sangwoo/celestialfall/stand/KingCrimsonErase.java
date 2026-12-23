@@ -153,6 +153,7 @@ public final class KingCrimsonErase {
         if(!KingCrimsonPunch.may(p,now)||StarPlatinumTimeStop.holds(p)||XCharaPull.caught(p))return false;
         var e=looked(p,GoldRewind.then(now,dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed)),now);
         if(e==null)return false;
+        CombatManager.stopPunch(p);
         var s=new Cast(p);CASTS.put(p.getUuid(),s);
         s.phase=1;s.start=now;s.jumps=KingCrimsonRules.jump(now,pressed);s.target=e;s.from=p.getPos();s.fromYaw=MathHelper.wrapDegrees(p.getYaw());
         p.clearActiveItem();if(p.currentScreenHandler!=p.playerScreenHandler)p.closeHandledScreen();

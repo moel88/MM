@@ -481,7 +481,7 @@ public final class CrimsonPunch {
         var mc=MinecraftClient.getInstance();var p=mc.player==null?null:PUNCHES.get(mc.player.getUuid());
         if(p!=null&&p.apart&&Float.isNaN(p.stopped)&&p.age(0)<CrimsonMoves.HOME)p.stopped=Math.max(0,p.age(0));
     }
-    /** Whether R may begin here as far as this client knows (the stand out, its user free as the engine has it, neither of the two on; the cooldown apart). */
+    /** Whether R may begin here as far as this client knows (the stand out, its user free as the engine has it, a bare punch under way no hindrance, neither of the two on; the cooldown apart). */
     static boolean free(MinecraftClient mc){
         var p=mc.player;
         return StandManager.kingCrimson(p)&&CrimsonPresence.out(p)&&EngineClient.free()&&!StandRush.localRushing()&&!localPunching()&&!CrimsonErase.localErasing();
@@ -491,6 +491,7 @@ public final class CrimsonPunch {
         var pl=mc.player;long now=mc.world.getTime();UUID id=pl.getUuid();
         int did=PREDICTION.press(now,free(mc),GoldCasts.ready(ready(id)));
         if(GoldCasts.started(did)){
+            EngineClient.breakOff();
             float yaw=MathHelper.wrapDegrees(pl.getYaw());
             var old=PUNCHES.get(id);if(old!=null&&old.blow!=null)old.blow.fade();
             var first=first(mc,pl,yaw);

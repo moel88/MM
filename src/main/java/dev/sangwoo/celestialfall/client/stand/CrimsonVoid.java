@@ -300,12 +300,14 @@ public final class CrimsonVoid {
         float px=(float)(p.mid.x+x-cam.x),py=(float)(p.mid.y+y-cam.y),pz=(float)(p.mid.z+z-cam.z);
         for(int f=0;f<p.faces;f++){
             int g=f*6;float ny=p.face[g+1],shade=1;
+            // (this side's own chance, in the bits of the light the game leaves empty: how the pixels along its edges burn, crimson_shard)
+            int side=(int)(p.h*255)*7+f*77;
             // (as the game shades a block's sides, by the way each faces as it turns)
             if(ny<1.5f){turn.transform(N.set(p.face[g],ny,p.face[g+2]));shade=N.y>0?.62f+.12f*N.z*N.z+.38f*N.y:.62f+.12f*N.z*N.z+.12f*N.y;}
             float r=Math.min(1,p.face[g+3]*shade),gr=Math.min(1,p.face[g+4]*shade),b=Math.min(1,p.face[g+5]*shade);
             for(int k=0;k<4;k++){
                 int i=f*20+k*5;turn.transform(V.set(p.at[i],p.at[i+1],p.at[i+2])).mul(size);
-                buf.vertex(px+V.x,py+V.y,pz+V.z).color(r,gr,b,own).texture(p.at[i+3],p.at[i+4]).light(p.light).normal(heat,k==0||k==3?-1:1,k<2?-1:1).next();
+                buf.vertex(px+V.x,py+V.y,pz+V.z).color(r,gr,b,own).texture(p.at[i+3],p.at[i+4]).light(p.light|side&15|(side>>4&15)<<16).normal(heat,k==0||k==3?-1:1,k<2?-1:1).next();
             }
         }
     }

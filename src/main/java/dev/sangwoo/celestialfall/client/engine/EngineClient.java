@@ -76,6 +76,8 @@ public final class EngineClient {
      * is let go of and a dash stops, and the server's cooldowns are theirs again (what they did meanwhile spent none).
      */
     public static void apart(){PREDICTION.apart(true);}
+    /** (2.236.0) A skill begins over this client's player's bare punch, which is broken off (Prediction.breakOff; the server: CombatManager.stopPunch). */
+    public static void breakOff(){var mc=MinecraftClient.getInstance();if(mc.world!=null)PREDICTION.breakOff(now(mc));}
     public static void back(){
         if(!PREDICTION.apart())return;
         PREDICTION.apart(false);
