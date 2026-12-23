@@ -26,7 +26,9 @@ import org.joml.Vector3f;
  * Where a body cannot be cut (a shader pack draws bodies its own way), the hole is laid dark on the belly and on the back.
  */
 public final class CrimsonWoundFeature extends FeatureRenderer<AbstractClientPlayerEntity,PlayerEntityModel<AbstractClientPlayerEntity>> {
-    private static final Identifier[] BLOOD={CelestialFall.id("textures/entity/king_crimson_wound/blood_0.png"),CelestialFall.id("textures/entity/king_crimson_wound/blood_1.png")};
+    /** The blood as it was thrown out and run down: round a hole through the belly, and (2.240.0) round one through the back. */
+    private static final Identifier[][] BLOOD={{CelestialFall.id("textures/entity/king_crimson_wound/blood_0.png"),CelestialFall.id("textures/entity/king_crimson_wound/blood_1.png")},
+        {CelestialFall.id("textures/entity/king_crimson_wound/blood_back_0.png"),CelestialFall.id("textures/entity/king_crimson_wound/blood_back_1.png")}};
     private static final Identifier INSIDE=CelestialFall.id("textures/entity/king_crimson_wound/inside.png");
     /** Sides of the hole's round; how far from the body's middle its two faces are (blocks): the outer layer's of a player, a dummy's own. */
     static final int ROUND=28;static final float FACE=2.25f/16,DUMMY_FACE=2f/16;
@@ -50,7 +52,7 @@ public final class CrimsonWoundFeature extends FeatureRenderer<AbstractClientPla
             int overlay=LivingEntityRenderer.getOverlay(player,0);float run=CrimsonWound.ran(w,tickDelta);
             for(int k=0;k<2;k++){
                 float a=k==0?stained*(1-.6f*run):stained*run;if(a<=.004f)continue;
-                var layer=layer(BLOOD[k],cuts);
+                var layer=layer(BLOOD[w.back?1:0][k],cuts);
                 model.render(matrices,buffers.getBuffer(layer),light,overlay,1,1,1,a);
                 if(cuts&&buffers instanceof VertexConsumerProvider.Immediate now)now.draw(layer);
             }
@@ -59,7 +61,7 @@ public final class CrimsonWoundFeature extends FeatureRenderer<AbstractClientPla
         }
         if(open<=.01f)return;
         matrices.push();
-        model.body.rotate(matrices);matrices.translate(0,CrimsonWound.DOWN,0);
+        model.body.rotate(matrices);matrices.translate(0,CrimsonWound.down(w),0);
         var place=matrices.peek().getPositionMatrix();
         if(!StandAuraLayer.masking){CrimsonWound.note(w,player,place);drawn++;if(cuts)cut++;}
         if(model.body.visible)flesh(place,buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(INSIDE)),light,CrimsonWound.RADIUS*open,FACE,cuts);
@@ -118,17 +120,17 @@ public final class CrimsonWoundFeature extends FeatureRenderer<AbstractClientPla
             var w=CrimsonWound.of(entity.getId());if(w==null||!was)return;
             float open=CrimsonWound.opened(w,delta),stained=CrimsonWound.stained(w,delta);
             boolean cuts=type==cutting&&buffers instanceof VertexConsumerProvider.Immediate;
-            if(cuts){StoneBodyHoles.tellDummy(torso,open);((VertexConsumerProvider.Immediate)buffers).draw(type);cutNow=true;}
+            if(cuts){StoneBodyHoles.tellDummy(torso,open,CrimsonWound.down(w));((VertexConsumerProvider.Immediate)buffers).draw(type);cutNow=true;}
             if(entity.isInvisible())return;
             float run=CrimsonWound.ran(w,delta);
             for(int k=0;k<2;k++){
                 float a=k==0?stained*(1-.6f*run):stained*run;if(a<=.004f)continue;
-                var layer=layer(BLOOD[k],cuts);
+                var layer=layer(BLOOD[w.back?1:0][k],cuts);
                 getRenderer().reRender(baked,matrices,buffers,entity,layer,buffers.getBuffer(layer),delta,light,overlay,1,1,1,a);
                 if(cuts)((VertexConsumerProvider.Immediate)buffers).draw(layer);
             }
             if(open<=.01f)return;
-            var place=new Matrix4f(torso).translate(0,CrimsonWound.NECK-CrimsonWound.DOWN,0).scale(1,-1,1);
+            var place=new Matrix4f(torso).translate(0,CrimsonWound.NECK-CrimsonWound.down(w),0).scale(1,-1,1);
             CrimsonWound.note(w,entity,place);drawn++;if(cuts)cut++;
             flesh(place,buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(INSIDE)),light,CrimsonWound.RADIUS*open,DUMMY_FACE,cuts);
         }

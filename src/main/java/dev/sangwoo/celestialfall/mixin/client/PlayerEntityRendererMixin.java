@@ -40,6 +40,8 @@ public abstract class PlayerEntityRendererMixin extends LivingEntityRenderer<Abs
         botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.StandArrowFeature((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this));
         // (2.235.0) the round hole King Crimson's arm left through a belly, and the blood round it
         botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.CrimsonWoundFeature((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this));
+        // (2.240.0) the brand that Epitaph burnt into whom it took
+        botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.CrimsonBrand((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this));
         // (2.239.0) and the Epitaph on its user's brow while they look into the future
         botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.CrimsonBrow((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this));
         // (2.173.0) Crazy Diamond's blood on whom its splash struck

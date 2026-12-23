@@ -34,6 +34,8 @@ import org.joml.Vector3f;
 public final class CrimsonWound {
     /** Where the hole's middle is, down from the neck (blocks, on the torso's own measure), and its radius: the arm that makes it fills it (tools/stand/make_crimson_wound.py paints round it: HOLE_Y, HOLE_R, in skin pixels). */
     public static final float DOWN=8.16f/16,RADIUS=2.35f/16;
+    /** (2.240.0) So for the one struck through the Epitaph's brand on their back (CrimsonBrand lies about it): between the shoulder blades (BACK_Y there). */
+    public static final float BACK=5.25f/16;
     /** The neck of a body of the game's own shape, up from its feet (blocks). */
     static final float NECK=1.5f;
     /** Seconds: it bursts open in this long, a little wider than it stays, and settles in this long; sewn, it is drawn shut in this long; the blood on the body is gone this long after it is over. */
@@ -42,8 +44,8 @@ public final class CrimsonWound {
     static final float BURSTS=.13f;
     /** The blood on the body has run down between these (seconds from its opening; the second picture over the first). */
     static final float RUN0=.35f,RUN1=3.2f;
-    /** How far over its place on the chest a damage number is, clear of the hole (blocks). */
-    static final double NUMBER_UP=.31;
+    /** How far over its place on the chest a damage number is, clear of the hole (blocks): one through the belly, one through the back (over their head: they are on their knees). */
+    static final double NUMBER_UP=.31,NUMBER_OVER=.75;
     static final long NONE=KingCrimsonWound.NEVER/2;
 
     /** One who has it. */
@@ -55,6 +57,8 @@ public final class CrimsonWound {
         final long since;long bleedSince=KingCrimsonWound.NEVER,until=KingCrimsonWound.NEVER;
         /** The way the arm went through them, and whose stand's it was (their id here; -1 not known). */
         float yaw;int by=-1;
+        /** Whether it is through the back, where the brand lies (BACK), not through the belly (DOWN). */
+        boolean back;
         /** One opened again while it was still open: how far open it was, and how far its blood had run (0 to 1). */
         final float from,ran;
         /** When it was sewn shut and when it was over, on its own clock (NaN: not). */
@@ -77,12 +81,12 @@ public final class CrimsonWound {
     public static void initialize(){
         ClientPlayNetworking.registerGlobalReceiver(KingCrimsonWound.STATE,(mc,handler,b,response)->{
             int kind=b.readUnsignedByte();Identifier dimension=b.readIdentifier();int entity=b.readInt();
-            long now=b.readLong(),since=b.readLong(),bleedSince=b.readLong(),until=b.readLong();float yaw=b.readFloat();int by=b.readInt();
+            long now=b.readLong(),since=b.readLong(),bleedSince=b.readLong(),until=b.readLong();float yaw=b.readFloat();int by=b.readInt();boolean back=b.readBoolean();
             if(!Float.isFinite(yaw))return;
             mc.execute(()->{
                 if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dimension))return;
                 changed(mc);
-                state(kind,entity,now,since,bleedSince,until,yaw,by);
+                state(kind,entity,now,since,bleedSince,until,yaw,by,back);
             });
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->mc.execute(()->{clear();world=null;}));
@@ -91,7 +95,7 @@ public final class CrimsonWound {
     private static void clear(){WOUNDS.clear();CrimsonBloodFx.clear();}
     private static void changed(MinecraftClient mc){if(world==mc.world)return;clear();world=mc.world;}
     /** The server's word of one. */
-    static void state(int kind,int entity,long serverNow,long since,long bleedSince,long until,float yaw,int by){
+    static void state(int kind,int entity,long serverNow,long since,long bleedSince,long until,float yaw,int by,boolean back){
         var w=WOUNDS.get(entity);long offset=serverNow-StandRush.ticks;
         if(kind==KingCrimsonWound.ENDED||kind==KingCrimsonWound.STAUNCHED){
             if(w!=null&&!w.ended()){w.endedAt=w.now(0);if(kind==KingCrimsonWound.STAUNCHED)w.staunchedAt=w.endedAt;}
@@ -103,7 +107,7 @@ public final class CrimsonWound {
             w=new Wound(entity,offset,since,from,ran);WOUNDS.put(entity,w);
         // (its clock runs on by itself: a word that comes a little early or late moves nothing)
         }else if(Math.abs(offset-w.offset)>5)w.offset=offset;
-        w.bleedSince=bleedSince;w.until=until;w.yaw=yaw;w.by=by;
+        w.bleedSince=bleedSince;w.until=until;w.yaw=yaw;w.by=by;w.back=back;
     }
     private static void tick(MinecraftClient mc){
         if(mc.world==null)return;
@@ -140,8 +144,11 @@ public final class CrimsonWound {
         var w=WOUNDS.get(e.getId());return w==null?0:open(w,delta);
     }
     /** How far up the damage number over {@code e} is to be from where it is on others (blocks), not to hide the hole (HitFeedback). */
-    public static double clear(Entity e,float delta){return holed(e)?NUMBER_UP*Math.min(1,open(e,delta)):0;}
+    public static double clear(Entity e,float delta){if(!holed(e))return 0;var w=WOUNDS.get(e.getId());return w==null?0:(w.back?NUMBER_OVER:NUMBER_UP)*Math.min(1,open(w,delta));}
     static Wound of(int id){return WOUNDS.get(id);}
+    /** How far down from the neck its middle is (blocks): through the belly, or through the back. */
+    static float down(Wound w){return w!=null&&w.back?BACK:DOWN;}
+    static float down(Entity e){return down(e==null?null:WOUNDS.get(e.getId()));}
     static Collection<Wound> all(){return WOUNDS.values();}
     static float opened(Wound w,float delta){return open(w,delta);}
     static float ran(Wound w,float delta){return run(w,delta);}
@@ -175,7 +182,7 @@ public final class CrimsonWound {
     static Vec3d[] place(Wound w,Entity e,float delta){
         if(w.at!=null&&StandRush.ticks-w.seen<=1)return new Vec3d[]{w.at,w.out,w.down};
         float yaw=e instanceof LivingEntity l?MathHelper.lerpAngleDegrees(delta,l.prevBodyYaw,l.bodyYaw):e.getYaw();
-        return new Vec3d[]{e.getLerpedPos(delta).add(0,CrimsonPunch.belly(e.getHeight()),0),Vec3d.fromPolar(0,yaw),new Vec3d(0,-1,0)};
+        return new Vec3d[]{e.getLerpedPos(delta).add(0,w.back?e.getHeight()*.5:CrimsonPunch.belly(e.getHeight()),0),Vec3d.fromPolar(0,yaw),new Vec3d(0,-1,0)};
     }
 
     /** For the checks: how much blood there is (CrimsonBloodFx.count: drops, marks among them, bursts). */

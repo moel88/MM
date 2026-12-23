@@ -101,6 +101,8 @@ public final class StandRushFx {
         gold|=CrimsonPunchFx.prepare(mc,tickDelta,camera);
         // (2.239.0) and his H's, the Epitaph opening (CrimsonWaveFx: textured too)
         gold|=CrimsonWaveFx.prepare(mc,tickDelta,camera);
+        // (2.240.0) and the brand it stamps on whom it takes (CrimsonBrand)
+        gold|=CrimsonBrand.prepare(mc,tickDelta,camera);
         if(mc.world==null)return false;
         for(var e:StandRush.all().entrySet()){
             var r=e.getValue();var user=mc.world.getPlayerByUuid(e.getKey());
@@ -294,7 +296,7 @@ public final class StandRushFx {
      */
     public static void under(Matrix4f matrix,Vec3d camera,double ticks){DiamondBeatdownFx.under(matrix,camera,ticks);StoneBeatdownFx.under(matrix,camera,ticks);}
     /** (2.170.0) The textured effects' passes (FxTex): Crazy Diamond's rush (DiamondRushFx), its ink and dust in the blended pass, its light in the added one. */
-    public static void tex(dev.sangwoo.celestialfall.client.vfx.FxTex.Mesh m){DiamondRushFx.tex(m);StoneRushFx.tex(m);StonePunchFx.tex(m);CrimsonPunchFx.tex(m);CrimsonWaveFx.tex(m);StoneBodyFx.tex(m);StoneSeverFx.tex(m);StoneLassoFx.tex(m);StoneMobiusFx.tex(m);StoneBeatdownFx.tex(m);StoneComboFx.tex(m);DiamondPunchFx.tex(m);DiamondModeFx.tex(m);DiamondBloodFx.tex(m);DiamondBeatdownFx.tex(m);DiamondBreakFx.tex(m);DiamondComboFx.tex(m);}
+    public static void tex(dev.sangwoo.celestialfall.client.vfx.FxTex.Mesh m){DiamondRushFx.tex(m);StoneRushFx.tex(m);StonePunchFx.tex(m);CrimsonPunchFx.tex(m);CrimsonWaveFx.tex(m);CrimsonBrand.tex(m);StoneBodyFx.tex(m);StoneSeverFx.tex(m);StoneLassoFx.tex(m);StoneMobiusFx.tex(m);StoneBeatdownFx.tex(m);StoneComboFx.tex(m);DiamondPunchFx.tex(m);DiamondModeFx.tex(m);DiamondBloodFx.tex(m);DiamondBeatdownFx.tex(m);DiamondBreakFx.tex(m);DiamondComboFx.tex(m);}
     /** A little dust kicked up round the feet of whom the rush strikes, now and then (the effect layer's anime dust). */
     public static void dust(Matrix4f matrix,Vec3d camera){
         GoldRushFx.dust(matrix,camera);GoldBeatdownFx.dust(matrix,camera);GoldComboFx.dust(matrix,camera);

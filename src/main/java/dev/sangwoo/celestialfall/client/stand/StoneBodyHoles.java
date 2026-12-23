@@ -81,7 +81,7 @@ public final class StoneBodyHoles {
         int n=0;
         // (2.235.0) King Crimson's, round, first
         float through=CrimsonWound.open(player,delta);
-        if(through>.01f){var u=shader.getUniform("Hole0");if(u!=null)u.set(0f,CrimsonWound.DOWN,CrimsonWound.RADIUS*through,-1f);n++;}
+        if(through>.01f){var u=shader.getUniform("Hole0");if(u!=null)u.set(0f,CrimsonWound.down(player),CrimsonWound.RADIUS*through,-1f);n++;}
         // (2.203.0) how far the body is undone into thread, its clock, a blow's pulse, and how far round an arm is on the skin
         var thread=shader.getUniform("Thread");
         if(thread!=null){
@@ -122,15 +122,15 @@ public final class StoneBodyHoles {
     }
     /**
      * (2.235.0) The same for a training dummy, whose body is GeckoLib's: {@code torso} its torso bone's own matrix as it is
-     * drawn (blocks, up from its feet), {@code open} how far King Crimson's hole is open in it.
+     * drawn (blocks, up from its feet), {@code open} how far King Crimson's hole is open in it, {@code down} how far down from the neck it is.
      */
-    static void tellDummy(Matrix4f torso,float open){
+    static void tellDummy(Matrix4f torso,float open,float down){
         if(shader==null)return;
         var mat=shader.getUniform("HoleMat");if(mat!=null)mat.set(new Matrix4f(torso).invert());
         var thread=shader.getUniform("Thread");if(thread!=null)thread.set(0f,0f,0f,16f);
         for(int n=0;n<SLOTS;n++){
             var u=shader.getUniform("Hole"+n);if(u==null)continue;
-            if(n==0)u.set(0f,CrimsonWound.NECK-CrimsonWound.DOWN,CrimsonWound.RADIUS*open,-1f);else u.set(0f,0f,0f,0f);
+            if(n==0)u.set(0f,CrimsonWound.NECK-down,CrimsonWound.RADIUS*open,-1f);else u.set(0f,0f,0f,0f);
         }
     }
     /** The layer that cuts, over a picture on a skin's layout ({@link #tell} or {@link #tellDummy} before it is drawn). */

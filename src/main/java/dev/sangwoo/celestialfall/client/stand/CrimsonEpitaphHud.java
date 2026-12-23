@@ -18,16 +18,18 @@ import net.minecraft.client.render.VertexFormats;
 
 /**
  * What King Crimson's H puts on a screen (2.239.0): on its user's a few crimson blocks along the edges and what is left of
- * the ten seconds, a square for each; on that of someone it took out of their own hands ("통제권을 잃고") the edges stand far
- * in and dark, and it says so, with the same ten squares. The middle of the screen is left as it is for both.
+ * the ten seconds, a square for each. On that of someone it took the blocks come far in as they are branded and draw back
+ * to the very edges, and nothing is written (2.240.0, the user's answer to how they should know of it: "몸에 낙인이 찍힘"): the
+ * brand on their own back says it, and burns away with the time (CrimsonBrand). The middle of the screen is left as it is
+ * for both.
  * <p>
- * The blocks lie under the HUD, as the other pictures over a player's screen (InGameHudMixin), the words over it.
+ * The blocks lie under the HUD, as the other pictures over a player's screen (InGameHudMixin), the word over it.
  */
 public final class CrimsonEpitaphHud {
     private CrimsonEpitaphHud(){}
-    static final String CAUGHT="통제 불가",CAUGHT_BY="몸이 저절로 싸웁니다",FORESEES="미래 예지";
+    static final String FORESEES="미래 예지";
     /** How far in the blocks stand (halves of the screen's height) while it is on and as it comes over the screen, and how solid: its user's, and theirs whom it took. */
-    static final float[] REACH={.12f,.3f},SWEEP={.24f,.95f},SOLID={.8f,.92f};
+    static final float[] REACH={.12f,.09f},SWEEP={.24f,.62f},SOLID={.8f,.7f};
     /** Seconds they take to come in, to draw back to where they stay, and to go. */
     static final float COMES=.14f,BACK=.55f,GOES=.45f;
     private static ShaderProgram program;
@@ -74,24 +76,19 @@ public final class CrimsonEpitaphHud {
         RenderSystem.enableCull();RenderSystem.depthMask(true);RenderSystem.enableDepthTest();
     }
 
-    /** The words and what is left of it: over the middle, a fifth of the way down, clear of the health's art. */
+    /** Its user's word and what is left of it: over the middle, a fifth of the way down, clear of the health's art. */
     static void words(DrawContext d,float delta){
         var mc=MinecraftClient.getInstance();
         if(!MapClient.enabled()||mc.player==null||mc.options.hudHidden||CinematicDirector.isActive()||mc.currentScreen!=null&&!(mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen))return;
-        var s=now(delta);if(s==null)return;
+        var s=now(delta);if(s==null||s.of==1)return;
         float a=Ease.smooth(s.age,.12f,.3f)*(s.over<0?1:1-Ease.smooth(s.over,0,.25f));if(a<=.01f)return;
-        int w=d.getScaledWindowWidth(),h=d.getScaledWindowHeight();boolean caught=s.of==1;
-        float size=Math.min(h*(caught?.052f:.026f),w*(caught?.045f:.024f)),half=GachaFont.width(caught?CAUGHT:FORESEES,size,GachaFont.Weight.HEAVY,.08f)/2;
+        int w=d.getScaledWindowWidth(),h=d.getScaledWindowHeight();
+        float size=Math.min(h*.026f,w*.024f),half=GachaFont.width(FORESEES,size,GachaFont.Weight.HEAVY,.08f)/2;
         float square=Math.max(3,h*.0125f),gap=square*.55f,wide=LEFT*square+(LEFT-1)*gap;
-        float y=StandArrowHud.clear(w,h*(caught?.2f:.17f),Math.max(half,wide/2),size*.8f,size+square*4),x=w/2f;
-        GachaFont.text(caught?CAUGHT:FORESEES,x,y,size,GachaFont.Weight.HEAVY).align(.5f).gradient(caught?0xffff5a6e:0xffffb0ba,caught?0xffb0142c:0xffe23d5b).alpha(a*(caught?1:.9f))
+        float y=StandArrowHud.clear(w,h*.17f,Math.max(half,wide/2),size*.8f,size+square*4),x=w/2f;
+        GachaFont.text(FORESEES,x,y,size,GachaFont.Weight.HEAVY).align(.5f).gradient(0xffffb0ba,0xffe23d5b).alpha(a*.9f)
             .spacing(.08f).glow(0x99300008,size*.35f,1).shadow(0xcc000000,size*.08f,0,size*.06f).draw(d);
         float under=y+size*.62f;
-        if(caught){
-            float small=size*.42f;under+=small*.75f;
-            GachaFont.text(CAUGHT_BY,x,under,small,GachaFont.Weight.BOLD).align(.5f).color(0xffffd8dc).alpha(a*.92f).shadow(0xcc000000,small*.12f,0,small*.08f).draw(d);
-            under+=small*.8f;
-        }
         // a square a second, going out one after the other from the right
         float each=CrimsonEpitaph.LENGTH/LEFT;
         for(int i=0;i<LEFT;i++){

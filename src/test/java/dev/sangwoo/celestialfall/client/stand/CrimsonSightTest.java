@@ -32,7 +32,7 @@ class CrimsonSightTest {
             assertEquals(0,CrimsonEpitaphHud.reach(new CrimsonEpitaphHud.Shown(of,10,CrimsonEpitaphHud.GOES,0)),1e-4);
         }
         // its user reads what is coming: their screen stays clear; one it took has lost theirs
-        assertTrue(CrimsonEpitaphHud.SWEEP[0]<.3f&&CrimsonEpitaphHud.REACH[0]<=.12f&&CrimsonEpitaphHud.REACH[1]>2*CrimsonEpitaphHud.REACH[0]);
+        assertTrue(CrimsonEpitaphHud.SWEEP[0]<.3f&&CrimsonEpitaphHud.REACH[0]<=.12f&&CrimsonEpitaphHud.REACH[1]<=.12f&&CrimsonEpitaphHud.SWEEP[1]<.7f);
         assertEquals(KingCrimsonRules.EPITAPH_LENGTH/20,CrimsonEpitaphHud.LEFT,"a square a second");
     }
 }

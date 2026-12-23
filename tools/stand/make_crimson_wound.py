@@ -10,10 +10,13 @@ King Crimson's R, the round hole it leaves through the belly (2.235.0, user requ
       from it over the hips and the legs (stage 1: the game crosses from one to the other over a few seconds). The hole
       itself is not cut in it: the game cuts it out of the body and of this with one circle (the shader stone_free_body),
       so what is painted inside is seen only as the hole is drawn shut.
+  textures/entity/king_crimson_wound/blood_back_<stage>.png   (2.240.0) the same round a hole through the back, up where
+      the Epitaph's brand lies (CrimsonBrand): BACK_Y.
   textures/entity/king_crimson_wound/inside.png          64x16: the wall of the hole, once round it (u) from the one face
       of the body to the other (v): raw at both ends, dark in the middle of the body.
 
-The hole's middle and its size are CrimsonWound.DOWN and CrimsonWound.RADIUS (HOLE_Y and HOLE_R here, in skin pixels).
+The hole's middle and its size are CrimsonWound.DOWN (the back's: BACK) and CrimsonWound.RADIUS (HOLE_Y, BACK_Y and
+HOLE_R here, in skin pixels).
 """
 import math
 import pathlib
@@ -33,7 +36,7 @@ PREVIEW = sys.argv[sys.argv.index('--preview') + 1] if '--preview' in sys.argv e
 args = [a for a in sys.argv[1:] if not a.startswith('--') and a != PREVIEW]
 OUT = pathlib.Path(args[0]) if args else HERE.parents[1] / 'src/main/resources/assets/celestialfall'
 
-HOLE_Y, HOLE_R = 8.16, 2.35
+HOLE_Y, HOLE_R, BACK_Y = 8.16, 2.35, 5.25
 # fresh, and a good deal of it: its rim, its red, deeper where it is thick, a wet gloss
 FRESH = tuple(np.array(c) / 255 for c in ((66, 3, 9), (158, 13, 23), (112, 6, 15), (238, 116, 116)))
 # flesh, from the dark inside of the body to a raw, wet edge
@@ -48,7 +51,7 @@ def tone(v):
     return FLESH[i] * (1 - k) + FLESH[np.minimum(i + 1, len(FLESH) - 1)] * k
 
 
-def blood(stage, seed=2350):
+def blood(stage, seed=2350, hole_y=HOLE_Y):
     """The blood on the body and the torn edge of the hole: RGBA."""
     f = Field(64 * K, 64 * K)
     boxes = {b[0]: b for b in BOXES}
@@ -59,7 +62,7 @@ def blood(stage, seed=2350):
         rng = np.random.default_rng(seed + 31 * n)
         x0, y0, w, h, _ = faces(*boxes['body'][1:6])[face]
         torso = (x0, y0, w, h)
-        cx, cy, r = x0 + w / 2, y0 + HOLE_Y * K, HOLE_R * K
+        cx, cy, r = x0 + w / 2, y0 + hole_y * K, HOLE_R * K
         middles.append((torso, cx, cy))
         # round the hole, uneven; more of it under it
         f.pool(cx, cy, r * 1.2, rng, torso, waves=7, wobble=.12)
@@ -134,6 +137,8 @@ def main():
     made = [blood(0), blood(1)]
     for stage, img in enumerate(made):
         save(img, OUT / f'textures/entity/king_crimson_wound/blood_{stage}.png')
+    for stage in range(2):
+        save(blood(stage, 2400, BACK_Y), OUT / f'textures/entity/king_crimson_wound/blood_back_{stage}.png')
     wall = inside()
     save(wall, OUT / 'textures/entity/king_crimson_wound/inside.png')
     if PREVIEW:

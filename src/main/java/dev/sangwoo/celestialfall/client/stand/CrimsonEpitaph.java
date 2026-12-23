@@ -29,8 +29,8 @@ import org.lwjgl.glfw.GLFW;
  * what will be of these, a step for every tick a second on ({@link Future}).
  * <p>
  * It begins here at once for its user (the combat engine's prediction); whom it took comes with the server's word. The
- * Epitaph on their brow is CrimsonBrow's, for everyone; the red phantoms of the moment to come are CrimsonFuture's, for
- * their eyes alone.
+ * Epitaph on their brow is CrimsonBrow's and the brand on whom it took CrimsonBrand's, for everyone; the red phantoms of
+ * the moment to come are CrimsonFuture's, for their eyes alone.
  * <p>
  * Whom it caught ({@link #localCaught}: this client's player) fights on, but their body does what they did a second and a
  * half ago (CrimsonDelay).
@@ -69,6 +69,7 @@ public final class CrimsonEpitaph {
         public boolean has(UUID body){for(var id:taken)if(id.equals(body))return true;return false;}
         public int count(){return taken.length;}
         int[] ids(){return ids;}
+        UUID[] bodies(){return taken;}
         int seed(){return seed;}
     }
     private static final Map<UUID,Sight> SIGHTS=new HashMap<>();
@@ -154,7 +155,7 @@ public final class CrimsonEpitaph {
         ClientTickEvents.END_CLIENT_TICK.register(CrimsonEpitaph::tick);
         CrimsonDelay.initialize();
     }
-    private static void clear(){SIGHTS.clear();FUTURES.clear();caught=false;CrimsonFuture.clear();CrimsonWaveFx.clear();}
+    private static void clear(){SIGHTS.clear();FUTURES.clear();caught=false;CrimsonFuture.clear();CrimsonWaveFx.clear();CrimsonBrand.clear();}
     private static void changed(MinecraftClient mc){if(world==mc.world)return;clear();world=mc.world;}
 
     // ───────────────────────────── the server's word ─────────────────────────────
@@ -201,7 +202,7 @@ public final class CrimsonEpitaph {
             if(!f.whole()&&StandRush.ticks-f.broken>CrimsonFuture.KEPT)it.remove();
         }
         caught=mc.player!=null&&catcher(mc.player.getUuid())!=null;
-        CrimsonFuture.tick(mc);
+        CrimsonFuture.tick(mc);CrimsonBrand.tick(mc);
     }
 
     // ───────────────────────────── what this client knows ─────────────────────────────

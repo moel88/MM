@@ -130,7 +130,8 @@ public final class KingCrimsonEpitaph {
         EpitaphMind.Step late;int lateFor,held=-1;
         Taken(State s,LivingEntity e){
             by=s;body=e;var land=new EpitaphLand(s.world,e);
-            if(e instanceof ServerPlayerEntity p&&!(p instanceof BossPlayer)){hands=new EpitaphForecast(new Person(p),land,new Sight(p),s.end);mind=null;}
+            // (one with no client of their own to tell of their keys, as the stand-ins the scenes are filmed with, is played as a boss is)
+            if(e instanceof ServerPlayerEntity p&&!(p instanceof BossPlayer)&&ServerPlayNetworking.canSend(p,PLAN)){hands=new EpitaphForecast(new Person(p),land,new Sight(p),s.end);mind=null;}
             else{mind=new EpitaphMind(e instanceof ServerPlayerEntity p?new Fighter(p):new Dummy((TrainingDummyEntity)e),land,s.band,s.end,s.world.random.nextLong());hands=null;}
         }
         EpitaphKit.Basic basic(){return mind!=null?mind.basic():hands.basic();}

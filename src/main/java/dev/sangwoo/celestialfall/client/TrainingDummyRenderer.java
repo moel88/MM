@@ -15,6 +15,8 @@ public final class TrainingDummyRenderer extends software.bernie.geckolib.render
         super(context,new dev.sangwoo.celestialfall.client.integration.GeckoDummyModel());shadowRadius=.4f;
         // (2.235.0) the round hole King Crimson's arm left through it, before any other: the body is drawn cut with it
         addRenderLayer(new dev.sangwoo.celestialfall.client.stand.CrimsonWoundFeature.Dummy<>(this));
+        // (2.240.0) the brand King Crimson's Epitaph burnt into it
+        addRenderLayer(new dev.sangwoo.celestialfall.client.stand.CrimsonBrand.Dummy<>(this));
         // (2.173.0) Crazy Diamond's blood on it, its splash struck it
         addRenderLayer(new dev.sangwoo.celestialfall.client.stand.DiamondBloodFeature.Dummy<>(this));
     }

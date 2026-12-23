@@ -40,7 +40,7 @@ import static dev.sangwoo.celestialfall.stand.KingCrimsonRules.*;
  */
 public final class KingCrimsonWound {
     /** The hole in whom, and their bleed, for every client near them. */
-    public static final Identifier STATE=CelestialFall.id("king_crimson_wound_v1");
+    public static final Identifier STATE=CelestialFall.id("king_crimson_wound_v2");
     /** The state's kinds: told again; just opened (the tap: bleeding from now); an arm just through them, and in them; that arm just torn out (bleeding from now); sewn shut; over. */
     public static final int TOLD=0,OPENED=1,PIERCED=2,TORN=3,STAUNCHED=4,ENDED=5;
     /** The bleed's harm (bypasses_shield, bypasses_armor, no_impact). */
@@ -54,6 +54,8 @@ public final class KingCrimsonWound {
         long since=NEVER,bleedSince=NEVER,until=NEVER;float each;
         /** Whose stand opened it (the bleed is dealt in their name), and the way its arm went. */
         UUID by;float yaw;
+        /** (2.240.0) Whether it is through the back, up where the Epitaph's brand lies, and not through the belly. */
+        boolean back;
         Wound(LivingEntity e){entity=e;world=(ServerWorld)e.getWorld();}
         boolean bleeding(long now){return bleedSince!=NEVER&&now<=until;}
     }
@@ -69,7 +71,7 @@ public final class KingCrimsonWound {
         if(WOUNDS.isEmpty()||e==null)return null;
         var w=WOUNDS.get(e.getUuid());return w==null||w.entity!=e?null:w;
     }
-    /** Whether {@code e} has a hole through its belly now. */
+    /** Whether {@code e} has a hole through it now. */
     public static boolean holed(LivingEntity e){return of(e)!=null;}
     /** Whether {@code e} bleeds from it now. */
     public static boolean bleeding(LivingEntity e){var w=of(e);return w!=null&&w.bleeding(w.world.getTime());}
@@ -77,27 +79,27 @@ public final class KingCrimsonWound {
     public static boolean dripping(){return dripping;}
 
     /** A wound new or begun again on {@code e} (null: none can be). */
-    private static Wound wound(LivingEntity e,ServerPlayerEntity by,float yaw,long now){
+    private static Wound wound(LivingEntity e,ServerPlayerEntity by,float yaw,boolean back,long now){
         if(!(e.getWorld() instanceof ServerWorld world)||!e.isAlive())return null;
         var w=WOUNDS.get(e.getUuid());
         if(w==null||w.entity!=e||w.world!=world){w=new Wound(e);WOUNDS.put(e.getUuid(),w);}
-        w.since=now;w.bleedSince=w.until=NEVER;w.each=0;w.by=by==null?null:by.getUuid();w.yaw=yaw;
+        w.since=now;w.bleedSince=w.until=NEVER;w.each=0;w.by=by==null?null:by.getUuid();w.yaw=yaw;w.back=back;
         return w;
     }
     private static void bleedFrom(Wound w,long now,float each){w.bleedSince=now;w.until=now+BLEED_LENGTH;w.each=each;}
     /** {@code by}'s stand has punched through {@code e} the way {@code yaw}: the hole is open and they bleed {@code each} a time from now. */
     public static void open(LivingEntity e,ServerPlayerEntity by,float yaw,float each){
-        long now=e.getWorld().getTime();var w=wound(e,by,yaw,now);if(w==null)return;
+        long now=e.getWorld().getTime();var w=wound(e,by,yaw,false,now);if(w==null)return;
         bleedFrom(w,now,each);tell(w,OPENED,now);
     }
-    /** {@code by}'s stand's arm has gone through {@code e} the way {@code yaw} and stays there: the hole is open, its arm in it. */
-    public static void pierce(LivingEntity e,ServerPlayerEntity by,float yaw){
-        long now=e.getWorld().getTime();var w=wound(e,by,yaw,now);if(w!=null)tell(w,PIERCED,now);
+    /** {@code by}'s stand's arm has gone through {@code e} the way {@code yaw} and stays there: the hole is open, its arm in it; {@code back}: through the brand on their back (2.240.0), not through the belly. */
+    public static void pierce(LivingEntity e,ServerPlayerEntity by,float yaw,boolean back){
+        long now=e.getWorld().getTime();var w=wound(e,by,yaw,back,now);if(w!=null)tell(w,PIERCED,now);
     }
-    /** That arm is torn out of {@code e}: they bleed {@code each} a time from now (the hole as old as it is; one that was not there is opened now). */
-    public static void tear(LivingEntity e,ServerPlayerEntity by,float yaw,float each){
+    /** That arm is torn out of {@code e}: they bleed {@code each} a time from now (the hole as old as it is; one that was not there is opened now, {@code back} as above). */
+    public static void tear(LivingEntity e,ServerPlayerEntity by,float yaw,float each,boolean back){
         long now=e.getWorld().getTime();var w=of(e);
-        if(w==null||w.since==NEVER||w.bleedSince!=NEVER)w=wound(e,by,yaw,now);
+        if(w==null||w.since==NEVER||w.bleedSince!=NEVER)w=wound(e,by,yaw,back,now);
         if(w==null)return;
         w.by=by==null?null:by.getUuid();w.yaw=yaw;
         bleedFrom(w,now,each);tell(w,TORN,now);
@@ -155,7 +157,7 @@ public final class KingCrimsonWound {
             var b=PacketByteBufs.create();
             b.writeByte(kind);b.writeIdentifier(world.getRegistryKey().getValue());b.writeInt(e.getId());b.writeLong(now);
             b.writeLong(w.since);b.writeLong(w.bleedSince);b.writeLong(w.until);
-            b.writeFloat(w.yaw);b.writeInt(by==null?-1:by.getId());
+            b.writeFloat(w.yaw);b.writeInt(by==null?-1:by.getId());b.writeBoolean(w.back);
             ServerPlayNetworking.send(viewer,STATE,b);
         }
     }

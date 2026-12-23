@@ -18,12 +18,19 @@ class CrimsonWoundTest {
     private static final Path ASSETS=Path.of("src/main/resources/assets/celestialfall");
     @Test void itIsRoundThroughTheMiddleOfTheBelly()throws Exception{
         var tool=Files.readString(Path.of("tools/stand/make_crimson_wound.py"));
-        assertTrue(tool.contains("HOLE_Y, HOLE_R = 8.16, 2.35"));assertEquals(8.16f/16,DOWN,1e-6);assertEquals(2.35f/16,RADIUS,1e-6);
+        assertTrue(tool.contains("HOLE_Y, HOLE_R, BACK_Y = 8.16, 2.35, 5.25"));assertEquals(8.16f/16,DOWN,1e-6);assertEquals(2.35f/16,RADIUS,1e-6);assertEquals(5.25f/16,BACK,1e-6);
         // where its arm goes through a body as tall as a player's: inside the hole on that body (a player's is drawn 15/16 as large, a dummy's whole)
         double arm=CrimsonPunch.belly(1.8);
         for(double size:new double[]{.9375,1})assertTrue(Math.abs((NECK-DOWN)*size-arm)<RADIUS*size*.5,"the arm "+arm+" up, the hole "+(NECK-DOWN)*size);
         // on the belly: under the chest, above the hips, and all of it on the torso (half a block wide, three quarters tall)
         assertTrue(DOWN-RADIUS>.3&&DOWN+RADIUS<.75-.05&&RADIUS<.25-.05);
+        // (2.240.0) and the one through the back, where the Epitaph's brand lies: under the neck, over the belly's middle
+        assertTrue(BACK-RADIUS>.15&&BACK+RADIUS<DOWN);
+        for(int stage=0;stage<2;stage++){
+            var img=javax.imageio.ImageIO.read(ASSETS.resolve("textures/entity/king_crimson_wound/blood_back_"+stage+".png").toFile());
+            var belly=javax.imageio.ImageIO.read(ASSETS.resolve("textures/entity/king_crimson_wound/blood_"+stage+".png").toFile());
+            assertEquals(belly.getWidth(),img.getWidth());assertEquals(belly.getHeight(),img.getHeight());
+        }
     }
     @Test void itBurstsOpenAndSettles(){
         assertEquals(0,opens(0),0);assertEquals(0,opens(-1),0);assertEquals(1+BURSTS,opens(OPENS),.01);assertEquals(1,opens(OPENS+SETTLES),1e-6);

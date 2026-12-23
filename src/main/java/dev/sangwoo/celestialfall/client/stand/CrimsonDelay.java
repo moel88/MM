@@ -158,6 +158,8 @@ public final class CrimsonDelay {
     }
     /** {@code d} is done: the game hears of the key as if it had just been pressed. Returns false if a screen has opened by it (their body has no key any more). */
     private static boolean gives(MinecraftClient mc,CrimsonLine.Done d){
+        // (the brand on their back flares as something of theirs comes out late: CrimsonBrand)
+        if(d.action()==CrimsonLine.DOWN&&mc.player!=null&&(pressed(mc.options.attackKey,d)||pressed(CombatClient.dashKey(),d)||code(d.key())!=0))CrimsonBrand.flare(mc.player.getUuid());
         giving=true;
         try{
             if(d.key()<0)button(-1-d.key(),d.action()!=CrimsonLine.UP);

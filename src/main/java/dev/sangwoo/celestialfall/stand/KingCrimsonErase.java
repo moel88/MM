@@ -358,7 +358,7 @@ public final class KingCrimsonErase {
         if(s.phase!=2)return;
         p.onAttacking(e);KingCrimsonPunch.feedback(p,e,STAB_DAMAGE,s.yaw,false);
         s.stabbed=now;s.phase=3;
-        KingCrimsonWound.pierce(e,p,s.yaw);
+        KingCrimsonWound.pierce(e,p,s.yaw,false);
         CombatManager.incapacitate(e,HELD_TICKS+DOWN,HELD_TICKS+DOWN,1);
         send(s,STABBED,DONE,now);
     }
@@ -374,7 +374,7 @@ public final class KingCrimsonErase {
         s.phase=4;s.torn=now;s.over=now+RECOVERY;
         e.timeUntilRegen=0;
         if(CombatManager.damageWithoutKnockback(e,KingCrimsonPunch.source(s.world,p),RIP_DAMAGE)){p.onAttacking(e);KingCrimsonPunch.feedback(p,e,RIP_DAMAGE,s.yaw,false);}
-        KingCrimsonWound.tear(e,p,s.yaw,ERASE_BLEED);
+        KingCrimsonWound.tear(e,p,s.yaw,ERASE_BLEED,false);
         if(e.isAlive()&&!e.isRemoved())dev.sangwoo.celestialfall.engine.Launch.at(e,Vec3d.fromPolar(0,s.yaw).multiply(RIP_FLING).add(0,RIP_UP,0));
         rest(s,s.over);
         send(s,TORN,DONE,now);
@@ -384,7 +384,7 @@ public final class KingCrimsonErase {
         if(s.phase!=3){end(s,how,now);return;}
         var e=s.target;s.phase=4;s.torn=now;
         if(e!=null&&e.isAlive()&&!e.isRemoved()){
-            KingCrimsonWound.tear(e,s.user.isRemoved()?null:s.user,s.yaw,ERASE_BLEED);
+            KingCrimsonWound.tear(e,s.user.isRemoved()?null:s.user,s.yaw,ERASE_BLEED,false);
             CombatManager.cut(e,s.stabbed+HELD_TICKS+DOWN,now+DOWN);
             if(!s.own){e.setVelocity(Vec3d.ZERO);e.velocityModified=true;}
         }
