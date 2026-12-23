@@ -1,13 +1,11 @@
 package dev.sangwoo.celestialfall.client.stand;
 
 import dev.sangwoo.celestialfall.CelestialFall;
-import java.io.IOException;
-import java.nio.ByteBuffer;
+import dev.sangwoo.celestialfall.client.engine.Partway;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import javax.sound.sampled.AudioFormat;
 import net.fabricmc.fabric.api.client.sound.v1.FabricSoundInstance;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.AbstractSoundInstance;
@@ -24,7 +22,7 @@ import net.minecraft.util.math.random.Random;
  * and its clip's sound from the cut to ③, StoneBeatdown.SCENE_SOUNDS). Each begins on the tick that reaches its time on
  * the cutscene's clock, as a {@link GoldSounds.Run}'s cue does, and is not placed in the world (as loud as it is here,
  * GoldSounds.volume). One reached late is not let go as a Run's cue heard more than GoldSounds.LATE late is: it is begun
- * where it would be by then (its stream read past what it would have played, {@link Skipped}), so that it still goes
+ * where it would be by then (its stream read past what it would have played, {@link Partway.Skipped}), so that it still goes
  * with the scene. A client hears of a cutscene late when the server's word is slow to come, or when its clock (the
  * opening punch's, kept on from its own word) has run ahead of a slow server's. Each must be streamed ("stream": true in
  * sounds.json): a sound not streamed is not read through a stream and would begin at its start. A cue's {@code until} is
@@ -78,28 +76,7 @@ final class SceneSounds {
             if(fading>=GoldSounds.FADE)done=true;
         }
         @Override public CompletableFuture<AudioStream> getAudioStream(SoundLoader loader,Identifier id,boolean repeatInstantly){
-            var stream=loader.loadStreamed(id,repeatInstantly);
-            return skip>0?stream.thenApply(in->new Skipped(in,skip)):stream;
+            return Partway.stream(loader,id,repeatInstantly,skip);
         }
-    }
-    /** A sound's stream read past its first {@code seconds} (whole frames): the rest comes as it would have. */
-    static final class Skipped implements AudioStream {
-        private final AudioStream in;private long left;
-        Skipped(AudioStream in,float seconds){
-            this.in=in;var f=in.getFormat();
-            left=f.getFrameSize()>0&&seconds>0?(long)(seconds*f.getSampleRate())*f.getFrameSize():0;
-        }
-        @Override public AudioFormat getFormat(){return in.getFormat();}
-        @Override public ByteBuffer getBuffer(int size) throws IOException{
-            while(left>0){
-                var b=in.getBuffer(size);
-                // (it ran out first: as it ends)
-                if(b==null||!b.hasRemaining()){left=0;return b;}
-                if(b.remaining()>left){b.position(b.position()+(int)left);left=0;return b;}
-                left-=b.remaining();
-            }
-            return in.getBuffer(size);
-        }
-        @Override public void close() throws IOException{in.close();}
     }
 }

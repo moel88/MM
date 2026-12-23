@@ -262,6 +262,8 @@ public final class KingCrimsonClone {
             tell(viewer,s,ENDED,how,clone,yaw,now);
         }
         if(p.getServerWorld()!=s.world&&!p.isDisconnected())tell(p,s,ENDED,how,clone,yaw,now);
+        // (2.238.0) the time erased is theirs who struck it: what they are doing goes on from its last fifth (engine.TimeSkip)
+        if(how==STRUCK)for(var by:s.by)if(by instanceof ServerPlayerEntity q&&!q.isRemoved())dev.sangwoo.celestialfall.engine.TimeSkip.skip(q,now);
         s.by.clear();
     }
     /** The body is where its user is (their client is there already; put right if it is not, or there is no room for them there). */

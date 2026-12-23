@@ -89,6 +89,8 @@ public final class StarPlatinumRush {
         long startPressed;boolean timed;
         /** (2.159.0) How far behind its presser's clock E's press came (ticks; -1: it had no time), kept for a start that waits for a skill in flight. */
         long delta=-1;
+        /** (2.238.0) How many ticks of it have been erased (skip): its start is that much sooner than the one its news names it by. */
+        long skipped;
         int window,presses;
     }
     private static final Map<UUID,State> STATES=new HashMap<>();
@@ -109,6 +111,7 @@ public final class StarPlatinumRush {
         ServerTickEvents.END_SERVER_TICK.register(StarPlatinumRush::tick);
         // (2.159.0) its E through the combat engine's input: pressed and let go with their presser's time
         dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
+        dev.sangwoo.celestialfall.engine.TimeSkip.register(StarPlatinumRush::skip);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{slow(handler.player,false);STATES.remove(handler.player.getUuid());});
         ServerLifecycleEvents.SERVER_STOPPED.register(server->STATES.clear());
     }
@@ -201,13 +204,19 @@ public final class StarPlatinumRush {
         // ((2.170.0) Crazy Diamond had no punches of its own to turn back from; since 2.184.0 it turns back as the others do)
         s.on=true;s.start=Math.max(now,kind==STAR?StarPlatinumAttack.guardAt(p):kind==GOLD?GoldExperienceAttack.guardAt(p):kind==DIAMOND?CrazyDiamondAttack.guardAt(p):kind==STONE?StoneFreeAttack.guardAt(p):now);s.struck.clear();
         // (2.159.0) as far behind on its presser's clock as the press came (the wait for the guard the same there)
-        s.timed=s.delta>=0;s.startPressed=s.timed?s.start-s.delta:s.start;
+        s.timed=s.delta>=0;s.startPressed=s.timed?s.start-s.delta:s.start;s.skipped=0;
         p.setSprinting(false);p.clearActiveItem();slow(p,true);
         send(p,s,START,null,null);
         return true;
     }
     /** E comes up: the rush stops at once. */
     public static void release(ServerPlayerEntity p){var s=STATES.get(p.getUuid());if(s==null)return;s.waiting=false;if(s.on)end(p,s,p.getWorld().getTime());}
+    /** (2.238.0) Time is erased out of this player's rush (they struck King Crimson's clone: engine.TimeSkip): it goes on from its last fifth, the blows between never struck. */
+    private static void skip(ServerPlayerEntity p,long now){
+        var s=STATES.get(p.getUuid());if(s==null||!s.on)return;
+        int n=dev.sangwoo.celestialfall.engine.TimeSkip.ticks(now-s.start,length(s.kind));
+        s.start-=n;s.startPressed-=n;s.skipped+=n;
+    }
     /** Its user was struck: the rush stops. */
     public static void struck(ServerPlayerEntity p){release(p);}
     private static void tick(MinecraftServer server){
@@ -300,7 +309,8 @@ public final class StarPlatinumRush {
             if(!ServerPlayNetworking.canSend(viewer,EVENT))continue;
             var b=PacketByteBufs.create();
             b.writeUuid(p.getUuid());b.writeIdentifier(world.getRegistryKey().getValue());b.writeByte(type);
-            b.writeLong(s.start);b.writeLong(now);b.writeFloat(yaw);b.writeLong(s.ready);
+            // (2.238.0: with time erased out of it, still by the start it was told of first, and as far on as it is)
+            b.writeLong(s.start+s.skipped);b.writeLong(now+s.skipped);b.writeFloat(yaw);b.writeLong(s.ready);
             int n=struck==null?0:struck.size();b.writeVarInt(n);
             for(int i=0;i<n;i++){var e=struck.get(i);b.writeInt(e.getId());b.writeDouble(e.getX());b.writeDouble(e.getY());b.writeDouble(e.getZ());b.writeBoolean(guarded.get(i));}
             b.writeByte(s.kind);

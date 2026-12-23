@@ -79,6 +79,8 @@ public final class StarPlatinumInhale {
          * judged where its presser saw them.
          */
         long delta=-1,startPressed;boolean timed;
+        /** (2.238.0) How many ticks of it have been erased (skip): its start is that much sooner than the one its news names it by. */
+        long skipped;
     }
     private static final Map<UUID,State> STATES=new HashMap<>();
     /** Whom an inhale holds now, and whose. */
@@ -100,6 +102,7 @@ public final class StarPlatinumInhale {
         ServerTickEvents.END_SERVER_TICK.register(StarPlatinumInhale::tick);
         // (2.159.0) its Y through the combat engine's input: pressed and let go with their presser's time
         dev.sangwoo.celestialfall.engine.Attacks.register(SKILL);
+        dev.sangwoo.celestialfall.engine.TimeSkip.register(StarPlatinumInhale::skip);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
             var p=handler.player;var s=STATES.get(p.getUuid());
             if(s!=null&&s.on)end(p,s,p.getWorld().getTime());
@@ -162,12 +165,18 @@ public final class StarPlatinumInhale {
         s.on=true;s.queued=s.waiting=false;s.held=null;s.guards.clear();
         s.start=Math.max(now,StarPlatinumAttack.guardAt(p));
         // (2.159.0) as far behind on its presser's clock as the press came (a start that waited the same there)
-        s.timed=s.delta>=0;s.startPressed=s.timed?s.start-s.delta:s.start;
+        s.timed=s.delta>=0;s.startPressed=s.timed?s.start-s.delta:s.start;s.skipped=0;
         p.setSprinting(false);p.clearActiveItem();slow(p,true);
         send(p,s,START,List.of());
     }
     /** Y comes up: the inhale stops at once (one waiting to start never does). */
     public static void release(ServerPlayerEntity p){var s=STATES.get(p.getUuid());if(s==null)return;s.queued=s.waiting=false;if(s.on)end(p,s,p.getWorld().getTime());}
+    /** (2.238.0) Time is erased out of this player's inhale (they struck King Crimson's clone: engine.TimeSkip): it goes on from its last fifth. */
+    private static void skip(ServerPlayerEntity p,long now){
+        var s=STATES.get(p.getUuid());if(s==null||!s.on)return;
+        int n=dev.sangwoo.celestialfall.engine.TimeSkip.ticks(now-s.start,INHALE_LENGTH);
+        s.start-=n;s.startPressed-=n;s.skipped+=n;
+    }
     /** Its user was struck (or incapacitated): the inhale stops, and lets go of whom it holds. */
     public static void struck(ServerPlayerEntity p){release(p);}
     private static void tick(MinecraftServer server){
@@ -288,7 +297,8 @@ public final class StarPlatinumInhale {
             if(!ServerPlayNetworking.canSend(viewer,EVENT))continue;
             var b=PacketByteBufs.create();
             b.writeUuid(p.getUuid());b.writeIdentifier(world.getRegistryKey().getValue());b.writeByte(type);
-            b.writeLong(s.start);b.writeLong(now);b.writeFloat(yaw);b.writeLong(s.ready);
+            // (2.238.0: with time erased out of it, still by the start it was told of first, and as far on as it is)
+            b.writeLong(s.start+s.skipped);b.writeLong(now+s.skipped);b.writeFloat(yaw);b.writeLong(s.ready);
             b.writeVarInt(who.size());
             for(var e:who){b.writeInt(e.getId());b.writeDouble(e.getX());b.writeDouble(e.getY());b.writeDouble(e.getZ());}
             ServerPlayNetworking.send(viewer,EVENT,b);

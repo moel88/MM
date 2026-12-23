@@ -114,7 +114,7 @@ public final class StandInhale {
     public record Block(int id,float at){}
     /** An inhale as heard. */
     public static final class Inhale {
-        public final long start;final long serverAge,received;
+        public final long start;final long serverAge;long received;
         /** Its clock (seconds) when it ended, NaN while it is on. */
         public float ended=Float.NaN;
         /** The world tick it is ready again once it ended. */
@@ -237,7 +237,7 @@ public final class StandInhale {
                 i.aim=i.prevAim=yaw;
                 INHALES.put(id,i);
                 if(own){PREDICTION.took(start,mc.world.getTime());i.predicted=true;i.serverStart=start;}
-                sound(mc,id,i);
+                begun(mc,id,i);
             }
             case StarPlatinumInhale.CATCH->{
                 if(!i.on()||ids.length==0)return;
@@ -274,6 +274,11 @@ public final class StandInhale {
         var user=mc.world.getPlayerByUuid(id);
         double far=user==null||user==mc.player?0:user.getPos().distanceTo(mc.player.getPos());
         return (float)(CelestialFall.CONFIG.effectVolume*VOLUME*Math.max(0,1-far/CARRY));
+    }
+    /** An inhale begins to be drawn: its sound; (2.238.0) time can be erased out of it while it is on (King Crimson's clone struck: TimeSkips; the suction sounds on, the same all through). */
+    private static void begun(MinecraftClient mc,UUID id,Inhale i){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.motion(id,INHALE_LENGTH,()->!i.on()||i.predicted&&i.serverStart==Long.MIN_VALUE?-1:i.ticksIn(),n->i.received-=n);
+        sound(mc,id,i);
     }
     /** The suction's sound, LEAD ticks into it: loud for its user and those near, fading out to CARRY blocks; none if it was heard too late. */
     private static void sound(MinecraftClient mc,UUID id,Inhale i){
@@ -385,7 +390,7 @@ public final class StandInhale {
             var in=new Inhale(start,now-start,ticks);
             in.aim=in.prevAim=MathHelper.wrapDegrees(p.getHeadYaw());in.predicted=true;in.pressedAt=now;
             INHALES.put(p.getUuid(),in);
-            sound(mc,p.getUuid(),in);
+            begun(mc,p.getUuid(),in);
         }
         return did;
     }

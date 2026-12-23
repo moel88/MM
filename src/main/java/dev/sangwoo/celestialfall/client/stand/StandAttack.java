@@ -131,7 +131,7 @@ public final class StandAttack {
         public long start;public final long id;
         /** (2.158.0) Its start on this client's world clock if it was predicted here ({@link #UNKNOWN} if heard from the server). */
         long here=UNKNOWN;
-        public final StandPunch.Punch punch;final long serverAge,received;
+        public final StandPunch.Punch punch;final long serverAge;long received;
         public int[] struck=new int[0];public Vec3d[] struckAt=new Vec3d[0];public boolean landed;
         /** Whose guard it broke (2.59.0: the heavy punch's, from the server's word as it lands). */
         public int[] broke=new int[0];
@@ -243,7 +243,7 @@ public final class StandAttack {
                 var seen=new Seen(start,new StandPunch.Punch(combo,yaw,Float.isFinite(aim)?aim:Float.NaN,Float.NaN),serverNow-start,ticks);
                 if(own)PREDICTED.prediction.adopted(combo,PREDICTED.prediction.here(start),false,mc.world.getTime());
                 var before=user.punches.peekLast();
-                user.punches.addLast(seen);while(user.punches.size()>3)user.punches.removeFirst();
+                add(id,user,seen);
                 if(combo==StarPlatinumRules.HEAVY)heavySound(mc,id,seen,before);
                 else if(combo==StarPlatinumRules.FINGER)fingerSound(mc,id,seen,before);
                 // (the beatdown glows before its blow since 2.109.0: the glow is the server's news, CutsceneGlow)
@@ -274,6 +274,11 @@ public final class StandAttack {
             case StarPlatinumAttack.RESTS->{if(own(mc,id))PREDICTED.prediction.rests(ready,mc.world.getTime());}
             default->{}
         }
+    }
+    /** A punch begins to be drawn; (2.238.0) time can be erased out of it (King Crimson's clone struck: TimeSkips), once the server tells of it and until it is stopped short. */
+    private static void add(UUID id,User user,Seen seen){
+        user.punches.addLast(seen);while(user.punches.size()>3)user.punches.removeFirst();
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.motion(id,StarPlatinumRules.LENGTH[seen.punch.combo()],()->seen.start==UNKNOWN||!user.punches.contains(seen)?-1:seen.ticksIn(),n->seen.received-=n);
     }
     /** Whether {@code id} is the local player's, its punches predicted here (2.158.0: the server takes the engine's input). */
     private static boolean own(MinecraftClient mc,UUID id){return mc.player!=null&&mc.player.getUuid().equals(id)&&dev.sangwoo.celestialfall.client.engine.EngineClient.swinging()==PREDICTED;}
@@ -310,7 +315,7 @@ public final class StandAttack {
         var before=user.punches.peekLast();
         // (2.159.0) a skill takes over from the punch in flight (it stops short: the server tells of it as having given way)
         if(StarPlatinumRules.skill(combo))giveWay(user);
-        user.punches.addLast(seen);while(user.punches.size()>3)user.punches.removeFirst();
+        add(id,user,seen);
         if(combo==StarPlatinumRules.HEAVY)heavySound(mc,id,seen,before);
         else if(combo==StarPlatinumRules.FINGER)fingerSound(mc,id,seen,before);
         else if(combo==StarPlatinumRules.BEATDOWN)beatdownSound(mc,id,seen,before);
@@ -329,7 +334,7 @@ public final class StandAttack {
         float yaw=net.minecraft.util.math.MathHelper.wrapDegrees(mc.player.getYaw());
         var seen=new Seen(start,new StandPunch.Punch(combo,yaw,aim(mc,combo,yaw),Float.NaN),Math.max(0,mc.world.getTime()-here),ticks);
         var before=user.punches.peekLast();
-        user.punches.addLast(seen);while(user.punches.size()>3)user.punches.removeFirst();
+        add(id,user,seen);
         if(combo==StarPlatinumRules.HEAVY)heavySound(mc,id,seen,before);
         else if(combo==StarPlatinumRules.FINGER)fingerSound(mc,id,seen,before);
         else if(combo==StarPlatinumRules.BEATDOWN)beatdownSound(mc,id,seen,before);

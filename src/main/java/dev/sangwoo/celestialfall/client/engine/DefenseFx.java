@@ -92,6 +92,10 @@ public final class DefenseFx {
                     if(mc.player!=null&&mc.player.getUuid().equals(who)&&mine!=null&&StandClient.ticks()-mine.heard<OWN)return;
                     EVADES.put(who,new Evade(id,who,from,yaw,forward,side,StandClient.ticks()));
                 });
+            }else if(kind==EngineNet.SKIPPED){
+                // (2.238.0) time erased out of what they are doing (King Crimson's clone struck): what is drawn of it is cut
+                UUID who=b.readUuid();
+                mc.execute(()->{if(here(mc,dim))TimeSkips.skip(who);});
             }
         });
         ClientTickEvents.START_CLIENT_TICK.register(DefenseFx::tick);

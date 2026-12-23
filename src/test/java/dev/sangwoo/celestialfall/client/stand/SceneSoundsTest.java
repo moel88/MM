@@ -57,7 +57,7 @@ class SceneSoundsTest {
             for(int chunk:new int[]{4410,1000,64}){
                 // a quarter of a second in: from the frame it would be at, every frame after it once, in order, to its end
                 var in=new Counted(48000,channels,30000,chunk);
-                var s=new SceneSounds.Skipped(in,.25f);
+                var s=new dev.sangwoo.celestialfall.client.engine.Partway.Skipped(in,.25f);
                 assertEquals(in.getFormat(),s.getFormat());
                 int[] got=read(s,4096);
                 assertEquals(30000-12000,got.length,channels+" channels, "+chunk);
@@ -65,8 +65,8 @@ class SceneSoundsTest {
                 s.close();assertTrue(in.closed);
             }
         // nothing skipped: all of it
-        assertEquals(30000,read(new SceneSounds.Skipped(new Counted(48000,1,30000,4410),0),4096).length);
+        assertEquals(30000,read(new dev.sangwoo.celestialfall.client.engine.Partway.Skipped(new Counted(48000,1,30000,4410),0),4096).length);
         // past its end: it is over at once
-        assertEquals(0,read(new SceneSounds.Skipped(new Counted(48000,2,30000,4410),1),4096).length);
+        assertEquals(0,read(new dev.sangwoo.celestialfall.client.engine.Partway.Skipped(new Counted(48000,2,30000,4410),1),4096).length);
     }
 }

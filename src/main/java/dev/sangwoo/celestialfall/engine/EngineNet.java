@@ -15,7 +15,7 @@ import net.minecraft.util.math.Vec3d;
 /**
  * The combat engine's few packets (2.157.0). One input from the client for every action everyone has, with its number
  * and the world time the client showed ({@link #INPUT}); one packet of what happened for everyone near ({@link #EVENT}:
- * a perfect guard, an evasive); and the debug view's shapes for whoever has it on ({@link #DEBUG}, EngineDebug). The
+ * a perfect guard, an evasive, (2.238.0) time erased out of what someone is doing); and the debug view's shapes for whoever has it on ({@link #DEBUG}, EngineDebug). The
  * combat state itself still goes out as before (CombatManager.STATE), with the engine's fields at its end.
  */
 public final class EngineNet {
@@ -32,7 +32,7 @@ public final class EngineNet {
     /** (2.159.0) The most bytes a skill's input carries after the input's own (a target, a point aimed at). */
     public static final int PAYLOAD=64;
     /** What an event tells. */
-    public static final int PERFECT=1,EVADED=2;
+    public static final int PERFECT=1,EVADED=2,SKIPPED=3;
     /** How far the news of an event goes (blocks). */
     static final double HEARD=128;
 
@@ -77,5 +77,12 @@ public final class EngineNet {
         b.writeVarInt(who.getId());b.writeUuid(who.getUuid());b.writeLong(start);
         b.writeDouble(from.x);b.writeDouble(from.y);b.writeDouble(from.z);b.writeFloat(yaw);b.writeFloat(forward);b.writeFloat(side);
         send(world,from,b,who);
+    }
+    /** (2.238.0) The time of what {@code who} is doing is erased at {@code tick} (TimeSkip): every client near cuts what it draws of it. */
+    static void skipped(ServerPlayerEntity who,long tick){
+        if(!(who.getWorld() instanceof ServerWorld world))return;
+        EngineDebug.trace(String.format(java.util.Locale.ROOT,"time erased of %s at %d",who.getName().getString(),tick));
+        var b=PacketByteBufs.create();b.writeByte(SKIPPED);b.writeIdentifier(world.getRegistryKey().getValue());b.writeUuid(who.getUuid());
+        send(world,who.getPos(),b,who);
     }
 }

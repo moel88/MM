@@ -117,7 +117,7 @@ public final class StandRush {
     public record Blow(float at,int[] ids,Vec3d[] where,boolean[] guarded,float yaw){}
     /** A rush as heard. */
     public static final class Rush {
-        public final long start;final long serverAge,received;final int seed;
+        public final long start;final long serverAge;long received;final int seed;
         /** Whose rush it is: Star Platinum's (StarPlatinumRush.STAR), Gold Experience's (GOLD, 2.147.0), Crazy Diamond's (DIAMOND, 2.170.0) or Stone Free's (STONE, 2.199.0). */
         public int kind;
         /** (2.156.0) The skin its user's Gold Experience is drawn in (GoldSkin: its fists and size go by it); set as it begins and every frame it is drawn. */
@@ -190,11 +190,13 @@ public final class StandRush {
      * The rush's sound: the voice, or the blows on it. Played like any other sound; once a tick it sets its loudness from
      * the rush (the blows as loud as the rush strikes someone now) and, once the rush has stopped short, fades out.
      */
-    static final class Sound extends AbstractSoundInstance implements TickableSoundInstance {
-        private final Rush rush;private final boolean blows;private final float full;private int fading=-1;private boolean done,begun;
-        Sound(Identifier id,Rush rush,boolean blows,float volume){
+    static final class Sound extends AbstractSoundInstance implements TickableSoundInstance,net.fabricmc.fabric.api.client.sound.v1.FabricSoundInstance {
+        private final Rush rush;private final boolean blows;private final float full,skip;private int fading=-1;private boolean done,begun;
+        Sound(Identifier id,Rush rush,boolean blows,float volume){this(id,rush,blows,volume,0);}
+        /** (2.238.0) One begun {@code skip} seconds into its recording (Partway). */
+        Sound(Identifier id,Rush rush,boolean blows,float volume,float skip){
             super(id,SoundCategory.PLAYERS,Random.create());
-            this.rush=rush;this.blows=blows;full=volume;this.volume=blows?0:volume;pitch=1;attenuationType=SoundInstance.AttenuationType.NONE;relative=true;x=y=z=0;
+            this.skip=skip;this.rush=rush;this.blows=blows;full=volume;this.volume=blows?0:volume;pitch=1;attenuationType=SoundInstance.AttenuationType.NONE;relative=true;x=y=z=0;
         }
         void fade(){if(fading<0)fading=0;}
         float loudness(){return volume;}
@@ -209,6 +211,12 @@ public final class StandRush {
          * a sound that starts at no loudness unless it says it must play.
          */
         @Override public boolean shouldAlwaysPlay(){return blows;}
+        @Override public net.minecraft.client.sound.WeightedSoundSet getSoundSet(net.minecraft.client.sound.SoundManager manager){
+            var set=super.getSoundSet(manager);if(skip>0)sound=dev.sangwoo.celestialfall.client.engine.Partway.streamed(sound);return set;
+        }
+        @Override public java.util.concurrent.CompletableFuture<net.minecraft.client.sound.AudioStream> getAudioStream(net.minecraft.client.sound.SoundLoader loader,Identifier id,boolean repeatInstantly){
+            return dev.sangwoo.celestialfall.client.engine.Partway.stream(loader,id,repeatInstantly,skip);
+        }
         @Override public boolean isDone(){return done;}
         @Override public void tick(){
             begun=true;
@@ -313,7 +321,7 @@ public final class StandRush {
                 if(own){prediction.took(start,mc.world.getTime());r.predicted=true;r.serverStart=start;}
                 // (2.170.1) Crazy Diamond's fists land on whoever stands in its way, until its blows are heard ((2.199.0) and Stone Free's)
                 if(DiamondRushHits.hits(r))DiamondRushHits.inWay(mc,mc.world.getPlayerByUuid(id),r);
-                sound(mc,id,r);
+                begun(mc,id,r);
             }
             case StarPlatinumRush.BLOW->{
                 if(r==null||!r.is(start))return;
@@ -346,17 +354,42 @@ public final class StandRush {
         }
         if(r!=null)r.ready=Math.max(r.ready,ready);
     }
-    /** The rush's sound, LEAD ticks into it: loud for its user and those near, fading out to CARRY blocks; none if it was heard too late. */
-    private static void sound(MinecraftClient mc,UUID id,Rush r){
-        if(mc.player==null||r.serverAge>LEAD)return;
+    /** A rush begins to be drawn: its sound; (2.238.0) time can be erased out of it while it is on (King Crimson's clone struck: TimeSkips), once the server tells of it. */
+    private static void begun(MinecraftClient mc,UUID id,Rush r){
+        dev.sangwoo.celestialfall.client.engine.TimeSkips.motion(id,r.length(),()->!r.on()||r.predicted&&r.serverStart==Long.MIN_VALUE?-1:r.ticksIn(),n->skip(mc,id,r,n));
+        sound(mc,id,r);
+    }
+    /**
+     * (2.238.0) {@code n} ticks are erased out of a rush drawn here (engine.TimeSkip): its clock goes on by them, its fists
+     * between never seen, and its cry with it: what it was crying fades out as the same recording comes in where the rush
+     * is now, for its last blows and its last cry ('끝러쉬만 조금 날리는거지').
+     */
+    private static void skip(MinecraftClient mc,UUID id,Rush r,int n){
+        r.received-=n;
+        if(r.voice==null)return;
+        r.voice.fade();if(r.hits!=null)r.hits.fade();
+        float volume=volume(mc,id),from=Math.max(0,(r.ticksIn()-LEAD)/20f);if(volume<=0)return;
+        r.voice=new Sound(CelestialFall.id(voiceName(r)),r,false,volume,from);mc.getSoundManager().play(r.voice);
+        if(r.star()){r.hits=new Sound(CelestialFall.id("star_platinum_rush_hits"),r,true,volume,from);mc.getSoundManager().play(r.hits);}
+    }
+    /** The recording a rush cries with, by whose it is. */
+    static String voiceName(Rush r){return r.gold()?"gold_experience_muda":r.diamond()?"crazy_diamond_dora":r.stone()?"stone_free_rush":"star_platinum_rush";}
+    /** How loud this user's rush sounds here: loud for its user and those near, fading out to CARRY blocks (0 past them). */
+    private static float volume(MinecraftClient mc,UUID id){
+        if(mc.player==null||mc.world==null)return 0;
         var user=mc.world.getPlayerByUuid(id);
         double far=user==null||user==mc.player?0:user.getPos().distanceTo(mc.player.getPos());
-        float volume=(float)(CelestialFall.CONFIG.effectVolume*VOLUME*Math.max(0,1-far/CARRY));if(volume<=.01f)return;
+        float volume=(float)(CelestialFall.CONFIG.effectVolume*VOLUME*Math.max(0,1-far/CARRY));return volume<=.01f?0:volume;
+    }
+    /** The rush's sound, LEAD ticks into it: loud for its user and those near, fading out to CARRY blocks; none if it was heard too late. */
+    private static void sound(MinecraftClient mc,UUID id,Rush r){
+        if(r.serverAge>LEAD)return;
+        float volume=volume(mc,id);if(volume<=0)return;
         int delay=(int)(LEAD-r.serverAge);
         if(r.gold()||r.diamond()||r.stone()){
             // (2.147.0) the muda rush: the one recording, its blows in it; (2.170.0) Crazy Diamond's "도라라라…" the same;
             // (2.199.0) Stone Free's the same: the recording of a rush's blows its user sent
-            r.voice=new Sound(CelestialFall.id(r.gold()?"gold_experience_muda":r.diamond()?"crazy_diamond_dora":"stone_free_rush"),r,false,volume);
+            r.voice=new Sound(CelestialFall.id(voiceName(r)),r,false,volume);
             if(delay>0)mc.getSoundManager().play(r.voice,delay);else mc.getSoundManager().play(r.voice);
             return;
         }
@@ -446,7 +479,7 @@ public final class StandRush {
             var rush=new Rush(start,now-start,ticks,(int)(start*31+p.getUuid().getLeastSignificantBits()));
             rush.aim=rush.prevAim=net.minecraft.util.math.MathHelper.wrapDegrees(p.getHeadYaw());rush.kind=StarPlatinumRush.STAR;rush.skin=GoldSkin.of(p.getUuid());rush.predicted=true;rush.pressedAt=now;
             RUSHES.put(p.getUuid(),rush);
-            sound(mc,p.getUuid(),rush);
+            begun(mc,p.getUuid(),rush);
         }
         return did;
     }
@@ -468,7 +501,7 @@ public final class StandRush {
             var rush=new Rush(start,now-start,ticks,(int)(start*31+p.getUuid().getLeastSignificantBits()));
             rush.aim=rush.prevAim=net.minecraft.util.math.MathHelper.wrapDegrees(p.getHeadYaw());rush.kind=StarPlatinumRush.GOLD;rush.skin=GoldSkin.of(p.getUuid());rush.predicted=true;rush.pressedAt=now;
             RUSHES.put(p.getUuid(),rush);
-            sound(mc,p.getUuid(),rush);
+            begun(mc,p.getUuid(),rush);
         }
         return did;
     }
@@ -496,7 +529,7 @@ public final class StandRush {
             RUSHES.put(p.getUuid(),rush);
             // (2.170.1) its fists land on whoever stands in its way, until its blows are heard
             DiamondRushHits.inWay(mc,p,rush);
-            sound(mc,p.getUuid(),rush);
+            begun(mc,p.getUuid(),rush);
         }
         return did;
     }
@@ -524,7 +557,7 @@ public final class StandRush {
             RUSHES.put(p.getUuid(),rush);
             // its fists land on whoever stands in its way, until its blows are heard (as Crazy Diamond's)
             DiamondRushHits.inWay(mc,p,rush);
-            sound(mc,p.getUuid(),rush);
+            begun(mc,p.getUuid(),rush);
         }
         return did;
     }
