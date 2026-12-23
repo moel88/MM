@@ -57,6 +57,8 @@ public final class TrainingDummyModel extends BipedEntityModel<TrainingDummyEnti
         pose=dev.sangwoo.celestialfall.client.stand.StoneSever.limbs(d,pose,delta);
         // (2.208.0) caught in its net (H): dragged in, wound round and squeezed
         pose=dev.sangwoo.celestialfall.client.stand.StoneLasso.limbs(d,pose,delta);
+        // (2.235.0) with King Crimson's arm through its belly (its R, tapped and held)
+        pose=dev.sangwoo.celestialfall.client.stand.CrimsonErase.limbs(d,dev.sangwoo.celestialfall.client.stand.CrimsonPunch.limbs(d,pose,delta),delta);
         MotionRig.apply(this,pose,yaw,pitch);hat.visible=false;dev.sangwoo.celestialfall.client.stand.StoneSever.capture(this,d);
         if(delta>=0&&delta<=1.001f)PoseBlend.apply(d.getUuid(),this,"dummy",3,animation);
     }

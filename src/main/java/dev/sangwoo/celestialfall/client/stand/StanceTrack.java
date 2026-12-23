@@ -47,6 +47,9 @@ final class StanceTrack {
         var p=paths.get(bone);
         // (a bone none of its stances turns stays as it is)
         if(p==null){java.util.Arrays.fill(out,0,6,0);return;}
+        at(p,u,out);
+    }
+    private static void at(Path p,float u,double[] out){
         int n=p.at.length;
         if(u<=p.at[0]){System.arraycopy(p.to[0],0,out,0,6);return;}
         if(u>=p.at[n-1]){System.arraycopy(p.to[n-1],0,out,0,6);return;}
@@ -74,14 +77,35 @@ final class StanceTrack {
             to[i]=p;
             if(i>0&&at[i]<=at[i-1])throw new IllegalArgumentException(bone+" is at key "+i+" before the one before it");
         }
-        // Fritsch and Carlson's slopes: still where it turns back or stays, the harmonic mean of the ways in and out elsewhere
-        double[][] slope=new double[n][6];
+        return new Path(at,to,slopes(at,to));
+    }
+    /** Fritsch and Carlson's slopes: still where it turns back or stays, the harmonic mean of the ways in and out elsewhere. */
+    private static double[][] slopes(float[] at,double[][] to){
+        int n=at.length;double[][] slope=new double[n][6];
         for(int i=1;i<n-1;i++)for(int c=0;c<6;c++){
             double h0=at[i]-at[i-1],h1=at[i+1]-at[i],d0=(to[i][c]-to[i-1][c])/h0,d1=(to[i+1][c]-to[i][c])/h1;
             if(d0*d1<=0)continue;
             double w0=2*h1+h0,w1=h1+2*h0;slope[i][c]=(w0+w1)/(w0/d0+w1/d1);
         }
-        return new Path(at,to,slope);
+        return slope;
+    }
+    /**
+     * (2.235.0) Where a place on it goes as it moves, from where that place is in each of its stances ({@code places}: three
+     * numbers a stance): the same curve through the same keys, for a place {@code order} steps out from its hips.
+     */
+    Place place(float[][] places,float order){
+        int n=keys.size();float[] at=new float[n];double[][] to=new double[n][6];
+        for(int i=0;i<n;i++){
+            var key=keys.get(i);at[i]=key.at+order*key.lag;
+            for(int c=0;c<3;c++)to[i][c]=places[home][c]+(places[key.stance][c]-places[home][c])*key.share;
+        }
+        return new Place(new Path(at,to,slopes(at,to)));
+    }
+    /** A place on it as it moves ({@link #place}). */
+    static final class Place {
+        private final Path path;private Place(Path path){this.path=path;}
+        /** Where it is {@code u} seconds in. */
+        float[] at(float u){double[] out=new double[6];StanceTrack.at(path,u,out);return new float[]{(float)out[0],(float)out[1],(float)out[2]};}
     }
     private static double sq(double v){return v*v;}
     /** The turn from {@code q} to {@code t} in q's own frame, the short way: its axis times its angle (radians). */

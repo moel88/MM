@@ -62,8 +62,17 @@ public final class CrimsonFigure {
             if(a>=.01f){var p=new KingCrimsonLook().only(KingCrimsonStance.SUMMON);p.alpha=a;p.scale=look.scale;out.add(p);}
             return;
         }
-        if(look.act<0)return;
+        acting(look,1,out);
+    }
+    /** (2.235.0) Those of the act going on in {@code look} (a figure's, or a stand's beside its user: client/stand/CrimsonPresence), {@code k} of them. */
+    static void acting(KingCrimsonLook look,float k,List<KingCrimsonLook> out){
+        if(look.act<0||k<=0)return;
         var acts=new java.util.ArrayList<CrimsonIdle.Phantom>();CrimsonIdle.phantoms(look,acts);
-        for(var a:acts){var p=new KingCrimsonLook().set(look);p.into=a.into();p.alpha=look.alpha*a.alpha();out.add(p);}
+        for(var a:acts){var p=new KingCrimsonLook().set(look);p.into=a.into();p.alpha=k*look.alpha*a.alpha();if(p.alpha>=.01f)out.add(p);}
+    }
+    /** (2.235.0) The shell a stand breaks out of {@code t} seconds after it came out ({@link CrimsonTimeline#shell}); none before or after. */
+    static void shell(float t,KingCrimsonLook look,List<KingCrimsonLook> out){
+        float a=CrimsonTimeline.shell(t)*look.alpha;if(a<.01f)return;
+        var p=new KingCrimsonLook().only(KingCrimsonStance.SUMMON);p.alpha=a;p.scale=look.scale;out.add(p);
     }
 }

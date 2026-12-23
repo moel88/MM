@@ -81,13 +81,15 @@ public final class DiamondBloodFeature extends FeatureRenderer<AbstractClientPla
         // a part that is gone (Gold Experience's T made it a fly) stays gone
         model.hat.visible=was[0];model.jacket.visible=was[1];model.rightSleeve.visible=was[2];model.leftSleeve.visible=was[3];model.rightPants.visible=was[4];model.leftPants.visible=was[5];
         int overlay=LivingEntityRenderer.getOverlay(player,0);
+        // (2.235.0) with King Crimson's hole through the body, this blood is cut with it (CrimsonWoundFeature.other)
+        boolean cut=StoneBodyHoles.cut();
         for(var heard:marks){
             // (2.175.0) on them as the blade drawn bringing it lands (until then the one it took over from)
             var m=DiamondBlood.showing(heard,tickDelta);if(m==null)continue;
             float t=m.age(tickDelta),a=shown(m,t);if(a<=.003f)continue;
             int s=side(m.side());float run=run(t);float[] c=tint(t);
-            model.render(matrices,buffers.getBuffer(RenderLayer.getEntityTranslucentCull(TEX[s][0])),light,overlay,c[0],c[1],c[2],a*(1-.55f*run));
-            if(run>.003f)model.render(matrices,buffers.getBuffer(RenderLayer.getEntityTranslucentCull(TEX[s][1])),light,overlay,c[0],c[1],c[2],a*run);
+            model.render(matrices,buffers.getBuffer(CrimsonWoundFeature.other(player,TEX[s][0],cut,tickDelta)),light,overlay,c[0],c[1],c[2],a*(1-.55f*run));
+            if(run>.003f)model.render(matrices,buffers.getBuffer(CrimsonWoundFeature.other(player,TEX[s][1],cut,tickDelta)),light,overlay,c[0],c[1],c[2],a*run);
         }
         if(wounded){
             float[] w=DiamondBlood.wound(st,splash.stopped),c=DiamondBlood.woundTint(st);int hand=player.getMainArm()==net.minecraft.util.Arm.LEFT?1:0;
@@ -107,9 +109,10 @@ public final class DiamondBloodFeature extends FeatureRenderer<AbstractClientPla
                 var m=DiamondBlood.showing(heard,delta);if(m==null)continue;
                 float t=m.age(delta),a=shown(m,t);if(a<=.003f)continue;
                 int s=side(m.side());float run=run(t);float[] c=tint(t);
-                var t0=RenderLayer.getEntityTranslucentCull(TEX[s][0]);
+                boolean cut=CrimsonWoundFeature.Dummy.cutNow();
+                var t0=CrimsonWoundFeature.other(entity,TEX[s][0],cut,delta);
                 getRenderer().reRender(baked,matrices,buffers,entity,t0,buffers.getBuffer(t0),delta,light,overlay,c[0],c[1],c[2],a*(1-.55f*run));
-                if(run>.003f){var t1=RenderLayer.getEntityTranslucentCull(TEX[s][1]);getRenderer().reRender(baked,matrices,buffers,entity,t1,buffers.getBuffer(t1),delta,light,OverlayTexture.DEFAULT_UV,c[0],c[1],c[2],a*run);}
+                if(run>.003f){var t1=CrimsonWoundFeature.other(entity,TEX[s][1],cut,delta);getRenderer().reRender(baked,matrices,buffers,entity,t1,buffers.getBuffer(t1),delta,light,OverlayTexture.DEFAULT_UV,c[0],c[1],c[2],a*run);}
             }
         }
     }

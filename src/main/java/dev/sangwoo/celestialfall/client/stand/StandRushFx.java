@@ -97,6 +97,8 @@ public final class StandRushFx {
         gold|=DiamondBeatdownFx.prepare(mc,tickDelta,camera);
         // (2.182.0) and its H's broken ground and its restoring (DiamondBreakFx: textured too)
         gold|=DiamondBreakFx.prepare(mc,tickDelta,camera);
+        // (2.235.0) King Crimson's R, tapped and held, and its blood (CrimsonPunchFx: textured too)
+        gold|=CrimsonPunchFx.prepare(mc,tickDelta,camera);
         if(mc.world==null)return false;
         for(var e:StandRush.all().entrySet()){
             var r=e.getValue();var user=mc.world.getPlayerByUuid(e.getKey());
@@ -134,7 +136,7 @@ public final class StandRushFx {
 
     /** Dark ink under the light: the body's fists' bursts and the bursts on whom it strikes get an ink edge. */
     public static void alpha(EffectMesh m){
-        GoldRushFx.alpha(m);GoldPunchFx.alpha(m);GoldHealFx.alpha(m);GoldBeatdownFx.alpha(m);GoldLifeFx.alpha(m);GoldTreeFx.alpha(m);GoldComboFx.alpha(m);GoldIdleFx.alpha(m);DiamondRushFx.alpha(m);StoneRushFx.alpha(m);StonePunchFx.alpha(m);StoneComboFx.alpha(m);DiamondPunchFx.alpha(m);DiamondBloodFx.alpha(m);DiamondBeatdownFx.alpha(m);DiamondBreakFx.alpha(m);DiamondComboFx.alpha(m);
+        GoldRushFx.alpha(m);GoldPunchFx.alpha(m);GoldHealFx.alpha(m);GoldBeatdownFx.alpha(m);GoldLifeFx.alpha(m);GoldTreeFx.alpha(m);GoldComboFx.alpha(m);GoldIdleFx.alpha(m);DiamondRushFx.alpha(m);StoneRushFx.alpha(m);StonePunchFx.alpha(m);CrimsonPunchFx.alpha(m);StoneComboFx.alpha(m);DiamondPunchFx.alpha(m);DiamondBloodFx.alpha(m);DiamondBeatdownFx.alpha(m);DiamondBreakFx.alpha(m);DiamondComboFx.alpha(m);
         for(var s:FRAME){
             if(s.body!=null)for(int j=0;j<3;j++){
                 // the fists that have landed in the last FIST seconds: their bursts
@@ -151,7 +153,7 @@ public final class StandRushFx {
         }
     }
     public static void additive(EffectMesh m){
-        GoldRushFx.additive(m);GoldPunchFx.additive(m);GoldHealFx.additive(m);GoldBeatdownFx.additive(m);GoldLifeFx.additive(m);GoldTreeFx.additive(m);GoldComboFx.additive(m);GoldIdleFx.additive(m);DiamondRushFx.additive(m);StoneRushFx.additive(m);StonePunchFx.additive(m);StoneComboFx.additive(m);DiamondPunchFx.additive(m);DiamondModeFx.additive(m);DiamondBloodFx.additive(m);DiamondBeatdownFx.additive(m);DiamondBreakFx.additive(m);DiamondComboFx.additive(m);
+        GoldRushFx.additive(m);GoldPunchFx.additive(m);GoldHealFx.additive(m);GoldBeatdownFx.additive(m);GoldLifeFx.additive(m);GoldTreeFx.additive(m);GoldComboFx.additive(m);GoldIdleFx.additive(m);DiamondRushFx.additive(m);StoneRushFx.additive(m);StonePunchFx.additive(m);CrimsonPunchFx.additive(m);StoneComboFx.additive(m);DiamondPunchFx.additive(m);DiamondModeFx.additive(m);DiamondBloodFx.additive(m);DiamondBeatdownFx.additive(m);DiamondBreakFx.additive(m);DiamondComboFx.additive(m);
         for(var s:FRAME){
             float on=s.on();
             if(s.body!=null&&on>0){
@@ -290,7 +292,7 @@ public final class StandRushFx {
      */
     public static void under(Matrix4f matrix,Vec3d camera,double ticks){DiamondBeatdownFx.under(matrix,camera,ticks);StoneBeatdownFx.under(matrix,camera,ticks);}
     /** (2.170.0) The textured effects' passes (FxTex): Crazy Diamond's rush (DiamondRushFx), its ink and dust in the blended pass, its light in the added one. */
-    public static void tex(dev.sangwoo.celestialfall.client.vfx.FxTex.Mesh m){DiamondRushFx.tex(m);StoneRushFx.tex(m);StonePunchFx.tex(m);StoneBodyFx.tex(m);StoneSeverFx.tex(m);StoneLassoFx.tex(m);StoneMobiusFx.tex(m);StoneBeatdownFx.tex(m);StoneComboFx.tex(m);DiamondPunchFx.tex(m);DiamondModeFx.tex(m);DiamondBloodFx.tex(m);DiamondBeatdownFx.tex(m);DiamondBreakFx.tex(m);DiamondComboFx.tex(m);}
+    public static void tex(dev.sangwoo.celestialfall.client.vfx.FxTex.Mesh m){DiamondRushFx.tex(m);StoneRushFx.tex(m);StonePunchFx.tex(m);CrimsonPunchFx.tex(m);StoneBodyFx.tex(m);StoneSeverFx.tex(m);StoneLassoFx.tex(m);StoneMobiusFx.tex(m);StoneBeatdownFx.tex(m);StoneComboFx.tex(m);DiamondPunchFx.tex(m);DiamondModeFx.tex(m);DiamondBloodFx.tex(m);DiamondBeatdownFx.tex(m);DiamondBreakFx.tex(m);DiamondComboFx.tex(m);}
     /** A little dust kicked up round the feet of whom the rush strikes, now and then (the effect layer's anime dust). */
     public static void dust(Matrix4f matrix,Vec3d camera){
         GoldRushFx.dust(matrix,camera);GoldBeatdownFx.dust(matrix,camera);GoldComboFx.dust(matrix,camera);
@@ -313,7 +315,7 @@ public final class StandRushFx {
     }
     /** The effect layer: the barrage lights the world in front of it, flickering with its fists, and each blow lights whom it strikes. */
     public static void frame(FxFrame f,Vec3d camera){
-        GoldRushFx.frame(f,camera);GoldPunchFx.frame(f,camera);GoldHealFx.frame(f,camera);GoldBeatdownFx.frame(f,camera);GoldLifeFx.frame(f,camera);GoldTreeFx.frame(f,camera);GoldComboFx.frame(f,camera);GoldIdleFx.frame(f,camera);DiamondRushFx.frame(f,camera);StoneRushFx.frame(f,camera);StonePunchFx.frame(f,camera);StoneBodyFx.frame(f,camera);StoneSeverFx.frame(f,camera);StoneLassoFx.frame(f,camera);StoneMobiusFx.frame(f,camera);StoneBeatdownFx.frame(f,camera);StoneComboFx.frame(f,camera);DiamondPunchFx.frame(f,camera);DiamondModeFx.frame(f,camera);DiamondBloodFx.frame(f,camera);DiamondBeatdownFx.frame(f,camera);DiamondBreakFx.frame(f,camera);DiamondComboFx.frame(f,camera);
+        GoldRushFx.frame(f,camera);GoldPunchFx.frame(f,camera);GoldHealFx.frame(f,camera);GoldBeatdownFx.frame(f,camera);GoldLifeFx.frame(f,camera);GoldTreeFx.frame(f,camera);GoldComboFx.frame(f,camera);GoldIdleFx.frame(f,camera);DiamondRushFx.frame(f,camera);StoneRushFx.frame(f,camera);StonePunchFx.frame(f,camera);CrimsonPunchFx.frame(f,camera);StoneBodyFx.frame(f,camera);StoneSeverFx.frame(f,camera);StoneLassoFx.frame(f,camera);StoneMobiusFx.frame(f,camera);StoneBeatdownFx.frame(f,camera);StoneComboFx.frame(f,camera);DiamondPunchFx.frame(f,camera);DiamondModeFx.frame(f,camera);DiamondBloodFx.frame(f,camera);DiamondBeatdownFx.frame(f,camera);DiamondBreakFx.frame(f,camera);DiamondComboFx.frame(f,camera);
         for(var s:FRAME){
             float on=s.on();
             if(s.body!=null&&on>0){

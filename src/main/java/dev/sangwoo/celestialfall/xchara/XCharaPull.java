@@ -162,7 +162,8 @@ public final class XCharaPull {
         if(StarPlatinumBeatdown.involved(t)||StarPlatinumTimeStop.stopped(t)||StarPlatinumTimeStop.holds(t)||XCharaUltimate.held(t)||XCharaClone.involved(t))return true;
         if(dev.sangwoo.celestialfall.isosang.IsosangAttack.casting(t)||dev.sangwoo.celestialfall.isosang.IsosangAttack.finaling(t))return true;
         if(t instanceof PlayerEntity q&&(dev.sangwoo.celestialfall.AtomicManager.immobilized(q)||dev.sangwoo.celestialfall.stand.StandArrow.stabbing(q)))return true;
-        return KagenoManager.frozen(t);
+        // (2.235.0) nor off King Crimson's arm
+        return KagenoManager.frozen(t)||dev.sangwoo.celestialfall.stand.KingCrimsonErase.held(t);
     }
     /** The pull: the one marked put before its user, facing as they faced, still. */
     private static void pull(Mark d){

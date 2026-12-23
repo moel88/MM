@@ -59,6 +59,8 @@ public class KingCrimsonEntity extends MobEntity implements GeoEntity {
         return KingCrimsonStance.crossfade(clock-changedAt);
     }
     public int previousStance(){return previousStance;}
+    /** (2.235.0) The look of a stand beside its user this frame (client/stand/CrimsonPuppet); null: a figure, drawn as its stance and its age have it. */
+    public KingCrimsonLook look(float delta){return null;}
     @Override public void writeCustomDataToNbt(NbtCompound nbt){super.writeCustomDataToNbt(nbt);nbt.putString("Stance",KingCrimsonStance.NAMES.get(stance()));}
     @Override public void readCustomDataFromNbt(NbtCompound nbt){super.readCustomDataFromNbt(nbt);setStance(Math.max(0,KingCrimsonStance.NAMES.indexOf(nbt.getString("Stance"))));}
     /** Only what gets past invulnerability (/kill, the void) removes it; "/botand crimson clear" is the usual way. */

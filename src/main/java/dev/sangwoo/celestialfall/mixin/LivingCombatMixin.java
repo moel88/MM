@@ -73,7 +73,7 @@ public abstract class LivingCombatMixin {
         // again (the blow counts as landed now)
         if(dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.defer((LivingEntity)(Object)this,source,amount)){
             // (2.108.0) its hit counts now, as it lands (2.205.0: not a tick of a bleed, which is no blow)
-            if(!dev.sangwoo.celestialfall.stand.StoneFreeSever.dripping())dev.sangwoo.celestialfall.combat.HitCounter.landed((LivingEntity)(Object)this,source);
+            if(!dev.sangwoo.celestialfall.stand.StoneFreeSever.dripping()&&!dev.sangwoo.celestialfall.stand.KingCrimsonWound.dripping())dev.sangwoo.celestialfall.combat.HitCounter.landed((LivingEntity)(Object)this,source);
             cir.setReturnValue(true);return;
         }
         // Gold Experience's frog (2.151.0): a blow on its bearer does them nothing and comes back on its striker (only one
@@ -94,8 +94,8 @@ public abstract class LivingCombatMixin {
     @Inject(method="damage",at=@At("RETURN"))
     private void botand$interruptComboOnDamage(DamageSource source,float amount,CallbackInfoReturnable<Boolean> cir) {
         if(!cir.getReturnValue())return;
-        // (2.205.0) a tick of a bleed (Stone Free's T) is no blow: it cuts nothing short and counts for no hit count
-        if(dev.sangwoo.celestialfall.stand.StoneFreeSever.dripping())return;
+        // (2.205.0) a tick of a bleed (Stone Free's T; 2.235.0: King Crimson's R) is no blow: it cuts nothing short and counts for no hit count
+        if(dev.sangwoo.celestialfall.stand.StoneFreeSever.dripping()||dev.sangwoo.celestialfall.stand.KingCrimsonWound.dripping())return;
         var self=(LivingEntity)(Object)this;
         HitStun.attackerDamaged(self);
         // every blow a player lands counts for their hit count (2.108.0): once, a stopped one as it was kept (above), not

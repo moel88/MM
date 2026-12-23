@@ -156,6 +156,8 @@ public final class StandClient {
         dev.sangwoo.celestialfall.client.stand.DiamondBreak.drive(mc);
         // (2.208.0) caught in Stone Free's net (H): dragged in by their own client, and held there
         dev.sangwoo.celestialfall.client.stand.StoneLasso.drive(mc);
+        // (2.235.0) on King Crimson's arm (its R held): kept where time left them, and held up, by their own client
+        dev.sangwoo.celestialfall.client.stand.CrimsonErase.drive(mc);
         STATES.entrySet().removeIf(e->mc.world.getPlayerByUuid(e.getKey())==null);
         if(holdingT){if(!StandManager.kageno(mc.player)||mc.currentScreen!=null||!mc.isWindowFocused()){send(CANCEL);holdingT=false;}else if(ticks%3==0)send(PULSE);}
         for(var c:CASTS.values())if(KagenoRules.frozen(c.skill,c.age(0))){

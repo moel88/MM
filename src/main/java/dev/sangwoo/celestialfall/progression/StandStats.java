@@ -25,6 +25,8 @@ public final class StandStats {
      * Platinum's 400) until they answer the question put to them with this version.
      */
     public static final double STONE_FREE_HEALTH=375;
+    /** (2.235.0) King Crimson's: mine to start with (Star Platinum's and Crazy Diamond's 400), and told to the user as theirs to change. */
+    public static final double KING_CRIMSON_HEALTH=400;
     /** {@code korean}: the name the Korean screens write (the menu, the shop); "없음" for no stand. */
     public record Definition(String id,String translation,double health,String korean) {}
     private static final Map<String,Definition> DEFINITIONS=Map.ofEntries(
@@ -52,10 +54,14 @@ public final class StandStats {
         // 2.190.0: Stone Free, the model the user made (2.189.0, 2.189.1), a stand a player can have (user request: "이제
         // 스탠드로 이식하자 화살로 나오게 하고 q로 소환되게"): the stand arrow's, and out and back on Q; no skills until 2.199.0, its
         // rush on E (user request: "러쉬부터 만들자")
-        Map.entry("stone_free",new Definition("stone_free","stand.botand.stone_free",STONE_FREE_HEALTH,"스톤 프리")));
+        Map.entry("stone_free",new Definition("stone_free","stand.botand.stone_free",STONE_FREE_HEALTH,"스톤 프리")),
+        // 2.235.0: King Crimson, a stand that comes out (Q) and floats beside its user in its own aura (user request: "R스킬
+        // 만들자 …"; its body 2.226.0, its idle 2.232.0, its aura 2.234.0): the stand arrow's as the other stands are; its one
+        // skill so far its R
+        Map.entry("king_crimson",new Definition("king_crimson","stand.botand.king_crimson",KING_CRIMSON_HEALTH,"킹 크림슨")));
     private StandStats() {}
     public static Definition get(String id){return DEFINITIONS.getOrDefault(id,DEFINITIONS.get("none"));}
     public static boolean known(String id){return id!=null&&DEFINITIONS.containsKey(id);}
     /** Every stand id with "none" first, for the commands. */
-    public static String[] ids(){return new String[]{"none","kageno","star_platinum","isosang","x_chara","samurai","gold_experience","crazy_diamond","stone_free"};}
+    public static String[] ids(){return new String[]{"none","kageno","star_platinum","isosang","x_chara","samurai","gold_experience","crazy_diamond","stone_free","king_crimson"};}
 }

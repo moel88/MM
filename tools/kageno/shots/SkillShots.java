@@ -391,6 +391,8 @@ public final class SkillShots implements ClientModInitializer {
     public static void afterFrame(){if(instance!=null)try{instance.frame();}catch(Throwable t){instance.fail(t);}}
     private void fail(Throwable t){t.printStackTrace();try{Files.createDirectories(OUT);Files.writeString(OUT.resolve("error.txt"),phase+" "+current+" "+t+"\n"+log);}catch(Exception ignored){}mc.scheduleStop();phase=99;}
     private String stoneYLast="";
+    /** (2.235.0) King Crimson's R as last logged. */
+    private String crimsonPunchLast,crimsonEraseLast;
     private String stoneTLast="";
     private String stoneHLast="";
     private String stoneMLast="";
@@ -480,6 +482,43 @@ public final class SkillShots implements ClientModInitializer {
                 }
                 log.append(String.format(Locale.ROOT,"  stone R at %d: punch %s (%s), shake %.2f; %s%n",age,dev.sangwoo.celestialfall.client.stand.StonePunch.describe(su,0),dev.sangwoo.celestialfall.client.stand.StonePunch.predictedDescribe(su),dev.sangwoo.celestialfall.client.stand.StonePunch.shake(0),where));
             }
+        }
+        // (2.235.0) King Crimson beside its user ("stand=king_crimson"): every half second, where it is drawn from them and its
+        // look and how long since Q; and its R ("KEY_R@n" taps it, "KEYDOWN_R@n"/"KEYUP_R@n" hold it), every other tick while one
+        // is on or its wound shows: the punch and the erased time as drawn here (CrimsonPunch.describe, CrimsonErase.describe),
+        // the prediction, the picture over the screen (CrimsonEraseHud.describe), the shake, the hole in the dummy as this
+        // client and as the server has it (open, run, bleeding, over; since, bleeding since, until), how many holes were drawn
+        // and in how many bodies cut, how much blood there is (drops, marks, bursts), the server's cast, and where the
+        // dummy stands from the user on the server and here (ahead of the way the user faced as the shot began, to the right, up), its health and its guard
+        if(mc.player!=null&&mc.world!=null&&dev.sangwoo.celestialfall.stand.StandManager.kingCrimson(mc.player)){
+            var ku=mc.player.getUuid();
+            if(age%10==0){
+                var l=dev.sangwoo.celestialfall.client.stand.CrimsonPresence.shown(ku);float[] st=dev.sangwoo.celestialfall.client.stand.CrimsonPresence.state(ku);
+                log.append(String.format(Locale.ROOT,"  king crimson at %d: %s; %s; stand out %s%n",age,dev.sangwoo.celestialfall.client.stand.CrimsonPresence.describe(mc.player,0),
+                    l==null?"not drawn":String.format(Locale.ROOT,"out %.2f, alpha %.2f, size %.2f, glow %.2f, %s",l.out,l.alpha,l.scale,l.glow,st==null?"no state":String.format(Locale.ROOT,"%.2f s since it %s",st[0],st[1]>0?"came out":"went back")),
+                    ((StandHolder)mc.player).botand$isStandOut()));
+            }
+            String kp=dev.sangwoo.celestialfall.client.stand.CrimsonPunch.describe(ku,0),ke=dev.sangwoo.celestialfall.client.stand.CrimsonErase.describe(ku,0);
+            var kd=mc.world.getEntityById(dummyId);String kw=dev.sangwoo.celestialfall.client.stand.CrimsonWound.describe(kd,0);
+            boolean on=kp!=null&&!kp.equals(crimsonPunchLast)||ke!=null&&!ke.equals(crimsonEraseLast)||!kw.equals("none");
+            if(on&&age%2==0){
+                String sv="no server";var server=mc.getServer();var f=net.minecraft.util.math.Vec3d.fromPolar(0,facing(opt("face",0)));var right=new net.minecraft.util.math.Vec3d(-f.z,0,f.x);
+                if(server!=null){
+                    var sp=server.getPlayerManager().getPlayer(ku);var sd=server.getOverworld().getEntityById(dummyId);
+                    long now=server.getOverworld().getTime();
+                    if(sp!=null)sv="server "+java.util.Arrays.toString(dev.sangwoo.celestialfall.stand.KingCrimsonErase.describe(sp))+" now "+now;
+                    if(sp!=null&&sd instanceof net.minecraft.entity.LivingEntity d){
+                        var o=d.getPos().subtract(sp.getPos());long[] w=dev.sangwoo.celestialfall.stand.KingCrimsonWound.state(d);
+                        sv+=String.format(Locale.ROOT,", dummy %.2f ahead %.2f right %.2f up, health %.1f, wound %s, guard %s",o.dotProduct(f),o.dotProduct(right),o.y,d.getHealth(),w==null?"none":(now-w[0])+"/"+(w[1]<0?"held":""+(now-w[1]))+"/"+(w[2]<0?"-":""+(w[2]-now)),
+                            d instanceof dev.sangwoo.celestialfall.training.TrainingDummyEntity t?t.guarding()?"up":"down":"-");
+                    }
+                }
+                String here="dummy not here";if(kd!=null){var o=kd.getPos().subtract(mc.player.getPos());here=String.format(Locale.ROOT,"here %.2f ahead %.2f right %.2f up",o.dotProduct(f),o.dotProduct(right),o.y);}
+                log.append(String.format(Locale.ROOT,"  crimson R at %d: punch %s (%s), erase %s, picture %s, shake %.2f/%.2f, hole %s (%d drawn, %d cut), blood %s; %s; %s%n",age,kp,dev.sangwoo.celestialfall.client.stand.CrimsonPunch.predictedDescribe(ku),ke,
+                    dev.sangwoo.celestialfall.client.stand.CrimsonEraseHud.describe(0),dev.sangwoo.celestialfall.client.stand.CrimsonPunch.shake(0),dev.sangwoo.celestialfall.client.stand.CrimsonErase.shake(0),kw,
+                    dev.sangwoo.celestialfall.client.stand.CrimsonWoundFeature.drawn,dev.sangwoo.celestialfall.client.stand.CrimsonWoundFeature.cut,java.util.Arrays.toString(dev.sangwoo.celestialfall.client.stand.CrimsonWound.blood()),sv,here));
+            }
+            crimsonPunchLast=kp;crimsonEraseLast=ke;
         }
         // (2.202.0) Stone Free's Y, the body come undone into thread and the sewing: every tick while either shows, both as
         // drawn here ("on,age,used,left,holes,open,ended,why" and "on,age,stitched,healed,stopped"), their predictions,

@@ -1,0 +1,584 @@
+package dev.sangwoo.celestialfall.client.stand;
+
+import dev.sangwoo.celestialfall.client.BotandCamera;
+import dev.sangwoo.celestialfall.client.MapClient;
+import dev.sangwoo.celestialfall.client.engine.EngineClient;
+import dev.sangwoo.celestialfall.combat.MotionPose;
+import dev.sangwoo.celestialfall.engine.CastPrediction;
+import dev.sangwoo.celestialfall.stand.KingCrimsonErase;
+import dev.sangwoo.celestialfall.stand.KingCrimsonLook;
+import dev.sangwoo.celestialfall.stand.KingCrimsonRules;
+import dev.sangwoo.celestialfall.stand.KingCrimsonStance;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.Vec3d;
+import static dev.sangwoo.celestialfall.client.stand.CrimsonPunch.smooth;
+import static dev.sangwoo.celestialfall.combat.MotionPose.*;
+
+/**
+ * King Crimson's R held, the time erased, on the client (2.235.0; the server's KingCrimsonErase judges it, and
+ * KingCrimsonRules has the user's words). R's key and its cooldown are {@link CrimsonPunch}'s. It begins here at once for
+ * its user (the combat engine's prediction), and everyone's are drawn from the server's word:
+ * <ul>
+ * <li>until time jumps the stand opens into the emperor's pose beside its user, the clock at its waist racing round to
+ * where it breaks; its user alone sees time go (the picture the user of this mod sent, over their whole screen:
+ * CrimsonEraseHud);
+ * <li>time has jumped: its user stands behind whom it was for, the stand between the two, its fist already on its way; where
+ * it stood, a red phantom of it crumbles. Whom it was for is where the time that is gone left them: everyone, they too,
+ * sees them there from one frame to the next;
+ * <li>its arm goes through the middle of their belly and holds them up off the ground, jerking, clutching at the arm that
+ * sticks out of them; halfway it drives it further in and they go limp; and it tears it out.
+ * </ul>
+ * A player it holds is kept there by their own client ({@link #drive}); the rest are drawn where they are to be
+ * ({@link #offset}). Told that it is over sooner (its user struck, the stand gone in), its arm slips out at once.
+ * <p>
+ * All of it goes by its own clock: {@link Erase#age} from the press, and from the jump on {@link Erase#since}, which begins
+ * as this client hears of the jump.
+ */
+public final class CrimsonErase {
+    /** Stopped short, seconds until the stand has let go of what it did, and is back at its user's shoulder. */
+    static final float CUT=.24f,CUT_BACK=.45f;
+    /** Seconds since the jump: it leaves the place behind them and is back at its user's shoulder (its arm out by then). */
+    static final float BACK_FROM=CrimsonMoves.TORN_OUT+.14f,BACK=CrimsonMoves.REST+.14f;
+    /** Its arm slipping out of them sooner than it was to: what is left of its track until then goes by in as long as this (seconds, at the most). */
+    static final float HURRIED=.09f;
+    /** How much further through them its arm is once it has driven it in (blocks, of CrimsonMoves.BEYOND's). */
+    static final float FURTHER=.14f;
+    /** The phantom left where it stood as time jumped: how long until it has crumbled (seconds), and how strong it is at first. */
+    static final float LEFT_LASTS=.5f,LEFT=.9f;
+    /** How hard it shakes the camera of its user and of whom it holds (degrees): its arm through them, driven further in, torn out; and how fast that dies away. */
+    static final float SHAKE_STAB=1.4f,SHAKE_DEEPER=.8f,SHAKE_TEAR=1.5f,SHAKE_TAU=.1f;
+    /** How long a cast here waits for the server's word of what is next before it is given up (seconds past when it was due). */
+    static final float LOST=2;
+
+    /** One as this client knows it. */
+    public static final class Erase {
+        public final long start;final long serverAge,received;final int seed;
+        /** Whom it is for (entity id), what they did in the time that was erased (KingCrimsonRules', -1 not told). */
+        int target=-1,act=-1;
+        /** Where they are from the jump on, and the way they face; where its user was and faced as time jumped; where they are from then on, and the way they look from there. */
+        Vec3d spot=Vec3d.ZERO,from=Vec3d.ZERO,to=Vec3d.ZERO;float yaw,fromYaw,lookYaw,lookPitch;
+        /** Its clock (seconds) as time jumped here (NaN: not yet); since then, when its arm went through them and came out again (NaN: not yet); its clock when it was over (NaN: it is not). */
+        double jumpAt=Double.NaN;float stabbedAt=Float.NaN,tornAt=Float.NaN,overAt=Float.NaN;
+        /** How it went (KingCrimsonErase's), and whether it was taken back here (the server never began it). */
+        int how;boolean undone;
+        /** How tall whom it is for is (blocks). */
+        float height=1.8f;
+        /** The stand as it was last drawn before the jump: where, facing, and its look (null: it was not). */
+        Vec3d leftAt;float leftYaw;KingCrimsonLook left;
+        /** Its fist's knuckles and its shoulder this frame (the world's), and the frame they were set in. */
+        Vec3d fist,shoulder;long frame=-1;
+        /** Whether its user's screen shows time going (CrimsonEraseHud: their own, and heard of as it began). */
+        boolean pictured;
+        /** Heard here: the time going (its user's alone), its arm going through them, further in, out. */
+        StandAttack.Heavy time;boolean timed,stabHeard,deeperHeard,tearHeard;
+        /** Which parts of its blood have been thrown here (CrimsonPunchFx). */
+        int thrown;
+        /** Drawn here as its user's key was held (the local player's): its press's tick here, the server's start once told (MIN_VALUE: not yet). */
+        boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE;
+        boolean is(long s){return start==s||serverStart==s;}
+        Erase(long start,long serverAge,long received,int seed){this.start=start;this.serverAge=serverAge;this.received=received;this.seed=seed;}
+        /** Seconds on its clock this frame, from its press on. */
+        public float age(float delta){return (serverAge+StandRush.ticks-received+Math.max(0,Math.min(1,delta)))/20f;}
+        /** Seconds since time jumped (NaN: it has not). */
+        public float since(float delta){return Double.isNaN(jumpAt)?Float.NaN:(float)(age(delta)-jumpAt);}
+        public boolean jumped(){return !Double.isNaN(jumpAt);}
+        public boolean over(){return !Float.isNaN(overAt);}
+        /** Whether its arm is through them now (it went through and is not out yet). */
+        public boolean in(){return !Float.isNaN(stabbedAt)&&Float.isNaN(tornAt);}
+        public boolean undone(){return undone;}
+        /** When it was over since the jump (NaN: it is not over, or it was before the jump). */
+        float overSince(){return over()&&jumped()?(float)(overAt-jumpAt):Float.NaN;}
+        /** Its clock as time jumped (seconds; NaN: not yet). */
+        public float jumpAt(){return (float)jumpAt;}
+        public float overAt(){return overAt;}
+        /**
+         * Seconds since it erased time, for the aura's clock (StandAuraLayer.Bearer.cut): from half a second before it as its
+         * press begins to 0 as time jumps, however long that takes here (its hand whirls round and waits at the last for it);
+         * over before it jumped, it breaks all the same.
+         */
+        public float cut(float delta){
+            if(undone)return KingCrimsonLook.NEVER;
+            float t=age(delta),u=since(delta);
+            if(!Float.isNaN(u))return u;
+            if(over())return t-overAt;
+            return Math.min(-.002f,-.5f*(1-t/(KingCrimsonRules.ERASE_JUMP/20f)));
+        }
+    }
+    private static final Map<UUID,Erase> ERASES=new HashMap<>();
+    /** The local player on its arm: until when they are kept there is up to the server's word. */
+    private static Erase holds;
+    private static Object world;
+    private static CrimsonPuppet phantom;
+    private CrimsonErase(){}
+
+    public static void initialize(){
+        ClientPlayNetworking.registerGlobalReceiver(KingCrimsonErase.EVENT,(mc,handler,b,response)->{
+            var w=new Word();w.type=b.readUnsignedByte();w.how=b.readUnsignedByte();
+            UUID user=b.readUuid();Identifier dimension=b.readIdentifier();
+            w.now=b.readLong();w.start=b.readLong();w.jumped=b.readLong();w.stabbed=b.readLong();w.torn=b.readLong();w.ready=b.readLong();
+            w.target=b.readInt();w.act=b.readByte();
+            w.spot=vec(b);w.yaw=b.readFloat();w.from=vec(b);w.fromYaw=b.readFloat();w.to=vec(b);w.lookYaw=b.readFloat();w.lookPitch=b.readFloat();
+            if(!finite(w.spot)||!finite(w.from)||!finite(w.to)||!Float.isFinite(w.yaw)||!Float.isFinite(w.fromYaw)||!Float.isFinite(w.lookYaw)||!Float.isFinite(w.lookPitch))return;
+            mc.execute(()->{
+                if(!MapClient.enabled()||mc.world==null||!mc.world.getRegistryKey().getValue().equals(dimension))return;
+                CrimsonPunch.changed(mc);changed(mc);
+                event(mc,user,w);
+            });
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->mc.execute(()->{clear(mc);world=null;}));
+        ClientTickEvents.END_CLIENT_TICK.register(CrimsonErase::tick);
+    }
+    private static Vec3d vec(net.minecraft.network.PacketByteBuf b){return new Vec3d(b.readDouble(),b.readDouble(),b.readDouble());}
+    private static boolean finite(Vec3d v){return Double.isFinite(v.x)&&Double.isFinite(v.y)&&Double.isFinite(v.z);}
+    /** The server's word of one: all there is to know of it (KingCrimsonErase.send). */
+    private static final class Word {int type,how,target,act;long now,start,jumped,stabbed,torn,ready;Vec3d spot,from,to;float yaw,fromYaw,lookYaw,lookPitch;}
+    private static void clear(MinecraftClient mc){
+        for(var e:ERASES.values())if(e.time!=null)mc.getSoundManager().stop(e.time);
+        ERASES.clear();holds=null;phantom=null;
+    }
+    /** Another world than what is kept here was of: all of it is let go. */
+    private static void changed(MinecraftClient mc){if(world==mc.world)return;clear(mc);world=mc.world;}
+
+    private static void event(MinecraftClient mc,UUID id,Word w){
+        CrimsonPunch.rest(id,w.ready,true);
+        var e=ERASES.get(id);
+        if(e==null||!e.is(w.start)){
+            if(w.type==KingCrimsonErase.OVER)return;
+            boolean own=CrimsonPunch.own(mc,id);
+            if(own&&w.type==KingCrimsonErase.ERASING){
+                // the local player's, predicted here: the one drawn here knows the server's start now
+                long here=CrimsonPunch.PREDICTION.began(w.start,mc.world.getTime());
+                if(here==CastPrediction.NONE)CrimsonPunch.PREDICTION.took(w.start,mc.world.getTime());
+                else if(e!=null&&e.here&&e.pressedAt==here){e.serverStart=w.start;e.undone=false;e.overAt=Float.NaN;tell(mc,id,e,w);return;}
+            }
+            if(e!=null&&e.time!=null)e.time.fade();
+            e=new Erase(w.start,w.now-w.start,StandRush.ticks,(int)(w.start*31+id.getLeastSignificantBits()));
+            e.pictured=CrimsonPunch.own(mc,id)&&w.now-w.start<6;
+            ERASES.put(id,e);
+        }
+        tell(mc,id,e,w);
+    }
+    /** What a word tells of {@code e} that was not known here yet. */
+    private static void tell(MinecraftClient mc,UUID id,Erase e,Word w){
+        e.target=w.target;e.act=w.act;e.spot=w.spot;e.yaw=w.yaw;e.from=w.from;e.fromYaw=w.fromYaw;e.to=w.to;e.lookYaw=w.lookYaw;e.lookPitch=w.lookPitch;
+        if(mc.world.getEntityById(e.target) instanceof LivingEntity l)e.height=l.getHeight();
+        if(w.jumped!=KingCrimsonErase.NEVER&&!e.jumped()){
+            boolean now=w.type==KingCrimsonErase.JUMPED;
+            // (as this client hears of it; one told of it later is as far on as they are)
+            e.jumpAt=e.age(0)-(now?0:(w.now-w.jumped)/20f);
+            if(now)jumped(mc,id,e);
+            if(mc.player!=null&&mc.player.getId()==e.target&&w.torn==KingCrimsonErase.NEVER)holds=e;
+        }
+        if(w.stabbed!=KingCrimsonErase.NEVER&&Float.isNaN(e.stabbedAt)&&e.jumped()){
+            boolean now=w.type==KingCrimsonErase.STABBED;
+            e.stabbedAt=now?e.since(0):(w.stabbed-w.jumped)/20f;if(!now)e.stabHeard=true;
+        }
+        if(w.torn!=KingCrimsonErase.NEVER&&Float.isNaN(e.tornAt)&&e.jumped()){
+            boolean now=w.type==KingCrimsonErase.TORN;
+            e.tornAt=now?e.since(0):(w.torn-w.jumped)/20f;e.how=w.how;if(!now)e.tearHeard=true;
+            if(holds==e)letGo(mc);
+        }
+        if(w.type==KingCrimsonErase.OVER&&!e.over()){
+            e.overAt=e.age(0);e.how=w.how;
+            if(holds==e)letGo(mc);
+            if(!e.jumped()&&e.time!=null)e.time.fade();
+        }
+    }
+    /** Time has jumped here: its user and whom it is for are where it left them from this frame on, and its user looks at them. */
+    private static void jumped(MinecraftClient mc,UUID id,Erase e){
+        var shown=CrimsonPresence.shown(id);var body=CrimsonPresence.lastDrawn(id);
+        if(shown!=null&&body!=null){e.left=new KingCrimsonLook();e.left.set(shown);e.leftAt=body.at();e.leftYaw=body.yaw();}
+        var user=mc.world.getPlayerByUuid(id);
+        if(user!=null&&!e.to.equals(e.from)){
+            if(user!=mc.player)put(user,e.to,e.lookYaw,e.lookPitch,true);
+            else{
+                // (the game has put its own player there; the camera has its own way of looking)
+                user.setBodyYaw(e.lookYaw);user.prevBodyYaw=e.lookYaw;user.setHeadYaw(e.lookYaw);user.prevHeadYaw=e.lookYaw;
+                BotandCamera.STATE.yaw=e.lookYaw;BotandCamera.STATE.pitch=MathHelper.clamp(e.lookPitch,-80,80);
+            }
+        }
+        var them=mc.world.getEntityById(e.target);
+        if(them instanceof LivingEntity l){
+            if(l!=mc.player)put(l,e.spot,e.yaw,l.getPitch(),false);
+            else{l.setBodyYaw(e.yaw);l.prevBodyYaw=e.yaw;}
+        }
+    }
+    /** {@code e} is there at once: not sliding there over the three ticks the game takes to bring a tracked body to its new place. */
+    private static void put(LivingEntity e,Vec3d at,float yaw,float pitch,boolean looks){
+        e.setPosition(at);e.resetPosition();
+        float face=looks||!(e instanceof PlayerEntity)?yaw:e.getYaw();
+        e.setYaw(face);e.prevYaw=face;e.setBodyYaw(yaw);e.prevBodyYaw=yaw;
+        if(looks||!(e instanceof PlayerEntity)){e.setHeadYaw(yaw);e.prevHeadYaw=yaw;e.setPitch(pitch);e.prevPitch=pitch;}
+        e.updateTrackedPositionAndAngles(at.x,at.y,at.z,face,e.getPitch(),1,false);
+    }
+    private static void letGo(MinecraftClient mc){
+        holds=null;var p=mc.player;if(p!=null)p.setVelocity(0,Math.min(0,p.getVelocity().y),0);
+    }
+
+    private static void tick(MinecraftClient mc){
+        if(mc.world==null)return;
+        changed(mc);
+        if(mc.isPaused())return;
+        ERASES.values().removeIf(e->{float t=e.age(0),u=e.since(0);return Float.isNaN(u)?t>(e.over()?e.overAt+4:KingCrimsonRules.ERASE_JUMP/20f+LOST+4):u>CrimsonMoves.REST+4;});
+        for(var entry:ERASES.entrySet()){
+            var e=entry.getValue();float t=e.age(0),u=e.since(0);
+            // the server's word of what comes next never came: it is over here
+            if(!e.over()&&(Float.isNaN(u)?t>KingCrimsonRules.ERASE_JUMP/20f+LOST:u>CrimsonMoves.REST+LOST)){e.overAt=t;if(holds==e)letGo(mc);}
+            sounds(mc,entry.getKey(),e,t,u);
+        }
+    }
+
+    // ───────────────────────────── what is heard ─────────────────────────────
+
+    /** The time going, for its user alone, with the picture of it (the recording of it the user of this mod sent; CrimsonEraseHud). */
+    static final String TIME="king_crimson_erase";static final float TIME_VOLUME=1f;
+    /** How long after its start that recording bursts, as the painting over the screen is torn open (tools/stand/cut_crimson_sounds.py), and so when it is begun (seconds after the press): its burst comes as time jumps, a tick or so after it is due (the server's word on its way). */
+    static final float TIME_BURST=.125f,TIME_FROM=KingCrimsonRules.ERASE_JUMP/20f+.03f-TIME_BURST;
+    /** Its arm through them, driven further in, torn out: recordings the mod had. */
+    static final float STAB_VOLUME=1f,DEEPER_VOLUME=.7f,TEAR_VOLUME=1f;
+    private static void sounds(MinecraftClient mc,UUID id,Erase e,float t,float u){
+        boolean mine=mc.player!=null&&mc.player.getUuid().equals(id);
+        if(mine&&!e.timed&&t+.026f>=TIME_FROM){
+            e.timed=true;
+            if(e.pictured&&!e.over()){
+                e.time=new StandAttack.Heavy(dev.sangwoo.celestialfall.CelestialFall.id(TIME),false,(float)dev.sangwoo.celestialfall.CelestialFall.CONFIG.effectVolume*TIME_VOLUME);
+                mc.getSoundManager().play(e.time);
+            }
+        }
+        if(Float.isNaN(u))return;
+        boolean ours=mine||mc.player!=null&&mc.player.getId()==e.target;
+        float volume=GoldSounds.volume(mc,ours,e.spot);
+        if(!e.stabHeard&&!Float.isNaN(e.stabbedAt)){
+            e.stabHeard=true;
+            GoldSounds.play(mc,"stand_arrow_stab",volume*STAB_VOLUME,.86f);GoldSounds.play(mc,"crazy_diamond_blood_splat",volume*STAB_VOLUME,1);
+        }
+        if(!e.deeperHeard&&e.in()&&u+.026f>=CrimsonMoves.DEEPER){
+            e.deeperHeard=true;GoldSounds.play(mc,"crazy_diamond_blood_flick",volume*DEEPER_VOLUME,.8f);
+        }
+        if(!e.tearHeard&&!Float.isNaN(e.tornAt)){
+            e.tearHeard=true;
+            GoldSounds.play(mc,"stand_arrow_swing",volume*TEAR_VOLUME,.8f);GoldSounds.play(mc,"crazy_diamond_blood_splat",volume*TEAR_VOLUME,.88f);
+        }
+    }
+
+    // ───────────────────────────── the stand ─────────────────────────────
+
+    /** Where on its track from the jump (CrimsonMoves.IMPALE) it is {@code u} seconds after it: it waits with its arm in them for the word that it is out, and one that comes sooner than it was due hurries it there. */
+    static float into(float u,float tornAt){
+        if(Float.isNaN(tornAt)||u<tornAt)return Math.min(u,CrimsonMoves.OUT);
+        float from=Math.min(tornAt,CrimsonMoves.OUT),left=CrimsonMoves.OUT-from,hurry=HURRIED*Math.min(1,left/.3f),k=u-tornAt;
+        return k<hurry?from+left*smooth(k/hurry):CrimsonMoves.OUT+k-hurry;
+    }
+    /** How much of what it was let go of short has it still, {@code u} seconds after the jump ({@code over}: when it was over; NaN: not). One whose arm was in them (torn out by then) tears it out to the end. */
+    private static float cutShort(Erase e,float u,float seconds){
+        float over=e.overSince();
+        return Float.isNaN(over)||!Float.isNaN(e.tornAt)?1:1-smooth((u-over)/seconds);
+    }
+    static float has(Erase e,float u){return (1-smooth((into(u,e.tornAt)-CrimsonMoves.REST+.2f)/.25f))*cutShort(e,u,CUT);}
+    /** How far from its user's shoulder at its place behind them it is (0 to 1): there at once, as time jumps. */
+    static float engage(Erase e,float u){return (1-smooth((into(u,e.tornAt)-BACK_FROM)/(BACK-BACK_FROM)))*cutShort(e,u,CUT_BACK);}
+    static boolean shows(Erase e,float t,float u){
+        if(t<0)return false;
+        if(Float.isNaN(u))return !e.over()||t<e.overAt+CUT;
+        float over=e.overSince();
+        if(!Float.isNaN(over)&&Float.isNaN(e.tornAt))return u<over+CUT_BACK;
+        return into(u,e.tornAt)<BACK;
+    }
+    /** What it has the stand do this frame: its stances over the pose it had, and its place. Returns whether it shows. */
+    static boolean pose(Erase e,PlayerEntity user,float delta,KingCrimsonLook look,GoldRush.Shape shape){
+        float t=e.age(delta),u=e.since(delta);if(!shows(e,t,u))return false;
+        if(Float.isNaN(u)){
+            float has=smooth(t/CrimsonPunch.TAKE)*(e.over()?1-smooth((t-e.overAt)/CUT):1);
+            CrimsonPunch.take(look,CrimsonMoves.ERASE,e.over()?Math.min(t,e.overAt):t,has);
+            return true;
+        }
+        float over=e.overSince(),into=into(!Float.isNaN(over)&&Float.isNaN(e.tornAt)?Math.min(u,over+.06f):u,e.tornAt);
+        CrimsonPunch.take(look,CrimsonMoves.IMPALE,into,has(e,u));
+        var at=place(e,u);float[] hips=hips(into,e.height);
+        shape.engage=engage(e,u);shape.inward=0;shape.lean=0;shape.pin(at,1);
+        shape.yaw=e.yaw;shape.ahead=(float)Math.hypot(hips[0],hips[1]);shape.side=(float)Math.toDegrees(Math.atan2(hips[1],hips[0]));
+        // (never down into the ground, with one so small that its arm would go over them)
+        shape.raise=(float)Math.max(hips[2]-StandPresence.UP,e.spot.y-at.y-StandPresence.UP+.02);
+        return true;
+    }
+    /** Where its feet are from those of whom its arm is through, {@code into} its track, {@code height} tall: {blocks ahead the way they face, to their right, up}. */
+    static float[] hips(float into,float height){
+        float k=smooth((into-CrimsonMoves.DEEPER+.05f)/.12f);
+        float[] a=CrimsonMoves.through(KingCrimsonStance.HELD),b=CrimsonMoves.through(KingCrimsonStance.DEEP,CrimsonMoves.BEYOND+FURTHER);
+        float[] out=new float[3];for(int i=0;i<3;i++)out[i]=-(a[i]+(b[i]-a[i])*k);
+        out[2]+=(float)CrimsonPunch.belly(height);return out;
+    }
+    /** Where whom it holds is {@code u} seconds after the jump: where time left them, and off their feet once its arm is through them; torn off it, where they were (their own flight goes on from there). */
+    static Vec3d place(Erase e,float u){
+        if(Float.isNaN(e.stabbedAt))return e.spot;
+        float held=Math.min(u,Float.isNaN(e.tornAt)?u:e.tornAt)-e.stabbedAt;
+        return e.spot.add(0,KingCrimsonRules.LIFT*KingCrimsonRules.lifted(held*20),0);
+    }
+    /** How much brighter its aura burns for it than at rest: gathering until time jumps, flaring as its arm goes through them, further in, and out. */
+    static float glow(Erase e,float delta){
+        float t=e.age(delta),u=e.since(delta);
+        if(Float.isNaN(u))return .9f*smooth(t/(KingCrimsonRules.ERASE_JUMP/20f))*(e.over()?1-smooth((t-e.overAt)/CUT):1);
+        float k=.9f*(1-smooth(u/.35f))+.25f*has(e,u);
+        if(!Float.isNaN(e.stabbedAt))k+=.55f*StandPunch.kick(u,e.stabbedAt,.2f);
+        if(e.in())k+=.3f*StandPunch.kick(u,CrimsonMoves.DEEPER,.18f);
+        if(!Float.isNaN(e.tornAt))k+=.55f*StandPunch.kick(u,e.tornAt,.2f);
+        return Math.min(1.2f,k);
+    }
+    /** Where its fist's knuckles and its shoulder are this frame, once its body is put where it stands (CrimsonPresence): for its light and the blood. */
+    static void drawn(Erase e,float delta,Vec3d at,float yaw,float scale){
+        float t=e.age(delta),u=e.since(delta);e.frame=CrimsonPunch.frames();
+        int skill=Float.isNaN(u)?CrimsonMoves.ERASE:CrimsonMoves.IMPALE;float into=Float.isNaN(u)?t:into(u,e.tornAt);
+        e.fist=CrimsonPunch.world(at,yaw,scale,CrimsonMoves.along(skill,into,false));
+        e.shoulder=CrimsonPunch.world(at,yaw,scale,CrimsonMoves.along(skill,into,true));
+    }
+    /** Whether its stand was drawn this frame (its {@code fist} and {@code shoulder} are this frame's). */
+    static boolean drawn(Erase e){return e.frame==CrimsonPunch.frames()&&e.fist!=null;}
+    /** The red phantoms left where a stand stood as time jumped, crumbling (CrimsonPresence, with the stands themselves). */
+    static void left(MinecraftClient mc,WorldRenderContext c){
+        if(ERASES.isEmpty()||mc.world==null)return;
+        float delta=c.tickDelta();
+        for(var e:ERASES.values()){
+            float u=e.since(delta);if(e.left==null||Float.isNaN(u)||u>LEFT_LASTS)continue;
+            if(phantom==null||phantom.getWorld()!=mc.world){phantom=new CrimsonPuppet(mc.world);phantom.bodiless=true;}
+            var look=phantom.look;look.set(e.left);look.alpha=1;look.shadow=0;look.glow=0;look.afterimage=false;
+            var shell=new KingCrimsonLook();shell.set(look);shell.alpha=LEFT*(1-smooth(u/LEFT_LASTS));
+            phantom.phantoms.clear();phantom.phantoms.add(shell);phantom.place(e.leftAt,e.leftYaw);
+            if(c.frustum()!=null&&!c.frustum().isVisible(CrimsonPresence.bounds(phantom)))continue;
+            CrimsonPresence.draw(phantom,e.leftAt,e.leftYaw,delta,c.camera().getPos(),c);
+        }
+    }
+
+    // ───────────────────────────── whom it holds ─────────────────────────────
+
+    /** The one that has {@code id} from the jump until it lets go of them, or is letting go of them now (null: none). */
+    static Erase holding(int id){
+        if(ERASES.isEmpty())return null;
+        for(var e:ERASES.values())if(e.target==id&&e.jumped()&&!(e.over()&&Float.isNaN(e.tornAt)))return e;
+        return null;
+    }
+    /**
+     * Call at the start of every client tick, before the player moves: the local player, whom time left somewhere and whose
+     * belly its arm is about to go through, is given the velocity that keeps them there, and lifts them as it holds them up;
+     * until the server's word lets go of them, or they die or ride.
+     */
+    public static void drive(MinecraftClient mc){
+        var p=mc.player;var e=holds;if(e==null)return;
+        if(p==null||mc.world==null){holds=null;return;}
+        if(mc.isPaused())return;
+        if(!p.isAlive()||p.hasVehicle()||p.getId()!=e.target||e.over()||p.getPos().squaredDistanceTo(e.spot)>16){letGo(mc);return;}
+        // (where they are to be as this tick ends)
+        var at=place(e,e.since(1));
+        p.setVelocity(at.x-p.getX(),at.y-p.getY(),at.z-p.getZ());p.setSprinting(false);p.fallDistance=0;
+    }
+    /** How far {@code en} is drawn from where the game has them this frame (null: no way), so that whom it holds is on its arm however their place comes over the line. */
+    public static Vec3d offset(Entity en,float delta){
+        if(ERASES.isEmpty()||en==null)return null;
+        var e=holding(en.getId());if(e==null)return null;
+        float u=e.since(delta);if(Float.isNaN(u))return null;
+        var off=place(e,u).subtract(en.getLerpedPos(delta));
+        if(!Float.isNaN(e.tornAt)){float k=1-smooth((u-e.tornAt)/.12f);if(k<=0)return null;off=off.multiply(k);}
+        return off.lengthSquared()<1e-8||off.lengthSquared()>36?null:off;
+    }
+    /** How strongly it has {@code e}'s one {@code u} seconds after the jump: their body turned to where it is to face, from the jump until a moment after its arm is out (0 to 1). */
+    private static float grip(Erase e,float u){return Float.isNaN(u)?0:Float.isNaN(e.tornAt)?1:1-smooth((u-e.tornAt)/.35f);}
+    /**
+     * Turns whom it holds as it has them (after the renderer's turn to where they face, before they are drawn): their back to
+     * it whichever way they look, and tipped about its arm, their chest thrown back as it goes through them and hanging
+     * forward over it after.
+     */
+    public static void turn(Entity en,float delta,float bodyYaw,MatrixStack m){
+        if(ERASES.isEmpty()||en==null)return;
+        var e=holding(en.getId());if(e==null)return;
+        float u=e.since(delta),grip=grip(e,u);if(grip<.001f)return;
+        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(MathHelper.wrapDegrees(bodyYaw-e.yaw)*grip));
+        float tip=tip(e,u);if(Math.abs(tip)<.01f)return;
+        double belly=CrimsonPunch.belly(en.getHeight());
+        m.translate(0,belly,0);
+        // (local +z is behind the body: a positive x turn tips the head back)
+        m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-tip));
+        m.translate(0,-belly,0);
+    }
+    /** How far forward their whole body hangs over its arm (degrees; back: negative). */
+    static float tip(Erase e,float u){
+        if(Float.isNaN(e.stabbedAt)||u<e.stabbedAt)return 0;
+        float v=u-e.stabbedAt,out=Float.isNaN(e.tornAt)?0:smooth((u-e.tornAt)/.3f);
+        float k=-13*smooth(v/.05f)*(1-smooth((v-.1f)/.32f))+11*smooth((v-.18f)/.5f);
+        float deep=CrimsonMoves.DEEPER-CrimsonMoves.STABS;
+        if(Float.isNaN(e.tornAt)||e.tornAt-e.stabbedAt>deep)k+=-12*DiamondRushHits.bump(v,deep,.16f)+5*smooth((v-deep-.1f)/.6f);
+        if(!Float.isNaN(e.tornAt))k-=9*DiamondRushHits.bump(u,e.tornAt,.12f);
+        return k*(1-out);
+    }
+    /**
+     * Their arms and legs (players and the training dummies, whose limbs are the motion rig's): flung back as its arm goes
+     * through them; clutching at it with both hands, quivering; jerked again as it drives it further in, and hanging limp;
+     * yanked back with it as it comes out, and doubled over.
+     */
+    public static MotionPose limbs(LivingEntity en,MotionPose pose,float delta){
+        if(ERASES.isEmpty()||en==null)return pose;
+        var e=holding(en.getId());if(e==null||Float.isNaN(e.stabbedAt))return pose;
+        float u=e.since(delta),v=u-e.stabbedAt;if(v<0)return pose;
+        float w=Float.isNaN(e.tornAt)?-1:u-e.tornAt;
+        if(w>.75f)return pose;
+        float time=(en.age+delta)/20f,deep=CrimsonMoves.DEEPER-CrimsonMoves.STABS;
+        boolean driven=v>deep&&(w<0||v-w>deep);
+        // hanging on it: clutching, and once driven further in, limp
+        MotionPose hang=MotionPose.blend(clutching(time,1-.45f*smooth((v-.3f)/.9f)),limp(time),driven?smooth((v-deep-.12f)/.5f):0);
+        // flung back as it goes through them, and again, less, as it is driven in
+        float flung=smooth(v/.045f)*(1-smooth((v-.13f)/.3f));
+        if(driven)flung=Math.max(flung,.7f*smooth((v-deep)/.05f)*(1-smooth((v-deep-.09f)/.28f)));
+        MotionPose p=MotionPose.blend(hang,pierced(time),flung);
+        if(w>=0){
+            p=MotionPose.blend(p,torn(),smooth(w/.05f));
+            p=MotionPose.blend(p,doubled(),smooth((w-.1f)/.18f));
+            p=MotionPose.blend(p,pose,smooth((w-.36f)/.39f));
+        }
+        return MotionPose.blend(pose,p,smooth(v/.03f));
+    }
+    /** Its arm has just gone through them from behind: the belly thrust out, the chest and the head thrown back, the arms and the legs flung back. */
+    static MotionPose pierced(float time){
+        float f1=(float)Math.sin(time*41),f2=(float)Math.sin(time*53+1.1f);
+        MotionPose p=new MotionPose();
+        p.rot(HEAD,-34+2*f1,4,3);
+        p.rot(BODY,-15,3,0);
+        p.rot(RIGHT_ARM,42+3*f2,0,46+3*f1).rot(LEFT_ARM,36+3*f1,0,-52-3*f2);
+        p.elbow[0]=-34;p.elbow[1]=-26;
+        p.rot(RIGHT_LEG,24,3,6).rot(LEFT_LEG,13,-3,-5);
+        p.knee[0]=38;p.knee[1]=26;
+        return p;
+    }
+    /** Up off their feet on it: bowed over it, both hands at the arm sticking out of their belly, quivering ({@code strain}), the legs kicking a little. */
+    static MotionPose clutching(float time,float strain){
+        float f1=(float)Math.sin(time*37),f2=(float)Math.sin(time*29+1.7f),a=(float)Math.sin(time*5.3f),b=(float)Math.sin(time*4.1f+1.2f);
+        MotionPose p=new MotionPose();
+        p.rot(HEAD,24+5*b+2.5f*f1*strain,5*a,3*f2*strain);
+        p.rot(BODY,12+1.5f*b+.9f*f2*strain,1.2f*f1*strain,1.5f*a);
+        // (their hands on its arm where it comes out of them: S/v235/reach.py's angles)
+        p.rot(RIGHT_ARM,-13+1.6f*f1*strain,-46,14+1.4f*f2*strain).rot(LEFT_ARM,5+1.6f*f2*strain,47,-4-1.4f*f1*strain);
+        p.elbow[0]=-72+2.2f*f2*strain;p.elbow[1]=-95+2.2f*f1*strain;
+        p.rot(RIGHT_LEG,-6+13*a*strain,2,4).rot(LEFT_LEG,4-11*a*strain,-2,-4);
+        p.knee[0]=22+14*b*strain;p.knee[1]=16-12*b*strain;
+        return p;
+    }
+    /** All strength gone: hanging over it, the head down, the arms and the legs straight down, swaying a little. */
+    static MotionPose limp(float time){
+        float a=(float)Math.sin(time*2.7f),b=(float)Math.sin(time*2.1f+.9f),f=(float)Math.sin(time*31)*(.5f+.5f*(float)Math.sin(time*3.3f));
+        MotionPose p=new MotionPose();
+        p.rot(HEAD,43+2.5f*b,3*a,4+2*a);
+        p.rot(BODY,20+1.5f*b,1.5f*a,2);
+        // (straight down whatever way they are bowed)
+        p.rot(RIGHT_ARM,-26+3.5f*a+f,0,5+1.5f*b).rot(LEFT_ARM,-23+3.5f*b-f,0,-6-1.5f*a);
+        p.elbow[0]=-7-2*b;p.elbow[1]=-10-2*a;
+        p.rot(RIGHT_LEG,-3+2.5f*b,1,3).rot(LEFT_LEG,-9-2.5f*a,-1,-3);
+        p.knee[0]=12+2*a;p.knee[1]=19+2*b;
+        return p;
+    }
+    /** Its arm is being torn out behind them: the belly dragged back with it, the arms and the legs left ahead. */
+    static MotionPose torn(){
+        MotionPose p=new MotionPose();
+        p.rot(HEAD,30,0,2);p.rot(BODY,30,0,2);
+        p.rot(RIGHT_ARM,-84,0,14).rot(LEFT_ARM,-76,0,-16);
+        p.elbow[0]=-14;p.elbow[1]=-20;
+        p.rot(RIGHT_LEG,-34,2,4).rot(LEFT_LEG,-24,-2,-4);
+        p.knee[0]=22;p.knee[1]=16;
+        return p;
+    }
+    /** Down off it: doubled over, one hand on the hole, the knees giving. */
+    static MotionPose doubled(){
+        MotionPose p=new MotionPose();
+        p.rot(HEAD,16,0,0);p.rot(BODY,30,0,4);
+        p.rot(RIGHT_ARM,-13,-46,14).rot(LEFT_ARM,-20,0,-9);
+        p.elbow[0]=-80;p.elbow[1]=-22;
+        p.rot(RIGHT_LEG,-30,3,3).rot(LEFT_LEG,-8,-3,-3);
+        p.knee[0]=44;p.knee[1]=36;p.bob=1.5f;
+        return p;
+    }
+
+    // ───────────────────────────── the camera ─────────────────────────────
+
+    /** How hard this client's camera shakes for these now (degrees, 0 if none; KagenoCamera): its user's and of whom it holds. */
+    public static float shake(float delta){
+        var mc=MinecraftClient.getInstance();if(mc.player==null||ERASES.isEmpty())return 0;
+        float most=0;
+        for(var entry:ERASES.entrySet()){
+            var e=entry.getValue();
+            if(!entry.getKey().equals(mc.player.getUuid())&&e.target!=mc.player.getId())continue;
+            float u=e.since(delta);if(Float.isNaN(u)||Float.isNaN(e.stabbedAt))continue;
+            most=Math.max(most,SHAKE_STAB*DiamondRushHits.bump(u,e.stabbedAt,SHAKE_TAU));
+            if(Float.isNaN(e.tornAt)||e.tornAt>CrimsonMoves.DEEPER)most=Math.max(most,SHAKE_DEEPER*DiamondRushHits.bump(u,CrimsonMoves.DEEPER,SHAKE_TAU));
+            if(!Float.isNaN(e.tornAt))most=Math.max(most,SHAKE_TEAR*DiamondRushHits.bump(u,e.tornAt,SHAKE_TAU));
+        }
+        return most;
+    }
+
+    // ───────────────────────────── what others ask ─────────────────────────────
+
+    public static Erase of(UUID id){return ERASES.get(id);}
+    static Map<UUID,Erase> all(){return ERASES;}
+    private static Erase own(){var p=MinecraftClient.getInstance().player;return p==null?null:ERASES.get(p.getUuid());}
+    /** Whether the local player's is on, from the time beginning to go until they are free again: they do nothing else (CombatClient.actionLocked). */
+    public static boolean localErasing(){var e=own();return e!=null&&!e.over()&&!e.undone;}
+    /** Whether it roots the local player where they stand now (from the jump until its arm is out). */
+    public static boolean localRooted(){var e=own();return e!=null&&!e.over()&&!e.undone&&e.jumped()&&Float.isNaN(e.tornAt);}
+    /** Whether the local player is on its arm, or about to be: their keys do nothing. */
+    public static boolean localHeld(){return holds!=null;}
+    /** Whether the local player's own feet are not theirs to move now: its user behind whom it holds, or the one it holds (BotandCamera.input). */
+    public static boolean movementLocked(){return localRooted()||localHeld();}
+    /** For the checks: this player's as "age,since the jump,stabbed,torn,over,target,what they did", or null. */
+    public static String describe(UUID id,float delta){
+        var e=ERASES.get(id);if(e==null)return null;
+        return String.format(java.util.Locale.ROOT,"%.2f,%.2f,%.2f,%.2f,%.2f,%d,%d",e.age(delta),e.since(delta),e.stabbedAt,e.tornAt,e.overAt,e.target,e.act);
+    }
+
+    // ───────────────────────────── R held ─────────────────────────────
+
+    /** Whom the local player looks at, as this client sees them (the server's KingCrimsonErase.looked, as they stand here now), or null. */
+    static LivingEntity looked(MinecraftClient mc){
+        var p=mc.player;if(p==null||mc.world==null)return null;
+        Vec3d eye=p.getEyePos(),l=p.getRotationVec(1);LivingEntity best=null;double least=Double.MAX_VALUE;
+        for(var e:mc.world.getEntitiesByClass(LivingEntity.class,new Box(eye,eye).expand(KingCrimsonRules.ERASE_REACH+2),e->e!=p&&e.isAlive()&&!e.isSpectator()&&e.canHit()
+            &&!(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity)&&!(e instanceof dev.sangwoo.celestialfall.stand.GoldTreeEntity)&&!(e instanceof dev.sangwoo.celestialfall.stand.GoldFlyEntity)
+            &&!(e instanceof PlayerEntity q&&dev.sangwoo.celestialfall.map.VanillaMode.on(q)))){
+            Vec3d at=e.getPos();
+            double off=KingCrimsonRules.chooses(KingCrimsonRules.looks(eye.x,eye.y,eye.z,l.x,l.y,l.z,at.x,at.y,at.y+e.getHeight(),at.z,e.getWidth()*.5),Math.hypot(at.x-eye.x,at.z-eye.z));
+            if(Double.isNaN(off)||off>=least||!p.canSee(e))continue;
+            least=off;best=e;
+        }
+        return best;
+    }
+    /** R held here long enough: the time begins to go at once if it may and there is someone for it (the cooldown's edge left to the server). What it did (CastPrediction). */
+    static int predict(MinecraftClient mc){
+        var pl=mc.player;long now=mc.world.getTime();UUID id=pl.getUuid();
+        var e=CrimsonPunch.free(mc)?looked(mc):null;
+        int did=CrimsonPunch.PREDICTION.press(now,e!=null,GoldCasts.ready(CrimsonPunch.ready(id)));
+        if(GoldCasts.started(did)){
+            changed(mc);
+            var old=ERASES.get(id);if(old!=null&&old.time!=null)old.time.fade();
+            var n=new Erase(now,0,StandRush.ticks,(int)(now*31+id.getLeastSignificantBits()));
+            n.here=n.pictured=true;n.pressedAt=now;n.target=e.getId();n.height=e.getHeight();n.spot=e.getPos();n.from=n.to=pl.getPos();n.yaw=e.getBodyYaw();
+            ERASES.put(id,n);
+        }
+        return did;
+    }
+    /** One predicted here that the server never began ({@code start}: its press's tick here): it is let go of. */
+    static void undo(long start){
+        var e=own();
+        if(e==null||!e.here||e.pressedAt!=start||e.serverStart!=Long.MIN_VALUE)return;
+        e.undone=true;if(!e.over())e.overAt=e.age(0);
+        if(e.time!=null)e.time.fade();
+    }
+}

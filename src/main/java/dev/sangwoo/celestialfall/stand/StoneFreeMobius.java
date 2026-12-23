@@ -147,7 +147,7 @@ public final class StoneFreeMobius {
         if(STATES.isEmpty())return false;
         var s=STATES.get(p.getUuid());
         if(s==null||!s.on||s.world!=p.getServerWorld()||!p.isAlive()||p.isSpectator())return false;
-        if(source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)||StoneFreeSever.dripping())return false;
+        if(source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)||StoneFreeSever.dripping()||KingCrimsonWound.dripping())return false;
         var striker=source.getAttacker();
         if(striker==null||striker==p)return false;
         float take=Float.isFinite(amount)?Math.max(0,amount):0;

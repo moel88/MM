@@ -46,7 +46,11 @@ public abstract class InGameHudMixin {
      */
     @Inject(method="render",at=@At("HEAD"))
     private void botand$bloodUnderHud(DrawContext context,float delta,CallbackInfo ci) {
-        if(!CinematicDirector.isActive()&&!dev.sangwoo.celestialfall.client.title.TitleMapCamera.active())dev.sangwoo.celestialfall.client.stand.DiamondBloodHud.render(delta);
+        if(!CinematicDirector.isActive()&&!dev.sangwoo.celestialfall.client.title.TitleMapCamera.active()){
+            dev.sangwoo.celestialfall.client.stand.DiamondBloodHud.render(delta);
+            // (2.235.0) King Crimson's R held: time going, over its user's screen
+            dev.sangwoo.celestialfall.client.stand.CrimsonEraseHud.render(delta);
+        }
     }
     @Inject(method="render",at=@At("HEAD"),cancellable=true)
     private void celestialfall$hideHud(DrawContext context,float delta,CallbackInfo ci) {

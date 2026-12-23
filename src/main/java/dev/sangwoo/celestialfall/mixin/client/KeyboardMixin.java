@@ -23,6 +23,8 @@ public abstract class KeyboardMixin {
         // (2.200.0) Stone Free's R: its strong punch on a string
         if(dev.sangwoo.celestialfall.client.stand.StonePunch.key(window,key,action,modifiers)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.client.stand.StoneBody.key(window,key,action,modifiers)){ci.cancel();return;}
+        // (2.235.0) King Crimson's R: tapped its strong punch, held the time erased
+        if(dev.sangwoo.celestialfall.client.stand.CrimsonPunch.key(window,key,action,modifiers)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.client.stand.StoneSever.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.208.0) Stone Free's H: the net drawn tight
         // (2.210.0) Stone Free's H is the Möbius strip (the lasso is the OP command's only)

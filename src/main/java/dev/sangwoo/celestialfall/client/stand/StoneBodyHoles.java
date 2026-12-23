@@ -24,12 +24,17 @@ import org.joml.Matrix4f;
  * Where the body cannot be drawn that way (a shader pack draws bodies its own way; a glowing outline or the aura's mask,
  * which gather bodies up and draw them later), it is drawn whole and StoneBodyFeature lays a dark ground in each hole
  * instead.
+ * <p>
+ * (2.235.0) The round hole King Crimson's arm leaves through a belly ({@link CrimsonWound}) is cut the same way, out of any
+ * player's body and out of a training dummy's ({@link #tellDummy}); its flesh and its blood are CrimsonWoundFeature's.
  */
 public final class StoneBodyHoles {
     private static net.minecraft.client.gl.ShaderProgram shader;
     /** Whether the body being drawn now is drawn cut (the mixin's word to the feature drawn after it). */
     private static boolean cutting;
     private static final float[] AT=new float[2],EIGHT=new float[3];
+    /** How many holes one body can have at once: the four of Stone Free's (its H's loops, or its Y's), and King Crimson's. */
+    static final int SLOTS=5;
     private StoneBodyHoles(){}
 
     public static void initialize(){
@@ -51,6 +56,8 @@ public final class StoneBodyHoles {
     }
     /** (2.203.0) Whether this player's body is thread this frame: undone at all, or a hole still open in it. */
     public static boolean thread(AbstractClientPlayerEntity player,float delta){
+        // (2.235.0) or King Crimson's arm has gone through it
+        if(CrimsonWound.open(player,delta)>.01f)return true;
         // (2.210.0) or its H's Möbius strip on it: its eights' holes open, or the body come undone for it a moment
         if(StoneMobius.holes(player.getUuid(),delta)>.01f||StoneMobius.chest(player.getUuid(),delta)>.002f)return true;
         var body=StoneBody.of(player.getUuid());
@@ -72,6 +79,9 @@ public final class StoneBodyHoles {
         var mat=shader.getUniform("HoleMat");if(mat!=null)mat.set(inverse);
         var body=StoneBody.of(player.getUuid());
         int n=0;
+        // (2.235.0) King Crimson's, round, first
+        float through=CrimsonWound.open(player,delta);
+        if(through>.01f){var u=shader.getUniform("Hole0");if(u!=null)u.set(0f,CrimsonWound.DOWN,CrimsonWound.RADIUS*through,-1f);n++;}
         // (2.203.0) how far the body is undone into thread, its clock, a blow's pulse, and how far round an arm is on the skin
         var thread=shader.getUniform("Thread");
         if(thread!=null){
@@ -87,7 +97,7 @@ public final class StoneBodyHoles {
         float open=StoneMobius.holes(player.getUuid(),delta);
         if(strip!=null&&open>.01f){
             float size=Math.min(strip.size(strip.age(delta)),1.04f);
-            for(int k=0;k<StoneEight.HOLES&&n<4;k++){
+            for(int k=0;k<StoneEight.HOLES&&n<SLOTS;k++){
                 StoneEight.hole(k,size,EIGHT);
                 float radius=EIGHT[2]*open;if(radius<=.002f)continue;
                 // (the torso's own measure: x to its left, y down from the neck; the strip's is its right and up from the chest;
@@ -100,7 +110,7 @@ public final class StoneBodyHoles {
         if(body!=null){
             float t=body.age(delta);
             for(var h:body.holes()){
-                if(n>=4)break;
+                if(n>=SLOTS)break;
                 float o=h.shows(t)?h.open(t):0;if(o<=.01f)continue;
                 StoneBodyShapes.centre(h.pass,h.seed,h.height(),AT);
                 var u=shader.getUniform("Hole"+n);
@@ -108,8 +118,23 @@ public final class StoneBodyHoles {
                 n++;
             }
         }
-        for(;n<4;n++){var u=shader.getUniform("Hole"+n);if(u!=null)u.set(0f,0f,0f,0f);}
+        for(;n<SLOTS;n++){var u=shader.getUniform("Hole"+n);if(u!=null)u.set(0f,0f,0f,0f);}
     }
+    /**
+     * (2.235.0) The same for a training dummy, whose body is GeckoLib's: {@code torso} its torso bone's own matrix as it is
+     * drawn (blocks, up from its feet), {@code open} how far King Crimson's hole is open in it.
+     */
+    static void tellDummy(Matrix4f torso,float open){
+        if(shader==null)return;
+        var mat=shader.getUniform("HoleMat");if(mat!=null)mat.set(new Matrix4f(torso).invert());
+        var thread=shader.getUniform("Thread");if(thread!=null)thread.set(0f,0f,0f,16f);
+        for(int n=0;n<SLOTS;n++){
+            var u=shader.getUniform("Hole"+n);if(u==null)continue;
+            if(n==0)u.set(0f,CrimsonWound.NECK-CrimsonWound.DOWN,CrimsonWound.RADIUS*open,-1f);else u.set(0f,0f,0f,0f);
+        }
+    }
+    /** The layer that cuts, over a picture on a skin's layout ({@link #tell} or {@link #tellDummy} before it is drawn). */
+    static RenderLayer over(Identifier picture){return Layer.OF.apply(picture);}
     /** Whether bodies are being gathered for the aura's mask now (drawn later, all at once: none of them is cut). */
     public static boolean masked(){return StandAuraLayer.masking;}
     /** For the checks: how many bodies have been drawn cut since the game started, and whether the program that cuts them is here. */

@@ -34,6 +34,8 @@ public final class TrainingDummyEntity extends PathAwareEntity implements Monste
     private final DummyKind kind;
     private final CombatState combat=new CombatState();
     private long nextCombo;
+    /** (2.235.0) Until when one that keeps none has its guard up (raiseGuard). */
+    private long raisedUntil;
 
     public TrainingDummyEntity(EntityType<? extends TrainingDummyEntity> type,World world,DummyKind kind) {
         super(type,world);this.kind=kind;setPersistent();setCanPickUpLoot(false);
@@ -91,7 +93,7 @@ public final class TrainingDummyEntity extends PathAwareEntity implements Monste
         }
         if(kind!=DummyKind.ATTACK) {
             getNavigation().stop();setForwardSpeed(0);
-            combat.guard(kind==DummyKind.GUARD,now);combat.tick(now);syncCombat();return;
+            combat.guard(kind==DummyKind.GUARD||now<raisedUntil,now);combat.tick(now);syncCombat();return;
         }
         PlayerEntity target=getWorld().getClosestPlayer(getX(),getY(),getZ(),8,
             e->e instanceof PlayerEntity p&&p.isAlive()&&!p.isSpectator());
@@ -165,6 +167,16 @@ public final class TrainingDummyEntity extends PathAwareEntity implements Monste
     public void incapacitate(int ticks,int slowTicks,double slow){
         long now=getWorld().getTime();combat.incapacitate(now,ticks,slowTicks,slow);getNavigation().stop();
         nextCombo=Math.max(nextCombo,combat.disabledUntil+12);syncCombat();
+    }
+    /**
+     * (2.235.0) Its guard goes up now until {@code until}, whatever kind it is (in the time King Crimson erases: KingCrimsonErase);
+     * not one that attacks, nor while it can do nothing. Returns whether it is up.
+     */
+    public boolean raiseGuard(long until){
+        long now=getWorld().getTime();
+        if(kind==DummyKind.ATTACK||HitStun.stunned(this)||combat.locked(now))return false;
+        raisedUntil=until;combat.guard(true,now);syncCombat();
+        return combat.guarding;
     }
     /** (2.134.0) Glitched (CombatManager.seal, X Chara's great X slash): it raises no guard for {@code ticks} (its guard, if up, goes down now). */
     public void seal(int ticks){if(combat.seal(getWorld().getTime(),ticks))syncCombat();}

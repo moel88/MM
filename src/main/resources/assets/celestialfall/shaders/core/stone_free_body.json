@@ -35,6 +35,7 @@
         { "name": "Hole1", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
         { "name": "Hole2", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
         { "name": "Hole3", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "Hole4", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
         { "name": "Thread", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 16.0 ] }
     ]
 }

@@ -38,6 +38,8 @@ public abstract class PlayerEntityRendererMixin extends LivingEntityRenderer<Abs
         botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.boss.BossOutfitFeature((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this));
         // the stand arrow in the hands and the chest (2.70.0)
         botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.StandArrowFeature((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this));
+        // (2.235.0) the round hole King Crimson's arm left through a belly, and the blood round it
+        botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.CrimsonWoundFeature((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this));
         // (2.173.0) Crazy Diamond's blood on whom its splash struck
         botand$mapFeatures.add(new dev.sangwoo.celestialfall.client.stand.DiamondBloodFeature((net.minecraft.client.render.entity.PlayerEntityRenderer)(Object)this));
         // (2.181.0) where the hand out of its rock is drawn (the last shot of its beatdown looks at it)

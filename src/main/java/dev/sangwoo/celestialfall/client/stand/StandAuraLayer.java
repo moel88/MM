@@ -114,8 +114,11 @@ public final class StandAuraLayer {
      * it erased time itself (below zero: before it; NEVER: it does not), which breaks the clock in King Crimson's.
      */
     record Bearer(Entity body,int kind,float strength,Look look,float turned,float flare,int owner,Vec3d off,float cut){
-        static Bearer stand(Entity body,Entity user,float strength,Look look,float turned,float flare){return new Bearer(body,STAND,strength,look,turned,flare,user.getId(),Vec3d.ZERO,NEVER);}
-        static Bearer user(Entity user,float strength,Look look,float turned,float flare){return new Bearer(user,USER,strength,look,turned,flare,user.getId(),Vec3d.ZERO,NEVER);}
+        static Bearer stand(Entity body,Entity user,float strength,Look look,float turned,float flare){return stand(body,user,strength,look,turned,flare,Vec3d.ZERO,NEVER);}
+        static Bearer user(Entity user,float strength,Look look,float turned,float flare){return user(user,strength,look,turned,flare,NEVER);}
+        /** (2.235.0) The same, its body glided {@code off} from where it stands, {@code cut} seconds after time was erased (King Crimson: CrimsonPresence). */
+        static Bearer stand(Entity body,Entity user,float strength,Look look,float turned,float flare,Vec3d off,float cut){return new Bearer(body,STAND,strength,look,turned,flare,user.getId(),off,cut);}
+        static Bearer user(Entity user,float strength,Look look,float turned,float flare,float cut){return new Bearer(user,USER,strength,look,turned,flare,user.getId(),Vec3d.ZERO,cut);}
         static Bearer glow(Entity body,float strength){return new Bearer(body,GLOW,strength,null,0,0,body.getId(),Vec3d.ZERO,NEVER);}
         /** (2.234.0) A stand's figure, nobody's: wrapped alone. */
         static Bearer figure(Entity body,float strength,Look look,float flare,Vec3d off,float cut){return new Bearer(body,STAND,strength,look,0,flare,body.getId(),off,cut);}

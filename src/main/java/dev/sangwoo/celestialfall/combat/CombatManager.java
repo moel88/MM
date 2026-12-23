@@ -212,6 +212,8 @@ public final class CombatManager {
         if(dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.holding(p))return true;
         // (2.208.0) Stone Free's H, from the press until the squeeze: held where they stand, the web's middle
         if(dev.sangwoo.celestialfall.stand.StoneFreeLasso.holding(p))return true;
+        // (2.235.0) erasing time with King Crimson's R held, until its arm is out of them; or the one whose belly that arm is in
+        if(dev.sangwoo.celestialfall.stand.KingCrimsonErase.erasing(p)||dev.sangwoo.celestialfall.stand.KingCrimsonErase.held(p))return true;
         // (2.109.0) glowing before a skill with a cutscene is cast (CutsceneGlow): they may only walk
         if(CutsceneGlow.glowing(p))return true;
         var e=STATES.get(p.getUuid());if(e==null)return false;
@@ -225,7 +227,8 @@ public final class CombatManager {
         if(HitStun.stunned(p)||dev.sangwoo.celestialfall.stand.KagenoManager.busy(p)||dev.sangwoo.celestialfall.isosang.IsosangAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaAttack.busy(p)||dev.sangwoo.celestialfall.xchara.XCharaHeal.busy(p)||dev.sangwoo.celestialfall.stand.StarPlatinumRush.rushing(p)
             ||dev.sangwoo.celestialfall.stand.StarPlatinumInhale.inhaling(p)||dev.sangwoo.celestialfall.stand.GoldExperienceHeal.selfing(p)||dev.sangwoo.celestialfall.stand.StoneFreeBody.sewing(p)||dev.sangwoo.celestialfall.stand.StarPlatinumBeatdown.involved(p)||dev.sangwoo.celestialfall.stand.StandArrow.stabbing(p)
             ||CutsceneGlow.glowing(p)||dev.sangwoo.celestialfall.xchara.XCharaUltimate.involved(p)||dev.sangwoo.celestialfall.samurai.SamuraiUltimate.involved(p)
-            ||dev.sangwoo.celestialfall.stand.GoldExperienceTree.holding(p)||dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.held(p)||dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.holding(p)||dev.sangwoo.celestialfall.stand.StoneFreeLasso.holding(p))return true;
+            ||dev.sangwoo.celestialfall.stand.GoldExperienceTree.holding(p)||dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.held(p)||dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.holding(p)||dev.sangwoo.celestialfall.stand.StoneFreeLasso.holding(p)
+            ||dev.sangwoo.celestialfall.stand.KingCrimsonErase.erasing(p)||dev.sangwoo.celestialfall.stand.KingCrimsonErase.held(p))return true;
         var e=STATES.get(p.getUuid());return e!=null&&e.entityId==p.getId()&&e.dimension.equals(p.getWorld().getRegistryKey().getValue())&&e.state.locked(p.getWorld().getTime());
     }
     /**
@@ -250,6 +253,8 @@ public final class CombatManager {
     /** (2.210.0) Whether {@code e} is untouchable from its evasive now, as {@link #untouchable} was until the Möbius strip: no harm of any kind lands on it but the void's and /kill's. */
     public static boolean evading(LivingEntity e) {
         if(!(e instanceof ServerPlayerEntity p)||!dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld()))return false;
+        // (2.235.0) or they are outside of the time King Crimson erases for them (its R held, until time jumps)
+        if(dev.sangwoo.celestialfall.stand.KingCrimsonErase.outside(p))return true;
         var x=STATES.get(p.getUuid());return x!=null&&x.entityId==p.getId()&&x.state.untouchable(p.getWorld().getTime());
     }
     /**
@@ -262,7 +267,9 @@ public final class CombatManager {
     public static boolean evadeValid(ServerPlayerEntity p) {
         return dev.sangwoo.celestialfall.map.MapGate.enabled(p.getWorld())&&p.isAlive()&&!p.isSpectator()&&!p.hasVehicle()&&!p.isSleeping()&&!p.isFallFlying()
             &&!cinematic(p)&&!dev.sangwoo.celestialfall.xchara.XCharaPull.caught(p)&&!dev.sangwoo.celestialfall.stand.StarPlatinumInhale.held(p)
-            &&!dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.out(p)&&!dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.held(p);
+            &&!dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.out(p)&&!dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.held(p)
+            // (2.235.0) nor on King Crimson's arm, a grab, nor its user while it holds someone
+            &&!dev.sangwoo.celestialfall.stand.KingCrimsonErase.held(p)&&!dev.sangwoo.celestialfall.stand.KingCrimsonErase.erasing(p);
     }
     /**
      * Incapacitates whoever a blow struck (2.60.0: Star Platinum's Star Finger, user request: "맞추면 2초 95% 슬로우 +
@@ -288,7 +295,7 @@ public final class CombatManager {
         }
         long now=p.getWorld().getTime();var s=state(p);
         s.incapacitate(now,ticks,slowTicks,slow);
-        dev.sangwoo.celestialfall.stand.StarPlatinumAttack.struck(p);dev.sangwoo.celestialfall.stand.StarPlatinumRush.struck(p);dev.sangwoo.celestialfall.stand.GoldExperienceHeal.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeBody.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeSever.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeLasso.struck(p);
+        dev.sangwoo.celestialfall.stand.StarPlatinumAttack.struck(p);dev.sangwoo.celestialfall.stand.StarPlatinumRush.struck(p);dev.sangwoo.celestialfall.stand.GoldExperienceHeal.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeBody.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeSever.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeLasso.struck(p);dev.sangwoo.celestialfall.stand.KingCrimsonErase.struck(p);
         dev.sangwoo.celestialfall.stand.StarPlatinumInhale.struck(p);dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.struck(p);
         dev.sangwoo.celestialfall.stand.KagenoManager.disable(p);dev.sangwoo.celestialfall.isosang.IsosangAttack.struck(p);dev.sangwoo.celestialfall.xchara.XCharaAttack.struck(p);dev.sangwoo.celestialfall.xchara.XCharaHeal.struck(p);
         p.clearActiveItem();p.setSprinting(false);if(p.currentScreenHandler!=p.playerScreenHandler)p.closeHandledScreen();
@@ -353,7 +360,7 @@ public final class CombatManager {
         }
         var s=state(p);
         s.stagger(now,until,Stagger.SLOW);
-        dev.sangwoo.celestialfall.stand.StarPlatinumAttack.struck(p);dev.sangwoo.celestialfall.stand.StarPlatinumRush.struck(p);dev.sangwoo.celestialfall.stand.GoldExperienceHeal.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeBody.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeSever.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeLasso.struck(p);
+        dev.sangwoo.celestialfall.stand.StarPlatinumAttack.struck(p);dev.sangwoo.celestialfall.stand.StarPlatinumRush.struck(p);dev.sangwoo.celestialfall.stand.GoldExperienceHeal.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeBody.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeSever.struck(p);dev.sangwoo.celestialfall.stand.StoneFreeLasso.struck(p);dev.sangwoo.celestialfall.stand.KingCrimsonErase.struck(p);
         dev.sangwoo.celestialfall.stand.StarPlatinumInhale.struck(p);dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.struck(p);
         dev.sangwoo.celestialfall.stand.KagenoManager.disable(p);dev.sangwoo.celestialfall.isosang.IsosangAttack.struck(p);dev.sangwoo.celestialfall.xchara.XCharaAttack.struck(p);dev.sangwoo.celestialfall.xchara.XCharaHeal.struck(p);
         p.clearActiveItem();p.setSprinting(false);if(p.currentScreenHandler!=p.playerScreenHandler)p.closeHandledScreen();

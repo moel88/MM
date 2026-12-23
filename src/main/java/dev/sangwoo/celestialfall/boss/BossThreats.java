@@ -172,6 +172,11 @@ public final class BossThreats {
         long[] stone=dev.sangwoo.celestialfall.stand.StoneFreePunch.coming(p);
         if(stone!=null)out.add(new Threat(p,"stone_punch",stone[0],stone[1],stone[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)stone[2]),StarPlatinumRules.NEAR,dev.sangwoo.celestialfall.stand.StoneFreeRules.PUNCH_REACH,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
             true,false,true,dev.sangwoo.celestialfall.stand.StoneFreeRules.PUNCH_DAMAGE,false,false));
+        // (2.235.0) King Crimson's strong punch: as Crazy Diamond's (a guard takes only some of it and they are thrown all the
+        // same; open, it goes through their belly)
+        long[] crimson=dev.sangwoo.celestialfall.stand.KingCrimsonPunch.coming(p);
+        if(crimson!=null)out.add(new Threat(p,"crimson_punch",crimson[0],crimson[1],crimson[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)crimson[2]),StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
+            true,false,true,dev.sangwoo.celestialfall.stand.KingCrimsonRules.PUNCH_DAMAGE,false,false));
         // (2.173.0) its T's splash: a block's reach of blood in front of its user, which a guard takes whole (open, it slows
         // and blinds)
         long[] splash=dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.coming(p);

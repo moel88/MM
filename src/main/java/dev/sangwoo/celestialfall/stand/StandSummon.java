@@ -38,8 +38,8 @@ public final class StandSummon {
         ServerLifecycleEvents.SERVER_STOPPED.register(server->NEXT_REQUEST.clear());
     }
     public static boolean out(ServerPlayerEntity p){return ((StandHolder)p).botand$isStandOut();}
-    /** What having the stand out takes: Star Platinum, (2.146.0) Gold Experience, (2.170.0) Crazy Diamond or (2.190.0) Stone Free as the stand, alive and awake on the map. */
-    public static boolean canBeOut(ServerPlayerEntity p){return (StandManager.starPlatinum(p)||StandManager.goldExperience(p)||StandManager.crazyDiamond(p)||StandManager.stoneFree(p))&&!p.isSleeping();}
+    /** What having the stand out takes: Star Platinum, (2.146.0) Gold Experience, (2.170.0) Crazy Diamond, (2.190.0) Stone Free or (2.235.0) King Crimson as the stand, alive and awake on the map. */
+    public static boolean canBeOut(ServerPlayerEntity p){return (StandManager.starPlatinum(p)||StandManager.goldExperience(p)||StandManager.crazyDiamond(p)||StandManager.stoneFree(p)||StandManager.kingCrimson(p))&&!p.isSleeping();}
     /**
      * Q: out if it is in and the user may have it out, in if it is out. Returns whether it is out now. Not while its
      * user is incapacitated (2.60.0: their guard broken or struck by a Star Finger; their client sends no Q then either),
@@ -48,7 +48,9 @@ public final class StandSummon {
      */
     public static boolean toggle(ServerPlayerEntity p){
         if(dev.sangwoo.celestialfall.combat.CombatManager.incapacitated(p)||StarPlatinumBeatdown.involved(p)||StarPlatinumTimeStop.active(p)||StarPlatinumTimeStop.holds(p)
-            ||dev.sangwoo.celestialfall.combat.CutsceneGlow.glowing(p)||dev.sangwoo.celestialfall.xchara.XCharaUltimate.involved(p)||dev.sangwoo.celestialfall.samurai.SamuraiUltimate.involved(p))return out(p);
+            ||dev.sangwoo.celestialfall.combat.CutsceneGlow.glowing(p)||dev.sangwoo.celestialfall.xchara.XCharaUltimate.involved(p)||dev.sangwoo.celestialfall.samurai.SamuraiUltimate.involved(p)
+            // (2.235.0) nor while King Crimson erases time and has its arm in someone (it is out of them first)
+            ||KingCrimsonErase.erasing(p))return out(p);
         boolean out=!out(p)&&canBeOut(p);
         // (at its user's call: it is heard coming out or going back, 2.72.0)
         if(out!=out(p))((StandHolder)p).botand$callStand(out);

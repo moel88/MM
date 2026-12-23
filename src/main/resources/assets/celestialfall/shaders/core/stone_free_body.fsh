@@ -12,8 +12,9 @@
 //
 // (2.202.0) The holes a basic attack goes through. Each hole: where its middle is on the torso (x, y: blocks), how wide
 // it is open (its radius) and its own uneven edge (a number: StoneBodyShapes.edge is the same edge, the thread round it
-// is laid by; below 0, a round hole: (2.210.0) the inside of a loop of Stone Free's H's eights). Only the torso and the
-// jacket over it are cut (their part of the skin), so an arm or a leg in front of a hole is whole.
+// is laid by; below 0, a round hole: (2.210.0) the inside of a loop of Stone Free's H's eights, (2.235.0) the one King
+// Crimson's arm leaves through a belly, whoever's it is). Only the torso and the jacket over it are cut (their part of
+// the skin), so an arm or a leg in front of a hole is whole.
 
 uniform sampler2D Sampler0;
 
@@ -26,6 +27,7 @@ uniform vec4 Hole0;
 uniform vec4 Hole1;
 uniform vec4 Hole2;
 uniform vec4 Hole3;
+uniform vec4 Hole4;
 // how far the body is undone into thread (0 whole, 1 thread), its clock (seconds), how wide a blow going through it has
 // thrown it (0 to 1), and how far round an arm is on the skin (16 of its pixels; a slim arm 14)
 uniform vec4 Thread;
@@ -141,7 +143,7 @@ vec4 fogged(vec4 inColor, float vertexDistance, float fogStart, float fogEnd, ve
 
 void main() {
     if (texCoord0.x > 0.25 && texCoord0.x < 0.625 && texCoord0.y > 0.25 && texCoord0.y < 0.75
-        && (holed(Hole0) || holed(Hole1) || holed(Hole2) || holed(Hole3))) {
+        && (holed(Hole0) || holed(Hole1) || holed(Hole2) || holed(Hole3) || holed(Hole4))) {
         discard;
     }
     vec4 color = texture(Sampler0, texCoord0);

@@ -13,11 +13,18 @@ public final class TrainingDummyRenderer extends software.bernie.geckolib.render
     private static final Identifier SKIN=CelestialFall.id("textures/entity/training_dummy.png");
     public TrainingDummyRenderer(EntityRendererFactory.Context context){
         super(context,new dev.sangwoo.celestialfall.client.integration.GeckoDummyModel());shadowRadius=.4f;
+        // (2.235.0) the round hole King Crimson's arm left through it, before any other: the body is drawn cut with it
+        addRenderLayer(new dev.sangwoo.celestialfall.client.stand.CrimsonWoundFeature.Dummy<>(this));
         // (2.173.0) Crazy Diamond's blood on it, its splash struck it
         addRenderLayer(new dev.sangwoo.celestialfall.client.stand.DiamondBloodFeature.Dummy<>(this));
     }
     public static void initialize(){for(var type:TrainingDummies.TYPES.values())EntityRendererRegistry.register(type,TrainingDummyRenderer::new);}
     @Override public Identifier getTexture(TrainingDummyEntity d){return SKIN;}
+    /** (2.235.0) With King Crimson's hole through it, the layer that cuts it out of the body (CrimsonWoundFeature). */
+    @Override public RenderLayer getRenderType(TrainingDummyEntity d,Identifier texture,VertexConsumerProvider buffers,float delta){
+        var cut=dev.sangwoo.celestialfall.client.stand.CrimsonWoundFeature.cutting(d,texture,buffers,delta);
+        return cut!=null?cut:super.getRenderType(d,texture,buffers,delta);
+    }
     /** (2.161.0) None of the red of being hurt through Gold Experience's beatdown's rush (GoldBeatdown.unhurt, GoldBeatdownUnhurtMixin's for the rest). */
     @Override public int getPackedOverlay(TrainingDummyEntity d,float u,float delta){
         // (2.161.2) white on its heavy fists (GoldBeatdown.flash)
@@ -76,6 +83,8 @@ public final class TrainingDummyRenderer extends software.bernie.geckolib.render
         dev.sangwoo.celestialfall.client.stand.DiamondBreak.turn(d,delta,yaw,matrices);
         // (2.210.0) Stone Free's H: flung out flat as its lasso swings it round, slammed down onto its back (StoneLassoBodyMixin for players)
         dev.sangwoo.celestialfall.client.stand.StoneLasso.turn(d,delta,yaw,matrices);
+        // (2.235.0) King Crimson's R held: its back to it, hanging over its arm
+        dev.sangwoo.celestialfall.client.stand.CrimsonErase.turn(d,delta,yaw,matrices);
     }
     @Override public boolean hasLabel(TrainingDummyEntity d){return dispatcher.getSquaredDistanceToCamera(d)<32*32;}
     @Override protected void renderLabelIfPresent(TrainingDummyEntity d,Text text,MatrixStack matrices,VertexConsumerProvider vertices,int light) {

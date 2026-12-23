@@ -25,5 +25,7 @@ public abstract class FormationFloatMixin {
         else if(dev.sangwoo.celestialfall.xchara.XCharaErase.carried(player)){floating=false;floatingTicks=0;}
         // (2.183.0) nor one Crazy Diamond's H holds up in the air for its three seconds (their own client lifts them)
         else if(dev.sangwoo.celestialfall.stand.CrazyDiamondBreak.lifted(player)){floating=false;floatingTicks=0;}
+        // (2.235.0) nor one hanging on King Crimson's arm for its three seconds
+        else if(dev.sangwoo.celestialfall.stand.KingCrimsonErase.held(player)){floating=false;floatingTicks=0;}
     }
 }

@@ -28,11 +28,15 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
  * down its skeleton. Its eyes shine in the dark (GoldExperienceMesh.quadShines). (2.232.0) It is drawn as its look says
  * ({@link CrimsonFigure}), and after it the phantoms of it there are this frame ({@link StandPhantoms}): the same body
  * posed as each of them stands. (2.234.0) It is wrapped in King Crimson's aura ({@link #bearers}, {@link StandAuraLayer}).
+ * (2.235.0) A user's stand beside them ({@link CrimsonPuppet}) is drawn the same way, as the look and the phantoms given
+ * it say ({@link CrimsonPresence}, whose its aura is), its whole body leaning as it follows them.
  */
 public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEntity> {
     /** Its size: the top of its head (32 units) two blocks up, as the other stands'. */
     public static final float SCALE=1.0f;
     static final float SHADOW=.45f;
+    /** (2.235.0) Where its whole body leans about as it follows its user (blocks up from its feet: its hips'). */
+    static final float WAIST=13/16f*SCALE;
     static final String MESH="stands/king_crimson_mesh.bin";
     private static GoldExperienceMesh mesh;
     private Matrix4f[] poses;private Matrix3f[] normals;private boolean[] seen;
@@ -68,14 +72,26 @@ public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEnti
     static GoldExperienceMesh mesh(){if(mesh==null){mesh=GoldExperienceMesh.load(MESH,true);mesh.painted=true;}return mesh;}
     @Override public void render(KingCrimsonEntity e,float yaw,float delta,MatrixStack matrices,VertexConsumerProvider buffers,int light){
         drawn++;GoldExperienceMesh.up(matrices,up);
-        CrimsonFigure.look(e,delta,look);CrimsonFigure.phantoms(e,delta,look,phantoms);
-        body.look=look;body.seconds=CrimsonFigure.seconds(e,delta);shadowOpacity=look.alpha;
+        // (2.235.0) a user's stand: as it was given to be drawn; a figure: as its stance and its age have it
+        var stand=e instanceof CrimsonPuppet p?p:null;
+        if(stand!=null){look.set(stand.look);phantoms.clear();phantoms.addAll(stand.phantoms);}
+        else{CrimsonFigure.look(e,delta,look);CrimsonFigure.phantoms(e,delta,look,phantoms);}
+        body.look=look;body.seconds=CrimsonFigure.seconds(e,delta);shadowOpacity=look.alpha*look.shadow;
         if(look.alpha<.003f)return;
         // (how far an act has its body glided from where the entity is: its shadow and its aura go with it)
         var off=Vec3d.ZERO;
-        if(look.act>=0){var at=body.glided(look).rotateY((float)Math.toRadians(180-MathHelper.lerpAngleDegrees(delta,e.prevBodyYaw,e.bodyYaw)));off=new Vec3d(at.x,0,at.z);}
-        if(!StandAuraLayer.masking)SHOWN.add(new Shown(e,look.alpha,CrimsonFigure.flare(e,delta,look),CrimsonFigure.cut(look),off));
-        matrices.push();matrices.scale(look.scale,look.scale,look.scale);
+        if(look.act>=0||look.skill>=0){var at=body.glided(look).rotateY((float)Math.toRadians(180-MathHelper.lerpAngleDegrees(delta,e.prevBodyYaw,e.bodyYaw)));off=new Vec3d(at.x,0,at.z);}
+        if(stand!=null)stand.off=off;
+        else if(!StandAuraLayer.masking)SHOWN.add(new Shown(e,look.alpha,CrimsonFigure.flare(e,delta,look),CrimsonFigure.cut(look),off));
+        matrices.push();
+        if(look.lean!=0||look.roll!=0){
+            // forward is (-sin yaw, cos yaw): a turn about (up x forward) tips its head forward, one about forward tips it to its right
+            double r=Math.toRadians(yaw);float fx=(float)-Math.sin(r),fz=(float)Math.cos(r);
+            matrices.translate(0,WAIST*look.scale,0);
+            matrices.multiply(new org.joml.Quaternionf().rotateAxis((float)Math.toRadians(look.lean),fz,0,-fx).rotateAxis((float)Math.toRadians(-look.roll),fx,0,fz));
+            matrices.translate(0,-WAIST*look.scale,0);
+        }
+        matrices.scale(look.scale,look.scale,look.scale);
         super.render(e,yaw,delta,matrices,buffers,light);
         matrices.pop();
         // (the game draws its shadow next, where the entity is)
@@ -83,6 +99,7 @@ public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEnti
     }
     /** Solid it is drawn as a block is; fading in, see-through, the outsides of its faces alone. */
     @Override public RenderLayer getRenderType(KingCrimsonEntity e,Identifier texture,VertexConsumerProvider buffers,float delta){
+        if(look.afterimage)return StandAfterimage.of(texture,true);
         return look.alpha<.999f?RenderLayer.getEntityTranslucentCull(texture):RenderLayer.getEntityCutout(texture);
     }
     @Override public Color getRenderColor(KingCrimsonEntity e,float delta,int light){return Color.ofRGBA(look.red,look.green,look.blue,look.alpha);}
@@ -100,8 +117,7 @@ public final class KingCrimsonRenderer extends GeoEntityRenderer<KingCrimsonEnti
         var m=mesh();if(poses==null)places(m);
         java.util.Arrays.fill(seen,false);
         super.actuallyRender(matrices,e,model,layer,buffers,buffer,reRender,delta,light,overlay,red,green,blue,alpha);
-        m.skin(poses,normals,seen,false,up);
-        m.draw(buffer,light,overlay,red,green,blue,alpha,false,1,1);
+        if(!(e instanceof CrimsonPuppet puppet&&puppet.bodiless)){m.skin(poses,normals,seen,false,up);m.draw(buffer,light,overlay,red,green,blue,alpha,false,1,1);}
         if(reRender||phantoms.isEmpty()||StandAuraLayer.masking)return;
         for(var p:phantoms){
             body.show(p);java.util.Arrays.fill(seen,false);

@@ -214,6 +214,69 @@ POSES = {
         'right_leg': {'rot': (4, 0, 4)}, 'right_shin': {'rot': (30, 0, 0)},
         'left_leg': {'rot': (-10, 0, -4)}, 'left_shin': {'rot': (44, 0, 0)},
     },
+    # ---- R (2.235.0, client/stand/CrimsonMoves): its fist through a belly. (No way ahead in these: how far it goes in on
+    # whom it strikes is the skill's, by where they are)
+    # wound up: its whole body turned back behind its right fist, low by its hip, its other hand out at whom it is about to
+    # run through, its weight on the leg behind
+    'r_coil': {
+        'root': {'pos': (0, .6, 0)},
+        'hips': {'rot': (8, 24, 0)}, 'torso': {'rot': (8, 13, 0)}, 'chest': {'rot': (9, 22, 0)},
+        'head': {'gaze': (9, 0, 0)},
+        'right_arm': {'out': ((-.24, -.54, .34), (-.3, .1, 1))},
+        'left_arm': {'out': ((.02, -.16, -.90), (1, -.5, 0))},
+        'right_leg': {'rot': (10, 0, 6)}, 'right_shin': {'rot': (38, 0, 0)},
+        'left_leg': {'rot': (-48, 0, -5)}, 'left_shin': {'rot': (60, 0, 0)},
+    },
+    # half the way: its hips have come round, its fist passes its ribs going straight ahead
+    'r_thrust': {
+        'root': {'pos': (0, -1.8, 0)},
+        'hips': {'rot': (13, -4, 0)}, 'torso': {'rot': (11, 0, 0)}, 'chest': {'rot': (10, 0, 0)},
+        'head': {'gaze': (8, 0, 0)},
+        'right_arm': {'out': ((-.05, -.46, -.46), (-.5, -.5, .7))},
+        'left_arm': {'hold': ((.14, -.40, -.30), (1, -.6, .4))},
+        'right_leg': {'rot': (30, 0, 4)}, 'right_shin': {'rot': (26, 0, 0)},
+        'left_leg': {'rot': (-64, 0, -4)}, 'left_shin': {'rot': (78, 0, 0)},
+    },
+    # all of it: a deep lunge, its arm straight and level through whom it met, its other fist back by its hip
+    'r_through': {
+        'root': {'pos': (0, -4.6, 0)},
+        'hips': {'rot': (18, -18, 0)}, 'torso': {'rot': (13, -10, 0)}, 'chest': {'rot': (9, -19, 0)},
+        'head': {'gaze': (3, 0, 0)},
+        'right_arm': {'out': ((.14, -.07, -.985), (-.3, -1, 0))},
+        'left_arm': {'hold': ((.12, -.46, .30), (.5, 0, 1))},
+        'right_leg': {'rot': (52, 0, 4)}, 'right_shin': {'rot': (14, 0, 0)},
+        'left_leg': {'rot': (-82, 0, -4)}, 'left_shin': {'rot': (90, 0, 0)},
+    },
+    # torn out again: its body flung back round the other way, its fist drawn up beside its shoulder
+    'r_rip': {
+        'root': {'pos': (0, 1.2, 0)},
+        'hips': {'rot': (-2, 20, 0)}, 'torso': {'rot': (0, 13, 0)}, 'chest': {'rot': (-3, 22, 0)},
+        'head': {'gaze': (6, 0, 0)},
+        'right_arm': {'out': ((-.46, -.06, .16), (-.8, -.7, .7))},
+        'left_arm': {'out': ((.24, -.52, -.50), (1, -.3, .3))},
+        'right_leg': {'rot': (6, 0, 5)}, 'right_shin': {'rot': (36, 0, 0)},
+        'left_leg': {'rot': (-42, 0, -5)}, 'left_shin': {'rot': (56, 0, 0)},
+    },
+    # held (R held, from behind): its arm through whom it has, all but level, holding them up on it
+    'r_held': {
+        'root': {'pos': (0, .4, 0)},
+        'hips': {'rot': (6, -12, 0)}, 'torso': {'rot': (5, -7, 0)}, 'chest': {'rot': (5, -12, 0)},
+        'head': {'gaze': (2, 0, -5)},
+        'right_arm': {'out': ((.15, -.15, -.975), (-.4, -1, .1))},
+        'left_arm': {'rot': (16, 16, -18)}, 'left_forearm': {'rot': (-38, 10, 0)},
+        'right_leg': {'rot': (18, 0, 5)}, 'right_shin': {'rot': (26, 0, 0)},
+        'left_leg': {'rot': (-32, 0, -5)}, 'left_shin': {'rot': (50, 0, 0)},
+    },
+    # and driven a little further in, lifting them, its head tipped over them
+    'r_deep': {
+        'root': {'pos': (0, .8, 0)},
+        'hips': {'rot': (9, -20, 0)}, 'torso': {'rot': (6, -10, 0)}, 'chest': {'rot': (3, -16, 0)},
+        'head': {'gaze': (-2, 0, -12)},
+        'right_arm': {'out': ((.17, -.03, -.985), (-.4, -1, 0))},
+        'left_arm': {'rot': (26, 18, -22)}, 'left_forearm': {'rot': (-48, 10, 0)},
+        'right_leg': {'rot': (26, 0, 5)}, 'right_shin': {'rot': (20, 0, 0)},
+        'left_leg': {'rot': (-42, 0, -5)}, 'left_shin': {'rot': (58, 0, 0)},
+    },
 }
 
 

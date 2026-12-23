@@ -34,6 +34,9 @@ import net.minecraft.entity.player.PlayerEntity;
  * 소리랑 똑같이", the user's recording stone_free.ogg) Stone Free, silent coming and going until then, is heard the same
  * way too (StonePresence): its own call, "Stone Free" said softly, as it comes out (tools/stand/cut_stone_sounds.py), and
  * going back the same sound the other stands go with.
+ * <p>
+ * (2.235.0) King Crimson, a stand of its own now, comes out silent, no recording having been sent for it yet, and goes back
+ * with the sound the other stands go with (CrimsonPresence).
  */
 public final class StandCall {
     static final String SUMMON="star_platinum_summon",DISMISS="star_platinum_dismiss";
@@ -54,7 +57,7 @@ public final class StandCall {
      * did not come out or go back at its user's call, or this client has its own reason, such as its user asleep).
      */
     static String cue(boolean out,boolean isOut,boolean called){return cue(SUMMON,out,isOut,called);}
-    /** (2.187.0) The same for a stand whose call is {@code summon}: its own call coming out, the one sound of going back. */
+    /** (2.187.0) The same for a stand whose call is {@code summon}: its own call coming out (null, 2.235.0: it has none), the one sound of going back. */
     static String cue(String summon,boolean out,boolean isOut,boolean called){
         if(!called||isOut!=out)return null;
         return out?summon:DISMISS;
@@ -64,7 +67,8 @@ public final class StandCall {
     static void changed(MinecraftClient mc,PlayerEntity p,boolean out){changed(mc,p,out,SUMMON);}
     /**
      * (2.187.0) The same for a stand whose call is {@code summon} (Crazy Diamond's: {@link #DIAMOND_SUMMON}; Gold
-     * Experience's: {@link #GOLD_SUMMON}, 2.188.0; Stone Free's: {@link #STONE_SUMMON}, 2.224.0).
+     * Experience's: {@link #GOLD_SUMMON}, 2.188.0; Stone Free's: {@link #STONE_SUMMON}, 2.224.0; King Crimson's: null,
+     * silent, 2.235.0).
      */
     static void changed(MinecraftClient mc,PlayerEntity p,boolean out,String summon){
         var last=PLAYING.remove(p.getUuid());

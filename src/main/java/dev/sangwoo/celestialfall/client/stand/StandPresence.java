@@ -77,12 +77,12 @@ public final class StandPresence {
         WorldRenderEvents.AFTER_ENTITIES.register(StandPresence::render);
     }
 
-    /** Q for Star Platinum's user (Ctrl+Q still drops the stack): asks the server to bring it out or send it back; Gold Experience's (2.146.0), Crazy Diamond's (2.170.0) and Stone Free's (2.190.0) the same. */
+    /** Q for Star Platinum's user (Ctrl+Q still drops the stack): asks the server to bring it out or send it back; Gold Experience's (2.146.0), Crazy Diamond's (2.170.0), Stone Free's (2.190.0) and King Crimson's (2.235.0) the same. */
     public static boolean key(long window,int key,int action,int modifiers){
         var mc=MinecraftClient.getInstance();if(key!=GLFW.GLFW_KEY_Q||window!=mc.getWindow().getHandle())return false;
         if(action==GLFW.GLFW_RELEASE){if(!held)return false;held=false;return true;}
         if(held)return true;
-        if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||(modifiers&GLFW.GLFW_MOD_CONTROL)!=0||!(StandManager.starPlatinum(mc.player)||StandManager.goldExperience(mc.player)||StandManager.crazyDiamond(mc.player)||StandManager.stoneFree(mc.player)))return false;
+        if(action!=GLFW.GLFW_PRESS||mc.currentScreen!=null||(modifiers&GLFW.GLFW_MOD_CONTROL)!=0||!(StandManager.starPlatinum(mc.player)||StandManager.goldExperience(mc.player)||StandManager.crazyDiamond(mc.player)||StandManager.stoneFree(mc.player)||StandManager.kingCrimson(mc.player)))return false;
         held=true;
         if(CombatClient.combatInput()&&ClientPlayNetworking.canSend(StandSummon.TOGGLE))ClientPlayNetworking.send(StandSummon.TOGGLE,PacketByteBufs.empty());
         return true;
@@ -174,6 +174,8 @@ public final class StandPresence {
         DiamondPresence.render(mc,c,hidden||stone,DRAWN);
         // (2.190.0) and every Stone Free
         StonePresence.render(mc,c,hidden||painted,DRAWN);
+        // (2.235.0) and every King Crimson
+        CrimsonPresence.render(mc,c,hidden||painted||stone,DRAWN);
         // (2.205.0) Stone Free's T: its thread out to the one it has, and the parts it has cut off, lying where they fell
         StoneSeverRender.render(mc,c,hidden||painted||stone);
         // (2.208.0) and its H: the web, and the threads it hauls whom it caught in by
@@ -287,7 +289,8 @@ public final class StandPresence {
         DiamondPresence.bearers(mc,c,bearers);
         // (2.190.0) Stone Free and its user
         StonePresence.bearers(mc,c,bearers);
-        // (2.234.0) King Crimson's figure
+        // (2.235.0) King Crimson and its user; (2.234.0) and its figure
+        CrimsonPresence.bearers(mc,c,bearers);
         KingCrimsonRenderer.bearers(bearers);
         // (2.137.0) X Chara the boss is wrapped in it too, its glow torn across as a glitch
         dev.sangwoo.celestialfall.client.xchara.BossAura.bearers(mc,(e,k)->{if(e instanceof PlayerEntity p&&shows(c,p))bearers.add(StandAuraLayer.Bearer.user(p,k,StandAuraLayer.Look.GLITCH,0,0));});

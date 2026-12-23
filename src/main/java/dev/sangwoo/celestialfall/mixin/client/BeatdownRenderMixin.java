@@ -49,6 +49,8 @@ public abstract class BeatdownRenderMixin {
         var dragged=dev.sangwoo.celestialfall.client.stand.DiamondPunch.offset(e,delta);if(dragged!=null)ci.setReturnValue(ci.getReturnValue().add(dragged));
         // (2.182.0) Crazy Diamond's H: whom it threw, drawn up and down their flight at once
         var flung=dev.sangwoo.celestialfall.client.stand.DiamondBreak.offset(e,delta);if(flung!=null)ci.setReturnValue(ci.getReturnValue().add(flung));
+        // (2.235.0) King Crimson's R held: whom its arm is through, drawn on it however their place comes over the line
+        var pierced=dev.sangwoo.celestialfall.client.stand.CrimsonErase.offset(e,delta);if(pierced!=null)ci.setReturnValue(ci.getReturnValue().add(pierced));
     }
     /** No names over anyone's head while this client's camera is a beatdown's cutscene's (2.66.0: its close shots had the one struck's name fill the frame), as its HUD is hidden. */
     @Inject(method="render(Lnet/minecraft/entity/Entity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",at=@At("HEAD"),cancellable=true)
@@ -87,6 +89,8 @@ public abstract class BeatdownRenderMixin {
         if(dragged!=null&&frustum.isVisible(e.getBoundingBox().offset(dragged).expand(1))){ci.setReturnValue(true);return;}
         var flung=dev.sangwoo.celestialfall.client.stand.DiamondBreak.offset(e,1);
         if(flung!=null&&frustum.isVisible(e.getBoundingBox().offset(flung).expand(1))){ci.setReturnValue(true);return;}
+        var pierced=dev.sangwoo.celestialfall.client.stand.CrimsonErase.offset(e,1);
+        if(pierced!=null&&frustum.isVisible(e.getBoundingBox().offset(pierced).expand(1))){ci.setReturnValue(true);return;}
         var sewn=dev.sangwoo.celestialfall.client.stand.StoneBeatdown.offset(e,1);
         if(sewn!=null&&frustum.isVisible(e.getBoundingBox().offset(sewn).expand(1.5))){ci.setReturnValue(true);return;}
         var offset=StandBeatdown.offset(e,1);

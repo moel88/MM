@@ -211,10 +211,13 @@ public final class CooldownHud {
         if(!diamond)dev.sangwoo.celestialfall.client.stand.DiamondPunch.forget(p.getUuid());
         // (2.200.0) and Stone Free's R's, its strong punch on a string (the user's word for it, "강펀치": the box's own name; its own length)
         if(!stone)dev.sangwoo.celestialfall.client.stand.StonePunch.forget(p.getUuid());
+        // (2.235.0) and King Crimson's R's, tapped or held: one cooldown, named for the one last used (its own length)
+        boolean crimson="king_crimson".equals(stand);
+        if(!crimson)dev.sangwoo.celestialfall.client.stand.CrimsonPunch.forget(p.getUuid());
         long heavy=star?dev.sangwoo.celestialfall.client.stand.StandAttack.heavyReady(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldPunch.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondPunch.ready(p.getUuid())
-            :stone?dev.sangwoo.celestialfall.client.stand.StonePunch.ready(p.getUuid()):0;
+            :stone?dev.sangwoo.celestialfall.client.stand.StonePunch.ready(p.getUuid()):crimson?dev.sangwoo.celestialfall.client.stand.CrimsonPunch.ready(p.getUuid()):0;
         // ((2.172.0) its heal punch shares it, under its own name: the user's word for it)
-        if(heavy!=heavySeen){show(HEAVY,gold?OVERDRIVE:diamond?(dev.sangwoo.celestialfall.client.stand.DiamondPunch.healing(p.getUuid())?HEAL_PUNCH:COMEBACK):heavyName(),heavy-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.OVER_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.PUNCH_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.PUNCH_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.HEAVY_COOLDOWN,now);heavySeen=heavy;}
+        if(heavy!=heavySeen){show(HEAVY,gold?OVERDRIVE:diamond?(dev.sangwoo.celestialfall.client.stand.DiamondPunch.healing(p.getUuid())?HEAL_PUNCH:COMEBACK):crimson&&dev.sangwoo.celestialfall.client.stand.CrimsonPunch.held(p.getUuid())?TIME_ERASED:heavyName(),heavy-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.OVER_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.PUNCH_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.PUNCH_COOLDOWN:crimson?dev.sangwoo.celestialfall.stand.KingCrimsonRules.COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.HEAVY_COOLDOWN,now);heavySeen=heavy;}
         // its Star Finger (2.60.0): the same, told with each of its punches' news
         // (2.151.0) the Star Finger's box is Gold Experience's giving life's (T) too: from when its frog is gone, its fly is
         // gone (swatted or its time up), or its punch is over with no fly (its own name and length)
@@ -376,6 +379,8 @@ public final class CooldownHud {
         // (2.208.0) and the time stop's box its H's, the net drawn tight; (2.212.0) the beatdown's its G's
         if((slot==TIME_STOP||slot==BEATDOWN)&&"stone_free".equals(stand))return true;
         if(slot==STONE_SEW)return "stone_free".equals(stand);
+        // (2.235.0) the heavy punch's box King Crimson's R's, tapped or held
+        if(slot==HEAVY&&"king_crimson".equals(stand))return true;
         return (slot<DASH?"kageno":"star_platinum").equals(stand);
     }
     /**
@@ -406,6 +411,8 @@ public final class CooldownHud {
     static final String STONE_SEWING="꿰매기";
     /** Stone Free's T in the list (2.205.0): the Star Finger's box, named for what it does (the user's word for it: "절단"). */
     static final String STONE_SEVER="절단";
+    /** King Crimson's R held in the list (2.235.0): the heavy punch's box, which tapped it goes by the box's own name, named for what it does. */
+    static final String TIME_ERASED="시간 삭제";
     /** Stone Free's H in the list (2.209.0): the time stop's box, named for what it is (the lasso it swings). */
     static final String STONE_MOBIUS="뫼비우스의 띠";
     /** Crazy Diamond's R in the list (2.171.0): the heavy punch's box, named for its own (the blow that comes back). */

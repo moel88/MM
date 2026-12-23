@@ -18,7 +18,8 @@ import java.util.Objects;
  * taken the short way to the next; the stance at rest among them is first turned by what it does at rest ({@link
  * CrimsonIdle}); and the bone's own movement ({@link KingCrimsonMotion}: before that Gold Experience's, whose skeleton it
  * has) turns the whole of it in its parent's frame, as it does the stance at rest: however far an act has turned an arm,
- * the breath moves it as smoothly. (The arithmetic of turns is {@link StarPlatinumPoses}'.)
+ * the breath moves it as smoothly. (The arithmetic of turns is {@link StarPlatinumPoses}'.) (2.235.0) A skill turns the
+ * stance at rest the same way, after what it did at rest is let go of ({@link CrimsonMoves}).
  */
 final class KingCrimsonPoses {
     static final String FILE="/assets/celestialfall/stands/king_crimson_poses.json";
@@ -41,16 +42,24 @@ final class KingCrimsonPoses {
                 CrimsonIdle.track(look.act).at(bone,look.into,acted);
                 StanceTrack.turned(other,acted,look.go);ax+=acted[3]*look.go;ay+=acted[4]*look.go;az+=acted[5]*look.go;
             }
+            if(i==KingCrimsonStance.IDLE&&look.skill>=0&&look.skillGo>1e-4f){
+                CrimsonMoves.track(look.skill).at(bone,look.skillInto,acted);
+                StanceTrack.turned(other,acted,look.skillGo);ax+=acted[3]*look.skillGo;ay+=acted[4]*look.skillGo;az+=acted[5]*look.skillGo;
+            }
             if(held==0){System.arraycopy(other,0,q,0,4);x=ax;y=ay;z=az;held=w;continue;}
             float k=w/(held+w);StarPlatinumPoses.slerp(q,other,k);x+=(ax-x)*k;y+=(ay-y)*k;z+=(az-z)*k;held+=w;
         }
         if(held==0)StarPlatinumPoses.quat(0,0,0,q);
-        // its own movement: curled up it hardly moves, standing to be looked at it only breathes; its habit is its rest's alone
+        // its own movement: curled up it hardly moves, standing to be looked at it only breathes, (2.235.0) fighting it hardly
+        // stirs but for the blow; its habit is its rest's alone
         java.util.Arrays.fill(own,0);
-        float calm=Math.max(0,1-look.weights[KingCrimsonStance.STAND]-.75f*look.weights[KingCrimsonStance.SUMMON]);
-        float rest=look.weights[KingCrimsonStance.IDLE]*(look.act<0?1:1-look.go*CrimsonIdle.busy(look.act,look.into));
+        float calm=Math.max(0,1-look.weights[KingCrimsonStance.STAND]-.75f*look.weights[KingCrimsonStance.SUMMON]-.85f*look.fighting());
+        float rest=look.weights[KingCrimsonStance.IDLE]*(look.act<0?1:1-look.go*CrimsonIdle.busy(look.act,look.into))*(1-look.fighting());
         motions.computeIfAbsent(bone,KingCrimsonMotion::of).add(own,seconds,calm,rest);
         if(look.act>=0)CrimsonIdle.add(bone,look,seconds,own);
+        if(look.skill>=0)CrimsonMoves.add(bone,look,own);
+        // (2.235.0) and what trails on it as it follows its user
+        GoldFollow.add(bone,look,own);
         // as it turns the stance at rest, in the bone's parent's frame
         StarPlatinumPoses.quat(idle[0],idle[1],idle[2],home);
         StarPlatinumPoses.quat(idle[0]+own[0],idle[1]+own[1],idle[2]+own[2],moved);

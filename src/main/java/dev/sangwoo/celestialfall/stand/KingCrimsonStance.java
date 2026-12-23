@@ -11,10 +11,14 @@ public final class KingCrimsonStance {
      * rest go through (client/stand/CrimsonIdle): its fist to its brow, on its way down before its shoulder, drawn back at
      * its ribs, half the way ahead and driven all of it (what Epitaph shows it, and then what it does); its arm raised at
      * one side and swung down at the other (the time between erased); its fist held up before its face; leaning in close
-     * (tools/stand/make_king_crimson.py writes them).
+     * (tools/stand/make_king_crimson.py writes them). (2.235.0) And those its R goes through (client/stand/CrimsonMoves):
+     * wound up behind its right fist, half the way of the blow, its arm all the way through whom it met in a deep lunge,
+     * torn out again; and from behind them, its arm through them holding them up, and driven a little further in.
      */
-    public static final List<String> NAMES=List.of("idle","stand","summon","hero","idle_brow","idle_lower","idle_draw","idle_drive","idle_pierce","idle_raise","idle_cut","idle_grip","idle_loom");
-    public static final int IDLE=0,STAND=1,SUMMON=2,HERO=3,BROW=4,LOWER=5,DRAW=6,DRIVE=7,PIERCE=8,RAISE=9,CUT=10,GRIP=11,LOOM=12;
+    public static final List<String> NAMES=List.of("idle","stand","summon","hero","idle_brow","idle_lower","idle_draw","idle_drive","idle_pierce","idle_raise","idle_cut","idle_grip","idle_loom",
+        "r_coil","r_thrust","r_through","r_rip","r_held","r_deep");
+    public static final int IDLE=0,STAND=1,SUMMON=2,HERO=3,BROW=4,LOWER=5,DRAW=6,DRIVE=7,PIERCE=8,RAISE=9,CUT=10,GRIP=11,LOOM=12,
+        COIL=13,THRUST=14,THROUGH=15,RIP=16,HELD=17,DEEP=18;
     /** The stances the figure ("/botand crimson") can be summoned in (the first of them: the rest are its acts'). */
     public static final int FIGURES=4;
     /** How long the figure takes to go over from one stance to another (ticks). */

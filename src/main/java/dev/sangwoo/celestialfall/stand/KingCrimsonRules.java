@@ -1,0 +1,109 @@
+package dev.sangwoo.celestialfall.stand;
+
+/**
+ * King Crimson's numbers and what follows from them alone (2.235.0), the server's and the clients' both.
+ * <p>
+ * <b>R</b> (user request: "R스킬 만들자 R스킬은 홀드와 그냥 R이 있고 쿨타임은 둘이 공유해 그냥 R을 누르면 적에게 강펀치를 날리고 배가
+ * 동그라미 모양으로 뚫려 그리고 출혈 R홀드는 시간이 날아가고 적의 뒤로 순식간에 이동해서 적의 배에 손을 넣고 뚫은 상태에서 3초동안 넣고
+ * 빼버려 이것도 출혈데미지가 있어 시간이 날아갈때는 적이 자기도 모르게 자동으로 스킬 하나를 쓰거나 2~5칸 랜덤한 방향으로 움직이거나
+ * (움직인거지만 시간이 날아가서 적 입장에서는 그냥 순간이동 한 거 처럼 보임) 가드를 올릴 수 있어"). Let go within R_HOLD ticks it is the
+ * tap, held that long the hold; both share one cooldown, COOLDOWN from the end of whichever was used.
+ * <ul>
+ * <li>Tapped ({@link KingCrimsonPunch}): one strong punch the way its user faced, on the first one in its way (the other
+ * strong punches' way, StarPlatinumRules), PUNCH_CONTACT ticks on. It goes right through their belly: PUNCH_DAMAGE, a round
+ * hole, and PUNCH_BLEED a second for the bleed's five; PUNCH_THROWS ticks later they fly off its arm. A guard lets
+ * PUNCH_GUARDED through and keeps its owner whole (no hole, no bleed); a perfect one takes it all.</li>
+ * <li>Held ({@link KingCrimsonErase}): the time is erased for the one its user looks at, as far as ERASE_REACH off and in
+ * sight. In that time, not knowing it, they use one of their skills, go 2 to 5 blocks some way or raise their guard; then
+ * its user and it are behind them, and its arm goes through their belly from the back STAB_AFTER ticks on: STAB_DAMAGE,
+ * held HELD_TICKS (the user's three seconds) off their feet, and torn out: RIP_DAMAGE and ERASE_BLEED a second.</li>
+ * </ul>
+ * The numbers are mine (offered with the questions of 2.235.0 as what I would take, and told as to be changed): what the
+ * tap deals with its bleed is 22, the hold 35, the cooldown 25 seconds. How far the tap throws, that a guard keeps the
+ * belly whole, how far off the hold takes hold of time and that it takes someone to use it on are mine too.
+ */
+public final class KingCrimsonRules {
+    private KingCrimsonRules(){}
+
+    /** R let go before it has been held this long (ticks) is the tap; held this long, the hold. */
+    public static final int R_HOLD=StoneFreeRules.T_HOLD;
+    /** Both share it (ticks, from the end of whichever was used). */
+    public static final int COOLDOWN=500;
+    public static long ready(long end){return end+COOLDOWN;}
+
+    // ───────────────────────────── the wound: the hole and the bleed ─────────────────────────────
+
+    /** The bleed: every so many ticks, so many times (five seconds), from the punch, or from its arm torn out. */
+    public static final int BLEED_EVERY=20,BLEED_TICKS=5,BLEED_LENGTH=BLEED_EVERY*BLEED_TICKS;
+    /** What each of them deals after the tap and after the hold. */
+    public static final float PUNCH_BLEED=2,ERASE_BLEED=3;
+    /** Whether the bleed deals its harm {@code age} ticks after it began. */
+    public static boolean bleeds(long age){return age>0&&age<=BLEED_LENGTH&&age%BLEED_EVERY==0;}
+
+    // ───────────────────────────── tapped: the strong punch ─────────────────────────────
+
+    /** From the press: its fist is through them, they fly off its arm so many ticks after that, and it is over (ticks). */
+    public static final int PUNCH_CONTACT=12,PUNCH_THROWS=3,PUNCH_LENGTH=28;
+    /** What it deals, and what goes through a guard. */
+    public static final float PUNCH_DAMAGE=12,PUNCH_GUARDED=8;
+    /** How they fly off its arm: along the blow and up (blocks a tick: some four blocks on flat ground); from a guard, only that share of it. */
+    public static final double FLING=.85,FLING_UP=.32,FLING_GUARDED=.6;
+    /** The strong punches' way (StarPlatinumRules: as long, as wide, as low and as high). */
+    public static boolean punchLane(double forward,double side,double height,double halfWidth){
+        return forward>=StarPlatinumRules.NEAR-halfWidth&&forward<=StarPlatinumRules.REACH_BIG+halfWidth
+            &&Math.abs(side)<=StarPlatinumRules.HALF_WIDTH+halfWidth&&height>=StarPlatinumRules.LOW&&height<=StarPlatinumRules.HIGH;
+    }
+
+    // ───────────────────────────── held: the time erased ─────────────────────────────
+
+    /** How far off it takes someone (blocks, from its user's eyes to the near side of them), and how far past their sides its user may look (blocks, and more so by the share of the way to them). */
+    public static final double ERASE_REACH=12,ERASE_WIDE=.35,ERASE_WIDER=.035;
+    /**
+     * From the press: time jumps (ERASE_JUMP: as the picture its user sees has covered their whole screen; no sooner than
+     * ERASE_LEAST after the server hears of it, for the word to be out before it); from the jump: its arm is through them;
+     * from there: it drives its arm further in, and tears it out (the user's three seconds); from there: its user is free
+     * and it is over (ticks).
+     */
+    public static final int ERASE_JUMP=9,ERASE_LEAST=2,STAB_AFTER=3,DEEPER_AFTER=30,HELD_TICKS=60,RECOVERY=10;
+    /** Torn off its arm, they can do nothing for so much longer (ticks). */
+    public static final int DOWN=10;
+    /** What its arm deals as it goes through them, and as it is torn out. */
+    public static final float STAB_DAMAGE=10,RIP_DAMAGE=10;
+    /** What the one it erases time for does in it, not knowing it: uses one of their skills, goes some way, raises their guard, or (none of them may be) nothing. */
+    public static final int SKILL=0,MOVED=1,GUARDS=2,NOTHING=3;
+    /** How far they go (blocks). */
+    public static final double MOVE_LEAST=2,MOVE_MOST=5;
+    /** Where its user is then: behind them, and to their left (blocks from their middle), King Crimson itself between the two, right behind them. */
+    public static final double BEHIND=1.95,BESIDE=.8;
+    /** How far off their feet its arm holds them up (blocks), and how fast it has them up and down (ticks). */
+    public static final double LIFT=.45;public static final int LIFT_TICKS=4;
+    /** How it throws them off its arm as it tears it out: ahead of them and up (blocks a tick). */
+    public static final double RIP_FLING=.42,RIP_UP=.12;
+
+    /**
+     * Whether one looking from {@code ex, ey, ez} along the unit {@code lx, ly, lz} looks at a body (its middle at {@code x,
+     * z}, from {@code y0} to {@code y1}, {@code half} wide to each side): how far off their line it is as a share of what
+     * may be (0 right at it, 1 the farthest; the least is whom it takes), or NaN if they do not, or it is too far off.
+     */
+    public static double looks(double ex,double ey,double ez,double lx,double ly,double lz,double x,double y0,double y1,double z,double half){
+        double dx=x-ex,dz=z-ez,flat=Math.hypot(dx,dz);
+        if(flat-half>ERASE_REACH)return Double.NaN;
+        // the point of their line nearest to the middle line of the body, and what of the body is level with it
+        double y=Math.max(y0,Math.min(y1,ey+ly*flat/Math.max(1e-6,Math.hypot(lx,lz))));
+        double dy=y-ey,along=dx*lx+dy*ly+dz*lz;
+        if(along<=0)return Double.NaN;
+        double far=Math.sqrt(dx*dx+dy*dy+dz*dz);
+        if(far-half>ERASE_REACH)return Double.NaN;
+        double off=Math.sqrt(Math.max(0,far*far-along*along)),may=half+ERASE_WIDE+ERASE_WIDER*far;
+        return off<=may?off/may:Double.NaN;
+    }
+    /** Which of those they look at it takes: the least of this, how far off their line one is ({@link #looks}; NaN: not looked at) and, less, how far away ({@code flat}, blocks). */
+    public static double chooses(double off,double flat){return off+flat*.05;}
+    /** When time jumps for a press at {@code pressed} on its presser's clock (negative: none) that the server takes at {@code now}. */
+    public static long jump(long now,long pressed){return Math.max(now+ERASE_LEAST,(pressed<0?now:Math.min(now,pressed))+ERASE_JUMP);}
+    /** How far off their feet they are {@code age} ticks after its arm went through them (0 to 1 of LIFT), held up till it is torn out. */
+    public static double lifted(double age){
+        double k=Math.max(0,Math.min(1,age/LIFT_TICKS));
+        return 1-(1-k)*(1-k)*(1-k);
+    }
+}

@@ -1983,5 +1983,14 @@
         "stream": true
       }
     ]
+  },
+  "king_crimson_erase": {
+    "sounds": [
+      {
+        "name": "celestialfall:king_crimson_erase",
+        "stream": false,
+        "preload": true
+      }
+    ]
   }
 }

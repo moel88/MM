@@ -12,7 +12,11 @@ public final class CinematicHud {
         dev.sangwoo.celestialfall.client.samurai.SamuraiInk.render(delta);
         // (2.173.0) Crazy Diamond's blood over the screen of whom its splash struck, a second (not in a cutscene): under the
         // HUD (InGameHudMixin draws it first of the HUD); here only when the game draws no HUD (F1, no screen up)
-        if(!CinematicDirector.isActive()&&mc.options.hudHidden&&mc.currentScreen==null)dev.sangwoo.celestialfall.client.stand.DiamondBloodHud.render(delta);
+        // ((2.235.0) and time going, over the screen of King Crimson's user)
+        if(!CinematicDirector.isActive()&&mc.options.hudHidden&&mc.currentScreen==null){
+            dev.sangwoo.celestialfall.client.stand.DiamondBloodHud.render(delta);
+            dev.sangwoo.celestialfall.client.stand.CrimsonEraseHud.render(delta);
+        }
         // (2.87.0) Lee So-sang's G: a moment of black as its cutscene cuts back to the game, under the HUD (the videos')
         float black=dev.sangwoo.celestialfall.client.isosang.IsosangCinema.afterBlack(delta);
         if(black>.003f&&!CinematicDirector.isActive()){

@@ -46,6 +46,8 @@ public final class CelestialFallClient implements ClientModInitializer {
         dev.sangwoo.celestialfall.client.stand.DiamondPresence.initialize();
         // (2.190.0) Stone Free beside its user
         dev.sangwoo.celestialfall.client.stand.StonePresence.initialize();
+        // (2.235.0) and King Crimson, a stand of its own now
+        dev.sangwoo.celestialfall.client.stand.CrimsonPresence.initialize();
         dev.sangwoo.celestialfall.client.stand.StandAttack.initialize();
         dev.sangwoo.celestialfall.client.stand.StandRush.initialize();
         dev.sangwoo.celestialfall.client.stand.GoldPunch.initialize();
@@ -58,6 +60,8 @@ public final class CelestialFallClient implements ClientModInitializer {
         dev.sangwoo.celestialfall.client.stand.StoneMobius.initialize();dev.sangwoo.celestialfall.client.stand.StoneBand.initialize();
         // (2.212.0) its G, the beatdown, and its painted backdrops
         dev.sangwoo.celestialfall.client.stand.StoneBeatdown.initialize();dev.sangwoo.celestialfall.client.stand.StoneStage.initialize();
+        // (2.235.0) King Crimson's R, tapped and held
+        dev.sangwoo.celestialfall.client.stand.CrimsonPunch.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonErase.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonWound.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonEraseHud.initialize();
         dev.sangwoo.celestialfall.client.stand.DiamondMode.initialize();
         dev.sangwoo.celestialfall.client.stand.DiamondBlood.initialize();
         // (2.176.0) its G, the beatdown

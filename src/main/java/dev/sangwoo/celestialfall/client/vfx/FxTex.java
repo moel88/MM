@@ -94,7 +94,9 @@ public final class FxTex {
          */
         LIMB("limb"),
         /** (2.213.0, Stone Free's G) The same arm stitched with its thread: a seam along it a little toward its lit side, sewn across with short stitches, in its darkest tone. */
-        LIMB_STITCH("limb_stitch");
+        LIMB_STITCH("limb_stitch"),
+        /** (2.235.0, King Crimson's R) A piece of the time it erases: a square, a bright band inside its edge, one corner chipped off in small squares; it wears away in small squares. */
+        PIECE("piece");
         final String key;
         float u0,v0,u1,v1;
         /** Height over width. */
@@ -160,7 +162,9 @@ public final class FxTex {
          * from its own texture): its ink, the dark blue of its shadow, its blue, a pale sky blue where the light falls, a
          * white glint at the very top.
          */
-        STONE_ARM("stone_arm");
+        STONE_ARM("stone_arm"),
+        /** (2.235.0) King Crimson's light: the dark of a blood red, crimson, the red of its aura, a hot coral, a pale one, white. */
+        CRIMSON("crimson");
         final String key;
         Palette(String key){this.key=key;}
         public String key(){return key;}

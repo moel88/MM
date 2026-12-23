@@ -213,12 +213,12 @@ public final class StoneFreeBody {
     /**
      * The last stitch drawn tight: its user is healed SEW_HEAL, and the sewing is over. Their bleed stops at once (the
      * user's words: "나중에 출혈딜 같은 시스템이 추가되면 출혈도 즉시 멎게"; 2.205.0: the bleed of Stone Free's T, the
-     * first there is, StoneFreeSever.staunch).
+     * first there is, StoneFreeSever.staunch; 2.235.0: and the hole King Crimson's arm left bleeding, KingCrimsonWound.staunch).
      */
     private static void sewn(ServerPlayerEntity p,State s,long now){
         s.sewing=false;s.sewReady=NoCooldownState.enabled(p)?now:StoneFreeRules.sewReady(now);
         slow(p,false);
-        StoneFreeSever.staunch(p);
+        StoneFreeSever.staunch(p);KingCrimsonWound.staunch(p);
         float before=p.getHealth();p.heal(SEW_HEAL);
         send(p,s,SEWN,0,p.getHealth()-before,0,-1);
     }

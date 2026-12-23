@@ -601,6 +601,33 @@ def blood_blade(w, h, seed):
     return R, G, B
 
 
+def piece(n, seed):
+    """
+    (2.235.0) A piece of the time King Crimson erases (its aura's are the same: a square, as everything is here): a bright
+    band just inside its edge, its body dimmer with a slanting band of light across it, one corner chipped off in small
+    squares; it wears away in small squares too, from that corner across. Light, and ink round it.
+    """
+    x, y = grid(n * SS)
+    aa = 2.2 / (n * SS) * 2
+    F = .78 - np.maximum(np.abs(x), np.abs(y))
+    # the chipped corner (up, to the right): squares of a coarser grid gone there, more of them toward the corner
+    cx, cy = np.floor((x + 1) * 8), np.floor((y + 1) * 8)
+    rng = np.random.default_rng(seed)
+    dice = rng.random((17, 17))[cy.astype(int).clip(0, 16), cx.astype(int).clip(0, 16)]
+    corner = np.clip(((cx + cy) / 30 - .62) / .3, 0, 1)
+    kept = (dice > corner * 1.5).astype(float)
+    shape = smooth(-aa, aa, F) * kept
+    rim = smooth(.2, .13, F) * smooth(-aa, aa, F)
+    band = smooth(.2, .12, np.abs(x * .8 - y * .6 + .12))
+    tone = .34 + .4 * rim + .2 * band * (1 - rim)
+    R = np.clip(tone, 0, 1) * shape
+    # (its order: from the corner across, square by square)
+    order = np.clip(1 - (cx + cy) / 30 + .34 * (rng.random((17, 17))[cy.astype(int).clip(0, 16), cx.astype(int).clip(0, 16)] - .5), .06, 1)
+    G = order * shape
+    B = smooth(-.09, -.03, F) * np.maximum(kept, 0)
+    return R, G * (R > 0), B
+
+
 def shrink(a):
     h, w = a.shape
     return a.reshape(h // SS, SS, w // SS, SS).mean(axis=(1, 3))
@@ -643,6 +670,8 @@ SHAPES = [
     ('shard_blood', 64, 128, lambda: glass_shard(64, 128, 901, True)),
     ('drop', 128, 64, lambda: blood_drop(128, 64, 1001)),
     ('blade', 512, 256, lambda: blood_blade(512, 256, 1101)),
+    # (2.235.0) King Crimson's R: a piece of the time it erases
+    ('piece', 128, 128, lambda: piece(128, 1201)),
 ]
 SIZE = 2048
 PAD = 4
@@ -650,7 +679,7 @@ PAD = 4
 
 # (2.213.0) Shapes put where the shelves left room, once the others are laid on them (so that adding one moves none of the
 # others): the first place from the top, then the left, on a grid of 64 pixels.
-LATE = {'limb_stitch'}
+LATE = {'limb_stitch', 'piece'}
 
 
 def layout():
@@ -747,6 +776,8 @@ PALETTES = [
     # sampled from its own texture: its ink, the dark blue of its shadow, its blue, the pale sky blue where the light falls,
     # a white glint at the very top; the limb shape's tones land on them as on Crazy Diamond's)
     ('stone_arm', [(0, 0x10162e), (.3, 0x2b5a86), (.6, 0x4f9cc8), (.85, 0x93d8f0), (.97, 0xeefaff)]),
+    # 17 (2.235.0) King Crimson: the dark of a blood red, crimson, the red of its aura, a hot coral, a pale one, white
+    ('crimson', [(0, 0x26020c), (.2, 0x7e0a22), (.42, 0xdc1c3c), (.64, 0xff5c64), (.8, 0xffc6b8), (.92, 0xffffff)]),
 ]
 
 
