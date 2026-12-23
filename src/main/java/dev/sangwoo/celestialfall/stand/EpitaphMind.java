@@ -9,18 +9,19 @@ import java.util.Random;
 import static dev.sangwoo.celestialfall.stand.KingCrimsonRules.*;
 
 /**
- * The mind that fights in the place of one King Crimson's H has taken out of their own hands (2.239.0, KingCrimsonEpitaph;
- * user request: "적은 10초동안 통제권을 잃고 ai가 대신 싸워주고 그래서 킹크림슨 플레이어는 미래 예지로 상대가 미래에 어떻게 때릴지
- * 붉은색 잔상으로 궤적을 읽을 수 있어").
+ * The mind that fights in a boss or a training dummy while King Crimson's H has it (2.239.0, KingCrimsonEpitaph). A player
+ * it has caught fights on by their own keys, only a second and a half late (2.240.0, user request: "자동으로 싸우는거 말고 적의
+ * 공격을 1.5초 지연시키는 방법을 사용하는건 어때?": EpitaphForecast tells what is to come of them); these have no keys, and make up
+ * their minds as long before they strike instead.
  * <p>
- * <b>It lives EPITAPH_PLAN ticks ahead of the body it plays.</b> Every tick it makes up its mind about one tick more, that far
+ * <b>It lives EPITAPH_DELAY ticks ahead of the body it plays.</b> Every tick it makes up its mind about one tick more, that far
  * on: where the body goes (its own walk worked out on the ground as it is, as a player's keys would make it), the way it
  * looks, which key it presses or lets go. What it made up is never changed: the body does it, tick for tick, when its time
- * comes ({@link Step}), so that the red phantom its user sees a second ahead is what will be, and one who has read it can be
+ * comes ({@link Step}), so that the red phantom King Crimson's user sees a second ahead is what will be, and one who has read it can be
  * elsewhere by then. It aims at where the one it fights will be as far as can be told from now ({@link Foe}): one who
  * stands still or runs straight on is struck, one who turns away after it made up its mind is not. Only something that
- * takes hold of the body breaks it off (KingCrimsonEpitaph), and then it begins afresh ({@link #begin}): it goes for a
- * second first, so that no key is ever pressed that was not foreseen that long.
+ * takes hold of the body breaks it off (KingCrimsonEpitaph), and then it begins afresh ({@link #begin}): it goes for as long
+ * first, so that no key is ever pressed that was not foreseen.
  * <p>
  * It fights as a player does: it runs up to them (round what is in the way), strikes with its character's basic attack, now
  * and then with a skill ({@link EpitaphKit}), waits a moment after a combo circling them, and does not crowd them with the
@@ -35,9 +36,10 @@ final class EpitaphMind {
     /**
      * One tick of what will be: where the body is as {@code tick} ends, the way it looks, whether it stands on the ground
      * and whether it runs; what it does then ({@code act}; {@code code}: the skill's key; {@code swing}: which of its basic
-     * attack's swings); whether the blow of what it does lands on this tick.
+     * attack's swings, or a dash's way: KingCrimsonEpitaph.DASH); whether the blow of what it does lands on this tick, and
+     * whether its guard is up.
      */
-    record Step(long tick,double x,double y,double z,float yaw,float pitch,boolean ground,boolean run,int act,int code,int swing,boolean blow,EpitaphKit.Art art){}
+    record Step(long tick,double x,double y,double z,float yaw,float pitch,boolean ground,boolean run,int act,int code,int swing,boolean blow,boolean guard,EpitaphKit.Art art){}
 
     /** The ground it goes on. */
     interface Land {
@@ -96,8 +98,8 @@ final class EpitaphMind {
         basic=who.basic();line=who.line(now);
         until=strikes=contact=struck=now;art=null;held=false;gone=barred=0;far=99;
         // (they do not all fall upon them in the same tick)
-        breath=now+EPITAPH_LEAD+random.nextInt(12);
-        think=now+EPITAPH_LEAD+random.nextInt(6);circle=random.nextBoolean()?1:-1;turns=now+30+random.nextInt(40);
+        breath=now+EPITAPH_DELAY+random.nextInt(12);
+        think=now+EPITAPH_DELAY+random.nextInt(6);circle=random.nextBoolean()?1:-1;turns=now+30+random.nextInt(40);
     }
     /** A key turned down (its press did nothing): left alone for {@code ticks} from {@code now}. */
     void leave(int code,long now,int ticks){rests.merge(code,now+ticks,Math::max);}
@@ -108,10 +110,10 @@ final class EpitaphMind {
     /** Whether it is striking at {@code tick}, as far as it has made up its mind (a combo not seen through yet: that too). */
     private boolean striking(long tick){return strikes>tick||line.combo>0&&!basic.last().test(line.combo);}
 
-    /** What will be from the last tick it has made up its mind about to EPITAPH_PLAN after {@code now} (none past the end), in order. */
+    /** What will be from the last tick it has made up its mind about to EPITAPH_DELAY after {@code now} (none past the end), in order. */
     List<Step> plan(long now,Foe foe){
         var out=new ArrayList<Step>();
-        while(last<now+EPITAPH_PLAN&&last<end)out.add(step(++last,foe));
+        while(last<now+EPITAPH_DELAY&&last<end)out.add(step(++last,foe));
         return out;
     }
 
@@ -127,7 +129,7 @@ final class EpitaphMind {
                 act=LET;code=key;done=art;held=false;until=strikes=t+art.length;cut(t+art.length);rested(key,art,t+art.length);
                 breath=until+4+random.nextInt(9);
             }
-        }else if(t>=until&&t>born+EPITAPH_LEAD){
+        }else if(t>=until&&t>born+EPITAPH_DELAY-1){
             boolean sees=land.sees(x,y,z,f)&&Math.abs(f[1]-y)<2.4;
             Object[] pick=t>=think?skill(t,foe,sees):null;
             if(pick!=null){
@@ -170,7 +172,7 @@ final class EpitaphMind {
         pitch+=(down-pitch)*.5f;
         go(t,wx,wz);
         boolean blow=t==contact&&contact>born;
-        return new Step(t,x,y,z,(float)turn(yaw),pitch,ground,run&&Math.hypot(vx,vz)>pace*.6,act,code,swing,blow,done);
+        return new Step(t,x,y,z,(float)turn(yaw),pitch,ground,run&&Math.hypot(vx,vz)>pace*.6,act,code,swing,blow,false,done);
     }
 
     // ---- what it does
@@ -221,7 +223,7 @@ final class EpitaphMind {
         int at=0;for(var m:band)if(m!=this&&m.line!=null&&(m.striking(t)||m.breath<=t&&m.far<5.5&&(m.struck<struck||m.struck==struck&&band.indexOf(m)<band.indexOf(this))))at++;
         return at<TOGETHER;
     }
-    private void rested(int code,EpitaphKit.Art a,long over){rests.put(code,over+EPITAPH_PLAN+4+(a.ready==null?300:0));}
+    private void rested(int code,EpitaphKit.Art a,long over){rests.put(code,over+EPITAPH_DELAY+4+(a.ready==null?300:0));}
     /** Its line of basic attacks is broken off by a skill: the next is the first again, after its rest. */
     private void cut(long over){line.combo=0;line.queued(false);line.ready=Math.max(line.ready,Math.max(over+1,pressed+27));}
 

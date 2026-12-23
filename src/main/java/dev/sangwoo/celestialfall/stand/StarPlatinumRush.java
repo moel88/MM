@@ -140,6 +140,8 @@ public final class StarPlatinumRush {
     public static boolean heals(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s!=null&&s.on&&s.heal;}
     /** Whether this player's stand is rushing now. */
     public static boolean rushing(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s!=null&&s.on;}
+    /** (2.240.0) When this player's rush began (the server's tick; the last one's if none is on). */
+    public static long begun(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s==null?0:s.start;}
     /** The tick this player's rush (on now) began its blows' clock, for a boss to read (2.69.0, BossThreats; MIN_VALUE if it is not on). */
     public static long startedAt(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s==null||!s.on?Long.MIN_VALUE:s.start;}
     /** The tick this player's rush is ready again (0 if they have not rushed). */

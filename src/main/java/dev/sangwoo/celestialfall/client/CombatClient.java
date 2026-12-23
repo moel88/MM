@@ -71,6 +71,9 @@ public final class CombatClient {
     private static int ticks,lastPunch=-100;
     private static Object world;
     private CombatClient() {}
+    /** (2.240.0) The keys of the guard and the dash (CrimsonDelay tells what they will do). */
+    public static KeyBinding guardKey(){return GUARD;}
+    public static KeyBinding dashKey(){return DASH;}
     public static void initialize() {
         HitStunClient.initialize();
         BotandCamera.initialize();
@@ -160,7 +163,7 @@ public final class CombatClient {
     }
     public static boolean connected(){return MapClient.enabled()&&ClientPlayNetworking.canSend(CombatManager.INPUT);}
     /** Nothing but walking goes through (and, dead and waiting to come back, DeathView, 2.107.0, not even that: only the view moves). */
-    public static boolean actionLocked(){var mc=MinecraftClient.getInstance();return MapClient.enabled()&&(DeathView.active()||CutsceneFlash.localGlowing()||StandClient.locked()||dev.sangwoo.celestialfall.client.stand.StandRush.localRushing()||dev.sangwoo.celestialfall.client.stand.StandInhale.localInhaling()||dev.sangwoo.celestialfall.client.stand.GoldHeal.localSelfing()||dev.sangwoo.celestialfall.client.stand.StoneBody.localSewing()||dev.sangwoo.celestialfall.client.stand.GoldTree.localHolding()||dev.sangwoo.celestialfall.client.stand.StandInhale.localHeld()||dev.sangwoo.celestialfall.client.stand.DiamondPunch.localHeld()||dev.sangwoo.celestialfall.client.stand.DiamondBreak.localHolding()||dev.sangwoo.celestialfall.client.stand.DiamondBreak.localLifted()||dev.sangwoo.celestialfall.client.stand.StoneLasso.localHolding()||dev.sangwoo.celestialfall.client.stand.StoneLasso.localHeld()||dev.sangwoo.celestialfall.client.stand.CrimsonErase.localErasing()||dev.sangwoo.celestialfall.client.stand.CrimsonErase.localHeld()||dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.localCaught()||HitStunClient.localStunned()||mc.player!=null&&mc.world!=null&&snapshot(mc.player.getUuid()).locked(mc.world.getTime()));}
+    public static boolean actionLocked(){var mc=MinecraftClient.getInstance();return MapClient.enabled()&&(DeathView.active()||CutsceneFlash.localGlowing()||StandClient.locked()||dev.sangwoo.celestialfall.client.stand.StandRush.localRushing()||dev.sangwoo.celestialfall.client.stand.StandInhale.localInhaling()||dev.sangwoo.celestialfall.client.stand.GoldHeal.localSelfing()||dev.sangwoo.celestialfall.client.stand.StoneBody.localSewing()||dev.sangwoo.celestialfall.client.stand.GoldTree.localHolding()||dev.sangwoo.celestialfall.client.stand.StandInhale.localHeld()||dev.sangwoo.celestialfall.client.stand.DiamondPunch.localHeld()||dev.sangwoo.celestialfall.client.stand.DiamondBreak.localHolding()||dev.sangwoo.celestialfall.client.stand.DiamondBreak.localLifted()||dev.sangwoo.celestialfall.client.stand.StoneLasso.localHolding()||dev.sangwoo.celestialfall.client.stand.StoneLasso.localHeld()||dev.sangwoo.celestialfall.client.stand.CrimsonErase.localErasing()||dev.sangwoo.celestialfall.client.stand.CrimsonErase.localHeld()||HitStunClient.localStunned()||mc.player!=null&&mc.world!=null&&snapshot(mc.player.getUuid()).locked(mc.world.getTime()));}
     /** The articulated rig drives this player (on the ground and in a jump or fall; not for sneaking, swimming, gliding, sleeping or riding). */
     public static boolean animate(AbstractClientPlayerEntity p) {
         return MapClient.enabled()&&p.isAlive()&&!p.isSpectator()&&!p.isSneaking()&&!p.isInSneakingPose()&&!p.isSwimming()&&!p.isFallFlying()&&!p.isSleeping()&&!p.hasVehicle()
@@ -188,9 +191,7 @@ public final class CombatClient {
             // (2.212.0) nor while Stone Free's has them (sewn to the wall as it ends)
             &&dev.sangwoo.celestialfall.client.stand.StoneBeatdown.running(mc.player)==null
             // (2.235.0) nor on King Crimson's arm (a grab: the server lets none evade off it)
-            &&!dev.sangwoo.celestialfall.client.stand.CrimsonErase.localHeld()
-            // (2.239.0) nor out of their own hands by King Crimson's Epitaph (the server hears none of their keys)
-            &&!dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.localCaught();
+            &&!dev.sangwoo.celestialfall.client.stand.CrimsonErase.localHeld();
     }
     public static boolean punch() {
         var mc=MinecraftClient.getInstance();

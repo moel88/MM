@@ -31,8 +31,7 @@
     "DeadBodyMixin",
     "EraseCubeMixin",
     "EraseCarryMixin",
-    "CloneStruckMixin",
-    "EpitaphLockMixin"
+    "CloneStruckMixin"
   ],
   "injectors": {
     "defaultRequire": 1

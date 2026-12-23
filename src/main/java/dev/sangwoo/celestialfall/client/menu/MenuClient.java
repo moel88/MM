@@ -29,6 +29,8 @@ public final class MenuClient {
         ClientPlayNetworking.registerGlobalReceiver(MenuServer.STATE,(mc,h,b,r)->{var dim=b.readIdentifier();int id=b.readInt();var p=new MenuProgress(b.readUnsignedByte(),b.readByte());String message=b.readString(160);mc.execute(()->{if(!MapClient.enabled()||!dim.equals(mc.world.getRegistryKey().getValue())||id!=serial)return;progress=p;ready=true;pending=false;if(!message.isEmpty())notice=message;changed();});});
         ClientPlayConnectionEvents.DISCONNECT.register((h,mc)->reset());
     }
+    /** (2.240.0) Whether this key is the menu's (it is not their body's: CrimsonDelay lets it through at once). */
+    public static boolean opens(int code,int scan){return key!=null&&key.matchesKey(code,scan);}
     private static void changed(){var mc=MinecraftClient.getInstance();if(mc.currentScreen instanceof BotandMenuScreen s)s.updated();}
     public static void reset(){progress=new MenuProgress(0,-1);ready=pending=consumed=false;notice="";serial++;var mc=MinecraftClient.getInstance();if(mc.currentScreen instanceof BotandMenuScreen)mc.setScreen(null);}
     public static void request(int action,int choice){if(!available()||pending)return;if(!ClientPlayNetworking.canSend(MenuServer.REQUEST)){notice="서버에도 보탠드 2.10.0이 필요해요.";changed();return;}var b=PacketByteBufs.create();b.writeInt(++serial);b.writeByte(action);b.writeByte(choice);pending=true;waiting=ticks;ClientPlayNetworking.send(MenuServer.REQUEST,b);changed();}

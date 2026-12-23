@@ -117,6 +117,8 @@ public final class StarPlatinumInhale {
     }
     /** Whether this player's stand is inhaling now. */
     public static boolean inhaling(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s!=null&&s.on;}
+    /** (2.240.0) When this player's inhale began (the server's tick; the last one's if none is on). */
+    public static long begun(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s==null?0:s.start;}
     /** Whether an inhale holds this one now. */
     public static boolean held(LivingEntity e){return e!=null&&HOLDERS.containsKey(e.getUuid());}
     /** The tick this player's inhale (on now) began, for a boss to read (2.69.0, BossThreats; MIN_VALUE if it is not on). */

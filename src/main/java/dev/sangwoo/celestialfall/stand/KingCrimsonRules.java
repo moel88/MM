@@ -130,8 +130,15 @@ public final class KingCrimsonRules {
     /** How much faster its user is while it lasts (of their speed: the user's 1.5 times). */
     public static final double EPITAPH_SPEED=.5;
     /**
-     * How far ahead its user sees (EPITAPH_LEAD: a second), and how far ahead the minds make up their minds (PLAN: a
-     * little further, for the word to be there in time) (ticks).
+     * (2.240.0) How late all that a player it has caught does with their keys and their mouse reaches their body, their
+     * walk, their guard and their dash too (the user's second and a half: "적의 공격을 1.5초 지연시키는 방법", "몸 전체가 1.5초 늦게",
+     * "가드·대시까지 전부"); the bosses and the dummies make up their minds as long before they strike (ticks).
+     */
+    public static final int EPITAPH_DELAY=30;
+    /**
+     * How far ahead its user sees (EPITAPH_LEAD: a second), and how far ahead what a caught player's keys will do is worked
+     * out (PLAN: a little further, for the word to be there in time; what is left of the delay tells a key tapped from one
+     * held) (ticks).
      */
     public static final int EPITAPH_LEAD=20,EPITAPH_PLAN=EPITAPH_LEAD+2;
     /** Whether one {@code dx, dy, dz} from its user, {@code half} wide to each side, is within its reach. */

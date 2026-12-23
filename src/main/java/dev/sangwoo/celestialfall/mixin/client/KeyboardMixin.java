@@ -11,6 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class KeyboardMixin {
     @Inject(method="onKey",at=@At("HEAD"),cancellable=true)
     private void botand$dash(long window,int key,int scanCode,int action,int modifiers,CallbackInfo ci) {
+        // (2.240.0) caught by King Crimson's Epitaph: a key of their body's waits before anything hears of it, and comes back here when its time has come
+        if(dev.sangwoo.celestialfall.client.stand.CrimsonDelay.key(window,key,scanCode,action,modifiers)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.client.loot.FieldLootClient.key(window,key,action)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.client.commerce.CommerceClient.key(window,key,action)){ci.cancel();return;}
         // (2.236.0) King Crimson's Y, the time erased with its clone left standing (and in it Q does nothing: asked before the stands' Q)

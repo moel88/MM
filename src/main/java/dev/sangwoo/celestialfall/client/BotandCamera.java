@@ -56,9 +56,18 @@ public final class BotandCamera {
      */
     public static boolean walking(){return gameplay()&&(!CinematicDirector.isActive()||dev.sangwoo.celestialfall.client.isosang.GArenaClient.shared());}
     public static boolean locked(){return STATE.shiftLock||STATE.firstPerson();}
+    /**
+     * (2.240.0) The camera the player's body goes by: which way it walks, faces and aims. It is the one their screen has,
+     * but for one King Crimson's Epitaph has caught: their body goes by what their eyes were on a second and a half ago
+     * (CrimsonDelay.view), while the view stays theirs.
+     */
+    private static OrbitCameraState own(){return dev.sangwoo.celestialfall.client.stand.CrimsonDelay.view(STATE);}
+    /** Whether the player's body faces the way their camera looks ({@link #own}: the shift lock, the first person). */
+    public static boolean bodyLocked(){var s=own();return s.shiftLock||s.firstPerson();}
+    /** (2.240.0) Whether a key is the shift lock's, and the key of the run (CrimsonDelay). */
+    public static boolean locks(int key,int scan){return LOCK!=null&&LOCK.matchesKey(key,scan);}
+    public static KeyBinding runKey(){return RUN;}
     public static boolean sprinting() {
-        // (2.239.0) out of their own hands by King Crimson's Epitaph: as the mind that plays them has it
-        if(dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.localCaught())return dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.runs();
         var mc=MinecraftClient.getInstance();if(!walking()||CombatClient.actionLocked()||!STATE.run)return false;
         var p=mc.player;var s=CombatClient.snapshot(p.getUuid());
         return !s.guard()&&s.attack()==0&&s.dashAge(mc.world.getTime())>=7&&!p.hasVehicle()&&!p.isUsingItem()
@@ -111,6 +120,8 @@ public final class BotandCamera {
         // (2.235.0) King Crimson's arm out of whom it held, the camera that stood to one side for it turns onto them
         float onto=STATE.firstPerson()||cinematic||mc.isPaused()?Float.NaN:dev.sangwoo.celestialfall.client.stand.CrimsonErase.cameraTurn(STATE.yaw,mc.getTickDelta());
         if(!Float.isNaN(onto))STATE.yaw=onto;
+        // (2.240.0) caught by King Crimson's Epitaph: what their eyes are on now is kept, and what their hands did a while ago is done
+        dev.sangwoo.celestialfall.client.stand.CrimsonDelay.frame(mc);
         // (2.142.0) the shift lock as Roblox's: the body faces where the camera looks at once, each frame drawn
         if(!cinematic&&!mc.isPaused())lockBody();
         if(wasCinematic&&!cinematic){rightDrag=false;lastFrame=now;}
@@ -134,13 +145,12 @@ public final class BotandCamera {
         if(!viewControls()||!STATE.captured(rightDrag))return;
         STATE.rotate(x*.15,y*.15);
         // the body faces the camera (faceCamera: in play only; the dead lie as they fell)
-        if(locked())faceCamera();
+        if(bodyLocked())faceCamera();
     }
     public static void scroll(double vertical) {if(viewControls())STATE.scroll(vertical);}
     public static void faceCamera() {
-        // (2.239.0) nor while King Crimson's Epitaph has them out of their own hands: only the view is theirs, their body looks where its mind has it look
-        if(!controls()||dev.sangwoo.celestialfall.client.stand.SoulClient.out()||dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.localCaught())return;var p=MinecraftClient.getInstance().player;
-        p.setYaw(STATE.yaw);p.setPitch(STATE.pitch);p.setHeadYaw(STATE.yaw);
+        if(!controls()||dev.sangwoo.celestialfall.client.stand.SoulClient.out())return;var p=MinecraftClient.getInstance().player;var s=own();
+        p.setYaw(s.yaw);p.setPitch(s.pitch);p.setHeadYaw(s.yaw);
     }
     /**
      * Whether the player is doing something aimed (a guard, a blow, the attack or use key down, an aimed skill): the body
@@ -160,9 +170,9 @@ public final class BotandCamera {
      * toward the way it walked. Doing something aimed it still faces the foe under the crosshair ({@link #aim}).
      */
     private static void lockBody() {
-        if(!locked()||!controls())return;var p=MinecraftClient.getInstance().player;
+        if(!bodyLocked()||!controls())return;var p=MinecraftClient.getInstance().player;
         // (2.148.0) their soul out of their body: the body does not turn with the camera
-        if(dev.sangwoo.celestialfall.client.stand.SoulClient.out()||dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.localCaught())return;
+        if(dev.sangwoo.celestialfall.client.stand.SoulClient.out())return;
         if(acting())aim();else face(sight(false));
         // (2.235.0) King Crimson's user, held behind whom it holds, looks at them wherever the camera is
         dev.sangwoo.celestialfall.client.stand.CrimsonErase.face(p,MinecraftClient.getInstance().getTickDelta());
@@ -177,7 +187,7 @@ public final class BotandCamera {
      * the server aims by the player's sight went .65 of a block to the left of the crosshair.)
      */
     public static void aim() {
-        if(!controls()||dev.sangwoo.celestialfall.client.stand.SoulClient.out()||dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.localCaught())return;
+        if(!controls()||dev.sangwoo.celestialfall.client.stand.SoulClient.out())return;
         if(HitStunClient.aimCapturedTarget())return;
         face(sight(true));
     }
@@ -188,8 +198,8 @@ public final class BotandCamera {
      * it, however near (doing something aimed, {@link #acting}).
      */
     private static Vec3d sight(boolean foe) {
-        var mc=MinecraftClient.getInstance();var p=mc.player;
-        var pose=pose(1);Vec3d start=pose.position(),look=Vec3d.fromPolar(STATE.pitch,STATE.yaw),end=start.add(look.multiply(64));
+        var mc=MinecraftClient.getInstance();var p=mc.player;var s=own();
+        Vec3d start=stands(s),look=Vec3d.fromPolar(s.pitch,s.yaw),end=start.add(look.multiply(64));
         var block=mc.world.raycast(new RaycastContext(start,end,RaycastContext.ShapeType.OUTLINE,RaycastContext.FluidHandling.NONE,p));
         if(block.getType()!=HitResult.Type.MISS)end=block.getPos();
         var entity=net.minecraft.entity.projectile.ProjectileUtil.raycast(p,start,end,new Box(start,end).expand(1),e->e!=p&&e.canHit()&&!e.isSpectator(),start.squaredDistanceTo(end));
@@ -205,18 +215,26 @@ public final class BotandCamera {
     public static void target() {
         if(!controls())return;var mc=MinecraftClient.getInstance();var p=mc.player;
         if(HitStunClient.aimCapturedTarget())return;
-        var pose=pose(1);Vec3d start=pose.position(),end=start.add(Vec3d.fromPolar(STATE.pitch,STATE.yaw).multiply(64));
+        var s=own();Vec3d start=stands(s),end=start.add(Vec3d.fromPolar(s.pitch,s.yaw).multiply(64));
         var block=mc.world.raycast(new RaycastContext(start,end,RaycastContext.ShapeType.OUTLINE,RaycastContext.FluidHandling.NONE,p));
         if(block.getType()!=HitResult.Type.MISS)end=block.getPos();
         var entity=net.minecraft.entity.projectile.ProjectileUtil.raycast(p,start,end,new Box(start,end).expand(1),e->e!=p&&e.canHit()&&!e.isSpectator(),start.squaredDistanceTo(end));
         if(entity!=null)end=entity.getPos();
         face(end);
     }
+    /** Where the camera the player's body goes by stands ({@link #own}): the one on their screen, or where one that looked so a while ago would. */
+    private static Vec3d stands(OrbitCameraState s) {
+        if(s==STATE)return pose(1).position();
+        Vec3d eye=MinecraftClient.getInstance().player.getLerpedPos(1).add(0,MinecraftClient.getInstance().player.getStandingEyeHeight(),0);
+        if(s.firstPerson())return eye;
+        var o=s.offset(s.distance,s.shoulder);Vec3d want=eye.add(o.x(),o.y(),o.z());
+        return eye.add(want.subtract(eye).multiply(clearFraction(eye,want)));
+    }
     private static void face(Vec3d end) {
         var p=MinecraftClient.getInstance().player;
         Vec3d direction=end.subtract(p.getEyePos());
         // A camera pressed against a wall must not aim back through the player.
-        if(direction.dotProduct(Vec3d.fromPolar(STATE.pitch,STATE.yaw))<=.05){faceCamera();return;}
+        var s=own();if(direction.dotProduct(Vec3d.fromPolar(s.pitch,s.yaw))<=.05){faceCamera();return;}
         float yaw=(float)Math.toDegrees(Math.atan2(-direction.x,direction.z));
         float pitch=(float)-Math.toDegrees(Math.atan2(direction.y,direction.horizontalLength()));
         p.setYaw(yaw);p.setPitch(pitch);p.setHeadYaw(yaw);
@@ -235,8 +253,6 @@ public final class BotandCamera {
             input.pressingForward=input.pressingBack=input.pressingLeft=input.pressingRight=false;
             return;
         }
-        // (2.239.0) out of their own hands by King Crimson's Epitaph: their body goes and looks as the mind that plays it has it (CrimsonEpitaph.drive)
-        if(dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.steers(input))return;
         // (held by Star Platinum's inhale, 2.62.0: their keys still work, at a twentieth of their speed, "그냥 95% 슬로우";
         // the suction keeps them where it draws them, client/stand/StandInhale.drive)
         // (2.107.0) and dead, waiting to be brought back (DeathView): no key moves them
@@ -252,19 +268,19 @@ public final class BotandCamera {
         if(CombatClient.actionLocked())input.jumping=false;
         if(!walking()||p.hasVehicle())return;
         float forward=input.movementForward,side=input.movementSideways;
-        var s=CombatClient.snapshot(p.getUuid());
+        var s=own();
         // E's thrusts are aimed (user request): the caster faces where the camera looks and walks relative to it; so
         // does Star Platinum's user while it rushes (2.57.0, user request: "방향전환 걷기는 다 되지만") and inhales (2.61.0).
         // (2.109.0) and so does one glowing before a skill with a cutscene (CutsceneFlash): it goes the way they look as it is cast
         // (2.142.0) in the shift lock the body faces the way the camera looks (Roblox's), not what is under the crosshair
         // (2.142.1: its sight on what the crosshair is on, no nearer than SIGHT_NEAR blocks out: within 4.6 degrees of the camera's way)
         if(acting())aim();
-        else if(locked())face(sight(false));
+        else if(bodyLocked())face(sight(false));
         else if(Math.hypot(forward,side)>.01) {
-            p.setYaw(OrbitCameraState.turn(p.getYaw(),OrbitCameraState.movementYaw(STATE.yaw,forward,side),36));
+            p.setYaw(OrbitCameraState.turn(p.getYaw(),OrbitCameraState.movementYaw(s.yaw,forward,side),36));
             p.setHeadYaw(p.getYaw());p.setPitch(0);
         }
-        float[] movement=OrbitCameraState.movement(forward,side,STATE.yaw,p.getYaw());
+        float[] movement=OrbitCameraState.movement(forward,side,s.yaw,p.getYaw());
         input.movementForward=movement[0];input.movementSideways=movement[1];
     }
     public static CinematicDirector.Pose pose(float delta) {

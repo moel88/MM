@@ -29,7 +29,5 @@ public abstract class FormationFloatMixin {
         else if(dev.sangwoo.celestialfall.stand.KingCrimsonErase.held(player)){floating=false;floatingTicks=0;}
         // (2.236.0) nor its user's clone, wherever its user was when they left it (their moves are not the body's meanwhile)
         else if(dev.sangwoo.celestialfall.stand.KingCrimsonClone.away(player)){floating=false;floatingTicks=0;}
-        // (2.239.0) nor one a mind plays (King Crimson's H): their client's moves, by which the game tells it, are not heard
-        else if(dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.drives(player)){floating=false;floatingTicks=0;}
     }
 }

@@ -24,7 +24,7 @@ public abstract class GameRendererMixin {
     @Inject(method="updateTargetedEntity",at=@At("HEAD"))
     private void botand$aim(float delta,CallbackInfo ci) {
         var mc=net.minecraft.client.MinecraftClient.getInstance();
-        if(dev.sangwoo.celestialfall.client.BotandCamera.controls()&&(dev.sangwoo.celestialfall.client.BotandCamera.locked()||mc.options.attackKey.isPressed()||mc.options.useKey.isPressed())){
+        if(dev.sangwoo.celestialfall.client.BotandCamera.controls()&&(dev.sangwoo.celestialfall.client.BotandCamera.bodyLocked()||mc.options.attackKey.isPressed()||mc.options.useKey.isPressed())){
             botand$aimed=true;botand$yaw=mc.player.getYaw();botand$pitch=mc.player.getPitch();botand$head=mc.player.headYaw;
             dev.sangwoo.celestialfall.client.BotandCamera.target();
         }

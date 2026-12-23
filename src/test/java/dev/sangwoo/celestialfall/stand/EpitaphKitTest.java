@@ -11,17 +11,15 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * What the minds of King Crimson's H know of every character's basic attack and E, R, T and Y (2.239.0, EpitaphKit): each of
- * the engine's skills is named there, or here with why it need not be. A new character's that is in neither fails here, and
- * so the build: with no line it is still fought with, by the concept its keys follow, but nobody has thought of how.
+ * What King Crimson's H knows of every character's basic attack and skills (2.239.0, EpitaphKit; 2.240.0: what is foretold of a
+ * player's own keys, G, H and Z too): each of the engine's skills is named there, or here with why it need not be. A new
+ * character's that is in neither fails here, and so the build: with no line it is still foretold, by the concept its keys
+ * follow, but nobody has thought of when its blow lands and how far it reaches.
  */
 class EpitaphKitTest {
     private static final Path MAIN=Path.of("src/main/java/dev/sangwoo/celestialfall");
-    private static final String G="a key the minds leave alone (the user's choice: \"평타와 일반 스킬\", no G)",H="a key the minds leave alone (no H)";
-    private static final Map<String,String> LEFT=Map.ofEntries(
-        Map.entry("StarPlatinumTimeStop",H),Map.entry("GoldExperienceBeatdown",G),Map.entry("GoldExperienceTree",H),
-        Map.entry("CrazyDiamondBeatdown",G),Map.entry("CrazyDiamondBreak",H),Map.entry("StoneFreeMobius",H),Map.entry("StoneFreeBeatdown",G),
-        Map.entry("KingCrimsonEpitaph",H),Map.entry("SamuraiUltimate",G));
+    /** (none now: every one of them is named) */
+    private static final Map<String,String> LEFT=Map.of();
 
     @Test void everySkillIsThoughtOf()throws IOException{
         String kit=Files.readString(MAIN.resolve("stand/EpitaphKit.java"));var missing=new ArrayList<String>();int seen=0;
@@ -30,13 +28,13 @@ class EpitaphKitTest {
                 String text=Files.readString(file),name=file.getFileName().toString().replace(".java","");
                 if(!text.contains("Attacks.register(")||name.equals("Attacks"))continue;
                 seen++;
-                boolean named=kit.contains("("+name+".");
+                boolean named=kit.contains("("+name+".")||kit.contains("."+name+".SKILL");
                 if(!named&&!LEFT.containsKey(name))missing.add(name);
                 if(named&&LEFT.containsKey(name))missing.add(name+" (named, and said to be left alone)");
             }
         }
         assertTrue(seen>=25,"only "+seen+" classes looked at");
-        assertTrue(missing.isEmpty(),"skills the minds of King Crimson's H know nothing of (a line in EpitaphKit, or here with why not): "+missing);
+        assertTrue(missing.isEmpty(),"skills King Crimson's H knows nothing of (a line in EpitaphKit, or here with why not): "+missing);
     }
     /** A key with no line: used as every character's is (CLAUDE.md: E a rush, R one strong blow, T and Y a blow close up). */
     @Test void aKeyNotNamedIsUsedByItsConcept(){
@@ -46,6 +44,10 @@ class EpitaphKitTest {
             assertEquals(code==SkillKeys.E,a.most()>0);
         }
         assertArrayEquals(new int[]{SkillKeys.E,SkillKeys.R,SkillKeys.T,SkillKeys.Y},EpitaphKit.KEYS);
+        // (in a player's own hands, 2.240.0: G a punch after its glow, in which they neither run nor jump; H all round; Z, Q and P take nothing of their hands)
+        var g=EpitaphKit.concept(SkillKeys.G);assertTrue(g.contact()>dev.sangwoo.celestialfall.combat.CutsceneGlow.TICKS&&g.legs(5,false)<1&&g.legs(g.contact(),false)==1);
+        assertEquals(180,EpitaphKit.concept(SkillKeys.H).ground.wide());
+        for(int code:new int[]{SkillKeys.Z,SkillKeys.Q,SkillKeys.P})assertTrue(EpitaphKit.concept(code).free);
     }
     /** What is shown of the ground a blow passes over is what its server strikes. */
     @Test void theGroundOfABlowIsSaid(){

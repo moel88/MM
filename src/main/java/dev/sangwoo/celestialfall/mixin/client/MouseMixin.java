@@ -3,7 +3,6 @@ package dev.sangwoo.celestialfall.mixin.client;
 import dev.sangwoo.celestialfall.client.*;
 import net.minecraft.client.*;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.*;
@@ -38,13 +37,13 @@ public abstract class MouseMixin implements MouseCapture {
     private void botand$buttons(long window,int button,int action,int modifiers,CallbackInfo ci) {
         if(dev.sangwoo.celestialfall.client.menu.MenuClient.mouse(window,button,action)){ci.cancel();return;}
         // (2.107.0) dead, waiting to come back (DeathView): the right button still turns the camera (the others do nothing)
-        if(window!=client.getWindow().getHandle()||!BotandCamera.viewing())return;
+        if(window!=client.getWindow().getHandle()||!BotandCamera.viewing()){dev.sangwoo.celestialfall.client.stand.CrimsonDelay.let(window,button,action,modifiers);return;}
         boolean down=action==GLFW.GLFW_PRESS;
         if(button==GLFW.GLFW_MOUSE_BUTTON_RIGHT){rightButtonClicked=down;BotandCamera.rightButton(down);ci.cancel();return;}
         if(button==GLFW.GLFW_MOUSE_BUTTON_LEFT)leftButtonClicked=down;
         if(button==GLFW.GLFW_MOUSE_BUTTON_MIDDLE)middleButtonClicked=down;
-        var key=InputUtil.Type.MOUSE.createFromCode(button);KeyBinding.setKeyPressed(key,down);
-        if(down)KeyBinding.onKeyPressed(key);
+        // (2.240.0) caught by King Crimson's Epitaph: a button of theirs reaches their body when its time has come
+        if(!dev.sangwoo.celestialfall.client.stand.CrimsonDelay.mouse(window,button,action,modifiers))dev.sangwoo.celestialfall.client.stand.CrimsonDelay.button(button,down);
         ci.cancel();
     }
     @Inject(method="onMouseScroll",at=@At("HEAD"),cancellable=true)

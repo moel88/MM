@@ -10,9 +10,9 @@ import static dev.sangwoo.celestialfall.stand.KingCrimsonRules.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The mind that plays whom King Crimson's H has taken (2.239.0), run on a plain floor: what it makes up is a second ahead, is
- * never changed, can be done by the character it plays (its own line of swings takes every press), and meets one who
- * goes on as they did.
+ * The mind that plays a boss or a dummy King Crimson's H has caught (2.239.0; 2.240.0: a player's own keys do), run on a plain
+ * floor: what it makes up is a second and a half ahead, is never changed, can be done by the character it plays (its own
+ * line of swings takes every press), and meets one who goes on as they did.
  */
 class EpitaphMindTest {
     private static final double PACE=.2806;
@@ -44,8 +44,8 @@ class EpitaphMindTest {
         for(long now=1000;now<=1200;now++)for(int i=0;i<minds.size();i++){
             var more=minds.get(i).plan(now,foe.apply(now));
             for(var st:more){
-                assertTrue(st.tick()<=1200&&st.tick()<=now+EPITAPH_PLAN,"made up too far");
-                if(st.act()!=EpitaphMind.NOTHING)assertTrue(st.tick()>now+EPITAPH_LEAD,"a key was made up only "+(st.tick()-now)+" ticks ahead");
+                assertTrue(st.tick()<=1200&&st.tick()<=now+EPITAPH_DELAY,"made up too far");
+                if(st.act()!=EpitaphMind.NOTHING)assertTrue(st.tick()>=now+EPITAPH_DELAY,"a key was made up only "+(st.tick()-now)+" ticks ahead");
             }
             out.get(i).addAll(more);
         }
@@ -135,19 +135,21 @@ class EpitaphMindTest {
             for(var st:alone(who,land,seed,new double[]{0,0},now->t->new double[]{9,0,0}))assertTrue(st.x()<=2.7+1e-9,"through the wall at "+st.x());
         }
     }
-    /** Broken off and begun again, it strikes nothing for a second. */
-    @Test void begunAgainItWaitsASecond(){
+    /** Broken off and begun again, it strikes nothing for a second and a half. */
+    @Test void begunAgainItWaitsAsLong(){
         var who=new Fighter(star(),List.of(),List.of());var band=new ArrayList<EpitaphMind>();var m=new EpitaphMind(who,new Floor(),band,1200,3);band.add(m);
         EpitaphMind.Foe foe=t->new double[]{0,0,0};
         m.begin(1000,2,0,0,90,0,true);
         for(long now=1000;now<1050;now++)m.plan(now,foe);
         m.begin(1050,2,0,0,90,0,true);
-        for(var st:m.plan(1050,foe)){assertTrue(st.tick()>1050);if(st.act()!=EpitaphMind.NOTHING)assertTrue(st.tick()>1050+EPITAPH_LEAD);}
+        for(var st:m.plan(1050,foe)){assertTrue(st.tick()>1050);if(st.act()!=EpitaphMind.NOTHING)assertTrue(st.tick()>=1050+EPITAPH_DELAY);}
     }
     @Test void itsReachAndItsTimes(){
         // the user's own numbers: eight blocks (to their near side), ten seconds, one and a half times the speed, two minutes
         assertTrue(epitaphTakes(8,0,0,0)&&epitaphTakes(8.3,0,0,.3)&&!epitaphTakes(8.31,0,0,.3)&&epitaphTakes(4,-7,5,.3)&&!epitaphTakes(1,9,0,.3));
         assertEquals(10,EPITAPH_LENGTH/20.0);assertEquals(1.5,1+EPITAPH_SPEED);assertEquals(120*20,EPITAPH_COOLDOWN);
-        assertEquals(1500+2400,epitaphReady(1500));assertTrue(EPITAPH_PLAN>EPITAPH_LEAD);
+        assertEquals(1500+2400,epitaphReady(1500));
+        // (the user's: "적의 공격을 1.5초 지연시키는 방법", "그럼 1초 뒤에 미래를 볼 수 있지 않나"): what shows a second ahead is known by then
+        assertEquals(1.5,EPITAPH_DELAY/20.0);assertEquals(1,EPITAPH_LEAD/20.0);assertTrue(EPITAPH_DELAY>EPITAPH_PLAN&&EPITAPH_PLAN>EPITAPH_LEAD);
     }
 }

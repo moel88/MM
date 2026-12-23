@@ -108,8 +108,11 @@ public final class Attacks {
         return new Taken(seq,take(p,s,up,code,flags,payload,t,pressed));
     }
     private static boolean take(ServerPlayerEntity p,Skill s,boolean up,int code,int flags,byte[] payload,long t,long pressed){
-        if(up){s.release(p,code,t,pressed);return true;}
-        return s.press(p,code,flags,t,pressed,payload);
+        if(up){s.release(p,code,t,pressed);dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.used(p,code,flags,true);return true;}
+        boolean did=s.press(p,code,flags,t,pressed,payload);
+        // (2.240.0) what is foretold of one King Crimson's Epitaph has caught is held to what they do
+        if(did)dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.used(p,code,flags,false);
+        return did;
     }
     /** The presses of {@code p}'s that count by {@code now}, taken in order (their answers, the last one last). */
     public static List<Taken> tick(ServerPlayerEntity p,long now){

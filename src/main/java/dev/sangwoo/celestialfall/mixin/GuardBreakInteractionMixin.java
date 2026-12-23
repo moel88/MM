@@ -16,13 +16,13 @@ public abstract class GuardBreakInteractionMixin {
     @Shadow private int blockBreakingProgress;
     @Inject(method="update",at=@At("HEAD"),cancellable=true)
     private void botand$cancelPendingMining(CallbackInfo ci) {
-        if(!CombatManager.inputLocked(player))return;
+        if(!CombatManager.actionLocked(player))return;
         if(mining)world.setBlockBreakingInfo(player.getId(),miningPos,-1);
         if(failedToMine)world.setBlockBreakingInfo(player.getId(),failedMiningPos,-1);
         mining=failedToMine=false;blockBreakingProgress=-1;ci.cancel();
     }
     @Inject(method="tryBreakBlock",at=@At("HEAD"),cancellable=true)
-    private void botand$noBreak(BlockPos pos,CallbackInfoReturnable<Boolean> cir){if(CombatManager.inputLocked(player))cir.setReturnValue(false);}
+    private void botand$noBreak(BlockPos pos,CallbackInfoReturnable<Boolean> cir){if(CombatManager.actionLocked(player))cir.setReturnValue(false);}
     @Inject(method={"interactItem","interactBlock"},at=@At("HEAD"),cancellable=true)
-    private void botand$noUse(CallbackInfoReturnable<ActionResult> cir){if(CombatManager.inputLocked(player))cir.setReturnValue(ActionResult.FAIL);}
+    private void botand$noUse(CallbackInfoReturnable<ActionResult> cir){if(CombatManager.actionLocked(player))cir.setReturnValue(ActionResult.FAIL);}
 }
