@@ -2018,6 +2018,8 @@ public final class SkillShots implements ClientModInitializer {
                 if(age==2)camera();
                 // (2.239.0) the last entry's H, if it was still on as that ended, is over by now and left its rest: gone too
                 if(age==10)server(p->dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.forget(p));
+                // (this client was told of that rest as it began: its cooldown list would show it until H is pressed again)
+                if(age==12)dev.sangwoo.celestialfall.client.stand.CrimsonEpitaph.forget(mc.player.getUuid());
                 // "walk=N": the player walks (W held, camera-relative) from N ticks before the cast to the end of the shot.
                 int lead=opts.containsKey("far")||opts.containsKey("track")||opts.containsKey("orbit")||opts.containsKey("bcam")?90:30;
                 if(opts.containsKey("walk")&&age==Math.max(3,lead-(int)opt("walk",10)))key(GLFW_KEY_W,true);
