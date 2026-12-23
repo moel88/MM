@@ -1,5 +1,6 @@
 package dev.sangwoo.celestialfall.client.stand;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.util.math.Vec3d;
@@ -17,29 +18,30 @@ final class CrimsonTrail {
     }
     /**
      * The way: places as far apart as asked, the tick what strikes is at each, and which of them is where it lands;
-     * {@code limb}: how far back from there the arm goes (and the blade it holds) that strikes (blocks); {@code feet}: where
-     * the feet of the one who strikes are as it lands; {@code seen}, {@code arms}: the moments it was seen at, and the arm in
-     * each.
+     * {@code feet}: where the feet of the one who strikes are as it lands; {@code seen}, {@code arms}: the moments it was
+     * seen at, and the arm (and the blade it holds) in each.
      */
-    record Way(Vec3d[] at,double[] ticks,int lands,Vec3d tip,float yaw,float limb,Vec3d feet,double[] seen,Arm[] arms){
+    record Way(Vec3d[] at,double[] ticks,int lands,Vec3d tip,float yaw,Vec3d feet,double[] seen,Arm[] arms){
         /** The arm about {@code tick}. */
         Arm arm(double tick){
             int at=0;for(int i=1;i<seen.length;i++)if(Math.abs(seen[i]-tick)<Math.abs(seen[at]-tick))at=i;
             return arms[at];
         }
-        /** Where what strikes is at {@code tick} (before it is drawn back: where that is). */
-        Vec3d at(double tick){
-            for(int i=1;i<at.length;i++)if(ticks[i]>=tick){double k=Math.max(0,(tick-ticks[i-1])/Math.max(1e-6,ticks[i]-ticks[i-1]));return at[i-1].lerp(at[i],k);}
-            return at[at.length-1];
-        }
     }
     /**
-     * The arm that strikes, as the line through its middle: where that begins, about what strikes, which way it goes back
-     * from there (one block long), how far about it the arm is there, and how much further a block back (blocks).
+     * The arm that strikes, as the line through its middle: where that begins, in the middle of the fist or at what strikes,
+     * which way it goes back from there (one block long), how far about it the arm is there and how much further a block
+     * back, and how far back it is shown (blocks).
      */
-    record Arm(Vec3d from,Vec3d back,float thick,float widens){}
-    /** How much of a stand is the arm it strikes with, at least and (its fingers stretched out) at most; the least and the most a body's own is, with what it holds (blocks). */
-    static final float STAND=1.35f,STRETCHED=6,SHORT=.95f,LONG=2.5f;
+    record Arm(Vec3d at,Vec3d back,float thick,float widens,float limb){}
+    /** Which corners are near what strikes as it lands, and of a stand's which are its fist's and which its forearm's (null: too few were seen to tell). They are the same ones at every other moment, however the arm is bent then. */
+    private record Parts(int[] near,int[] fist,int[] fore){}
+    /**
+     * How much of a stand's arm is shown as it lands (all of it, to the shoulder) and on its way there (bent then: to the
+     * elbow); of one that goes on further than an arm does (its fingers stretched out, threads) at most; the least and the
+     * most a body's own is, with what it holds (blocks). From how far off its middle a stand's fist has gone beyond its arm.
+     */
+    static final float STAND=1.05f,FORE=.7f,STRETCHED=6,SHORT=.95f,LONG=2.5f;static final double BEYOND=2.4;
     /** How thick a stand's arm is about its middle; where the middle is only guessed at, and a body's own, how thick at its end and how much more a block back. */
     static final float FIST=.3f,GUESSED=.36f,HAND=.31f,WIDENS=.24f;
     /** Of the corners this near what strikes and no further beside its way back, those as far back as this are its fist's and those on to there its forearm's (blocks); fewer than so many of either do not tell where its middle goes. */
@@ -97,47 +99,58 @@ final class CrimsonTrail {
             if(past>PAST||step.dotProduct(way.get(tip).subtract(way.get(Math.max(0,tip-1))))<=0)break;
             end=i;
         }
-        // (a stand's arm is about as long as another's, but its fingers may go blocks beyond it; a body's own reaches from its
-        // side to its fist, or to its blade's point)
-        Vec3d strikes=lands.at(part,spot),reaches=strikes.subtract(lands.feet);
-        float limb=part==CrimsonGhost.STAND?(float)Math.max(STAND,Math.min(STRETCHED,strikes.distanceTo(middle(lands,part))-.15))
-            :(float)Math.max(SHORT,Math.min(LONG,Math.hypot(reaches.x,reaches.z)-.1));
-        var seen=new double[to-from+1];var arms=new Arm[to-from+1];
-        for(int i=from;i<=to;i++){seen[i-from]=samples.get(i).tick;arms[i-from]=arm(samples.get(i),part,spot);}
-        return apart(way.subList(0,end+1),ticks.subList(0,end+1),tip,apart,lands.yaw,limb,lands.feet,seen,arms);
+        var seen=new double[to-from+1];var arms=new Arm[to-from+1];var parts=parts(lands,part,spot);
+        for(int i=from;i<=to;i++){seen[i-from]=samples.get(i).tick;arms[i-from]=part==CrimsonGhost.STAND?stands(samples.get(i),spot,parts,i==at):own(samples.get(i),spot,parts,lands,i==at);}
+        return apart(way.subList(0,end+1),ticks.subList(0,end+1),tip,apart,lands.yaw,lands.feet,seen,arms);
+    }
+    /** Told apart as it lands, when the arm is out before the body: a drawn back fist is at the head or the chest, and they are not of the arm. */
+    private static Parts parts(Sample s,int part,int spot){
+        Vec3d tip=s.at(part,spot),way=Vec3d.ZERO;var near=new IntArrayList();
+        for(int i=0;i+2<s.spots[part].length;i+=3){Vec3d o=s.at(part,i).subtract(tip);if(o.length()<=NEAR){near.add(i);way=way.add(o);}}
+        int[] all=near.toIntArray(),fist=null,fore=null;
+        if(all.length<=2*FEW||way.length()<=.05*all.length)return new Parts(new int[0],null,null);
+        // (its way is known roughly at first, and well enough once its fist and its forearm are told apart by it)
+        way=way.normalize();
+        for(int again=0;again<3&&part==CrimsonGhost.STAND;again++){
+            var ends=new IntArrayList();var on=new IntArrayList();
+            for(int i:all){
+                Vec3d o=s.at(part,i).subtract(tip);double d=o.dotProduct(way);
+                if(d<=FORES&&o.subtract(way.multiply(d)).length()<=BESIDE)(d<FISTS?ends:on).add(i);
+            }
+            if(ends.size()<FEW||on.size()<FEW)return new Parts(all,null,null);
+            fist=ends.toIntArray();fore=on.toIntArray();
+            Vec3d to=middle(s,part,fore).subtract(middle(s,part,fist));if(to.length()<.15)return new Parts(all,null,null);
+            way=to.normalize();
+        }
+        return new Parts(all,fist,fore);
     }
     /**
-     * The arm of what strikes. A stand's: from the middle of its fist through the middle of its forearm, near enough to its
-     * edge that the head beside it is not taken for the arm. Where too little of those was seen (the stretched finger of one,
-     * the few corners of a body's own arm) it goes from what strikes toward the middle of the stand, or the chest.
+     * A stand's arm: from the middle of its fist through the middle of its forearm, near enough to its edge that the head
+     * beside it is not taken for the arm. Where those were not told apart (a finger stretched out) it goes from what strikes
+     * toward the middle of the stand.
      */
-    private static Arm arm(Sample s,int part,int spot){
-        Vec3d tip=s.at(part,spot),all=Vec3d.ZERO;var near=new ArrayList<Vec3d>();
-        for(int i=0;i+2<s.spots[part].length;i+=3){Vec3d o=s.at(part,i).subtract(tip);if(o.length()<=NEAR){near.add(o);all=all.add(o);}}
-        boolean stand=part==CrimsonGhost.STAND,told=all.length()>.05*near.size()&&near.size()>2*FEW;
-        if(stand&&told){
-            // (its way is known roughly at first, and well enough once its fist and its forearm are told apart by it)
-            Vec3d way=all.normalize(),middle=null;
-            for(int again=0;again<3;again++){
-                Vec3d fist=Vec3d.ZERO,fore=Vec3d.ZERO;int n=0,m=0;
-                for(var o:near){
-                    double d=o.dotProduct(way);if(d>FORES||o.subtract(way.multiply(d)).length()>BESIDE)continue;
-                    if(d<FISTS){fist=fist.add(o);n++;}else{fore=fore.add(o);m++;}
-                }
-                middle=null;if(n<FEW||m<FEW)break;
-                Vec3d to=fore.multiply(1d/m).subtract(fist.multiply(1d/n));if(to.length()<.15)break;
-                middle=fist.multiply(1d/n);way=to.normalize();
-            }
-            if(middle!=null)return new Arm(middle,way,FIST,0);
+    private static Arm stands(Sample s,int spot,Parts parts,boolean lands){
+        Vec3d tip=s.at(CrimsonGhost.STAND,spot),body=middle(s,CrimsonGhost.STAND,null).subtract(tip);double far=body.length();
+        if(parts.fist!=null){
+            Vec3d fist=middle(s,CrimsonGhost.STAND,parts.fist),back=middle(s,CrimsonGhost.STAND,parts.fore).subtract(fist);double l=back.length();
+            if(l>.05)return new Arm(fist,back.multiply(1/l),FIST,0,(float)Math.max(lands?STAND:FORE,far>BEYOND?Math.min(STRETCHED,far-.6):0));
         }
-        Vec3d way=!stand&&told?all:(stand?middle(s,part):s.feet.add(0,1.3,0)).subtract(tip);
-        double l=way.length();if(l<.05||way.dotProduct(facing(s.yaw))>0){way=facing(s.yaw).multiply(-1);l=1;}
-        return new Arm(Vec3d.ZERO,way.multiply(1/l),stand?GUESSED:HAND,WIDENS);
+        return new Arm(tip,back(s,body,lands),GUESSED,WIDENS,(float)Math.max(lands?STAND:FORE,Math.min(STRETCHED,far-.15)));
     }
-    /** The middle of what was seen of a body. */
-    private static Vec3d middle(Sample s,int part){
-        var c=s.spots[part];double x=0,y=0,z=0;int n=c.length/3;
-        for(int i=0;i+2<c.length;i+=3){x+=c[i];y+=c[i+1];z+=c[i+2];}
+    /** A body's own arm, and the blade it holds: from what strikes the way its corners near there lie, or toward the chest. */
+    private static Arm own(Sample s,int spot,Parts parts,Sample landing,boolean lands){
+        Vec3d tip=s.at(CrimsonGhost.BODY,spot),chest=s.feet.add(0,1.3,0).subtract(tip),back=parts.near.length>0?middle(s,CrimsonGhost.BODY,parts.near).subtract(tip):chest;
+        Vec3d reaches=landing.at(CrimsonGhost.BODY,spot).subtract(landing.feet);double limb=Math.max(SHORT,Math.min(LONG,Math.hypot(reaches.x,reaches.z)-.1));
+        return new Arm(tip,back(s,back,lands),HAND,WIDENS,(float)(lands?limb:Math.max(FORE,Math.min(limb,.85*chest.length()))));
+    }
+    /** {@code way}, one block long. What strikes is out before the body as it lands: it does not go on forward from there. */
+    private static Vec3d back(Sample s,Vec3d way,boolean lands){
+        double l=way.length();return l<.05||lands&&way.dotProduct(facing(s.yaw))>0?facing(s.yaw).multiply(-1):way.multiply(1/l);
+    }
+    /** The middle of those corners of a body, or (null) of all that was seen of it. */
+    private static Vec3d middle(Sample s,int part,int[] of){
+        var c=s.spots[part];double x=0,y=0,z=0;int n=of==null?c.length/3:of.length;
+        for(int k=0;k<n;k++){int i=of==null?k*3:of[k];x+=c[i];y+=c[i+1];z+=c[i+2];}
         return s.anchor.add(x/n,y/n,z/n);
     }
     /** Its corners rounded off a little; where it begins, lands and ends stays. */
@@ -146,7 +159,7 @@ final class CrimsonTrail {
         for(int i=1;i<way.size()-1;i++)if(i!=tip)way.set(i,was.get(i).multiply(.5).add(was.get(i-1).add(was.get(i+1)).multiply(.25)));
     }
     /** The same way as places {@code apart} from each other, counted from where it lands. */
-    private static Way apart(List<Vec3d> way,List<Double> ticks,int tip,double apart,float yaw,float limb,Vec3d feet,double[] seen,Arm[] arms){
+    private static Way apart(List<Vec3d> way,List<Double> ticks,int tip,double apart,float yaw,Vec3d feet,double[] seen,Arm[] arms){
         var places=new ArrayList<Vec3d>();var when=new ArrayList<Double>();
         Vec3d lands=way.get(tip);
         // back from where it lands
@@ -163,6 +176,6 @@ final class CrimsonTrail {
             for(;next<=gone+l;next+=apart){double k=(next-gone)/l;places.add(a.lerp(b,k));when.add(ticks.get(i)+(ticks.get(i+1)-ticks.get(i))*k);}
             gone+=l;
         }
-        return new Way(places.toArray(Vec3d[]::new),when.stream().mapToDouble(d->d).toArray(),at,lands,yaw,limb,feet,seen,arms);
+        return new Way(places.toArray(Vec3d[]::new),when.stream().mapToDouble(d->d).toArray(),at,lands,yaw,feet,seen,arms);
     }
 }

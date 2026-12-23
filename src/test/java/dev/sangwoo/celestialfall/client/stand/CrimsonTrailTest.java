@@ -53,21 +53,12 @@ class CrimsonTrailTest {
     @Test void itIsWhereItsBodyIsAndTheWayItFaces(){
         var feet=new Vec3d(100,64,-30);float yaw=90;               // (west: -x)
         var way=CrimsonTrail.way(seen(feet,yaw,0,11.5,t->{var s=straight(t);return new Vec3d(-s.z,s.y,s.x);}),10,APART);
-        assertEquals(97,way.tip().x,1e-4);assertEquals(65.4,way.tip().y,1e-4);assertEquals(90,way.yaw(),0);
+        assertEquals(feet,way.feet());assertEquals(97,way.tip().x,1e-4);assertEquals(65.4,way.tip().y,1e-4);assertEquals(90,way.yaw(),0);
         var a=CrimsonTrail.facing(90);assertEquals(-1,a.x,1e-9);assertEquals(0,a.z,1e-9);
     }
     @Test void aLongOneIsShownNearWhereItLands(){
         var way=CrimsonTrail.way(seen(Vec3d.ZERO,0,0,11.5,t->new Vec3d(0,1.2,t<=10?t*1.2:12)),10,APART);
         assertTrue(way.at()[0].distanceTo(way.tip())<=4.6&&way.at()[0].distanceTo(way.tip())>=4.2,"from "+way.at()[0]);
-    }
-    /** Where what strikes is at a moment on its way, and where the feet are of the one who strikes. */
-    @Test void itIsKnownWhereItIsOnItsWay(){
-        var feet=new Vec3d(5,70,2);var way=CrimsonTrail.way(seen(feet,0,0,11.5,CrimsonTrailTest::straight),10,APART);
-        assertEquals(feet,way.feet());
-        assertEquals(0,way.at(10).distanceTo(way.tip()),1e-6);assertEquals(0,way.at(-5).distanceTo(way.at()[0]),1e-6);assertEquals(0,way.at(99).distanceTo(way.at()[way.at().length-1]),1e-6);
-        Vec3d last=way.at(way.ticks()[0]);
-        for(double t=way.ticks()[0];t<=10;t+=.05){var at=way.at(t);assertTrue(at.z>=last.z-1e-6&&at.distanceTo(last)<.08,"it goes on and does not jump: "+t);last=at;}
-        assertEquals(2+straight(8).z,way.at(8).z,.12);
     }
     /** How much of the one who strikes is the arm: a body's own as far as it reaches; a stand's about the same for every stand, but as long as the fingers it stretches out. */
     @Test void howLongTheArmIs(){
@@ -75,7 +66,7 @@ class CrimsonTrailTest {
             // (its own hand, or the blade in it)
             var samples=new ArrayList<CrimsonTrail.Sample>();
             for(double t=0;t<=11.5;t+=.5)samples.add(new CrimsonTrail.Sample(t,Vec3d.ZERO,Vec3d.ZERO,0,new float[][]{{0,1.8f,.25f,.2f,1.4f,(float)(out*Math.min(1,t/10))},{}}));
-            float limb=CrimsonTrail.way(samples,10,APART).limb();
+            var way=CrimsonTrail.way(samples,10,APART);float limb=way.arm(10).limb();assertTrue(way.arm(5).limb()<=limb);
             if(out<2)assertTrue(limb>=CrimsonTrail.SHORT&&limb<1.3f,"a fist by the body: "+limb);else assertEquals(CrimsonTrail.LONG,limb,1e-6,"a blade's point three blocks out");
         }
         for(double out:new double[]{1.2,4}){
@@ -88,38 +79,62 @@ class CrimsonTrailTest {
                 samples.add(new CrimsonTrail.Sample(t,Vec3d.ZERO,Vec3d.ZERO,0,new float[][]{{0,1.8f,.25f},spots}));
             }
             var way=CrimsonTrail.way(samples,10,APART);assertEquals(1.5+out,way.tip().z,1e-5);
-            if(out<2)assertEquals(CrimsonTrail.STAND,way.limb(),1e-6);else assertTrue(way.limb()>3&&way.limb()<4,"its fingers and its arm: "+way.limb());
+            float limb=way.arm(10).limb();
+            if(out<2)assertEquals(CrimsonTrail.STAND,limb,1e-6);
+            else{assertTrue(limb>3&&limb<4,"its fingers and its arm: "+limb);assertTrue(way.arm(5).limb()<limb-1.5,"half of it at half the way: "+way.arm(5).limb());}
         }
     }
-    /** Only the arm is left of a blow: its middle goes through its fist and its forearm, near enough that the head over it is not it; where they are not seen, back to the body, and wider. */
+    /** How much of a body is left at {@code p} where only {@code arm} is (as crimson_future.fsh has it). */
+    private static double left(CrimsonTrail.Arm arm,Vec3d p){
+        Vec3d off=p.subtract(arm.at());double back=off.dotProduct(arm.back()),aside=off.subtract(arm.back().multiply(back)).length()/(arm.thick()+arm.widens()*Math.max(0,Math.min(1.6,back)));
+        return 1-.98*Math.max(smoothstep(.62*arm.limb(),1.12*arm.limb(),off.length()),smoothstep(1,1.25,aside));
+    }
+    private static double smoothstep(double a,double b,double x){double k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k);}
+    /**
+     * Only the arm is left of a blow: all of it as it lands, and on its way there the fist and the forearm, however the arm is
+     * bent: a fist drawn back is at the head, and neither the head nor the chest is what strikes. Where the two are not told
+     * apart it goes back to the body, and is wider.
+     */
     @Test void onlyTheArmIsLeft(){
+        // a stand: its head (and the hair over it) and its chest stay, its right fist goes from beside the head, the forearm hanging down from it, out before it, the arm straight
+        Vec3d shoulder=new Vec3d(.35,1.55,1);var body=new ArrayList<Vec3d>();
+        for(int i=0;i<30;i++){body.add(new Vec3d(-.2+.1*(i%5),1.75+.1*(i/5),.85+.05*(i%4)));body.add(new Vec3d(-.25+.1*(i%5),.9+.1*(i/5),.85+.05*(i%4)));}
+        var samples=new ArrayList<CrimsonTrail.Sample>();var fists=new ArrayList<Vec3d>();var ways=new ArrayList<Vec3d>();var arms=new ArrayList<List<Vec3d>>();
+        for(double t=0;t<=11.5;t+=.5){
+            double k=Math.max(0,Math.min(1,(t-6)/4));Vec3d fist=new Vec3d(.4,1.7,1.25).lerp(new Vec3d(.35,1.55,2.25),k),back=new Vec3d(0,-Math.cos(k*Math.PI/2),-Math.sin(k*Math.PI/2)),elbow=fist.add(back.multiply(.6));
+            var arm=new ArrayList<Vec3d>();
+            for(int i=0;i<28;i++)arm.add(fist.add(back.multiply(.1*(i/4))).add(i%2==0?.14:-.14,(i/2%2==0?.14:-.14)*-back.z,(i/2%2==0?.14:-.14)*-back.y));
+            var all=new ArrayList<>(arm);
+            for(int i=1;i<=8;i++)all.add(elbow.lerp(shoulder,i/8d).add(.1,0,0));
+            all.addAll(body);
+            var spots=new float[all.size()*3];for(int i=0;i<all.size();i++){spots[i*3]=(float)all.get(i).x;spots[i*3+1]=(float)all.get(i).y;spots[i*3+2]=(float)all.get(i).z;}
+            samples.add(new CrimsonTrail.Sample(t,Vec3d.ZERO,Vec3d.ZERO,0,new float[][]{{0,1.8f,.25f},spots}));fists.add(fist);ways.add(back);arms.add(arm);
+        }
+        var way=CrimsonTrail.way(samples,10,APART);
+        for(double t:new double[]{6.5,7.5,8,9,10,11}){
+            int at=(int)(t*2);var arm=way.arm(t);assertEquals(CrimsonTrail.FIST,arm.thick(),0);assertEquals(0,arm.widens(),0);assertEquals(1,arm.back().length(),1e-6);
+            assertTrue(arm.back().dotProduct(ways.get(at))>.98,"along the forearm at "+t+": "+arm.back()+" and not "+ways.get(at));
+            for(int i=0;i<16;i++)assertTrue(left(arm,arms.get(at).get(i))>.95,"its fist and its forearm at "+t+": "+left(arm,arms.get(at).get(i)));
+            int away=0;
+            for(var p:body){
+                Vec3d off=p.subtract(fists.get(at));double beside=off.subtract(ways.get(at).multiply(off.dotProduct(ways.get(at)))).length();
+                if(beside>.45){away++;assertTrue(left(arm,p)<.1,"not its head nor its chest at "+t+": "+p+" "+left(arm,p));}
+            }
+            assertTrue(away>20);
+        }
+        assertEquals(CrimsonTrail.STAND,way.arm(10).limb(),0);assertEquals(CrimsonTrail.FORE,way.arm(8).limb(),0);
+        // (coming in from the side)
         for(double turned:new double[]{0,.5}){
-            // a stand's forearm (a fifth of a block about its middle) out before it to the fist, coming in from the side; its head and its chest a block behind
-            var samples=new ArrayList<CrimsonTrail.Sample>();Vec3d along=new Vec3d(-turned,0,-1).normalize();
+            var turning=new ArrayList<CrimsonTrail.Sample>();Vec3d along=new Vec3d(-turned,0,-1).normalize();
             for(double t=0;t<=11.5;t+=.5){
-                var spots=new float[3*58];var fist=new Vec3d(.3,1.5,1+1.2*Math.min(1,t/10));
+                var spots=new float[3*48];var fist=new Vec3d(.3,1.5,1+1.2*Math.min(1,t/10));
                 for(int i=0;i<48;i++){var c=fist.add(along.multiply(.1*(i/4))).add(i%2==0?.15:-.15,i/2%2==0?.15:-.15,0);spots[i*3]=(float)c.x;spots[i*3+1]=(float)c.y;spots[i*3+2]=(float)c.z;}
-                for(int i=48;i<58;i++){spots[i*3]=.05f*(i-53);spots[i*3+1]=1.2f+.09f*(i-48);spots[i*3+2]=.3f;}
-                samples.add(new CrimsonTrail.Sample(t,Vec3d.ZERO,Vec3d.ZERO,0,new float[][]{{0,1.8f,.25f},spots}));
+                turning.add(new CrimsonTrail.Sample(t,Vec3d.ZERO,Vec3d.ZERO,0,new float[][]{{0,1.8f,.25f},spots}));
             }
-            var way=CrimsonTrail.way(samples,10,APART);
-            for(double t:new double[]{8,10,11}){
-                var arm=way.arm(t);assertEquals(CrimsonTrail.FIST,arm.thick(),0);assertEquals(0,arm.widens(),0);assertEquals(1,arm.back().length(),1e-6);
-                assertTrue(arm.back().dotProduct(along)>.985,"along the forearm at "+t+": "+arm.back());
-                // from the fist to the elbow the middle of the forearm is the line's, and every corner of it is of the arm
-                Vec3d fist=new Vec3d(.3,1.5,1+1.2*Math.min(1,t/10)),tip=samples.get((int)(t*2)).at(CrimsonGhost.STAND,tipOf(samples.get((int)(t*2))));
-                for(double d=0;d<=.9;d+=.1)for(int k=0;k<4;k++){
-                    Vec3d o=fist.add(along.multiply(d)).add(k%2==0?.15:-.15,k<2?.15:-.15,0).subtract(tip.add(arm.from()));
-                    assertTrue(o.subtract(arm.back().multiply(o.dotProduct(arm.back()))).length()<CrimsonTrail.FIST,"it is of the arm "+d+" back at "+t);
-                }
-            }
+            var arm=CrimsonTrail.way(turning,10,APART).arm(10);assertTrue(arm.back().dotProduct(along)>.985,"along the forearm: "+arm.back());
         }
         var few=CrimsonTrail.way(seen(Vec3d.ZERO,0,0,11.5,CrimsonTrailTest::straight),10,APART).arm(10);
         assertEquals(1,few.back().length(),1e-6);assertTrue(few.back().z<-.5,"back to the body: "+few.back());assertTrue(few.widens()>0);
-    }
-    /** The corner of a stand furthest out south of it. */
-    private static int tipOf(CrimsonTrail.Sample s){
-        var c=s.spots()[CrimsonGhost.STAND];int at=0;for(int i=0;i<c.length;i+=3)if(c[i+2]>c[at+2])at=i;return at;
     }
     /** The ground a far-reaching blow passes over: a row the way it goes; of one that sweeps the bow of its end; a ring of one that goes all round. */
     @Test void theGroundItPassesOver(){

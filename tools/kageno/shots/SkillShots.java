@@ -1589,6 +1589,8 @@ public final class SkillShots implements ClientModInitializer {
         NoCooldownState.get(p.getServer()).set(p.getUuid(),!opts.containsKey("cool"));
         // (2.239.0) and none of King Crimson's rests left over from the last entry's ("cool=1" in several of a run)
         dev.sangwoo.celestialfall.stand.KingCrimsonPunch.forget(p);dev.sangwoo.celestialfall.stand.KingCrimsonClone.forget(p);dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.forget(p);
+        // (2.239.0: one still incapacitated by what struck them last in the entry before could not have their stand out at tick 4)
+        if(dev.sangwoo.celestialfall.combat.CombatManager.incapacitated(p))dev.sangwoo.celestialfall.combat.CombatManager.leave(p);
         p.getItemCooldownManager().remove(CelestialFall.ATOMIC_SWORD);
         // the figure shots: no player in the picture (and no stand of theirs), last entry's figures gone
         for(var f:p.getServerWorld().getEntitiesByClass(dev.sangwoo.celestialfall.stand.StarPlatinumEntity.class,p.getBoundingBox().expand(64),e->true))f.discard();

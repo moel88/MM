@@ -34,16 +34,16 @@ final class CrimsonShot {
 
     /**
      * Draws it as {@code program} (crimson_future) shows it: as solid as {@code solid}, {@code left} of it there, glowing
-     * {@code hot}; if {@code about} is given, only {@code arm}, which strikes with what is there: {@code limb} blocks of it.
+     * {@code hot}; if an {@code arm} is given, only that of it.
      */
-    void draw(ShaderProgram program,Matrix4f view,Vec3d camera,Matrix4f projection,float solid,float left,float hot,Vec3d about,float limb,CrimsonTrail.Arm arm){
+    void draw(ShaderProgram program,Matrix4f view,Vec3d camera,Matrix4f projection,float solid,float left,float hot,CrimsonTrail.Arm arm){
         if(used==0||left<=0||solid<=0)return;
         var m=new Matrix4f(view).translate((float)(anchor.x-camera.x),(float)(anchor.y-camera.y),(float)(anchor.z-camera.z));
         double r=Math.toRadians(yaw);
         set(program,"Feet",(float)(feet.x-anchor.x),(float)(feet.y-anchor.y),(float)(feet.z-anchor.z));set(program,"Turn",(float)Math.cos(r),(float)Math.sin(r));set(program,"Look",solid,left,hot,1);
-        if(about==null)set(program,"Limb",0,0,0,0);
+        if(arm==null)set(program,"Limb",0,0,0,0);
         else{
-            Vec3d o=about.add(arm.from()).subtract(anchor);set(program,"Limb",(float)o.x,(float)o.y,(float)o.z,limb);
+            Vec3d o=arm.at().subtract(anchor);set(program,"Limb",(float)o.x,(float)o.y,(float)o.z,arm.limb());
             set(program,"Arm",(float)arm.back().x,(float)arm.back().y,(float)arm.back().z,arm.thick());set(program,"Widens",arm.widens());
         }
         for(int i=0;i<used;i++){
