@@ -1979,6 +1979,8 @@ public final class MpClient implements ClientModInitializer {
                 boolean ready=mc.world.getPlayers().size()>=2&&age>100&&(!caster||ONLY.equals("arrow")||StandClient.visible(mc.player));
                 if(ready){note("ready players="+mc.world.getPlayers().size()+" kageno="+StandClient.visible(mc.player));face();phase=2;age=0;}}
             case 2->{
+                // (2.239.0) out of the world in the middle of it (kicked, as King Crimson's H has its watcher): nothing more to see
+                if(mc.world==null||mc.player==null){note(ONLY.equals("crimsonepitaph")&&!caster?"kicked: the script's end for the watcher":"ERROR lost connection");phase=3;age=0;return;}
                 mc.onWindowFocusChanged(true);
                 if(mc.currentScreen!=null){flag("screen",mc.currentScreen.getClass().getName());if(!interfaceStep())mc.setScreen(null);}
                 observe();

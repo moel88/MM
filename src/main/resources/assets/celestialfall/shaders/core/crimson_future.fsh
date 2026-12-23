@@ -10,6 +10,8 @@ uniform sampler2D Sampler0;
 uniform vec4 Look;
 // only an arm that strikes: where what strikes with it is, and how far back from there it goes (0: the whole body)
 uniform vec4 Limb;
+// and which way back from there, and how thick about its middle it is there
+uniform vec4 Arm;
 
 in vec2 skin;
 in vec4 tone;
@@ -46,8 +48,13 @@ void main() {
         if (!gl_FrontFacing) value *= 0.45;
         // (what comes at the eye is not laid over all that is seen: it breaks off before it is there)
         float left = min(Look.y, smoothstep(0.35, 1.3, ahead));
-        // (behind the arm the body breaks off, block by block)
-        if (Limb.w > 0.0) left = min(left, 1.0 - 0.98 * smoothstep(0.62 * Limb.w, 1.12 * Limb.w, distance(there, Limb.xyz)));
+        // (behind the arm the body breaks off, block by block, and beside it: a head or a chest near a fist is not what strikes;
+        // toward the shoulder it is thicker)
+        if (Limb.w > 0.0) {
+            vec3 off = there - Limb.xyz;
+            float back = dot(off, Arm.xyz), aside = length(off - back * Arm.xyz) / (Arm.w + 0.24 * clamp(back, 0.0, 1.6));
+            left = min(left, 1.0 - 0.98 * max(smoothstep(0.62 * Limb.w, 1.12 * Limb.w, length(off)), smoothstep(1.0, 1.45, aside)));
+        }
         if (left < 0.999) {
             ivec3 block = ivec3(floor(on * 8.5 + vec3(0.37, 0.13, 0.29)));
             float goes = 0.06 + 0.88 * (0.55 * patches(vec3(block) / 3.4 + 5.0) + 0.27 * hash(block) + 0.18 * (1.0 - clamp(on.y / 2.1, 0.0, 1.0)));

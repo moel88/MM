@@ -3,8 +3,8 @@
 // (2.239.0) Lays what will be (crimson_future's picture) over the world as it is: in three flat shades of King Crimson's
 // crimson, a fine bright line where it ends or one part of it stands before another. It is glass of that red: what is seen
 // through it is seen in red, so that the faintest of it is red over grass too, never brown. What of the world is nearer
-// hides it; where it is one with a body of the present it lies in it softly; and over the body of the one who sees it, it is
-// clearer still. The marks (the way of a blow, where it lands) are the brightest of it, each with a dark line about it, and
+// hides it; where it is one with a body of the present it lies in it softly; and over the body of the one who sees it, and
+// wherever it comes between them and the camera, it is clearer still. The marks (the way of a blow, where it lands) are the brightest of it, each with a dark line about it, and
 // are seen through what hides them; what fills a square on the ground is glass, and lies on the ground.
 
 uniform sampler2D Sampler0;
@@ -73,7 +73,12 @@ void main() {
     if (Own.w > 0.0) {
         vec4 q = Back * vec4(vec2(at) * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
         vec3 o = q.xyz / q.w - Own.xyz;
-        if (o.y > 0.04 && o.y < Own.w + 0.35 && dot(o.xz, o.xz) < 0.5) { solid *= 0.38; line = 0.5; }
+        // (how much nearer to the camera it is than they are)
+        vec4 near = Back * vec4(0.0, 0.0, -1.0, 1.0), far = Back * vec4(0.0, 0.0, 1.0, 1.0);
+        float before = smoothstep(0.35, 1.3, dot(Own.xyz + vec3(0.0, 0.5 * Own.w, 0.0), normalize(far.xyz / far.w - near.xyz / near.w)) - me);
+        if (o.y > 0.04 && o.y < Own.w + 0.35 && dot(o.xz, o.xz) < 0.5) before = 1.0;
+        solid *= mix(1.0, 0.38, before);
+        line = mix(line, 0.5, before);
     }
     solid = mix(solid, 1.0, max(line * edge, 0.8 * c.g));
     fragColor = vec4(mix(mix(behind, glass, 0.9), col, solid), seen);

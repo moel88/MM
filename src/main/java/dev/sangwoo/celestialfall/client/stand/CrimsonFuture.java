@@ -68,8 +68,12 @@ public final class CrimsonFuture {
     static final float COMES=.22f,BREAKS=.35f,GOES=.28f;
     /** Blocks between the pictures it leaves on its way, how many of one body's are kept, and how long one stays behind where its body has come through (ticks). */
     static final double WAY=1.6;static final int LEFT=2;static final float THROUGH=2;
+    /** None is left this near the one who sees it (blocks): what strikes there is to be read, not where it came from. */
+    static final double CLOSE=3;
     /** How solid each is laid: the phantom well ahead of its body, and over it; the arm that strikes as it lands; a picture of the way. */
     static final float LIVE=.78f,OVER=.42f,BLOW=.94f,PASSED=.14f;
+    /** The more phantoms there are, the clearer the glass each is: by this much for each of two more. */
+    static final float CROWD=.1f;
     /** The arm on its way: how long before it lands (ticks) each picture of it is, and how solid. */
     private static final double[] SWUNG={2.2,1.1};private static final float[] SWINGS={.24f,.46f};
     /** The stroke of small blocks: how far apart, how large where it begins and where it lands (half a side), how long it takes to stand (seconds). */
@@ -206,7 +210,7 @@ public final class CrimsonFuture {
             float far=MathHelper.clamp((float)(off-.6)/1.3f,0,1);ahead+=MathHelper.clamp(far-ahead,-passed/.25f,passed/.25f);
             boolean seen=out&&stuck<.12f;
             look(mc,to,now,delta,seen||there>0);
-            if(shown!=null&&seen&&there>.6f&&!strikes&&(left==null||left.distanceTo(shown.feet)>=WAY)){
+            if(shown!=null&&seen&&there>.6f&&!strikes&&(left==null||left.distanceTo(shown.feet)>=WAY)&&shown.feet.distanceTo(mc.player.getPos())>CLOSE){
                 left=shown.feet;images.add(new Image(shown,to,0));spare=new CrimsonShot();
                 int kept=0;for(int i=images.size()-1;i>=0;i--)if(Float.isNaN(images.get(i).gone)&&++kept>LEFT)images.get(i).goes(now);
             }
@@ -312,7 +316,7 @@ public final class CrimsonFuture {
             boolean faint=false;for(var t:all)faint|=!t.images.isEmpty();
             if(faint){
                 begin();
-                for(var t:all)for(var i:t.images){i.shot.draw(body,view,camera,projection,PASSED,i.left(now,GOES),0,null,0);left++;}
+                for(var t:all)for(var i:t.images){i.shot.draw(body,view,camera,projection,PASSED,i.left(now,GOES),0,null,0,null,0);left++;}
                 lay(mc,c,w,h);
             }
             // (each of an arm's pictures is laid by itself, or the nearest would hide those behind it: the first the faintest)
@@ -320,14 +324,16 @@ public final class CrimsonFuture {
                 boolean some=false;
                 for(var t:all)for(var b:t.blows)if(b.way!=null)for(var a:b.arms){
                     if(a.nth!=n||a.tick<b.way.ticks()[0]-.3)continue;if(!some)begin();some=true;
-                    a.shot.draw(body,view,camera,projection,SWINGS[n],a.left(now,GOES)*CrimsonPunch.smooth((now-b.readAt)/.08f),0,b.way.at(a.tick),b.way.limb());
+                    a.shot.draw(body,view,camera,projection,SWINGS[n],a.left(now,GOES)*CrimsonPunch.smooth((now-b.readAt)/.08f),0,b.way.at(a.tick),b.way.limb(),b.way.back(a.tick),b.way.thick());
                 }
                 if(some)lay(mc,c,w,h);
             }
             begin();
+            float many=0;for(var t:all)if(t.shown!=null)many+=t.there;
+            float live=LIVE-CROWD*MathHelper.clamp(many-1,0,2);
             for(var t:all){
-                if(t.shown!=null&&t.there>0){t.shown.draw(body,view,camera,projection,MathHelper.lerp(t.ahead,OVER,LIVE),t.there,0,null,0);phantoms++;}
-                for(var b:t.blows)if(b.image!=null&&b.read){float k=b.image.left(now,BREAKS);b.image.shot.draw(body,view,camera,projection,BLOW,k,k<1?.35f:0,b.way==null?null:b.way.tip(),b.way==null?0:b.way.limb());blowsShown++;}
+                if(t.shown!=null&&t.there>0){t.shown.draw(body,view,camera,projection,MathHelper.lerp(t.ahead,OVER,live),t.there,0,null,0,null,0);phantoms++;}
+                for(var b:t.blows)if(b.image!=null&&b.read){float k=b.image.left(now,BREAKS);b.image.shot.draw(body,view,camera,projection,BLOW,k,k<1?.35f:0,b.way==null?null:b.way.tip(),b.way==null?0:b.way.limb(),b.way==null?null:b.way.back(b.contact),b.way==null?0:b.way.thick());blowsShown++;}
             }
             lay(mc,c,w,h);
             boolean ways=false;for(var t:all)for(var b:t.blows)ways|=b.way!=null;

@@ -17,10 +17,16 @@ final class CrimsonTrail {
     }
     /**
      * The way: places as far apart as asked, the tick what strikes is at each, and which of them is where it lands;
-     * {@code limb}: how far back from there the arm goes (and the blade it holds) that strikes (blocks); {@code feet}: where
-     * the feet of the one who strikes are as it lands.
+     * {@code limb}: how far back from there the arm goes (and the blade it holds) that strikes, {@code thick}: how far about
+     * its middle it is there (blocks); {@code feet}: where the feet of the one who strikes are as it lands; {@code seen},
+     * {@code backs}: the moments it was seen at, and which way the arm goes back from what strikes in each.
      */
-    record Way(Vec3d[] at,double[] ticks,int lands,Vec3d tip,float yaw,float limb,Vec3d feet){
+    record Way(Vec3d[] at,double[] ticks,int lands,Vec3d tip,float yaw,float limb,float thick,Vec3d feet,double[] seen,Vec3d[] backs){
+        /** Which way the arm goes back from what strikes, about {@code tick} (one block long). */
+        Vec3d back(double tick){
+            int at=0;for(int i=1;i<seen.length;i++)if(Math.abs(seen[i]-tick)<Math.abs(seen[at]-tick))at=i;
+            return backs[at];
+        }
         /** Where what strikes is at {@code tick} (before it is drawn back: where that is). */
         Vec3d at(double tick){
             for(int i=1;i<at.length;i++)if(ticks[i]>=tick){double k=Math.max(0,(tick-ticks[i-1])/Math.max(1e-6,ticks[i]-ticks[i-1]));return at[i-1].lerp(at[i],k);}
@@ -29,6 +35,10 @@ final class CrimsonTrail {
     }
     /** How much of a stand is the arm it strikes with, at least and (its fingers stretched out) at most; the least and the most a body's own is, with what it holds (blocks). */
     static final float STAND=1.35f,STRETCHED=6,SHORT=.95f,LONG=2.5f;
+    /** How thick the arm of a stand is at its fist, and a body's own (blocks, from its middle). */
+    static final float FIST=.36f,HAND=.27f;
+    /** The corners this near what strikes are the arm's (blocks); fewer than so many do not tell which way it goes. */
+    private static final double NEAR=.7;private static final int FEW=5;
     /** How far to the side and how high what strikes may be (blocks, from the feet), how long a way is shown, and how far on past. */
     private static final double ASIDE=1.25,LOW=.1,HIGH=2.7,LONGEST=4.5,PAST=1;
     /** The squares on the ground a blow passes over: how near to its user they begin and how far apart they lie (blocks), and how many there are at most. */
@@ -87,7 +97,19 @@ final class CrimsonTrail {
         Vec3d strikes=lands.at(part,spot),reaches=strikes.subtract(lands.feet);
         float limb=part==CrimsonGhost.STAND?(float)Math.max(STAND,Math.min(STRETCHED,strikes.distanceTo(middle(lands,part))-.15))
             :(float)Math.max(SHORT,Math.min(LONG,Math.hypot(reaches.x,reaches.z)-.1));
-        return apart(way.subList(0,end+1),ticks.subList(0,end+1),tip,apart,lands.yaw,limb,lands.feet);
+        var seen=new double[to-from+1];var backs=new Vec3d[to-from+1];
+        for(int i=from;i<=to;i++){seen[i-from]=samples.get(i).tick;backs[i-from]=back(samples.get(i),part,spot);}
+        return apart(way.subList(0,end+1),ticks.subList(0,end+1),tip,apart,lands.yaw,limb,part==CrimsonGhost.STAND?FIST:HAND,lands.feet,seen,backs);
+    }
+    /** Which way the arm goes back from what strikes: to the middle of the corners near it; of too few, to the chest of the one who strikes. */
+    private static Vec3d back(Sample s,int part,int spot){
+        Vec3d tip=s.at(part,spot),way=Vec3d.ZERO;int n=0;
+        for(int i=0;i+2<s.spots[part].length;i+=3){Vec3d o=s.at(part,i).subtract(tip);double d=o.length();if(d>.03&&d<NEAR){way=way.add(o);n++;}}
+        if(n<FEW||way.length()/n<.08){
+            way=(part==CrimsonGhost.STAND?middle(s,part):s.feet.add(0,1.3,0)).subtract(tip);
+            if(way.dotProduct(facing(s.yaw))>0)way=Vec3d.ZERO;
+        }
+        double l=way.length();return l<1e-4?facing(s.yaw).multiply(-1):way.multiply(1/l);
     }
     /** The middle of what was seen of a body. */
     private static Vec3d middle(Sample s,int part){
@@ -101,7 +123,7 @@ final class CrimsonTrail {
         for(int i=1;i<way.size()-1;i++)if(i!=tip)way.set(i,was.get(i).multiply(.5).add(was.get(i-1).add(was.get(i+1)).multiply(.25)));
     }
     /** The same way as places {@code apart} from each other, counted from where it lands. */
-    private static Way apart(List<Vec3d> way,List<Double> ticks,int tip,double apart,float yaw,float limb,Vec3d feet){
+    private static Way apart(List<Vec3d> way,List<Double> ticks,int tip,double apart,float yaw,float limb,float thick,Vec3d feet,double[] seen,Vec3d[] backs){
         var places=new ArrayList<Vec3d>();var when=new ArrayList<Double>();
         Vec3d lands=way.get(tip);
         // back from where it lands
@@ -118,6 +140,6 @@ final class CrimsonTrail {
             for(;next<=gone+l;next+=apart){double k=(next-gone)/l;places.add(a.lerp(b,k));when.add(ticks.get(i)+(ticks.get(i+1)-ticks.get(i))*k);}
             gone+=l;
         }
-        return new Way(places.toArray(Vec3d[]::new),when.stream().mapToDouble(d->d).toArray(),at,lands,yaw,limb,feet);
+        return new Way(places.toArray(Vec3d[]::new),when.stream().mapToDouble(d->d).toArray(),at,lands,yaw,limb,thick,feet,seen,backs);
     }
 }
