@@ -117,7 +117,8 @@ public final class KingCrimsonWound {
         for(var entry:new ArrayList<>(WOUNDS.entrySet())){
             var w=entry.getValue();var e=w.entity;long now=w.world.getTime();
             if(e.isRemoved()||!e.isAlive()||e.getWorld()!=w.world||!MapGate.enabled(w.world)){end(entry.getKey(),w,now);continue;}
-            if(w.bleeding(now)&&bleeds(now-w.bleedSince)){
+            // (2.245.0) a hole G left deals nothing more: what G deals is dealt by then (KingCrimsonFate)
+            if(w.each>0&&w.bleeding(now)&&bleeds(now-w.bleedSince)){
                 bleed(server,w);
                 // (dealt their death, or sewn or opened anew by what it set off)
                 if(!e.isAlive()||e.isRemoved()){end(entry.getKey(),w,now);continue;}

@@ -213,10 +213,10 @@ public final class KingCrimsonClone {
     /**
      * Whether what {@code by} does would take hold of {@code e} but for {@code e} being a clone: it has struck it then (a
      * beatdown's opening punch, a thread, a mark, a suction: they deal no harm that {@link #takes} would hear of).
-     * (2.242.0) Or but for their King Crimson foreseeing it: it is caught then, as harm is (KingCrimsonCounter.catches).
+     * (2.242.0) Or but for their King Crimson foreseeing it: it is caught then, as harm is (KingCrimsonCounter.catches; (2.245.0) KingCrimsonFate.catches).
      */
     public static boolean struck(LivingEntity e,LivingEntity by){
-        var s=on(e);if(s==null)return KingCrimsonCounter.catches(e,by);
+        var s=on(e);if(s==null)return KingCrimsonCounter.catches(e,by)||KingCrimsonFate.catches(e,by);
         if(by!=null&&by!=e)s.by.add(by);
         return true;
     }

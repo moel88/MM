@@ -283,6 +283,8 @@ public final class EpitaphKit {
             hand(KingCrimsonPunch.SKILL,SkillKeys.R,strike(0,3.7,KingCrimsonRules.PUNCH_CONTACT,KingCrimsonRules.PUNCH_LENGTH).ready(KingCrimsonPunch::ready),self(KingCrimsonRules.ERASE_JUMP).flags(SkillKeys.HOLD).legs(0,999,0).ready(KingCrimsonPunch::ready));
             hand(KingCrimsonClone.SKILL,SkillKeys.Y,self(0).free().ready(KingCrimsonClone::ready),null);
             hand(KingCrimsonCounter.SKILL,SkillKeys.T,self(KingCrimsonRules.COUNTER_WINDOW).legs(0,999,0).ready(KingCrimsonCounter::ready),null);
+            // (2.245.0) G: held through its glow (a slow walk), then the second it may be struck in
+            hand(KingCrimsonFate.SKILL,SkillKeys.G,self(KingCrimsonRules.FATE_WINDOW).held(1,KingCrimsonRules.FATE_HOLD).legs(1-dev.sangwoo.celestialfall.combat.CutsceneGlow.SLOW,999,1).ready(KingCrimsonFate::ready),null);
             hand(KingCrimsonEpitaph.SKILL,SkillKeys.H,self(0).free().ready(KingCrimsonEpitaph::ready),null);
             // Kageno: rooted by what he does, but he walks slowly through R's stopped time and E's thrusts
             hand(KagenoManager.SKILLS,SkillKeys.E,kageno(KagenoRules.E,3,16,0,0).legs(.2,KagenoRules.E_PLANT,0),null);

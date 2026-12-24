@@ -88,9 +88,9 @@ public final class KingCrimsonErase {
     /** Its user's places behind whom it is for: how far behind them and how far to their left (blocks), the first there is room at. */
     private static final double[][] PLACES={{BEHIND,BESIDE},{BEHIND,-BESIDE},{1.6,.85},{1.6,-.85},{2.4,.6},{2.4,-.6},{1.25,1},{1.25,-1}};
     /** (2.242.0) How near the trunk of a tree of Gold Experience's just burst up none of those places is, if there is another (blocks). */
-    private static final double TREE_CLEAR=3;
+    static final double TREE_CLEAR=3;
     /** With no room behind them, they are turned by the least of these that gives some (degrees). */
-    private static final float[] TURNS={0,35,-35,70,-70,105,-105,140,-140,180};
+    static final float[] TURNS={0,35,-35,70,-70,105,-105,140,-140,180};
     private static final Random RANDOM=new Random();
 
     private static final class Cast {
@@ -125,10 +125,10 @@ public final class KingCrimsonErase {
         if(CASTS.isEmpty()||e==null)return null;
         var s=CASTS.get(e.getUuid());return s==null||s.phase==0||s.world!=e.getWorld()?null:s;
     }
-    /** Whether this player's R held is on now, from the time beginning to be erased until its user is free again ((2.242.0) or their T: KingCrimsonCounter): they can do nothing else (CombatManager). */
-    public static boolean erasing(LivingEntity e){return on(e)!=null||KingCrimsonCounter.on(e);}
-    /** Whether this one is outside of the time they erase now ((2.242.0) R's or T's): nothing reaches them (CombatManager.evading). */
-    public static boolean outside(LivingEntity e){var s=on(e);return s!=null&&s.phase==1||KingCrimsonCounter.outside(e);}
+    /** Whether this player's R held is on now, from the time beginning to be erased until its user is free again ((2.242.0) or their T: KingCrimsonCounter; (2.245.0) or their G, from its press: KingCrimsonFate): they can do nothing else (CombatManager). */
+    public static boolean erasing(LivingEntity e){return on(e)!=null||KingCrimsonCounter.on(e)||KingCrimsonFate.on(e);}
+    /** Whether this one is outside of the time they erase now ((2.242.0) R's or T's, (2.245.0) or G's, the blow it caught): nothing reaches them (CombatManager.evading). */
+    public static boolean outside(LivingEntity e){var s=on(e);return s!=null&&s.phase==1||KingCrimsonCounter.outside(e)||KingCrimsonFate.outside(e);}
     /** Whether it roots its user where they stand now (from the jump until its arm is out). */
     public static boolean rooted(LivingEntity e){var s=on(e);return s!=null&&(s.phase==2||s.phase==3);}
     /** Whether King Crimson has {@code e} now: time jumped for them, its arm about to go through them, or in them (no evasive gets them off it: a grab); (2.242.0) or its hand is about to come down on them (T: KingCrimsonCounter). */
@@ -393,7 +393,7 @@ public final class KingCrimsonErase {
     /** The way its user looks from their place: at whom it is for. */
     private static void turnsTo(Cast s){float[] looks=gaze(s.user,s.target,s.spot,s.yaw,s.to);s.lookYaw=looks[0];s.lookPitch=looks[1];}
     /** The way {@code p} looks from {@code to} at {@code e} standing at {@code spot} (right on top of them: the way {@code yaw}): {yaw, pitch}. */
-    private static float[] gaze(ServerPlayerEntity p,LivingEntity e,Vec3d spot,float yaw,Vec3d to){
+    static float[] gaze(ServerPlayerEntity p,LivingEntity e,Vec3d spot,float yaw,Vec3d to){
         double dx=spot.x-to.x,dz=spot.z-to.z,flat=Math.hypot(dx,dz),dy=spot.y+e.getHeight()*.62-(to.y+p.getStandingEyeHeight());
         return new float[]{flat<1e-3?yaw:MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(-dx,dz))),
             (float)MathHelper.clamp(-Math.toDegrees(Math.atan2(dy,Math.max(.5,flat))),-30,30)};
@@ -405,7 +405,7 @@ public final class KingCrimsonErase {
         return null;
     }
     /** The place {@code o} (one of PLACES) behind one {@code high} blocks tall standing at {@code spot} facing {@code f}, on the ground about as high and in sight of them, or null: no room there. */
-    private static Vec3d at(ServerWorld world,ServerPlayerEntity p,double high,Vec3d spot,Vec3d f,double[] o){
+    static Vec3d at(ServerWorld world,ServerPlayerEntity p,double high,Vec3d spot,Vec3d f,double[] o){
         double x=spot.x-f.x*o[0]+f.z*o[1],z=spot.z-f.z*o[0]-f.x*o[1],y=SlamGround.floor(world,p,x,z,spot.y+1.1,spot.y-2.6);
         if(Double.isNaN(y))return null;
         Vec3d at=new Vec3d(x,y,z);

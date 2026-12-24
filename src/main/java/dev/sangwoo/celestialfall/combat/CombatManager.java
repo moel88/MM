@@ -279,7 +279,7 @@ public final class CombatManager {
      * (2.236.0) The same, asked by what {@code by} would take hold of {@code e} with now and which deals no harm of its own
      * first (a beatdown's opening punch, a thread, a suction, a mark come to its hold): if {@code e} is but King Crimson's
      * clone of its user, that has struck it (KingCrimsonClone.struck). A blow's harm is heard of as it comes (KingCrimsonClone.takes).
-     * (2.242.0) Nor of one whose King Crimson's T foresees it: it is caught, by the same two words (KingCrimsonCounter).
+     * (2.242.0) Nor of one whose King Crimson's T foresees it: it is caught, by the same two words (KingCrimsonCounter; (2.245.0) its G too, KingCrimsonFate).
      * (2.241.0) Nor does it take hold of one whose King Crimson is at its heavy blows, coming from far off in front of them: its
      * fists knock it away (KingCrimsonHeavy.bats; a blow's harm they knock away as it comes: LivingCombatMixin).
      */
@@ -311,7 +311,9 @@ public final class CombatManager {
             // (2.236.0) nor while they are away and only their clone stands there
             &&!dev.sangwoo.celestialfall.stand.KingCrimsonClone.away(p)
             // (2.242.0) nor in the second after its T has failed them (user: "가드 대시도 안되게")
-            &&!dev.sangwoo.celestialfall.stand.KingCrimsonCounter.failing(p);
+            &&!dev.sangwoo.celestialfall.stand.KingCrimsonCounter.failing(p)
+            // (2.245.0) nor in the one after its G has (user: "T랑 똑같은 패널티")
+            &&!dev.sangwoo.celestialfall.stand.KingCrimsonFate.failing(p);
     }
     /**
      * Incapacitates whoever a blow struck (2.60.0: Star Platinum's Star Finger, user request: "맞추면 2초 95% 슬로우 +

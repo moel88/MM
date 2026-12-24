@@ -43,7 +43,7 @@ class KingCrimsonCounterTest {
         assertTrue(code.contains("Attacks.register(SKILL)")&&code.contains("CounterStance.register(KingCrimsonCounter::shows)"));
         assertTrue(read("stand/EpitaphKit.java").contains("KingCrimsonCounter.SKILL"));
         // no one's blow, a bleed's tick and the void are none
-        assertTrue(method(code,"public static boolean takes(").contains("BYPASSES_INVULNERABILITY")&&method(code,"public static boolean takes(").contains("KingCrimsonWound.dripping()"));
+        assertTrue(method(code,"static LivingEntity blow(").contains("BYPASSES_INVULNERABILITY")&&method(code,"static LivingEntity blow(").contains("KingCrimsonWound.dripping()"));
     }
     /** Kageno's R chooses whom it holds at the press and holds them half a second later: it asks once more before it does, so that T pressed as he winds up meets it; and in the tick it does, so that one pressed at the very last does too. */
     @Test void whatChoseItsTargetEarlierAsksAgainAsItTakesHold()throws Exception{
@@ -79,7 +79,7 @@ class KingCrimsonCounterTest {
     }
     /** "매우 강력한 궁극기는 반격 못 함 아케노 G H와 이소상 G같은 것들": Kageno's Atomic and his H, Lee So-sang's G; and those as great (mine): her formation's end, X Chara's H, which only the boss has. */
     @Test void theGreatestUltimatesGoThroughIt()throws Exception{
-        String beyond=method(counter(),"private static boolean beyond(");
+        String beyond=method(counter(),"static boolean beyond(");
         for(String each:new String[]{"AtomicManager.ATOMIC_DAMAGE","IsosangAttack.ULTIMATE_DAMAGE","XCharaErase.DAMAGE","IsosangAttack.finaling(q)","SkillKeys.H","StandManager.kageno(q)","StandManager.xChara(q)"})assertTrue(beyond.contains(each),each);
         // no other character is named there: every other ultimate is turned aside ("전부, 궁극기까지")
         for(String each:new String[]{"starPlatinum","goldExperience","crazyDiamond","stoneFree","samurai"})assertFalse(beyond.contains(each),each);

@@ -74,6 +74,17 @@ package dev.sangwoo.celestialfall.stand;
  * stand out the attack key throws its four, the back of its left hand, its right fist, the edge of its left hand level
  * across them, and the edge of its right hand with all its body behind it; until then it was its user's bare hands. How each
  * goes is mine.
+ * <p>
+ * <b>G</b>, the fate foreseen (2.245.0, user request: "G 스킬을 만들자 G를 2초동안 꾹 누르면 발동이 되고 반격기야 2초가 되기 전에 맞으면 그냥
+ * 끊겨 반격기가 성공하면 컷씬이 나오고 시전자의 머리에 에피타프가 생겨나고 Y스킬의 우주공간이 생기고 상대가 나를 때리는 미래를 예지해 그러고 적이 나를
+ * 때리려고 하는데 궤도를 읽어서 피하고 천천히 적의 뒤로 돌아가고 우주공간에서 원래 공간으로 돌아와 그리고 적의 복부에 스탠드가 주먹을 꽂아넣고 빼고
+ * 적이 무릎을 꿇는걸로 컷씬이 끝나"; asked and answered: it catches a blow for a second, whatever T would catch, its cutscene as I had put
+ * it to them ("맞음, 이대로"), and in their own words: "둘 다 쿨타임 처음부터 돌고 T랑 똑같은 패널티" (cut short before the two seconds are up,
+ * and no blow come), "얘는 고정 120에 3분" (and then: "고정 120말고 그냥 120으로 너프"), "모션 하나를 공통적으로 사용 기본 주먹을 휘두르는 모션을 따로 제작" (how whoever struck strikes in
+ * it), "아직은 컷씬만" (no sound yet)). {@link KingCrimsonFate} has all of it: FATE_HOLD ticks of the key held, FATE_WINDOW ticks to
+ * be struck in, and the cutscene, FATE_LENGTH ticks long. That the key let go sooner costs nothing, that its user walks
+ * slowly while they hold it (as before every cutscene) and stands still in the second it catches a blow, how long each part
+ * of the cutscene is and how its harm is shared out are mine.
  */
 public final class KingCrimsonRules {
     private KingCrimsonRules(){}
@@ -343,6 +354,24 @@ public final class KingCrimsonRules {
     public static final int COUNTER_READ=3;
     /** From how high up in the air whoever struck is set down on the ground as time jumps (blocks): past the highest any of them is flung by their own skill (Gold Experience's tree). */
     public static final double COUNTER_LANDS=12;
+
+    // ───────────────────────────── G: the fate foreseen ─────────────────────────────
+
+    /** How long G is held before it catches a blow, how long it catches one from then on (the user's two seconds, and one), and G's cooldown from its end, whatever came of it (the user's three minutes) (ticks). */
+    public static final int FATE_HOLD=40,FATE_WINDOW=20,FATE_COOLDOWN=3600;
+    public static long fateReady(long end){return end+FATE_COOLDOWN;}
+    /** What it deals (the user's 120, "고정 120말고 그냥 120으로 너프": armour and the like take from it as from any blow's): as King Crimson's fist goes through them, and as it is drawn out of them. */
+    public static final float FATE_STAB_DAMAGE=80,FATE_RIP_DAMAGE=40,FATE_DAMAGE=FATE_STAB_DAMAGE+FATE_RIP_DAMAGE;
+    /**
+     * Its cutscene, from the blow caught (ticks; client.stand.CrimsonFate has all its moments): the stars are gone and the
+     * world is back, its user behind whoever struck (FATE_BACK); King Crimson's fist goes through them from the back
+     * (FATE_STAB); it is drawn out again (FATE_RIP); they are down on their knees, and it is over (FATE_LENGTH).
+     */
+    public static final int FATE_BACK=176,FATE_STAB=196,FATE_RIP=216,FATE_LENGTH=246;
+    /** How far before whoever struck its user stands as it begins (blocks): they strike from a step off. */
+    public static final double FATE_FRONT=2.3;
+    /** How long whoever struck may be in the middle of something no one takes them out of (their own cutscene) before nothing comes of it (ticks). */
+    public static final int FATE_WAITS=10;
 
     // ───────────────────────────── M1: the basic attack ─────────────────────────────
 

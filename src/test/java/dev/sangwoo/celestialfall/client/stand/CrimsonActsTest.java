@@ -32,7 +32,7 @@ class CrimsonActsTest {
         whose("GoldExperienceOverdrive",CrimsonActs.Who.GOLD),whose("GoldExperienceLife",CrimsonActs.Who.GOLD),whose("GoldExperienceHeal",CrimsonActs.Who.GOLD),
         whose("CrazyDiamondPunch",CrimsonActs.Who.DIAMOND),whose("CrazyDiamondBlood",CrimsonActs.Who.DIAMOND),whose("CrazyDiamondMode",CrimsonActs.Who.DIAMOND),
         whose("StoneFreePunch",CrimsonActs.Who.STONE),whose("StoneFreeSever",CrimsonActs.Who.STONE),whose("StoneFreeBody",CrimsonActs.Who.STONE),
-        whose("KingCrimsonPunch",CrimsonActs.Who.CRIMSON),whose("KingCrimsonHeavy",CrimsonActs.Who.CRIMSON),whose("KingCrimsonCounter",CrimsonActs.Who.CRIMSON),whose("KingCrimsonClone",CrimsonActs.Who.CRIMSON),
+        whose("KingCrimsonPunch",CrimsonActs.Who.CRIMSON),whose("KingCrimsonHeavy",CrimsonActs.Who.CRIMSON),whose("KingCrimsonCounter",CrimsonActs.Who.CRIMSON),whose("KingCrimsonFate",CrimsonActs.Who.CRIMSON),whose("KingCrimsonClone",CrimsonActs.Who.CRIMSON),
         whose("StarPlatinumTimeStop",CrimsonActs.Who.STAR),whose("GoldExperienceBeatdown",CrimsonActs.Who.GOLD),whose("GoldExperienceTree",CrimsonActs.Who.GOLD),
         whose("CrazyDiamondBeatdown",CrimsonActs.Who.DIAMOND),whose("CrazyDiamondBreak",CrimsonActs.Who.DIAMOND),whose("StoneFreeBeatdown",CrimsonActs.Who.STONE),
         whose("SamuraiUltimate",CrimsonActs.Who.HANDS),
@@ -45,7 +45,8 @@ class CrimsonActsTest {
         "XCharaUltimate R","as its E","XCharaUltimate T","as its E","XCharaUltimate Y","as its E",
         "IsosangAttack E","it empowers her next swings: her body does nothing by it",
         "XCharaUltimate G","as its E: the panels strike","KagenoManager G","the Atomic is drawn by itself, and where it falls is everywhere",
-        "SamuraiUltimate G","a test character's, a cutscene from its first tick");
+        "SamuraiUltimate G","a test character's, a cutscene from its first tick",
+        "KingCrimsonFate G","held it glows and walks, and then it waits to be struck: it strikes at no one of itself");
 
     @Test void everyAttackOfTheMindsIsDone()throws IOException{
         var line=Pattern.compile("art\\((\\w+)\\.\\w+,SkillKeys\\.([ERTY])([,)][^;]*;)").matcher(Files.readString(KIT));

@@ -257,7 +257,7 @@ class KingCrimsonRulesTest {
         // each of its skills that uses its hands or takes its user away breaks one off as it begins, in one place
         int stop=combat.indexOf("public static void stopPunch(ServerPlayerEntity p) {");
         assertTrue(stop>0&&combat.indexOf("KingCrimsonAttack.yieldTo(p);",stop)>stop&&combat.indexOf("KingCrimsonAttack.yieldTo(p);",stop)<combat.indexOf("return;",stop),"even with no bare-handed punch under way");
-        for(String f:new String[]{"KingCrimsonPunch","KingCrimsonErase","KingCrimsonHeavy","KingCrimsonCounter","KingCrimsonClone"})
+        for(String f:new String[]{"KingCrimsonPunch","KingCrimsonErase","KingCrimsonHeavy","KingCrimsonCounter","KingCrimsonFate","KingCrimsonClone"})
             assertTrue(Files.readString(root.resolve("stand/"+f+".java")).contains("CombatManager.stopPunch(p);"),f);
         assertTrue(attack.contains("return KingCrimsonPunch.punching(p);"),"none over the strong punch");
         assertTrue(attack.contains("&&!CombatManager.busy(p)&&!CombatManager.cinematic(p)&&!other(p);"),"nor while E, R held, T (or its failing) or Y holds its user");

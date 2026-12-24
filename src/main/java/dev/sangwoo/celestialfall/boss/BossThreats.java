@@ -241,7 +241,7 @@ public final class BossThreats {
      */
     private static void glow(ServerPlayerEntity p,long now,List<Threat> out){
         int skill=CutsceneGlow.skill(p);if(skill<0)return;
-        long start=CutsceneGlow.startedAt(p),cast=start+CutsceneGlow.TICKS;if(now>cast)return;
+        long start=CutsceneGlow.startedAt(p),cast=start+CutsceneGlow.length(skill);if(now>cast)return;
         Vec3d at=p.getPos();float yaw=MathHelper.wrapDegrees(p.getYaw());
         switch(skill){
             case CutsceneGlow.KAGENO_H->out.add(new Threat(p,"glow_h",start,cast,cast,Zone.ring(at,KagenoRules.HIGHEST_RADIUS,-2,4),false,false,true,30,false,false));
@@ -250,6 +250,8 @@ public final class BossThreats {
             case CutsceneGlow.DIAMOND_BEATDOWN->out.add(new Threat(p,"glow_diamond_beatdown",start,cast,cast,Zone.lane(at,yaw,StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),false,true,true,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BEAT_DAMAGE,false,false));
             // (2.212.0) and Stone Free's, its opening punch in the same lane
             case CutsceneGlow.STONE_BEATDOWN->out.add(new Threat(p,"glow_stone_beatdown",start,cast,cast,Zone.lane(at,yaw,StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),false,true,true,dev.sangwoo.celestialfall.stand.StoneFreeRules.BEAT_DAMAGE,false,false));
+            // (2.245.0) King Crimson's G: struck before its two seconds are up it comes to nothing; from then on it is a counter (CounterStance)
+            case CutsceneGlow.CRIMSON_FATE->out.add(new Threat(p,"glow_crimson_fate",start,cast,cast,Zone.ring(at,4,-2,4),true,false,false,0,false,false));
             case CutsceneGlow.ISOSANG_G->out.add(new Threat(p,"glow_g",start,cast,cast,Zone.ring(at,4,-2,4),true,false,false,0,false,false));
             default->{}
         }

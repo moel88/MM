@@ -164,14 +164,23 @@ public final class KingCrimsonCounter {
      * from no one living (a fall, fire, a dispenser's arrow) and the ticks of a bleed are no one's blow: they do what they do.
      */
     public static boolean takes(ServerPlayerEntity p,DamageSource source,float amount){
-        if(!foresees(p)||!(amount>0)||!Float.isFinite(amount)||source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)||StoneFreeSever.dripping()||KingCrimsonWound.dripping())return false;
-        return source.getAttacker() instanceof LivingEntity by&&!beyond(by,source)&&meets(of(p),by);
+        if(!foresees(p))return false;
+        var by=blow(p,source,amount);
+        return by!=null&&meets(of(p),by);
+    }
+    /** (2.245.0: G asks it too, KingCrimsonFate) Whose blow this harm about to come to {@code p} is, if it is one King Crimson can turn aside; null if it is not, or no one's blow. */
+    static LivingEntity blow(ServerPlayerEntity p,DamageSource source,float amount){
+        if(!(amount>0)||!Float.isFinite(amount)||source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)||StoneFreeSever.dripping()||KingCrimsonWound.dripping())return null;
+        return source.getAttacker() instanceof LivingEntity by&&!beyond(by,source)&&strikes(p,by)?by:null;
+    }
+    /** Whether {@code by} is someone who may strike {@code p} at all: another, alive, whom the PvP rule lets, in a time that moves. */
+    static boolean strikes(ServerPlayerEntity p,LivingEntity by){
+        return by!=null&&by!=p&&by.isAlive()&&!by.isRemoved()&&!(by instanceof PlayerEntity q&&!p.shouldDamagePlayer(q))&&!StarPlatinumTimeStop.stopped(p);
     }
     /** The same of what {@code by} would take hold of {@code e} with now, dealing no harm of its own first (KingCrimsonClone.struck: asked wherever a clone would be struck so). */
     static boolean catches(LivingEntity e,LivingEntity by){return foresees(e)&&by!=null&&!beyond(by,null)&&meets(of(e),by);}
     private static boolean meets(Stance s,LivingEntity by){
-        var p=s.user;
-        if(by==p||!by.isAlive()||by.isRemoved()||by instanceof PlayerEntity q&&!p.shouldDamagePlayer(q)||StarPlatinumTimeStop.stopped(p))return false;
+        if(!strikes(s.user,by))return false;
         long now=s.world.getTime();
         s.phase=2;s.caught=now;s.by=by;s.spot=by.getPos();s.yaw=KingCrimsonErase.faces(by);
         rest(s,now+COUNTER_CHOP+COUNTER_FREE);
@@ -183,7 +192,7 @@ public final class KingCrimsonCounter {
      * So-sang's G; and, as great as those (mine): her H again, the blade that ends her formation, and X Chara's H, both of
      * it, which only the boss has. {@code source}: the harm of it (null: it takes hold without any).
      */
-    private static boolean beyond(LivingEntity by,DamageSource source){
+    static boolean beyond(LivingEntity by,DamageSource source){
         if(source!=null&&(source.isOf(AtomicManager.ATOMIC_DAMAGE)||source.isOf(IsosangAttack.ULTIMATE_DAMAGE)||source.isOf(XCharaErase.DAMAGE)))return true;
         return by instanceof PlayerEntity q&&(IsosangAttack.finaling(q)||Attacks.last(q)==SkillKeys.H&&(StandManager.kageno(q)||StandManager.xChara(q)));
     }
@@ -218,14 +227,15 @@ public final class KingCrimsonCounter {
         }
     }
     /** Whether something has taken its user where they are (a blow's hold, stopped time, a grab, a cutscene). Not King Crimson's own hold on them before its blow comes (R held, another's T): that blow is one to be caught. */
-    private static boolean taken(ServerPlayerEntity p){
+    static boolean taken(ServerPlayerEntity p){
         return HitStun.stunned(p)||CombatManager.incapacitated(p)||CombatManager.staggered(p)||StarPlatinumTimeStop.holds(p)||StarPlatinumBeatdown.involved(p)||CombatManager.cinematic(p)
             ||p.hasVehicle()||StarPlatinumRush.rushing(p)||AtomicManager.immobilized(p)||XCharaPull.caught(p)&&!KingCrimsonErase.held(p);
     }
     /** Whether whoever struck is there no more, or not to be come at: a cutscene has them, or stopped time. (A skill of Kageno's under way is no cutscene: it may be the very one caught.) */
-    private static boolean gone(Stance s){
-        var e=s.by;
-        return !KingCrimsonErase.takes(s.user,e)||e.isRemoved()||e.getWorld()!=s.world||!MapGate.enabled(s.world)||StarPlatinumTimeStop.stopped(e)
+    private static boolean gone(Stance s){return gone(s.user,s.by,s.world);}
+    /** (2.245.0) The same of {@code e}, who struck {@code user} in {@code world} (G: KingCrimsonFate). */
+    static boolean gone(ServerPlayerEntity user,LivingEntity e,ServerWorld world){
+        return !KingCrimsonErase.takes(user,e)||e.isRemoved()||e.getWorld()!=world||!MapGate.enabled(world)||StarPlatinumTimeStop.stopped(e)
             ||e instanceof PlayerEntity q&&(VanillaMode.on(q)||CombatManager.staged(q));
     }
     /** Time jumps: what whoever struck was doing is nearly over, and its user stands behind them. */

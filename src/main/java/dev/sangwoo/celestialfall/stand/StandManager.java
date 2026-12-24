@@ -46,6 +46,7 @@ public final class StandManager {
         KingCrimsonClone.initialize();
         // (2.242.0: and so that one of theirs in the last tick its T foresees is caught yet)
         KingCrimsonCounter.initialize();
+        KingCrimsonFate.initialize();
         // (2.239.0) its H: the minds that play whom it has taken press their keys once all is judged
         KingCrimsonEpitaph.initialize();
         // (after the stands' own ticks, which may set a cooldown as a move they cut off ends)
@@ -87,7 +88,7 @@ public final class StandManager {
             if(!"stone_free".equals(ProgressManager.profile(p).stand())){StoneFreeAttack.forget(p);StoneFreePunch.forget(p);StoneFreeBody.forget(p);StoneFreeSever.forget(p);StoneFreeLasso.forget(p);StoneFreeMobius.forget(p);StoneFreeBeatdown.forget(p);}
             // (2.235.0) King Crimson's R's cooldown, tapped or held
             // ((2.236.0) and its Y's, (2.239.0) and its H's, (2.241.0) and its E's, (2.242.0) and its T's; (2.244.0) and its basic attack's rest)
-            if(!"king_crimson".equals(ProgressManager.profile(p).stand())){KingCrimsonAttack.forget(p);KingCrimsonPunch.forget(p);KingCrimsonHeavy.forget(p);KingCrimsonClone.forget(p);KingCrimsonEpitaph.forget(p);KingCrimsonCounter.forget(p);}
+            if(!"king_crimson".equals(ProgressManager.profile(p).stand())){KingCrimsonAttack.forget(p);KingCrimsonPunch.forget(p);KingCrimsonHeavy.forget(p);KingCrimsonClone.forget(p);KingCrimsonEpitaph.forget(p);KingCrimsonCounter.forget(p);KingCrimsonFate.forget(p);}
             // (2.77.0) Lee So-sang's sword's rest after a combo, as Star Platinum's punches'
             if(!"isosang".equals(ProgressManager.profile(p).stand()))dev.sangwoo.celestialfall.isosang.IsosangAttack.forget(p);
             // (2.112.0) X Chara's G's cooldown

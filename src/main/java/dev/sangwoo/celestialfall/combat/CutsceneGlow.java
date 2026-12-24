@@ -38,6 +38,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>
  * Every player near (and the user) is told of it ("cutscene_glow_v1": whose, what happened, which skill), so every
  * client draws the same glow from when it begins, and its fading out if it is cut short.
+ * <p>
+ * (2.245.0) King Crimson's G is a cutscene's skill too and glows the same, but for as long as its key has to be held
+ * ({@link #length}): let go sooner it is over with nothing cast and nothing cooled down ({@link #letGo}).
  */
 public final class CutsceneGlow {
     public static final Identifier EVENT=new Identifier(CelestialFall.ID,"cutscene_glow_v1");
@@ -53,8 +56,12 @@ public final class CutsceneGlow {
     public static final int DIAMOND_BEATDOWN=4;
     /** (2.212.0) Stone Free's beatdown (StoneFreeBeatdown). */
     public static final int STONE_BEATDOWN=5;
-    /** What the clients are told: a glow begins, is cut short, or is over and its skill cast. */
-    public static final int BEGIN=0,CUT=1,CAST=2;
+    /** (2.245.0) King Crimson's G (KingCrimsonFate): held as long as it glows. */
+    public static final int CRIMSON_FATE=6;
+    /** How long its user glows before each skill is cast (ticks): TICKS, but King Crimson's G as long as its key is to be held. */
+    public static int length(int skill){return skill==CRIMSON_FATE?dev.sangwoo.celestialfall.stand.KingCrimsonRules.FATE_HOLD:TICKS;}
+    /** What the clients are told: a glow begins, is cut short, is over and its skill cast, or (2.245.0) its key was let go too soon. */
+    public static final int BEGIN=0,CUT=1,CAST=2,LET_GO=3;
     /** How far its news goes (as the skills' own). */
     static final double VIEW=128;
     private record Glow(ServerPlayerEntity player,int skill,long start,ServerWorld world){}
@@ -71,6 +78,8 @@ public final class CutsceneGlow {
 
     /** Whether the skill whose glow began at {@code start} is cast at {@code now}: the glow over. */
     public static boolean over(long start,long now){return now-start>=TICKS;}
+    /** The same of {@code skill}'s own glow. */
+    public static boolean over(long start,long now,int skill){return now-start>=length(skill);}
     /** Whether this player glows now, their skill not yet cast. */
     public static boolean glowing(PlayerEntity p){var g=p==null?null:GLOWS.get(p.getUuid());return g!=null&&g.player==p;}
     /** Which skill this player glows for (-1 for none). */
@@ -105,7 +114,7 @@ public final class CutsceneGlow {
         for(var g:new ArrayList<>(GLOWS.values())){
             var p=g.player;
             if(stopped(g)){cut(g);continue;}
-            if(!over(g.start,p.getWorld().getTime()))continue;
+            if(!over(g.start,p.getWorld().getTime(),g.skill))continue;
             GLOWS.remove(p.getUuid());slow(p,false);
             if(cast(p,g.skill))tell(p,CAST,g.skill);
             else{cool(p,g.skill);tell(p,CUT,g.skill);}
@@ -132,6 +141,7 @@ public final class CutsceneGlow {
             case GOLD_BEATDOWN->dev.sangwoo.celestialfall.stand.GoldExperienceOverdrive.punches(p);
             case DIAMOND_BEATDOWN->dev.sangwoo.celestialfall.stand.CrazyDiamondPunch.punches(p);
             case STONE_BEATDOWN->dev.sangwoo.celestialfall.stand.StoneFreePunch.punches(p);
+            case CRIMSON_FATE->dev.sangwoo.celestialfall.stand.KingCrimsonPunch.punches(p);
             default->false;
         };
     }
@@ -144,6 +154,7 @@ public final class CutsceneGlow {
             case GOLD_BEATDOWN->dev.sangwoo.celestialfall.stand.GoldExperienceBeatdown.glowed(p);
             case DIAMOND_BEATDOWN->dev.sangwoo.celestialfall.stand.CrazyDiamondBeatdown.glowed(p);
             case STONE_BEATDOWN->dev.sangwoo.celestialfall.stand.StoneFreeBeatdown.glowed(p);
+            case CRIMSON_FATE->dev.sangwoo.celestialfall.stand.KingCrimsonFate.glowed(p);
             default->false;
         };
     }
@@ -156,6 +167,7 @@ public final class CutsceneGlow {
             case GOLD_BEATDOWN->dev.sangwoo.celestialfall.stand.GoldExperienceBeatdown.glowCut(p);
             case DIAMOND_BEATDOWN->dev.sangwoo.celestialfall.stand.CrazyDiamondBeatdown.glowCut(p);
             case STONE_BEATDOWN->dev.sangwoo.celestialfall.stand.StoneFreeBeatdown.glowCut(p);
+            case CRIMSON_FATE->dev.sangwoo.celestialfall.stand.KingCrimsonFate.glowCut(p);
             default->{}
         }
     }
@@ -165,6 +177,15 @@ public final class CutsceneGlow {
         // (a body gone from the world, a new one in its place, keeps nothing of the old one's skills)
         if(!p.isRemoved())cool(p,g.skill);
         tell(p,CUT,g.skill);
+    }
+    /**
+     * (2.245.0) The key of a skill that glows for as long as it is held was let go before its glow was over: nothing of it is
+     * cast, and nothing is cooled down. Returns whether it was glowing for it.
+     */
+    public static boolean letGo(ServerPlayerEntity p,int skill){
+        var g=GLOWS.get(p.getUuid());if(g==null||g.player!=p||g.skill!=skill)return false;
+        GLOWS.remove(p.getUuid());slow(p,false);tell(p,LET_GO,skill);
+        return true;
     }
     /** Gone (left the game): its glow goes with it, no cooldown run (nothing of it is kept). */
     private static void drop(ServerPlayerEntity p){

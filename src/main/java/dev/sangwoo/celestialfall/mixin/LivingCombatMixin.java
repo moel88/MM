@@ -113,5 +113,7 @@ public abstract class LivingCombatMixin {
         if(!self.getWorld().isClient)dev.sangwoo.celestialfall.samurai.SamuraiUltimate.struck(self,source);
         // (2.242.0) and one too great for King Crimson's T to turn aside, on its user as it foresees, has it fail (the rest it catches: CloneStruckMixin)
         if(self instanceof ServerPlayerEntity p)dev.sangwoo.celestialfall.stand.KingCrimsonCounter.struck(p,source);
+        // (2.245.0) and its G, in the second it may be struck in
+        if(self instanceof ServerPlayerEntity p)dev.sangwoo.celestialfall.stand.KingCrimsonFate.struck(p,source);
     }
 }
