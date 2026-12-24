@@ -2458,6 +2458,7 @@ public final class SkillShots implements ClientModInitializer {
                     // (2.4) fast; where it is is logged for 16 ticks, and whose
                     if(what.startsWith("FAKEPRESS_")||what.startsWith("FAKEUP_")){if(age==at)server(p->{var fake=fakePlayer;boolean ok=false,up=what.startsWith("FAKEUP_");
                             int code=what.endsWith("_V")?32:"ERTYGHZQ".indexOf(what.charAt(what.length()-1))+1;
+                            if(fake!=null&&code==6&&dev.sangwoo.celestialfall.stand.StandManager.isosang(fake))dev.sangwoo.celestialfall.isosang.IsosangAttack.setGauge(fake,dev.sangwoo.celestialfall.isosang.IsosangRules.GAUGE_FULL);
                             if(fake!=null&&code>0){var d=p.getPos().subtract(fake.getPos());float yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z));
                                 fake.refreshPositionAndAngles(fake.getX(),fake.getY(),fake.getZ(),yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);
                                 var s=dev.sangwoo.celestialfall.engine.Attacks.skill(fake,code);long now=p.getWorld().getTime();
