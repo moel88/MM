@@ -340,7 +340,7 @@ class CrimsonCounterTest {
         int day=net.minecraft.client.render.LightmapTextureManager.pack(3,15);
         assertEquals(day,CrimsonCounterFx.dimmed(0,day));assertEquals(0,CrimsonCounterFx.dimmed(1,day));
         // one line and nothing beside it while all of it stops: neither the pieces of time in the air nor the light of its edge
-        assertEquals(0,CrimsonCounterFx.alone(-.01f),0);assertEquals(1,CrimsonCounterFx.alone(.05f),0);assertEquals(0,CrimsonCounterFx.alone(STOPS+.02f),0);
+        assertEquals(0,CrimsonCounterFx.alone(-.01f),0);assertEquals(1,CrimsonCounterFx.alone(.05f),0);assertEquals(1,CrimsonCounterFx.alone(STOPS+.03f),0);assertEquals(0,CrimsonCounterFx.alone(STOPS+.08f),0);
         for(var other:new dev.sangwoo.celestialfall.client.vfx.FxFrame.ImpactLook[]{dev.sangwoo.celestialfall.client.vfx.FxFrame.VIOLET,CrimsonPunchFx.LOOK})assertEquals(0,other.dark(),0);
         String shader=Files.readString(Path.of("src/main/resources/assets/celestialfall/shaders/fx/composite.frag"));
         assertTrue(shader.contains("uniform float ImpactDark;")&&shader.contains(":1.0-smoothstep(.26,.34,lit)")&&shader.contains(":texCoord;"),"the others' frames are as they were");

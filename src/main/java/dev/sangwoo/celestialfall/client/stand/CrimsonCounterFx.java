@@ -46,8 +46,8 @@ import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.up;
  * dark, one keen hot line along the side it strikes with; it comes down, and what the edge has gone through is a crescent of
  * its light; it is on them, and all of it stops: an impact frame of its own, flat pale and then flat crimson, everyone by it
  * black and whole in it, and one line in the air, hair thin and white, the way its hand came, down through their neck to the
- * ground. Then all of it goes on at once: the black figures and the world slip along that line, its hand goes on down through
- * them, the line opens on the dark of the time that is gone, a long thin sliver with a needle at both ends; squares and sparks
+ * ground. Then all of it goes on at once: the black figures and the world slip along that line as it opens, white all through;
+ * the colours come back, its hand is gone on down through them, the cut stands open on the dark of the time that is gone, a long thin sliver with a needle at both ends; squares and sparks
  * are thrown on along its way, and the ground is cloven on from there the way they face, its blocks broken up and heaved
  * aside along both sides of a channel that runs out before them; the cut draws in to where their neck was and is gone in a
  * glint, the ground closes a little after it. It is one cut: no other line is drawn, and no rays about where it lands;
@@ -77,7 +77,7 @@ final class CrimsonCounterFx {
      * is drawn on it fills, and where along that it is widest (tools/fx/make_fx_textures.py's CUT_FILLS and CUT_WIDEST); how
      * much of its tail is gone once it is open, so that it is widest where it went through them.
      */
-    static final double LINE=.012,OPEN=.062,HAIR=.066;static final float OPENED=STOPS+.05f,CLOSING=.25f,CLOSED=.42f;
+    static final double LINE=.012,OPEN=.062,HAIR=.066,WHITE=4.2;static final float OPENED=STOPS+.05f,CLOSING=.25f,CLOSED=.42f;
     static final double FILLS=.7,WIDEST=.56,TAIL=.3;
     /** How much nearer the camera than it is the line is drawn while all of it stops (blocks): across whoever it goes through, black in that frame, and not hidden in them; it is back in its place once all of it goes on. */
     static final double OVER=.55;
@@ -281,8 +281,8 @@ final class CrimsonCounterFx {
 
     // ───────────────────────────── its hand ─────────────────────────────
 
-    /** How much of all but the line is out {@code v} seconds after its hand has landed (0 to 1): while all of it stops there is one line, and nothing beside it. */
-    static float alone(float v){return Ease.smooth(v,.008f,.03f)*(1-Ease.smooth(v,STOPS-.004f,STOPS+.016f));}
+    /** How much of all but the line is out {@code v} seconds after its hand has landed (0 to 1): as long as the impact frame is there it is one line that opens, with nothing beside it; what is thrown is seen as the colours come back. */
+    static float alone(float v){return Ease.smooth(v,.008f,.03f)*(1-Ease.smooth(v,STOPS+.04f,STOPS+.075f));}
     /**
      * Until it falls: pieces of the time that is gone hang in the air round the two, all but still; its hand draws them a
      * little toward it, and as it cleaves they are blown away to both sides of the cut.
@@ -403,7 +403,7 @@ final class CrimsonCounterFx {
         var c=s.c;float v=s.landed();if(!c.struck()||v<-.012f||v>=CLOSED+.09f)return;
         var whole=CrimsonCounter.cloves(c,s.t);if(whole==null||length(whole)<.15)return;
         // (its hand on its way: what the edge goes through is seen, and no line yet)
-        float a=s.stays()*Ease.smooth(v,-.012f,.002f),thin=1-Ease.smooth(v,STOPS,STOPS+.03f);if(a<=.004f)return;
+        float a=s.stays()*Ease.smooth(v,-.012f,.002f),white=1-Ease.smooth(v,STOPS+.035f,STOPS+.07f);if(a<=.004f)return;
         int seed=c.seed+11;double sc=c.scale;
         if(v<CLOSED){
             var way=nearer(m.camera(),part(whole,tail(v),head(v),CUT_PLACES),OVER*(1-Ease.smooth(v,STOPS+.02f,STOPS+.1f)));var side=across(m.camera(),way);
@@ -412,11 +412,8 @@ final class CrimsonCounterFx {
                 strip(m,way,side,half,Shape.CUT,matter(on).seed(seed));
                 strip(m,way,side,half,Shape.CUT,light(on,1.15f+.6f*FxLib.kick(v,STOPS,.09f)).seed(seed));
             }
-            if(thin>.01f){
-                strip(m,way,side,HAIR*1.24*sc,Shape.STREAK,ink(.7f*a*thin).seed(seed));
-                strip(m,way,side,HAIR*sc,Shape.STREAK,matter(.95f*a*thin).seed(seed));
-                strip(m,way,side,HAIR*sc,Shape.STREAK,light(a*thin,1.7f).seed(seed));
-            }
+            // the line; white all through as it opens for as long as the frame is there, and then there is the dark in it
+            if(white>.01f)strip(m,way,side,HAIR*(1+(WHITE-1)*Ease.out(v,STOPS,OPENED))*sc,Shape.STREAK,light(a*white,1.7f).seed(seed));
         }
         // shut: a glint where it was widest
         float shut=(v-CLOSED+.05f)/.14f;
@@ -432,7 +429,7 @@ final class CrimsonCounterFx {
             Vec3d from=c.cut[(int)((TAIL+(.98-TAIL)*(k+Ease.hash(sd+1))/CUT_FLUNG)*(c.cut.length-1))];
             Vec3d d=aside.multiply(((k&1)==0?1:-1)*(.8+.5*Ease.hash(sd+2))).add(f.multiply((Ease.hash(sd+3)-.35)*.9)).add(0,(Ease.hash(sd+4)-.3)*1.1,0).normalize();
             double[] q=FxToss.over(from,d.multiply(2.2+4.2*Ease.hash(sd+5)),3,8,c.spot.y+.05,.3,.6).at(since);
-            square(m,new Vec3d(q[0],q[1],q[2]),.035+.075*Math.pow(Ease.hash(sd+6),1.4),Ease.hash(sd+7)*6+CrimsonPunchFx.turned(since,8+10*Ease.hash(sd+8)),Ease.smooth(since,0,.015f),1.5f-.6f*u,Ease.smooth(u,.4f,1),sd);
+            square(m,new Vec3d(q[0],q[1],q[2]),.035+.075*Math.pow(Ease.hash(sd+6),1.4),Ease.hash(sd+7)*6+CrimsonPunchFx.turned(since,8+10*Ease.hash(sd+8)),(1-alone(v))*Ease.smooth(since,0,.015f),1.5f-.6f*u,Ease.smooth(u,.4f,1),sd);
         }
     }
     /** {@code way} brought so much nearer the camera (blocks, never more than half the way), each place where it is seen from there. */
@@ -539,7 +536,7 @@ final class CrimsonCounterFx {
             Vec3d on=nearer(m.camera(),part(c.cut,middle(),1,2),OVER+.05)[0];
             m.sprite(on,.26*c.scale,.35,Shape.FLARE_B,light(there,1.8f).seed(seed+2));m.sprite(on,.4*c.scale,0,Shape.GLOW,light(.4f*there,1.1f));
         }
-        if(goes>=0&&goes<SQUARES){
+        if(goes>=0&&goes<SQUARES&&alone(since)<.5f){
             flung(m,at,go,goes,CHOP_FLUNG,CHOP_SIZE,floor,seed+44);
             sparks(m,at.add(go.multiply(.1)),go,goes,CHOP_SPARKS,CHOP_SIZE,floor,seed+74);
         }
@@ -619,13 +616,13 @@ final class CrimsonCounterFx {
             var c=s.c;
             if(s.jumped()<0){float a=burns(s);if(a>.01f)f.light(s.brow.add(s.look.multiply(.3)),0xff3a50,4.2f,(.8f+.15f*(float)Math.sin(s.t*21))*a);}
             if(s.caught()>=0&&s.caught()<.4f)f.light((c.jumped()?c.from:s.feet).add(toward(s).multiply(.3)).add(0,1.2,0),0xff5a66,6,1.7f*FxLib.kick(s.caught(),0,.11f));
-            float gathered=gathers(c,s.t);if(gathered>.01f&&drawn(c))f.light(c.fist,0xff4a5e,4.8f,1.3f*gathered);
+            float gathered=gathers(c,s.t);if(gathered>.01f&&drawn(c))f.light(c.fist,0xff4a5e,4.8f,.85f*gathered);
             // (what its edge goes through is drawn already: the afterglow would leave a row of edges beside one another in it)
             if(c.jumped()&&into(c,s.t)>CHOPS-CrimsonMoves.STRIKES-.02f&&s.landed()<STOPS+.12f)f.afterglow(.01f);
             float since=s.landed();if(since<-.02f||since>=CLEFT_SHUT||!c.struck())continue;
             Vec3d ahead=Vec3d.fromPolar(0,c.yaw);
-            f.light(nape(c).add(0,.3,0),0xff5a66,7.5f,2.2f*FxLib.kick(since,0,.14f));
-            if(c.cleft!=null)f.light(on(c.cleft,.55).add(0,.35,0),0xff3a50,5.5f,1.5f*FxLib.kick(since,CLEFT_AT+CLEFT_RUNS*.6f,.2f)+.35f*Ease.smooth(since,CLEFT_AT,.2f)*(1-Ease.smooth(since,.5f,CLEFT_SHUTS+.2f)));
+            f.light(nape(c).add(0,.3,0),0xff5a66,7.5f,1.6f*FxLib.kick(since,0,.14f));
+            if(c.cleft!=null)f.light(on(c.cleft,.55).add(0,.35,0),0xff3a50,5.5f,.95f*FxLib.kick(since,CLEFT_AT+CLEFT_RUNS*.6f,.2f)+.3f*Ease.smooth(since,CLEFT_AT,.2f)*(1-Ease.smooth(since,.5f,CLEFT_SHUTS+.2f)));
             if(since>=FALL)f.light(c.spot.add(ahead.multiply(c.height*.6-c.slide)).add(0,.5,0),0xff4a5e,5,.9f*FxLib.kick(since,FALL,.12f));
             float near=near(nape(c).distanceTo(camera));if(near<=0)continue;
             float hit=near*flash(since);
