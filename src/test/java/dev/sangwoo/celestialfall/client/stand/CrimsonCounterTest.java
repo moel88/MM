@@ -388,6 +388,22 @@ class CrimsonCounterTest {
         for(float t=.3f+JUMPS-.01f;t<3;t+=FRAME)assertEquals(0,flush(caught,t),1e-4,"its own by the time it is seen behind them, at "+t);
         for(var each:new Counter[]{c,caught})for(float t=0;t<2;t+=FRAME)assertTrue(Math.abs(flush(each,t+FRAME)-flush(each,t))<.45f,"at "+t);
     }
+    /** (2.243.1) What is worn is as red as the body in it: its layer is known by what it says of itself, whose picture is then drawn by the game's layer that knows the overlay. */
+    @Test void whatIsWornIsAsRedAsTheBodyInIt()throws Exception{
+        // (the game's layers cannot be made in a test: they are told here in the game's own words)
+        assertTrue(words("RenderPhase$Texture").contains("\u0001[\u0001(blur=\u0001, mipmap=\u0001)]"));
+        assertTrue(words("RenderLayer$MultiPhase").contains("RenderType[\u0001:\u0001]")&&words("RenderLayer").contains("armor_cutout_no_cull"));
+        String says="RenderType[%s:CompositeState[[texture[Optional[%s](blur=false, mipmap=false)], shader[Optional[net.minecraft.A$$Lambda/0x1@2]], no_transparency], outlineProperty=affects_outline]]";
+        for(String of:List.of("minecraft:textures/models/armor/iron_layer_1.png","minecraft:textures/atlas/armor_trims.png","minecraft:textures/entity/elytra.png"))
+            assertEquals(new net.minecraft.util.Identifier(of),CrimsonFlush.picture(says.formatted("armor_cutout_no_cull",of)));
+        for(String other:List.of("entity_solid","entity_translucent","entity_cutout_no_cull_z_offset","item_entity_translucent_cull"))
+            assertNull(CrimsonFlush.picture(says.formatted(other,"minecraft:textures/models/armor/iron_layer_1.png")),other);
+        assertNull(CrimsonFlush.picture("RenderType[armor_entity_glint:CompositeState[[texture[Optional[minecraft:textures/misc/enchanted_glint_entity.png](blur=true, mipmap=false)]], outlineProperty=none]]"));
+    }
+    /** What stands in one of the game's classes that draw. */
+    private static String words(String of)throws Exception{
+        try(var in=net.minecraft.client.render.VertexConsumer.class.getResourceAsStream("/net/minecraft/client/render/"+of+".class")){return new String(in.readAllBytes(),java.nio.charset.StandardCharsets.ISO_8859_1);}
+    }
     /** (2.243.1) Its red is pale and red in the shade as in the light, in rows of the overlay the game has nothing in; what shines of itself, and what is to stay as it is, does. */
     @Test void thePaleRedIsPutOnAsTheGamePutsThatOfBeingHurt()throws Exception{
         var rows=new java.util.HashSet<Integer>(List.of(net.minecraft.client.render.OverlayTexture.getV(true),net.minecraft.client.render.OverlayTexture.getV(false),CrimsonFlush.AS_IT_IS>>16));
@@ -423,7 +439,7 @@ class CrimsonCounterTest {
             @Override public void fixedColor(int r,int g,int b,int a){}
             @Override public void unfixColor(){}
         };
-        var flushed=new CrimsonFlush(layer->to,FLUSHED,false,0).getBuffer(null);int column=CrimsonFlush.column(FLUSHED,false),none=net.minecraft.client.render.OverlayTexture.DEFAULT_UV,hurt=net.minecraft.client.render.OverlayTexture.packUv(0,net.minecraft.client.render.OverlayTexture.getV(true));
+        var flushed=new CrimsonFlush(null,FLUSHED,false,0).red(to);int column=CrimsonFlush.column(FLUSHED,false),none=net.minecraft.client.render.OverlayTexture.DEFAULT_UV,hurt=net.minecraft.client.render.OverlayTexture.packUv(0,net.minecraft.client.render.OverlayTexture.getV(true));
         flushed.vertex(0,0,0,1,1,1,1,0,0,none,night,0,1,0);assertEquals(List.of("255 255 255",column+"/"+CrimsonFlush.row(1,0,1,0)),got);got.clear();
         flushed.vertex(0,0,0,1,1,1,1,0,0,hurt,night,0,1,0);assertEquals(column+"/"+CrimsonFlush.row(1,0,1,0),got.get(1),"over the red of being hurt");got.clear();
         flushed.vertex(0,0,0,1,1,1,1,0,0,none,full,0,1,0);assertEquals("0/10",got.get(1),"its eyes");got.clear();
@@ -437,8 +453,8 @@ class CrimsonCounterTest {
         int its=CrimsonFlush.column(FLUSHED,true),front=order(CrimsonFlush.row(0,1,1,0));var tone=CrimsonFlush.tone(front);
         assertEquals(CrimsonFlush.STANDS,1-(CrimsonFlush.texel(front,its)>>>24)/255f,.035f);assertTrue(CrimsonFlush.STANDS*tone[0]<.5f,"a black line is under half as bright as what is light");
         for(int k=1;k<3;k++){float white=CrimsonFlush.STANDS*tone[k]+(1-CrimsonFlush.STANDS)*.93f*CrimsonFlush.REDDENS;assertTrue(white>.42f&&white<.58f,"its white is as pale a red as its user's: "+white);}
-        new CrimsonFlush(layer->to,FLUSHED,true,0).getBuffer(null).vertex(0,0,0,1,1,1,1,0,0,none,night,0,0,1);assertEquals(List.of("255 163 163",its+"/"+CrimsonFlush.row(0,1,1,0)),got);got.clear();
-        new CrimsonFlush(layer->to,FLUSHED,true,0).getBuffer(null).vertex(0,0,0,1,1,1,1,0,0,none,full,0,0,1);assertEquals(List.of("255 255 255","0/10"),got,"its eyes");
+        new CrimsonFlush(null,FLUSHED,true,0).red(to).vertex(0,0,0,1,1,1,1,0,0,none,night,0,0,1);assertEquals(List.of("255 163 163",its+"/"+CrimsonFlush.row(0,1,1,0)),got);got.clear();
+        new CrimsonFlush(null,FLUSHED,true,0).red(to).vertex(0,0,0,1,1,1,1,0,0,none,full,0,0,1);assertEquals(List.of("255 255 255","0/10"),got,"its eyes");
         assertTrue(read("client/stand/CrimsonPresence.java").contains("s.puppet.flush=CrimsonCounter.flush(s.owner,delta)"),"King Crimson as well");
         assertTrue(read("client/stand/CrimsonBrow.java").contains("counter!=null?CrimsonFlush.AS_IT_IS:"));
         assertTrue(Files.readString(Path.of("src/main/resources/celestialfall.client.mixins.json")).contains("OverlayTextureMixin"));

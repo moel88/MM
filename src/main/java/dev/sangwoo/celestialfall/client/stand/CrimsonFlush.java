@@ -1,11 +1,15 @@
 package dev.sangwoo.celestialfall.client.stand;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.texture.NativeImage;
+import net.minecraft.util.Identifier;
 
 /**
  * The pale red a body turns while it foresees, King Crimson's T (2.243.1, the user: "근데 반격기인지 상대입장에서는 잘 안
@@ -16,7 +20,8 @@ import net.minecraft.client.texture.NativeImage;
  * into the body's own, so that what they wear still shows in it. The game reads two of that texture's sixteen rows
  * (OverlayTexture.getV: hurt or not); {@link #ROWS} of the rest are painted with this red ({@link #paint}), from its shade
  * to its light: each face of a block has one of them, by how it is turned to the light above and to whoever looks. What
- * shines of itself (King Crimson's eyes) and the Epitaph on the brow ({@link #AS_IT_IS}) keep their own colours.
+ * shines of itself (King Crimson's eyes) and the Epitaph on the brow ({@link #AS_IT_IS}) keep their own colours. What they
+ * wear is as red as they are ({@link #worn}); what they hold is not their body, and is not.
  */
 final class CrimsonFlush implements VertexConsumerProvider {
     /** The rows it has, its shade first. */
@@ -41,7 +46,23 @@ final class CrimsonFlush implements VertexConsumerProvider {
     CrimsonFlush(VertexConsumerProvider own,float strength,boolean stand,float pitch){
         this.own=own;column=column(strength,stand);reddens=stand?reddens(strength):1;double p=Math.toRadians(pitch);upY=(float)Math.cos(p);upZ=(float)Math.sin(p);
     }
-    @Override public VertexConsumer getBuffer(RenderLayer layer){return new Corners(own.getBuffer(layer),column,reddens,upY,upZ);}
+    @Override public VertexConsumer getBuffer(RenderLayer layer){return red(own.getBuffer(worn(layer)));}
+    /** What puts it on the corners it is given, and gives them on. */
+    VertexConsumer red(VertexConsumer to){return new Corners(to,column,reddens,upY,upZ);}
+
+    /** The layers given for others so far ({@link #worn}). */
+    private static final Map<RenderLayer,RenderLayer> WORN=new ConcurrentHashMap<>();
+    /** An armour's layer, by what it says of itself; its picture. */
+    private static final Pattern ARMOURS=Pattern.compile("^RenderType\\[armor_cutout_no_cull:.*?Optional\\[([^\\]]+)]\\(blur=");
+    /**
+     * The layer it is drawn by. The game draws what is worn (armour, its trims, wings) by a layer whose shader knows no
+     * overlay: a body in iron would only have shone white. The game has another like it in all else that knows it.
+     */
+    static RenderLayer worn(RenderLayer layer){
+        return WORN.computeIfAbsent(layer,l->{var of=picture(l.toString());return of==null?l:RenderLayer.getEntityCutoutNoCullZOffset(of);});
+    }
+    /** The picture on an armour's layer, by what the layer says of itself (null: it is no armour's). */
+    static Identifier picture(String layer){var m=ARMOURS.matcher(layer);return m.find()?Identifier.tryParse(m.group(1)):null;}
 
     /** The column of the overlay's for so much of it (0 to 1). */
     static int column(float strength,boolean stand){
