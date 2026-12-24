@@ -1476,7 +1476,8 @@ public final class MpClient implements ClientModInitializer {
      * #met}): caught when, its hand down when, whether T failed, and what each lost. A case: the character ("=": as before),
      * how far off ("^": the user put that far before them where they stand, on a formation), the key ("+n": held for n ticks), then "@n": it is known to take n ticks (a cutscene begins, or nothing is
      * seen here as it lands), so it is used once; "#n": how long the first use is given; "set": it only prepares the next;
-     * "!": one of the ultimates that go through (T must fail, or have no chance to begin). Some characters alone: MP_FAR=….
+     * "!": one of the ultimates that go through (T must fail, or have no chance to begin); "vn": the watcher looks n degrees
+     * down. Some characters alone, or one attack of theirs: MP_FAR=isosang,stone_free/T+14.
      */
     private static final String[] CRIMSONCOUNTERS_SCRIPT=crimsonCounters();
     private static String[] crimsonCounters(){
@@ -1487,33 +1488,34 @@ public final class MpClient implements ClientModInitializer {
             "star_platinum 2.6 M1 #90","= 2.6 E+24","= 2.6 R","= 4.9 T","= 2.9 Y+24 @8","= 2.6 G @26",
             "gold_experience 2.6 M1 #90","= 2.6 E+24","= 2.6 R #150","= 2.6 G @26",
             "crazy_diamond 2.6 M1 #90","= 2.6 E+24","= 2.6 R","= 4.9 T #90","= 2.6 G @26","= 3.5 H #130",
-            "stone_free 2.6 M1 #90","= 2.6 E+24","= 8 R","= 8 T @8","= 8 T+14 @22","= 2.6 G @26",
+            "stone_free 2.6 M1 #90","= 2.6 E+24","= 8 R","= 8 T @8","= 8 T+14 @14","= 2.6 G @26",
             "kageno 2.6 M1 #90","= 3 E #96","= 5 R #96","= 4 T #90","= 6 T+12 #90","= 3 Y #90","= 4 H @11 !",
             // (T, Y and the volley only on her formation, whose first blow at her she is moved out of; G holds whom it is for from its glow on)
-            "isosang 2.6 M1 #90","= 4 R","= 8 H @20","= 8^ M1 @44","= 8^ T @5","= 8^ Y @4","= 8^ H @60 !","isosang 8 G @13 !",
-            "x_chara 2.6 M1 #90","= 3 E","= 3 R #230","= 8 T #90","= 8 Y","= 3 G @68","x_chara 8 Q set","= 8 T @15","= 8 Y @7","= 8 R","= 4 G @18",
+            "isosang 2.6 M1 #90","= 4 R","= 8 H @16","= 8^ M1 @22","= 8^ T @5","= 8^ Y @4","= 8^ H @60 !","isosang 8 G @13 !",
+            "x_chara 2.6 M1 #90","= 3 E","= 3 R #230","= 8 T #90","= 8 Y","= 6 G @68 v55","x_chara 8 Q set","= 8 T @15","= 8 Y @7","= 8 R","= 4 G @18",
             "samurai 5 G @20",
             "king_crimson 2.6 M1 #90","= 2.6 E+40","= 2.6 R #130","= 6 R+14 #200","= 5 H @2"};
-        boolean in=true;String some=System.getProperty("botand.mp.far","");
+        boolean anew=false;String some=System.getProperty("botand.mp.far",""),who="";
         for(String c:cases){
-            String[] a=c.split(" ");boolean same=a[0].equals("="),set=c.endsWith(" set"),through=c.endsWith(" !");int known=0,given=60;
-            for(String x:a){if(x.startsWith("@"))known=Integer.parseInt(x.substring(1));if(x.startsWith("#"))given=Integer.parseInt(x.substring(1));}
-            if(!same)in=some.isEmpty()||List.of(some.split(",")).contains(a[0]);
-            if(!in)continue;
-            if(!same){
+            String[] a=c.split(" ");boolean same=a[0].equals("="),set=c.endsWith(" set"),through=c.endsWith(" !");int known=0,given=60;String view="";
+            for(String x:a){if(x.matches("v\\d+"))view=x.substring(1);if(x.startsWith("@"))known=Integer.parseInt(x.substring(1));if(x.startsWith("#"))given=Integer.parseInt(x.substring(1));}
+            if(!same){who=a[0];anew=true;}
+            if(!some.isEmpty()&&!List.of(some.split(",")).contains(who)&&!List.of(some.split(",")).contains(who+"/"+a[2]))continue;
+            if(anew){
+                anew=false;
                 // (taken anew each time it is named: a formation, a hack of before is gone)
-                s.add(t+" WNOSTAND");t+=4;if(!a[0].equals("none"))s.add(t+" WSTAND:"+a[0]);t+=14;
-                if(List.of("star_platinum","gold_experience","crazy_diamond","stone_free","king_crimson").contains(a[0])){s.add(t+" WK:OUT");t+=26;}
+                s.add(t+" WNOSTAND");t+=4;if(!who.equals("none"))s.add(t+" WSTAND:"+who);t+=14;
+                if(List.of("star_platinum","gold_experience","crazy_diamond","stone_free","king_crimson").contains(who)){s.add(t+" WK:OUT");t+=26;}
             }
             int held=a[2].contains("+")?Integer.parseInt(a[2].split("\\+")[1]):0;String k=a[2].split("\\+")[0];
             for(int use=set||known>0||through?1:0;use<2;use++){
                 if(a[1].endsWith("^"))s.add((t+2)+" BEFORE"+a[1].substring(0,a[1].length()-1));else{s.add(t+" SOUTH");s.add((t+2)+" DIST"+a[1]);}
-                s.add((t+5)+" HEAL");s.add((t+7)+" CHEAL");if(k.equals("H")&&a.length>3)s.add((t+9)+" WGAUGE");t+=12;
+                s.add((t+5)+" HEAL");s.add((t+7)+" CHEAL");if(!view.isEmpty())s.add((t+8)+" WK:VIEW"+view);if(k.equals("H")&&a.length>3)s.add((t+9)+" WGAUGE");t+=12;
                 s.add(t+" "+(set?"WK:":use==0?"TRY:":"MEET:"+(known>0?known:"")+":")+k+(held>0?"+":""));if(held>0)s.add((t+held)+" WK:"+k+"-");
                 if(set){t+=56;break;}
                 int told=through?130:Math.max(56,known+40);
                 if(use==1)s.add((t+told)+" CASE:"+c.replace(' ','_'));
-                t+=use==0?given:told+6;
+                t+=use==0?given:told+6;if(!view.isEmpty())s.add((t-2)+" WK:VIEW12");
             }
         }
         s.add(t+" END");return s.toArray(String[]::new);
@@ -1543,7 +1545,7 @@ public final class MpClient implements ClientModInitializer {
         if(ctPress>=0){
             if(age==ctAskAt&&ctAskAt>ctAsked)act("WK:"+ctKey,true);
             if(age==ctPress)act("T",true);else if(age==ctPress+1)act("T",false);
-            String d=dev.sangwoo.celestialfall.client.stand.CrimsonCounter.describe(p.getUuid(),0);if(d!=null&&age>ctPress)ctCourse=d;
+            String d=dev.sangwoo.celestialfall.client.stand.CrimsonCounter.describe(p.getUuid(),0);if(d!=null&&age>ctPress&&Double.parseDouble(d.split(",")[0])*20<=age-ctPress+3)ctCourse=d;
         }
     }
     /** What came of it, in a line. */
@@ -2171,9 +2173,11 @@ public final class MpClient implements ClientModInitializer {
     }
     // (2.107.0, MP_ONLY=death) dead, the caster's camera is its own mouse's (it turns it): never set back
     private void face(){if(mc.player==null||ONLY.equals("death")&&caster&&!mc.player.isAlive())return;
-        if(engineAim&&caster){aimAtOther();return;}BotandCamera.STATE.yaw=caster?0:180;BotandCamera.STATE.pitch=!caster&&!AtomicClient.CASTS.isEmpty()?-8:caster?casterPitch:12;}
+        if(engineAim&&caster){aimAtOther();return;}BotandCamera.STATE.yaw=caster?0:180;BotandCamera.STATE.pitch=!caster&&!AtomicClient.CASTS.isEmpty()?-8:caster?casterPitch:watcherPitch;}
     /** The caster's camera pitch as it presses a key ("PITCHn", 2.81.1: all but level to reach a foe 25 blocks off with its crosshair). */
     private float casterPitch=12;
+    /** The watcher's as it is asked for a key ("WK:VIEWn"). */
+    private float watcherPitch=12;
 
     private void tick()throws Exception{
         age++;
@@ -2898,6 +2902,7 @@ public final class MpClient implements ClientModInitializer {
                 wkDone++;wkAt=age;wkAsked=at;String k=asked.split(" ")[0];boolean hold=k.endsWith("+"),up=k.endsWith("-");k=k.replaceAll("[+-]$","");
                 // ("OUT": Q, unless its stand is out: it stays out from one case to the next, another given it too)
                 if(k.equals("OUT"))k=((dev.sangwoo.celestialfall.stand.StandHolder)mc.player).botand$isStandOut()?"":"Q";
+                if(k.startsWith("VIEW")){watcherPitch=Float.parseFloat(k.substring(4));k="";}
                 if(k.isEmpty()){}else if(!up){face();skPress(k,true);skKey=k;skUpAt=hold?0:age+1;}else{skPress(k,false);skKey="";}
                 note((up?"release ":hold?"hold ":"press ")+k+" at "+now+" (my stand "+stand(mc.player)+", out "+((dev.sangwoo.celestialfall.stand.StandHolder)mc.player).botand$isStandOut()+")");
             }
