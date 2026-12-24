@@ -3896,3 +3896,17 @@
 - 영상(실제 게임 화면, 소프트웨어 렌더링, 960×540, 30fps, 앞 프레임을 반복한 수 0, 소리 없음: 있던 것을 고친 것): ① 사용자의 화면 ② 옆에서 ③ 같은 장면을 4분의 1 속도로 ④ 사용자의 화면을 4분의 1 속도로 ⑤ 때린 상대의 화면.
 - 내가 정한 것(바꿀 수 있다고 알린다): 손날이 닿는 때(공격을 받은 뒤 1초), 닿는 순간 0.1초 멈춤과 진홍 바탕의 검은 실루엣, 흰 선 하나, 화면이 선을 따라 어긋나는 정도, 손이 목에서 멈추지 않고 아래까지 내려감, 땅이 갈라졌다가 1.3초 뒤 닫힘(보이기만 하고 맵 블록은 그대로), 두 사람의 카메라 자리.
 - 고친 파일: 서버 — `stand/KingCrimsonRules`·`KingCrimsonStance`·`KagenoManager`(R이 붙잡는 틱에 한 번 더 물음). 화면 — `client/stand/CrimsonCounter`·`CrimsonCounterFx`(대부분), `CrimsonMoves`·`CrimsonErase`·`CrimsonPresence`·`StandAuraLayer`·`StandRushFx`, `client/kageno/HitFeedback`·`HealNumbers`, `client/KagenoRenderer`, `client/vfx/FxDistort`·`FxFrame`·`FxLayer`·`FxSolids`·`FxTex`, `mixin/client/PlayerEntityRendererMixin`·`XCharaSpaceMixin`. 셰이더 — `shaders/core/fx_distort.fsh`·`shaders/fx/composite.frag`. 도구와 그것이 만든 것 — `tools/fx/make_fx_textures.py`(`fx_atlas`), `tools/stand/make_king_crimson.py`(`king_crimson_poses.json`·`king_crimson_fists.json`), `tools/kageno/mp/MpClient.java`·`MpServer.java`·`run_mp.py`(확인하는 때, 원하는 공격만 고르는 `MP_CASES`, 서버가 정확한 틱에 T를 켜는 `MP_LAST`). 문서 — `rules/king-crimson/t-counter.md`, `rules/kageno.md`, `CLAUDE.md`의 차례표, `SHOOTING_KO.md`. 테스트 — `CrimsonCounterTest`·`CrimsonMovesTest`·`KingCrimsonCounterTest`.
+
+### 2.243.1 — 킹 크림슨 T: 예지하는 0.6초 동안 사용자와 킹 크림슨의 몸이 연한 붉은색으로 변해, 상대가 반격기임을 한눈에 앎
+
+- 요청 원문: '근데 반격기인지 상대입장에서는 잘 안 보인다 몸이 순간적으로 연한붉은색으로 변하게 바꾸자'.
+- 왜 안 보였나(실제 게임 화면): 상대가 볼 것은 이마에 붙인 주먹과 이마의 작은 에피타프, 바닥의 네모뿐이었고, 상대의 화면에서는 제 몸과 제 스탠드가 한가운데를 가려 그 셋이 거의 다 가렸다. 킹 크림슨은 평소에도 붉은 무늬와 붉은 아우라라 색으로도 구별되지 않았다.
+- 만든 것: ① 공격을 받아낼 수 있는 바로 그동안 사용자의 몸과 킹 크림슨이 통째로 연한 붉은색이다(`CrimsonFlush`, 때는 `CrimsonCounter.flush`). 누르자마자 밝게 번쩍이며 들어와 가라앉은 채로 있고, 실패하면 0.1초 안에 제 색으로 돌아오며, 공격을 받으면 한 번 더 번쩍이고 시간이 날아가기 전에 없어진다. ② 게임이 맞은 몸을 붉게 하는 오버레이 텍스처의 빈 줄 여덟에 이 색을 그늘에서 빛까지 칠해 두고(`OverlayTextureMixin`), 몸을 그리는 꼭짓점이 면의 방향에 따라 그 줄을 보게 한다: 스킨·갑옷·무늬가 비치고 납작하지 않다. ③ 초록 눈과 이마의 에피타프는 제 색이다. 밤에도 보이게 제 빛을 조금 낸다.
+- 다듬은 것: 처음 색(크림에 가까운 분홍, 몸의 색을 86%까지 덮음)은 낮에 킹 크림슨이 하얗게 바랜 것처럼 보이고 무늬가 지워졌다. 더 붉게 하고 가라앉은 동안에는 약 70%만 덮어 무늬가 비치게 했으며, 옅은 색은 번쩍이는 순간에만 둔다. 그래도 킹 크림슨은 눈썹과 이빨의 검은 선이 옅어져 초록 눈이 놀란 눈처럼 보였으므로, 킹 크림슨만 약 45%(번쩍일 때 약 60%)를 덮고 밝은 곳을 붉게 물들여 어두운 선을 남겼다.
+- 확인하다 고친 것: 밤에 갑옷을 입혀 찍어 보니 갑옷은 붉어지지 않고 하얗게 밝아지기만 했다(게임이 갑옷을 그리는 셰이더 `rendertype_armor_cutout_no_cull`은 오버레이를 읽지 않는다). 예지하는 동안만 같은 그림을 오버레이를 읽는 층(`entity_cutout_no_cull_z_offset`: 셰이더 말고는 모두 같다)으로 그린다(`CrimsonFlush.worn`). 갑옷의 장식(트림)과 겉날개도 같은 층이라 함께 된다. 손에 든 것은 제 색이다.
+- 앞서 같은 사용자가 컷씬의 '하늘색'을 '몸 색깔을 바꾸는건 X'라고 바로잡은 일이 있어(`rules/common/cutscene-glow.md`) 이번에도 테두리 빛인지 따져 보았다: 이번 말은 '몸이 … 연한붉은색으로 변하게'이고, 테두리에만 두는 붉은 빛은 킹 크림슨의 붉은 아우라에 묻혀 상대가 알아보지 못하므로 몸의 색을 바꾸는 쪽으로 했다.
+- 서버의 규칙과 숫자는 그대로다(화면만 바뀜). 그래서 멀티플레이 확인은 다시 하지 않았다.
+- 테스트: 전체 2,099개 통과. `CrimsonCounterTest`에 더한 것 셋: 붉은 것이 받아낼 수 있는 동안과 같고 실패하거나 시간이 날아갈 때 없음, 붉은색의 줄(게임이 쓰는 줄과 겹치지 않음)과 톤, 눈과 이마의 에피타프는 제 색, 입은 것의 층을 게임의 말로 알아보고 그 그림을 넘김.
+- 영상(실제 게임 화면, 소프트웨어 렌더링, 960×540, 30fps, 앞 프레임을 반복한 수 0, 소리 없음: 있던 것을 고친 것): ① 상대의 화면: 아무도 치지 않아 실패 ② 상대의 화면: 붉은 동안 쳐서 반격당함 ③ 앞에서 가까이 4분의 1 속도로 ④ 사용자의 화면. 따로 확인한 것(사진): 밤에 철 갑옷, 낮에 다이아몬드 갑옷.
+- 내가 정한 것(바꿀 수 있다고 알린다): 붉은 시간(예지하는 0.6초 내내), 킹 크림슨도 함께 변하는 것, 색의 진하기, 시작과 받아낸 순간의 번쩍임.
+- 고친 파일: `client/stand/CrimsonFlush`(새 파일)·`CrimsonCounter`·`CrimsonBrow`·`CrimsonPresence`·`CrimsonPuppet`, `mixin/client/OverlayTextureMixin`(새 파일), `celestialfall.client.mixins.json`. 문서 — `rules/king-crimson/t-counter.md`, `CLAUDE.md`의 차례표. 테스트 — `CrimsonCounterTest`. 촬영 도구 — `SkillShots`의 `wear=재료`(사용자에게 갑옷 네 벌).
