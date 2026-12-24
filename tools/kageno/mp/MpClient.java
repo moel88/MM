@@ -1489,7 +1489,8 @@ public final class MpClient implements ClientModInitializer {
             "gold_experience 2.6 M1 #90","= 2.6 E+24","= 2.6 R #150","= 2.6 G @26","= 2.6 T @8","= 4 H @10",
             "crazy_diamond 2.6 M1 #90","= 2.6 E+24","= 2.6 R","= 4.9 T #90","= 2.6 G @26","= 3.5 H #130",
             "stone_free 2.6 M1 #90","= 2.6 E+24","= 8 R","= 8 T @8","= 8 T+14 @10","= 2.6 G @26",
-            "kageno 2.6 M1 #90","= 3 E #96","= 5 R #96","= 4 T #90","= 6 T+12 #90","= 3 Y #90","= 4 H @11 !","= 6 G @109 !",
+            "kageno 2.6 M1 #90","= 3 E #96","= 5 R #96","= 4 T #90","= 6 T+12 #90","= 3 Y #90","= 4 H @11 !","= 6 G @129 !",
+            // (his Atomic opens from its middle: 6 blocks off its second beat is the first to land)
             // (T, Y and the volley only on her formation, whose first blow at her she is moved out of; G holds whom it is for from its glow on)
             "isosang 2.6 M1 #90","= 4 R","= 8 H @16","= 8^ M1 @22","= 8^ T @5","= 8^ Y @12","= 8^ H @60 !","isosang 8 G @13 !",
             "x_chara 2.6 M1 #90","= 3 E","= 3 R #230","= 8 T #90","= 8 Y","= 6 G @68 v55","x_chara 8 Q set","= 8 T @15","= 8 Y @7","= 8 R","= 4 G @18",
@@ -1513,7 +1514,7 @@ public final class MpClient implements ClientModInitializer {
                 s.add((t+5)+" HEAL");s.add((t+7)+" CHEAL");if(!view.isEmpty())s.add((t+8)+" WK:VIEW"+view);if(k.equals("H")&&a.length>3)s.add((t+9)+" WGAUGE");t+=12;
                 s.add(t+" "+(set?"WK:":use==0?"TRY:":"MEET:"+(known>0?known:"")+":")+k+(held>0?"+":""));if(held>0)s.add((t+held)+" WK:"+k+"-");
                 if(set){t+=56;break;}
-                int told=through?130:Math.max(56,known+40);
+                int told=through?Math.max(130,known+40):Math.max(56,known+40);
                 if(use==1)s.add((t+told)+" CASE:"+c.replace(' ','_'));
                 t+=use==0?given:told+6;if(!view.isEmpty())s.add((t-2)+" WK:VIEW12");
             }
