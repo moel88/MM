@@ -1437,7 +1437,7 @@ public final class MpClient implements ClientModInitializer {
      * stand, 2.6 blocks in front, the cooldowns on. T with the stand in: nothing. Q, T and no blow: failed 12 ticks in, and for
      * twenty its guard, basic attack, E, R, dash and T are refused, walking ("W+") a fifth as fast; T again: refused (40 s
      * from its failing). The cooldowns off: T, and the watcher's bare fist 4 ticks on: no harm, the caster behind it 4 ticks
-     * after it would have landed, 20 on the watcher 6 later, able to do nothing for 20 ("WK:E" and "WK:M1" there); once more
+     * after it would have landed, 20 on the watcher 16 later (6 until 2.243.0), able to do nothing for 20 ("WK:E" and "WK:M1" there); once more
      * and its evasive ("WK:C") gets it out. The watcher with Star Platinum: into its rush, held ("WK:E+"), and its strong punch;
      * 6 ticks before Star Platinum's own cutscene punch lands (G): caught, no cutscene. With Stone Free 8 blocks off: its R and
      * its T. With Crazy Diamond: its R from in front. With Kageno: its R from 4 blocks; its H, T pressed as it is about to
@@ -1451,8 +1451,8 @@ public final class MpClient implements ClientModInitializer {
         "60 Q","85 SOUTH","87 DIST2.6","91 HEAL",
         "100 T","114 F+","117 F-","118 M1","120 E","122 R","124 C","126 T","127 W+","150 W-",
         "170 T",
-        "185 NOCDON","190 SOUTH","192 DIST2.6","196 HEAL","198 CHEAL","206 T","210 WK:M1","232 WK:E","236 WK:M1",
-        "270 SOUTH","272 DIST2.6","276 HEAL","278 CHEAL","286 T","290 WK:M1","308 WK:C",
+        "185 NOCDON","190 SOUTH","192 DIST2.6","196 HEAL","198 CHEAL","206 T","210 WK:M1","242 WK:E","247 WK:M1",
+        "270 SOUTH","272 DIST2.6","276 HEAL","278 CHEAL","286 T","290 WK:M1","320 WK:C",
         "340 WSTAND:star_platinum","346 WK:OUT","370 SOUTH","372 DIST2.6","376 HEAL","378 CHEAL","386 T","388 WK:E+","430 WK:E-",
         "460 SOUTH","462 DIST2.6","466 HEAL","468 CHEAL","476 WK:R","479 T",
         "530 SOUTH","532 DIST2.6","536 HEAL","538 CHEAL","546 WK:G","562 T",
@@ -1514,7 +1514,7 @@ public final class MpClient implements ClientModInitializer {
                 s.add((t+5)+" HEAL");s.add((t+7)+" CHEAL");if(!view.isEmpty())s.add((t+8)+" WK:VIEW"+view);if(k.equals("H")&&a.length>3)s.add((t+9)+" WGAUGE");t+=12;
                 s.add(t+" "+(set?"WK:":use==0?"TRY:":"MEET:"+(known>0?known:"")+":")+k+(held>0?"+":""));if(held>0)s.add((t+held)+" WK:"+k+"-");
                 if(set){t+=56;break;}
-                int told=through?Math.max(130,known+40):Math.max(56,known+40);
+                int told=through?Math.max(130,known+50):Math.max(72,known+50);
                 if(use==1)s.add((t+told)+" CASE:"+c.replace(' ','_'));
                 t+=use==0?given:told+6;if(!view.isEmpty())s.add((t-2)+" WK:VIEW12");
             }
