@@ -226,7 +226,7 @@ public final class CrimsonClone {
     /** It is over, {@code now} on its clock: the clone is gone, and they are where they are. */
     private static void over(MinecraftClient mc,Erased o,int how,float now){
         o.overAt=now;o.how=how;back(mc,o,now);
-        EngineClient.back();CrimsonPunch.apartOver();CrimsonHeavy.apartOver();
+        EngineClient.back();CrimsonPunch.apartOver();CrimsonHeavy.apartOver();CrimsonCombo.apartOver();
         var p=mc.player;
         var g=new Gone(p.getUuid(),p.getId(),o.stands,o.yaw,false);
         g.stand=o.stand;g.standAt=stand(o,1);g.standYaw=o.yaw;
@@ -350,12 +350,13 @@ public final class CrimsonClone {
     // ───────────────────────────── what they do in it ─────────────────────────────
 
     /**
-     * The attack key in the time they erased (MinecraftClientMixin, KeyboardMixin's own for R): their bare fists' blow, or
-     * the swing of what they hold, on their own screen alone.
+     * The attack key in the time they erased (MinecraftClientMixin, KeyboardMixin's own for R): (2.244.0) their stand's blow
+     * (CrimsonCombo), their bare fists', or the swing of what they hold, on their own screen alone.
      */
     public static void attack(){
         var mc=MinecraftClient.getInstance();var p=mc.player;if(p==null||!CombatClient.combatInput())return;
         BotandCamera.prepareInteraction();
+        if(CrimsonCombo.punch())return;
         if(CombatManager.bare(p)){CombatClient.punch();return;}
         if(p.handSwinging)return;
         ((LivingEntity)p).swingHand(Hand.MAIN_HAND,false);

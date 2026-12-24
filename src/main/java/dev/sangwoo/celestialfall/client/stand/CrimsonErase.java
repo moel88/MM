@@ -848,7 +848,7 @@ public final class CrimsonErase {
         var e=CrimsonPunch.free(mc)?looked(mc):null;
         int did=CrimsonPunch.PREDICTION.press(now,e!=null,GoldCasts.ready(CrimsonPunch.ready(id)));
         if(GoldCasts.started(did)){
-            changed(mc);EngineClient.breakOff();
+            changed(mc);CrimsonCombo.yields();
             var old=ERASES.get(id);if(old!=null&&old.time!=null)old.time.fade();
             var n=new Erase(now,0,StandRush.ticks,(int)(now*31+id.getLeastSignificantBits()));
             n.here=n.pictured=true;n.pressedAt=now;n.target=e.getId();n.height=e.getHeight();n.spot=e.getPos();n.from=n.to=pl.getPos();n.yaw=e.getBodyYaw();
@@ -877,13 +877,13 @@ public final class CrimsonErase {
         }
         return best;
     }
-    /** The local player's basic attack (CombatClient.punch, which has turned them to what it is aimed at): into the back of one their Epitaph has caught, King Crimson goes at that back at once, and the server is asked. Returns whether it was one. */
+    /** The local player's basic attack ((2.244.0) CrimsonCombo.ask, which has turned them to what it is aimed at): into the back of one their Epitaph has caught, King Crimson goes at that back at once, and the server is asked. Returns whether it was one. */
     public static boolean strike(){
         var mc=MinecraftClient.getInstance();var p=mc.player;if(p==null||mc.world==null||!CrimsonEpitaph.localForesees())return false;
         changed(mc);
         var them=aimed(mc,p.getYaw());if(them==null)return false;
         long now=mc.world.getTime();UUID id=p.getUuid();
-        int did=BACK_STRIKE.press(now,true);EngineClient.breakOff();
+        int did=BACK_STRIKE.press(now,true);CrimsonCombo.yields();
         var old=ERASES.get(id);if(old!=null&&old.time!=null)old.time.fade();
         var e=new Erase(now,0,StandRush.ticks,(int)(now*31+id.getLeastSignificantBits()));
         e.back=e.here=true;e.jumpAt=0;e.pressedAt=now;e.target=them.getId();e.height=them.getHeight();e.spot=them.getPos();e.yaw=faces(them);

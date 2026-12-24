@@ -185,8 +185,9 @@ class CrimsonBackstabTest {
     /** Only its own prediction takes it back, never R's: both are held in the same place. */
     @Test void theBasicAttackAsksForItFirst()throws Exception{
         String root="src/main/java/dev/sangwoo/celestialfall/client/";
-        var combat=Files.readString(Path.of(root+"CombatClient.java"));
-        int asks=combat.indexOf("CrimsonErase.strike()");assertTrue(asks>0&&asks<combat.indexOf("EngineClient.attack()",asks-1),"before the bare hands' own blow");
+        // (2.244.0: its basic attack is its stand's own)
+        var combo=Files.readString(Path.of(root+"stand/CrimsonCombo.java"));
+        int asks=combo.indexOf("if(CrimsonErase.strike())return;");assertTrue(asks>0&&asks<combo.indexOf("EngineClient.swing(PREDICTED)"),"before its stand's own blow");
         assertTrue(Files.readString(Path.of(root+"stand/CrimsonPunch.java")).contains("CrimsonErase.undo(start,false)"));
         var erase=Files.readString(Path.of(root+"stand/CrimsonErase.java"));assertTrue(erase.contains("undo(start,true)")&&erase.contains("BACK_STRIKE.clear()"));
         // "아무적이 아니고 미래예지를 맞은 적에게만"

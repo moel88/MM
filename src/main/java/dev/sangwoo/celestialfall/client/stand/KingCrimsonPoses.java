@@ -28,14 +28,12 @@ final class KingCrimsonPoses {
     /** Per stance: each bone's turn (degrees, as Blockbench writes it) and offset (units). */
     private static List<Map<String,float[]>> stances;
     private final Map<String,KingCrimsonMotion> motions=new HashMap<>();
-    private final double[] q=new double[4],other=new double[4],home=new double[4],moved=new double[4],acted=new double[6],e=new double[3],over=new double[4],from=new double[4];
+    private final double[] q=new double[4],other=new double[4],home=new double[4],moved=new double[4],acted=new double[6],e=new double[3],over=new double[4],was=new double[4];
     private final float[] own=new float[6];
 
-    /** (2.244.0) Which way round (1 or -1, as the turns of their tracks are written) is the short one for {@code bone} from skill {@code one}, {@code at} seconds in, to where {@code next} begins. */
-    private double side(String bone,int one,float at,int next){
-        CrimsonMoves.track(one).at(bone,Math.max(0,at),acted);java.util.Arrays.fill(from,0);from[0]=1;StanceTrack.turned(from,acted,1);
-        CrimsonMoves.track(next).at(bone,0,acted);java.util.Arrays.fill(over,0);over[0]=1;StanceTrack.turned(over,acted,1);
-        return from[0]*over[0]+from[1]*over[1]+from[2]*over[2]+from[3]*over[3]<0?-1:1;
+    /** (2.244.0) The stance at rest {@code a} turned for {@code bone} by {@code go} of skill {@code skill}, {@code into} seconds in: into {@code to} ({@link #acted}: the skill's own turn and offset). */
+    private void turned(String bone,float[] a,int skill,float into,float go,double[] to){
+        CrimsonMoves.track(skill).at(bone,Math.max(0,into),acted);StarPlatinumPoses.quat(a[0],a[1],a[2],to);StanceTrack.turned(to,acted,go);
     }
     /** The bone's turn x, y, z (degrees, Blockbench's way) and offset x, y, z (units) in {@code look}, at {@code seconds} on the clock. */
     void pose(String bone,KingCrimsonLook look,double seconds,float[] out){
@@ -50,17 +48,22 @@ final class KingCrimsonPoses {
                 StanceTrack.turned(other,acted,look.go);ax+=acted[3]*look.go;ay+=acted[4]*look.go;az+=acted[5]*look.go;
             }
             if(i==KingCrimsonStance.IDLE&&look.skill>=0){
-                int before=-1;float then=0;double way=1;
+                boolean on=false;double way=1;
                 for(int n=look.under.length;n>=0;n--){
                     int skill=n==0?look.skill:look.under[n-1];float into=n==0?look.skillInto:look.underInto[n-1],go=n==0?look.skillGo:look.underGo[n-1];if(skill<0||go<=1e-4f)continue;
-                    if(before<0){CrimsonMoves.track(skill).at(bone,into,acted);StanceTrack.turned(other,acted,go);ax+=acted[3]*go;ay+=acted[4]*go;az+=acted[5]*go;}
+                    if(!on){CrimsonMoves.track(skill).at(bone,into,acted);StanceTrack.turned(other,acted,go);ax+=acted[3]*go;ay+=acted[4]*go;az+=acted[5]*go;}
                     else{
                         // over another: from where that has it to where this one does, the way round that was the short one as it came
-                        way*=side(bone,before,then-into,skill);CrimsonMoves.track(skill).at(bone,into,acted);
-                        StarPlatinumPoses.quat(a[0],a[1],a[2],over);StanceTrack.turned(over,acted,1);StarPlatinumPoses.slerp(other,over,go,way);
+                        turned(bone,a,skill,0,1,over);way=was[0]*over[0]+was[1]*over[1]+was[2]*over[2]+was[3]*over[3]<0?-1:1;
+                        turned(bone,a,skill,into,1,over);StarPlatinumPoses.slerp(other,over,go,way);
                         ax+=(a[3]+acted[3]-ax)*go;ay+=(a[4]+acted[4]-ay)*go;az+=(a[5]+acted[5]-az)*go;
                     }
-                    before=skill;then=into;
+                    if(n>0){
+                        // where it was as the next one came
+                        float from=look.underFrom[n-1],had=look.underHad[n-1];
+                        if(!on)turned(bone,a,skill,from,had,was);else{turned(bone,a,skill,from,1,over);StarPlatinumPoses.slerp(was,over,had,way);}
+                    }
+                    on=true;
                 }
             }
             if(held==0){System.arraycopy(other,0,q,0,4);x=ax;y=ay;z=az;held=w;continue;}

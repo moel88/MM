@@ -913,7 +913,7 @@ public final class CrimsonCounter {
         var p=mc.player;long now=mc.world.getTime();UUID id=p.getUuid();
         int did=PREDICTION.press(now,CrimsonPunch.free(mc),GoldCasts.ready(ready(id)));
         if(GoldCasts.started(did)){
-            EngineClient.breakOff();
+            CrimsonCombo.yields();
             var old=COUNTERS.get(id);if(old!=null)silence(old);
             var c=foreseen(now,StandRush.ticks,(int)(now*31+id.getLeastSignificantBits()),p.getPos(),p.getYaw());
             c.here=true;c.pressedAt=now;

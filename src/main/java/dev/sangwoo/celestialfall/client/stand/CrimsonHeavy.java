@@ -779,7 +779,7 @@ public final class CrimsonHeavy {
     private static void apart(MinecraftClient mc){
         var p=mc.player;long now=mc.world.getTime();UUID id=p.getUuid();
         if(!CrimsonPunch.free(mc)||now<ready(id))return;
-        BotandCamera.prepareInteraction();
+        BotandCamera.prepareInteraction();CrimsonCombo.yieldTo(now);
         var h=new Heavy(now,0,StandRush.ticks,MathHelper.wrapDegrees(p.getYaw()),(int)(now*31+id.getLeastSignificantBits()));h.apart=true;
         var old=HEAVIES.put(id,h);if(old!=null)silence(old);
     }
@@ -793,7 +793,7 @@ public final class CrimsonHeavy {
         var p=mc.player;long now=mc.world.getTime();UUID id=p.getUuid();
         int did=PREDICTION.press(now,CrimsonPunch.free(mc),GoldCasts.ready(ready(id)));
         if(GoldCasts.started(did)){
-            EngineClient.breakOff();
+            CrimsonCombo.yields();
             var h=new Heavy(now,0,StandRush.ticks,MathHelper.wrapDegrees(p.getYaw()),(int)(now*31+id.getLeastSignificantBits()));
             h.here=true;h.pressedAt=now;
             var old=HEAVIES.put(id,h);if(old!=null)silence(old);

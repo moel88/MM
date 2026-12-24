@@ -80,7 +80,22 @@ public final class SwingPrediction {
 
     public SwingPrediction(Swings.Machine shadow,Drawer drawer){this.shadow=shadow;this.drawer=drawer;}
 
-    public void clear(){pending.clear();yields.clear();told=Swings.Told.NONE;answeredAt=-1000;offset=Long.MIN_VALUE;serverNumber=upcoming=leftNumber=0;serverStart=upcomingStart=leftStart=0;drawn=kept=0;}
+    /**
+     * (2.244.0) What this player swings now is theirs alone, as Prediction.apart has it for bare fists (King Crimson's user in
+     * the time they erased, CrimsonClone: nothing of it is sent, and the server's word is of the clone that stands for them):
+     * their swings are not held to the server's. One under way as it begins goes on. Once it is over what was swung in it
+     * is forgotten, and the attack is as the server had it: on no swing, ready when that says.
+     */
+    public void apart(boolean on){
+        if(apart==on)return;
+        apart=on;if(on)return;
+        drawn=kept=0;upcoming=leftNumber=0;yields.clear();
+        shadow.take(0,shadow.start(),false,here(told.ready()));
+    }
+    public boolean apart(){return apart;}
+    private boolean apart;
+
+    public void clear(){apart=false;pending.clear();yields.clear();told=Swings.Told.NONE;answeredAt=-1000;offset=Long.MIN_VALUE;serverNumber=upcoming=leftNumber=0;serverStart=upcomingStart=leftStart=0;drawn=kept=0;}
     public int waiting(){return pending.size();}
     public boolean settled(){return pending.isEmpty();}
     /** The server's tick on this client's clock (as far ahead as the server starts what this client started). */
@@ -232,6 +247,7 @@ public final class SwingPrediction {
     /** The server stopped the swing it was on (its user struck, or held), resting until {@code ready} (its clock): so does the prediction, at once. */
     public void stopped(long ready,long now){
         told=new Swings.Told(0,0,false,ready);guessed=false;upcoming=leftNumber=0;
+        if(apart)return;
         shadow.take(0,shadow.start(),false,Math.max(shadow.ready(),here(ready)));
         // (what was drawn here is the character's client's to stop: everything its user was on, the server rests from now)
         drawn=kept=0;
@@ -248,6 +264,7 @@ public final class SwingPrediction {
      * while; the server's own swings come with their news ({@link #began}).
      */
     public void check(long now){
+        if(apart)return;
         var s=told;
         boolean calm=pending.isEmpty()&&now>=answeredAt+GRACE;
         // (2.159.0) a swing left: the server on a later one is past it; the server still on it once the skill's press that

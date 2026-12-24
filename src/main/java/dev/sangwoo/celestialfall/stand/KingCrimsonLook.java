@@ -34,6 +34,13 @@ public final class KingCrimsonLook {
      */
     public final int[] under={-1,-1};public final float[] underInto=new float[2],underGo=new float[2];
     /**
+     * (2.244.0) How far into each, and how much of it, as the one over it came: by that is told which way round from there
+     * the short one is (client/stand/KingCrimsonPoses), so that it stays the same way while both of them move.
+     */
+    public final float[] underFrom=new float[2],underHad=new float[2];
+    /** (2.244.0) Those two of the skill the next one is laid over ({@link #came}; NaN: as that is now). */
+    private float from=Float.NaN,had=Float.NaN;
+    /**
      * (2.235.0) What trails and swings on it as it follows its user (client/stand/GoldFollow): how fast it goes forward and
      * to its right (blocks a second), the same followed slowly, the swing of what hangs (degrees), how far round its head
      * looks ahead of its body (degrees).
@@ -54,15 +61,18 @@ public final class KingCrimsonLook {
     /** Nothing trailing or swinging on it. */
     public KingCrimsonLook still(){trailF=trailS=lagF=lagS=swingF=swingS=lead=0;return this;}
     /** (2.244.0) Nothing under its skill. */
-    private void alone(){Arrays.fill(under,-1);Arrays.fill(underInto,0);Arrays.fill(underGo,0);}
+    private void alone(){for(var a:new float[][]{underInto,underGo,underFrom,underHad})Arrays.fill(a,0);Arrays.fill(under,-1);from=had=Float.NaN;}
+    /** (2.244.0) The skill it is at was {@code into} seconds in, and had {@code go} of it, as the one now to be laid over it came. */
+    public KingCrimsonLook came(float into,float go){from=into;had=go;return this;}
     /** (2.244.0) {@code next}, {@code has} of it (0 to 1) and {@code nextInto} seconds in, over whatever skill it is at (let go of once {@code next} has it wholly). */
     public void lay(int next,float nextInto,float has){
         if(has>=1-1e-4f)alone();
         else if(skill>=0&&skillGo>1e-4f){
-            for(int i=under.length-1;i>0;i--){under[i]=under[i-1];underInto[i]=underInto[i-1];underGo[i]=underGo[i-1];}
-            under[0]=skill;underInto[0]=skillInto;underGo[0]=skillGo;
+            for(var a:new float[][]{underInto,underGo,underFrom,underHad})for(int i=a.length-1;i>0;i--)a[i]=a[i-1];
+            for(int i=under.length-1;i>0;i--)under[i]=under[i-1];
+            under[0]=skill;underInto[0]=skillInto;underGo[0]=skillGo;underFrom[0]=Float.isNaN(from)?skillInto:from;underHad[0]=Float.isNaN(had)?skillGo:had;
         }
-        skill=next;skillInto=nextInto;skillGo=has;
+        skill=next;skillInto=nextInto;skillGo=has;from=had=Float.NaN;
     }
     /** (2.235.0) How much of it is fighting (its skill's; (2.244.0) and theirs under it): its own movement at rest is stilled by that much. */
     public float fighting(){
@@ -89,6 +99,7 @@ public final class KingCrimsonLook {
     }
     private void skilled(KingCrimsonLook o){
         skill=o.skill;skillInto=o.skillInto;skillGo=o.skillGo;
-        for(int i=0;i<under.length;i++){under[i]=o.under[i];underInto[i]=o.underInto[i];underGo[i]=o.underGo[i];}
+        for(int i=0;i<under.length;i++){under[i]=o.under[i];underInto[i]=o.underInto[i];underGo[i]=o.underGo[i];underFrom[i]=o.underFrom[i];underHad[i]=o.underHad[i];}
+        from=o.from;had=o.had;
     }
 }

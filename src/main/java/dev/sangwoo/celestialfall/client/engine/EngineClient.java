@@ -75,12 +75,12 @@ public final class EngineClient {
      * the server's word on the clone's fists is not theirs. {@link #back}: they are there again. A blow of theirs under way
      * is let go of and a dash stops, and the server's cooldowns are theirs again (what they did meanwhile spent none).
      */
-    public static void apart(){PREDICTION.apart(true);}
+    public static void apart(){PREDICTION.apart(true);if(swinging!=null)swinging.prediction.apart(true);}
     /** (2.236.0) A skill begins over this client's player's bare punch, which is broken off (Prediction.breakOff; the server: CombatManager.stopPunch). */
     public static void breakOff(){var mc=MinecraftClient.getInstance();if(mc.world!=null)PREDICTION.breakOff(now(mc));}
     public static void back(){
         if(!PREDICTION.apart())return;
-        PREDICTION.apart(false);
+        PREDICTION.apart(false);if(swinging!=null)swinging.prediction.apart(false);
         var mc=MinecraftClient.getInstance();if(mc.world==null||mc.player==null)return;
         long now=now(mc);
         if(shadow.dashing(now))shadow.stopDash(now);
@@ -107,14 +107,17 @@ public final class EngineClient {
     /**
      * (2.158.0) A press of the attack key for a character's basic attack (SwingClient, engine.Swings): a swing begun or
      * kept here at once (the character's client draws it), and sent with its number and this client's time. False if the
-     * server takes no engine input (one before 2.157.0): the character's client asks as before.
+     * server takes no engine input (one before 2.157.0): the character's client asks as before. (2.244.0) Away in the time
+     * King Crimson erased ({@link #apart}) it is begun here alone, and nothing is sent.
      */
     public static boolean swing(SwingClient.Kind k){
         if(k==null||!ClientPlayNetworking.canSend(EngineNet.INPUT))return false;
         var mc=MinecraftClient.getInstance();if(mc.world==null)return false;
         long now=now(mc);
         if(swinging!=k){if(swinging!=null)swinging.clear();swinging=k;}
+        k.prediction.apart(PREDICTION.apart());
         int did=k.press(now);
+        if(PREDICTION.apart())return true;
         int seq=PREDICTION.number();k.prediction.sent(seq,did,now);
         var buf=PacketByteBufs.create();EngineNet.writeInput(buf,EngineNet.ATTACK,seq,now,0,0);
         ClientPlayNetworking.send(EngineNet.INPUT,buf);
@@ -263,7 +266,7 @@ public final class EngineClient {
         // the server's word; another character's (the stand changed, or put away) starts afresh
         var k=SwingClient.active();
         if(k!=swinging){if(swinging!=null)swinging.clear();swinging=k;}
-        if(k!=null)k.tick(now);
+        if(k!=null){k.prediction.apart(PREDICTION.apart());k.tick(now);}
         // (2.159.0) the skills' casts held to the server's word
         for(var c:CASTS)c.check(now);
         if(drive<0)return;

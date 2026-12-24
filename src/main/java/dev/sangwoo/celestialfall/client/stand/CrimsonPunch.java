@@ -476,7 +476,7 @@ public final class CrimsonPunch {
     private static void apart(MinecraftClient mc){
         var pl=mc.player;long now=mc.world.getTime();UUID id=pl.getUuid();
         if(!free(mc)||now<ready(id))return;
-        BotandCamera.prepareInteraction();
+        BotandCamera.prepareInteraction();CrimsonCombo.yieldTo(now);
         float yaw=MathHelper.wrapDegrees(pl.getYaw());
         var old=PUNCHES.get(id);if(old!=null&&old.blow!=null)old.blow.fade();
         var p=new Punch(now,0,StandRush.ticks,yaw,0,(int)(now*31+id.getLeastSignificantBits()));
@@ -497,7 +497,7 @@ public final class CrimsonPunch {
         var pl=mc.player;long now=mc.world.getTime();UUID id=pl.getUuid();
         int did=PREDICTION.press(now,free(mc),GoldCasts.ready(ready(id)));
         if(GoldCasts.started(did)){
-            EngineClient.breakOff();
+            CrimsonCombo.yields();
             float yaw=MathHelper.wrapDegrees(pl.getYaw());
             var old=PUNCHES.get(id);if(old!=null&&old.blow!=null)old.blow.fade();
             var first=first(mc,pl,yaw);

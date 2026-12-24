@@ -145,6 +145,7 @@ public final class CrimsonPresence {
             else if(s.at instanceof CrimsonErase.Erase f)CrimsonErase.drawn(f,delta,at,yaw,look.scale);
             else if(s.at instanceof CrimsonHeavy.Heavy f)CrimsonHeavy.drawn(f,delta,at,yaw,look.scale);
             else if(s.at instanceof CrimsonCounter.Counter f)CrimsonCounter.drawn(f,delta,at,yaw,look.scale);
+            else if(s.at instanceof CrimsonCombo.User f)CrimsonCombo.drawn(f,delta,at,yaw,look.scale);
             if(apart){s.puppet.phantoms.clear();CrimsonBodies.stand(p,s.puppet,at);continue;}
             if(c.frustum()!=null&&!c.frustum().isVisible(bounds(s.puppet)))continue;
             s.drawn=true;
@@ -245,6 +246,10 @@ public final class CrimsonPresence {
         final GoldFollow follow=new GoldFollow();
         /** Where it was last drawn and the frame it was drawn in, and the place its skill has it at this frame (engaged 0: none). */
         StandPresence.Body body;long bodyFrame=-1;final GoldRush.Shape shape=new GoldRush.Shape();
+        /** (2.244.0) What {@link #acting} tries a skill on, and the place of the one under it, which has none. */
+        final KingCrimsonLook trial=new KingCrimsonLook();final GoldRush.Shape aside=new GoldRush.Shape();
+        /** (2.244.0) The skill {@link #acting} last had it do, how far into it and how much of it; and those two of the one before it as that one came (KingCrimsonLook.came). */
+        Object doing;float lastInto,lastGo,cameInto,cameGo;
         /** Its look, place and facing on the last frame drawn and that frame's moment: how it stands while its user is stopped in a time stop. */
         final KingCrimsonLook held=new KingCrimsonLook();Vec3d heldAt;float heldYaw,heldDelta=1;
         /** What it does at rest: its own seed, whether it is at rest, and the act held as a skill comes on. */
@@ -287,22 +292,44 @@ public final class CrimsonPresence {
         static Vec3d slot(PlayerEntity p,float yaw){return CrimsonPresence.slot(p.getPos(),yaw);}
         /**
          * What its user's skill has it do at the moment {@code delta} of the tick, over what it did ({@code look}) and where
-         * it floats ({@link #shape}): the newest that shows of R tapped, R held, (2.241.0) E and (2.242.0) T (never two
-         * together, but one may begin as another goes back). Returns which it is (null: none).
+         * it floats ({@link #shape}): the newest that shows of R tapped, R held, (2.241.0) E, (2.242.0) T and (2.244.0) its
+         * basic attack (never two together, but one may begin as another goes back or is broken off). (2.244.0) What the
+         * stand was at before that one is under it until it has the stand wholly: its body goes on from where it was into the
+         * next skill, and does not start each from its stance at rest. Returns which it is (null: none).
          */
         Object acting(PlayerEntity p,float delta,KingCrimsonLook look){
             shape.clear();
             if(!out)return null;
-            var punch=CrimsonPunch.of(owner);var erase=CrimsonErase.of(owner);var heavy=CrimsonHeavy.of(owner);var counter=CrimsonCounter.of(owner);
-            float a=punch==null?Float.MAX_VALUE:punch.age(delta),b=erase==null?Float.MAX_VALUE:erase.age(delta),c=heavy==null?Float.MAX_VALUE:heavy.age(delta),d=counter==null?Float.MAX_VALUE:counter.age(delta);
-            for(int i=0;i<4;i++){
-                float next=Math.min(Math.min(a,d),Math.min(b,c));if(next==Float.MAX_VALUE)return null;
-                if(a==next){if(CrimsonPunch.pose(punch,p,delta,look,shape))return punch;a=Float.MAX_VALUE;}
-                else if(b==next){if(CrimsonErase.pose(erase,p,delta,look,shape))return erase;b=Float.MAX_VALUE;}
-                else if(d==next){if(CrimsonCounter.pose(counter,p,delta,look,shape))return counter;d=Float.MAX_VALUE;}
-                else{if(CrimsonHeavy.pose(heavy,p,delta,look,shape))return heavy;c=Float.MAX_VALUE;}
+            Object[] all={CrimsonPunch.of(owner),CrimsonErase.of(owner),CrimsonHeavy.of(owner),CrimsonCounter.of(owner),CrimsonCombo.of(owner)};
+            Object now=null;
+            for(int n=0;n<all.length;n++){
+                int newest=-1;float least=0;
+                for(int i=0;i<all.length;i++)if(all[i]!=null){float a=age(all[i],delta);if(!Float.isNaN(a)&&(newest<0||a<least)){newest=i;least=a;}}
+                if(newest<0)break;
+                var one=all[newest];all[newest]=null;
+                if(now==null){
+                    // (how much of it the stand has says whether anything still shows under it: asked on a look of its own)
+                    if(!does(one,p,delta,trial.set(look),shape))continue;
+                    now=one;if(trial.skillGo>=1-1e-4f)break;
+                }else if(does(one,p,delta,look,aside))break;
             }
-            return null;
+            if(now==null){doing=null;return null;}
+            // (the skill has changed since the last frame: what it was at was then as that last had it)
+            if(now!=doing){doing=now;cameInto=lastInto;cameGo=lastGo;}
+            does(now,p,delta,look.came(cameInto,cameGo),shape);
+            lastInto=look.skillInto;lastGo=look.skillGo;
+            return now;
+        }
+        /** Seconds since skill {@code o} began (NaN: a basic attack none of whose blows has). */
+        private static float age(Object o,float delta){
+            return o instanceof CrimsonPunch.Punch f?f.age(delta):o instanceof CrimsonErase.Erase f?f.age(delta):o instanceof CrimsonHeavy.Heavy f?f.age(delta)
+                :o instanceof CrimsonCounter.Counter f?f.age(delta):((CrimsonCombo.User)o).age(delta);
+        }
+        /** Skill {@code o}'s stances and place this frame, over what {@code look} had: whether it shows (false: nothing of either is touched). */
+        private static boolean does(Object o,PlayerEntity p,float delta,KingCrimsonLook look,GoldRush.Shape shape){
+            return o instanceof CrimsonPunch.Punch f?CrimsonPunch.pose(f,p,delta,look,shape):o instanceof CrimsonErase.Erase f?CrimsonErase.pose(f,p,delta,look,shape)
+                :o instanceof CrimsonHeavy.Heavy f?CrimsonHeavy.pose(f,p,delta,look,shape):o instanceof CrimsonCounter.Counter f?CrimsonCounter.pose(f,p,delta,look,shape)
+                :CrimsonCombo.pose((CrimsonCombo.User)o,p,delta,look,shape);
         }
         /**
          * This frame: the look for the frame's moment, its act at rest and its phantoms, what its user's skill has it do,
@@ -326,7 +353,7 @@ public final class CrimsonPresence {
             // its aura's clock: broken as it erases time itself, in an act or for its user's R (which breaks theirs too; E and T as well)
             userCut=doing instanceof CrimsonErase.Erase e?e.cut(delta):doing instanceof CrimsonHeavy.Heavy h?CrimsonHeavy.since(h,delta):doing instanceof CrimsonCounter.Counter t?CrimsonCounter.cut(t,delta):KingCrimsonLook.NEVER;
             look.cut=cut(now,look,userCut);
-            if(doing!=null)look.glow=Math.max(look.glow,look.out*(1+(doing instanceof CrimsonPunch.Punch f?CrimsonPunch.glow(f,f.age(delta)):doing instanceof CrimsonHeavy.Heavy h?CrimsonHeavy.glow(h,h.age(delta)):doing instanceof CrimsonCounter.Counter t?CrimsonCounter.glow(t,delta):CrimsonErase.glow((CrimsonErase.Erase)doing,delta))));
+            if(doing!=null)look.glow=Math.max(look.glow,look.out*(1+(doing instanceof CrimsonPunch.Punch f?CrimsonPunch.glow(f,f.age(delta)):doing instanceof CrimsonHeavy.Heavy h?CrimsonHeavy.glow(h,h.age(delta)):doing instanceof CrimsonCounter.Counter t?CrimsonCounter.glow(t,delta):doing instanceof CrimsonCombo.User u?CrimsonCombo.glow(u,delta):CrimsonErase.glow((CrimsonErase.Erase)doing,delta))));
             float yawNow=(float)follow.yaw(delta);
             double vx=follow.vx(delta),vz=follow.vz(delta),r=Math.toRadians(yawNow),fx=-Math.sin(r),fz=Math.cos(r);
             look.lean=StonePresence.lean(vx*fx+vz*fz)*look.out*calm;
