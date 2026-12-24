@@ -911,7 +911,7 @@
 - 박자(항목의 틱): `KEY_Q@4`로 꺼내고 `KEYDOWN_E@38`이면 46·57·68·79·94틱에 한 방씩 꽂히고 106틱에 끝난다. `KEYUP_E@104`까지 누르면 다섯 방 모두, `KEYUP_E@61`이면 두 방에서 멈춘다. 쿨타임을 목록에 보이려면 `cool=1`.
 - 상대는 스탠드가 없는 대역이 낫다(`fstand=kageno`): 스탠드를 꺼낸 대역은 그 스탠드가 킹 크림슨 앞을 가린다. 마주 보게 하려면 `fturn=180`.
 - 새 명령(2.241.0):
-  - `FAKEPRESS_X@n`·`FAKEUP_X@n`: 대역이 플레이어 쪽으로 돌아서서 제 캐릭터의 X키(E R T Y G H Z Q 가운데 하나)를 누르고 뗀다. `fflags=1`이면 꾹. 서버가 받아 주지 않으면 `log.txt`에 'refused'라고 적힌다.
+  - `FAKEPRESS_X@n`·`FAKEUP_X@n`: 대역이 플레이어 쪽으로 돌아서서 제 캐릭터의 X키(E R T Y G H Z Q 가운데 하나, V는 이소상이 검진 위에서 쓰는 회풍만검)를 누르고 뗀다. `fflags=1`이면 꾹. 서버가 받아 주지 않으면 `log.txt`에 'refused'라고 적힌다.
   - `ARROW@n`: 플레이어의 가슴으로 화살을 쏜다. 대역이 있으면 그 손에서, 없으면 `ard`(10)칸 앞 `arr`(0)칸 오른쪽에서. 빠르기는 `arv`(2.4칸/틱). 16틱 동안 자리·빠르기·주인·플레이어의 체력을 적는다.
   - `HEALTH@n`: 80틱 동안 플레이어의 체력과 붙잡혔는지를 바뀔 때마다 적는다.
 - 2.241.0의 영상(실제 맵, `M="at=210.5/81/432.5/0/0;time=6000;hurt=0;camyaw=0;face=180"`, `F(스탠드,거리,길이)="SUMMON;stand=king_crimson;$M;dummy=0;fstand=스탠드;fname=Enemy;fskin=steve;fhp=400;fphys=1;cfw=거리;len=길이;fturn=180"`, `E="FAKE@1/KEY_Q@4/KEYDOWN_E@38/KEYUP_E@104"`):
@@ -921,7 +921,8 @@
   - 떼면 멈춤: `F(kageno,2.6,92);hud=1;dist=5;pitch=28;cool=1;slows=0:2/34:8;save=34-88;then=FAKE@1/KEY_Q@4/KEYDOWN_E@38/KEYUP_E@61/UNFAKE@91`.
   - 화살 네 발: `F(kageno,9,108);hud=0;orbit=5/2.2/0/-34/2/0/1.1;fov=60;slows=0:2/34:8;save=34-96;then=FAKE@1/KEY_Q@4/KEYDOWN_E@38/HEALTH@40/ARROW@46/ARROW@57/ARROW@68/ARROW@79/KEYUP_E@104/UNFAKE@107`.
   - 8칸 밖 스톤 프리의 강펀치: `F(stone_free,8,96);hud=0;orbit=6.4/2.4/0/-52/3.4/0/1.1;fov=62;slows=0:2/34:8;save=34-80;then=FAKE@1/KEY_Q@4/KEYDOWN_E@38/HEALTH@40/FAKEPRESS_R@44/KEYUP_E@86/UNFAKE@95`. 누르고 12틱 뒤에 닿는다.
-  - Q로 나올 때의 붉은 껍데기: `SUMMON;stand=king_crimson;$M;dummy=0;len=44;hud=0;orbit=4/1.4/0/150/0/0/1;fov=55;slows=0:8;save=2-40;then=KEY_Q@4`.
+  - Q로 나올 때의 붉은 껍데기: `SUMMON;stand=king_crimson;$M;dummy=0;len=44;hud=0;orbit=4/1.4/0/150/0/0/1;fov=55;slows=0:11;save=2-40;then=KEY_Q@4`(8배로는 가장 넓은 틈이 0.70틱이었다).
+  - 쳐낸 것이 어디서 끝나 보이는지(확인만, 영상에는 넣지 않음): 위의 강펀치 항목에서 `fstand`·`cfw`와 키만 바꾼다. 스타 핑거 5칸 `FAKEPRESS_T@44`, 스톤 프리의 실 8칸 `FAKEPRESS_T@44/FAKEUP_T@46`, 피 참격 5.4칸 `crazy_diamond` `FAKEPRESS_T@44/FAKEUP_T@46`, 엑스 차라의 칼날과 나이프 8칸 `FAKEPRESS_Y@44/FAKEUP_Y@46`·`FAKEPRESS_T@44/FAKEUP_T@46`, 회풍만검 8칸 `FAKEPRESS_H@6/KEYDOWN_E@42/FAKEPRESS_V@46`(`save=60-90`). 모두 킹 크림슨 앞 2.4칸, 붉은 분신이 있는 곳에서 끝나야 하고 몸이나 얼굴까지 그려지면 안 된다.
 - 꺼낸 스탠드가 쉬는 동작의 분신도 `crimsonidle=0/1/…`로 볼 수 있다(조각상만의 것이 아니다): `SUMMON;stand=king_crimson;$M;dummy=0;len=300;hud=0;orbit=4.6/1.6/0/40/0/0/1;fov=55;crimsonidle=0/1;slows=0:2/60:3;save=60-298;then=KEY_Q@4`.
 - 프레임의 촘촘함: 5배에서 가장 넓은 틈이 0.5~0.7틱이라 8배로 찍는다.
 - 볼 것: 앞의 네 방은 휘두르는 모습이 다 보이고 마지막 방만 감은 모습에서 다음 프레임에 바로 꽂힌 모습인지, 그 자리에 붉은 분신이 남아 네모로 부서지는지, 맞은 몸이 방마다 다르게 꺾이는지, 궤적이 막대가 아니라 초승달로 보이는지, 쳐내는 분신이 사용자 몸에 가리지 않는지(사용자의 카메라와 비스듬한 카메라 모두), 화살이 사용자를 지나치지 않고 앞으로 튀는지(`log.txt`의 'arrow'), 멀리서 온 공격에 체력이 그대로인지(`log.txt`의 "the player's health").

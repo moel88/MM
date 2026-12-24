@@ -2451,13 +2451,13 @@ public final class SkillShots implements ClientModInitializer {
                                 Math.hypot(mc.player.getX()-form.centre().x,mc.player.getZ()-form.centre().z),age,swing.age(0)/20f,dev.sangwoo.celestialfall.client.isosang.IsosangClient.nightShown(swing.id())));}
                         continue;}
                     if(what.equals("FAKEH")){if(age==at)server(p->{boolean ok=fakePlayer!=null&&dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.request(fakePlayer);log.append("  fake H ").append(ok?"at ":"refused at ").append(age).append('\n');});continue;}
-                    // (2.241.0) "FAKEPRESS_T@n" (any of E R T Y G H Z Q): the stand-in turns to the player and presses that key of
+                    // (2.241.0) "FAKEPRESS_T@n" (any of E R T Y G H Z Q, and V: Lee So-sang's shower of swords on her H): the stand-in turns to the player and presses that key of
                     // its character's as a player's client does (the engine's one way in for everyone's skills: Attacks.skill),
                     // "FAKEUP_T@n" lets it go ("fflags": 0 tapped, 1 held). "ARROW@n": an arrow is shot at the player's chest, from
                     // the stand-in's hands, or without one from "ard" (10) blocks ahead of them and "arr" (0) to their right, "arv"
                     // (2.4) fast; where it is is logged for 16 ticks, and whose
                     if(what.startsWith("FAKEPRESS_")||what.startsWith("FAKEUP_")){if(age==at)server(p->{var fake=fakePlayer;boolean ok=false,up=what.startsWith("FAKEUP_");
-                            int code="ERTYGHZQ".indexOf(what.charAt(what.length()-1))+1;
+                            int code=what.endsWith("_V")?32:"ERTYGHZQ".indexOf(what.charAt(what.length()-1))+1;
                             if(fake!=null&&code>0){var d=p.getPos().subtract(fake.getPos());float yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z));
                                 fake.refreshPositionAndAngles(fake.getX(),fake.getY(),fake.getZ(),yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);
                                 var s=dev.sangwoo.celestialfall.engine.Attacks.skill(fake,code);long now=p.getWorld().getTime();

@@ -453,8 +453,9 @@ public final class StonePunch {
         Vec3d to;boolean away=false;
         if(p.landed()){
             to=p.struckFeet!=null?onBody(shoulder,p.struckFeet,p.struckWidth,p.struckHeight):free(mc,user,home,shoulder,p.yaw);
-            // (2.241.0) knocked away by King Crimson's heavy blows: stopped at the fists, short of the body
-            if(p.struckFeet==null){var stop=CrimsonHeavy.before(user,shoulder,to);away=stop!=to;to=stop;}
+            // (2.241.0) knocked away by King Crimson's heavy blows (the server names whom it was thrown at all the same): stopped
+            // at the fists, short of the body
+            if(p.did==StoneFreePunch.NOBODY){var stop=CrimsonHeavy.before(user,shoulder,to);away=stop!=to;to=stop;}
             if(p.hitAt==null&&Float.isNaN(p.stopped))p.hitAt=to;
             // from where it was flying to, over a moment: nothing of it jumps if the server's word is not this client's guess
             float k=smooth((t-p.landedAt)/SETTLE);
@@ -467,7 +468,7 @@ public final class StonePunch {
         }
         look.aim=aim;look.reach=reach;
         look.toX=(float)(to.x-at.x);look.toY=(float)(to.y-at.y);look.toZ=(float)(to.z-at.z);
-        look.slack=slack(t,p.stopped,p.landed()&&p.struckFeet==null?p.landedAt:Float.NaN);look.spin=t;
+        look.slack=slack(t,p.stopped,p.landed()&&(p.struckFeet==null||away)?p.landedAt:Float.NaN);look.spin=t;
         look.quiver=quiver(t,p.landedAt,p.struckFeet!=null||away,look.slack);look.ripple=ripple(t,p.stopped);
         // for its light (StonePunchFx): its shoulder, and its knuckles as far along as they are drawn
         double far=to.distanceTo(shoulder),whole=look.armR*StoneThreads.knuckles()*look.scale;
