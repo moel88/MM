@@ -26,15 +26,15 @@ final class CrimsonFlush implements VertexConsumerProvider {
     /** Its red: in its shade, turned to whoever looks, in the light. */
     static final float[][] TONES={{.78f,.12f,.17f},{1,.28f,.31f},{1,.50f,.50f}};
     /** How much of a body's own colour gives way to it at its strongest: held ({@link CrimsonCounter#FLUSHED}), what they wear shows through it. */
-    static final float MOST=.9f;
+    static final float MOST=.84f;
     /** What it goes half the way to at its strongest: it flares, paler, as it comes and as a blow is caught. */
     static final float[] PALEST={1,.72f,.70f};
     /**
-     * On King Crimson, once it has flared: so little of it is over its own colours, and what is light in those is reddened
-     * instead (their green and blue are left with so much), so that the lines that make its glare stay dark: its brows, its
-     * teeth, the sockets of its eyes.
+     * On King Crimson less of it is over its own colours, held and at its strongest, and what is light in those is reddened
+     * instead while it is held (their green and blue are left with so much): the lines that make its glare stay dark, its
+     * brows, its teeth, the sockets of its eyes.
      */
-    static final float STANDS=.42f,REDDENS=.64f;
+    static final float STANDS=.42f,STANDS_MOST=.6f,REDDENS=.64f;
 
     private final VertexConsumerProvider own;private final int column;private final float reddens,upY,upZ;
     /** {@code strength} 0 to 1; {@code stand}: on King Crimson; {@code pitch}: how far down whoever looks at it looks (degrees). */
@@ -46,11 +46,13 @@ final class CrimsonFlush implements VertexConsumerProvider {
     /** The column of the overlay's for so much of it (0 to 1). */
     static int column(float strength,boolean stand){
         float s=Math.max(0,Math.min(1,strength)),held=CrimsonCounter.FLUSHED;
-        if(stand){float own=STANDS/MOST;s=s<=held?s/held*own:own+(s-held)/(1-held)*(1-own);}
+        if(stand)s=(s<=held?s/held*STANDS:STANDS+(s-held)/(1-held)*(STANDS_MOST-STANDS))/MOST;
         return Math.round(s*15);
     }
-    /** How much of the green and blue of King Crimson's own colours is left with so much of it. */
-    static float reddens(float strength){return 1-(1-REDDENS)*Math.max(0,Math.min(1,strength/CrimsonCounter.FLUSHED));}
+    /** How much of the green and blue of King Crimson's own colours is left with so much of it (all as it flares: it is paler then). */
+    static float reddens(float strength){
+        float s=Math.max(0,Math.min(1,strength)),held=CrimsonCounter.FLUSHED;return 1-(1-REDDENS)*(s<=held?s/held:(1-s)/(1-held));
+    }
     /** Its colour in the {@code i}th of its rows. */
     static float[] tone(int i){
         float v=i/(float)(ROWS.length-1)*2;int a=v<1?0:1;float k=v-a;var from=TONES[a];var to=TONES[a+1];

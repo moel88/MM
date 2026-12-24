@@ -495,7 +495,7 @@ public final class CrimsonCounter {
      * strongest at first and how strong it is from then on; how soon it is gone as it fails (seconds): they are that for just
      * as long as a blow would be caught.
      */
-    static final float FLUSHES=.06f,FLARES=.16f,FLUSHED=.8f,PALES=.1f;
+    static final float FLUSHES=.06f,FLARES=.16f,FLUSHED=.85f,PALES=.1f;
     /** How flushed {@code e} is this frame (0 to 1): one whose T foresees, and their King Crimson. */
     static float flush(Entity e,float delta){
         if(e instanceof CrimsonPuppet p)return p.flush;

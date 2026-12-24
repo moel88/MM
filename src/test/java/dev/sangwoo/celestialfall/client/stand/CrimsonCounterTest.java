@@ -423,7 +423,7 @@ class CrimsonCounterTest {
             @Override public void fixedColor(int r,int g,int b,int a){}
             @Override public void unfixColor(){}
         };
-        var flushed=new CrimsonFlush(layer->to,.8f,false,0).getBuffer(null);int column=CrimsonFlush.column(.8f,false),none=net.minecraft.client.render.OverlayTexture.DEFAULT_UV,hurt=net.minecraft.client.render.OverlayTexture.packUv(0,net.minecraft.client.render.OverlayTexture.getV(true));
+        var flushed=new CrimsonFlush(layer->to,FLUSHED,false,0).getBuffer(null);int column=CrimsonFlush.column(FLUSHED,false),none=net.minecraft.client.render.OverlayTexture.DEFAULT_UV,hurt=net.minecraft.client.render.OverlayTexture.packUv(0,net.minecraft.client.render.OverlayTexture.getV(true));
         flushed.vertex(0,0,0,1,1,1,1,0,0,none,night,0,1,0);assertEquals(List.of("255 255 255",column+"/"+CrimsonFlush.row(1,0,1,0)),got);got.clear();
         flushed.vertex(0,0,0,1,1,1,1,0,0,hurt,night,0,1,0);assertEquals(column+"/"+CrimsonFlush.row(1,0,1,0),got.get(1),"over the red of being hurt");got.clear();
         flushed.vertex(0,0,0,1,1,1,1,0,0,none,full,0,1,0);assertEquals("0/10",got.get(1),"its eyes");got.clear();
@@ -431,7 +431,9 @@ class CrimsonCounterTest {
         flushed.vertex(0,0,0).overlay(none).next();flushed.vertex(0,0,0).overlay(CrimsonFlush.AS_IT_IS).next();
         assertEquals(List.of(column+"/"+CrimsonFlush.row(0,1,1,0),"0/9"),got);got.clear();
         // on King Crimson the dark lines of its glare stay dark once it has flared: less of it over them, and what is light in its own colours reddened
-        assertEquals(CrimsonFlush.column(1,false),CrimsonFlush.column(1,true));assertEquals(0,CrimsonFlush.column(0,true));
+        assertEquals(0,CrimsonFlush.column(0,true));for(float s=0;s<1;s+=.02f){int step=CrimsonFlush.column(s+.02f,true)-CrimsonFlush.column(s,true);assertTrue(step>=0&&step<=1,"more of it the stronger it is");}
+        assertEquals(CrimsonFlush.STANDS_MOST,1-(CrimsonFlush.texel(3,CrimsonFlush.column(1,true))>>>24)/255f,.035f,"nor does it lose them as it flares");
+        assertEquals(1,CrimsonFlush.reddens(0),1e-6);assertEquals(CrimsonFlush.REDDENS,CrimsonFlush.reddens(FLUSHED),1e-6);assertEquals(1,CrimsonFlush.reddens(1),1e-6);
         int its=CrimsonFlush.column(FLUSHED,true),front=order(CrimsonFlush.row(0,1,1,0));var tone=CrimsonFlush.tone(front);
         assertEquals(CrimsonFlush.STANDS,1-(CrimsonFlush.texel(front,its)>>>24)/255f,.035f);assertTrue(CrimsonFlush.STANDS*tone[0]<.5f,"a black line is under half as bright as what is light");
         for(int k=1;k<3;k++){float white=CrimsonFlush.STANDS*tone[k]+(1-CrimsonFlush.STANDS)*.93f*CrimsonFlush.REDDENS;assertTrue(white>.42f&&white<.58f,"its white is as pale a red as its user's: "+white);}
