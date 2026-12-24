@@ -375,7 +375,8 @@ public final class CrazyDiamondBlood {
             var w=hit.getPos();sendShard(server,f,SHARD_HIT,WALL,new double[]{w.x,w.y,w.z});return true;
         }
         f.last=at;
-        if(n<f.ticks)return false;
+        // (2.241.0) at one whose King Crimson is at its heavy blows it breaks on the fists, short of the body
+        if(n<f.ticks&&!KingCrimsonHeavy.meets(e,user,b))return false;
         // its flight over: it strikes them (a guard takes it, as every blow)
         if(user==null||!user.isAlive()){sendShard(server,f,SHARD_HIT,LOST,at);return true;}
         e.timeUntilRegen=0;

@@ -75,9 +75,9 @@ class CrimsonHeavyTest {
     }
     /** Held to the end or let go anywhere, cut short or not: it takes its place and goes back to its user without a jump. */
     @Test void itTakesItsPlaceAndGoesBack(){
-        for(float let=0;let<3.3f;let+=.13f)for(boolean stops:new boolean[]{false,true}){
+        for(float early:new float[]{0,.049f})for(float let=0;let<3.3f;let+=.13f)for(boolean stops:new boolean[]{false,true}){
             var h=heavy();if(stops)h.stopped=let;else h.let=h.heard=let;
-            boolean lasts=!stops&&h.last()==CUT;if(lasts)h.cutAt=lands(CUT);
+            boolean lasts=!stops&&h.last()==CUT;if(lasts)h.cutAt=lands(CUT)-early;
             float ends=h.ends(),has=0,engage=0,gathers=0;
             for(float t=0;t<=5;t+=FRAME){
                 boolean cut=lasts&&t>=h.cutAt&&t-FRAME<h.cutAt;
@@ -101,6 +101,13 @@ class CrimsonHeavyTest {
         var h=heavy();h.let=.7f;h.heard=.95f;assertEquals(0,h.last());assertEquals(.95f,h.ends(),1e-6);
         var held=heavy();assertEquals(CUT,held.last());assertEquals(lands(CUT)+WAITS,held.ends(),1e-6,"never told of: it waits, and lets go");
         assertEquals(lands(CUT)+RESTS,cut(lands(CUT)).ends(),1e-6);
+    }
+    /** The stand is cut in the frame the word comes in, with whom it throws, not a frame or two after them; a word that comes late cuts it as it comes. */
+    @Test void theCutIsWithWhomItThrows(){
+        assertEquals(2.778f,comes(2.8f,2.778f),0,"the word is a little ahead of this clock");
+        assertEquals(2.95f,comes(2.95f,2.97f),0,"told of late, drawn from its press here: as it comes");
+        var h=new Heavy(0,55,StandRush.ticks,30,9);h.cutAt=comes(lands(CUT),h.age(.56f));
+        assertEquals(0,since(h,.56f),1e-6,"drawn cut in that very frame");
     }
     /** "마지막타만 시간이 날아가서 모션이 끊겨보이게": the four before are seen to go in, the fifth is wound up and is in. */
     @Test void onlyTheLastIsCut(){
@@ -189,5 +196,15 @@ class CrimsonHeavyTest {
         // its sounds: the mod's own strong punch, and the user's own recording of time erased
         String heavy=read("client/stand/CrimsonHeavy.java");
         assertTrue(heavy.contains("\"star_platinum_heavy_hit\"")&&heavy.contains("\"king_crimson_erase\""));
+    }
+    /** What comes at its user from afar ends at the fists from the very tick they knock it away, and is not moved there or back in one frame. */
+    @Test void whatIsKnockedAwayIsNotMovedInOneFrame(){
+        float from=dev.sangwoo.celestialfall.stand.KingCrimsonRules.HEAVY_BATS/20f,over=1.2f,last=0;
+        for(int i=0;i<=120;i++){
+            float t=i/60f,k=CrimsonHeavy.stops(t,t<over,t<over?t:over);
+            assertTrue(k>=0&&k<=1);assertTrue(Math.abs(k-last)<.27f,"one frame at "+t+": "+last+" to "+k);last=k;
+            if(t>=from&&t<over)assertEquals(1,k,1e-4,"stopped at the fists at "+t);
+        }
+        assertEquals(0,last,1e-6);assertEquals(0,CrimsonHeavy.stops(0,true,0),1e-6);assertEquals(0,CrimsonHeavy.stops(.5f,false,-9),1e-6);
     }
 }

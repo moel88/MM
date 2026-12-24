@@ -196,6 +196,8 @@ final class StoneSeverRender {
         }else if(c.caught()&&c.anchor!=null)to=c.anchor;
         else if(user!=null&&hand!=null)to=StoneSever.free(mc,user,user.getLerpedPos(delta),hand,c.yaw);
         else return;
+        // (2.241.0) knocked away by King Crimson's heavy blows: it runs out no further than the fists
+        if(!c.caught()&&hand!=null)to=CrimsonHeavy.before(user,hand,to);
         boolean held=c.caught()&&loose<=0&&t<c.backAt();
         if(line&&hand!=null){
             float out=held?1:StoneSever.out(c,t);

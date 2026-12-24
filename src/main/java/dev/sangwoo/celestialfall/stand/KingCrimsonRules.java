@@ -289,4 +289,16 @@ public final class KingCrimsonRules {
         double t=(-xv-Math.sqrt(in))/vv;
         return t<=1?t:Double.NaN;
     }
+    /** Something that reaches out of the distance is headed for them if its line goes by no further than this from their middle (blocks). */
+    public static final double HEAVY_HEADED=1;
+    /**
+     * How far along its way (0 to 1) something that reaches out {@code wx, wz} from {@code x, z} (level, from the middle of
+     * its user) is met by their fists, HEAVY_NEAR from them; NaN: it does not come so far, or is not headed for them.
+     */
+    public static double heavyStops(double x,double z,double wx,double wz){
+        double ww=wx*wx+wz*wz,xw=x*wx+z*wz,xx=x*x+z*z;
+        if(ww<1e-6||xw>=0||xx-xw*xw/ww>HEAVY_HEADED*HEAVY_HEADED)return Double.NaN;
+        double s=(-xw-Math.sqrt(Math.max(0,xw*xw-ww*(xx-HEAVY_NEAR*HEAVY_NEAR))))/ww;
+        return s<=1?Math.max(0,s):Double.NaN;
+    }
 }

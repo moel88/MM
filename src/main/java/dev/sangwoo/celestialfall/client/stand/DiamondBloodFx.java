@@ -147,6 +147,9 @@ final class DiamondBloodFx {
             s.aim=feet.add(go.multiply(CrazyDiamondRules.BODY_HALF+CrazyDiamondRules.SPLASH_REACH+.4)).add(0,1.15,0);
             s.flight=FLIGHT_MOST;
         }
+        // (2.241.0) at King Crimson's heavy blows it breaks on the fists, short of the body
+        var stop=CrimsonHeavy.before(p,s.from,s.aim);
+        if(stop!=s.aim){s.aim=stop;s.aimed=-1;s.body=null;}
         orient(s,p.getMainArm()!=Arm.LEFT);
         plan(s);
     }

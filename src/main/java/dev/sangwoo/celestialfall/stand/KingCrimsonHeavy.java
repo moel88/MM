@@ -266,9 +266,27 @@ public final class KingCrimsonHeavy {
     }
     /** The same for a skill of {@code by}'s that would take hold of {@code e} without harming them first (CombatManager.untouchable). */
     public static boolean bats(LivingEntity e,LivingEntity by){
-        if(by==null||by==e||!(e instanceof ServerPlayerEntity p)||on(p)==null||Attacks.great(by))return false;
+        return e instanceof ServerPlayerEntity p&&wards(p,by)&&refuses(p,by.getX()-p.getX(),by.getZ()-p.getZ(),by.getPos().add(0,by.getHeight()*.62,0));
+    }
+    /** Whether what {@code by} does to {@code p} from where they are would be knocked away now (nobody is told anything). */
+    private static boolean wards(ServerPlayerEntity p,LivingEntity by){
+        var s=on(p);if(s==null||by==null||by==p||Attacks.great(by)||s.world.getTime()-s.start<HEAVY_BATS)return false;
         double dx=by.getX()-p.getX(),dz=by.getZ()-p.getZ();
-        return heavyFar(dx,dz)&&refuses(p,dx,dz,by.getPos().add(0,by.getHeight()*.62,0));
+        return heavyFar(dx,dz)&&heavyFront(dx,dz,p.getYaw());
+    }
+    /**
+     * The body of {@code e} ({@code box}) as something that a skill of {@code by}'s sends flying by the server's own reckoning
+     * meets it: while their heavy blows would knock it away, as far out as their fists are, so that it ends there and is not
+     * seen to go on to the body (X Chara's blades: XCharaShot). Its harm is refused as any is ({@link #bats}).
+     */
+    public static net.minecraft.util.math.Box met(LivingEntity e,LivingEntity by,net.minecraft.util.math.Box box){
+        if(!(e instanceof ServerPlayerEntity p)||!wards(p,by))return box;
+        double out=Math.max(0,HEAVY_NEAR-box.getXLength()*.5);
+        return box.expand(out,0,out);
+    }
+    /** The same for something at {@code at} now, on its way to {@code e} alone (Crazy Diamond's shards): whether their fists are on it. */
+    public static boolean meets(LivingEntity e,LivingEntity by,Vec3d at){
+        return e instanceof ServerPlayerEntity p&&wards(p,by)&&Math.hypot(at.x-p.getX(),at.z-p.getZ())<=HEAVY_NEAR;
     }
     /** Whether something from {@code dx, dz} off (its striker, or where it was flying from) is knocked away: told of where it is struck, on its way from {@code from}. */
     private static boolean refuses(ServerPlayerEntity p,double dx,double dz,Vec3d from){

@@ -520,10 +520,11 @@ public final class StandAttack {
     public static Vec3d fingerTip(MinecraftClient mc,PlayerEntity user,Seen s,float delta){
         Vec3d home=user.getLerpedPos(delta),f=Vec3d.fromPolar(0,s.punch.yaw());
         var target=fingerTarget(mc,user,s,delta);
-        if(target==null)return home.add(f.multiply(StarPlatinumRules.FINGER_REACH)).add(0,FINGER_HEIGHT,0);
+        // (2.241.0) knocked away by King Crimson's heavy blows: they end at the fists, short of the body
+        if(target==null)return CrimsonHeavy.before(user,home.add(0,FINGER_HEIGHT,0),home.add(f.multiply(StarPlatinumRules.FINGER_REACH)).add(0,FINGER_HEIGHT,0));
         Vec3d c=target.getLerpedPos(delta).add(0,target.getHeight()*.6,0);
         Vec3d in=new Vec3d(c.x-home.x,0,c.z-home.z);in=in.lengthSquared()<1e-6?f:in.normalize();
-        return c.subtract(in.multiply(Math.max(0,target.getWidth()*.5-FINGER_BITE)));
+        return CrimsonHeavy.before(user,new Vec3d(home.x,c.y,home.z),c.subtract(in.multiply(Math.max(0,target.getWidth()*.5-FINGER_BITE))));
     }
     /** This player's Star Finger that shows now (the newest one among their punches heard), or null. */
     public static Seen finger(UUID id){

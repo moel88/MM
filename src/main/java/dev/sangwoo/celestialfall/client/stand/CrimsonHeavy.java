@@ -137,8 +137,8 @@ public final class CrimsonHeavy {
         Vec3d at,fist,shoulder;float facing,scale=1;long frame=-1;
         /** The way each fist came in, once it has landed ({@link #swing}). */
         final Vec3d[][] swings=new Vec3d[BLOWS][];
-        /** How many things it has struck away. */
-        int batted;
+        /** How many things it has struck away; when it last was on, as asked by what comes at its user (its clock). */
+        int batted;float warded=-9;
         /** Which blows' swings and which blows' sounds have been begun, and the sounds. */
         int aired,sounded;final StandAttack.Heavy[] sounds=new StandAttack.Heavy[BLOWS];StandAttack.Heavy time;boolean timed;
         /** In the time its user erased (CrimsonClone): on their own screen alone, through everyone. */
@@ -227,7 +227,10 @@ public final class CrimsonHeavy {
         if(h==null||!h.is(start))return;
         float now=h.age(0);
         switch(type){
-            case KingCrimsonHeavy.LANDED->landed(mc,id,h,blow,GoldCasts.when(h.here,serverNow,start,now),met);
+            case KingCrimsonHeavy.LANDED->{
+                float told=GoldCasts.when(h.here,serverNow,start,now);
+                landed(mc,id,h,blow,blow==CUT?comes(told,h.age(mc.getTickDelta())):told,met);
+            }
             case KingCrimsonHeavy.LET_GO->{if(Float.isNaN(h.heard))h.heard=Math.max(held/20f,now);h.let=held/20f;}
             case KingCrimsonHeavy.OVER->{if(Float.isNaN(h.overAt))h.overAt=now;}
             case KingCrimsonHeavy.CUT->{
@@ -239,6 +242,12 @@ public final class CrimsonHeavy {
             default->{}
         }
     }
+    /**
+     * When the cut is drawn: as {@code told}, but no later than the frame the word of it comes in ({@code shown} on its clock).
+     * Whom it throws are hurt and away in that frame already, and the word can be up to a tick ahead of this clock: the
+     * stand still wound up beside where they had been, for a frame or two, spoilt the one moment that must be a single cut.
+     */
+    static float comes(float told,float shown){return Math.min(told,shown);}
     /** Blow {@code n} landed {@code at} seconds on its clock; the fifth: time has flown. */
     private static void landed(MinecraftClient mc,UUID id,Heavy h,int n,float at,List<Met> met){
         var those=new ArrayList<Met>();
@@ -666,9 +675,49 @@ public final class CrimsonHeavy {
      * them: KagenoCastClient.judge).
      */
     public static boolean bats(LivingEntity e,LivingEntity by){
-        var h=HEAVIES.get(e.getUuid());if(h==null||!h.on()||h.age(0)*20<KingCrimsonRules.HEAVY_BATS)return false;
+        var h=HEAVIES.get(e.getUuid());return h!=null&&h.on()&&h.age(0)*20>=KingCrimsonRules.HEAVY_BATS&&faces(e,by);
+    }
+    /** Whether {@code by} stands afar and in front of {@code e}. */
+    private static boolean faces(LivingEntity e,LivingEntity by){
         double dx=by.getX()-e.getX(),dz=by.getZ()-e.getZ();
         return KingCrimsonRules.heavyFar(dx,dz)&&KingCrimsonRules.heavyFront(dx,dz,e.getYaw());
+    }
+    /** What was knocked away is still out there, on its way back, for this long (seconds): it goes on ending where it was struck, the blows over or not. */
+    private static final float STILL_OUT=1.4f;
+    /**
+     * Where something that {@code by} reaches out with from afar ends as it is drawn, {@code from} where it leaves them:
+     * {@code to}, or, headed for one whose heavy blows knock it away ({@link #bats}) or just now did, where their fists
+     * meet it. For what is drawn going out to someone (Stone Free's long arm and its thread, the Star Finger, Crazy
+     * Diamond's blood): without it the harm is refused all the same, but an arm would be seen in their face.
+     */
+    public static Vec3d before(LivingEntity by,Vec3d from,Vec3d to){
+        var mc=MinecraftClient.getInstance();if(by==null||mc==null||mc.world==null||HEAVIES.isEmpty())return to;
+        double least=1;float delta=mc.getTickDelta();
+        for(var en:HEAVIES.entrySet()){
+            var h=en.getValue();var e=mc.world.getPlayerByUuid(en.getKey());if(e==null||e==by)continue;
+            float t=h.age(delta);boolean on=h.on()&&faces(e,by);if(on)h.warded=t;
+            float k=batted(h,e,by)?1:stops(t,on,h.warded);if(k<=0)continue;
+            Vec3d at=e.getLerpedPos(delta);
+            double s=KingCrimsonRules.heavyStops(from.x-at.x,from.z-at.z,to.x-from.x,to.z-from.z);
+            if(!Double.isNaN(s))least=Math.min(least,1+(s-1)*k);
+        }
+        return least<1?from.lerp(to,least):to;
+    }
+    /**
+     * How far (0 to 1) what comes at them is drawn stopped at the fists, {@code t} seconds into the blows, {@code warded} when
+     * they last were on: all the way from the tick they knock things away, in and out over a moment (the blows begun or over
+     * while an arm is on its way: its fist is not moved in one frame).
+     */
+    static float stops(float t,boolean on,float warded){
+        float from=KingCrimsonRules.HEAVY_BATS/20f;
+        return on?smooth((t-from+STOPS_IN)/STOPS_IN):1-smooth((t-warded)/STOPS_IN);
+    }
+    private static final float STOPS_IN=.1f;
+    /** Whether something come from where {@code by} is was knocked away from {@code e} a moment ago. */
+    private static boolean batted(Heavy h,LivingEntity e,LivingEntity by){
+        float t=h.age(0),from=(float)Math.toDegrees(Math.atan2(-(by.getX()-e.getX()),by.getZ()-e.getZ()));
+        for(var b:h.bats)if(t-b.at<STILL_OUT&&Math.abs(MathHelper.wrapDegrees(b.yaw-from))<12)return true;
+        return false;
     }
     /** Seconds since time was erased out of its last blow (its aura's clock breaks with it), KingCrimsonLook.NEVER: not yet, or stopped. */
     static float since(Heavy h,float delta){float t=h.age(delta);return h.cut()&&t>=h.cutAt&&!h.isStopped()?t-h.cutAt:KingCrimsonLook.NEVER;}

@@ -83,6 +83,18 @@ class KingCrimsonHeavyTest {
         assertFalse(heavyFar(0,StarPlatinumRules.REACH_BIG));assertTrue(heavyFar(3.5,3.5));
         assertTrue(HEAVY_BATS<heavyAt(0),"before its first blow lands already");
     }
+    /** What is drawn reaching out of the distance at its user ends where their fists meet it, not on the body. */
+    @Test void whatReachesOutEndsAtTheFists()throws Exception{
+        // out of the distance at its user, or on past them: as far as their fists, HEAVY_NEAR from them
+        for(double off:new double[]{0,.4,.9})for(double far:new double[]{5,8,12})
+            assertEquals(HEAVY_NEAR,Math.hypot(off,far-heavyStops(off,far,0,-(far+2))*(far+2)),1e-6,far+" off, "+off+" aside");
+        assertTrue(Double.isNaN(heavyStops(1.5,8,0,-10)),"past them at a distance");assertTrue(Double.isNaN(heavyStops(0,8,0,-5)),"not so far");
+        assertTrue(Double.isNaN(heavyStops(0,8,0,5)),"the other way");assertTrue(Double.isNaN(heavyStops(0,8,0,0)),"nowhere");
+        // and those that reach out or fly by a reckoning of their own ask (the harm is refused either way: this is what is seen)
+        for(var f:new String[]{"StonePunch","StoneSeverRender","StandAttack","DiamondBloodFx"})assertTrue(read("client/stand/"+f+".java").contains("CrimsonHeavy.before("),f);
+        assertTrue(read("client/isosang/SwordVolley.java").contains("CrimsonHeavy.before("));
+        assertTrue(read("xchara/XCharaShot.java").contains("KingCrimsonHeavy.met("));assertTrue(read("stand/CrazyDiamondBlood.java").contains("KingCrimsonHeavy.meets("));
+    }
     /** What flies by itself is met as it comes near, however fast; what passes, stands still or goes away is not. */
     @Test void whatFliesIsMetOnItsWay(){
         for(double speed:new double[]{.4,1,3,6,20})for(double off:new double[]{0,.5,1.5}){

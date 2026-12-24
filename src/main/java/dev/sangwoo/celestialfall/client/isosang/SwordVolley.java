@@ -137,6 +137,8 @@ final class SwordVolley {
         if(v.target()>=0&&mc.world!=null&&mc.world.getEntityById(v.target()) instanceof LivingEntity e&&!e.isRemoved()&&cast.age(delta)/20f<lastBlow(cast.combo())/20f
             &&(v.centre()==null||leashed(v.centre(),e))){
             Vec3d at=e.getLerpedPos(delta).add(0,e.getHeight()*.55,0);
+            // (2.241.0) knocked away by King Crimson's heavy blows: they break at the fists, short of the body (T's are cuts of her own, close to them)
+            if(cast.combo()==VOLLEY&&cast.caster()!=null)at=dev.sangwoo.celestialfall.client.stand.CrimsonHeavy.before(mc.world.getPlayerByUuid(cast.caster()),hilts(cast.origin(),cast.yaw()),at);
             LAST.put(cast.id(),at);while(LAST.size()>32)LAST.remove(LAST.keySet().iterator().next());
             return at;
         }

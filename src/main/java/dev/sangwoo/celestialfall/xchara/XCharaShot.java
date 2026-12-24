@@ -147,8 +147,9 @@ public final class XCharaShot {
             // (2.160.0) those in its way where its presser saw them as it went there (engine.Rewind: a knife of a timed
             // press; the search grown by as far as they may have gone since)
             long now=f.world.getTime(),then=dev.sangwoo.celestialfall.engine.Rewind.back(now,f.delta);
-            for(var e:f.world.getEntitiesByClass(LivingEntity.class,new Box(pa,pb).expand(f.kind.girth+1+.6*(now-then)),e->foe(p,e))){
-                var box=dev.sangwoo.celestialfall.engine.Rewind.boxAt(e,then).expand(f.kind.girth);double d;
+            for(var e:f.world.getEntitiesByClass(LivingEntity.class,new Box(pa,pb).expand(f.kind.girth+1+dev.sangwoo.celestialfall.stand.KingCrimsonRules.HEAVY_NEAR+.6*(now-then)),e->foe(p,e))){
+                // (2.241.0) one whose King Crimson is at its heavy blows is met as far out as its fists: it breaks there
+                var box=dev.sangwoo.celestialfall.stand.KingCrimsonHeavy.met(e,p,dev.sangwoo.celestialfall.engine.Rewind.boxAt(e,then)).expand(f.kind.girth);double d;
                 if(box.contains(pa))d=a;
                 else{var hit=box.raycast(pa,pb);if(hit.isEmpty())continue;d=a+hit.get().distanceTo(pa);}
                 if(d<at){at=d;first=e;}

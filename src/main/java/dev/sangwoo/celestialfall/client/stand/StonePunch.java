@@ -450,9 +450,11 @@ public final class StonePunch {
         if(aim<=0&&reach<=0){look.aim=0;look.reach=0;look.quiver=0;look.ripple=0;p.reach=0;p.fist=null;return;}
         var shoulder=shoulder(at,yaw,look.scale);
         var home=user.getLerpedPos(delta);
-        Vec3d to;
+        Vec3d to;boolean away=false;
         if(p.landed()){
             to=p.struckFeet!=null?onBody(shoulder,p.struckFeet,p.struckWidth,p.struckHeight):free(mc,user,home,shoulder,p.yaw);
+            // (2.241.0) knocked away by King Crimson's heavy blows: stopped at the fists, short of the body
+            if(p.struckFeet==null){var stop=CrimsonHeavy.before(user,shoulder,to);away=stop!=to;to=stop;}
             if(p.hitAt==null&&Float.isNaN(p.stopped))p.hitAt=to;
             // from where it was flying to, over a moment: nothing of it jumps if the server's word is not this client's guess
             float k=smooth((t-p.landedAt)/SETTLE);
@@ -460,12 +462,13 @@ public final class StonePunch {
         }else{
             var e=p.target<0||mc.world==null?null:mc.world.getEntityById(p.target);
             to=e instanceof LivingEntity l&&l.isAlive()?onBody(shoulder,l.getLerpedPos(delta),l.getWidth(),l.getHeight()):free(mc,user,home,shoulder,p.yaw);
+            to=CrimsonHeavy.before(user,shoulder,to);
             p.to=to;
         }
         look.aim=aim;look.reach=reach;
         look.toX=(float)(to.x-at.x);look.toY=(float)(to.y-at.y);look.toZ=(float)(to.z-at.z);
         look.slack=slack(t,p.stopped,p.landed()&&p.struckFeet==null?p.landedAt:Float.NaN);look.spin=t;
-        look.quiver=quiver(t,p.landedAt,p.struckFeet!=null,look.slack);look.ripple=ripple(t,p.stopped);
+        look.quiver=quiver(t,p.landedAt,p.struckFeet!=null||away,look.slack);look.ripple=ripple(t,p.stopped);
         // for its light (StonePunchFx): its shoulder, and its knuckles as far along as they are drawn
         double far=to.distanceTo(shoulder),whole=look.armR*StoneThreads.knuckles()*look.scale;
         double along=far<1e-6?0:Math.min(1,(Math.min(whole,far)+reach*Math.max(0,far-whole))/far);
