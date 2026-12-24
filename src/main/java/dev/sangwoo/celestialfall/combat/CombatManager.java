@@ -106,6 +106,11 @@ public final class CombatManager {
                 if(player instanceof ServerPlayerEntity p)dev.sangwoo.celestialfall.stand.StoneFreeAttack.request(p);
                 return ActionResult.FAIL;
             }
+            // (2.244.0) and King Crimson's
+            if(dev.sangwoo.celestialfall.stand.KingCrimsonAttack.punches(player)){
+                if(player instanceof ServerPlayerEntity p)dev.sangwoo.celestialfall.stand.KingCrimsonAttack.request(p);
+                return ActionResult.FAIL;
+            }
             if(hand==Hand.MAIN_HAND&&bare(player)&&!player.isSpectator()) {
                 // (Minecraft's own attack: the engine's input carries the press; this one is judged as things stand)
                 if(player instanceof ServerPlayerEntity p)input(p,dev.sangwoo.celestialfall.engine.EngineNet.ATTACK,-1,-1,0,0);
@@ -125,11 +130,12 @@ public final class CombatManager {
     }
     /**
      * The player fights with their own fists: no Kageno, Star Platinum not out (its punches are the attack then, 2.54.0),
-     * nor Gold Experience (2.154.0), nor Crazy Diamond (2.184.0: its stand punches since), nor Stone Free (2.222.0, the same),
+     * nor Gold Experience (2.154.0), nor Crazy Diamond (2.184.0: its stand punches since), nor Stone Free (2.222.0, the same)
+     * nor King Crimson (2.244.0, the same),
      * not Lee So-sang (their sword is, 2.77.0), not X Chara (their knife is, 2.114.0),
      * hands empty.
      */
-    public static boolean bare(PlayerEntity p) { return !dev.sangwoo.celestialfall.stand.StandManager.kageno(p)&&!dev.sangwoo.celestialfall.stand.StarPlatinumAttack.punches(p)&&!dev.sangwoo.celestialfall.stand.GoldExperienceAttack.punches(p)&&!dev.sangwoo.celestialfall.stand.CrazyDiamondAttack.punches(p)&&!dev.sangwoo.celestialfall.stand.StoneFreeAttack.punches(p)&&!dev.sangwoo.celestialfall.stand.StandManager.isosang(p)&&!dev.sangwoo.celestialfall.stand.StandManager.xChara(p)&& p.getMainHandStack().isEmpty()&&p.getOffHandStack().isEmpty(); }
+    public static boolean bare(PlayerEntity p) { return !dev.sangwoo.celestialfall.stand.StandManager.kageno(p)&&!dev.sangwoo.celestialfall.stand.StarPlatinumAttack.punches(p)&&!dev.sangwoo.celestialfall.stand.GoldExperienceAttack.punches(p)&&!dev.sangwoo.celestialfall.stand.CrazyDiamondAttack.punches(p)&&!dev.sangwoo.celestialfall.stand.StoneFreeAttack.punches(p)&&!dev.sangwoo.celestialfall.stand.KingCrimsonAttack.punches(p)&&!dev.sangwoo.celestialfall.stand.StandManager.isosang(p)&&!dev.sangwoo.celestialfall.stand.StandManager.xChara(p)&& p.getMainHandStack().isEmpty()&&p.getOffHandStack().isEmpty(); }
     /** In a cutscene or a cast that holds the player: Kageno's skills, the old items', and Star Platinum's beatdown's (2.64.0, its user and the one struck). */
     public static boolean cinematic(PlayerEntity p) { return dev.sangwoo.celestialfall.stand.KagenoManager.busy(p)||staged(p); }
     /**
@@ -448,8 +454,12 @@ public final class CombatManager {
         }
         return true;
     }
-    /** (2.236.0) Breaks off a punch of their bare hands that is under way, its blow and the next one's kept press with it. */
+    /**
+     * (2.236.0) Breaks off a punch of their bare hands that is under way, its blow and the next one's kept press with it.
+     * (2.244.0) Or one of King Crimson's own: each of its skills that uses its hands or takes its user away begins with this.
+     */
     public static void stopPunch(ServerPlayerEntity p) {
+        dev.sangwoo.celestialfall.stand.KingCrimsonAttack.yieldTo(p);
         var s=state(p);if(!s.attacking(p.getWorld().getTime()))return;
         s.attack=s.combo=0;s.queued=s.queuedFresh=false;sync(p,s);
     }

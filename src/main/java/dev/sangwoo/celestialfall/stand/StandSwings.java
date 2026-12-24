@@ -24,6 +24,8 @@ public class StandSwings extends Swings.Combo {
     public static final Rules DIAMOND=new Rules(CrazyDiamondRules.M1_CONTACT,CrazyDiamondRules.M1_STEP,CrazyDiamondRules.M1_LENGTH,CrazyDiamondRules.M1_BUFFER,CrazyDiamondRules.M1_GRACE,CrazyDiamondRules.M1_REST,false);
     /** (2.222.0) Stone Free's punches (StoneFreeRules: Crazy Diamond's numbers, its own). */
     public static final Rules STONE=new Rules(StoneFreeRules.M1_CONTACT,StoneFreeRules.M1_STEP,StoneFreeRules.M1_LENGTH,StoneFreeRules.M1_BUFFER,StoneFreeRules.M1_GRACE,StoneFreeRules.M1_REST,false);
+    /** (2.244.0) King Crimson's four (KingCrimsonRules: Star Platinum's numbers, its own; its skills are not in their line). */
+    public static final Rules CRIMSON=new Rules(KingCrimsonRules.M1_CONTACT,KingCrimsonRules.M1_STEP,KingCrimsonRules.M1_LENGTH,KingCrimsonRules.M1_BUFFER,KingCrimsonRules.M1_GRACE,KingCrimsonRules.M1_REST,false);
 
     public final Rules rules;
     /** The tick a punch in flight last stopped short. */

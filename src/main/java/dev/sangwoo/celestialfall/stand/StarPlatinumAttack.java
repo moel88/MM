@@ -331,6 +331,8 @@ public final class StarPlatinumAttack {
         CrazyDiamondAttack.struck(p);
         // (2.222.0) and Stone Free's
         StoneFreeAttack.struck(p);
+        // (2.244.0) and King Crimson's
+        KingCrimsonAttack.struck(p);
     }
     /** The rush starts (2.57.0): the punch in flight, if one is, stops short (and the combo starts again after its rest). */
     public static void yieldTo(ServerPlayerEntity p){var s=STATES.get(p.getUuid());if(s!=null)stop(p,s,p.getWorld().getTime(),GAVE_WAY);}

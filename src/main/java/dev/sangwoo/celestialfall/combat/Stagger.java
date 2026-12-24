@@ -65,6 +65,13 @@ public final class Stagger {
         return dev.sangwoo.celestialfall.stand.StoneFreeRules.m1Stagger(combo,start,now,PAST,LAST);
     }
     /**
+     * (2.244.0) King Crimson's blow {@code combo} that started at {@code start} and lands {@code now}: as Star Platinum's,
+     * on its own times (KingCrimsonRules.M1_STEP, M1_CONTACT).
+     */
+    public static long crimson(int combo,long start,long now){
+        return dev.sangwoo.celestialfall.stand.KingCrimsonRules.m1Stagger(combo,start,now,PAST,LAST);
+    }
+    /**
      * Lee So-sang's sword (2.77.0): blow {@code blow} of hit {@code combo} that started at {@code start} and lands
      * {@code now}. The next blow is the hit's own next one (the third hit lands four), else the next hit's first, started
      * as soon as it may (IsosangRules.STEP); the fourth hit's blow throws no one (user request: "평타는 넉백이 없게") and

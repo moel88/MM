@@ -149,6 +149,13 @@ public final class BossThreats {
             if(now<=hit)out.add(new Threat(p,"stone_punch"+c,Math.min(sp.start(),now),hit,hit,Zone.lane(p.getPos(),sp.yaw(),StarPlatinumRules.NEAR,c>=4?StarPlatinumRules.REACH_BIG:StarPlatinumRules.REACH,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
                 c<=3,false,false,dev.sangwoo.celestialfall.stand.StoneFreeRules.M1_DAMAGE[c],false,false));
         }
+        // (2.244.0) and King Crimson's, the same way
+        var kp=dev.sangwoo.celestialfall.stand.KingCrimsonAttack.punch(p);
+        if(kp!=null&&kp.combo()>=1&&!kp.landed()){
+            int c=kp.combo();long hit=kp.start()+dev.sangwoo.celestialfall.stand.KingCrimsonRules.M1_CONTACT[c];
+            if(now<=hit)out.add(new Threat(p,"crimson_punch"+c,Math.min(kp.start(),now),hit,hit,Zone.lane(p.getPos(),kp.yaw(),StarPlatinumRules.NEAR,c>=4?StarPlatinumRules.REACH_BIG:StarPlatinumRules.REACH,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
+                c<=3,false,false,dev.sangwoo.celestialfall.stand.KingCrimsonRules.M1_DAMAGE[c],false,false));
+        }
         long rush=StarPlatinumRush.startedAt(p);
         // (2.172.0) Crazy Diamond's rush begun in its restoration mode heals: no threat
         if(rush!=Long.MIN_VALUE&&!StarPlatinumRush.heals(p)){

@@ -59,6 +59,10 @@ public final class Moves {
     public static final Chain STONE=lanes("stone",PUNCHES,dev.sangwoo.celestialfall.stand.StoneFreeRules.M1_CONTACT,dev.sangwoo.celestialfall.stand.StoneFreeRules.M1_LENGTH,
         dev.sangwoo.celestialfall.stand.StoneFreeRules.M1_DAMAGE,star(dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH,dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH_BIG),
         dev.sangwoo.celestialfall.stand.StoneFreeRules.M1_BUFFER,dev.sangwoo.celestialfall.stand.StoneFreeRules.M1_GRACE);
+    /** (2.244.0) King Crimson's four (KingCrimsonRules: Star Platinum's numbers, contact 4·4·9·10, length 10·10·17·23, harm 5·5·6·10, and its lanes): the back of a hand, a fist, the edge of a hand, and the other's with its whole body. */
+    public static final Chain CRIMSON=lanes("crimson",new String[]{"backhand","fist","edge","cleave"},dev.sangwoo.celestialfall.stand.KingCrimsonRules.M1_CONTACT,dev.sangwoo.celestialfall.stand.KingCrimsonRules.M1_LENGTH,
+        dev.sangwoo.celestialfall.stand.KingCrimsonRules.M1_DAMAGE,star(dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH,dev.sangwoo.celestialfall.stand.StarPlatinumRules.REACH_BIG),
+        dev.sangwoo.celestialfall.stand.KingCrimsonRules.M1_BUFFER,dev.sangwoo.celestialfall.stand.KingCrimsonRules.M1_GRACE);
 
     /** (2.158.0) X Chara's knife's four (XCharaCombo: blows at 4·4·6·8, length 15·16·19·25, harm 6·6·6·10, their lanes; the hack on or off alike). */
     public static final Chain KNIFE=knife();
@@ -144,6 +148,7 @@ public final class Moves {
         for(var chain:new Chain[]{BARE,STAR,GOLD,DIAMOND,KNIFE,SWORD,KAGENO})for(int i=1;i<=chain.size();i++)add(chain.move(i));
         add(STAR_HEAVY);add(STAR_FINGER);add(STAR_BEATDOWN);
         for(int i=1;i<=STONE.size();i++)add(STONE.move(i));
+        for(int i=1;i<=CRIMSON.size();i++)add(CRIMSON.move(i));
     }
     private static void add(Move m){if(NUMBERS.putIfAbsent(m.id,ALL.size())!=null)throw new IllegalStateException("two moves named "+m.id);ALL.add(m);}
     /** A move's number (-1 if the engine runs no such move). */

@@ -108,7 +108,7 @@ class TimeSkipTest {
         Map.entry("stand/CrazyDiamondBeatdown",OPENER),Map.entry("stand/CrazyDiamondMode",NO_ATTACK),
         Map.entry("stand/StoneFreeAttack",M1),Map.entry("stand/StoneFreePunch",BLOW),Map.entry("stand/StoneFreeSever",BLOW),
         Map.entry("stand/StoneFreeBeatdown",OPENER),Map.entry("stand/StoneFreeBody",NO_ATTACK),Map.entry("stand/StoneFreeMobius",NO_ATTACK),
-        Map.entry("stand/KingCrimsonPunch",BLOW),Map.entry("stand/KingCrimsonErase","its arm goes through the clone as through air and it is over; the client cuts the stand's way home"),
+        Map.entry("stand/KingCrimsonAttack",M1),Map.entry("stand/KingCrimsonPunch",BLOW),Map.entry("stand/KingCrimsonErase","its arm goes through the clone as through air and it is over; the client cuts the stand's way home"),
         Map.entry("stand/KingCrimsonCounter","its hand goes through the clone as through air and it is over; the client cuts the stand's way home"),
         Map.entry("stand/KingCrimsonClone",NO_ATTACK),Map.entry("stand/KingCrimsonWound","what its arm left in whom it struck"),
         Map.entry("stand/StandArrow",NO_ATTACK),Map.entry("stand/StandSummon",NO_ATTACK),Map.entry("stand/StandManager",NO_ATTACK),

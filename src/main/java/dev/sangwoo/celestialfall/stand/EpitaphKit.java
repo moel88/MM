@@ -196,6 +196,7 @@ public final class EpitaphKit {
             basic(GoldExperienceAttack.ENGINE,stand(StandSwings.GOLD));
             basic(CrazyDiamondAttack.ENGINE,stand(StandSwings.DIAMOND));
             basic(StoneFreeAttack.ENGINE,stand(StandSwings.STONE));
+            basic(KingCrimsonAttack.ENGINE,stand(StandSwings.CRIMSON));
             basic(KagenoManager.ENGINE,new Basic(3.1,swing->KagenoRules.M1_HIT,p->new KagenoSwings()).roots(swing->KagenoRules.inputEnd(KagenoRules.M1)));
             basic(XCharaAttack.ENGINE,new Basic(3.2,swing->XCharaCombo.blowAt(swing,0),p->{var m=new KnifeSwings();m.plain=!XCharaHack.on(p);return m;}).roots(swing->XCharaCombo.HOLD[swing]));
             basic(IsosangAttack.ENGINE,new Basic(3.8,swing->IsosangRules.blowAt(swing,0),swing->IsosangRules.position(swing)==4,EpitaphKit::hers,p->{var m=new IsosangSwings();if(IsosangAttack.charged(p))m.empower();return m;}).roots(swing->IsosangRules.HOLD[swing]));

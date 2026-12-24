@@ -37,7 +37,13 @@ class StaggerTest {
         for(int k=1;k<=4;k++){if(k>1)starts[k]=starts[k-1]+StarPlatinumRules.STEP[k-1];lands[k]=starts[k]+StarPlatinumRules.CONTACT[k];}
         return new Combo("Star Platinum",starts,lands,Stagger::stand);
     }
-    static Combo[] all(){return new Combo[]{bare(),kageno(),stand()};}
+    /** (2.244.0) King Crimson's four: each starts M1_STEP after the last and lands at its M1_CONTACT. */
+    static Combo crimson(){
+        long[] starts=new long[5],lands=new long[5];starts[1]=100;
+        for(int k=1;k<=4;k++){if(k>1)starts[k]=starts[k-1]+dev.sangwoo.celestialfall.stand.KingCrimsonRules.M1_STEP[k-1];lands[k]=starts[k]+dev.sangwoo.celestialfall.stand.KingCrimsonRules.M1_CONTACT[k];}
+        return new Combo("King Crimson",starts,lands,Stagger::crimson);
+    }
+    static Combo[] all(){return new Combo[]{bare(),kageno(),stand(),crimson()};}
 
     @Test void bareHandsLandAtTheirKnownTicks(){
         var c=bare();

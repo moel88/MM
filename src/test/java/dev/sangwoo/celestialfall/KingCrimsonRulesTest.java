@@ -222,4 +222,51 @@ class KingCrimsonRulesTest {
         // Kageno's own client, whose held T runs to whom its slashes struck, does not take one they were knocked away from for struck
         assertTrue(Files.readString(root.resolve("client/KagenoCastClient.java")).contains("CrimsonHeavy.bats(first,mc.player)"));
     }
+
+    // ───────────────────────────── M1: the basic attack (2.244.0) ─────────────────────────────
+
+    @Test void itsBasicAttackIsAsHardAndAsFastAsStarPlatinums(){
+        // ("스타플래티나와 같게": 26 in all, the last lands 1.75 seconds in)
+        for(int c=1;c<=4;c++){
+            assertEquals(StarPlatinumRules.CONTACT[c],M1_CONTACT[c]);assertEquals(StarPlatinumRules.STEP[c],M1_STEP[c]);
+            assertEquals(StarPlatinumRules.LENGTH[c],M1_LENGTH[c]);assertEquals(StarPlatinumRules.DAMAGE[c],M1_DAMAGE[c],1e-6f);
+        }
+        assertEquals(5,M1_CONTACT.length);assertEquals(5,M1_STEP.length);assertEquals(5,M1_LENGTH.length);assertEquals(5,M1_DAMAGE.length);
+        float all=0;for(int c=1;c<=4;c++)all+=M1_DAMAGE[c];assertEquals(26f,all,1e-6f);
+        assertEquals(35,M1_STEP[1]+M1_STEP[2]+M1_STEP[3]+M1_CONTACT[4],"1.75 seconds");
+        assertEquals(StarPlatinumRules.BUFFER,M1_BUFFER);assertEquals(StarPlatinumRules.GRACE,M1_GRACE);assertEquals(StarPlatinumRules.REST,M1_REST);
+        // ("날려 보냄") the fourth throws them as the other stands' fourth do
+        assertEquals(StoneFreeRules.M1_FLY,M1_FLY,1e-9);assertEquals(StoneFreeRules.M1_FLY_UP,M1_FLY_UP,1e-9);
+        for(int c=1;c<=4;c++)for(double f=0;f<=5;f+=.25)for(double side:new double[]{0,.8,1.4})
+            assertEquals(StarPlatinumRules.lane(c,f,side,0,.3),m1Lane(c,f,side,0,.3),"blow "+c+" at "+f+","+side);
+        assertTrue(m1Lane(4,4,0,0,.3)&&!m1Lane(1,4,0,0,.3));
+        // the server's machine and the engine's moves run these numbers
+        var rules=dev.sangwoo.celestialfall.stand.StandSwings.CRIMSON;
+        assertSame(M1_CONTACT,rules.contact());assertSame(M1_STEP,rules.step());assertSame(M1_LENGTH,rules.length());assertFalse(rules.skills());
+        var chain=dev.sangwoo.celestialfall.engine.Moves.CRIMSON;assertEquals(4,chain.size());
+        int last=dev.sangwoo.celestialfall.engine.Moves.number(dev.sangwoo.celestialfall.engine.Moves.STONE.move(4));
+        for(int c=1;c<=4;c++)assertEquals(last+c,dev.sangwoo.celestialfall.engine.Moves.number(chain.move(c)),"added at the end: the others keep their numbers");
+        assertTrue(new dev.sangwoo.celestialfall.stand.CrimsonSwings().yieldsTo(2,dev.sangwoo.celestialfall.engine.Swings.CAST),"its blow gives way to its skills");
+    }
+    /** The rest of the server knows its basic attack: the attack key, the skills that take over from it, a boss, whoever foresees it. */
+    @Test void theRestOfTheServerAsksItsBasicAttack()throws Exception{
+        Path root=Path.of("src/main/java/dev/sangwoo/celestialfall");
+        String combat=Files.readString(root.resolve("combat/CombatManager.java")),attack=Files.readString(root.resolve("stand/KingCrimsonAttack.java"));
+        assertTrue(combat.contains("if(dev.sangwoo.celestialfall.stand.KingCrimsonAttack.punches(player)){"),"the attack key throws it");
+        assertTrue(combat.contains("&&!dev.sangwoo.celestialfall.stand.KingCrimsonAttack.punches(p)&&"),"and is no bare-handed punch then");
+        // each of its skills that uses its hands or takes its user away breaks one off as it begins, in one place
+        int stop=combat.indexOf("public static void stopPunch(ServerPlayerEntity p) {");
+        assertTrue(stop>0&&combat.indexOf("KingCrimsonAttack.yieldTo(p);",stop)>stop&&combat.indexOf("KingCrimsonAttack.yieldTo(p);",stop)<combat.indexOf("return;",stop),"even with no bare-handed punch under way");
+        for(String f:new String[]{"KingCrimsonPunch","KingCrimsonErase","KingCrimsonHeavy","KingCrimsonCounter","KingCrimsonClone"})
+            assertTrue(Files.readString(root.resolve("stand/"+f+".java")).contains("CombatManager.stopPunch(p);"),f);
+        assertTrue(attack.contains("return KingCrimsonPunch.punching(p);"),"none over the strong punch");
+        assertTrue(attack.contains("&&!CombatManager.busy(p)&&!CombatManager.cinematic(p)&&!other(p);"),"nor while E, R held, T (or its failing) or Y holds its user");
+        assertTrue(attack.contains("||CombatManager.actionLocked(p)||other(p)){stop(p,s,now);continue;}"));
+        assertTrue(attack.contains("Stagger.crimson(combo,s.start,now)")&&attack.contains("Moves.CRIMSON.move(combo)"));
+        assertTrue(Files.readString(root.resolve("stand/StarPlatinumAttack.java")).contains("KingCrimsonAttack.struck(p);"),"stopped short as its user is struck");
+        String stands=Files.readString(root.resolve("stand/StandManager.java"));
+        assertTrue(stands.contains("KingCrimsonAttack.initialize();")&&stands.contains("{KingCrimsonAttack.forget(p);"),"forgotten with the stand");
+        assertTrue(Files.readString(root.resolve("boss/BossThreats.java")).contains("KingCrimsonAttack.punch(p)"),"a boss sees them coming");
+        assertTrue(Files.readString(root.resolve("stand/EpitaphKit.java")).contains("basic(KingCrimsonAttack.ENGINE,stand(StandSwings.CRIMSON));"),"another's H foresees them");
+    }
 }

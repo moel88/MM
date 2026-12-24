@@ -156,7 +156,7 @@ class StoneFreeRulesTest {
     @Test void everyBasicAttackAsksTheThreadBodyFirst()throws Exception{
         String root="src/main/java/dev/sangwoo/celestialfall/";
         for(String file:new String[]{"combat/CombatManager.java","training/TrainingDummyEntity.java","stand/StarPlatinumAttack.java","stand/GoldExperienceAttack.java",
-            "stand/CrazyDiamondAttack.java","stand/StoneFreeAttack.java","stand/KagenoManager.java","isosang/IsosangAttack.java","xchara/XCharaAttack.java","mixin/LivingCombatMixin.java"}){
+            "stand/CrazyDiamondAttack.java","stand/StoneFreeAttack.java","stand/KingCrimsonAttack.java","stand/KagenoManager.java","isosang/IsosangAttack.java","xchara/XCharaAttack.java","mixin/LivingCombatMixin.java"}){
             String source=java.nio.file.Files.readString(java.nio.file.Path.of(root+file));
             assertTrue(source.contains("StoneFreeBody.passes("),file+" lets its basic attack through a body come undone into thread");
         }

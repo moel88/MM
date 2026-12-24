@@ -67,6 +67,13 @@ package dev.sangwoo.celestialfall.stand;
  * caught, or struck by one of those it cannot turn aside, its user can do nothing but walk slowly for COUNTER_FAIL ticks.
  * That its user stands still meanwhile, which other great ultimates count as those of the user's words, how long each of its
  * steps is, and that bosses, who see it, hold back from it are mine.
+ * <p>
+ * <b>M1</b>, the basic attack (2.244.0, user request: "평타를 만들자"; four things asked and answered: how it strikes, "손날을 섞은
+ * 4타 (추천)", offered as "왼 손등으로 후려치기 → 오른 주먹 → 왼 손날로 가로 베기 → 온몸을 실은 오른 손날"; its fourth, "날려 보냄 (추천)"; how
+ * hard and how fast, "스타플래티나와 같게"; its sound, "모드에 있는 타격음으로 (추천)"). {@link KingCrimsonAttack} has all of it: with the
+ * stand out the attack key throws its four, the back of its left hand, its right fist, the edge of its left hand level
+ * across them, and the edge of its right hand with all its body behind it; until then it was its user's bare hands. How each
+ * goes is mine.
  */
 public final class KingCrimsonRules {
     private KingCrimsonRules(){}
@@ -336,4 +343,35 @@ public final class KingCrimsonRules {
     public static final int COUNTER_READ=3;
     /** From how high up in the air whoever struck is set down on the ground as time jumps (blocks): past the highest any of them is flung by their own skill (Gold Experience's tree). */
     public static final double COUNTER_LANDS=12;
+
+    // ───────────────────────────── M1: the basic attack ─────────────────────────────
+
+    // Each lands M1_CONTACT ticks in on everyone in its way (Star Platinum's punches' way, StarPlatinumRules.lane, the
+    // fourth's 4.2 blocks). The first three a guard takes, and they stagger whom they strike; the fourth no guard takes and it
+    // throws them along it (Star Platinum's finisher's throw, some nine blocks). The next may start M1_STEP ticks after one
+    // began (a press up to M1_BUFFER ticks before is kept); begun later than M1_GRACE after that, the combo is broken and
+    // rests M1_REST ticks; after the fourth it rests that long once it is over. Every number is Star Platinum's (the user's
+    // answer), written out here so that a change to one stand's does not change the other's.
+
+    /** Ticks into each of the four (1 to 4) it lands (Star Platinum's). */
+    public static final int[] M1_CONTACT={0,4,4,9,10};
+    /** Ticks from the start of one until the next may start (none after the fourth: the rest). */
+    public static final int[] M1_STEP={0,6,6,13,0};
+    /** How long each is (ticks): King Crimson standing as it does again. */
+    public static final int[] M1_LENGTH={0,10,10,17,23};
+    /** What each deals (26 in all, Star Platinum's). */
+    public static final float[] M1_DAMAGE={0,5,5,6,10};
+    /** A press this many ticks before the next may start is kept for it; begun no later than M1_GRACE after it may, the combo holds; it rests M1_REST (Star Platinum's) (ticks). */
+    public static final int M1_BUFFER=8,M1_GRACE=20,M1_REST=24;
+    /** The fourth's throw (blocks a tick, along it and up: Star Platinum's finisher's). */
+    public static final double M1_FLY=StarPlatinumRules.FLY,M1_FLY_UP=StarPlatinumRules.FLY_UP;
+    /** Whether a body ahead along one of them (blocks from its user's feet) is in its way: Star Platinum's punches' (the fourth's longer). */
+    public static boolean m1Lane(int combo,double forward,double side,double height,double halfWidth){return StarPlatinumRules.lane(combo>=4?4:combo,forward,side,height,halfWidth);}
+    /**
+     * Until when blow {@code combo} begun at {@code start} and landing {@code now} staggers whom it strikes: until the next
+     * could land if it came as soon as it may, and {@code past} ticks more; the fourth, which throws them, {@code last}.
+     */
+    public static long m1Stagger(int combo,long start,long now,int past,int last){
+        return combo>=1&&combo<4?Math.max(now,start+M1_STEP[combo]+M1_CONTACT[combo+1])+past:now+last;
+    }
 }
