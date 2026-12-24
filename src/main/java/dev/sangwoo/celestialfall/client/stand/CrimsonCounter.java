@@ -475,12 +475,38 @@ public final class CrimsonCounter {
         var c=having(e.getId(),delta);if(c!=null&&c.jumped()&&!c.letBe()){float u=into(c,c.age(delta));if(u>CHOPS-CrimsonMoves.STRIKES-.05f&&u<CHOPS+FALL+.2f)return true;}
         return CrimsonCounterFx.black(e,delta)>.02f;
     }
-    /** (2.243.0) The light {@code e} is drawn in this frame, {@code own} what it would be: none while it is black in its impact frame. */
-    public static int light(Entity e,float delta,int own){return COUNTERS.isEmpty()||e==null?own:CrimsonCounterFx.dimmed(CrimsonCounterFx.black(e,delta),own);}
+    /** (2.243.0) The light {@code e} is drawn in this frame, {@code own} what it would be: none while it is black in its impact frame; (2.243.1) some of its own while it is flushed. */
+    public static int light(Entity e,float delta,int own){
+        if(COUNTERS.isEmpty()||e==null)return own;
+        float black=CrimsonCounterFx.black(e,delta);if(black>.01f)return CrimsonCounterFx.dimmed(black,own);
+        float flush=flush(e,delta);return flush<=.01f?own:CrimsonFlush.light(flush,own);
+    }
     /** (2.243.0) And what its body is drawn with this frame, {@code own} what it would be (what is not the world's own drawing of it stays so). */
     public static VertexConsumerProvider body(Entity e,float delta,VertexConsumerProvider own){
-        if(COUNTERS.isEmpty()||e==null||!(own instanceof VertexConsumerProvider.Immediate))return own;
-        float black=CrimsonCounterFx.black(e,delta);return black<=.01f?own:new CrimsonCounterFx.Black(own,black);
+        if(COUNTERS.isEmpty()||e==null||!(own instanceof VertexConsumerProvider.Immediate||own instanceof net.minecraft.client.render.OutlineVertexConsumerProvider))return own;
+        float black=CrimsonCounterFx.black(e,delta);if(black>.01f)return new CrimsonCounterFx.Black(own,black);
+        float flush=flush(e,delta);return flush<=.01f?own:new CrimsonFlush(own,flush,MinecraftClient.getInstance().gameRenderer.getCamera().getPitch());
+    }
+    /** (OverlayTextureMixin) */
+    public static void paintOverlay(net.minecraft.client.texture.NativeImage image){CrimsonFlush.paint(image);}
+    /**
+     * (2.243.1, the user: "근데 반격기인지 상대입장에서는 잘 안 보인다 몸이 순간적으로 연한붉은색으로 변하게 바꾸자") How long its
+     * user's body and King Crimson's take to turn pale red ({@link CrimsonFlush}) as it begins, how long it is at its
+     * strongest at first and how strong it is from then on; how soon it is gone as it fails (seconds): they are that for just
+     * as long as a blow would be caught.
+     */
+    static final float FLUSHES=.06f,FLARES=.16f,FLUSHED=.8f,PALES=.1f;
+    /** How flushed {@code e} is this frame (0 to 1): one whose T foresees, and their King Crimson. */
+    static float flush(Entity e,float delta){
+        if(e instanceof CrimsonPuppet p)return p.flush;
+        return e instanceof PlayerEntity?flush(e.getUuid(),delta):0;
+    }
+    static float flush(UUID id,float delta){var c=COUNTERS.get(id);return c==null?0:flush(c,c.age(delta));}
+    /** And {@code t} seconds on its clock: at once as it begins, once more to its strongest as the blow is caught, and gone by the time it erases time. */
+    static float flush(Counter c,float t){
+        float k=smooth(t/FLUSHES)*(1-(1-FLUSHED)*smooth((t-FLUSHES)/FLARES));
+        if(c.caught()&&t>=c.caughtAt){float v=t-c.caughtAt;return Math.max(k,StandPunch.kick(t,c.caughtAt,.1f))*(1-smooth((v-.05f)/(JUMPS-.06f)));}
+        return c.over()?k*(1-smooth((t-c.overAt)/PALES)):k;
     }
     /** (2.243.0) The auras {@code bearers} have this frame: none about whoever is black in its impact frame. */
     static List<StandAuraLayer.Bearer> auras(List<StandAuraLayer.Bearer> bearers,float delta){

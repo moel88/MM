@@ -23,6 +23,8 @@ final class CrimsonPuppet extends KingCrimsonEntity {
     boolean bodiless;
     /** How far what it does has its body glided from where it stands (blocks; KingCrimsonRenderer): its aura goes with it. */
     Vec3d off=Vec3d.ZERO;
+    /** (2.243.1) How flushed it is this frame (0 to 1): its user's T foresees ({@link CrimsonCounter#flush}). */
+    float flush;
     CrimsonPuppet(World world){super(KingCrimson.TYPE,world);setId(next--);}
     @Override public KingCrimsonLook look(float delta){return look;}
     @Override public boolean canHit(){return false;}

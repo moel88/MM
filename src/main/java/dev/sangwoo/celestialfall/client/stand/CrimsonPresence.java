@@ -148,7 +148,7 @@ public final class CrimsonPresence {
             if(apart){s.puppet.phantoms.clear();CrimsonBodies.stand(p,s.puppet,at);continue;}
             if(c.frustum()!=null&&!c.frustum().isVisible(bounds(s.puppet)))continue;
             s.drawn=true;
-            draw(s.puppet,at,yaw,delta,cam,c);
+            s.puppet.flush=CrimsonCounter.flush(s.owner,delta);draw(s.puppet,at,yaw,delta,cam,c);s.puppet.flush=0;
             drawn.add(new StandPresence.Drawn(s.puppet,p,delta));
             // coming out or going back: pale crimson afterimages where it was a moment ago (the same pose: GeckoLib poses a
             // body once a frame), its phantoms its own alone

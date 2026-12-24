@@ -61,7 +61,8 @@
     "StoneSeverLimbMixin",
     "StoneSeverPoseMixin",
     "WorldRendererAccess",
-    "ClonePushMixin"
+    "ClonePushMixin",
+    "OverlayTextureMixin"
   ],
   "injectors": {
     "defaultRequire": 1

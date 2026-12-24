@@ -72,7 +72,8 @@ public final class CrimsonBrow extends FeatureRenderer<AbstractClientPlayerEntit
         float skin=player.getEquippedStack(EquipmentSlot.HEAD).isEmpty()?4.5f:5.05f;
         matrices.push();getContextModel().head.rotate(matrices);
         var to=buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(WHITE));var m=matrices.peek().getPositionMatrix();var n=matrices.peek().getNormalMatrix();
-        int overlay=LivingEntityRenderer.getOverlay(player,0);
+        // (2.243.1: as they foresee their body is flushed, and it is not)
+        int overlay=counter!=null?CrimsonFlush.AS_IT_IS:LivingEntityRenderer.getOverlay(player,0);
         for(int row=0;row<ROWS;row++)for(int col=0;col<COLUMNS;col++){
             char at=at(row,col);if(at==0)continue;boolean eye=at=='E'||at=='G';
             for(int side=-1;side<=1;side+=2){

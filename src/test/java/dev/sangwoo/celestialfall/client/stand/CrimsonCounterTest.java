@@ -372,6 +372,69 @@ class CrimsonCounterTest {
         // half as black, half as much of it
         new CrimsonCounterFx.Corners(to,.5f).vertex(0,0,0).color(200,100,50,255).next();assertEquals(List.of("at","100 50 25 255","next"),got);
     }
+    /**
+     * (2.243.1, the user: "근데 반격기인지 상대입장에서는 잘 안 보인다 몸이 순간적으로 연한붉은색으로 변하게 바꾸자") Its user's body and
+     * King Crimson's are pale red for just as long as a blow would be caught, so that whoever faces them can tell: at once as
+     * it begins, their own again as soon as it fails, and before time jumps.
+     */
+    @Test void itsBodiesArePaleRedForAsLongAsTheyForesee(){
+        var c=counter();assertEquals(0,flush(c,0),0);assertTrue(FLUSHES<=4*FRAME,"in within a few frames");
+        assertEquals(1,flush(c,FLUSHES),1e-3,"strongest as it comes");
+        for(float t=FLUSHES;t<WINDOW+.3f;t+=FRAME)assertTrue(flush(c,t)>=FLUSHED-1e-3,"until the server's word is here, at "+t);
+        c.failed=true;c.overAt=WINDOW;
+        assertTrue(flush(c,WINDOW-.001f)>=FLUSHED-1e-3);assertEquals(0,flush(c,WINDOW+PALES),1e-6);assertTrue(PALES<FAILING/5,"it is seen to have failed while there is time to strike");
+        var caught=counter(.3f,JUMPS,CHOPS);float most=0;for(float t=.3f;t<.4f;t+=FRAME/2)most=Math.max(most,flush(caught,t));
+        assertTrue(most>FLUSHED+.05f,"once more as the blow is caught: "+most);
+        for(float t=.3f+JUMPS-.01f;t<3;t+=FRAME)assertEquals(0,flush(caught,t),1e-4,"its own by the time it is seen behind them, at "+t);
+        for(var each:new Counter[]{c,caught})for(float t=0;t<2;t+=FRAME)assertTrue(Math.abs(flush(each,t+FRAME)-flush(each,t))<.45f,"at "+t);
+    }
+    /** (2.243.1) Its red is pale and red in the shade as in the light, in rows of the overlay the game has nothing in; what shines of itself, and what is to stay as it is, does. */
+    @Test void thePaleRedIsPutOnAsTheGamePutsThatOfBeingHurt()throws Exception{
+        var rows=new java.util.HashSet<Integer>(List.of(net.minecraft.client.render.OverlayTexture.getV(true),net.minecraft.client.render.OverlayTexture.getV(false),CrimsonFlush.AS_IT_IS>>16));
+        assertEquals(3,rows.size());float last=0;
+        for(int i=0;i<CrimsonFlush.ROWS.length;i++){
+            assertTrue(CrimsonFlush.ROWS[i]>=0&&CrimsonFlush.ROWS[i]<16&&rows.add(CrimsonFlush.ROWS[i]),"a row of its own");
+            var c=CrimsonFlush.tone(i);assertTrue(c[0]>=.77f&&c[0]-c[1]>.4f&&c[0]-c[2]>.4f&&Math.abs(c[1]-c[2])<.08f,"red");
+            float light=c[0]+c[1]+c[2];assertTrue(light>last,"from its shade to its light");last=light;
+            if(i>=CrimsonFlush.ROWS.length/2)assertTrue(c[0]>.99f&&c[1]>.3f&&c[2]>.3f,"and pale wherever it is not in its shade");
+            assertEquals(255,CrimsonFlush.texel(i,0)>>>24,"none of it leaves a body's colour alone");
+            assertEquals(255*(1-CrimsonFlush.MOST),CrimsonFlush.texel(i,15)>>>24,1);
+            assertEquals(Math.round(255*c[0]),CrimsonFlush.texel(i,8)&255,"red is the lowest byte of a picture's colour");
+            // held, what they wear shows through it; as it comes it flares, paler, and never to white
+            int held=CrimsonFlush.texel(i,CrimsonFlush.column(FLUSHED)),most=CrimsonFlush.texel(i,15);
+            assertTrue((held>>>24)>60&&(held>>>24)<85&&(held>>8&255)==Math.round(255*c[1]),"held");
+            assertTrue((most>>8&255)>(held>>8&255)+20&&(most>>8&255)<165&&(most&255)>=(held&255),"at its strongest");
+        }
+        // a face turned up is in the light, one turned down in its shade, one turned to whoever looks between them
+        int up=order(CrimsonFlush.row(1,0,1,0)),facing=order(CrimsonFlush.row(0,1,1,0)),under=order(CrimsonFlush.row(-1,0,1,0));
+        assertTrue(up>facing&&facing>under&&up==CrimsonFlush.ROWS.length-1&&under<=1,under+" "+facing+" "+up);
+        // it shines a little of itself, and never as what shines in full does
+        int full=net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE,night=net.minecraft.client.render.LightmapTextureManager.pack(0,4);
+        assertNotEquals(full,CrimsonFlush.light(1,full));assertEquals(net.minecraft.client.render.LightmapTextureManager.pack(14,4),CrimsonFlush.light(1,night));
+        var got=new java.util.ArrayList<String>();
+        var to=new net.minecraft.client.render.VertexConsumer(){
+            @Override public net.minecraft.client.render.VertexConsumer vertex(double x,double y,double z){return this;}
+            @Override public net.minecraft.client.render.VertexConsumer color(int r,int g,int b,int a){got.add(r+" "+g+" "+b);return this;}
+            @Override public net.minecraft.client.render.VertexConsumer texture(float u,float v){return this;}
+            @Override public net.minecraft.client.render.VertexConsumer overlay(int u,int v){got.add(u+"/"+v);return this;}
+            @Override public net.minecraft.client.render.VertexConsumer light(int u,int v){return this;}
+            @Override public net.minecraft.client.render.VertexConsumer normal(float x,float y,float z){return this;}
+            @Override public void next(){}
+            @Override public void fixedColor(int r,int g,int b,int a){}
+            @Override public void unfixColor(){}
+        };
+        var flushed=new CrimsonFlush(layer->to,.8f,0).getBuffer(null);int column=CrimsonFlush.column(.8f),none=net.minecraft.client.render.OverlayTexture.DEFAULT_UV,hurt=net.minecraft.client.render.OverlayTexture.packUv(0,net.minecraft.client.render.OverlayTexture.getV(true));
+        flushed.vertex(0,0,0,1,1,1,1,0,0,none,night,0,1,0);assertEquals(List.of("255 255 255",column+"/"+CrimsonFlush.row(1,0,1,0)),got);got.clear();
+        flushed.vertex(0,0,0,1,1,1,1,0,0,hurt,night,0,1,0);assertEquals(column+"/"+CrimsonFlush.row(1,0,1,0),got.get(1),"over the red of being hurt");got.clear();
+        flushed.vertex(0,0,0,1,1,1,1,0,0,none,full,0,1,0);assertEquals("0/10",got.get(1),"its eyes");got.clear();
+        flushed.vertex(0,0,0,1,1,1,1,0,0,CrimsonFlush.AS_IT_IS,night,0,1,0);assertEquals("0/9",got.get(1),"the Epitaph on the brow");got.clear();
+        flushed.vertex(0,0,0).overlay(none).next();flushed.vertex(0,0,0).overlay(CrimsonFlush.AS_IT_IS).next();
+        assertEquals(List.of(column+"/"+CrimsonFlush.row(0,1,1,0),"0/9"),got);
+        assertTrue(read("client/stand/CrimsonPresence.java").contains("s.puppet.flush=CrimsonCounter.flush(s.owner,delta)"),"King Crimson as well");
+        assertTrue(read("client/stand/CrimsonBrow.java").contains("counter!=null?CrimsonFlush.AS_IT_IS:"));
+        assertTrue(Files.readString(Path.of("src/main/resources/celestialfall.client.mixins.json")).contains("OverlayTextureMixin"));
+    }
+    private static int order(int row){for(int i=0;i<CrimsonFlush.ROWS.length;i++)if(CrimsonFlush.ROWS[i]==row)return i;return -1;}
     /** (2.243.0) The number of what it did is out as all goes on through them, not over the line while all of it stops; and as long as any. */
     @Test void theNumberIsOutAsAllGoesOn()throws Exception{
         String text=read("client/kageno/HitFeedback.java");assertTrue(text.contains("CrimsonCounter.late(e,delta)")&&text.contains("if(late<0)continue;"));
