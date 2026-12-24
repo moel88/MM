@@ -333,4 +333,6 @@ public final class KingCrimsonRules {
     public static final double COUNTER_FAIL_SLOW=.8;
     /** How long it is on before a boss, whose mind is quicker than any hand, takes it in and holds back from it (ticks: a blow already begun then comes). */
     public static final int COUNTER_READ=3;
+    /** From how high up in the air whoever struck is set down on the ground as time jumps (blocks): past the highest any of them is flung by their own skill (Gold Experience's tree). */
+    public static final double COUNTER_LANDS=12;
 }

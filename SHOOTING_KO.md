@@ -928,6 +928,27 @@
 - 볼 것: 앞의 네 방은 휘두르는 모습이 다 보이고 마지막 방만 감은 모습에서 다음 프레임에 바로 꽂힌 모습인지, 그 자리에 붉은 분신이 남아 네모로 부서지는지, 맞은 몸이 방마다 다르게 꺾이는지, 궤적이 막대가 아니라 초승달로 보이는지, 쳐내는 분신이 사용자 몸에 가리지 않는지(사용자의 카메라와 비스듬한 카메라 모두), 화살이 사용자를 지나치지 않고 앞으로 튀는지(`log.txt`의 'arrow'), 멀리서 온 공격에 체력이 그대로인지(`log.txt`의 "the player's health").
 - 멀티플레이: `MP_ONLY=crimsonheavy python3 tools/kageno/mp/run_mp.py 폴더`(`MpClient.CRIMSONHEAVY_SCRIPT`, 버전을 올린 jar가 있어야 한다. 약 3분)와 `MP_ONLY=crimsonfar`(`MpClient.crimsonFars`: 캐릭터마다 멀리 닿는 기술을 E 도중에 한 번씩, 쳐내지 못하는 광역기로 카게노 H를 한 번, 그다음 E 없이 한 번씩. 약 5분). 뒤의 것은 서버 기록의 시전자 피해·붙잡힘(staggered·bound·weakened·held)과 시전자 화면의 'knocked away' 수를 함께 읽는다: E 도중에는 피해와 붙잡힘이 없고 수가 오르며, E 없이는 맞아야 한다(맞지 않으면 그 기술이 애초에 닿지 않은 것이라 확인이 안 된 것이다). 앞 기술의 여파(출혈·오염)가 섞이지 않게 E 도중의 것을 먼저 다 하고 E 없는 것을 뒤에 한다. 먼저 갖춰야 쓸 수 있는 기술은 앞줄에 'set'으로 갖춘다(크레이지 다이아몬드의 유리 조각은 피 묻히기와 수복 모드, 이소상의 회풍만검은 게이지와 H). 이소상의 검진이 남아 있을 때 H를 다시 누르면 새 검진이 아니라 마무리가 나가므로, 새로 깔 때는 이름 뒤에 '!'를 붙여 캐릭터를 새로 받게 한다. 고친 캐릭터만 다시 볼 때는 `MP_FAR=isosang,kageno`(E 도중과 E 없이 모두, 약 1~2분).
 
+### 킹 크림슨 T (2.242.0: 예지 반격)
+- 규칙은 `rules/king-crimson/t-counter.md`. 움직임과 이펙트이므로 영상을 보낸다. 2.242.0은 새 스킬이라 게임이 낸 소리(모드에 있던 녹음 넷)를 녹음해 넣었다. 숫자나 모션만 고치면 소리 없이 찍고, 사용자가 녹음을 보내 소리를 바꾸면 다시 넣는다. 서버 규칙과 네트워크가 바뀌면 멀티플레이로 확인한다.
+- 박자(항목의 틱): `KEY_Q@4`로 꺼내고 `KEY_T@38`이면 38~50틱이 예지다. 공격이 n틱에 닿으면 n+4에 시간이 날아가고 n+10에 손날이 꽂히고 n+14에 풀려나며, 맞은 사람은 n+30까지 엎어져 있다. 공격이 없으면 50틱에 실패하고 70틱에 풀려난다. 대역의 평타(`FAKEPRESS_M`)는 카게노가 6틱, 스타플래티나가 4틱 뒤, 스톤 프리의 강펀치(`FAKEPRESS_R`)는 8칸 밖에서 12틱 뒤, 스타플래티나의 비트다운(`FAKEPRESS_G`)은 26틱 뒤에 닿는다. 쿨타임을 목록에 보이려면 `cool=1`(없으면 끝난 줄이 겹쳐 두 줄로 보이기도 한다).
+- 상대는 스탠드가 없는 대역이 낫다(`fstand=kageno`, 마주 보게 `fturn=180`): 꺼낸 스탠드가 킹 크림슨이나 카메라 앞을 가린다. 앞에서 보는 카메라는 스탠드가 있는 상대의 몸속에 들어간다.
+- 새 명령(2.242.0): `FAKEPRESS_M@n`(대역이 플레이어 쪽으로 돌아서서 제 캐릭터의 평타를 한 번 친다). 때린 사람의 화면은 플레이어를 때리는 쪽으로 두고 대역이 T를 누르게 해서 찍는다(`stand=star_platinum;fstand=king_crimson`, `FAKEPRESS_T@38/CLICK@42`).
+- 로그(`log.txt`): 'crimson T at n: 시계, 공격이 온 때, 날아간 때, 꽂힌 때, 끝난 때, 실패, 상대의 번호 (자세의 수치), picture 그림의 때, shake 흔들림; server [단계, 시작, 온 틱, 날아간 틱, 꽂힌 틱, 실패한 틱, 다시 쓸 수 있는 틱, 상대] now 지금, health 체력, speed 빠르기'.
+- 2.242.0의 영상(실제 맵, `M`과 `F(스탠드,거리,길이)`는 위 E의 것과 같다. 끝은 모두 `UNFAKE@길이-1`):
+  - 준비(찍지 않음): `F(star_platinum,2.6,84);hud=1;dist=5;pitch=18;slows=0:2;save=0-1;then=FAKE@1/KEY_Q@4/KEY_T@30/FAKEPRESS_M@34`.
+  - 사용자의 화면과 쿨타임: `F(kageno,2.8,100);hud=1;dist=5;pitch=20;cool=1;slows=0:2/34:8;save=34-94;then=FAKE@1/KEY_Q@4/KEY_T@38/HEALTH@36/FAKEPRESS_M@41`.
+  - 옆에서: `F(kageno,2.8,96);hud=0;orbit=5/1.5/0/-80/2/0/1;fov=58;slows=0:2/34:8;save=34-90;then=…같음`.
+  - 때린 사람의 화면: `SUMMON;stand=star_platinum;$M;dummy=0;fstand=king_crimson;fname=Enemy;fskin=steve;fhp=350;fphys=1;cfw=2.8;len=94;hud=1;dist=5;pitch=16;cool=1;slows=0:2/34:8;save=34-88;then=FAKE@1/KEY_Q@4/FAKEPRESS_T@38/CLICK@42/HEALTH@36`.
+  - 8칸 밖 스톤 프리의 강펀치: `F(stone_free,8,90);hud=1;dist=5;pitch=16;cool=1;slows=0:2/34:8;save=34-80;then=FAKE@1/KEY_Q@4/FAKEPRESS_R@35/KEY_T@39/HEALTH@36`.
+  - 스타플래티나의 G: `F(star_platinum,2.8,104);hud=1;dist=5;pitch=22;cool=1;slows=0:2/22:8;save=22-88;then=FAKE@1/KEY_Q@4/FAKEPRESS_G@24/KEY_T@40/HEALTH@22`.
+  - 실패: `F(kageno,9,96);hud=1;dist=5;pitch=20;cool=1;slows=0:2/34:8;save=34-90;then=FAKE@1/KEY_Q@4/KEY_T@38/HEALTH@36/KEYDOWN_W@52/CLICK@56/KEYDOWN_E@60/KEYUP_E@64/KEYUP_W@88`.
+  - 앞에서 본 자세(확인만): `F(kageno,2.8,78);hud=0;orbit=3.2/1.5/0/150/.2/0/1.15;fov=50;slows=0:2/36:7;save=37-50;then=FAKE@1/KEY_Q@4/KEY_T@38/FAKEPRESS_M@43`. 엎어진 몸(확인만): `F(star_platinum,2.8,88);hud=0;orbit=3.3/1.1/0/-62/3.1/0/.55;fov=52;slows=0:2/48:8;save=50-84`.
+- 볼 것: 예지 동안 킹 크림슨의 눈이 주먹에 가리지 않는지, 이마의 에피타프가 이마에 있는지(머리 위가 아니라), 바닥의 네모가 0.6초에 맞춰 닫히는지, 시간이 날아가는 그림이 걷히는 순간에 손날이 내려오는지(그림에 가리면 안 된다), 엎어진 몸이 바닥에서 뜨거나 박히지 않는지, 일어나는 몸이 튀지 않는지, 때린 사람의 카메라가 제 목덜미를 보다가 매끄럽게 등 뒤로 돌아오는지, 실패한 동안 걷기 말고 아무것도 나가지 않는지.
+- 멀티플레이(버전을 올린 jar가 있어야 한다. 도는 동안 다른 무거운 일을 하지 않는다):
+  - 규칙: `MP_ONLY=crimsoncounter python3 tools/kageno/mp/run_mp.py 폴더`(`MpClient.CRIMSONCOUNTER_SCRIPT`, 약 3분). 넣은 채·실패·쿨타임·맨손 평타·C 회피·여러 스탠드의 스킬·카게노 R과 H·이소상 R과 G·주인 없는 화살·활·300ms 늦은 연결.
+  - 모든 공격: `MP_ONLY=crimsoncounters`(캐릭터 전부 약 8분. `MP_FAR=isosang,kageno`처럼 몇만 돌릴 수 있다). `MpClient.crimsonCounters`의 `cases`를 차례로, 공격 하나를 T 없이 한 번 맞아 닿는 때를 재고(정해 둔 때 `@n`이 있으면 그것) 다음에는 그 6틱 앞에 T를 눌러 받는다. 접속자 `caster`의 `log.txt`에 공격마다 한 줄 'CASE 캐릭터 거리 키: 받은 때, 손날이 꽂힌 때, 두 사람이 잃은 체력'이 남는다(`grep CASE 폴더/caster/log.txt`): 'caught …'이고 'the caster lost 0.0, the watcher 20.0'이면 된다. `!`가 붙은 것은 반격할 수 없는 궁극기라 실패하거나 시작하지 못해야 한다.
+  - 새 캐릭터나 새 공격을 만들면 `cases`에 한 줄을 더해 본다. 'did nothing before'가 나오면 그 공격 자체가 닿지 않은 것(거리·준비·쉬는 시간)이니 줄을 고친다. 검진 위의 이소상은 자리를 옮길 수 없으므로 거리에 `^`를 붙여 사용자를 그 앞에 세운다.
+
 ### 스탠드 아우라 (2.233.0: 스탠드마다 다른 아우라, 2.234.0: 킹 크림슨의 것. 그 전의 모습들의 촬영은 `DEV_HISTORY_KO.md`의 2.191.0~2.196.0)
 - 규칙은 `rules/stands/aura.md`. 움직이는 이펙트이므로 영상을 보낸다. 소리는 없다. 서버 규칙과 네트워크가 바뀌지 않으면 멀티플레이는 하지 않는다.
 - **실험실** (`tools/stand/aura_lab/`): 고치는 동안에는 게임을 한 번 켜 두고 셰이더만 다시 읽혀 사진을 몇 초 만에 찍는다. 화면은 실제 게임이지만 시계를 손으로 놓으므로, 보내는 영상은 아래의 촬영으로 따로 찍는다.

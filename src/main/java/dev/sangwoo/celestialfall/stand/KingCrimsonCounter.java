@@ -237,9 +237,10 @@ public final class KingCrimsonCounter {
         s.own=e instanceof ServerPlayerEntity&&!(e instanceof BossPlayer);
         // (King Crimson's own clone of its user is moved nowhere: its hand strikes it, KingCrimsonClone.takes)
         boolean clone=KingCrimsonClone.away(e);
-        Vec3d stood=e.getPos();float faced=KingCrimsonErase.faces(e);
-        s.spot=clone?stood:KingCrimsonErase.ground(s.world,e,stood);
-        var place=KingCrimsonErase.place(p,e,s.spot,faced,s.from);
+        Vec3d stood=e.getPos(),down=GoldExperienceTree.comesDown(e);float faced=KingCrimsonErase.faces(e);
+        // (off their feet, up in the air even, they have come down by the time that is left)
+        s.spot=clone?stood:KingCrimsonErase.ground(s.world,e,down==null?stood:down,COUNTER_LANDS);
+        var place=down==null?KingCrimsonErase.place(p,e,s.spot,faced,s.from):KingCrimsonErase.clearOfTree(p,e,s.spot,faced,s.from);
         s.to=place.to();s.yaw=place.yaw();s.lookYaw=place.lookYaw();s.lookPitch=place.lookPitch();
         s.phase=3;s.jumped=now;
         boolean turned=Math.abs(MathHelper.wrapDegrees(s.yaw-faced))>.01f;

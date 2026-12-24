@@ -93,7 +93,7 @@ public final class GoldExperienceTree {
     }
     private record Reflect(GoldTreeEntity tree,ServerPlayerEntity maker,LivingEntity striker,float amount){}
     /** One flung up: spared the fall's harm until they have stood on the ground again a moment (or until). */
-    private static final class Leap {final long until;boolean left;int grounded;Leap(long until){this.until=until;}}
+    private static final class Leap {final long until;final Vec3d from;final float yaw;boolean left;int grounded;Leap(long until,Vec3d from,float yaw){this.until=until;this.from=from;this.yaw=yaw;}}
     private static final Map<UUID,State> STATES=new HashMap<>();
     private static final List<Grown> TREES=new ArrayList<>();
     private static final List<Reflect> REFLECTS=new ArrayList<>();
@@ -141,6 +141,28 @@ public final class GoldExperienceTree {
     public static boolean spared(LivingEntity e){
         if(e==null||LEAPS.isEmpty()||e.getWorld().isClient)return false;
         var l=LEAPS.get(e.getUuid());return l!=null&&e.getWorld().getTime()<=l.until;
+    }
+    /**
+     * (2.242.0) Where one its tree has flung up comes down (null: they are not up there): on the ground TREE_AHEAD on the way
+     * they faced, or as near to that as there is ground to stand on with nothing in the way. For what has them down at once
+     * (KingCrimsonCounter).
+     */
+    static Vec3d comesDown(LivingEntity e){
+        if(!spared(e))return null;
+        var l=LEAPS.get(e.getUuid());if(l.left&&l.grounded>0)return null;
+        Vec3d up=new Vec3d(0,1.2,0),f=Vec3d.fromPolar(0,l.yaw);var world=e.getWorld();
+        for(double far=TREE_AHEAD;far>0;far-=.5){
+            double x=l.from.x+f.x*far,z=l.from.z+f.z*far,y=dev.sangwoo.celestialfall.xchara.SlamGround.floor(world,e,x,z,l.from.y+1.1,l.from.y-4);
+            if(Double.isNaN(y))continue;
+            Vec3d at=new Vec3d(x,y,z);
+            if(world.raycast(new RaycastContext(l.from.add(up),at.add(up),RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,e)).getType()==HitResult.Type.MISS)return at;
+        }
+        return l.from;
+    }
+    /** (2.242.0) Whether a tree stands less than {@code near} blocks from {@code at} (its trunk is no block: what looks for a place has to ask). */
+    static boolean stands(ServerWorld world,Vec3d at,double near){
+        for(var g:TREES)if(g.world==world&&!g.tree.isRemoved()&&Math.abs(g.tree.getY()-at.y)<g.tree.getHeight()&&Math.hypot(g.tree.getX()-at.x,g.tree.getZ()-at.z)<near)return true;
+        return false;
     }
 
     private static boolean may(ServerPlayerEntity p,State s,long now){
@@ -293,7 +315,7 @@ public final class GoldExperienceTree {
         // its user flung up off it: high, on the way they faced, and spared the fall
         double[] leap=treeLeap();Vec3d f=Vec3d.fromPolar(0,s.yaw);
         p.setVelocity(f.x*leap[0],leap[1],f.z*leap[0]);p.velocityModified=true;p.fallDistance=0;
-        LEAPS.put(p.getUuid(),new Leap(now+TREE_SPARED));
+        LEAPS.put(p.getUuid(),new Leap(now+TREE_SPARED,at,s.yaw));
         send(p,s,BURST,now,struck,guarded,0,false);
     }
 

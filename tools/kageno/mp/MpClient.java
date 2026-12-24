@@ -1486,12 +1486,12 @@ public final class MpClient implements ClientModInitializer {
         // is to meet of Stone Free's is its thread, not the cut a second later)
         String[] cases={"none 2.6 M1 #90",
             "star_platinum 2.6 M1 #90","= 2.6 E+24","= 2.6 R","= 4.9 T","= 2.9 Y+24 @8","= 2.6 G @26",
-            "gold_experience 2.6 M1 #90","= 2.6 E+24","= 2.6 R #150","= 2.6 G @26",
+            "gold_experience 2.6 M1 #90","= 2.6 E+24","= 2.6 R #150","= 2.6 G @26","= 2.6 T @8","= 4 H @10",
             "crazy_diamond 2.6 M1 #90","= 2.6 E+24","= 2.6 R","= 4.9 T #90","= 2.6 G @26","= 3.5 H #130",
-            "stone_free 2.6 M1 #90","= 2.6 E+24","= 8 R","= 8 T @8","= 8 T+14 @14","= 2.6 G @26",
+            "stone_free 2.6 M1 #90","= 2.6 E+24","= 8 R","= 8 T @8","= 8 T+14 @10","= 2.6 G @26",
             "kageno 2.6 M1 #90","= 3 E #96","= 5 R #96","= 4 T #90","= 6 T+12 #90","= 3 Y #90","= 4 H @11 !",
             // (T, Y and the volley only on her formation, whose first blow at her she is moved out of; G holds whom it is for from its glow on)
-            "isosang 2.6 M1 #90","= 4 R","= 8 H @16","= 8^ M1 @22","= 8^ T @5","= 8^ Y @4","= 8^ H @60 !","isosang 8 G @13 !",
+            "isosang 2.6 M1 #90","= 4 R","= 8 H @16","= 8^ M1 @22","= 8^ T @5","= 8^ Y @12","= 8^ H @60 !","isosang 8 G @13 !",
             "x_chara 2.6 M1 #90","= 3 E","= 3 R #230","= 8 T #90","= 8 Y","= 6 G @68 v55","x_chara 8 Q set","= 8 T @15","= 8 Y @7","= 8 R","= 4 G @18",
             "samurai 5 G @20",
             "king_crimson 2.6 M1 #90","= 2.6 E+40","= 2.6 R #130","= 6 R+14 #200","= 5 H @2"};

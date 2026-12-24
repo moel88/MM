@@ -61,6 +61,16 @@ class KingCrimsonCounterTest {
         for(String each:new String[]{"KagenoManager.frozen(p)","SpellManager.isCasting(","AtomicManager.isCasting(","HeavenManager.isCasting(","StarPlatinumBeatdown.involved(p)","IsosangAttack.casting(p)","XCharaUltimate.involved(p)","SamuraiUltimate.involved(p)"})assertTrue(staged.contains(each),each);
         assertFalse(staged.contains("KagenoManager.busy"));
     }
+    /** Whoever struck from up in the air has come down by the time that is left, Gold Experience's user flung up by their own tree too (where that leap ends, not in its trunk), and its user is not put by that trunk either. */
+    @Test void whoStruckFromUpInTheAirIsDownAgain()throws Exception{
+        assertTrue(COUNTER_LANDS>dev.sangwoo.celestialfall.stand.GoldExperienceRules.TREE_RISE+2,"higher than anyone is flung by a skill of their own: "+COUNTER_LANDS);
+        String jump=method(counter(),"private static void jump("),erase=read("stand/KingCrimsonErase.java");
+        assertTrue(jump.contains("down=GoldExperienceTree.comesDown(e)")&&jump.contains("s.spot=clone?stood:KingCrimsonErase.ground(s.world,e,down==null?stood:down,COUNTER_LANDS);"));
+        assertTrue(jump.contains("down==null?KingCrimsonErase.place(p,e,s.spot,faced,s.from):KingCrimsonErase.clearOfTree(p,e,s.spot,faced,s.from)"));
+        // (any place, if there is none clear of it; R's and H's are chosen as they were)
+        assertTrue(method(erase,"static Place clearOfTree(").contains("return place(p,e,spot,yaw,from);"));
+        assertFalse(method(erase,"static Place place(ServerPlayerEntity").contains("TREE_CLEAR"));
+    }
     /** "매우 강력한 궁극기는 반격 못 함 아케노 G H와 이소상 G같은 것들": Kageno's Atomic and his H, Lee So-sang's G; and those as great (mine): her formation's end, X Chara's H, which only the boss has. */
     @Test void theGreatestUltimatesGoThroughIt()throws Exception{
         String beyond=method(counter(),"private static boolean beyond(");

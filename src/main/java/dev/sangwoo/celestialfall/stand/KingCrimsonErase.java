@@ -87,6 +87,8 @@ public final class KingCrimsonErase {
     private static final double FAR=24;
     /** Its user's places behind whom it is for: how far behind them and how far to their left (blocks), the first there is room at. */
     private static final double[][] PLACES={{BEHIND,BESIDE},{BEHIND,-BESIDE},{1.6,.85},{1.6,-.85},{2.4,.6},{2.4,-.6},{1.25,1},{1.25,-1}};
+    /** (2.242.0) How near the trunk of a tree of Gold Experience's just burst up none of those places is, if there is another (blocks). */
+    private static final double TREE_CLEAR=3;
     /** With no room behind them, they are turned by the least of these that gives some (degrees). */
     private static final float[] TURNS={0,35,-35,70,-70,105,-105,140,-140,180};
     private static final Random RANDOM=new Random();
@@ -294,8 +296,10 @@ public final class KingCrimsonErase {
         e.refreshPositionAndAngles(at.x,at.y,at.z,yaw,e.getPitch());e.setHeadYaw(yaw);e.setBodyYaw(yaw);
     }
     /** The ground under {@code at} for {@code e} (a few blocks down at most, a step up), or {@code at} itself if there is none. */
-    static Vec3d ground(ServerWorld world,LivingEntity e,Vec3d at){
-        double y=SlamGround.floor(world,e,at.x,at.z,at.y+.6,at.y-4);
+    static Vec3d ground(ServerWorld world,LivingEntity e,Vec3d at){return ground(world,e,at,4);}
+    /** The same, {@code far} blocks down at most. */
+    static Vec3d ground(ServerWorld world,LivingEntity e,Vec3d at,double far){
+        double y=SlamGround.floor(world,e,at.x,at.z,at.y+.6,at.y-far);
         return Double.isNaN(y)?at:new Vec3d(at.x,y,at.z);
     }
     /** One of what they can do, each as likely as the others: a skill of theirs, a way gone, a guard put up. */
@@ -332,7 +336,7 @@ public final class KingCrimsonErase {
             double a=from+Math.PI*2*(i*7%16)/16;
             Vec3d at=walks(s,e,start,Math.cos(a),Math.sin(a),far);
             if(at==null)continue;
-            if(behind(s.world,s.user,e.getHeight(),at,s.yaw)!=null){s.spot=at;return true;}
+            if(behind(s.world,s.user,e.getHeight(),at,s.yaw,0)!=null){s.spot=at;return true;}
             if(second==null)second=at;
         }
         if(second==null)return false;
@@ -365,12 +369,24 @@ public final class KingCrimsonErase {
     record Place(Vec3d to,float yaw,float lookYaw,float lookPitch){}
     /** That place for {@code p} behind {@code e} standing at {@code spot} the way {@code yaw}; {@code from}, where they are, if there is room for none. */
     static Place place(ServerPlayerEntity p,LivingEntity e,Vec3d spot,float yaw,Vec3d from){
-        Vec3d to=from;
         for(float turn:TURNS){
-            var at=behind(p.getServerWorld(),p,e.getHeight(),spot,yaw+turn);
-            if(at==null)continue;
-            to=at;yaw=MathHelper.wrapDegrees(yaw+turn);break;
+            var at=behind(p.getServerWorld(),p,e.getHeight(),spot,yaw+turn,0);
+            if(at!=null)return placed(p,e,spot,MathHelper.wrapDegrees(yaw+turn),at);
         }
+        return placed(p,e,spot,yaw,from);
+    }
+    /**
+     * (2.242.0) The same behind one whose own tree has just burst up by them (Gold Experience's H): clear of its trunk, which
+     * is no block and would stand before their eyes, if there is any such place.
+     */
+    static Place clearOfTree(ServerPlayerEntity p,LivingEntity e,Vec3d spot,float yaw,Vec3d from){
+        for(float turn:TURNS){
+            var at=behind(p.getServerWorld(),p,e.getHeight(),spot,yaw+turn,TREE_CLEAR);
+            if(at!=null)return placed(p,e,spot,MathHelper.wrapDegrees(yaw+turn),at);
+        }
+        return place(p,e,spot,yaw,from);
+    }
+    private static Place placed(ServerPlayerEntity p,LivingEntity e,Vec3d spot,float yaw,Vec3d to){
         float[] looks=gaze(p,e,spot,yaw,to);
         return new Place(to,yaw,looks[0],looks[1]);
     }
@@ -382,10 +398,10 @@ public final class KingCrimsonErase {
         return new float[]{flat<1e-3?yaw:MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(-dx,dz))),
             (float)MathHelper.clamp(-Math.toDegrees(Math.atan2(dy,Math.max(.5,flat))),-30,30)};
     }
-    /** A place for {@code p} behind one {@code high} blocks tall standing at {@code spot} the way {@code yaw}, on the ground about as high and in sight of them, or null. */
-    private static Vec3d behind(ServerWorld world,ServerPlayerEntity p,double high,Vec3d spot,float yaw){
+    /** A place for {@code p} behind one {@code high} blocks tall standing at {@code spot} the way {@code yaw}, on the ground about as high and in sight of them ({@code tree} blocks or more from any tree of Gold Experience's), or null. */
+    private static Vec3d behind(ServerWorld world,ServerPlayerEntity p,double high,Vec3d spot,float yaw,double tree){
         Vec3d f=Vec3d.fromPolar(0,yaw);
-        for(double[] o:PLACES){var at=at(world,p,high,spot,f,o);if(at!=null)return at;}
+        for(double[] o:PLACES){var at=at(world,p,high,spot,f,o);if(at!=null&&!(tree>0&&GoldExperienceTree.stands(world,at,tree)))return at;}
         return null;
     }
     /** The place {@code o} (one of PLACES) behind one {@code high} blocks tall standing at {@code spot} facing {@code f}, on the ground about as high and in sight of them, or null: no room there. */
