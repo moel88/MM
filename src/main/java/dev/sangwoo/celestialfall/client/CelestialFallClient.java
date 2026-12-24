@@ -38,7 +38,6 @@ public final class CelestialFallClient implements ClientModInitializer {
         dev.sangwoo.celestialfall.client.stand.CrazyDiamondRenderer.initialize();
         dev.sangwoo.celestialfall.client.stand.StoneFreeRenderer.initialize();
         dev.sangwoo.celestialfall.client.stand.KingCrimsonRenderer.initialize();
-        // (before the auras: they are drawn round the phantoms' stands over them)
         dev.sangwoo.celestialfall.client.stand.StandPhantoms.initialize();
         dev.sangwoo.celestialfall.client.stand.StandPresence.initialize();
         dev.sangwoo.celestialfall.client.stand.GoldPresence.initialize();
@@ -61,7 +60,7 @@ public final class CelestialFallClient implements ClientModInitializer {
         // (2.212.0) its G, the beatdown, and its painted backdrops
         dev.sangwoo.celestialfall.client.stand.StoneBeatdown.initialize();dev.sangwoo.celestialfall.client.stand.StoneStage.initialize();
         // (2.235.0) King Crimson's R, tapped and held
-        dev.sangwoo.celestialfall.client.stand.CrimsonPunch.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonErase.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonWound.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonEraseHud.initialize();
+        dev.sangwoo.celestialfall.client.stand.CrimsonPunch.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonErase.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonHeavy.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonWound.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonEraseHud.initialize();
         // (2.236.0) its Y, the time erased with its clone left standing: the world breaking up into space, and the bodies in it (after the stands, above)
         dev.sangwoo.celestialfall.client.stand.CrimsonClone.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonVoid.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonBodies.initialize();dev.sangwoo.celestialfall.client.stand.CrimsonRush.initialize();
         // (2.239.0) its H, the Epitaph: who looks into the future, whom it has out of their own hands, and the phantoms of the moment to come

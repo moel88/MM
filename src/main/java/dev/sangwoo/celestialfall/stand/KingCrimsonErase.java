@@ -285,7 +285,7 @@ public final class KingCrimsonErase {
         send(s,JUMPED,DONE,now);
     }
     /** {@code e} is there at once: a player looking as they look (unless they were {@code turned}: then the way they are). */
-    private static void put(LivingEntity e,Vec3d at,float yaw,boolean turned){
+    static void put(LivingEntity e,Vec3d at,float yaw,boolean turned){
         if(e instanceof ServerPlayerEntity v&&!(e instanceof BossPlayer)){
             if(turned){v.networkHandler.requestTeleport(at.x,at.y,at.z,yaw,v.getPitch());v.setHeadYaw(yaw);v.setBodyYaw(yaw);}
             else v.networkHandler.requestTeleport(at.x,at.y,at.z,v.getYaw(),v.getPitch(),EnumSet.of(PositionFlag.X_ROT,PositionFlag.Y_ROT));

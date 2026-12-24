@@ -1748,6 +1748,8 @@ public final class SkillShots implements ClientModInitializer {
             fake.setVelocity(net.minecraft.util.math.Vec3d.ZERO);fake.setPosition(fake.getX(),crimsonFloor+up,fake.getZ());fake.setOnGround(up<=0);
         });
     }
+    /** (2.241.0) What "HEALTH@n" told last. */
+    private String healthTold="";
     /** (2.239.0) The stand-ins beside the first ("more="). */
     private final List<net.minecraft.server.network.ServerPlayerEntity> others=new ArrayList<>();
     /** A second player of {@code stand}, {@code ahead} of the player and {@code side} to their right ("FAKE@n": facing the way the player comes from; "MORE@n", {@code turned}: facing the player). On the server's thread. */
@@ -1764,7 +1766,7 @@ public final class SkillShots implements ClientModInitializer {
         var to=p.getPos().add(f.multiply(ahead)).add(right.multiply(side));var d=p.getPos().subtract(to);float yaw=(turned?(float)Math.toDegrees(Math.atan2(-d.x,d.z)):p.getYaw()+180)+(float)opt("fturn",0);
         fake.refreshPositionAndAngles(to.x,p.getY(),to.z,yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);
         // (2.173.0) a stand that comes out by Q is out (Star Platinum's, Gold Experience's, Crazy Diamond's)
-        ((StandHolder)fake).botand$setStand(stand);((StandHolder)fake).botand$setStandOut(stand.equals("star_platinum")||stand.equals("gold_experience")||stand.equals("crazy_diamond")||stand.equals("king_crimson"));
+        ((StandHolder)fake).botand$setStand(stand);((StandHolder)fake).botand$setStandOut(stand.equals("star_platinum")||stand.equals("gold_experience")||stand.equals("crazy_diamond")||stand.equals("stone_free")||stand.equals("king_crimson"));
         // (2.239.0) Kageno's attacks ask what character its progress says it has (ProgressManager.canUseKageno), not the stand it holds
         if(stand.equals("kageno"))ProgressManager.set(fake,new ProgressProfile(1,0,0,"kageno",0,0));
         // (2.177.0) "fhp": its health (a fake player has 20: Crazy Diamond's beatdown would kill it, not lock it in the rock), and it can be struck
@@ -2449,6 +2451,33 @@ public final class SkillShots implements ClientModInitializer {
                                 Math.hypot(mc.player.getX()-form.centre().x,mc.player.getZ()-form.centre().z),age,swing.age(0)/20f,dev.sangwoo.celestialfall.client.isosang.IsosangClient.nightShown(swing.id())));}
                         continue;}
                     if(what.equals("FAKEH")){if(age==at)server(p->{boolean ok=fakePlayer!=null&&dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.request(fakePlayer);log.append("  fake H ").append(ok?"at ":"refused at ").append(age).append('\n');});continue;}
+                    // (2.241.0) "FAKEPRESS_T@n" (any of E R T Y G H Z Q): the stand-in turns to the player and presses that key of
+                    // its character's as a player's client does (the engine's one way in for everyone's skills: Attacks.skill),
+                    // "FAKEUP_T@n" lets it go ("fflags": 0 tapped, 1 held). "ARROW@n": an arrow is shot at the player's chest, from
+                    // the stand-in's hands, or without one from "ard" (10) blocks ahead of them and "arr" (0) to their right, "arv"
+                    // (2.4) fast; where it is is logged for 16 ticks, and whose
+                    if(what.startsWith("FAKEPRESS_")||what.startsWith("FAKEUP_")){if(age==at)server(p->{var fake=fakePlayer;boolean ok=false,up=what.startsWith("FAKEUP_");
+                            int code="ERTYGHZQ".indexOf(what.charAt(what.length()-1))+1;
+                            if(fake!=null&&code>0){var d=p.getPos().subtract(fake.getPos());float yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z));
+                                fake.refreshPositionAndAngles(fake.getX(),fake.getY(),fake.getZ(),yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);
+                                var s=dev.sangwoo.celestialfall.engine.Attacks.skill(fake,code);long now=p.getWorld().getTime();
+                                var took=s==null?null:dev.sangwoo.celestialfall.engine.Attacks.skill(fake,s,up,code,(int)opt("fflags",0),new byte[0],0,now,now);ok=took!=null&&took.ok();}
+                            log.append("  fake ").append(what).append(ok?" at ":" refused at ").append(age).append(String.format(Locale.ROOT," (the player's health %.1f)%n",p.getHealth()));});continue;}
+                    // "HEALTH@n": the player's health and what they last were struck by, told whenever it is another, for 80 ticks
+                    if(what.equals("HEALTH")){if(age>=at&&age<=at+80)server(p->{float hp=p.getHealth();boolean still=dev.sangwoo.celestialfall.combat.HitStun.stunned(p)||dev.sangwoo.celestialfall.combat.CombatManager.actionLocked(p);
+                            String told=String.format(Locale.ROOT,"the player's health %.1f%s",hp,still?", held":"");if(!told.equals(healthTold)){healthTold=told;log.append("  at ").append(age).append(": ").append(told).append('\n');}});continue;}
+                    if(what.equals("ARROW")){if(age>=at&&age<=at+16)server(p->{
+                            if(age==at){
+                                var f=net.minecraft.util.math.Vec3d.fromPolar(0,p.getYaw());var right=new net.minecraft.util.math.Vec3d(-f.z,0,f.x);
+                                var from=fakePlayer!=null?fakePlayer.getPos().add(0,1.4,0):p.getPos().add(f.multiply(opt("ard",10))).add(right.multiply(opt("arr",0))).add(0,1.4,0);
+                                var way=p.getPos().add(0,1.2,0).subtract(from);var arrow=new net.minecraft.entity.projectile.ArrowEntity(p.getWorld(),from.x,from.y,from.z);
+                                if(fakePlayer!=null)arrow.setOwner(fakePlayer);
+                                arrow.setVelocity(way.x,way.y+way.horizontalLength()*.03,way.z,opt("arv",2.4f),0);p.getWorld().spawnEntity(arrow);
+                            }
+                            for(var a:p.getWorld().getEntitiesByClass(net.minecraft.entity.projectile.ArrowEntity.class,p.getBoundingBox().expand(24),a->true)){
+                                var d=a.getPos().subtract(p.getPos());log.append(String.format(Locale.ROOT,"  arrow %d at %d: (%.2f, %.2f, %.2f) from the player, going %.2f a tick, %s; the player's health %.1f%n",a.getId(),age,d.x,d.y,d.z,a.getVelocity().length(),
+                                    a.getOwner()==null?"no one's":a.getOwner()==p?"the player's":"the stand-in's",p.getHealth()));}
+                        });continue;}
                     // (2.173.0) "FAKET@n": the fake Crazy Diamond user ("fstand=crazy_diamond"), turned on the player, presses T
                     // by the real rules (CrazyDiamondBlood.request): its blood splashed on the player as on anyone, the
                     // player's screen covered with it as the one struck (the server keeps a stand-in's T as it keeps a boss's)

@@ -202,8 +202,11 @@ public final class CooldownHud {
         // its rush (2.57.0): from when it is over (the server's ready tick, told as it ends)
         // ((2.170.0) and Crazy Diamond's: its own name; (2.199.0) and Stone Free's)
         boolean stone="stone_free".equals(stand);
-        long barrage=star||gold||diamond||stone?dev.sangwoo.celestialfall.client.stand.StandRush.ready(p.getUuid()):0;
-        if(barrage!=barrageSeen){show(BARRAGE,gold?MUDA:diamond?DORA:stone?STONE_RUSH:barrageName(),barrage-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.RUSH_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.RUSH_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.RUSH_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.RUSH_COOLDOWN,now);barrageSeen=barrage;}
+        // ((2.241.0) and King Crimson's E, its heavy blows: from when they are over)
+        boolean crimson="king_crimson".equals(stand);
+        if(!crimson)dev.sangwoo.celestialfall.client.stand.CrimsonHeavy.forget(p.getUuid());
+        long barrage=star||gold||diamond||stone?dev.sangwoo.celestialfall.client.stand.StandRush.ready(p.getUuid()):crimson?dev.sangwoo.celestialfall.client.stand.CrimsonHeavy.ready(p.getUuid()):0;
+        if(barrage!=barrageSeen){show(BARRAGE,gold?MUDA:diamond?DORA:stone?STONE_RUSH:crimson?HEAVY_BLOWS:barrageName(),barrage-time,crimson?dev.sangwoo.celestialfall.stand.KingCrimsonRules.HEAVY_COOLDOWN:gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.RUSH_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.RUSH_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.RUSH_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.RUSH_COOLDOWN,now);barrageSeen=barrage;}
         // its heavy punch (2.59.0): from when it is over, or stopped short (the server's ready tick, told with each of its punches' news)
         // (2.148.0) the heavy punch's box is Gold Experience's overdrive's too (its own name and length)
         if(!gold)dev.sangwoo.celestialfall.client.stand.GoldPunch.forget(p.getUuid());
@@ -212,7 +215,6 @@ public final class CooldownHud {
         // (2.200.0) and Stone Free's R's, its strong punch on a string (the user's word for it, "강펀치": the box's own name; its own length)
         if(!stone)dev.sangwoo.celestialfall.client.stand.StonePunch.forget(p.getUuid());
         // (2.235.0) and King Crimson's R's, tapped or held: one cooldown, named for the one last used (its own length)
-        boolean crimson="king_crimson".equals(stand);
         if(!crimson)dev.sangwoo.celestialfall.client.stand.CrimsonPunch.forget(p.getUuid());
         long heavy=star?dev.sangwoo.celestialfall.client.stand.StandAttack.heavyReady(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldPunch.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondPunch.ready(p.getUuid())
             :stone?dev.sangwoo.celestialfall.client.stand.StonePunch.ready(p.getUuid()):crimson?dev.sangwoo.celestialfall.client.stand.CrimsonPunch.ready(p.getUuid()):0;
@@ -383,6 +385,8 @@ public final class CooldownHud {
         // (2.208.0) and the time stop's box its H's, the net drawn tight; (2.212.0) the beatdown's its G's
         if((slot==TIME_STOP||slot==BEATDOWN)&&"stone_free".equals(stand))return true;
         if(slot==STONE_SEW)return "stone_free".equals(stand);
+        // (2.241.0) the rush's box King Crimson's E's, its heavy blows
+        if(slot==BARRAGE&&"king_crimson".equals(stand))return true;
         // (2.235.0) the heavy punch's box King Crimson's R's, tapped or held
         // (2.236.0) and the inhale's its Y's, its clone
         // (2.239.0) and the time stop's its H's, the Epitaph
@@ -419,6 +423,8 @@ public final class CooldownHud {
     static final String STONE_SEVER="절단";
     /** King Crimson's R held in the list (2.235.0): the heavy punch's box, which tapped it goes by the box's own name, named for what it does. */
     static final String TIME_ERASED="시간 삭제";
+    /** (2.241.0) King Crimson's E in the rush's box: its heavy blows, one after another. */
+    static final String HEAVY_BLOWS="연속 강타";
     /** (2.236.0) King Crimson's Y in the inhale's box: its user's clone, left standing in the time they erase. */
     static final String CLONE_LEFT="분신";
     /** (2.239.0) King Crimson's H in the time stop's box: the Epitaph on its user's brow (the user's word for it: "H 에피타프"). */

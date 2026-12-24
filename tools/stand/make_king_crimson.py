@@ -312,6 +312,126 @@ POSES = {
         'right_leg': {'rot': (36, 0, 7)}, 'right_shin': {'rot': (30, 0, 0)},
         'left_leg': {'rot': (-98, -40, -6)}, 'left_shin': {'rot': (136, 0, 0)},
     },
+    # ---- the heavy blows (2.241.0, E held): each one's follow-through is the next one's winding up. The first is wound up as
+    # R's is (r_coil); it lands: a straight right into the belly, its shoulder behind it
+    'h1_hit': {
+        'root': {'pos': (0, -2.6, 0)},
+        'hips': {'rot': (14, -12, 0)}, 'torso': {'rot': (11, -7, 0)}, 'chest': {'rot': (9, -15, 0)},
+        'head': {'gaze': (5, 0, 0)},
+        'right_arm': {'out': ((.10, -.22, -.95), (-.5, -1, .1))},
+        'left_arm': {'hold': ((.16, -.44, .22), (.6, -.1, 1))},
+        'right_leg': {'rot': (40, 0, 4)}, 'right_shin': {'rot': (20, 0, 0)},
+        'left_leg': {'rot': (-70, 0, -4)}, 'left_shin': {'rot': (80, 0, 0)},
+    },
+    # the left hook: on round the same way until its left fist is behind its shoulder, its elbow out
+    'h2_wind': {
+        'root': {'pos': (0, -.8, 0)},
+        'hips': {'rot': (9, -22, 0)}, 'torso': {'rot': (6, -13, 0)}, 'chest': {'rot': (5, -24, 0)},
+        'head': {'gaze': (6, 0, 4)},
+        'right_arm': {'out': ((.00, -.30, -.62), (-1, -.8, .3))},
+        'left_arm': {'out': ((.50, -.06, .34), (.7, .1, 1))},
+        'right_leg': {'rot': (22, 0, 6)}, 'right_shin': {'rot': (34, 0, 0)},
+        'left_leg': {'rot': (-52, 0, -5)}, 'left_shin': {'rot': (68, 0, 0)},
+    },
+    # and it lands: its whole body come round the other way behind a bent arm, its fist across before it at the height of a face
+    'h2_hit': {
+        'root': {'pos': (0, -1.4, 0)},
+        'hips': {'rot': (9, 16, 0)}, 'torso': {'rot': (7, 10, 0)}, 'chest': {'rot': (6, 22, -4)},
+        'head': {'gaze': (5, 0, -4)},
+        'right_arm': {'hold': ((-.14, -.40, .26), (-.6, -.1, 1))},
+        'left_arm': {'out': ((-.40, .04, -.74), (1, .25, -.5))},
+        'right_leg': {'rot': (-20, 0, 6)}, 'right_shin': {'rot': (46, 0, 0)},
+        'left_leg': {'rot': (-34, 0, -5)}, 'left_shin': {'rot': (62, 0, 0)},
+    },
+    # the chop: its right arm straight up behind its head, its body bent back under it
+    'h3_wind': {
+        'root': {'pos': (0, 2.8, 0)},
+        'hips': {'rot': (-6, 16, 0)}, 'torso': {'rot': (-7, 8, 0)}, 'chest': {'rot': (-9, 14, 4)},
+        'head': {'gaze': (10, 0, 0)},
+        'right_arm': {'out': ((-.20, .84, .36), (-1, .2, -.6))},
+        'left_arm': {'out': ((.10, -.34, -.66), (1, -.6, .2))},
+        'right_leg': {'rot': (14, 0, 5)}, 'right_shin': {'rot': (30, 0, 0)},
+        'left_leg': {'rot': (-38, 0, -5)}, 'left_shin': {'rot': (56, 0, 0)},
+    },
+    # and it lands: folded over after its hand, which it has brought down on their shoulder with all its weight
+    'h3_hit': {
+        'root': {'pos': (0, -3.4, 0)},
+        'hips': {'rot': (18, -10, 0)}, 'torso': {'rot': (13, -8, 0)}, 'chest': {'rot': (13, -14, -4)},
+        'head': {'gaze': (12, 0, 0)},
+        'right_arm': {'out': ((.08, -.34, -.90), (-1, .1, .1))},
+        'left_arm': {'hold': ((.20, -.46, .20), (.7, -.1, 1))},
+        'right_leg': {'rot': (36, 0, 5)}, 'right_shin': {'rot': (30, 0, 0)},
+        'left_leg': {'rot': (-74, 0, -5)}, 'left_shin': {'rot': (92, 0, 0)},
+    },
+    # the uppercut: sunk down on its legs, its left fist low behind its hip
+    'h4_wind': {
+        'root': {'pos': (0, -4.6, 0)},
+        'hips': {'rot': (16, -20, -4)}, 'torso': {'rot': (12, -12, -6)}, 'chest': {'rot': (9, -20, -8)},
+        'head': {'gaze': (2, 0, 6)},
+        'right_arm': {'out': ((.02, -.34, -.58), (-1, -.6, .3))},
+        'left_arm': {'out': ((.22, -.76, .30), (.5, .2, 1))},
+        'right_leg': {'rot': (12, 0, 6)}, 'right_shin': {'rot': (62, 0, 0)},
+        'left_leg': {'rot': (-84, 0, -6)}, 'left_shin': {'rot': (108, 0, 0)},
+    },
+    # half the way up: its fist past its hip and ahead of it, still low (straight from the one to the other it would swing out aside)
+    'h4_half': {
+        'root': {'pos': (0, -2.6, 0)},
+        'hips': {'rot': (12, -6, -2)}, 'torso': {'rot': (8, -4, -3)}, 'chest': {'rot': (5, -4, -4)},
+        'head': {'gaze': (3, 0, 3)},
+        'right_arm': {'out': ((-.06, -.42, -.36), (-1, -.5, .6))},
+        'left_arm': {'out': ((.10, -.50, -.66), (.6, -.8, .5))},
+        'right_leg': {'rot': (22, 0, 5)}, 'right_shin': {'rot': (40, 0, 0)},
+        'left_leg': {'rot': (-56, 0, -5)}, 'left_shin': {'rot': (74, 0, 0)},
+    },
+    # and it lands: risen to its full height after its fist, which goes up through their chin
+    'h4_hit': {
+        'root': {'pos': (0, 3.4, 0)},
+        'hips': {'rot': (-5, 16, 0)}, 'torso': {'rot': (-8, 11, 0)}, 'chest': {'rot': (-10, 20, 6)},
+        'head': {'gaze': (-4, 0, -4)},
+        'right_arm': {'hold': ((-.18, -.52, .18), (-.7, -.1, 1))},
+        'left_arm': {'out': ((.27, .72, -.54), (.7, -1, -.1))},
+        'right_leg': {'rot': (20, 0, 4)}, 'right_shin': {'rot': (18, 0, 0)},
+        'left_leg': {'rot': (-14, 0, -4)}, 'left_shin': {'rot': (30, 0, 0)},
+    },
+    # the last: all of its body drawn back behind its right fist, its left hand out at whom it is for, its front knee up
+    'h5_wind': {
+        'root': {'pos': (0, .4, 0)},
+        'hips': {'rot': (0, 34, 5)}, 'torso': {'rot': (0, 19, 4)}, 'chest': {'rot': (-1, 32, 5)},
+        'head': {'gaze': (9, 0, 4)},
+        'right_arm': {'out': ((-.44, .14, .70), (-.5, .9, .8))},
+        'left_arm': {'out': ((-.02, -.10, -.95), (1, -.8, 0))},
+        'right_leg': {'rot': (22, 0, 7)}, 'right_shin': {'rot': (44, 0, 0)},
+        'left_leg': {'rot': (-76, 0, -4)}, 'left_shin': {'rot': (84, 0, 0)},
+    },
+    # and the very next moment there is of it: gone through them, flung out to the end of its swing in the deepest lunge
+    'h5_thru': {
+        'root': {'pos': (0, -5.2, 0)},
+        'hips': {'rot': (22, -30, 0)}, 'torso': {'rot': (14, -16, 0)}, 'chest': {'rot': (9, -27, 0)},
+        'head': {'gaze': (2, 0, 0)},
+        'right_arm': {'out': ((.24, -.04, -.965), (-.2, -1, 0))},
+        'left_arm': {'out': ((.42, -.34, .62), (.7, .2, 1))},
+        'right_leg': {'rot': (60, 0, 5)}, 'right_shin': {'rot': (10, 0, 0)},
+        'left_leg': {'rot': (-92, 0, -5)}, 'left_shin': {'rot': (98, 0, 0)},
+    },
+    # what comes at them from far off struck out of the way with the back of one fist, or the other's (its phantoms: E too)
+    'h_swat_r': {
+        'root': {'pos': (0, 1.0, 0)},
+        'hips': {'rot': (8, 6, 0)}, 'torso': {'rot': (7, 8, 0)}, 'chest': {'rot': (6, 16, 0)},
+        'head': {'gaze': (5, 0, 0)},
+        'right_arm': {'out': ((-.86, -.24, -.38), (-.2, -1, .3))},
+        'left_arm': {'hold': ((.16, -.44, .16), (.7, -.1, 1))},
+        'right_leg': {'rot': (6, 0, 5)}, 'right_shin': {'rot': (30, 0, 0)},
+        'left_leg': {'rot': (-40, 0, -5)}, 'left_shin': {'rot': (56, 0, 0)},
+    },
+    'h_swat_l': {
+        'root': {'pos': (0, 1.0, 0)},
+        'hips': {'rot': (8, -6, 0)}, 'torso': {'rot': (7, -8, 0)}, 'chest': {'rot': (6, -16, 0)},
+        'head': {'gaze': (5, 0, 0)},
+        'left_arm': {'out': ((.86, -.24, -.38), (.2, -1, .3))},
+        'right_arm': {'hold': ((-.16, -.44, .16), (-.7, -.1, 1))},
+        'left_leg': {'rot': (6, 0, -5)}, 'left_shin': {'rot': (30, 0, 0)},
+        'right_leg': {'rot': (-40, 0, 5)}, 'right_shin': {'rot': (56, 0, 0)},
+    },
 }
 
 

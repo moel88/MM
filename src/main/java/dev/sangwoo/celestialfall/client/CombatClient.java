@@ -335,7 +335,8 @@ public final class CombatClient {
         // (2.182.0) and lifted by the ground Crazy Diamond's H breaks (2.183.0: held up there), slammed down as it is mended (DiamondBreak.limbs)
         // (2.205.0) and bound by Stone Free's T: its limbs drawn in by the coils
         // (2.235.0) and with King Crimson's arm through their belly (its R, tapped and held)
-        return dev.sangwoo.celestialfall.client.stand.CrimsonErase.limbs(p,dev.sangwoo.celestialfall.client.stand.CrimsonPunch.limbs(p,dev.sangwoo.celestialfall.client.stand.StoneLasso.limbs(p,dev.sangwoo.celestialfall.client.stand.StoneSever.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondBreak.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondPunch.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondRushHits.limbs(p,posed(p,delta),delta),delta),delta),delta),delta),delta),delta);
+        // (2.241.0) and jolted by its heavy blows (its E)
+        return dev.sangwoo.celestialfall.client.stand.CrimsonErase.limbs(p,dev.sangwoo.celestialfall.client.stand.CrimsonHeavy.limbs(p,dev.sangwoo.celestialfall.client.stand.CrimsonPunch.limbs(p,dev.sangwoo.celestialfall.client.stand.StoneLasso.limbs(p,dev.sangwoo.celestialfall.client.stand.StoneSever.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondBreak.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondPunch.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondRushHits.limbs(p,posed(p,delta),delta),delta),delta),delta),delta),delta),delta),delta);
     }
     private static MotionPose posed(AbstractClientPlayerEntity p,float delta) {
         Movement m=MOVEMENT.get(p.getUuid());Snapshot s=snapshot(p.getUuid());double now=p.getWorld().getTime()+delta;

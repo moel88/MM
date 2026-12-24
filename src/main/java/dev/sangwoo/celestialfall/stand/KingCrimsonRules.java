@@ -47,6 +47,15 @@ package dev.sangwoo.celestialfall.stand;
  * user's three seconds), torn out BACK_RIP and BACK_BLEED a second for the bleed's five; H is over the tick it goes through
  * them ({@link KingCrimsonErase} has it, as R held's second half). How much "매우 큰" is (115 in all, a third of King
  * Crimson's own health) and how much of what is behind them is their back are mine.
+ * <p>
+ * <b>E</b>, the heavy blows (2.241.0, user request: "이번에는 e스킬 만들자 얘는 러시대신에 묵직하게 여러번 때리는걸로"; asked and answered: five
+ * of them, 45 in all, a cooldown of 12 seconds, "마지막타만 시간이 날아가서 모션이 끊겨보이게", the last throws them far off; and right
+ * after: "그리고 e스킬은 원거리공격 쳐낼 수 있게", "e스킬 누를때마다 한 방 말고 홀드로 다시 바꾸자"). {@link KingCrimsonHeavy} has all of it: as
+ * long as E is held its fists come down one after another, each wound up slowly and driven in at once ({@link #heavyAt}),
+ * and as it is let go it stops; out of the fifth its time is erased, so that its fist is through and whom it met is flying
+ * off already in the very moment after it was still wound up. What comes at its user from far off meanwhile, from the front,
+ * its fists knock out of the way. When each lands, that a tap is one blow, how far they are thrown, and what is far off and
+ * in front, and that an ultimate or an area attack (G, H) is not to be knocked away are mine.
  */
 public final class KingCrimsonRules {
     private KingCrimsonRules(){}
@@ -212,5 +221,72 @@ public final class KingCrimsonRules {
     public static double lifted(double age){
         double k=Math.max(0,Math.min(1,age/LIFT_TICKS));
         return 1-(1-k)*(1-k)*(1-k);
+    }
+
+    // ───────────────────────────── E: the heavy blows ─────────────────────────────
+
+    /** How many there are, and the one time is erased out of (the fifth). */
+    public static final int HEAVY_BLOWS=5,HEAVY_CUT=HEAVY_BLOWS-1;
+    /** From the press: when each lands (ticks), and what it deals (45 in all: the user's). */
+    private static final int[] HEAVY_AT={8,19,30,41,56};
+    private static final float[] HEAVY_DEALS={8,8,8,8,13};
+    public static int heavyAt(int blow){return HEAVY_AT[blow];}
+    public static float heavyDeals(int blow){return HEAVY_DEALS[blow];}
+    /**
+     * An arm is on its way in from so many ticks before its blow lands: E let go from there on, that blow still lands
+     * (HEAVY_GOES). Let go, its user is free HEAVY_AFTER ticks after the last blow; held to the end, as its stand has come
+     * out of the fifth (HEAVY_LENGTH) (ticks).
+     */
+    public static final int HEAVY_GOES=3,HEAVY_AFTER=3,HEAVY_LENGTH=68;
+    /** E's cooldown, from its end (ticks: the user's twelve seconds). */
+    public static final int HEAVY_COOLDOWN=240;
+    public static long heavyReady(long end){return end+HEAVY_COOLDOWN;}
+    /** Still held: how long E was held as long as it is not let go. */
+    public static final long HEAVY_HELD=Long.MAX_VALUE;
+    /** The blow that lands {@code age} ticks in (-1: none). */
+    public static int heavyBlow(long age){for(int k=0;k<HEAVY_BLOWS;k++)if(HEAVY_AT[k]==age)return k;return -1;}
+    /** The last blow it throws, E held for {@code held} ticks: the first at the least (a tap is one heavy blow). */
+    public static int heavyLast(long held){int last=0;for(int k=1;k<HEAVY_BLOWS;k++)if(HEAVY_AT[k]-HEAVY_GOES<=held)last=k;return last;}
+    /** When it is over, E held for {@code held} ticks (ticks from the press). */
+    public static long heavyOver(long held){int last=heavyLast(held);return last==HEAVY_CUT?HEAVY_LENGTH:Math.max(held,HEAVY_AT[last]+HEAVY_AFTER);}
+    /** For how long whom blow {@code blow} struck can do nothing: until the next could land and two ticks more (as every basic attack's); after the last, as they fly. */
+    public static int heavyHolds(int blow){return blow==HEAVY_CUT?HEAVY_DOWN:HEAVY_AT[blow+1]-HEAVY_AT[blow]+2;}
+    public static final int HEAVY_DOWN=16;
+    /**
+     * The fifth: whom it meets are HEAVY_GONE blocks along its way and HEAVY_UP off the ground in the moment it lands (that
+     * much of their flight is in the time erased, as far as there is room), and go on from there at HEAVY_THROW and
+     * HEAVY_THROW_UP (blocks a tick: some twelve blocks on flat ground, all told). A guard keeps them where they are, but
+     * for a slide back (HEAVY_SHOVE).
+     */
+    public static final double HEAVY_GONE=2.2,HEAVY_UP=.75,HEAVY_THROW=1.3,HEAVY_THROW_UP=.36,HEAVY_SHOVE=.5;
+    /** Its way: as wide, as low and as high as a rush's, and as long as a strong punch's. */
+    public static boolean heavyLane(double forward,double side,double height,double halfWidth){
+        return forward>=StarPlatinumRules.NEAR-halfWidth&&forward<=StarPlatinumRules.REACH_BIG+halfWidth
+            &&Math.abs(side)<=StarPlatinumRules.RUSH_HALF_WIDTH+halfWidth&&height>=StarPlatinumRules.LOW&&height<=StarPlatinumRules.HIGH;
+    }
+    /**
+     * What it knocks out of the way: what comes at its user from HEAVY_BATS ticks in until it is over, no further than
+     * HEAVY_FRONT degrees off the way they face; what flies by itself (an arrow) as it is HEAVY_NEAR blocks from them; and
+     * a blow whose striker stands farther off than any fist of a stand reaches (HEAVY_FAR, middle to middle).
+     */
+    public static final int HEAVY_BATS=3;
+    public static final double HEAVY_FRONT=75,HEAVY_NEAR=2.4,HEAVY_FAR=4.5;
+    /** Whether something {@code dx, dz} from its user (its striker, or where it comes flying from) is in front of them as they face {@code yaw}. */
+    public static boolean heavyFront(double dx,double dz,float yaw){
+        return dx*dx+dz*dz>1e-8&&apart(Math.toDegrees(Math.atan2(-dx,dz)),yaw)<=HEAVY_FRONT;
+    }
+    /** Whether a blow comes from far off: from a striker {@code dx, dz} away. */
+    public static boolean heavyFar(double dx,double dz){return dx*dx+dz*dz>=HEAVY_FAR*HEAVY_FAR;}
+    /**
+     * When, within the next tick, something at {@code x, y, z} (from the middle of its user) going {@code vx, vy, vz} (blocks
+     * a tick) is within HEAVY_NEAR of them (0 to 1; it is already: 0), or NaN: it is not, or it is going away from them.
+     */
+    public static double heavyMeets(double x,double y,double z,double vx,double vy,double vz){
+        double vv=vx*vx+vy*vy+vz*vz,xv=x*vx+y*vy+z*vz,xx=x*x+y*y+z*z-HEAVY_NEAR*HEAVY_NEAR;
+        if(vv<1e-6||xv>=0)return Double.NaN;
+        if(xx<=0)return 0;
+        double in=xv*xv-vv*xx;if(in<0)return Double.NaN;
+        double t=(-xv-Math.sqrt(in))/vv;
+        return t<=1?t:Double.NaN;
     }
 }

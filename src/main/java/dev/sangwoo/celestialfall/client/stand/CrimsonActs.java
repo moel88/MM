@@ -67,9 +67,9 @@ final class CrimsonActs {
     static final Kept STAR=new Kept("StandAttack","USERS"),GOLD=new Kept("GoldCombo","USERS"),DIAMOND=new Kept("DiamondCombo","USERS"),STONE=new Kept("StoneCombo","USERS"),
         RUSH=new Kept("StandRush","RUSHES"),INHALE=new Kept("StandInhale","INHALES"),OVER=new Kept("GoldPunch","PUNCHES"),LIFE=new Kept("GoldLife","LIVES"),HEAL=new Kept("GoldHeal","HEALS"),
         RETURN=new Kept("DiamondPunch","PUNCHES"),BLOOD=new Kept("DiamondBlood","SPLASHES"),THREAD=new Kept("StonePunch","PUNCHES"),SEVER=new Kept("StoneSever","CASTS"),SEW=new Kept("StoneBody","SEWINGS"),
-        HOLE=new Kept("CrimsonPunch","PUNCHES"),STOP=new Kept("StandTimeStop","STOPS"),TREE=new Kept("GoldTree","TREES"),SMASH=new Kept("DiamondBreak","SMASHES"),
+        HOLE=new Kept("CrimsonPunch","PUNCHES"),HEAVY=new Kept("CrimsonHeavy","HEAVIES"),STOP=new Kept("StandTimeStop","STOPS"),TREE=new Kept("GoldTree","TREES"),SMASH=new Kept("DiamondBreak","SMASHES"),
         GOLD_BEAT=new Kept("GoldBeatdown","BEATS"),DIAMOND_BEAT=new Kept("DiamondBeatdown","BEATS"),STONE_BEAT=new Kept("StoneBeatdown","BEATS");
-    static final List<Kept> ALL=List.of(STAR,GOLD,DIAMOND,STONE,RUSH,INHALE,OVER,LIFE,HEAL,RETURN,BLOOD,THREAD,SEVER,SEW,HOLE,STOP,TREE,SMASH,GOLD_BEAT,DIAMOND_BEAT,STONE_BEAT);
+    static final List<Kept> ALL=List.of(STAR,GOLD,DIAMOND,STONE,RUSH,INHALE,OVER,LIFE,HEAL,RETURN,BLOOD,THREAD,SEVER,SEW,HOLE,HEAVY,STOP,TREE,SMASH,GOLD_BEAT,DIAMOND_BEAT,STONE_BEAT);
     private static Map<Kept,Map<UUID,Object>> maps;private static boolean failed;
     @SuppressWarnings("unchecked")
     private static Map<UUID,Object> map(Kept k){
@@ -131,6 +131,12 @@ final class CrimsonActs {
         skill(Who.STONE,SkillKeys.Y,line(SEW,StoneFreeRules.SEW_LENGTH,(a,r,g)->a.flags==SkillKeys.HOLD?new StoneBody.Sewing(a.at,0,r,a.seed()):null));
         skill(Who.STONE,SkillKeys.G,glows(STONE_BEAT,BEATS,(a,r,g)->{var o=new StoneBeatdown.Beat(g.id,a.at,0,a.yaw,Float.NaN);o.received=StoneBeatdown.ticks-(g.tick-a.at-GLOW);return o;}));
         // King Crimson
+        // (2.241.0) its heavy blows, held: the last lands by itself here
+        skill(Who.CRIMSON,SkillKeys.E,held(HEAVY,14,(a,r,g)->{
+            var o=new CrimsonHeavy.Heavy(a.at,0,r,a.yaw,a.seed());o.apart=true;if(a.let!=Long.MAX_VALUE)o.let=o.heard=(a.let-a.at)/20f;
+            if(o.last()==KingCrimsonRules.HEAVY_CUT&&g.tick-a.at>=KingCrimsonRules.heavyAt(KingCrimsonRules.HEAVY_CUT))o.cutAt=CrimsonMoves.lands(KingCrimsonRules.HEAVY_CUT);
+            return o;
+        }));
         skill(Who.CRIMSON,SkillKeys.R,line(HOLE,KingCrimsonRules.PUNCH_LENGTH,(a,r,g)->new CrimsonPunch.Punch(a.at,0,r,a.yaw,Float.NaN,a.seed())));
         // Kageno, X Chara's knife (the hack off), Lee So-sang
         cut(Who.KAGENO,SkillKeys.E,KagenoRules.E,0);cut(Who.KAGENO,SkillKeys.R,KagenoRules.R,0);cut(Who.KAGENO,SkillKeys.T,KagenoRules.T,0);cut(Who.KAGENO,SkillKeys.Y,KagenoRules.Y,0);

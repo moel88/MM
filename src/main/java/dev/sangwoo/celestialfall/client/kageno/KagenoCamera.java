@@ -97,6 +97,8 @@ public final class KagenoCamera {
         amount=Math.max(amount,dev.sangwoo.celestialfall.client.stand.StoneMobius.shake(delta));
         // (2.235.0) King Crimson's R: its fist through someone, and held its arm through them, driven in and torn out
         amount=Math.max(amount,Math.max(dev.sangwoo.celestialfall.client.stand.CrimsonPunch.shake(delta),dev.sangwoo.celestialfall.client.stand.CrimsonErase.shake(delta)));
+        // (2.241.0) and its E: each heavy blow as it lands on someone
+        amount=Math.max(amount,dev.sangwoo.celestialfall.client.stand.CrimsonHeavy.shake(delta));
         // (2.237.0) and its Y, for its user alone: the world bursting into space, and whole again
         amount=Math.max(amount,dev.sangwoo.celestialfall.client.stand.CrimsonRush.shake(delta));
         if(amount<=0&&kick==null)return null;float strength=(float)CelestialFall.CONFIG.screenShakeStrength;amount*=strength;

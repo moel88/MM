@@ -176,7 +176,7 @@ final class CrimsonPunchFx {
             if(s.arm()){charge(m,s);goes(m,s);}
             float since=s.since();if(since<0||s.p.hitAt==null)continue;
             Vec3d go=s.go();
-            if(!s.met()){if(s.p.struck<0)air(m,s,since);continue;}
+            if(!s.met()){if(s.p.struck<0)air(m,s.p.hitAt,go,since,s.scale,s.seed()+23);continue;}
             if(s.p.guarded()){guarded(m,s.p.hitAt.subtract(go.multiply(IN)),go,since,s.seed()+17);continue;}
             burst(m,s.p.hitAt.subtract(go.multiply(IN)),go,since,BURST_HALF,1,s.seed()+17);
             blast(m,s.p.hitAt.add(go.multiply(IN)),go,since,4.4,s.seed()+31);
@@ -184,7 +184,7 @@ final class CrimsonPunchFx {
             flung(m,s.p.hitAt,go,since,FLUNG,1,floor,s.seed()+61);
             sparks(m,s.p.hitAt.add(go.multiply(IN)),go,since,SPARK_COUNT,1,floor,s.seed()+91);
             if(s.p.struckFeet!=null)floor(m,s.p.struckFeet,since,1,s.seed()+191);
-            carried(m,s,since);
+            carried(m,s.p.struck,s.p.hitAt,since,s.seed()+211);
         }
         for(var h:HELD){
             loose(m,h);
@@ -421,12 +421,12 @@ final class CrimsonPunchFx {
         }
     }
     /** Whom it struck as they fly off its arm: a smear of its light after them, a moment long. */
-    static void carried(FxTex.Mesh m,Shown s,float since){
+    static void carried(FxTex.Mesh m,int struck,Vec3d from,float since,int seed){
         if(since>=.6f)return;
-        var world=MinecraftClient.getInstance().world;if(world==null||!(world.getEntityById(s.p.struck) instanceof LivingEntity e))return;
-        Vec3d now=e.getLerpedPos(delta).add(0,e.getHeight()*.55,0),d=now.subtract(s.p.hitAt);double far=d.length();if(far<.8)return;
+        var world=MinecraftClient.getInstance().world;if(world==null||!(world.getEntityById(struck) instanceof LivingEntity e))return;
+        Vec3d now=e.getLerpedPos(delta).add(0,e.getHeight()*.55,0),d=now.subtract(from);double far=d.length();if(far<.8)return;
         Vec3d dir=d.multiply(1/far);float a=Ease.smooth(since,.16f,.24f)*(1-Ease.smooth(since,.3f,.6f))*(float)Math.min(1,(far-.8)/.6);
-        smear(m,now.subtract(dir.multiply(Math.min(far,1.7))),now,.5f*a,Ease.smooth(since,.25f,.6f),.24,s.seed()+211);
+        smear(m,now.subtract(dir.multiply(Math.min(far,1.7))),now,.5f*a,Ease.smooth(since,.25f,.6f),.24,seed);
     }
     /** On a guard: a smaller burst in the guard's blue (inked), a glint, a sharp ring, lines of speed, sparks thrown aside off it, and a few of its squares broken on it. */
     static void guarded(FxTex.Mesh m,Vec3d at,Vec3d go,float since,int seed){
@@ -454,8 +454,8 @@ final class CrimsonPunchFx {
         }
     }
     /** Where its fist stops having met no one (kept modest): a small burst, a small square thrown open, a glint, streaks shot on ahead, a few squares. */
-    static void air(FxTex.Mesh m,Shown s,float since){
-        Vec3d at=s.p.hitAt,go=s.go(),side=right(go),upv=up(go,side);double sc=s.scale;int seed=s.seed()+23;
+    static void air(FxTex.Mesh m,Vec3d at,Vec3d go,float since,double sc,int seed){
+        Vec3d side=right(go),upv=up(go,side);
         flung(m,at,go,since,6,.6,at.y-1,seed+61);
         float length=BURST*.62f;if(since>=length)return;
         float life=since/length,on=Ease.smooth(since,0,.012f),kick=on*(1-life)*(1-life);double turn=Ease.hash(seed+5)*Math.PI*2;

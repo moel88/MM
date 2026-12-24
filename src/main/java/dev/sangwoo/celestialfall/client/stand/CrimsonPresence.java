@@ -35,7 +35,7 @@ import net.minecraft.util.math.Vec3d;
  * CrimsonIdle}; when: {@link StandIdle}). While it is out it and its user are wrapped in its aura (2.234.0:
  * StandAuraLayer.Look.CRIMSON), the clock at its waist breaking as it erases time itself.
  * <p>
- * What its skills have it do is laid over that ({@link CrimsonPunch}, {@link CrimsonErase}: R, tapped and held): one curve
+ * What its skills have it do is laid over that ({@link CrimsonPunch}, {@link CrimsonErase}: R, tapped and held; {@link CrimsonHeavy}: E): one curve
  * through its stances ({@link CrimsonMoves}), and a place of its own.
  * <p>
  * Called out it is silent (no recording has been sent for it yet), and called back it goes with the sound the other stands
@@ -143,6 +143,7 @@ public final class CrimsonPresence {
             // (where its skill's fist is, now that its body is placed)
             if(s.at instanceof CrimsonPunch.Punch f)CrimsonPunch.drawn(f,delta,at,yaw,look.scale);
             else if(s.at instanceof CrimsonErase.Erase f)CrimsonErase.drawn(f,delta,at,yaw,look.scale);
+            else if(s.at instanceof CrimsonHeavy.Heavy f)CrimsonHeavy.drawn(f,delta,at,yaw,look.scale);
             if(apart){s.puppet.phantoms.clear();CrimsonBodies.stand(p,s.puppet,at);continue;}
             if(c.frustum()!=null&&!c.frustum().isVisible(bounds(s.puppet)))continue;
             s.drawn=true;
@@ -163,7 +164,7 @@ public final class CrimsonPresence {
             }
             look.set(ghost);s.puppet.place(at,yaw);s.puppet.phantoms.addAll(kept);
         }
-        CrimsonErase.left(mc,c);
+        CrimsonErase.left(mc,c);CrimsonHeavy.left(mc,c);
     }
     /** Its place beside one whose feet are at {@code feet}, facing {@code yaw} (StandPresence's: behind their right shoulder). */
     static Vec3d slot(Vec3d feet,float yaw){
@@ -284,18 +285,20 @@ public final class CrimsonPresence {
         }
         static Vec3d slot(PlayerEntity p,float yaw){return CrimsonPresence.slot(p.getPos(),yaw);}
         /**
-         * What its user's R has it do at the moment {@code delta} of the tick, over what it did ({@code look}) and where it
-         * floats ({@link #shape}): the newer of the two that shows (they share a cooldown: never together, but with
-         * cooldowns off one may begin as the other goes back). Returns which it is (null: neither).
+         * What its user's skill has it do at the moment {@code delta} of the tick, over what it did ({@code look}) and where
+         * it floats ({@link #shape}): the newest that shows of R tapped, R held and (2.241.0) E (never two together, but one
+         * may begin as another goes back). Returns which it is (null: none).
          */
         Object acting(PlayerEntity p,float delta,KingCrimsonLook look){
             shape.clear();
             if(!out)return null;
-            var punch=CrimsonPunch.of(owner);var erase=CrimsonErase.of(owner);
-            boolean punchFirst=erase==null||punch!=null&&punch.age(delta)<=erase.age(delta);
-            for(int i=0;i<2;i++){
-                boolean tap=punchFirst==(i==0);
-                if(tap?punch!=null&&CrimsonPunch.pose(punch,p,delta,look,shape):erase!=null&&CrimsonErase.pose(erase,p,delta,look,shape))return tap?punch:erase;
+            var punch=CrimsonPunch.of(owner);var erase=CrimsonErase.of(owner);var heavy=CrimsonHeavy.of(owner);
+            float a=punch==null?Float.MAX_VALUE:punch.age(delta),b=erase==null?Float.MAX_VALUE:erase.age(delta),c=heavy==null?Float.MAX_VALUE:heavy.age(delta);
+            for(int i=0;i<3;i++){
+                float next=Math.min(a,Math.min(b,c));if(next==Float.MAX_VALUE)return null;
+                if(a==next){if(CrimsonPunch.pose(punch,p,delta,look,shape))return punch;a=Float.MAX_VALUE;}
+                else if(b==next){if(CrimsonErase.pose(erase,p,delta,look,shape))return erase;b=Float.MAX_VALUE;}
+                else{if(CrimsonHeavy.pose(heavy,p,delta,look,shape))return heavy;c=Float.MAX_VALUE;}
             }
             return null;
         }
@@ -319,9 +322,9 @@ public final class CrimsonPresence {
                 if(look.act>=0)look.glow*=1+look.go*(1-over)*CrimsonIdle.flare(look.act,look.into);
             }
             // its aura's clock: broken as it erases time itself, in an act or for its user's R (which breaks theirs too)
-            userCut=doing instanceof CrimsonErase.Erase e?e.cut(delta):KingCrimsonLook.NEVER;
+            userCut=doing instanceof CrimsonErase.Erase e?e.cut(delta):doing instanceof CrimsonHeavy.Heavy h?CrimsonHeavy.since(h,delta):KingCrimsonLook.NEVER;
             look.cut=cut(now,look,userCut);
-            if(doing!=null)look.glow=Math.max(look.glow,look.out*(1+(doing instanceof CrimsonPunch.Punch f?CrimsonPunch.glow(f,f.age(delta)):CrimsonErase.glow((CrimsonErase.Erase)doing,delta))));
+            if(doing!=null)look.glow=Math.max(look.glow,look.out*(1+(doing instanceof CrimsonPunch.Punch f?CrimsonPunch.glow(f,f.age(delta)):doing instanceof CrimsonHeavy.Heavy h?CrimsonHeavy.glow(h,h.age(delta)):CrimsonErase.glow((CrimsonErase.Erase)doing,delta))));
             float yawNow=(float)follow.yaw(delta);
             double vx=follow.vx(delta),vz=follow.vz(delta),r=Math.toRadians(yawNow),fx=-Math.sin(r),fz=Math.cos(r);
             look.lean=StonePresence.lean(vx*fx+vz*fz)*look.out*calm;

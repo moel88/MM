@@ -52,7 +52,6 @@ public final class StandPhantoms {
             c.register(CelestialFall.id("stand_phantom_lay"),VertexFormats.POSITION_TEXTURE,s->lay=s);
         });
         WorldRenderEvents.START.register(c->{for(var b:FIGURES.values())if(b.isBuilding())b.end().release();drawn=0;nearest=Float.MAX_VALUE;java.util.Arrays.fill(BOX,0,3,Float.MAX_VALUE);java.util.Arrays.fill(BOX,3,6,-Float.MAX_VALUE);});
-        WorldRenderEvents.AFTER_ENTITIES.register(StandPhantoms::lay);
     }
     /** Whether they are drawn their own way (as the auras are). */
     private static boolean available(){return !failed&&body!=null&&lay!=null&&StandAuraLayer.available();}
@@ -72,7 +71,12 @@ public final class StandPhantoms {
             BOX[0]=Math.min(BOX[0],x);BOX[1]=Math.min(BOX[1],y);BOX[2]=Math.min(BOX[2],z);BOX[3]=Math.max(BOX[3],x);BOX[4]=Math.max(BOX[4],y);BOX[5]=Math.max(BOX[5],z);
         }
     }
-    private static void lay(WorldRenderContext c){
+    /**
+     * This frame's phantoms over what is on the screen. (2.241.0) Called once every body that has some has been drawn, the
+     * statues with the entities and their users' stands after them (StandPresence.render), before the auras are laid round
+     * them: it was done as the entities were through, so those of a stand beside its user had none.
+     */
+    static void lay(WorldRenderContext c){
         drawnLast=drawn;
         if(FIGURES.values().stream().noneMatch(BufferBuilder::isBuilding))return;
         var mc=MinecraftClient.getInstance();var main=mc.getFramebuffer();int w=main.textureWidth,h=main.textureHeight;

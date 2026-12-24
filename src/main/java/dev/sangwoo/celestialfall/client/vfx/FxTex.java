@@ -98,7 +98,9 @@ public final class FxTex {
         /** (2.235.0, King Crimson's R) A piece of the time it erases: a square, a bright band inside its edge, one corner chipped off in small squares; it wears away in small squares. */
         PIECE("piece"),
         /** (2.235.0, King Crimson's R) The square front its blow throws open: a keen square line at 0.8 of the shape's half, small squares of it trailing in behind it; it wears away square by square. */
-        FRAME("frame");
+        FRAME("frame"),
+        /** (2.241.0, King Crimson's E) What a heavy fist leaves behind it as it comes round (its tail at the left, u 0): a crescent, a keen line along its outer edge (+v), its tail a comb of strokes with squares coming loose off them; it wears away square by square from its tail. */
+        SWEEP("sweep");
         final String key;
         float u0,v0,u1,v1;
         /** Height over width. */

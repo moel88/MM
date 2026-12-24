@@ -51,6 +51,8 @@ public abstract class BeatdownRenderMixin {
         var flung=dev.sangwoo.celestialfall.client.stand.DiamondBreak.offset(e,delta);if(flung!=null)ci.setReturnValue(ci.getReturnValue().add(flung));
         // (2.235.0) King Crimson's R held: whom its arm is through, drawn on it however their place comes over the line
         var pierced=dev.sangwoo.celestialfall.client.stand.CrimsonErase.offset(e,delta);if(pierced!=null)ci.setReturnValue(ci.getReturnValue().add(pierced));
+        // (2.241.0) King Crimson's E: whom its heavy blows land on knocked about by each
+        var struck=dev.sangwoo.celestialfall.client.stand.CrimsonHeavy.offset(e,delta);if(struck!=null)ci.setReturnValue(ci.getReturnValue().add(struck));
     }
     /** No names over anyone's head while this client's camera is a beatdown's cutscene's (2.66.0: its close shots had the one struck's name fill the frame), as its HUD is hidden. */
     @Inject(method="render(Lnet/minecraft/entity/Entity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",at=@At("HEAD"),cancellable=true)

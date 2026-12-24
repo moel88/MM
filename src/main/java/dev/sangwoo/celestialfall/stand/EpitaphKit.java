@@ -227,7 +227,8 @@ public final class EpitaphKit {
             art(StoneFreeBody.SKILL,SkillKeys.Y,self(StoneFreeRules.SEW_LENGTH+2).flags(SkillKeys.HOLD).ready(StoneFreeBody::sewReady).when(EpitaphKit::hurt),
                 self(4).ready(StoneFreeBody::ready).when(p->!StoneFreeBody.unravelled(p)).line(m->{}));
 
-            // King Crimson, caught by another's: its punch (its R held, its Y and its H are not for a mind)
+            // King Crimson, caught by another's: its heavy blows, held as a rush is; its punch (its R held, its Y and its H are not for a mind)
+            art(KingCrimsonHeavy.SKILL,SkillKeys.E,strike(0,3.7,KingCrimsonRules.heavyAt(0),KingCrimsonRules.HEAVY_AFTER).held(16,KingCrimsonRules.HEAVY_LENGTH).walks(.1).turns(99).ready(KingCrimsonHeavy::ready));
             art(KingCrimsonPunch.SKILL,SkillKeys.R,strike(0,3.7,KingCrimsonRules.PUNCH_CONTACT,KingCrimsonRules.PUNCH_LENGTH).walks(.35).ready(KingCrimsonPunch::ready));
             art(KingCrimsonClone.SKILL,SkillKeys.Y);
 
@@ -276,6 +277,7 @@ public final class EpitaphKit {
             hand(StoneFreeBeatdown.SKILL,SkillKeys.G,opener(StoneFreeRules.PUNCH_REACH).ready(StoneFreeBeatdown::ready),null);
             hand(StoneFreeMobius.SKILL,SkillKeys.H,self(0).free().ready(StoneFreeMobius::ready),null);
             // King Crimson, caught by another's: its R held takes them out of all this (what is erased is nobody's future), its Y too
+            hand(KingCrimsonHeavy.SKILL,SkillKeys.E,strike(0,3.7,KingCrimsonRules.heavyAt(0),KingCrimsonRules.HEAVY_AFTER).held(1,KingCrimsonRules.HEAVY_LENGTH).legs(1-StarPlatinumRules.RUSH_SLOW,999,1).ready(KingCrimsonHeavy::ready),null);
             hand(KingCrimsonPunch.SKILL,SkillKeys.R,strike(0,3.7,KingCrimsonRules.PUNCH_CONTACT,KingCrimsonRules.PUNCH_LENGTH).ready(KingCrimsonPunch::ready),self(KingCrimsonRules.ERASE_JUMP).flags(SkillKeys.HOLD).legs(0,999,0).ready(KingCrimsonPunch::ready));
             hand(KingCrimsonClone.SKILL,SkillKeys.Y,self(0).free().ready(KingCrimsonClone::ready),null);
             hand(KingCrimsonEpitaph.SKILL,SkillKeys.H,self(0).free().ready(KingCrimsonEpitaph::ready),null);

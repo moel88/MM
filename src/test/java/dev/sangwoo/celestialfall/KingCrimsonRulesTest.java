@@ -185,9 +185,10 @@ class KingCrimsonRulesTest {
         assertTrue(stands.indexOf("KingCrimsonClone.initialize()")>stands.indexOf("StoneFreeBeatdown.initialize()"),"after what strikes it, to answer the tick it is struck");
         assertTrue(read.apply("stand/StandSummon.java").contains("KingCrimsonClone.away("),"Q does nothing meanwhile");
         // the holds that deal no harm first
-        for(String f:new String[]{"stand/CrazyDiamondBeatdown","stand/GoldExperienceBeatdown","stand/StoneFreeBeatdown","stand/StarPlatinumAttack","stand/CrazyDiamondBreak","stand/StarPlatinumInhale","stand/StoneFreeLasso","stand/StoneFreeMobius","stand/StoneFreeSever"})
+        for(String f:new String[]{"stand/CrazyDiamondBeatdown","stand/GoldExperienceBeatdown","stand/StoneFreeBeatdown","stand/StarPlatinumAttack","stand/CrazyDiamondBreak","stand/StoneFreeLasso","stand/StoneFreeMobius","stand/StoneFreeSever"})
             assertTrue(java.util.regex.Pattern.compile("untouchable\\((e|o),p\\)").matcher(read.apply(f+".java")).find(),f);
-        for(String f:new String[]{"xchara/XCharaUltimate","xchara/XCharaClone","xchara/XCharaWeaken","xchara/XCharaPull","samurai/SamuraiUltimate","stand/KagenoManager"})
+        // ((2.241.0) Star Platinum's pull with these: it asks the clone by itself, for King Crimson's heavy blows knock no wind away)
+        for(String f:new String[]{"xchara/XCharaUltimate","xchara/XCharaClone","xchara/XCharaWeaken","xchara/XCharaPull","samurai/SamuraiUltimate","stand/KagenoManager","stand/StarPlatinumInhale"})
             assertTrue(read.apply(f+".java").contains("KingCrimsonClone.struck("),f);
         for(String f:new String[]{"stand/KingCrimsonErase","stand/StarPlatinumTimeStop","AtomicManager"})assertTrue(read.apply(f+".java").contains("KingCrimsonClone.away("),f);
     }

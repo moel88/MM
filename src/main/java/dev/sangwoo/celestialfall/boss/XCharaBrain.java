@@ -198,6 +198,8 @@ final class XCharaBrain extends BossBrain {
         };
     }
     private boolean press(Plan p,LivingEntity t){
+        // (2.241.0) which of its skills this is, for what may be turned aside (engine.Attacks.great): its G and its H
+        dev.sangwoo.celestialfall.engine.Attacks.began(boss,p==Plan.SLAM||p==Plan.DANCE?dev.sangwoo.celestialfall.engine.SkillKeys.G:p==Plan.XSLASH||p==Plan.ERASE?dev.sangwoo.celestialfall.engine.SkillKeys.H:0);
         return switch(p){
             case JAB->XCharaAttack.jab(boss);case CUTTER->XCharaAttack.cutter(boss);case KNIVES->XCharaAttack.knives(boss);case SHOT->XCharaAttack.shot(boss);
             case SLAM->XCharaAttack.slam(boss);case XSLASH->XCharaAttack.xslash(boss);

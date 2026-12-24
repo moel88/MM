@@ -32,7 +32,7 @@ class CrimsonActsTest {
         whose("GoldExperienceOverdrive",CrimsonActs.Who.GOLD),whose("GoldExperienceLife",CrimsonActs.Who.GOLD),whose("GoldExperienceHeal",CrimsonActs.Who.GOLD),
         whose("CrazyDiamondPunch",CrimsonActs.Who.DIAMOND),whose("CrazyDiamondBlood",CrimsonActs.Who.DIAMOND),whose("CrazyDiamondMode",CrimsonActs.Who.DIAMOND),
         whose("StoneFreePunch",CrimsonActs.Who.STONE),whose("StoneFreeSever",CrimsonActs.Who.STONE),whose("StoneFreeBody",CrimsonActs.Who.STONE),
-        whose("KingCrimsonPunch",CrimsonActs.Who.CRIMSON),whose("KingCrimsonClone",CrimsonActs.Who.CRIMSON),
+        whose("KingCrimsonPunch",CrimsonActs.Who.CRIMSON),whose("KingCrimsonHeavy",CrimsonActs.Who.CRIMSON),whose("KingCrimsonClone",CrimsonActs.Who.CRIMSON),
         whose("StarPlatinumTimeStop",CrimsonActs.Who.STAR),whose("GoldExperienceBeatdown",CrimsonActs.Who.GOLD),whose("GoldExperienceTree",CrimsonActs.Who.GOLD),
         whose("CrazyDiamondBeatdown",CrimsonActs.Who.DIAMOND),whose("CrazyDiamondBreak",CrimsonActs.Who.DIAMOND),whose("StoneFreeBeatdown",CrimsonActs.Who.STONE),
         whose("SamuraiUltimate",CrimsonActs.Who.HANDS),

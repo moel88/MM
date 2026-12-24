@@ -138,10 +138,14 @@ public final class StarPlatinumRush {
     public static String stand(int kind){return RushKinds.stand(kind);}
     /** (2.172.0) Whether this player's rush (on now) heals whom it strikes: no threat (BossThreats). */
     public static boolean heals(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s!=null&&s.on&&s.heal;}
-    /** Whether this player's stand is rushing now. */
-    public static boolean rushing(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s!=null&&s.on;}
+    /**
+     * Whether this player's stand is rushing now; (2.241.0) or at King Crimson's heavy blows, its E, which hold and lock its
+     * user as a rush does and end as it does (KingCrimsonHeavy: whoever asks this, {@link #begun} or {@link #struck} asks it
+     * of them too).
+     */
+    public static boolean rushing(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s!=null&&s.on||KingCrimsonHeavy.striking(p);}
     /** (2.240.0) When this player's rush began (the server's tick; the last one's if none is on). */
-    public static long begun(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s==null?0:s.start;}
+    public static long begun(PlayerEntity p){if(KingCrimsonHeavy.striking(p))return KingCrimsonHeavy.begun(p);var s=p==null?null:STATES.get(p.getUuid());return s==null?0:s.start;}
     /** The tick this player's rush (on now) began its blows' clock, for a boss to read (2.69.0, BossThreats; MIN_VALUE if it is not on). */
     public static long startedAt(PlayerEntity p){var s=p==null?null:STATES.get(p.getUuid());return s==null||!s.on?Long.MIN_VALUE:s.start;}
     /** The tick this player's rush is ready again (0 if they have not rushed). */
@@ -220,7 +224,7 @@ public final class StarPlatinumRush {
         s.start-=n;s.startPressed-=n;s.skipped+=n;
     }
     /** Its user was struck: the rush stops. */
-    public static void struck(ServerPlayerEntity p){release(p);}
+    public static void struck(ServerPlayerEntity p){release(p);KingCrimsonHeavy.struck(p);}
     private static void tick(MinecraftServer server){
         for(var e:new ArrayList<>(STATES.entrySet())){
             var p=server.getPlayerManager().getPlayer(e.getKey());var s=e.getValue();
@@ -293,8 +297,8 @@ public final class StarPlatinumRush {
         }
         send(p,s,BLOW,struck,guarded,healed);
     }
-    /** Its user's slow walk while it lasts. */
-    private static void slow(ServerPlayerEntity p,boolean on){
+    /** Its user's slow walk while it lasts (2.241.0: and while King Crimson's heavy blows do). */
+    static void slow(ServerPlayerEntity p,boolean on){
         var attr=p.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED);if(attr==null)return;
         if(!on){attr.removeModifier(SLOW);return;}
         if(attr.getModifier(SLOW)==null)attr.addTemporaryModifier(new EntityAttributeModifier(SLOW,"Star Platinum rush slow walk",-RUSH_SLOW,EntityAttributeModifier.Operation.MULTIPLY_TOTAL));

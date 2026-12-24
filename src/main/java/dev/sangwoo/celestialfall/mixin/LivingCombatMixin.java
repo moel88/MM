@@ -64,6 +64,9 @@ public abstract class LivingCombatMixin {
         if(dev.sangwoo.celestialfall.xchara.XCharaUltimate.shielded((LivingEntity)(Object)this,source)){cir.setReturnValue(false);return;}
         // the samurai's G (2.143.0): nothing but its own blows harms its two through its cutscene
         if(dev.sangwoo.celestialfall.samurai.SamuraiUltimate.shielded((LivingEntity)(Object)this,source)){cir.setReturnValue(false);return;}
+        // King Crimson's E (2.241.0): what comes at its user from far off, from the front, its fists knock away (only what would land)
+        if((Object)this instanceof ServerPlayerEntity p&&Float.isFinite(amount)&&amount>0&&dev.sangwoo.celestialfall.stand.KingCrimsonHeavy.striking(p)&&lands(p,source,amount)
+            &&dev.sangwoo.celestialfall.stand.KingCrimsonHeavy.bats(p,source)){cir.setReturnValue(false);return;}
         // Lee So-sang's H (2.94.0): the first blow to reach her in its formation does not, and she is moved onto another of
         // its swords (only one that would land: none the moment after a blow is kept from her anyway, nor fire with fire
         // resistance, as the rest of this method has it)

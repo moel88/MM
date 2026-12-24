@@ -10,7 +10,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /** (2.235.0) King Crimson's body through its R (CrimsonMoves): on the server's times, from rest and back to rest, no jump at 60 fps, its fist fastest as it goes through them, and where on its arm they are. */
 class CrimsonMovesTest {
     private static final float FRAME=1/60f;
-    private static final String[] SKILLS={"the punch","the time erased","its arm through them","its blow into a back"};
+    private static final String[] SKILLS={"the punch","the time erased","its arm through them","its blow into a back","its heavy blows","the last of them, its time gone"};
+    /** Whether one of the heavy blows is on its way in, or just in, {@code u} seconds in. */
+    private static boolean heavyBlow(float u){for(int k=0;k<KingCrimsonRules.HEAVY_CUT;k++)if(u>lands(k)-.14f&&u<lands(k)+.12f)return true;return false;}
     private static KingCrimsonLook at(int skill,float u){var l=new KingCrimsonLook();CrimsonPunch.take(l,skill,u,1);return l;}
     private static double far(float[] a,float[] b){return Math.sqrt((a[0]-b[0])*(a[0]-b[0])+(a[1]-b[1])*(a[1]-b[1])+(a[2]-b[2])*(a[2]-b[2]));}
 
@@ -25,12 +27,12 @@ class CrimsonMovesTest {
         assertTrue(GATHERED<OPEN&&OPEN<KingCrimsonRules.ERASE_JUMP/20f,"open as time jumps");
         for(int s=0;s<LENGTHS.length;s++)assertTrue(track(s).end()<=LENGTHS[s]+.03,SKILLS[s]+" is home at "+track(s).end());
     }
-    /** PUNCH and ERASE begin and end as it floats at rest, IMPALE ends so. (IMPALE begins wound up: time has jumped.) */
+    /** PUNCH and ERASE begin and end as it floats at rest, IMPALE ends so. (IMPALE begins wound up: time has jumped; HEAVY ends wound up for its last blow, and HEAVY_CUT begins at the end of that: let go of before it, it goes home from wherever it is.) */
     @Test void itGoesFromRestAndBackToRest(){
         var poses=new KingCrimsonPoses();
         for(int s=0;s<LENGTHS.length;s++)for(var b:CrimsonRig.BONES){
             float[] still=new float[6],p=new float[6];poses.pose(b.name(),new KingCrimsonLook(),6.5,still);
-            for(float u:s==IMPALE?new float[]{LENGTHS[s]}:new float[]{0,LENGTHS[s]}){
+            for(float u:s==IMPALE||s==HEAVY_CUT?new float[]{LENGTHS[s]}:s==HEAVY?new float[]{0}:new float[]{0,LENGTHS[s]}){
                 poses.pose(b.name(),at(s,u),6.5,p);
                 assertTrue(GoldRushTest.turn(p,still)<2,SKILLS[s]+" at "+u+": "+b.name()+" "+GoldRushTest.turn(p,still)+" degrees off");
                 for(int k=3;k<6;k++)assertEquals(still[k],p[k],.5,SKILLS[s]+" at "+u+": "+b.name());
@@ -45,7 +47,7 @@ class CrimsonMovesTest {
             for(float u=0;u<=LENGTHS[s]+.1f;u+=FRAME){
                 float[] p=new float[6];poses.pose(b.name(),at(s,u),u,p);
                 boolean blow=s==PUNCH&&u>GOES-.03f&&u<TORN+.06f||s==IMPALE&&(u<STABS+.1f||Math.abs(u-DEEPER)<.12f||u>OUT-.03f&&u<TORN_OUT+.08f)
-                    ||s==BACKSTAB&&(Math.abs(u-STABS)<.14f||Math.abs(u-DEEPER)<.12f||u>OUT-.03f&&u<TORN_OUT+.08f);
+                    ||s==BACKSTAB&&(Math.abs(u-STABS)<.14f||Math.abs(u-DEEPER)<.12f||u>OUT-.03f&&u<TORN_OUT+.08f)||s==HEAVY&&heavyBlow(u);
                 if(last!=null){
                     double t=GoldRushTest.turn(last,p);
                     assertTrue(t<(blow?48:15),SKILLS[s]+": "+b.name()+" turns "+t+" degrees in a frame at "+u);
@@ -91,6 +93,22 @@ class CrimsonMovesTest {
             assertTrue(d<.22,stanceName(stance)+": its hand is "+d+" blocks from where its knuckles are said to be");
         }
     }
+    /** (2.241.0) Where its fists and shoulders truly go is where its body as it is drawn has them; and in a stance it is wholly in, where the tool wrote they are. */
+    @Test void itsArmsGoWhereItsBodyHasThem(){
+        var rig=new CrimsonRig();
+        for(int s=0;s<LENGTHS.length;s++)for(float u=0;u<LENGTHS[s];u+=.03f){
+            rig.pose(at(s,u),u);
+            for(boolean left:new boolean[]{false,true})for(boolean shoulder:new boolean[]{false,true}){
+                var p=shoulder?rig.point(left?"left_arm":"right_arm",left?6:-6,22,0):rig.point(left?"left_hand":"right_hand",left?5.75:-5.75,11.5,0);
+                float[] now={-p.z/16,-p.x/16,p.y/16};
+                double off=far(now,swung(s,u,shoulder,left));
+                // (its breathing and its trembling are no part of the way)
+                assertTrue(off<.09,SKILLS[s]+" at "+u+": its "+(left?"left ":"right ")+(shoulder?"shoulder":"fist")+" is "+off+" blocks off");
+            }
+        }
+        assertTrue(far(swung(HEAVY_CUT,STAYS,false,false),knuckles(LAST_THROUGH))<.04);
+        assertTrue(far(swung(PUNCH,0,false,true),left(IDLE))<.001);
+    }
     private static String stanceName(int stance){return dev.sangwoo.celestialfall.stand.KingCrimsonStance.NAMES.get(stance);}
     /** It trembles only wound up, and strains only as it holds them up. */
     @Test void itTremblesWoundUpAndStrainsHoldingThem(){
@@ -102,7 +120,7 @@ class CrimsonMovesTest {
     @Test void itsFistsNeverHideItsEyes(){
         var rig=new CrimsonRig();
         for(int s=0;s<LENGTHS.length;s++)for(float u=0;u<LENGTHS[s];u+=.05f){
-            if(s==PUNCH&&u>GOES-.05f&&u<TORN+.1f||s==IMPALE&&(u<STABS||u>OUT-.05f&&u<TORN_OUT+.1f)||s==BACKSTAB&&(Math.abs(u-STABS)<.1f||u>OUT-.05f&&u<TORN_OUT+.1f))continue;
+            if(s==PUNCH&&u>GOES-.05f&&u<TORN+.1f||s==IMPALE&&(u<STABS||u>OUT-.05f&&u<TORN_OUT+.1f)||s==BACKSTAB&&(Math.abs(u-STABS)<.1f||u>OUT-.05f&&u<TORN_OUT+.1f)||s==HEAVY&&(heavyBlow(u)||heavyBlow(u-.2f)))continue;
             rig.pose(at(s,u),u);
             for(double x:new double[]{-2.4,-1.1,1.1,2.4}){
                 var eye=rig.point("head",x,27.4,-4.2);

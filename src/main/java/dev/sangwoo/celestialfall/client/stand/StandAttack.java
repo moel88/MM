@@ -80,6 +80,8 @@ public final class StandAttack {
             super(id,SoundCategory.PLAYERS,net.minecraft.util.math.random.Random.create());
             this.blow=blow;full=volume;level=target=blow?0:1;this.volume=full*level;pitch=1;attenuationType=SoundInstance.AttenuationType.NONE;relative=true;x=y=z=0;
         }
+        /** (2.241.0) The same pitched: played {@code pitch} times as fast (its crack that much sooner after it begins). */
+        Heavy(Identifier id,boolean blow,float volume,float pitch){this(id,blow,volume);this.pitch=pitch;}
         /** The blow sounds (it struck someone) or not. */
         void strike(boolean on){target=on?1:0;}
         void fade(){if(fading<0)fading=0;}

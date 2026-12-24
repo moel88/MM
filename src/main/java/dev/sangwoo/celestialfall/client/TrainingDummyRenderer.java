@@ -87,6 +87,8 @@ public final class TrainingDummyRenderer extends software.bernie.geckolib.render
         dev.sangwoo.celestialfall.client.stand.StoneLasso.turn(d,delta,yaw,matrices);
         // (2.235.0) King Crimson's R held: its back to it, hanging over its arm
         dev.sangwoo.celestialfall.client.stand.CrimsonErase.turn(d,delta,yaw,matrices);
+        // (2.241.0) and its E: knocked about by each heavy blow
+        dev.sangwoo.celestialfall.client.stand.CrimsonHeavy.turn(d,delta,yaw,matrices);
     }
     @Override public boolean hasLabel(TrainingDummyEntity d){return dispatcher.getSquaredDistanceToCamera(d)<32*32;}
     @Override protected void renderLabelIfPresent(TrainingDummyEntity d,Text text,MatrixStack matrices,VertexConsumerProvider vertices,int light) {

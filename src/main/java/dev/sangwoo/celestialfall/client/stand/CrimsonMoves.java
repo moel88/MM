@@ -25,19 +25,29 @@ import static dev.sangwoo.celestialfall.stand.KingCrimsonStance.*;
  * <li>BACKSTAB (2.240.0: the basic attack into the Epitaph's brand on a back, {@link CrimsonBackstab}): it winds its fist up
  * as it flies at them from its user's shoulder, runs them through, its face past their shoulder, and comes down on them
  * until they are on their knees; on from there as IMPALE goes.</li>
+ * <li>HEAVY (2.241.0: E held, {@link CrimsonHeavy}): four blows, each wound up slowly with its whole body, driven in at
+ * once and held where it landed a moment, each one's end the next one's beginning; then the last is wound up, further back
+ * than any, and waits there trembling.</li>
+ * <li>HEAVY_CUT (from the moment that one lands on): the time of the blow itself is gone. It is through already, at the end
+ * of the deepest lunge, and comes back from there.</li>
  * </ul>
  */
 final class CrimsonMoves {
-    static final int PUNCH=0,ERASE=1,IMPALE=2,BACKSTAB=3;
-    static final String[] NAMES={"punch","erase","impale","backstab"};
+    static final int PUNCH=0,ERASE=1,IMPALE=2,BACKSTAB=3,HEAVY=4,HEAVY_CUT=5;
+    static final String[] NAMES={"punch","erase","impale","backstab","heavy","heavy_cut"};
     /** PUNCH (seconds): wound up, the blow begins, its fist meets them (the server's), all the way through, it begins to come out, torn out, at rest again (the server's end). */
     static final float WOUND=.24f,GOES=.455f,MEETS=KingCrimsonRules.PUNCH_CONTACT/20f,THRU=.62f,LEAVES=.75f,TORN=.87f,HOME=KingCrimsonRules.PUNCH_LENGTH/20f;
     /** ERASE (seconds): gathered, burst open, and at rest again (seen only if time never jumped). */
     static final float GATHERED=.17f,OPEN=.42f,CLOSED=1.2f;
     /** IMPALE (seconds from the jump) and BACKSTAB (from the press): its fist meets them (the server's), the further thrust, its arm begins to come out (the server's), torn out, at rest again. */
     static final float STABS=KingCrimsonRules.STAB_AFTER/20f,DEEPER=STABS+KingCrimsonRules.DEEPER_AFTER/20f,OUT=STABS+KingCrimsonRules.HELD_TICKS/20f,TORN_OUT=OUT+.12f,REST=OUT+KingCrimsonRules.RECOVERY/20f;
+    /** HEAVY (seconds): when blow {@code k} lands (the server's), how long before it the blow begins, how long it is held where it landed; the last, wound up, waits this long at the most to be told of. */
+    static float lands(int k){return KingCrimsonRules.heavyAt(k)/20f;}
+    static final float STRIKES=.095f,HOLDS=.11f,WAITS=.6f;
+    /** HEAVY_CUT (seconds from the cut): it begins to come back, it is at rest again (the server's end). */
+    static final float STAYS=.26f,RESTS=(KingCrimsonRules.HEAVY_LENGTH-KingCrimsonRules.heavyAt(KingCrimsonRules.HEAVY_CUT))/20f;
     /** How long each lasts (seconds). */
-    static final float[] LENGTHS={HOME,CLOSED,REST,REST};
+    static final float[] LENGTHS={HOME,CLOSED,REST,REST,lands(KingCrimsonRules.HEAVY_CUT)+WAITS,RESTS};
     /** How fast its fist trembles wound up, and its arm holding them up (a second). */
     static final double TREMBLE=11,STRAIN=7.5;
     /** How far of its arm (blocks, from its knuckles back) is through whom it strikes: the middle of them is that far behind its knuckles. */
@@ -55,6 +65,8 @@ final class CrimsonMoves {
                 k(STABS+.12f,DIVE,1.02f,.012f),k(STABS+.44f,BORNE,1.01f,.012f),k(STABS+.7f,BORNE,1,.03f),
                 k(DEEPER-.06f,BORNE,.97f,.02f),k(DEEPER+.06f,BORNE_DEEP,1.06f,.012f),k(DEEPER+.4f,BORNE_DEEP,1,.03f),k(OUT,BORNE_DEEP,.98f,.01f),
                 k(TORN_OUT,RIP,1.06f,.012f),k(TORN_OUT+.16f,RIP,.97f,.03f),k(REST-.06f,IDLE,1,.04f));
+            case HEAVY->heavy();
+            case HEAVY_CUT->List.of(k(0,LAST_THROUGH,1.03f,0),k(.08f,LAST_THROUGH,1.07f,.004f),k(STAYS,LAST_THROUGH,1,.02f),k(RESTS-.05f,IDLE,1,.03f));
             default->List.of(k(0,COIL,1,0),k(STABS-.1f,COIL,1.06f,.002f),k(STABS-.05f,THRUST,1,.002f),k(STABS+.02f,HELD,1.03f,.004f),k(STABS+.25f,HELD,1,.02f),
                 k(DEEPER-.06f,HELD,.97f,.02f),k(DEEPER+.06f,DEEP,1.06f,.012f),k(DEEPER+.4f,DEEP,1,.03f),k(OUT,DEEP,.98f,.01f),
                 k(TORN_OUT,RIP,1.06f,.012f),k(TORN_OUT+.16f,RIP,.97f,.03f),k(REST-.06f,IDLE,1,.04f));
@@ -62,9 +74,26 @@ final class CrimsonMoves {
         return TRACKS[skill];
     }
 
+    /** HEAVY's keys: every blow wound up (its hips first, its fist last), a little further back as it is about to go, driven in, on into whom it met and back a little, and held there. */
+    private static List<StanceTrack.Key> heavy(){
+        var keys=new java.util.ArrayList<StanceTrack.Key>();keys.add(k(0,IDLE,1,0));
+        int[] winds={COIL,HOOK_BACK,CHOP_UP,UPPER_LOW,LAST_BACK},hits={STRAIGHT,HOOK,CHOP,UPPER},halves={THRUST,-1,-1,UPPER_HALF};
+        for(int n=0;n<winds.length;n++){
+            float a=lands(n);boolean last=n==winds.length-1;
+            keys.add(k(last?a-.4f:a-(n==0?.2f:.24f),winds[n],last?.94f:.95f,last?.05f:.035f));
+            if(last){keys.add(k(a-.05f,winds[n],1.06f,.02f));keys.add(k(a+WAITS-.05f,winds[n],1.09f,.02f));break;}
+            keys.add(k(a-STRIKES,winds[n],1.06f,.012f));
+            if(halves[n]>=0)keys.add(k(a-(n==0?.04f:.056f),halves[n],1,.004f));
+            keys.add(k(a+.004f,hits[n],.98f,.002f));keys.add(k(a+.045f,hits[n],1.05f,.003f));keys.add(k(a+HOLDS+.02f,hits[n],1,.008f));
+        }
+        return keys;
+    }
+
     static float smooth(float v){v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
     /** PUNCH: how hard its fist trembles wound up (0 to 1): harder and harder, still at once as it goes. */
     static float coiled(float u){return smooth((u-.16f)/.26f)*(1-smooth((u-GOES+.02f)/.03f));}
+    /** HEAVY: how hard the last blow trembles wound up (0 to 1): harder and harder, all of its body behind it. */
+    static float braced(float u){float a=lands(KingCrimsonRules.HEAVY_CUT);return smooth((u-a+.42f)/.36f);}
     /** IMPALE and BACKSTAB: how hard its arm strains under whom it has on it (0 to 1): most just after each thrust. */
     static float strained(float u){
         if(u<STABS||u>OUT)return 0;
@@ -78,6 +107,10 @@ final class CrimsonMoves {
             case PUNCH->{
                 float s=go*coiled(u)*(float)Math.sin(2*Math.PI*TREMBLE*u);
                 switch(bone){case "right_arm"->p[0]+=.6f*s;case "right_forearm"->p[0]+=1.4f*s;case "right_hand"->p[2]+=1.8f*s;case "chest"->p[1]+=.35f*s;default->{}}
+            }
+            case HEAVY->{
+                float s=go*braced(u)*(float)Math.sin(2*Math.PI*(TREMBLE+2)*u);
+                switch(bone){case "right_arm"->p[0]+=.7f*s;case "right_forearm"->p[0]+=1.6f*s;case "right_hand"->p[2]+=2f*s;case "chest"->p[1]+=.5f*s;case "left_forearm"->p[0]+=.6f*s;default->{}}
             }
             case IMPALE,BACKSTAB->{
                 // it holds them up (or bears down on them): its arm quivers with their weight, its chest heaving slowly under it
@@ -98,18 +131,50 @@ final class CrimsonMoves {
     /** IMPALE and BACKSTAB: how much it is holding them (0 to 1). */
     static float held(float u){return smooth((u-STABS)/.3f)*(1-smooth((u-OUT+.2f)/.2f));}
 
-    // ───────────────────────────── where its right arm is ─────────────────────────────
+    // ───────────────────────────── where its arms are ─────────────────────────────
 
-    /** Where its right fist's knuckles and its right shoulder are in each stance (blocks ahead of its feet, to its right, up from them, at its size 1). */
-    private static float[][] knuckles,shoulders;
+    /** Where its right fist's knuckles and its right shoulder are in each stance (blocks ahead of its feet, to its right, up from them, at its size 1); (2.241.0) and its left ones. */
+    private static float[][] knuckles,shoulders,lefts,leftShoulders;
     static float[] knuckles(int stance){read();return knuckles[stance];}
     static float[] shoulder(int stance){read();return shoulders[stance];}
-    private static final StanceTrack.Place[][] PLACES=new StanceTrack.Place[LENGTHS.length][2];
+    private static final StanceTrack.Place[][] PLACES=new StanceTrack.Place[LENGTHS.length][4];
+    /** (2.241.0) The same of its left arm, its fist's knuckles in {@code stance}. */
+    static float[] left(int stance){read();return lefts[stance];}
+    static float[] leftShoulder(int stance){read();return leftShoulders[stance];}
     /** Where they are {@code u} seconds into a skill, as its track takes them through its stances: its right fist's knuckles, or its right shoulder. */
-    static float[] along(int skill,float u,boolean shoulder){
-        read();int which=shoulder?1:0;
-        if(PLACES[skill][which]==null)PLACES[skill][which]=track(skill).place(shoulder?shoulders:knuckles,shoulder?.7f:2);
+    static float[] along(int skill,float u,boolean shoulder){return along(skill,u,shoulder,false);}
+    /** (2.241.0) The same, of its {@code left} arm or its right. */
+    static float[] along(int skill,float u,boolean shoulder,boolean left){
+        read();int which=(shoulder?1:0)+(left?2:0);
+        if(PLACES[skill][which]==null)PLACES[skill][which]=track(skill).place(left?shoulder?leftShoulders:lefts:shoulder?shoulders:knuckles,shoulder?.7f:2);
         return PLACES[skill][which].at(u);
+    }
+    /** Its joints down to a hand's: each turns what hangs on it about its own place (units, the model's: its left at +x, its front at -z; an arm's are on the side it is of). */
+    private static final String[] TRUNK={"root","hips","torso","chest"},ARM={"_arm","_forearm","_hand"};
+    private static final double[] TRUNK_AT={0,13,15.6,19},ARM_AT={22,18,14.5};
+    /** How far to its side an arm's joints are, and where its knuckles are at rest (units). */
+    private static final double ARM_SIDE=6,KNUCKLE_SIDE=5.75,KNUCKLE_AT=11.5;
+    /**
+     * (2.241.0) Where they truly go {@code u} seconds into a skill, turned there by its joints: a fist swung round from the
+     * side, brought down from over its head or up from below goes on a bow, where {@link #along} has it go straight from one
+     * stance to the next (blocks, as there).
+     */
+    static float[] swung(int skill,float u,boolean shoulder,boolean left){
+        double side=left?1:-1;String of=left?"left":"right";
+        double[] p=shoulder?new double[]{side*ARM_SIDE,ARM_AT[0],0}:new double[]{side*KNUCKLE_SIDE,KNUCKLE_AT,0};
+        var track=track(skill);var idle=KingCrimsonPoses.stances().get(IDLE);double[] acted=new double[6],q=new double[4];
+        for(int i=shoulder?0:ARM.length-1;i>=0;i--)turn(track,idle,of+ARM[i],u,side*ARM_SIDE,ARM_AT[i],p,acted,q);
+        for(int i=TRUNK.length-1;i>=0;i--)turn(track,idle,TRUNK[i],u,0,TRUNK_AT[i],p,acted,q);
+        return new float[]{(float)(-p[2]/16),(float)(-p[0]/16),(float)(p[1]/16)};
+    }
+    private static final float[] STILL=new float[6];
+    /** {@code p} (units, before any joint above this one has it) as {@code bone}, whose joint is at {@code x, y}, has it. */
+    private static void turn(StanceTrack track,java.util.Map<String,float[]> idle,String bone,float u,double x,double y,double[] p,double[] acted,double[] q){
+        var home=idle.getOrDefault(bone,STILL);track.at(bone,u,acted);
+        StarPlatinumPoses.quat(home[0],home[1],home[2],q);StanceTrack.turned(q,acted,1);
+        double a=p[0]-x,b=p[1]-y,c=p[2],w=q[0],i=q[1],j=q[2],k=q[3];
+        double tx=2*(j*c-k*b),ty=2*(k*a-i*c),tz=2*(i*b-j*a);
+        p[0]=x+a+w*tx+j*tz-k*ty+home[3]+acted[3];p[1]=y+b+w*ty+k*tx-i*tz+home[4]+acted[4];p[2]=c+w*tz+i*ty-j*tx+home[5]+acted[5];
     }
     /**
      * Where along its right arm the middle of whom it goes through is in {@code stance} (blocks ahead of its feet, to its
@@ -125,16 +190,16 @@ final class CrimsonMoves {
     }
     private static void read(){
         if(knuckles!=null)return;
-        int n=KingCrimsonStance.NAMES.size();float[][] f=new float[n][3],s=new float[n][3];
+        int n=KingCrimsonStance.NAMES.size();float[][] f=new float[n][3],s=new float[n][3],l=new float[n][3],ls=new float[n][3];
         try(var in=CrimsonMoves.class.getResourceAsStream("/assets/celestialfall/stands/king_crimson_fists.json")){
             var root=JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(in,"fists"),StandardCharsets.UTF_8)).getAsJsonObject();
             for(int i=0;i<n;i++){
                 var o=root.getAsJsonObject(KingCrimsonStance.NAMES.get(i));if(o==null)continue;
-                // (the model's front is towards -z and its right side towards -x)
-                var a=o.getAsJsonArray("right");f[i]=new float[]{-a.get(2).getAsFloat()/16,-a.get(0).getAsFloat()/16,a.get(1).getAsFloat()/16};
-                var b=o.getAsJsonArray("right_shoulder");s[i]=new float[]{-b.get(2).getAsFloat()/16,-b.get(0).getAsFloat()/16,b.get(1).getAsFloat()/16};
+                f[i]=point(o,"right");s[i]=point(o,"right_shoulder");l[i]=point(o,"left");ls[i]=point(o,"left_shoulder");
             }
         }catch(Exception ex){CelestialFall.LOGGER.error("King Crimson's fists could not be read",ex);}
-        shoulders=s;knuckles=f;
+        shoulders=s;lefts=l;leftShoulders=ls;knuckles=f;
     }
+    /** (the model's front is towards -z and its right side towards -x) */
+    private static float[] point(com.google.gson.JsonObject of,String name){var a=of.getAsJsonArray(name);return new float[]{-a.get(2).getAsFloat()/16,-a.get(0).getAsFloat()/16,a.get(1).getAsFloat()/16};}
 }

@@ -70,6 +70,19 @@ public final class Attacks {
     /** How a press was taken: its number and whether it went through. */
     public record Taken(int seq,boolean ok){}
 
+    /** (2.241.0) The attack each one here began last: its key's code (SkillKeys), 0 a basic attack. */
+    private static final Map<UUID,Integer> LAST=new HashMap<>();
+    /** {@code by} has begun an attack: a skill's key's code, or 0 for a basic attack. Every press taken here says so by itself; a boss's mind, which presses no key, tells of its great ones. */
+    public static void began(net.minecraft.entity.LivingEntity by,int code){if(code<=SkillKeys.H)LAST.put(by.getUuid(),code);}
+    /**
+     * Whether the last attack {@code by} began is one of a character's two great ones: G, the ultimate, or H, the area
+     * attack (the keys' concept every character follows: CLAUDE.md). What may be turned aside asks it of whoever a blow
+     * comes from (KingCrimsonHeavy.bats).
+     */
+    public static boolean great(net.minecraft.entity.LivingEntity by){int code=LAST.getOrDefault(by.getUuid(),0);return code==SkillKeys.G||code==SkillKeys.H;}
+    /** A basic attack's press, taken. */
+    private static boolean basic(ServerPlayerEntity p,Attack a,long t,long pressed){boolean did=a.press(p,t,pressed);if(did)began(p,0);return did;}
+
     /**
      * A press of {@code p}'s, number {@code seq}, made at {@code pressed} on its client's clock, reaching the server at
      * {@code now}: taken now (its answer), or left waiting until it counts (null; {@link #tick} takes it then).
@@ -84,7 +97,7 @@ public final class Attacks {
             WAITING.computeIfAbsent(p.getUuid(),k->new ArrayDeque<>()).addLast(new Waiting(seq,Math.max(t,now),pressed));
             return null;
         }
-        return new Taken(seq,a.press(p,t,pressed));
+        return new Taken(seq,basic(p,a,t,pressed));
     }
     /**
      * (2.159.0) A skill's press of {@code p}'s ({@code up}: its key let go), number {@code seq}, made at {@code pressed}
@@ -111,7 +124,7 @@ public final class Attacks {
         if(up){s.release(p,code,t,pressed);dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.used(p,code,flags,true);return true;}
         boolean did=s.press(p,code,flags,t,pressed,payload);
         // (2.240.0) what is foretold of one King Crimson's Epitaph has caught is held to what they do
-        if(did)dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.used(p,code,flags,false);
+        if(did){dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.used(p,code,flags,false);began(p,code);}
         return did;
     }
     /** The presses of {@code p}'s that count by {@code now}, taken in order (their answers, the last one last). */
@@ -124,11 +137,11 @@ public final class Attacks {
             var w=queue.removeFirst();
             // (2.159.0) a skill's press as its skill is now (the stand put away since: none)
             if(w.skill()!=null){var s=w.skill().skills(p,w.code())?w.skill():skill(p,w.code());out.add(new Taken(w.seq(),s!=null&&take(p,s,w.up(),w.code(),w.flags(),w.payload(),w.t(),w.pressed())));continue;}
-            out.add(new Taken(w.seq(),a!=null&&a.press(p,w.t(),w.pressed())));
+            out.add(new Taken(w.seq(),a!=null&&basic(p,a,w.t(),w.pressed())));
         }
         if(queue.isEmpty())WAITING.remove(p.getUuid());
         return out;
     }
-    public static void leave(UUID id){WAITING.remove(id);}
-    public static void clear(){WAITING.clear();}
+    public static void leave(UUID id){WAITING.remove(id);LAST.remove(id);}
+    public static void clear(){WAITING.clear();LAST.clear();}
 }

@@ -457,7 +457,7 @@ public final class StandRush {
             }
             return true;
         }
-        if(key==GLFW.GLFW_KEY_I&&action==GLFW.GLFW_PRESS&&mc.currentScreen==null&&MapClient.enabled()&&rusher(mc.player)){
+        if(key==GLFW.GLFW_KEY_I&&action==GLFW.GLFW_PRESS&&mc.currentScreen==null&&MapClient.enabled()&&(rusher(mc.player)||StandManager.kingCrimson(mc.player))){
             if(!CombatClient.actionLocked())mc.setScreen(new net.minecraft.client.gui.screen.ingame.InventoryScreen(mc.player));
             return true;
         }
@@ -609,8 +609,8 @@ public final class StandRush {
     static java.util.Collection<Rush> rushes(){return java.util.Collections.unmodifiableCollection(RUSHES.values());}
     /** (2.170.1) Everyone whose rush still shows, with theirs, as they are (no copy). */
     static java.util.Set<Map.Entry<UUID,Rush>> allEntries(){return java.util.Collections.unmodifiableSet(RUSHES.entrySet());}
-    /** Whether this player's stand is rushing now, as far as this client knows. */
-    public static boolean rushing(UUID id){var r=RUSHES.get(id);return r!=null&&r.on()&&r.age(0)<=r.end()+.5f;}
+    /** Whether this player's stand is rushing now, as far as this client knows; (2.241.0) or at King Crimson's heavy blows, its E ({@link CrimsonHeavy}): its user walks and turns the same and does nothing else. */
+    public static boolean rushing(UUID id){var r=RUSHES.get(id);return r!=null&&r.on()&&r.age(0)<=r.end()+.5f||CrimsonHeavy.striking(id);}
     /** Whether the local player's stand is rushing: they face where the camera looks, walk slowly and do nothing else. */
     public static boolean localRushing(){var p=MinecraftClient.getInstance().player;return p!=null&&rushing(p.getUuid());}
     /** The world tick this player's rush is ready again (0 if it has not run). */

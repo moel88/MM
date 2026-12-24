@@ -659,6 +659,56 @@ def frame(n, seed, r0=.8):
     return np.clip(R, 0, 1), np.where(B > 0, np.maximum(G, order), G), B
 
 
+def sweep(w, h, seed):
+    """
+    (2.241.0) What a heavy fist of King Crimson's leaves behind it as it comes round (u along its way, tail to head; +v the
+    outer side of the bend): a crescent, a keen bright line along its outer edge, laid down in strokes side by side. The
+    outer ones begin first, the inner ones later and later, each with a point of its own, so its tail is a comb of lines
+    and never one blunt taper; small squares come loose off their points, for whatever is his breaks into squares, and it
+    wears away square by square from its tail. Its ink is its edge, a little outside it.
+    """
+    rng = np.random.default_rng(seed)
+    x, y = grid(w * SS, h * SS)
+    u, v = (x + 1) / 2, y / (h / w)
+    aa = 2.2 / (h * SS) * 2
+    top, lanes = .8, 13
+    lane = 2 * top / lanes
+    cap = np.sqrt(np.clip(1 - np.clip((u - .885) / .1, 0, 1) ** 2, 0, 1))
+    head = below(np.abs(v), top * cap, aa) * (u < .985)
+    inked = below(np.abs(v), top * cap + .07, aa) * (u < .992)
+    R, B = np.zeros_like(u), np.zeros_like(u)
+    loose, looseB, looseR = np.zeros_like(u), np.zeros_like(u), 0
+    # (the small squares: twelve to its height, as many to a length)
+    n = 12
+    cu, cv = np.floor(u * w / h * n).astype(int), np.floor((v + 1) / 2 * n).astype(int).clip(0, n - 1)
+    m = int(w / h * n) + 1
+    fu, fv = u * w / h * n - cu, (v + 1) / 2 * n - cv
+    square = (np.maximum(np.abs(fu - .5), np.abs(fv - .5)) < .4).astype(float)
+    dice = rng.random((n, m))[cv, cu.clip(0, m - 1)]
+    for i in range(lanes):
+        c = top - (i + .5) * lane
+        deep = (i + .5) / lanes
+        start = .03 + .6 * deep ** .9 + (.2 * rng.random() - .06) * (.35 + .65 * deep)
+        full = .5 * lane * (1.12 if rng.random() < .72 else .8)
+        grow = smooth(start, start + .2 + .12 * rng.random(), u) ** .8
+        on = below(np.abs(v - c), full * grow, aa * .8) * (u > start)
+        tone = .34 + .17 * rng.random() + .1 * smooth(.4, .9, u)
+        R = np.maximum(R, on * tone)
+        B = np.maximum(B, below(np.abs(v - c), full * grow + .034, aa) * (u > start - .006))
+        # squares come loose off its point
+        near = (np.abs((cv + .5) / n * 2 - 1 - c) < lane * .75) * (u > start - .075) * (u < start + .05)
+        off = near * (dice < .34) * square
+        loose = np.maximum(loose, off * .5)
+    rim = np.exp(-((top - v) / .13) ** 2) * smooth(.06, .5, u)
+    core = np.exp(-(v / .42) ** 2) * smooth(.6, .96, u)
+    R = np.clip(R + (R > .05) * (.32 * rim + .28 * core), 0, 1) * head
+    R = np.maximum(R, loose * (R < .05))
+    B = np.maximum(B * inked, (loose > 0) * 1.0)
+    order = np.clip(.05 + .78 * (cu + .5) / m + .24 * (rng.random((n, m))[cv, cu.clip(0, m - 1)] - .3), .04, 1)
+    G = order * (B > 0)
+    return R, G, B
+
+
 def shrink(a):
     h, w = a.shape
     return a.reshape(h // SS, SS, w // SS, SS).mean(axis=(1, 3))
@@ -705,6 +755,8 @@ SHAPES = [
     ('piece', 128, 128, lambda: piece(128, 1201)),
     # (2.235.0) and the square front its blow throws open
     ('frame', 256, 256, lambda: frame(256, 1202)),
+    # (2.241.0) King Crimson's E: what its heavy fists leave behind them
+    ('sweep', 512, 128, lambda: sweep(512, 128, 1301)),
 ]
 SIZE = 2048
 PAD = 4
@@ -712,7 +764,7 @@ PAD = 4
 
 # (2.213.0) Shapes put where the shelves left room, once the others are laid on them (so that adding one moves none of the
 # others): the first place from the top, then the left, on a grid of 64 pixels.
-LATE = {'limb_stitch', 'piece', 'frame'}
+LATE = {'limb_stitch', 'piece', 'frame', 'sweep'}
 
 
 def layout():

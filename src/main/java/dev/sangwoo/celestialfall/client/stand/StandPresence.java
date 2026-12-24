@@ -176,6 +176,8 @@ public final class StandPresence {
         StonePresence.render(mc,c,hidden||painted,DRAWN);
         // (2.235.0) and every King Crimson
         CrimsonPresence.render(mc,c,hidden||painted||stone,DRAWN);
+        // (2.241.0) and the red phantoms of theirs and of the statues, before the auras go round all of them
+        StandPhantoms.lay(c);
         // (2.205.0) Stone Free's T: its thread out to the one it has, and the parts it has cut off, lying where they fell
         StoneSeverRender.render(mc,c,hidden||painted||stone);
         // (2.208.0) and its H: the web, and the threads it hauls whom it caught in by

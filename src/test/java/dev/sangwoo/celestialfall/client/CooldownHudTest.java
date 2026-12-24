@@ -89,15 +89,17 @@ class CooldownHudTest {
         for(int slot=0;slot<=CooldownHud.STONE_SEW;slot++)
             if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE&&slot!=CooldownHud.FINGER&&slot!=CooldownHud.TIME_STOP&&slot!=CooldownHud.BEATDOWN&&slot!=CooldownHud.STONE_SEW)assertFalse(CooldownHud.shows(slot,"stone_free"),"slot "+slot);
     }
-    /** King Crimson, besides the dash and the evade: (2.235.0) R's box, named for which of the two it rests from; (2.236.0) Y's, its user's clone, in the inhale's; (2.239.0) H's, the Epitaph, in the time stop's. */
-    @Test void kingCrimsonHasHisRHisYAndHisH(){
+    /** King Crimson, besides the dash and the evade: (2.235.0) R's box, named for which of the two it rests from; (2.236.0) Y's, its user's clone, in the inhale's; (2.239.0) H's, the Epitaph, in the time stop's; (2.241.0) E's, his heavy blows, in the rush's. */
+    @Test void kingCrimsonHasHisEHisRHisYAndHisH(){
+        assertTrue(CooldownHud.shows(CooldownHud.BARRAGE,"king_crimson"));
         assertTrue(CooldownHud.shows(CooldownHud.HEAVY,"king_crimson"));
         assertTrue(CooldownHud.shows(CooldownHud.INHALE,"king_crimson"));
         assertTrue(CooldownHud.shows(CooldownHud.TIME_STOP,"king_crimson"));
         for(int slot=0;slot<=CooldownHud.STONE_SEW;slot++)
-            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE&&slot!=CooldownHud.TIME_STOP)assertFalse(CooldownHud.shows(slot,"king_crimson"),"slot "+slot);
+            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE&&slot!=CooldownHud.TIME_STOP)assertFalse(CooldownHud.shows(slot,"king_crimson"),"slot "+slot);
         assertEquals("시간 삭제",CooldownHud.TIME_ERASED);
         assertEquals("분신",CooldownHud.CLONE_LEFT);
+        assertEquals("연속 강타",CooldownHud.HEAVY_BLOWS);
         assertEquals("에피타프",CooldownHud.EPITAPH);
     }
     @Test void theDashIsEveryones(){

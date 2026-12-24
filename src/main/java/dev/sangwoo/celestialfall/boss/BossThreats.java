@@ -177,6 +177,10 @@ public final class BossThreats {
         long[] crimson=dev.sangwoo.celestialfall.stand.KingCrimsonPunch.coming(p);
         if(crimson!=null)out.add(new Threat(p,"crimson_punch",crimson[0],crimson[1],crimson[1],Zone.lane(p.getPos(),Float.intBitsToFloat((int)crimson[2]),StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
             true,false,true,dev.sangwoo.celestialfall.stand.KingCrimsonRules.PUNCH_DAMAGE,false,false));
+        // (2.241.0) its E, the heavy blows: read as a rush is, with those of them still to come (a guard takes them, though not all)
+        long[] heavy=dev.sangwoo.celestialfall.stand.KingCrimsonHeavy.coming(p);
+        if(heavy!=null)out.add(new Threat(p,"crimson_heavy",heavy[0],Math.max(now,heavy[1]),heavy[2],Zone.lane(p.getPos(),MathHelper.wrapDegrees(p.getYaw()),StarPlatinumRules.NEAR,StarPlatinumRules.REACH_BIG,StarPlatinumRules.RUSH_HALF_WIDTH,StarPlatinumRules.LOW,StarPlatinumRules.HIGH),
+            true,false,false,Float.intBitsToFloat((int)heavy[3]),false,false));
         // (2.173.0) its T's splash: a block's reach of blood in front of its user, which a guard takes whole (open, it slows
         // and blinds)
         long[] splash=dev.sangwoo.celestialfall.stand.CrazyDiamondBlood.coming(p);

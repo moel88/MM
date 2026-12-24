@@ -268,9 +268,11 @@ public final class CombatManager {
      * (2.236.0) The same, asked by what {@code by} would take hold of {@code e} with now and which deals no harm of its own
      * first (a beatdown's opening punch, a thread, a suction, a mark come to its hold): if {@code e} is but King Crimson's
      * clone of its user, that has struck it (KingCrimsonClone.struck). A blow's harm is heard of as it comes (KingCrimsonClone.takes).
+     * (2.241.0) Nor does it take hold of one whose King Crimson is at its heavy blows, coming from far off in front of them: its
+     * fists knock it away (KingCrimsonHeavy.bats; a blow's harm they knock away as it comes: LivingCombatMixin).
      */
     public static boolean untouchable(LivingEntity e,LivingEntity by) {
-        return dev.sangwoo.celestialfall.stand.KingCrimsonClone.struck(e,by)||untouchable(e);
+        return dev.sangwoo.celestialfall.stand.KingCrimsonClone.struck(e,by)||untouchable(e)||dev.sangwoo.celestialfall.stand.KingCrimsonHeavy.bats(e,by);
     }
     /** (2.210.0) Whether {@code e} is untouchable from its evasive now, as {@link #untouchable} was until the Möbius strip: no harm of any kind lands on it but the void's and /kill's. */
     public static boolean evading(LivingEntity e) {
