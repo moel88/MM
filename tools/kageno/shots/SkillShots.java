@@ -1650,6 +1650,11 @@ public final class SkillShots implements ClientModInitializer {
         // "held=ID" (2.151.0): the player holds one of that item in the main hand ("held=none": nothing), for Gold
         // Experience's T (an item held becomes the frog; the hand empty, the punch)
         if(opts.containsKey("held")){String id=opts.get("held");p.getInventory().setStack(p.getInventory().selectedSlot,"none".equals(id)?net.minecraft.item.ItemStack.EMPTY:new net.minecraft.item.ItemStack(net.minecraft.registry.Registries.ITEM.get(new net.minecraft.util.Identifier(id))));}
+        // "wear=iron" (2.243.1): the player wears that armour, all four pieces ("wear=none": none), for what is put on a body
+        if(opts.containsKey("wear")){
+            String of=opts.get("wear"),pieces[]={"boots","leggings","chestplate","helmet"};
+            for(int i=0;i<4;i++)p.getInventory().armor.set(i,"none".equals(of)?net.minecraft.item.ItemStack.EMPTY:new net.minecraft.item.ItemStack(net.minecraft.registry.Registries.ITEM.get(new net.minecraft.util.Identifier(of+"_"+pieces[i]))));
+        }
         var d=p.getServerWorld().getEntityById(dummyId);
         // "dguard=1" (2.59.0): the training dummy that holds its guard up (for the heavy punch breaking it)
         // "dattack=1" (2.68.0): the training dummy that throws basic-attack combos at the player (its blows stagger them)
