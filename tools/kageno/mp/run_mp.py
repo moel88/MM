@@ -193,7 +193,9 @@ def lite_shaders(d):
             # (2.242.0) what the vertex shader hands on is read too: a uniform of its own that nothing came of was gone from the program,
             # and the scene that sets it stopped the client (Lee So-sang's G: isosang_blade)
             handed = re.findall(r'\b((?:(?:flat|smooth|noperspective)\s+)?)in\s+(\w+)\s+(\w+)\s*;', src)
-            use = {'sampler2D': 'texture({0},vec2(0)).x', 'float': '{0}', 'int': 'float({0})', 'mat4': '{0}[0][0]', 'ivec3': 'float({0}.x)'}
+            use = {'sampler2D': 'texture({0},vec2(0)).x', 'float': '{0}', 'int': 'float({0})', 'mat4': '{0}[0][0]', 'ivec3': 'float({0}.x)',
+                   # (every part of one: what is handed on of a colour may be only its alpha)
+                   'vec2': 'dot({0},vec2(1.))', 'vec3': 'dot({0},vec3(1.))', 'vec4': 'dot({0},vec4(1.))'}
             f = pack / n; f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text('#version 150\n' + ''.join(f'uniform {t} {u};\n' for t, u in decl) + ''.join(f'{q}in {t} {u};\n' for q, t, u in handed)
                          + 'out vec4 fragColor;\nvoid main(){\n    float u=0.;\n'

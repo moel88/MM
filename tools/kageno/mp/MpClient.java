@@ -1481,16 +1481,18 @@ public final class MpClient implements ClientModInitializer {
     private static final String[] CRIMSONCOUNTERS_SCRIPT=crimsonCounters();
     private static String[] crimsonCounters(){
         var s=new ArrayList<>(List.of("5 CRIMSON","8 NOCOOL","9 WNOCOOL","24 Q"));int t=50;
-        String[] cases={"none 2.6 M1 #30",
-            "star_platinum 2.6 M1 #30","= 2.6 E+24","= 2.6 R","= 4.9 T","= 5 Y+24","= 2.6 G @26",
-            "gold_experience 2.6 M1 #30","= 2.6 E+24","= 2.6 R","= 2.6 G @26",
-            "crazy_diamond 2.6 M1 #30","= 2.6 E+24","= 2.6 R","= 6 T","= 2.6 G @26","= 3.5 H",
-            "stone_free 2.6 M1 #30","= 2.6 E+24","= 8 R","= 8 T","= 8 T+12","= 2.6 G @26",
-            "kageno 2.6 M1 #30","= 3 E #96","= 5 R #96","= 4 T #90","= 6 T+12 #90","= 3 Y #90","= 4 H @11 !",
-            "isosang 2.6 M1 #30","= 4 R","= 6 T","= 6 Y #90","= 8 G @72 !","isosang 8 H @20","= 8 M1 #40","= 8 H @60 !",
-            "x_chara 2.6 M1 #30","= 3 E","= 3 R","= 8 T","= 8 Y","= 3 G","x_chara 8 Q set","= 8 T @15","= 8 Y @7","= 8 R","= 4 G @18",
+        // (a stand's chain of punches rests over two seconds after one alone; what Gold Experience's R leaves lasts five, and what T
+        // is to meet of Stone Free's is its thread, not the cut a second later)
+        String[] cases={"none 2.6 M1 #90",
+            "star_platinum 2.6 M1 #90","= 2.6 E+24","= 2.6 R","= 4.9 T","= 2.9 Y+24 @8","= 2.6 G @26",
+            "gold_experience 2.6 M1 #90","= 2.6 E+24","= 2.6 R #150","= 2.6 G @26",
+            "crazy_diamond 2.6 M1 #90","= 2.6 E+24","= 2.6 R","= 6 T","= 2.6 G @26","= 3.5 H #130",
+            "stone_free 2.6 M1 #90","= 2.6 E+24","= 8 R","= 8 T @8","= 8 T+12 @8","= 2.6 G @26",
+            "kageno 2.6 M1 #90","= 3 E #96","= 5 R #96","= 4 T #90","= 6 T+12 #90","= 3 Y #90","= 4 H @11 !",
+            "isosang 2.6 M1 #90","= 4 R","= 6 T","= 6 Y #90","= 8 G @72 !","isosang 8 H @20","= 8 M1 #40","= 8 H @60 !",
+            "x_chara 2.6 M1 #90","= 3 E","= 3 R","= 8 T","= 8 Y","= 3 G","x_chara 8 Q set","= 8 T @15","= 8 Y @7","= 8 R","= 4 G @18",
             "samurai 5 G @20",
-            "king_crimson 2.6 M1 #30","= 2.6 E+40","= 2.6 R","= 6 R+8","= 5 H @2"};
+            "king_crimson 2.6 M1 #90","= 2.6 E+40","= 2.6 R","= 6 R+8","= 5 H @2"};
         boolean in=true;String some=System.getProperty("botand.mp.far","");
         for(String c:cases){
             String[] a=c.split(" ");boolean same=a[0].equals("="),set=c.endsWith(" set"),through=c.endsWith(" !");int known=0,given=60;
@@ -2286,7 +2288,7 @@ public final class MpClient implements ClientModInitializer {
                     if(ONLY.equals("glow"))glowWatch();
                     if(ONLY.equals("vanilla"))vanillaWatch();
                     if(ONLY.equals("isosanggauge")||ONLY.equals("isosang")||ONLY.equals("isosange")||ONLY.equals("isosangr")||ONLY.equals("isosangh")||ONLY.equals("isosangg")||ONLY.equals("isosangz")||ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh"))watcherStill();
-                    if(age>(SKILLS2160?3700:ONLY.equals("engine")?1500:ONLY.equals("standskin")?1700:ONLY.equals("goldm1")?900:ONLY.equals("diamondm1")?1000:ONLY.equals("stonem1")?1350:ONLY.equals("goldtree")?1300:ONLY.equals("goldlife")?1400:ONLY.equals("goldbeat")?1400:ONLY.equals("diamondg")?1650:ONLY.equals("stoneg")?1750:ONLY.equals("goldheal")?720:ONLY.equals("goldover")?700:ONLY.equals("stonerush")?1300:ONLY.equals("stonesever")?2700:ONLY.equals("crimsonheavy")?2300:ONLY.equals("crimsoncounter")?2000:ONLY.equals("crimsonfar")?4600:ONLY.equals("crimsonr")?2500:ONLY.equals("crimsonepitaph")?1800:ONLY.equals("crimsonskip")?4600:ONLY.equals("crimsony")?1700:ONLY.equals("stonelasso")?2700:ONLY.equals("stonemobius")?1150:ONLY.equals("stoney")?2400:ONLY.equals("stonepunch")?1100:ONLY.equals("diamondrush")?1100:ONLY.equals("diamondpunch")?1000:ONLY.equals("diamondmode")?1200:ONLY.equals("diamondt")?1100:ONLY.equals("diamondh")?1400:ONLY.equals("goldrush")?900:ONLY.equals("xcharax")?900:ONLY.equals("xcharaerase")?1700:ONLY.equals("xcharacut")?760:ONLY.equals("xcharaslam")?1000:ONLY.equals("xcharay")?700:ONLY.equals("xcharaz")?900:ONLY.equals("xcharat")?1500:ONLY.equals("xcharae")?2400:ONLY.equals("xcharaplain")?1000:ONLY.equals("xcharaq")?900:ONLY.equals("xcharam1")?1200:ONLY.equals("isosanggauge")?1000:ONLY.equals("xchara")?760:ONLY.equals("vanilla")?800:ONLY.equals("glow")?1500:ONLY.equals("isosangg")?700:ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh")?600:ONLY.equals("isosangh")||ONLY.equals("isosangz")?1300:ONLY.equals("isosangr")?1800:ONLY.equals("isosang")||ONLY.equals("isosange")?900:ONLY.equals("beatdown")?1600:ONLY.equals("timestop")||ONLY.equals("resist")?1000:ONLY.equals("stagger")?1400:ONLY.equals("boss")?2600:ONLY.equals("arrow")?1100:ONLY.equals("call")?900:ONLY.equals("cooldowns")?3400:ONLY.equals("swap")?1300:ONLY.equals("fresh")?1700:ONLY.equals("death")?1200:4400)){note("ERROR watcher timeout");phase=3;age=0;}
+                    if(age>(SKILLS2160?3700:ONLY.equals("engine")?1500:ONLY.equals("standskin")?1700:ONLY.equals("goldm1")?900:ONLY.equals("diamondm1")?1000:ONLY.equals("stonem1")?1350:ONLY.equals("goldtree")?1300:ONLY.equals("goldlife")?1400:ONLY.equals("goldbeat")?1400:ONLY.equals("diamondg")?1650:ONLY.equals("stoneg")?1750:ONLY.equals("goldheal")?720:ONLY.equals("goldover")?700:ONLY.equals("stonerush")?1300:ONLY.equals("stonesever")?2700:ONLY.equals("crimsonheavy")?2300:ONLY.equals("crimsoncounter")?2000:ONLY.equals("crimsoncounters")?9600:ONLY.equals("crimsonfar")?4600:ONLY.equals("crimsonr")?2500:ONLY.equals("crimsonepitaph")?1800:ONLY.equals("crimsonskip")?4600:ONLY.equals("crimsony")?1700:ONLY.equals("stonelasso")?2700:ONLY.equals("stonemobius")?1150:ONLY.equals("stoney")?2400:ONLY.equals("stonepunch")?1100:ONLY.equals("diamondrush")?1100:ONLY.equals("diamondpunch")?1000:ONLY.equals("diamondmode")?1200:ONLY.equals("diamondt")?1100:ONLY.equals("diamondh")?1400:ONLY.equals("goldrush")?900:ONLY.equals("xcharax")?900:ONLY.equals("xcharaerase")?1700:ONLY.equals("xcharacut")?760:ONLY.equals("xcharaslam")?1000:ONLY.equals("xcharay")?700:ONLY.equals("xcharaz")?900:ONLY.equals("xcharat")?1500:ONLY.equals("xcharae")?2400:ONLY.equals("xcharaplain")?1000:ONLY.equals("xcharaq")?900:ONLY.equals("xcharam1")?1200:ONLY.equals("isosanggauge")?1000:ONLY.equals("xchara")?760:ONLY.equals("vanilla")?800:ONLY.equals("glow")?1500:ONLY.equals("isosangg")?700:ONLY.equals("isosangdodge")||ONLY.equals("isosangvolley")||ONLY.equals("isosangt")||ONLY.equals("isosangy")||ONLY.equals("isosanghh")?600:ONLY.equals("isosangh")||ONLY.equals("isosangz")?1300:ONLY.equals("isosangr")?1800:ONLY.equals("isosang")||ONLY.equals("isosange")?900:ONLY.equals("beatdown")?1600:ONLY.equals("timestop")||ONLY.equals("resist")?1000:ONLY.equals("stagger")?1400:ONLY.equals("boss")?2600:ONLY.equals("arrow")?1100:ONLY.equals("call")?900:ONLY.equals("cooldowns")?3400:ONLY.equals("swap")?1300:ONLY.equals("fresh")?1700:ONLY.equals("death")?1200:4400)){note("ERROR watcher timeout");phase=3;age=0;}
                 }
                 if(phase==2&&(mc.world==null||mc.player==null)){note("ERROR lost connection");phase=3;age=0;}
             }
