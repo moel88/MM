@@ -967,6 +967,12 @@
   - 맞는 쪽에서 가까이(느린 다시보기용) `$B;dummy=1;dfw=2.4;len=100;hud=0;fov=45;orbit=3.6/1.6/0/140/1.6/0/1.2;slows=0:2/39:14/88:2;save=39-88;then=$K`.
   - 가드하는 더미 `$B;dummy=1;dguard=1;dfw=2.4;len=108;hud=0;fov=60;orbit=5.0/1.8/0/-60/2/0/1.1;slows=0:2/36:8/98:2;save=36-98;then=$K`(가드 43 → 86 → 셋째에 '가드 파괴!', 4타가 뚫고 10을 주고 날림).
   - 1인칭(확인용) `$B;dummy=1;dfw=2.6;len=108;hud=1;dist=0.5;pitch=4;slows=0:2/36:8/96:2;save=36-96;then=$K`.
+- 2.244.1의 영상(평타·E·R 톡이 사용자 바로 앞에서 침. 있던 것을 고친 것이라 소리 없음, 서버 규칙이 그대로라 멀티플레이 확인 없음): 예열 뒤 다섯 항목.
+  - 평타, 사용자의 화면(시프트 잠금) `$B;dummy=1;dfw=2.6;len=108;hud=1;dist=5;pitch=16;slows=0:2/36:8/104:2;save=36-104;then=FREECAM@3/KEY_SHIFT@5/$K`, 뒤 왼쪽은 위의 항목.
+  - E, 옆에서 `$B;dummy=1;dfw=2.4;len=118;hud=0;fov=58;orbit=4.8/1.7/0/-64/2.0/0/1.05;slows=0:2/34:8/114:2;save=34-114;then=KEY_Q@4/KEYDOWN_E@38/KEYUP_E@104`.
+  - R 톡, 옆에서 `$B;dummy=0;fstand=none;fname=Target;fskin=steve;fhp=400;fphys=1;cfw=2.6;len=76;hud=0;fov=58;orbit=5.2/1.7/0/-62/2.8/0/1.05;slows=0:2/32:12/72:2;save=32-72;then=FAKE@1/KEY_Q@4/KEY_R@34/UNFAKE@75`.
+  - E로 화살 넷을 쳐냄, 사용자의 화면 `$B;dummy=0;fstand=kageno;fname=Enemy;fskin=steve;fhp=400;fphys=1;fturn=180;cfw=9;len=108;hud=1;dist=5;pitch=16;slows=0:2/42:9/98:2;save=42-98;then=FAKE@1/FREECAM@3/KEY_Q@4/KEY_SHIFT@5/KEYDOWN_E@38/ARROW@46/ARROW@57/ARROW@68/ARROW@79/KEYUP_E@104/UNFAKE@107`.
+  - 볼 것: 사용자, 스탠드, 상대가 한 줄에 서는지, 다른 스탠드(같은 항목에서 `stand=star_platinum`·`crazy_diamond`)와 같은 자리인지, 팔을 뒤로 당길 때 스탠드의 몸이 사용자와 겹치지 않는지, 쳐내는 붉은 분신이 스탠드의 왼쪽과 오른쪽에서 번갈아 나오고 스탠드와 겹치지 않는지.
 - 로그: 'crimson punch at N: combo,age,landed,struck,guarded,stopped,sounds,blows …, dummy 체력 at 자리, ready in'(새 타, 맞힘, 끊김, 소리마다 한 줄).
 - 편집(장면마다): `FILM_WIDTH=960 FILM_FPS=30 FILM_SKILL=UI FILM_CAPTION=below FILM_CLOCK="공격 키를 누른 뒤" FILM_CLOCK_ZERO=2.0 FILM_NOTES="초-초:글|…" python3 tools/kageno/shots/film.py 장면폴더 장면.mp4 시작 끝 "제목"`. 2.244.0의 장면: 뒤 왼쪽 1.82~5.1초, 사용자의 화면 1.82~5.75초, 가까이 1.97~4.35초(`FILM_SPEED=0.4`), 가드 1.82~4.85초 = 99+118+179+91프레임, 16.2초.
 - 소리 넣기: 같은 목록에서 `;slows=…`·`;save=…`를 지우고 `SHOTS_RECORD=1 SHOTS_LANG=ko_kr python3 tools/kageno/shots/run_shots.py 소리폴더 "목록" 320x180 1`로 실시간에 다시 돌려 녹음하고, 1배속 장면마다 `python3 -I tools/stand/shots/mux_gold.py 소리폴더 촬영폴더 항목 시작 끝 장면.mp4 소리장면.mp4 cm1`(첫 타의 휙 소리 `crimson_punch_swing_1`을 녹음에서 찾아 그 타가 시작한 틱+2틱에 놓는다: 게임이 부르는 때. +3틱이면 맞는 소리가 그림보다 0.06~0.1초 늦다). 잇기는 '스톤 프리 평타'와 같다(장면마다 소리를 프레임 수×1600 표본으로 맞추고, 느린 장면에는 무음). 이은 뒤 여덟 소리의 자리를 하나씩 맞대어 본다: 닿는 그림은 장면의 0.43·0.73·1.28·1.98초(시작을 1.82초로 자를 때), 맞는 소리는 그 앞뒤 0.05초 안이고 휙 소리의 가장 큰 곳은 닿기 0.15초 전부터 닿는 때까지다. 가드에 막힌 1~3타는 맞는 소리 대신 가드의 소리가 난다.

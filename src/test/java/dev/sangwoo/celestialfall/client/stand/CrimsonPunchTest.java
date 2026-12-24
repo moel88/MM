@@ -34,7 +34,7 @@ class CrimsonPunchTest {
             double[] p=point(CrimsonMoves.THRU+.08f,far,up,height);
             assertEquals(0,p[1],.02,"on its user's line, "+far);
             // (one close to its user it goes further through; one at the very end of its reach its fist only comes into)
-            if(far<1.6)assertTrue(p[0]>far-.02,"through them, "+far+": "+p[0]);
+            if(far<1.7)assertTrue(p[0]>far-.02,"through them, "+far+": "+p[0]);
             else if(far<=3.85)assertEquals(far,p[0],.02,"as far ahead as they are, "+far);
             else if(far<=StarPlatinumRules.REACH_BIG+.3)assertTrue(p[0]+CrimsonMoves.BEYOND>far-.26,"its fist in them, "+far+": "+p[0]);
             assertEquals(up+belly(height),p[2],.02,"at their belly's middle, "+up);

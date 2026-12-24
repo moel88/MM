@@ -67,7 +67,7 @@ public final class CrimsonPunch {
     /** How far before its user it stands as a blow lands (blocks), where it would have to be {@code at} for its hand to be on them; no nearer its user than NEAR and the {@code least} of a step in from there, no further out than {@code most}. */
     static float before(double at,float least,float most){return (float)MathHelper.clamp(at,NEAR+least,most);}
     /** For this one: its arm is to be through them, so it may come nearer its user than NEAR as it lands (the other strong punches': their NEAR); wound up it is STEPS nearer them than where it strikes from, no nearer than WOUND_NEAR (its fist drawn back does not touch them), no further out than WOUND_AT (blocks). */
-    static final float CLOSE=.8f,STEPS=1f,WOUND_NEAR=.9f,WOUND_AT=1.3f;
+    static final float CLOSE=.85f,STEPS=1f,WOUND_NEAR=.9f,WOUND_AT=1.3f;
     /** With no one in its way it strikes this far ahead of its user (blocks, to where the middle of someone would be). */
     static final float NO_ONE=2.15f;
     /** How far up a body its arm goes through (of its height), and how far off its own height that may take it (blocks, down and up). */
