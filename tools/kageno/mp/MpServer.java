@@ -876,16 +876,17 @@ public final class MpServer implements ModInitializer {
     }
     private final java.util.Map<UUID,Integer> lastOf=new java.util.HashMap<>();
     /**
-     * (2.243.0, MP_LAST=8,9,10) The caster's T begun by the server itself at the end of the very tick in which the watcher's R is
-     * so many old, one age for each R in turn ("-": none): a client cannot press on a tick of the server's. His time stops at
-     * KagenoRules.R_GRAY; T begun at the end of the tick before that is the last there is.
+     * (2.243.0, MP_LAST=8,9,10) The caster's T begun by the server itself once all of the very tick is over in which the
+     * watcher's R is so many old, one age for each R in turn ("-": none): a client cannot press on a tick of the server's. It is
+     * run between that tick and the next as a key's packet is (this check's own tick comes before Kageno's). His time stops at
+     * KagenoRules.R_GRAY; T begun after the tick before that is the last there is.
      */
     private void atTheLast(MinecraftServer server,KagenoManager.Cast c){
         String all=System.getProperty("botand.mp.last","");if(all.isBlank()||caster(c.player))return;
         String[] ages=all.trim().split("\\s*,\\s*");int nth=lastOf.computeIfAbsent(c.id,k->lastOf.size());
         if(nth>=ages.length||ages[nth].equals("-")||c.age()!=Integer.parseInt(ages[nth]))return;
         for(var p:server.getPlayerManager().getPlayerList())if(caster(p))
-            note(server,"R number "+(nth+1)+" is "+c.age()+" ticks old (its time stops at "+KagenoRules.R_GRAY+"): the caster's T begun now: "+dev.sangwoo.celestialfall.stand.KingCrimsonCounter.start(p));
+            server.send(new net.minecraft.server.ServerTask(server.getTicks(),()->note(server,"R number "+(nth+1)+" was "+c.age()+" ticks old in the tick just over (its time stops at "+KagenoRules.R_GRAY+"): the caster's T begun now: "+dev.sangwoo.celestialfall.stand.KingCrimsonCounter.start(p))));
     }
     /** Only King Crimson's T, the counter foreseen (2.242.0, MP_ONLY=crimsoncounter). */
     static final boolean CRIMSONCOUNTER_ONLY=String.valueOf(System.getProperty("botand.mp.only")).startsWith("crimsoncounter");
