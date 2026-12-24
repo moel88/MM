@@ -61,6 +61,8 @@ public final class HealNumbers {
             }
             e.health=passive?h:-1;
             float age=(now-e.updated+delta)/20f;if(age>=HOLD+EXIT||e.total<=0||p.getPos().squaredDistanceTo(camera)>32*32)continue;
+            // (as King Crimson's hand goes through them, and in the frame it lands with: no number of theirs but its own)
+            if(dev.sangwoo.celestialfall.client.stand.CrimsonCounter.nameless(p,delta))continue;
             int seed=p.getUuid().hashCode()*31+e.serial;
             Vec3d look=camera.subtract(p.getLerpedPos(delta)).multiply(1,0,1);if(look.lengthSquared()<1e-4)look=new Vec3d(0,0,1);look=look.normalize();
             Vec3d right=new Vec3d(look.z,0,-look.x);
