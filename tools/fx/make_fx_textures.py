@@ -709,6 +709,125 @@ def sweep(w, h, seed):
     return R, G, B
 
 
+def cut(w, h, seed):
+    """
+    (2.243.0) What King Crimson's hand cuts open in the air (u along the cut, its tail to its head; +v the side it came
+    from): one long sliver, a needle's point at both ends. In it there is nothing but the dark of the time that is gone and
+    a few small squares of light hanging there; along each edge a hot line with a hair of white in it, the one on +v the
+    keener, its light going out into the air beside it in a few steps. It closes from its ends.
+    """
+    rng = np.random.default_rng(seed)
+    x, y = grid(w * SS, h * SS)
+    u, v = (x + 1) / 2, y / (h / w)
+    aa = 2.2 / (h * SS) * 2
+    t = np.clip((u - .02) / .96, 0, 1)
+    wide = .5 * np.sin(np.pi * t ** .84) ** .72
+    av = np.abs(v)
+    there = (t > 0) * (t < 1)
+    core = below(av, wide, aa) * there
+    line = np.where(v > 0, .66, .6) * np.exp(-((av - wide) / np.where(v > 0, .13, .085)) ** 2)
+    line = np.maximum(line, np.where(v > 0, 1, .74) * np.exp(-((av - wide) / np.where(v > 0, .05, .035)) ** 2))
+    line = line * smooth(0, .05, wide) * there
+    # (its light in the air: three steps, each fainter)
+    air = 0
+    for step, tone in ((.13, .3), (.25, .19), (.4, .1)):
+        air = np.maximum(air, below(av, wide + step * smooth(0, .3, wide), aa) * tone)
+    air = air * (1 - core) * smooth(.02, .16, wide) * there
+    # the squares hanging in it: twelve small ones, none on its edge
+    squares = np.zeros_like(u)
+    for _ in range(16):
+        su, sv, half = rng.uniform(.16, .84), rng.uniform(-.55, .55), rng.uniform(.035, .085)
+        room = .5 * np.sin(np.pi * ((su - .02) / .96) ** .84) ** .72
+        sv *= room
+        in_x, in_y = np.abs(u - su) * w / h * 2, np.abs(v - sv)
+        squares = np.maximum(squares, (np.maximum(in_x, in_y) < half) * rng.uniform(.3, .62))
+    R = np.clip(np.maximum(np.maximum(line, air), squares * core), 0, 1)
+    B = below(av, wide + .05, aa) * there * (wide > .01)
+    G = np.clip(.08 + .95 * np.sin(np.pi * t) ** .8 + .05 * (rng.random() - .5), .05, 1) * np.maximum(B > 0, R > .01)
+    return R, G, B
+
+
+def cleft(w, h, seed):
+    """
+    (2.243.0) The ground where that cut runs out over it (u from under them on, v across it), in squares as small as the
+    pixels on a block's face (twelve to its width): a straight channel, its sides broken in steps, widest a little way in
+    and running out to a long point, single squares broken off beside it. Hot along its broken sides, dark in its heart. It
+    closes from its far end and from its sides.
+    """
+    rng = np.random.default_rng(seed)
+    x, y = grid(w * SS, h * SS)
+    u, v = (x + 1) / 2, y / (h / w)
+    n = 12
+    m = int(round(w / h * n))
+    cu, cv = np.floor(u * m).astype(int).clip(0, m - 1), np.floor((v + 1) / 2 * n).astype(int).clip(0, n - 1)
+    fu, fv = u * m - cu, (v + 1) / 2 * n - cv
+    # which squares are gone: a run of them each side of the middle, longer and shorter by turns
+    a = (np.arange(m) + .5) / m
+    half = 4.1 * smooth(0, .12, a) * (1 - smooth(.2, 1.02, a)) ** .75 + .55 * smooth(0, .04, a) * (1 - smooth(.9, 1, a))
+    grid_on = np.zeros((n + 2, m + 2), bool)
+    for side in (0, 1):
+        run = 0
+        for i in range(m):
+            if run <= 0:
+                run, off = rng.integers(1, 4), rng.uniform(-.75, .75)
+            run -= 1
+            k = int(round(half[i] + off * min(1, half[i] / 2)))
+            if a[i] < .985:
+                k = max(k, 1)
+            for j in range(k):
+                row = n // 2 + j if side else n // 2 - 1 - j
+                if 0 <= row < n:
+                    grid_on[row + 1, i + 1] = True
+    inside = grid_on[cv + 1, cu + 1]
+    # how far a point in it is from the ground still there (in squares)
+    far = np.full_like(u, 9.)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            if dx == dy == 0:
+                continue
+            solid = ~grid_on[cv + 1 + dy, cu + 1 + dx]
+            ox = {-1: fu, 0: 0, 1: 1 - fu}[dx]
+            oy = {-1: fv, 0: 0, 1: 1 - fv}[dy]
+            far = np.where(solid, np.minimum(far, np.hypot(ox, oy)), far)
+    R = inside * np.clip(1.02 - 1.25 * np.minimum(far, .8), .0, 1)
+    # broken off beside it
+    beside = np.zeros((n + 2, m + 2), bool)
+    beside[1:-1, 1:-1] = ~grid_on[1:-1, 1:-1] & (grid_on[2:, 1:-1] | grid_on[:-2, 1:-1] | np.pad(grid_on[3:, 1:-1], ((0, 1), (0, 0))) | np.pad(grid_on[:-3, 1:-1], ((1, 0), (0, 0))))
+    dice = rng.random((n + 2, m + 2))
+    chip = beside[cv + 1, cu + 1] & (dice[cv + 1, cu + 1] < .3) & (np.maximum(np.abs(fu - .5), np.abs(fv - .5)) < .34)
+    R = np.maximum(R, chip * (.3 + .4 * dice[cv + 1, cu + 1]))
+    B = np.maximum(inside, chip).astype(float)
+    order = np.clip(1.02 - .62 * u - .07 * np.abs(cv + .5 - n / 2) + .16 * (rng.random((n + 2, m + 2))[cv + 1, cu + 1] - .5) - .25 * chip, .05, 1)
+    return R, order * (B > 0), B
+
+
+def edge(w, h, seed):
+    """
+    (2.243.0) The edge King Crimson's hand has as it cuts (u from its wrist on past its knuckles to a point, +v the side it
+    strikes with): a blade of the time it has erased, dark in its body, its cutting side one keen hot line in a long bow to
+    its point, its back coming off in small squares. It wears away from its wrist.
+    """
+    rng = np.random.default_rng(seed)
+    x, y = grid(w * SS, h * SS)
+    u, v = (x + 1) / 2, y / (h / w)
+    aa = 2.2 / (h * SS) * 2
+    keen = .72 * smooth(-.12, .3, u) * np.sqrt(np.clip(1 - np.clip((u - .3) / .68, 0, 1) ** 2.2, 0, 1)) - .18 * u
+    back = -.62 * smooth(-.05, .24, u) * np.clip(1 - np.clip((u - .22) / .76, 0, 1), 0, 1) ** 1.15 - .18 * u
+    n = 8
+    m = int(round(w / h * n))
+    cu, cv = np.floor(u * m).astype(int).clip(0, m - 1), np.floor((v + 1) / 2 * n).astype(int).clip(0, n - 1)
+    dice = rng.random((n, m))[cv, cu]
+    # (its back: whole near the keen side, square by square less of it further off)
+    deep = np.clip((keen - v) / np.maximum(keen - back, 1e-3), 0, 1)
+    kept = dice > smooth(.45, 1.05, deep) * .95
+    body = below(v, keen, aa) * (1 - below(v, back, aa)) * kept * (u > .02) * (keen > back + .01)
+    line = np.maximum(.64 * np.exp(-((keen - v) / .15) ** 2), np.exp(-((keen - v) / .055) ** 2)) * smooth(.02, .2, u)
+    R = np.clip(np.maximum(body * (.24 + .22 * (1 - deep) ** 2), line * (v < keen + .1)), 0, 1) * (u > .02) * (u < .985)
+    B = np.maximum(below(v, keen + .06, aa) * (1 - below(v, back - .05, aa)) * kept, line > .25) * (u > .02) * (u < .985)
+    G = np.clip(.06 + .82 * u + .22 * (dice - .3), .05, 1) * np.maximum(B > 0, R > .01)
+    return R, G, B
+
+
 def shrink(a):
     h, w = a.shape
     return a.reshape(h // SS, SS, w // SS, SS).mean(axis=(1, 3))
@@ -757,6 +876,11 @@ SHAPES = [
     ('frame', 256, 256, lambda: frame(256, 1202)),
     # (2.241.0) King Crimson's E: what its heavy fists leave behind them
     ('sweep', 512, 128, lambda: sweep(512, 128, 1301)),
+    # (2.243.0) King Crimson's T: what its hand cuts open in the air, the ground where that cut runs out over it, and the
+    # edge on its hand
+    ('cut', 512, 64, lambda: cut(512, 64, 1401)),
+    ('cleft', 384, 64, lambda: cleft(384, 64, 1402)),
+    ('edge', 256, 64, lambda: edge(256, 64, 1403)),
 ]
 SIZE = 2048
 PAD = 4
@@ -764,7 +888,7 @@ PAD = 4
 
 # (2.213.0) Shapes put where the shelves left room, once the others are laid on them (so that adding one moves none of the
 # others): the first place from the top, then the left, on a grid of 64 pixels.
-LATE = {'limb_stitch', 'piece', 'frame', 'sweep'}
+LATE = {'limb_stitch', 'piece', 'frame', 'sweep', 'cut', 'cleft', 'edge'}
 
 
 def layout():

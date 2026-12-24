@@ -127,8 +127,10 @@ public final class CrimsonCounter {
         boolean pictured;
         /** The stand as it was last drawn before the jump: where, facing, and its look (null: it was not). */
         Vec3d leftAt;float leftYaw;KingCrimsonLook left;
-        /** The stand as it was last drawn: its feet, the way it faces, its size; its right fist's knuckles; and the frame they were set in; the way its hand came down, once it has. */
-        Vec3d at,fist;float facing,scale=1;long frame=-1;Vec3d[] swing;
+        /** The stand as it was last drawn: its feet, the way it faces, its size; its right fist's knuckles and its shoulder; and the frame they were set in. */
+        Vec3d at,fist,shoulder;float facing,scale=1;long frame=-1;
+        /** (2.243.0) Once its hand is down: the way its knuckles and the point of the edge on it came; the cut they left, on down to the ground; the ground it cleaves (each kept from then on). */
+        Vec3d[][] swing;Vec3d[] cut,cleft;boolean cloven;
         /** Seconds of the stand's going home erased (its hand went through another King Crimson's clone: TimeSkips). */
         float erased;
         /** The place its user's camera has from the jump on (CrimsonErase has the ways of it; null: none). */
@@ -447,22 +449,94 @@ public final class CrimsonCounter {
     static void drawn(Counter c,float delta,Vec3d at,float yaw,float scale){
         float t=c.age(delta);boolean jumped=c.jumped()&&t>=c.jumpAt;
         c.at=at;c.facing=yaw;c.scale=scale;c.frame=CrimsonPunch.frames();
-        c.fist=CrimsonPunch.world(at,yaw,scale,CrimsonMoves.swung(jumped?COUNTER_CHOP:COUNTER,jumped?into(c,t):t,false,false));
+        int move=jumped?COUNTER_CHOP:COUNTER;float u=jumped?into(c,t):t;
+        c.fist=CrimsonPunch.world(at,yaw,scale,CrimsonMoves.swung(move,u,false,false));c.shoulder=CrimsonPunch.world(at,yaw,scale,CrimsonMoves.swung(move,u,true,false));
     }
     static boolean drawn(Counter c){return c.frame==CrimsonPunch.frames()&&c.fist!=null;}
-    /** The way its hand comes down as far as it has come: places along it, its tail first (the world's), kept once it is down (null: its stand has not been drawn since the jump). */
-    static Vec3d[] swing(Counter c,float t){
+    /** (2.243.0) How far the edge on its hand reaches past its knuckles (blocks, at its size 1). */
+    static final float EDGE=.62f;
+    /** The point of the edge on a hand whose knuckles are at {@code fist}, its arm from {@code shoulder}, {@code beyond} blocks past them. */
+    static Vec3d point(Vec3d shoulder,Vec3d fist,double beyond){
+        Vec3d d=fist.subtract(shoulder);return d.lengthSquared()<1e-8?fist:fist.add(d.normalize().multiply(beyond));
+    }
+    /** The way its hand comes down as far as it has come: places along it, its tail first (the world's), of its knuckles and of the point of the edge on it; kept once it is down (null: its stand has not been drawn since the jump). */
+    static Vec3d[][] swing(Counter c,float t){
         if(c.swing!=null)return c.swing;
         if(c.at==null||!c.jumped()||t<c.jumpAt)return null;
         float now=into(c,t),from=CHOPS-CrimsonMoves.STRIKES-.012f,to=Math.min(now,CHOPS+.012f);if(to<=from+.004f)return null;
         // (from where its body is now to where it was then: it comes down on them from over and behind, and goes on down after them)
-        float[] here=feet(now,c.height,c.width);Vec3d ahead=Vec3d.fromPolar(0,c.yaw);var way=new Vec3d[CrimsonHeavyFx.PLACES];
-        for(int i=0;i<way.length;i++){
-            float u=from+(to-from)*i/(way.length-1);float[] then=feet(u,c.height,c.width);
-            way[i]=CrimsonPunch.world(c.at.add(ahead.multiply(then[0]-here[0])).add(0,then[2]-here[2],0),c.facing,c.scale,CrimsonMoves.swung(COUNTER_CHOP,u,false,false));
+        float[] here=feet(now,c.height,c.width);Vec3d ahead=Vec3d.fromPolar(0,c.yaw);int n=CrimsonHeavyFx.PLACES;var way=new Vec3d[2][n];
+        for(int i=0;i<n;i++){
+            float u=from+(to-from)*i/(n-1);float[] then=feet(u,c.height,c.width);Vec3d body=c.at.add(ahead.multiply(then[0]-here[0])).add(0,then[2]-here[2],0);
+            way[0][i]=CrimsonPunch.world(body,c.facing,c.scale,CrimsonMoves.swung(COUNTER_CHOP,u,false,false));
+            way[1][i]=point(CrimsonPunch.world(body,c.facing,c.scale,CrimsonMoves.swung(COUNTER_CHOP,u,true,false)),way[0][i],EDGE*c.scale);
         }
         if(now>=CHOPS+.012f)c.swing=way;
         return way;
+    }
+    /** (2.243.0) The cut goes on from the edge down through them to the ground so far ahead of their feet (blocks), there so long after its hand has landed (seconds). */
+    static final double CUT_AHEAD=.72;static final float CUT_DOWN=.03f;
+    /** Its hand is on them so long after the server's word that it is (seconds: it is caught up within CATCHES of it); what it does to the air and the ground begins then. */
+    static final float LANDS=.022f;
+    /**
+     * (2.243.0, the user: "손으로 가르는 느낌을 더 살려주고") The cut its hand makes, as far as it has come {@code t} seconds on
+     * its clock: the way of the edge's point over them and through their neck, and on from there down before them to the
+     * ground (null: its hand has not begun to come down, or its stand has not been drawn).
+     */
+    static Vec3d[] cloves(Counter c,float t){
+        var way=swing(c,t);if(way==null)return null;
+        if(!c.struck()||c.swing==null)return way[1];
+        if(c.cut==null)c.cut=down(way[1],foot(c),c.yaw);
+        float v=(t-c.struckAt-LANDS)/CUT_DOWN;if(v>=1)return c.cut;
+        double arc=length(way[1])/length(c.cut);
+        return part(c.cut,0,arc+(1-arc)*Math.max(0,v),c.cut.length);
+    }
+    /** {@code way} gone on with to {@code foot}: it leaves its bow the way it goes there, and comes to the ground from above ({@code yaw}: the way whoever it goes through faces). */
+    static Vec3d[] down(Vec3d[] way,Vec3d foot,float yaw){
+        // (not from where its hand has come to rest, turning there: from where it still went)
+        int n=way.length,more=9;while(n>6&&way[n-1].distanceTo(way[n-2])<.12)n--;
+        Vec3d a=way[n-1],run=a.subtract(way[n-2]);double far=Math.max(.2,a.distanceTo(foot));
+        Vec3d out=a.add(run.lengthSquared()<1e-8?Vec3d.ZERO:run.normalize().multiply(far*.45)).add(Vec3d.fromPolar(0,yaw).multiply(far*.06));
+        var all=java.util.Arrays.copyOf(way,n+more);
+        for(int i=1;i<=more;i++){double k=i/(double)more;all[n-1+i]=a.multiply((1-k)*(1-k)).add(out.multiply(2*k*(1-k))).add(foot.multiply(k*k));}
+        return all;
+    }
+    /** Where the cut meets the ground before them: no further down or up than a step (blocks) from where they stand. */
+    private static Vec3d foot(Counter c){
+        Vec3d on=c.spot.add(Vec3d.fromPolar(0,c.yaw).multiply(CUT_AHEAD));var world=MinecraftClient.getInstance().world;
+        return new Vec3d(on.x,MathHelper.clamp(world==null?on.y:dev.sangwoo.celestialfall.client.vfx.FxSolids.groundY(world,on.add(0,.3,0)),on.y-1.2,on.y+1),on.z);
+    }
+    static double length(Vec3d[] way){double all=0;for(int i=1;i<way.length;i++)all+=way[i].distanceTo(way[i-1]);return all;}
+    /** {@code n} places evenly along {@code way}, from {@code from} to {@code to} of its length (0 to 1). */
+    static Vec3d[] part(Vec3d[] way,double from,double to,int n){
+        double[] along=new double[way.length];for(int i=1;i<way.length;i++)along[i]=along[i-1]+way[i].distanceTo(way[i-1]);
+        double all=along[way.length-1];var out=new Vec3d[n];int j=0;
+        for(int i=0;i<n;i++){
+            double at=all*(from+(to-from)*i/(n-1));while(j<way.length-2&&along[j+1]<at)j++;
+            double step=along[j+1]-along[j];out[i]=step<1e-9?way[j]:way[j].lerp(way[j+1],MathHelper.clamp((at-along[j])/step,0,1));
+        }
+        return out;
+    }
+    /** The ground its cut cleaves: from so far behind their feet to so far ahead of them, the way they face (blocks); a place on it every so often; it stops at a step up or down of more than this. */
+    static final double CLEFT_FROM=-.5,CLEFT_TO=4.5,CLEFT_EACH=.25,CLEFT_STEP=.6;
+    /** That line, its places on the ground (kept once its hand is down; null: there is none close under them, or no room for it). */
+    static Vec3d[] cleft(Counter c){
+        if(!c.struck())return null;
+        if(!c.cloven){
+            var world=MinecraftClient.getInstance().world;if(world==null)return null;
+            c.cloven=true;Vec3d f=Vec3d.fromPolar(0,c.yaw);double y=dev.sangwoo.celestialfall.client.vfx.FxSolids.groundY(world,c.spot.add(0,.3,0));
+            if(c.spot.y-y<=2.5&&y-c.spot.y<=.7){
+                var on=new java.util.ArrayList<Vec3d>();int n=(int)Math.round((CLEFT_TO-CLEFT_FROM)/CLEFT_EACH);
+                for(int i=0;i<=n;i++){
+                    Vec3d at=c.spot.add(f.multiply(CLEFT_FROM+CLEFT_EACH*i));double g=dev.sangwoo.celestialfall.client.vfx.FxSolids.groundY(world,new Vec3d(at.x,y+.3,at.z));
+                    // (behind their feet: from the last step on)
+                    if(Math.abs(g-y)>CLEFT_STEP){if(CLEFT_FROM+CLEFT_EACH*i>=0)break;on.clear();continue;}
+                    on.add(new Vec3d(at.x,g,at.z));y=g;
+                }
+                if(on.size()>4)c.cleft=on.toArray(new Vec3d[0]);
+            }
+        }
+        return c.cleft;
     }
     /** The red phantoms left where a stand stood as time jumped, crumbling (CrimsonPresence, with the stands themselves). */
     static void left(MinecraftClient mc,WorldRenderContext context){

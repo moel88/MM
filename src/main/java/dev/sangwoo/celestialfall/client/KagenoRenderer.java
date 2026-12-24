@@ -255,7 +255,7 @@ public final class KagenoRenderer {
         var d=dev.sangwoo.celestialfall.client.vfx.FxLayer.begin(view,matrix,camera);
         if(d==null){effects(mc,casts,status,view,matrix,camera,delta,false);return;}
         for(var x:casts)KagenoSkills.of(x.cast.skill()).distort(x,d);
-        if(status)KagenoStatusFx.distort(mc,d,delta,camera);
+        if(status){KagenoStatusFx.distort(mc,d,delta,camera);dev.sangwoo.celestialfall.client.stand.StandRushFx.distort(d,camera);}
         dev.sangwoo.celestialfall.client.vfx.FxLayer.scene(frame);
         effects(mc,casts,status,view,matrix,camera,delta,true);
         dev.sangwoo.celestialfall.client.vfx.FxLayer.finish(frame,(mc.world.getTime()+delta)/20.0);

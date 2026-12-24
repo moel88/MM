@@ -100,7 +100,13 @@ public final class FxTex {
         /** (2.235.0, King Crimson's R) The square front its blow throws open: a keen square line at 0.8 of the shape's half, small squares of it trailing in behind it; it wears away square by square. */
         FRAME("frame"),
         /** (2.241.0, King Crimson's E) What a heavy fist leaves behind it as it comes round (its tail at the left, u 0): a crescent, a keen line along its outer edge (+v), its tail a comb of strokes with squares coming loose off them; it wears away square by square from its tail. */
-        SWEEP("sweep");
+        SWEEP("sweep"),
+        /** (2.243.0, King Crimson's T) What its hand cuts open in the air: a long sliver pointed at both ends, dark in its heart with a few small squares hanging in it, a hot line along each edge, the one on +v the keener; it closes from its ends. */
+        CUT("cut"),
+        /** (2.243.0, King Crimson's T) The ground where that cut runs out over it (from under them at the left, u 0): a straight channel broken in steps as small as a block's pixels, hot along its sides; it closes from its far end and from its sides. */
+        CLEFT("cleft"),
+        /** (2.243.0, King Crimson's T) The edge its hand has as it cuts (its wrist at the left, u 0, its point at the right): dark in its body, one keen line in a long bow on the side it strikes with (+v), its back coming off in small squares; it wears away from its wrist. */
+        EDGE("edge");
         final String key;
         float u0,v0,u1,v1;
         /** Height over width. */

@@ -96,6 +96,19 @@ public final class FxSolids {
         draw(state,BlockPos.ofFloored(p));
         matrices.pop();
     }
+    /** (2.243.0) The same in the colour {@code state} has at {@code own}, and lit as the world over that (King Crimson's T: broken grass is as green as the grass it lies on). */
+    public void chunk(BlockState state,Vec3d p,double size,float yaw,float pitch,float roll,BlockPos own){
+        if(state==null||!(size>.01)||p.squaredDistanceTo(camera)>64*64)return;
+        matrices.push();
+        matrices.translate(p.x-camera.x,p.y-camera.y,p.z-camera.z);
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(pitch));
+        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(roll));
+        matrices.scale((float)size,(float)size,(float)size);
+        matrices.translate(-.5,-.5,-.5);
+        whole(state,own);
+        matrices.pop();
+    }
     /**
      * (2.183.0) A chunk seen through, as solid as {@code alpha} (all of it from .995): drawn after every solid, its front
      * faces only, writing no depth, so whatever is behind it still shows (Crazy Diamond's H: a boulder hanging between the

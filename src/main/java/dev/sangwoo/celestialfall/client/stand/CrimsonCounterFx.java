@@ -4,9 +4,11 @@ import dev.sangwoo.celestialfall.client.EffectMesh;
 import dev.sangwoo.celestialfall.client.kageno.Ease;
 import dev.sangwoo.celestialfall.client.kageno.FxLib;
 import dev.sangwoo.celestialfall.client.stand.CrimsonCounter.Counter;
+import dev.sangwoo.celestialfall.client.vfx.FxDistort;
 import dev.sangwoo.celestialfall.client.vfx.FxFrame;
 import dev.sangwoo.celestialfall.client.vfx.FxSolids;
 import dev.sangwoo.celestialfall.client.vfx.FxTex;
+import dev.sangwoo.celestialfall.client.vfx.FxTex.Book;
 import dev.sangwoo.celestialfall.client.vfx.FxTex.Shape;
 import dev.sangwoo.celestialfall.client.vfx.FxToss;
 import java.util.ArrayList;
@@ -14,9 +16,11 @@ import java.util.List;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import static dev.sangwoo.celestialfall.client.stand.CrimsonCounter.*;
+import static dev.sangwoo.celestialfall.client.stand.CrimsonMoves.CHOPS;
 import static dev.sangwoo.celestialfall.client.stand.CrimsonPunchFx.*;
 import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.right;
 import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.up;
@@ -31,9 +35,15 @@ import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.up;
  * <li>a blow caught: the square on the ground is thrown open, and between the two a burst where the blow would have met
  * them, squares flung back the way it came;
  * <li>as time jumps, where its user and its stand stood squares burst away;
- * <li>its hand comes down with a smear of its light after it along the very way it goes; it lands: a burst, squares and
- * sparks thrown down and on, its impact frame for a frame or two; and as they meet the ground a square front runs out over it
- * from under them and dust and squares are thrown up all along them;
+ * <li>(2.243.0, the user: "손으로 가르는 느낌을 더 살려주고 이 이펙트를 올려줘") its hand cleaves. Raised over them it draws in
+ * what is left of the time that is gone, pieces of which hang still in the air round the two, and an edge comes out of it,
+ * dark, one keen hot line along the side it strikes with; it comes down, and what the edge has gone through is a crescent of
+ * its light; it is on them, all of it stops, and there is one line in the air, hair thin, from over their head down through
+ * their neck to the ground; the line opens on the dark of the time that is gone, the world parted on both sides of it, and the
+ * ground is cloven on from there the way they face, its blocks broken up and heaved aside along both sides of a channel that
+ * runs out before them; the cut closes from its ends, the ground a little after it. It is one cut: no other line is drawn;
+ * <li>with it a burst, squares and sparks thrown down and on, an impact frame of its own for a few frames; and as they meet
+ * the ground a square front runs out over it from under them and dust and squares are thrown up all along them;
  * <li>no blow: the square on the ground breaks and lies there in pieces, and what burned on the brow falls from it.
  * </ul>
  * All of it is a function of its clock. Should the textured effects not be drawable, plain bursts are drawn instead.
@@ -43,8 +53,19 @@ final class CrimsonCounterFx {
     /** Half the square on the ground as it opens and as the time has run out (blocks), and how long it takes to open (seconds). */
     static final double WIDE=1.55,NARROW=.62;static final float OPENS=.09f;
     /** Half of the bursts (blocks; the strong punch's is about 1) and how large their squares and sparks are of the punch's: the blow caught; its hand coming down. */
-    static final double CAUGHT_HALF=.72,CAUGHT_SIZE=.72,CHOP_HALF=1,CHOP_SIZE=.92;
-    static final int DRAWN_IN=14,LOOSE=14,THROWN_BACK=11,CHOP_FLUNG=15,CHOP_SPARKS=15,GROUND_FLUNG=12,PIECES=16;
+    static final double CAUGHT_HALF=.72,CAUGHT_SIZE=.72,CHOP_HALF=.85,CHOP_SIZE=.85;
+    static final int DRAWN_IN=14,LOOSE=14,THROWN_BACK=11,CHOP_FLUNG=11,CHOP_SPARKS=15,GROUND_FLUNG=12,PIECES=16;
+    /** Its impact frame's colours: the world deep crimson, who is in it black, the cut white; before that for a moment all of it pale. */
+    static final FxFrame.ImpactLook CLEAVES=new FxFrame.ImpactLook(0x9c0c26,0xfff4f0,0xfff2ee,0x1a0208,0xb3142e);
+    /** The edge on its hand, on its track from the jump (seconds): it begins to come out of it, it is whole; how long after its hand has landed it has broken up. */
+    static final float EDGE_FROM=.4f,EDGE_WHOLE=.63f,EDGE_BREAKS=.26f;
+    /** How long what the edge has swept is seen after its hand has landed (seconds), and how wide it is seen at the least, edge on (blocks). */
+    static final float SWEPT=.24f;static final double LEAST=.3;
+    /** Half of how wide the cut is, a line and wide open (blocks), and after how long it is closed again (seconds after its hand has landed). */
+    static final double LINE=.03,OPEN=.2;static final float OPENED=STOPS+.055f,CLOSING=.19f,CLOSED=.46f;
+    /** The ground: its front sets out so long after its hand has landed and is at the far end within so long; it begins to close, it is closed (seconds). Half the width of what is drawn of it (blocks). */
+    static final float CLEFT_AT=.035f,CLEFT_RUNS=.13f,CLEFT_SHUTS=.86f,CLEFT_SHUT=1.3f;static final double CLEFT_HALF=.46;
+    static final int CUT_PLACES=28,CUT_FLUNG=24,CLEFT_FLUNG=22,LIPS=15,CHUNKS=13,HANGING=20,GATHERED=20;
     /** How long after it failed all of it is gone (seconds). */
     static final float BROKEN=.7f;
     /** The camera nearer its user's brow than this sees none of what is on it (their own eyes: blocks). */
@@ -55,6 +76,10 @@ final class CrimsonCounterFx {
         float caught(){return c.caught()?t-c.caughtAt:-1;}
         float jumped(){return c.jumped()?t-c.jumpAt:-1;}
         float struck(){return c.struck()?t-c.struckAt:-1;}
+        /** (2.243.0) Seconds since its hand is on them as it is drawn (LANDS after the word of it). */
+        float landed(){return c.struck()?t-c.struckAt-LANDS:-1;}
+        /** How much of what its hand does there still is, should it have been let be on its way down. */
+        float stays(){return c.letBe()?1-Ease.smooth(t-c.overAt,0,CrimsonCounter.CUT):1;}
         float over(){return c.over()?t-c.overAt:-1;}
     }
     private static final List<Shown> FRAME=new ArrayList<>();
@@ -65,7 +90,7 @@ final class CrimsonCounterFx {
         float delta=Math.max(0,Math.min(1,tickDelta));
         for(var entry:CrimsonCounter.all().entrySet()){
             var c=entry.getValue();float t=c.age(delta);
-            if(t<0||c.struck()&&t>c.struckAt+FALL+1.2f||c.over()&&!c.struck()&&t>c.overAt+1.2f)continue;
+            if(t<0||c.struck()&&t>c.struckAt+LANDS+CLEFT_SHUT+.15f||c.over()&&!c.struck()&&t>c.overAt+1.2f)continue;
             var user=mc.world.getPlayerByUuid(entry.getKey());
             Vec3d feet=user==null?c.from:user.getLerpedPos(delta);
             if((c.jumped()?c.spot:feet).squaredDistanceTo(camera)>FAR*FAR)continue;
@@ -87,9 +112,8 @@ final class CrimsonCounterFx {
             var c=s.c;
             if(s.jumped()<0){brow(m,s);ground(m,s);loose(m,s);}
             if(s.caught()>=0)caught(m,s);
-            if(s.jumped()>=0)left(m,s);
-            swing(m,s);
-            if(s.struck()>=0)struck(m,s);
+            if(s.jumped()>=0){left(m,s);hanging(m,s);cleft(m,s);gathering(m,s);edge(m,s);swing(m,s);cut(m,s);}
+            if(s.landed()>=0)struck(m,s);
             if(c.failed&&s.over()>=0)broken(m,s);
         }
     }
@@ -196,23 +220,223 @@ final class CrimsonCounterFx {
 
     // ───────────────────────────── its hand ─────────────────────────────
 
-    /** What its hand leaves behind it as it comes down, worn away from its tail once it is down (CrimsonHeavyFx.swing). */
-    private static void swing(FxTex.Mesh m,Shown s){
-        var c=s.c;if(s.jumped()<0||c.letBe()||s.struck()>CrimsonHeavyFx.WEARS)return;
-        var way=CrimsonCounter.swing(c,s.t);if(way==null)return;
-        float since=s.struck();
-        CrimsonHeavyFx.swing(m,way,.95f,since<0?0:Ease.smooth(since,.03f,CrimsonHeavyFx.WEARS),CrimsonHeavyFx.SMEAR*1.12*c.scale,c.seed+3);
+    /**
+     * Until it falls: pieces of the time that is gone hang in the air round the two, all but still; its hand draws them a
+     * little toward it, and as it cleaves they are blown away to both sides of the cut.
+     */
+    private static void hanging(FxTex.Mesh m,Shown s){
+        var c=s.c;float u=s.jumped(),v=s.landed();if(v>=.7f)return;
+        float stays=s.stays(),g=gathers(c,s.t);if(stays<=.004f)return;
+        Vec3d f=Vec3d.fromPolar(0,c.yaw),side=right(f),middle=c.spot.subtract(f.multiply(.7));
+        for(int k=0;k<HANGING;k++){
+            int sd=c.seed+k*59+7001;float comes=.1f+.2f*(float)Ease.hash(sd),there=Ease.smooth(u,comes,comes+.16f);if(there<=0)continue;
+            double az=Math.PI*2*(k+Ease.hash(sd+1)*.8)/HANGING,r=1.05+1.35*Ease.hash(sd+2);
+            Vec3d at=middle.add(f.multiply(Math.cos(az)*r)).add(side.multiply(Math.sin(az)*r)).add(0,.3+2.5*Ease.hash(sd+3)-.1*u,0);
+            if(c.fist!=null&&v<0)at=at.add(c.fist.subtract(at).multiply(.12*g*g));
+            float wear=1-there;double turn=Ease.hash(sd+4)*6+u*.4;
+            if(v>=0){
+                float life=.34f+.34f*(float)Ease.hash(sd+5),w=v/life;if(w>=1)continue;
+                Vec3d away=side.multiply((Math.sin(az)<0?-1:1)*(1+.7*Ease.hash(sd+6))).add(f.multiply(Math.cos(az)*.5)).add(0,.15+.7*Ease.hash(sd+7),0).normalize();
+                double[] q=FxToss.free(at,away.multiply(4.5+5*Ease.hash(sd+8)),3.4,4).at(v);at=new Vec3d(q[0],q[1],q[2]);turn+=CrimsonPunchFx.turned(v,14);wear=Ease.smooth(w,.3f,1);
+            }
+            // (none right before the camera)
+            float near=Ease.smooth((float)at.distanceTo(m.camera()),1.4f,2.3f);if(near<=0)continue;
+            square(m,at,.045+.075*Ease.hash(sd+9),turn,near*stays,1.05f+.5f*g,wear,sd);
+        }
     }
-    /** Its hand lands on the nape of their neck; then they meet the ground. */
+    /** As its arm is up over them its hand gathers what is left of that time: squares drawn into it out of the air, light swirled round it, square fronts closing on it one after another, the later the quicker. */
+    private static void gathering(FxTex.Mesh m,Shown s){
+        var c=s.c;if(!drawn(c))return;
+        float u=into(c,s.t),from=.2f,falls=CHOPS-CrimsonMoves.STRIKES,a=Ease.smooth(u,from,from+.14f)*(1-Ease.smooth(u,falls-.01f,falls+.04f))*s.stays();if(a<=.004f)return;
+        Vec3d at=c.fist,side=right(Vec3d.fromPolar(0,c.yaw)),upv=new Vec3d(0,1,0);double sc=c.scale;int seed=c.seed+2203;
+        float build=Ease.smooth(u,from,falls-.03f),pulse=.5f+.5f*(float)Math.sin(s.t*51);
+        double swirl=(.98-.46*build+.03*pulse)*sc;
+        m.sprite(at,swirl,-s.t*2.6,Book.SWIRL,(u-from)*1.8f,matter(.55f*a).seed(seed+61));
+        m.sprite(at,swirl,-s.t*2.6,Book.SWIRL,(u-from)*1.8f,light(.6f*a,1.05f+.35f*build).seed(seed+61));
+        m.sprite(at,(.34+.24*build+.04*pulse)*sc,0,Shape.GLOW,light(.4f*a,1.1f));
+        for(int k=0;k<5;k++){
+            float span=falls-from-.05f,born=from+.02f+span*(float)(1-Math.pow(1-k/5.0,1.6)),life=.24f-.026f*k,w=(u-born)/life;if(w<0||w>=1)continue;
+            CrimsonPunchFx.frame(m,at,side,upv,(1.12-.96*Ease.out(w,0,1))*sc,.42*(k%2==0?1:-1)*(1-w)+Math.PI/4*(k%2),a*(float)Math.sin(Math.PI*w),.5f*(1-w),seed+k*9+31);
+        }
+        for(int k=0;k<GATHERED;k++){
+            int sd=seed+k*29+101;float life=.2f+.1f*(float)Ease.hash(sd+1),born=from+(falls-from-.02f-life)*(k+(float)Ease.hash(sd+2)*.8f)/GATHERED,w=(u-born)/life;if(w<0||w>=1)continue;
+            double az=Ease.hash(sd+3)*Math.PI*2+w*1.6,el=(Ease.hash(sd+4)-.45)*2.1,r=((.95+.95*Ease.hash(sd+5))*(1-w*w)+.05)*sc;
+            Vec3d d=new Vec3d(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az)),p=at.add(d.multiply(r));
+            if(p.squaredDistanceTo(m.camera())<1.2)continue;
+            square(m,p,(.045+.065*Ease.hash(sd+6))*(1-.55*w)*sc,Ease.hash(sd+7)*6+s.t*(5+5*Ease.hash(sd+8)),a*Ease.smooth(w,0,.2f)*(1-Ease.smooth(w,.88f,1)),1.15f+.5f*w,0,sd);
+        }
+    }
+    /** The edge that comes out of its hand: from its wrist on past its knuckles, its keen side the way it strikes; a glint runs out along it before it falls; it is broken up once it has cut. */
+    private static void edge(FxTex.Mesh m,Shown s){
+        var c=s.c;if(!drawn(c)||c.shoulder==null)return;
+        float u=into(c,s.t),v=s.landed(),out=Ease.out(u,EDGE_FROM,EDGE_WHOLE),a=Ease.smooth(u,EDGE_FROM,EDGE_FROM+.05f)*s.stays(),wear=v<0?0:Ease.smooth(v,.06f,EDGE_BREAKS);
+        if(a<=.004f||wear>=1)return;
+        double sc=c.scale;Vec3d arm=c.fist.subtract(c.shoulder);if(arm.lengthSquared()<1e-6)return;arm=arm.normalize();
+        Vec3d from=c.fist.subtract(arm.multiply(.34*sc)),to=point(c.shoulder,c.fist,EDGE*sc*out),f=Vec3d.fromPolar(0,c.yaw),keen=f.multiply(arm.y).add(0,-arm.dotProduct(f),0);
+        Vec3d across=arm.crossProduct(m.camera().subtract(c.fist));if(across.lengthSquared()<1e-8)return;across=across.normalize();
+        double seen=across.dotProduct(keen);if(seen<0){across=across.multiply(-1);seen=-seen;}
+        // (it is not quite still: what it is made of is not there)
+        double half=.3*sc*(.6+.4*Math.min(1,seen))*(.75+.25*out)*(1+.05*Math.sin(s.t*67)*(v<0?1:0));int seed=c.seed+5;
+        m.stretch(from,to,across,half*1.03,Shape.EDGE,ink(.85f*a).worn(wear,.16f).seed(seed));
+        m.stretch(from,to,across,half,Shape.EDGE,matter(a).worn(wear,.16f).seed(seed));
+        m.stretch(from,to,across,half,Shape.EDGE,light(.85f*a,1.15f+.45f*gathers(c,s.t)).worn(wear,.16f).seed(seed));
+        float w=(u-(CHOPS-CrimsonMoves.STRIKES-.1f))/.11f;
+        if(w>0&&w<1){Vec3d on=from.lerp(to,.25+.75*w).add(across.multiply(half*.55*(1-w*w*.8)));float k=(float)Math.sin(Math.PI*w)*a;m.sprite(on,.34*sc*(.5+.5*k),.35,Shape.FLARE_B,light(k,1.8f).seed(seed+7));m.sprite(on,.3*sc,0,Shape.GLOW,light(.5f*k,1.3f));}
+    }
+    /** What the edge has gone through as it comes down: from its hand out to its point all along the way they came, keen on the outside, worn away from its tail once it is down. */
+    private static void swing(FxTex.Mesh m,Shown s){
+        var c=s.c;float v=s.landed();if(v>SWEPT)return;
+        var way=CrimsonCounter.swing(c,s.t);if(way==null)return;
+        float a=.96f*s.stays(),wear=v<0?0:Ease.smooth(v,.02f,SWEPT);if(a<=.004f||wear>=1)return;
+        int n=way[0].length;var in=new Vec3d[n];var out=way[1].clone();
+        for(int i=0;i<n;i++)in[i]=way[0][i].lerp(way[1][i],-.3);
+        seen(m.camera(),in,out,LEAST*c.scale);int seed=c.seed+3;
+        m.strip(in,out,n,Shape.SWEEP,ink(.5f*a).worn(wear,.25f).seed(seed));
+        m.strip(in,out,n,Shape.SWEEP,matter(.8f*a).worn(wear,.25f).seed(seed));
+        m.strip(in,out,n,Shape.SWEEP,light(.75f*a,1.15f).worn(wear,.25f).seed(seed));
+    }
+    /** Makes a band from {@code in} to {@code out} nowhere narrower to the camera than {@code least} blocks: from right behind it, edge on, it is a line still. */
+    static void seen(Vec3d camera,Vec3d[] in,Vec3d[] out,double least){
+        int n=in.length;Vec3d was=null;var from=in.clone();var to=out.clone();
+        for(int i=0;i<n;i++){
+            Vec3d x=to[Math.min(n-1,i+1)].subtract(to[Math.max(0,i-1)]).crossProduct(camera.subtract(from[i].lerp(to[i],.5)));
+            x=x.lengthSquared()<1e-10?was==null?new Vec3d(0,1,0):was:x.normalize();
+            double wide=to[i].subtract(from[i]).dotProduct(x);
+            if(was==null?wide<0:x.dotProduct(was)<0){x=x.multiply(-1);wide=-wide;}
+            was=x;if(wide>=least)continue;
+            Vec3d more=x.multiply((least-wide)*.5);in[i]=from[i].subtract(more);out[i]=to[i].add(more);
+        }
+    }
+    /** Unit vectors across {@code way} as the camera sees it, toward the outside of its bend. */
+    static Vec3d[] across(Vec3d camera,Vec3d[] way){
+        int n=way.length;var side=new Vec3d[n];Vec3d was=null;double outer=0;
+        for(int i=0;i<n;i++){
+            Vec3d x=way[Math.min(n-1,i+1)].subtract(way[Math.max(0,i-1)]).crossProduct(camera.subtract(way[i]));
+            x=x.lengthSquared()<1e-10?was==null?new Vec3d(0,1,0):was:x.normalize();
+            if(was!=null&&x.dotProduct(was)<0)x=x.multiply(-1);
+            was=side[i]=x;if(i>0&&i<n-1)outer-=x.dotProduct(way[i-1].add(way[i+1]).subtract(way[i].multiply(2)));
+        }
+        if(outer<0)for(int i=0;i<n;i++)side[i]=side[i].multiply(-1);
+        return side;
+    }
+    /** Half of how wide the cut stands open {@code v} seconds after its hand has landed (blocks; less than 0: on its way): a line until all of it goes on again, then open at once, closed again. */
+    static double open(float v){
+        return v<=STOPS?LINE:(LINE+(OPEN-LINE)*Ease.out(v,STOPS,OPENED))*(1-Ease.smooth(v,CLOSING,CLOSED));
+    }
+    /** How much of the cut's tail is gone (of its length): it draws in to over their head as it opens, so that it is widest where it went through them. */
+    static double tail(float v){return .4*Ease.smooth(v,0,OPENED);}
+    /** The cut: one line of light as its hand goes and while all of it stops; then it opens on the dark, a hot line along each side; it closes from its ends. */
+    private static void cut(FxTex.Mesh m,Shown s){
+        var c=s.c;float v=s.landed();if(v>=CLOSED)return;
+        var whole=CrimsonCounter.cloves(c,s.t);if(whole==null||length(whole)<.15)return;
+        float a=s.stays(),wear=Ease.smooth(v,CLOSING,CLOSED),thin=1-Ease.smooth(v,STOPS,STOPS+.04f);if(a<=.004f)return;
+        var way=part(whole,tail(v),1,CUT_PLACES);var side=across(m.camera(),way);int seed=c.seed+11;double sc=c.scale;
+        if(v>STOPS-.02f){
+            float on=Ease.smooth(v,STOPS-.02f,STOPS+.01f)*a;double half=open(v)*2*sc;
+            strip(m,way,side,half,Shape.CUT,matter(on).worn(wear*.96f,.1f).seed(seed));
+            strip(m,way,side,half,Shape.CUT,light(.9f*on,1.2f+.6f*FxLib.kick(v,STOPS,.09f)).worn(wear*.96f,.1f).seed(seed));
+        }
+        if(thin>.01f){
+            float lit=v<0?.8f:1;
+            strip(m,way,side,LINE*2.6*sc,Shape.STREAK,ink(.7f*a*thin).seed(seed));
+            strip(m,way,side,LINE*2.1*sc,Shape.STREAK,matter(.95f*a*thin).seed(seed));
+            strip(m,way,side,LINE*2.1*sc,Shape.STREAK,light(lit*a*thin,1.7f).seed(seed));
+        }
+        if(v<STOPS)return;
+        // as it opens squares are thrown out of it to both sides
+        float since=v-STOPS;Vec3d f=Vec3d.fromPolar(0,c.yaw),aside=right(f);
+        for(int k=0;k<CUT_FLUNG;k++){
+            int sd=seed+k*37+611;float life=.3f+.36f*(float)Ease.hash(sd);if(since>=life)continue;float u=since/life;
+            Vec3d from=c.cut[(int)((.42+.56*(k+Ease.hash(sd+1))/CUT_FLUNG)*(c.cut.length-1))];
+            Vec3d d=aside.multiply(((k&1)==0?1:-1)*(.8+.5*Ease.hash(sd+2))).add(f.multiply((Ease.hash(sd+3)-.35)*.9)).add(0,(Ease.hash(sd+4)-.3)*1.1,0).normalize();
+            double[] q=FxToss.over(from,d.multiply(2.2+4.2*Ease.hash(sd+5)),3,8,c.spot.y+.05,.3,.6).at(since);
+            square(m,new Vec3d(q[0],q[1],q[2]),.035+.075*Math.pow(Ease.hash(sd+6),1.4),Ease.hash(sd+7)*6+CrimsonPunchFx.turned(since,8+10*Ease.hash(sd+8)),Ease.smooth(since,0,.015f),1.5f-.6f*u,Ease.smooth(u,.4f,1),sd);
+        }
+    }
+    private static void strip(FxTex.Mesh m,Vec3d[] way,Vec3d[] side,double half,Shape shape,FxTex.Paint p){
+        int n=way.length;var lo=new Vec3d[n];var hi=new Vec3d[n];
+        for(int i=0;i<n;i++){Vec3d x=side[i].multiply(half);lo[i]=way[i].subtract(x);hi[i]=way[i].add(x);}
+        m.strip(lo,hi,n,shape,p);
+    }
+    /** The world parted on both sides of the cut as it opens (the effect layer's refraction). */
+    static void distort(FxDistort d,Vec3d camera){
+        for(var s:FRAME){
+            var c=s.c;float v=s.landed();if(v<0||v>=.34f||c.cut==null)continue;
+            float k=Ease.smooth(v,.01f,OPENED-.02f)*(1-Ease.smooth(v,.13f,.34f));if(k<=.004f)continue;
+            var way=part(c.cut,.3,1,CUT_PLACES);var side=across(camera,way);double half=(.34+.5*Ease.out(v,0,.2f))*c.scale;
+            var in=new Vec3d[way.length];var out=new Vec3d[way.length];
+            for(int i=0;i<way.length;i++){Vec3d x=side[i].multiply(half);in[i]=way[i].subtract(x);out[i]=way[i].add(x);}
+            d.ribbon(in,out,way.length,k);
+        }
+    }
+
+    // ───────────────────────────── the ground it cleaves ─────────────────────────────
+
+    /** When the front of it is {@code u} of the way along (seconds after its hand has landed). */
+    static float reaches(double u){return CLEFT_AT+CLEFT_RUNS*(float)u;}
+    /** How much of what is drawn of it is not there {@code v} seconds after its hand has landed (0 to 1; it is there from its near end on, then to its full width; and goes from its far end back). */
+    static float shut(float v){
+        float run=1-.6f*Ease.unit(v,CLEFT_AT,CLEFT_AT+CLEFT_RUNS)-.4f*Ease.smooth(v,CLEFT_AT+CLEFT_RUNS*.7f,CLEFT_AT+CLEFT_RUNS+.09f);
+        return Math.max(run,Ease.smooth(v,CLEFT_SHUTS,CLEFT_SHUT));
+    }
+    /** The place {@code u} of the way along it. */
+    private static Vec3d on(Vec3d[] at,double u){double x=MathHelper.clamp(u,0,1)*(at.length-1);int i=Math.min(at.length-2,(int)x);return at[i].lerp(at[i+1],x-i);}
+    /** Where it is cloven: a channel in the ground, dark, its broken sides hot and cooling, hot again as they are thrown down by it; squares spurt out of it as its front goes by. */
+    private static void cleft(FxTex.Mesh m,Shown s){
+        var c=s.c;float v=s.landed();if(v<CLEFT_AT||v>=CLEFT_SHUT)return;
+        var at=CrimsonCounter.cleft(c);if(at==null)return;
+        int n=at.length,seed=c.seed+4001;Vec3d f=Vec3d.fromPolar(0,c.yaw),side=right(f);var lo=new Vec3d[n];var hi=new Vec3d[n];
+        for(int i=0;i<n;i++){Vec3d p=at[i].add(0,.03,0),x=side.multiply(CLEFT_HALF);lo[i]=p.subtract(x);hi[i]=p.add(x);}
+        float wear=shut(v),heat=.8f+1.1f*(float)Math.exp(-Math.max(0,v-CLEFT_AT)/.22)+.5f*FxLib.kick(v,FALL-LANDS,.12f),gone=1-Ease.smooth(v,CLEFT_SHUT-.12f,CLEFT_SHUT);
+        m.strip(lo,hi,n,Shape.CLEFT,matter(gone).worn(wear,.05f).seed(seed));
+        m.strip(lo,hi,n,Shape.CLEFT,light(.85f*gone*(1-.55f*Ease.smooth(v,.3f,CLEFT_SHUTS)),heat).worn(wear,.05f).seed(seed));
+        for(int k=0;k<CLEFT_FLUNG;k++){
+            int sd=seed+k*37+61;double u=(k+Ease.hash(sd))/CLEFT_FLUNG;float since=v-reaches(u),life=.34f+.36f*(float)Ease.hash(sd+1);if(since<0||since>=life)continue;float w=since/life;
+            Vec3d d=side.multiply((Ease.hash(sd+2)-.5)*1.1).add(f.multiply(.2+.5*Ease.hash(sd+3))).add(0,1,0).normalize();
+            double[] q=FxToss.over(on(at,u).add(0,.06,0),d.multiply(2.4+3*Ease.hash(sd+4)),2,10,on(at,u).y+.05,.3,.6).at(since);
+            square(m,new Vec3d(q[0],q[1],q[2]),.04+.075*Ease.hash(sd+5),Ease.hash(sd+6)*6+CrimsonPunchFx.turned(since,7+9*Ease.hash(sd+7)),Ease.smooth(since,0,.02f),1.45f-.5f*w,Ease.smooth(w,.42f,1),sd);
+        }
+    }
+    /** How far up out of the ground a block of its sides is {@code since} seconds after the front has gone by (0 to 1, a little over at first). */
+    static float heaved(float since){return since<=0?0:Ease.out(since,0,.07f)+.3f*(float)Math.sin(Math.PI*Ease.unit(since,0,.18f));}
+    /** The solid pieces of the world: broken blocks of the ground heaved up and aside along both sides of it, lower and wider apart where they lie; and pieces of it thrown. All of them sink away as it closes. */
+    static void solids(FxSolids o){
+        for(var s:FRAME){
+            var c=s.c;float v=s.landed();if(v<CLEFT_AT||v>=CLEFT_SHUT)continue;
+            var at=CrimsonCounter.cleft(c);if(at==null)continue;
+            Vec3d f=Vec3d.fromPolar(0,c.yaw),side=right(f);double all=at[0].distanceTo(at[at.length-1]),first=at[0].subtract(c.spot).dotProduct(f);
+            for(int k=0;k<LIPS*2;k++){
+                int sd=c.seed+k*53+3001,out=(k&1)==0?1:-1;double u=(k/2+.15+.7*Ease.hash(sd))/LIPS;float since=v-reaches(u);if(since<=0)continue;
+                double ahead=first+all*u,lying=Ease.smooth((float)ahead,-.5f,-.1f)*(1-Ease.smooth((float)ahead,c.height-c.slide+.05f,c.height-c.slide+.45f));
+                double size=(.25+.22*Ease.hash(sd+1))*(1-.55*Ease.smooth((float)u,.6f,1))*(1-.25*lying),off=.13+.13*(1-u)+size*.42+.17*lying+.07*Ease.hash(sd+2);
+                float sinks=CLEFT_SHUTS-.1f+.22f*(float)Ease.hash(sd+3),up=heaved(since)*(1-Ease.smooth(v,sinks,sinks+.26f));if(up<=.01f)continue;
+                Vec3d p=on(at,u).add(side.multiply(out*off)).add(f.multiply((Ease.hash(sd+4)-.5)*.1));
+                var block=o.ground(p.add(0,-.5,0));if(block==null)continue;
+                o.chunk(block,p.add(0,size*(-.56+(.66-.24*lying+.2*Ease.hash(sd+5))*up),0),size,-c.yaw+(float)(Ease.hash(sd+6)-.5)*30,(float)(Ease.hash(sd+7)-.5)*26*up,out*(24+22*(float)Ease.hash(sd+8))*up,BlockPos.ofFloored(p.x,p.y-.5,p.z));
+            }
+            for(int k=0;k<CHUNKS;k++){
+                int sd=c.seed+k*61+3701;double u=.1+.85*(k+Ease.hash(sd))/CHUNKS;float since=v-reaches(u);if(since<=0)continue;
+                double size=(.07+.09*Ease.hash(sd+1))*(1-Ease.smooth(since,.6f,.85f));if(size<.012)continue;
+                Vec3d from=on(at,u);var block=o.ground(from.add(0,-.5,0));if(block==null)continue;
+                Vec3d go=side.multiply(((k&1)==0?1:-1)*(.7+1.7*Ease.hash(sd+2))).add(f.multiply(.4+1.8*Ease.hash(sd+3))).add(0,2.8+2.8*Ease.hash(sd+4),0);
+                float spin=(float)((300+500*Ease.hash(sd+5))*.5*(1-Math.exp(-since/.5)));
+                o.chunk(block,FxSolids.flight(from.add(0,.05,0),go,from.y+size*.5,since),size,spin+k*41,spin*.8f+k*13,spin*.5f,BlockPos.ofFloored(from.x,from.y-.5,from.z));
+            }
+        }
+    }
+
+    // ───────────────────────────── the blow ─────────────────────────────
+
+    /** Its hand is on the nape of their neck; then they meet the ground. */
     private static void struck(FxTex.Mesh m,Shown s){
-        var c=s.c;float since=s.struck();if(since>=FALL+1.2f)return;
+        var c=s.c;float since=s.landed();if(since>=FALL+1.2f)return;
         Vec3d at=nape(c),go=way(c);int seed=c.seed+1031;double floor=c.spot.y+.03;
         if(since<SQUARES){
             burst(m,at,go,since,CHOP_HALF,CHOP_SIZE,seed);
             flung(m,at,go,since,CHOP_FLUNG,CHOP_SIZE,floor,seed+44);
             sparks(m,at.add(go.multiply(.1)),go,since,CHOP_SPARKS,CHOP_SIZE,floor,seed+74);
         }
-        float down=since-FALL;if(down<0||!Float.isNaN(c.raisedAt)&&c.raisedAt<c.struckAt+FALL)return;
+        float down=s.struck()-FALL;if(down<0||!Float.isNaN(c.raisedAt)&&c.raisedAt<c.struckAt+FALL)return;
         // all along them: under their chest, and up past their head
         Vec3d f=Vec3d.fromPolar(0,c.yaw),side=right(f),chest=c.spot.add(f.multiply(c.height*.6-c.slide));
         floor(m,chest,down,1.15,seed+174);
@@ -287,11 +511,16 @@ final class CrimsonCounterFx {
             var c=s.c;
             if(s.jumped()<0){float a=burns(s);if(a>.01f)f.light(s.brow.add(s.look.multiply(.3)),0xff3a50,4.2f,(.8f+.15f*(float)Math.sin(s.t*21))*a);}
             if(s.caught()>=0&&s.caught()<.4f)f.light((c.jumped()?c.from:s.feet).add(toward(s).multiply(.3)).add(0,1.2,0),0xff5a66,6,1.7f*FxLib.kick(s.caught(),0,.11f));
-            float since=s.struck();if(since<0||since>=.8f)continue;
+            float gathered=gathers(c,s.t);if(gathered>.01f&&drawn(c))f.light(c.fist,0xff4a5e,4.8f,1.3f*gathered);
+            float since=s.landed();if(since<-.02f||since>=CLEFT_SHUT||!c.struck())continue;
+            Vec3d ahead=Vec3d.fromPolar(0,c.yaw);
             f.light(nape(c).add(0,.3,0),0xff5a66,7.5f,2.2f*FxLib.kick(since,0,.14f));
-            if(since>=FALL)f.light(c.spot.add(Vec3d.fromPolar(0,c.yaw).multiply(c.height*.6-c.slide)).add(0,.5,0),0xff4a5e,5,.9f*FxLib.kick(since,FALL,.12f));
-            float near=(float)Math.max(0,1-nape(c).distanceTo(camera)/24)*Ease.smooth(since,-.01f,.02f)*(1-Ease.smooth(since,.07f,.11f));
-            if(near>0)f.impact(near,0,LOOK);
+            if(c.cleft!=null)f.light(on(c.cleft,.55).add(0,.35,0),0xff3a50,5.5f,1.5f*FxLib.kick(since,CLEFT_AT+CLEFT_RUNS*.6f,.2f)+.35f*Ease.smooth(since,CLEFT_AT,.2f)*(1-Ease.smooth(since,.5f,CLEFT_SHUTS+.2f)));
+            if(since>=FALL)f.light(c.spot.add(ahead.multiply(c.height*.6-c.slide)).add(0,.5,0),0xff4a5e,5,.9f*FxLib.kick(since,FALL,.12f));
+            float near=(float)Math.max(0,1-nape(c).distanceTo(camera)/24);if(near<=0)continue;
+            float hit=near*Ease.smooth(since,-.014f,.008f)*(1-Ease.smooth(since,.085f,.12f));
+            if(hit>0)f.impact(hit,1-Ease.smooth(since,.024f,.042f),CLEAVES);
+            f.chroma(.011f*near*FxLib.kick(since,0,.09f));
         }
     }
     /** For the checks: how many of these show this frame. */

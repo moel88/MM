@@ -250,12 +250,91 @@ class CrimsonCounterTest {
         var let=counter(.2f,JUMPS,Float.NaN);let.asideTurn=-116;let.overAt=let.jumpAt+.1f;assertEquals(1,beside(let,let.overAt),1e-5);assertEquals(0,beside(let,let.overAt+ASIDE_BACK+.01f),1e-5);
     }
 
+    // ───────────────────────────── (2.243.0) its hand cleaves: "손으로 가르는 느낌을 더 살려주고 이 이펙트를 올려줘" ─────────────────────────────
+
+    /** Its stand drawn where it stands behind one whose feet are at {@code spot}, facing south (+z), {@code t} seconds on its clock. */
+    private static void stands(Counter c,float t){
+        float[] f=feet(into(c,t),c.height,c.width);drawn(c,0,c.spot.add(-f[1],f[2],f[0]),0,1);
+    }
+    /** {ahead of whoever it strikes, to their right, up from their feet}. */
+    private static double[] from(Counter c,Vec3d p){return new double[]{p.z-c.spot.z,-(p.x-c.spot.x),p.y-c.spot.y};}
+    /** The way of the edge on its hand: from behind and over them, through their neck, never the ground; and it is never more than its own length from the knuckles. */
+    @Test void theEdgeOnItsHandGoesThroughTheirNeck(){
+        var c=counter(.3f,JUMPS,CHOPS);c.spot=new Vec3d(3,64,-2);
+        StandRush.ticks=0;float t=c.struckAt+CATCHES+.004f;stands(c,t);
+        var way=swing(c,t);assertNotNull(way);assertSame(c.swing,way);assertEquals(2,way.length);
+        double[] a=from(c,way[1][0]),b=from(c,way[1][way[1].length-1]);
+        assertTrue(a[0]<-1.6&&a[2]>c.height+1,"it comes from behind and over them: "+a[0]+", "+a[2]);
+        assertTrue(b[0]>.1&&b[0]<.9&&b[2]>.6*c.height*.6&&b[2]<c.height,"and is out before them: "+b[0]+", "+b[2]);
+        double least=9;for(int i=0;i<way[1].length;i++){
+            assertEquals(EDGE,way[1][i].distanceTo(way[0][i]),1e-3);
+            // (their neck: over the middle of them)
+            for(int k=0;k<=8;k++){double[] p=from(c,way[0][i].lerp(way[1][i],k/8.));least=Math.min(least,Math.hypot(Math.hypot(p[0],p[1]),p[2]-c.height*NAPE));}
+        }
+        assertTrue(least<.16,"it passes "+least+" from their neck");
+    }
+    /** The cut is one line that only grows: the edge's own way, then on down before them to the ground, there at once. */
+    @Test void theCutGoesOnDownToTheGroundInOneLine(){
+        var c=counter(.3f,JUMPS,CHOPS);c.spot=new Vec3d(3,64,-2);
+        StandRush.ticks=0;stands(c,c.struckAt+CATCHES+.004f);var way=swing(c,c.struckAt+CATCHES+.004f)[1];
+        Vec3d foot=new Vec3d(3,64,-2+CUT_AHEAD);var all=down(way,foot,0);
+        int on=all.length-9;assertTrue(on>way.length-4&&on<=way.length,"all of its way but where it has come to rest: "+on);
+        for(int i=0;i<on;i++)assertEquals(way[i],all[i]);assertEquals(0,all[all.length-1].distanceTo(foot),1e-6);
+        // no corner in it, and no way back up
+        for(int i=on-2;i<all.length-2;i++){
+            Vec3d d=all[i+1].subtract(all[i]).normalize(),e=all[i+2].subtract(all[i+1]).normalize();
+            assertTrue(d.dotProduct(e)>.9,"a corner at "+i+": "+d.dotProduct(e));assertTrue(all[i+2].y<all[i+1].y,"down at "+i);
+        }
+        // evenly cut into parts, from any place to any other
+        var part=part(all,.4,1,28);assertEquals(28,part.length);assertEquals(0,part[27].distanceTo(foot),1e-6);double each=part[1].distanceTo(part[0]);
+        for(int i=1;i<28;i++)assertEquals(each,part[i].distanceTo(part[i-1]),each*.2);
+        assertEquals(length(all)*.6,length(part),length(all)*.02);
+    }
+    /** All of it stops on the line, hair thin; then it stands open at once, and is closed again before they begin to get up; it never jumps at 60 fps. */
+    @Test void theCutIsALineUntilAllOfItGoesOnAgain(){
+        for(float v=-.1f;v<=STOPS;v+=.004f)assertEquals(CrimsonCounterFx.LINE,CrimsonCounterFx.open(v),1e-9);
+        assertEquals(CrimsonCounterFx.OPEN,CrimsonCounterFx.open(CrimsonCounterFx.OPENED),1e-3);assertTrue(CrimsonCounterFx.OPEN>CrimsonCounterFx.LINE*5);
+        assertEquals(0,CrimsonCounterFx.open(CrimsonCounterFx.CLOSED),1e-9);assertTrue(CrimsonCounterFx.CLOSED<RISES);
+        double most=0;for(float v=0;v<.6f;v+=FRAME)most=Math.max(most,Math.abs(CrimsonCounterFx.open(v+FRAME)-CrimsonCounterFx.open(v)));
+        assertTrue(most<CrimsonCounterFx.OPEN*.72,"by "+most+" in a frame");
+        assertEquals(0,CrimsonCounterFx.tail(0),0);assertTrue(CrimsonCounterFx.tail(1)>.3&&CrimsonCounterFx.tail(1)<.5);
+    }
+    /** The ground is cloven after the cut has reached it, from under them on; its blocks are up as the front has gone by, and all of it is level again soon after they are up. */
+    @Test void theGroundIsClovenFromUnderThemOn(){
+        assertTrue(CrimsonCounterFx.reaches(0)>=CUT_DOWN,"the cut is on the ground first");
+        for(double u=0;u<1;u+=.1)assertTrue(CrimsonCounterFx.reaches(u+.1)>CrimsonCounterFx.reaches(u));
+        assertTrue(CrimsonCounterFx.reaches(1)+LANDS<FALL,"it has run out before they are down on it");
+        assertEquals(1,CrimsonCounterFx.shut(CrimsonCounterFx.CLEFT_AT),1e-6);assertEquals(0,CrimsonCounterFx.shut(.5f),1e-6);assertEquals(1,CrimsonCounterFx.shut(CrimsonCounterFx.CLEFT_SHUT),1e-6);
+        assertEquals(0,CrimsonCounterFx.heaved(0),0);assertEquals(1,CrimsonCounterFx.heaved(1),1e-6);
+        float over=0;for(float u=0;u<.4f;u+=FRAME){float h=CrimsonCounterFx.heaved(u);over=Math.max(over,h);}assertTrue(over>1.1f&&over<1.4f,"thrown up a little too far at first: "+over);
+        assertTrue(CrimsonCounterFx.CLEFT_SHUT+LANDS<UP+.4f);assertTrue(CLEFT_FROM<0&&CLEFT_TO>1.8+1.5,"on past their head as they lie");
+    }
+    /** Seen edge on, from right behind it, what its hand has swept is a line still; seen square on it is as wide as it is. */
+    @Test void whatItSweepsIsSeenFromAnySide(){
+        int n=9;Vec3d[] in=new Vec3d[n],out=new Vec3d[n];
+        for(int i=0;i<n;i++){double a=Math.toRadians(120-i*15);in[i]=new Vec3d(0,Math.sin(a),Math.cos(a));out[i]=in[i].multiply(1.7);}
+        for(Vec3d camera:new Vec3d[]{new Vec3d(0,1,-6),new Vec3d(5,1,0),new Vec3d(-4,2,-4),new Vec3d(.02,1,-6)}){
+            var a=in.clone();var b=out.clone();CrimsonCounterFx.seen(camera,a,b,.3);
+            for(int i=0;i<n;i++){
+                Vec3d d=out[Math.min(n-1,i+1)].subtract(out[Math.max(0,i-1)]),x=d.crossProduct(camera.subtract(in[i].lerp(out[i],.5))).normalize();
+                assertTrue(Math.abs(b[i].subtract(a[i]).dotProduct(x))>=.3-1e-6,"from "+camera+" at "+i);
+                if(camera.x==5){assertEquals(in[i],a[i]);assertEquals(out[i],b[i]);}
+            }
+        }
+        // across a line: unit vectors, square to it, toward the outside of its bend, turned the same way all along
+        for(Vec3d camera:new Vec3d[]{new Vec3d(5,1,0),new Vec3d(-4,2,-4)}){
+            var x=CrimsonCounterFx.across(camera,out);
+            for(int i=1;i<n-1;i++){assertEquals(1,x[i].length(),1e-6);assertTrue(x[i].dotProduct(out[i])>0,"outward from "+camera+" at "+i);assertTrue(x[i].dotProduct(x[i-1])>.5);}
+        }
+    }
+
     @Test void itIsWiredInWhereEverySkillOfAStandIs()throws Exception{
         String keys=read("mixin/client/KeyboardMixin.java");assertTrue(keys.contains("CrimsonCounter.key(window,key,action,modifiers)"));
         assertTrue(read("client/CelestialFallClient.java").contains("CrimsonCounter.initialize()"));
         assertTrue(read("client/StandClient.java").contains("CrimsonCounter.drive(mc)"));
         String fx=read("client/stand/StandRushFx.java");
-        for(String each:new String[]{"prepare(mc","alpha(m)","additive(m)","tex(m)","frame(f,camera)"})assertTrue(fx.contains("CrimsonCounterFx."+each),each);
+        for(String each:new String[]{"prepare(mc","alpha(m)","additive(m)","tex(m)","frame(f,camera)","solids(s)","distort(d,camera)"})assertTrue(fx.contains("CrimsonCounterFx."+each),each);
+        assertTrue(read("client/KagenoRenderer.java").contains("StandRushFx.distort(d,camera)"),"the world is parted by it");
         for(String each:new String[]{"mixin/client/StoneLassoBodyMixin.java","client/TrainingDummyRenderer.java"})assertTrue(read(each).contains("CrimsonCounter.turn("),each);
         for(String each:new String[]{"client/CombatClient.java","client/TrainingDummyModel.java"})assertTrue(read(each).contains("CrimsonCounter.limbs("),each);
         assertEquals(2,read("mixin/client/BeatdownRenderMixin.java").split("CrimsonCounter\\.offset\\(",-1).length-1);
