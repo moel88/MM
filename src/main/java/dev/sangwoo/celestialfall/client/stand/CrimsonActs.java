@@ -64,12 +64,12 @@ final class CrimsonActs {
 
     /** Where an attack's class keeps whom it draws: its private map, by the user's id. (CrimsonActsTest holds every name to the class.) */
     record Kept(String of,String name){}
-    static final Kept STAR=new Kept("StandAttack","USERS"),GOLD=new Kept("GoldCombo","USERS"),DIAMOND=new Kept("DiamondCombo","USERS"),STONE=new Kept("StoneCombo","USERS"),
+    static final Kept STAR=new Kept("StandAttack","USERS"),GOLD=new Kept("GoldCombo","USERS"),DIAMOND=new Kept("DiamondCombo","USERS"),STONE=new Kept("StoneCombo","USERS"),CRIMSON=new Kept("CrimsonCombo","USERS"),
         RUSH=new Kept("StandRush","RUSHES"),INHALE=new Kept("StandInhale","INHALES"),OVER=new Kept("GoldPunch","PUNCHES"),LIFE=new Kept("GoldLife","LIVES"),HEAL=new Kept("GoldHeal","HEALS"),
         RETURN=new Kept("DiamondPunch","PUNCHES"),BLOOD=new Kept("DiamondBlood","SPLASHES"),THREAD=new Kept("StonePunch","PUNCHES"),SEVER=new Kept("StoneSever","CASTS"),SEW=new Kept("StoneBody","SEWINGS"),
         HOLE=new Kept("CrimsonPunch","PUNCHES"),HEAVY=new Kept("CrimsonHeavy","HEAVIES"),FORESEEN=new Kept("CrimsonCounter","COUNTERS"),STOP=new Kept("StandTimeStop","STOPS"),TREE=new Kept("GoldTree","TREES"),SMASH=new Kept("DiamondBreak","SMASHES"),
         GOLD_BEAT=new Kept("GoldBeatdown","BEATS"),DIAMOND_BEAT=new Kept("DiamondBeatdown","BEATS"),STONE_BEAT=new Kept("StoneBeatdown","BEATS");
-    static final List<Kept> ALL=List.of(STAR,GOLD,DIAMOND,STONE,RUSH,INHALE,OVER,LIFE,HEAL,RETURN,BLOOD,THREAD,SEVER,SEW,HOLE,HEAVY,FORESEEN,STOP,TREE,SMASH,GOLD_BEAT,DIAMOND_BEAT,STONE_BEAT);
+    static final List<Kept> ALL=List.of(STAR,GOLD,DIAMOND,STONE,CRIMSON,RUSH,INHALE,OVER,LIFE,HEAL,RETURN,BLOOD,THREAD,SEVER,SEW,HOLE,HEAVY,FORESEEN,STOP,TREE,SMASH,GOLD_BEAT,DIAMOND_BEAT,STONE_BEAT);
     private static Map<Kept,Map<UUID,Object>> maps;private static boolean failed;
     @SuppressWarnings("unchecked")
     private static Map<UUID,Object> map(Kept k){
@@ -183,11 +183,16 @@ final class CrimsonActs {
                 var u=new StoneCombo.User();for(var a:acts)if(a.basic())u.punches.addLast(new StoneCombo.Punch(a.at,0,StandRush.ticks-(tick-a.at),fists(a.swing),a.yaw,Float.NaN));
                 return u.punches.isEmpty()?null:u;
             }
+            case CRIMSON->{
+                // (2.244.0)
+                var u=new CrimsonCombo.User();for(var a:acts)if(a.basic())u.punches.addLast(new CrimsonCombo.Punch(a.at,0,StandRush.ticks-(tick-a.at),fists(a.swing),a.yaw,Float.NaN));
+                return u.punches.isEmpty()?null:u;
+            }
             default->{return null;}
         }
     }
     private static int fists(int swing){return MathHelper.clamp(swing,1,4);}
-    private static Kept line(Who who){return switch(who){case STAR->STAR;case GOLD->GOLD;case DIAMOND->DIAMOND;case STONE->STONE;default->null;};}
+    private static Kept line(Who who){return switch(who){case STAR->STAR;case GOLD->GOLD;case DIAMOND->DIAMOND;case STONE->STONE;case CRIMSON->CRIMSON;default->null;};}
 
     // ───────────────────────────── put, and taken away ─────────────────────────────
 
@@ -218,7 +223,7 @@ final class CrimsonActs {
     static void put(CrimsonGhost g){
         if(failed||g.acts.isEmpty())return;long tick=g.tick;
         // its bare hands' punch
-        if((g.who==Who.HANDS||g.who==Who.CRIMSON)&&g.body instanceof PlayerEntity){
+        if(g.who==Who.HANDS&&g.body instanceof PlayerEntity){
             Act last=null;for(var a:g.acts)if(a.basic())last=a;
             boolean on=last!=null&&tick-last.at<20;
             CombatClient.doubled(g.id,on?fists(last.swing):0,on?g.body.getWorld().getTime()-(tick-last.at):-1000);

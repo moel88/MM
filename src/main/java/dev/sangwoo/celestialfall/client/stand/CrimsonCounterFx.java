@@ -438,7 +438,8 @@ final class CrimsonCounterFx {
         var out=new Vec3d[way.length];for(int i=0;i<way.length;i++)out[i]=way[i].lerp(camera,Math.min(.5,by/Math.max(1e-3,way[i].distanceTo(camera))));
         return out;
     }
-    private static void strip(FxTex.Mesh m,Vec3d[] way,Vec3d[] side,double half,Shape shape,FxTex.Paint p){
+    /** A band along {@code way}, {@code half} blocks to each side of it ({@link #across}). */
+    static void strip(FxTex.Mesh m,Vec3d[] way,Vec3d[] side,double half,Shape shape,FxTex.Paint p){
         int n=way.length;var lo=new Vec3d[n];var hi=new Vec3d[n];
         for(int i=0;i<n;i++){Vec3d x=side[i].multiply(half);lo[i]=way[i].subtract(x);hi[i]=way[i].add(x);}
         m.strip(lo,hi,n,shape,p);

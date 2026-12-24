@@ -86,7 +86,7 @@ public final class CrimsonCombo {
     // ───────────────────────────── the sounds ─────────────────────────────
 
     /** Where in each blow's swing its loudest moment is (seconds into its file, tools/stand/make_crimson_m1_sounds.py), so when it is played: that moment as the hand lands. */
-    static final float[] SWING_PEAK={0,.074f,.074f,.105f,.126f};
+    static final float[] SWING_PEAK={0,.098f,.08f,.138f,.145f};
     /** Each blow's swing, and nothing more. */
     static GoldSounds.Cue[] cues(int combo){return new GoldSounds.Cue[]{new GoldSounds.Cue(HIT[combo]-SWING_PEAK[combo],"crimson_punch_swing_"+combo,1)};}
     /** The blow on whoever one lands on (each its own, the fourth the heaviest). */
@@ -117,6 +117,10 @@ public final class CrimsonCombo {
         float shown=Float.NaN;
         /** Where its hand was as it landed and the way it went then (the world's), as first drawn landed (null: not yet); and the way the hand came through them, once it has ({@link #swing}). */
         Vec3d hitAt,go;Vec3d[] swung;
+        /** The way its stand faced then, and whether someone was in its way as this client saw it (whom it struck is the server's word: what it does to them waits for that). */
+        float faced;boolean someone;
+        /** Its clock as the word of whom it met is first drawn (seconds; NaN: not yet): what it does to them begins then (CrimsonComboFx). */
+        float told=Float.NaN;
         Punch(long start,long serverAge,long received,int combo,float yaw,float aim){this(start,start,serverAge,received,combo,yaw,aim);}
         Punch(long start,long id,long serverAge,long received,int combo,float yaw,float aim){
             this.start=start;this.id=id;this.serverAge=serverAge;this.received=received;this.combo=combo;this.yaw=yaw;this.aim=aim;sound=new GoldSounds.Run(cues(combo));
@@ -126,6 +130,8 @@ public final class CrimsonCombo {
         /** Seconds on its clock this frame. */
         public float age(float delta){return (serverAge+StandRush.ticks-received+Math.max(0,Math.min(1,delta)))/20f;}
         public boolean landed(){return !Float.isNaN(landedAt);}
+        /** Whether it struck someone, or a guard took it (the server's word). */
+        boolean met(){return struck.length+guarded.length>0;}
         /** Whether it was stopped short before it landed. */
         boolean cut(){return stopped<HIT[combo];}
         public float stopped(){return stopped;}
@@ -495,7 +501,7 @@ public final class CrimsonCombo {
         u.frame=CrimsonPunch.frames();u.at=at;u.facing=yaw;u.scale=scale;
         for(var p:u.punches){
             float t=p.age(delta);if(p.hitAt!=null||t<HIT[p.combo]||p.cut())continue;
-            p.hitAt=hand(u,p,HIT[p.combo]);p.go=goes(p.combo,yaw);
+            p.hitAt=hand(u,p,HIT[p.combo]);p.go=goes(p.combo,yaw);p.faced=yaw;p.someone=u.target>=0;
         }
     }
     /** Whether its stand was drawn this frame (what {@link #drawn} sets is this frame's). */

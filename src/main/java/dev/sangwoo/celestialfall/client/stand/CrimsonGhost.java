@@ -108,7 +108,7 @@ final class CrimsonGhost {
         else if(from.act()!=KingCrimsonEpitaph.NOTHING){
             var a=new CrimsonActs.Act(tick,from.act(),from.code(),from.swing(),from.flags(),from.yaw(),from.at());acts.addLast(a);
             // (a weapon or a tool in the hand: Minecraft's own swing of the arm)
-            if(p!=null&&a.basic()&&!p.getMainHandStack().isEmpty()&&(who==CrimsonActs.Who.HANDS||who==CrimsonActs.Who.CRIMSON))swung=tick;
+            if(p!=null&&a.basic()&&!p.getMainHandStack().isEmpty()&&who==CrimsonActs.Who.HANDS)swung=tick;
         }
         if(p!=null)CrimsonActs.begins(this);
         body.lastHandSwingProgress=body.handSwingProgress;float swing=(tick+1-swung)/6f;body.handSwingProgress=swing>=0&&swing<1?swing:0;

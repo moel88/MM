@@ -429,19 +429,21 @@ final class CrimsonPunchFx {
         smear(m,now.subtract(dir.multiply(Math.min(far,1.7))),now,.5f*a,Ease.smooth(since,.25f,.6f),.24,seed);
     }
     /** On a guard: a smaller burst in the guard's blue (inked), a glint, a sharp ring, lines of speed, sparks thrown aside off it, and a few of its squares broken on it. */
-    static void guarded(FxTex.Mesh m,Vec3d at,Vec3d go,float since,int seed){
+    static void guarded(FxTex.Mesh m,Vec3d at,Vec3d go,float since,int seed){guarded(m,at,go,since,1,seed);}
+    /** The same, {@code size} of that. */
+    static void guarded(FxTex.Mesh m,Vec3d at,Vec3d go,float since,double size,int seed){
         if(since<0||since>=SQUARES)return;
         Vec3d side=right(go),upv=up(go,side);
-        flung(m,at.subtract(go.multiply(IN)),go.multiply(-1),since,6,.7,at.y-1,seed+301);
+        flung(m,at.subtract(go.multiply(IN)),go.multiply(-1),since,6,.7*size,at.y-1,seed+301);
         if(since>=BURST)return;
         float on=Ease.smooth(since,0,.012f),life=since/BURST,gone=1-Ease.smooth(since,BURST-.04f,BURST);double turn=Ease.hash(seed)*Math.PI*2;
-        m.sprite(at,GUARD_HALF,turn,Book.BURST,life,Paint.ink(GUARD_BLUE,.65f*on*gone).seed(seed));
-        m.sprite(at,GUARD_HALF,turn,Book.BURST,life,guard(.88f*on*gone,1.12f).seed(seed));
+        m.sprite(at,GUARD_HALF*size,turn,Book.BURST,life,Paint.ink(GUARD_BLUE,.65f*on*gone).seed(seed));
+        m.sprite(at,GUARD_HALF*size,turn,Book.BURST,life,guard(.88f*on*gone,1.12f).seed(seed));
         float k=FxLib.kick(since,0,.07f);
-        m.sprite(at,.9*G,0,Shape.GLOW,guard(.45f*k,1.2f));m.sprite(at,.7*G,turn*.3,Shape.FLARE,guard(k,1.7f).seed(seed+2));
-        m.sprite(at,1.4*G,turn*.7,Shape.RING_LINES,guard(.6f*FxLib.kick(since,0,.1f),1.25f).worn(Ease.smooth(since,.03f,.17f),.2f).seed(seed+3));
+        m.sprite(at,.9*G*size,0,Shape.GLOW,guard(.45f*k,1.2f));m.sprite(at,.7*G*size,turn*.3,Shape.FLARE,guard(k,1.7f).seed(seed+2));
+        m.sprite(at,1.4*G*size,turn*.7,Shape.RING_LINES,guard(.6f*FxLib.kick(since,0,.1f),1.25f).worn(Ease.smooth(since,.03f,.17f),.2f).seed(seed+3));
         if(since<.24f){
-            double r=(.2+.75*SIZE*Ease.out(since,0,.18f))/RING_FRONT;float w=Ease.smooth(since,.05f,.24f);Vec3d c=at.subtract(go.multiply(.1));
+            double r=(.2+.75*SIZE*Ease.out(since,0,.18f))/RING_FRONT*size;float w=Ease.smooth(since,.05f,.24f);Vec3d c=at.subtract(go.multiply(.1));
             m.plane(c,side.multiply(r),upv.multiply(r),Shape.RING,Paint.ink(GUARD_BLUE,.4f*on).worn(w,.18f).seed(seed+5));
             m.plane(c,side.multiply(r),upv.multiply(r),Shape.RING,guard(.85f*on,1.15f).worn(w,.18f).seed(seed+5));
         }
@@ -449,14 +451,16 @@ final class CrimsonPunchFx {
         for(int j=0;j<GUARD_SPARKS;j++){
             float last=.3f+.2f*(float)Ease.hash(seed+j*3);if(since>=last)continue;float u=since/last;double ang=Ease.hash(seed+j*5)*Math.PI*2;
             Vec3d d=side.multiply(Math.cos(ang)).add(upv.multiply(Math.sin(ang)*.8)).subtract(go.multiply(.35)).normalize();
-            Vec3d q=at.add(d.multiply(.2+(1.2+1.4*Ease.hash(seed+j*7))*Ease.out(u,0,1)));
-            m.stretch(q,q.add(d.multiply(.3*(1-.5*u))),.045,Shape.SPARK,guard(on*(1-u*u),1.6f-.4f*u).seed(seed+j));
+            Vec3d q=at.add(d.multiply((.2+(1.2+1.4*Ease.hash(seed+j*7))*Ease.out(u,0,1))*size));
+            m.stretch(q,q.add(d.multiply(.3*(1-.5*u)*size)),.045,Shape.SPARK,guard(on*(1-u*u),1.6f-.4f*u).seed(seed+j));
         }
     }
     /** Where its fist stops having met no one (kept modest): a small burst, a small square thrown open, a glint, streaks shot on ahead, a few squares. */
-    static void air(FxTex.Mesh m,Vec3d at,Vec3d go,float since,double sc,int seed){
+    static void air(FxTex.Mesh m,Vec3d at,Vec3d go,float since,double sc,int seed){air(m,at,go,since,sc,6,seed);}
+    /** The same with {@code squares} of them flung on. */
+    static void air(FxTex.Mesh m,Vec3d at,Vec3d go,float since,double sc,int squares,int seed){
         Vec3d side=right(go),upv=up(go,side);
-        flung(m,at,go,since,6,.6,at.y-1,seed+61);
+        flung(m,at,go,since,squares,.6,at.y-1,seed+61);
         float length=BURST*.62f;if(since>=length)return;
         float life=since/length,on=Ease.smooth(since,0,.012f),kick=on*(1-life)*(1-life);double turn=Ease.hash(seed+5)*Math.PI*2;
         m.sprite(at,AIR*sc,turn,Book.BURST,life,matter(.85f*on).seed(seed));
