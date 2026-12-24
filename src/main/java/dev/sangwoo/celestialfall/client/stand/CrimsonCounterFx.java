@@ -488,12 +488,14 @@ final class CrimsonCounterFx {
         for(int i=0;i<n;i++){Vec3d p=at[i].add(0,.03,0),x=side.multiply(CLEFT_HALF);lo[i]=p.subtract(x);hi[i]=p.add(x);}
         float wear=shut(v),heat=.8f+1.1f*(float)Math.exp(-Math.max(0,v-CLEFT_AT)/.22)+.5f*FxLib.kick(v,FALL-LANDS,.12f),gone=1-Ease.smooth(v,CLEFT_SHUT-.12f,CLEFT_SHUT);
         m.strip(lo,hi,n,Shape.CLEFT,matter(gone).worn(wear,.05f).seed(seed));
-        m.strip(lo,hi,n,Shape.CLEFT,light(.85f*gone*(1-.55f*Ease.smooth(v,.3f,CLEFT_SHUTS)),heat).worn(wear,.05f).seed(seed));
+        // (its light, and what it throws up, as the colours are back: in the frame there is the cut alone)
+        float back=1-alone(v);
+        if(back>.004f)m.strip(lo,hi,n,Shape.CLEFT,light(.85f*back*gone*(1-.55f*Ease.smooth(v,.3f,CLEFT_SHUTS)),heat).worn(wear,.05f).seed(seed));
         for(int k=0;k<CLEFT_FLUNG;k++){
             int sd=seed+k*37+61;double u=(k+Ease.hash(sd))/CLEFT_FLUNG;float since=v-reaches(u),life=.34f+.36f*(float)Ease.hash(sd+1);if(since<0||since>=life)continue;float w=since/life;
             Vec3d d=side.multiply((Ease.hash(sd+2)-.5)*1.1).add(f.multiply(.2+.5*Ease.hash(sd+3))).add(0,1,0).normalize();
             double[] q=FxToss.over(on(at,u).add(0,.06,0),d.multiply(2.4+3*Ease.hash(sd+4)),2,10,on(at,u).y+.05,.3,.6).at(since);
-            square(m,new Vec3d(q[0],q[1],q[2]),.04+.075*Ease.hash(sd+5),Ease.hash(sd+6)*6+CrimsonPunchFx.turned(since,7+9*Ease.hash(sd+7)),Ease.smooth(since,0,.02f),1.45f-.5f*w,Ease.smooth(w,.42f,1),sd);
+            square(m,new Vec3d(q[0],q[1],q[2]),.04+.075*Ease.hash(sd+5),Ease.hash(sd+6)*6+CrimsonPunchFx.turned(since,7+9*Ease.hash(sd+7)),back*Ease.smooth(since,0,.02f),1.45f-.5f*w,Ease.smooth(w,.42f,1),sd);
         }
     }
     /** How far up out of the ground a block of its sides is {@code since} seconds after the front has gone by (0 to 1, a little over at first). */

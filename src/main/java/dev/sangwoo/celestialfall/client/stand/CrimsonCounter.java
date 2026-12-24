@@ -462,8 +462,12 @@ public final class CrimsonCounter {
     /** (2.243.0) How long the number of what it did to {@code en} is late (seconds; less than 0: not to be seen yet): it comes out as all goes on through them, not while all of it stops. */
     public static float late(Entity en,float delta){
         if(COUNTERS.isEmpty()||en==null)return 0;
-        var c=having(en.getId(),delta);if(c==null||!c.struck())return 0;
-        float v=c.age(delta)-c.struckAt-LANDS;return v<STOPS?-1:v<RISES?LANDS+STOPS:0;
+        var c=having(en.getId(),delta);return c==null?0:late(c,c.age(delta));
+    }
+    /** The same, {@code t} seconds on its clock. (The word of the harm may be here a frame before the word that its hand is down.) */
+    static float late(Counter c,float t){
+        if(!c.struck())return c.jumped()&&!c.letBe()&&into(c,t)>CHOPS-CrimsonMoves.STRIKES?-1:0;
+        float v=t-c.struckAt-LANDS;return v<STOPS?-1:v<RISES?LANDS+STOPS:0;
     }
     /** (2.243.0) Whether no name is over {@code e} this frame: it would hang over the hand and the cut. Over whom it strikes from its arm's fall until they lie there; over everyone black in its impact frame. */
     public static boolean nameless(Entity e,float delta){

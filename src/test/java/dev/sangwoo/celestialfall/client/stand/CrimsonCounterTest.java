@@ -375,7 +375,10 @@ class CrimsonCounterTest {
     /** (2.243.0) The number of what it did is out as all goes on through them, not over the line while all of it stops; and as long as any. */
     @Test void theNumberIsOutAsAllGoesOn()throws Exception{
         String text=read("client/kageno/HitFeedback.java");assertTrue(text.contains("CrimsonCounter.late(e,delta)")&&text.contains("if(late<0)continue;"));
-        assertEquals(0,late(null,0),0,"any other's is as it was");
+        assertEquals(0,late((net.minecraft.entity.Entity)null,0),0,"any other's is as it was");
+        // (the word of the harm may come before the word that its hand is down)
+        var c=counter(.3f,JUMPS,Float.NaN);assertEquals(0,late(c,c.jumpAt+.3f),0);assertEquals(-1,late(c,c.jumpAt+CHOPS),0);
+        c=counter(.3f,JUMPS,CHOPS);assertEquals(-1,late(c,c.struckAt),0);assertEquals(-1,late(c,c.struckAt+LANDS+STOPS-.01f),0);assertEquals(LANDS+STOPS,late(c,c.struckAt+LANDS+STOPS+.01f),1e-6);
     }
     /** (2.243.0) What the edge has gone through is one crescent: from its hand to its point, keen outside, wherever it is seen from; nowhere does it turn over or fall apart into two lines. */
     @Test void whatTheEdgeWentThroughIsOneCrescent(){
