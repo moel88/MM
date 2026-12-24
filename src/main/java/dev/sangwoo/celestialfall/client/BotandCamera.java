@@ -308,8 +308,11 @@ public final class BotandCamera {
         double low=dev.sangwoo.celestialfall.client.stand.CrimsonErase.cameraLow(delta);
         if(low>1e-3)eye=eye.add(0,-low,0);
         // (2.235.0) nearer while King Crimson holds someone for them
-        double length=dev.sangwoo.celestialfall.client.stand.CrimsonErase.cameraDistance(STATE.distance,delta);
-        var offset=STATE.offset(length,shoulder(delta));
+        double length=dev.sangwoo.celestialfall.client.stand.CrimsonErase.cameraDistance(STATE.distance,delta),right=shoulder(delta);var look=STATE;
+        // (2.242.0) from beside them, whoever struck into King Crimson's T and has its hand coming down on their neck behind them
+        var aside=dev.sangwoo.celestialfall.client.stand.CrimsonCounter.aside(STATE,length,right,delta);
+        if(aside!=null){look=aside.look();length=aside.length();right=aside.right();eye=eye.add(0,-aside.low(),0);}
+        var offset=look.offset(length,right);
         Vec3d desired=eye.add(offset.x(),offset.y(),offset.z());
         double fraction=clearFraction(eye,desired);
         double distance=STATE.clip(length*fraction,lastClipFrame==frameId?0:dt),ratio=length<.001?0:distance/length;
@@ -325,7 +328,7 @@ public final class BotandCamera {
         // 카메라 무빙을 영상 처럼 바꿔줘")
         camera=dev.sangwoo.celestialfall.client.isosang.IsosangClient.cameraHold(camera,delta);
         // (2.97.0) her Y: round to her side, low behind her, back to her (the user's videos of it)
-        return dev.sangwoo.celestialfall.client.isosang.IsosangClient.cageCamera(new CinematicDirector.Pose(camera,STATE.yaw,STATE.pitch,0),delta);
+        return dev.sangwoo.celestialfall.client.isosang.IsosangClient.cageCamera(new CinematicDirector.Pose(camera,look.yaw,look.pitch,0),delta);
     }
     /** How far right of the player the camera stands (blocks): the shift lock's, or (2.93.0) through Lee So-sang's formation its own (IsosangClient.cameraShoulder), or (2.235.0) beside whom King Crimson holds (CrimsonErase.cameraShoulder: to the left too). */
     public static double shoulder(float delta){return dev.sangwoo.celestialfall.client.stand.CrimsonErase.cameraShoulder(Math.max(STATE.shoulder,dev.sangwoo.celestialfall.client.isosang.IsosangClient.cameraShoulder(delta)),delta);}

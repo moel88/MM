@@ -179,6 +179,53 @@ class CrimsonCounterTest {
     // ───────────────────────────── where it is wired in ─────────────────────────────
 
     private static String read(String f)throws Exception{return Files.readString(Path.of("src/main/java/dev/sangwoo/celestialfall/"+f));}
+    // ───────────────────────────── the camera of whoever struck ─────────────────────────────
+
+    /** On the screen (16:9, 70 degrees high) of a camera at {@code cam} looking {@code yaw} and {@code pitch}: how far right and up a point is (its edges 1), how far off (blocks). */
+    private static double[] seen(Vec3d cam,float yaw,float pitch,Vec3d at){
+        Vec3d l=Vec3d.fromPolar(pitch,yaw),f=Vec3d.fromPolar(0,yaw),r=new Vec3d(-f.z,0,f.x),u=r.crossProduct(l),d=at.subtract(cam);
+        double far=d.dotProduct(l),half=far*Math.tan(Math.toRadians(35));return new double[]{d.dotProduct(r)/(half*16/9),d.dotProduct(u)/half,far};
+    }
+    /**
+     * Filmed from straight behind them, whoever struck saw the backs of King Crimson and its user and nothing of themselves.
+     * From the first of the places beside them they are not hidden by either, King Crimson and what comes down on them is
+     * seen, and so is where they are thrown on their face; a stand of their own is beyond all of it.
+     */
+    @Test void whoeverStruckSeesItFromBesideThem(){
+        for(double[] place:new double[][]{{KingCrimsonRules.BEHIND,KingCrimsonRules.BESIDE},{1.6,.85},{2.4,.6}})for(int left:new int[]{1,-1})for(float yaw:new float[]{0,70,-160})for(boolean stand:new boolean[]{false,true}){
+            var c=counter(.2f,JUMPS,CHOPS);c.yaw=yaw;c.spot=new Vec3d(40,3,-7);
+            Vec3d f=Vec3d.fromPolar(0,yaw),r=new Vec3d(-f.z,0,f.x),up=new Vec3d(0,1,0);c.to=c.spot.subtract(f.multiply(place[0])).subtract(r.multiply(left*place[1]));
+            float side=sideOf(c,stand),way=yaw+ASIDE[0]*side;assertEquals(stand?1:left,side,0);
+            String how=place[0]+" behind, "+(left>0?"left":"right")+", a stand out: "+stand+": ";
+            double[] at=aside(yaw,way);var s=new dev.sangwoo.celestialfall.combat.OrbitCameraState();s.yaw=way;s.pitch=ASIDE_DOWN;var o=s.offset(at[1],at[0]);
+            Vec3d cam=c.spot.add(0,1.62-ASIDE_LOW,0).add(o.x(),o.y(),o.z());
+            float[] k=feet(CHOPS,1.8f,.6f);Vec3d its=c.spot.add(f.multiply(k[0])).add(r.multiply(k[1]));
+            double[] them=seen(cam,way,ASIDE_DOWN,c.spot.add(up.multiply(1.4))),king=seen(cam,way,ASIDE_DOWN,its.add(up.multiply(1.6))),head=seen(cam,way,ASIDE_DOWN,its.add(up.multiply(2.45))),
+                user=seen(cam,way,ASIDE_DOWN,c.to.add(up.multiply(1.4))),down=seen(cam,way,ASIDE_DOWN,c.spot.add(f.multiply(1.75)).add(up.multiply(.2))),neck=seen(cam,way,ASIDE_DOWN,nape(c));
+            for(double[] each:new double[][]{them,king,head,user,down,neck})assertTrue(Math.abs(each[0])<.8&&Math.abs(each[1])<.85,how+"on the screen: "+each[0]+", "+each[1]);
+            assertTrue(cam.subtract(c.spot).dotProduct(f)>1.2,"it is before them");
+            // (a body a quarter of a block to either side of its middle)
+            double wide=.25/(them[2]*Math.tan(Math.toRadians(35))*16/9);
+            assertTrue(Math.abs(them[0]-king[0])>1.1*wide&&them[2]<king[2],how+"it stands behind them, not hidden: "+(them[0]-king[0])/wide);
+            assertTrue(Math.abs(them[0]-user[0])>2*wide,how+"nor are they by its user");
+            assertTrue(Math.signum(down[0]-them[0])==Math.signum(them[0]-king[0]),how+"thrown away from it across the screen");
+            if(stand){
+                Vec3d theirs=c.spot.add(r.multiply(StandPresence.RIGHT)).subtract(f.multiply(StandPresence.BACK));double[] own=seen(cam,way,ASIDE_DOWN,theirs.add(up.multiply(1.5)));
+                assertTrue(own[2]>them[2]+.4&&own[2]>king[2]+.2,how+"their own stand is beyond them and it: "+own[2]+" to "+them[2]+", "+king[2]);
+            }
+        }
+    }
+    /** It is there at once as time jumps, under the painting; stays while they are struck and lie there; and is behind them again, no jump in it, as they are up. */
+    @Test void thatCameraIsBehindThemAgainAsTheyAreUp(){
+        var c=counter(.2f,JUMPS,CHOPS);assertEquals(0,beside(c,c.jumpAt+.1f),0,"no camera of the local player's: none is turned");
+        c.asideTurn=116;assertEquals(0,beside(c,c.jumpAt-1e-3f),0);assertEquals(1,beside(c,c.jumpAt),0);assertEquals(1,beside(c,c.struckAt+FALL+.2f),0,"they are seen lying there");
+        assertTrue(c.jumpAt-c.caughtAt+1e-4>CrimsonEraseHud.SHUT-CrimsonEraseHud.TIMES[CrimsonEraseHud.HALF],"the painting is closed as it goes there");
+        float last=1;for(float t=c.jumpAt;t<c.struckAt+UP+1;t+=FRAME){float now=beside(c,t);assertTrue(now<=last+1e-6&&last-now<.05f,"by "+(last-now)+" at "+(t-c.struckAt));last=now;}
+        assertEquals(0,beside(c,c.struckAt+UP+.01f),1e-3,"theirs again as they can do something again");
+        // its hand let be on its way down: it goes back at once
+        var let=counter(.2f,JUMPS,Float.NaN);let.asideTurn=-116;let.overAt=let.jumpAt+.1f;assertEquals(1,beside(let,let.overAt),1e-5);assertEquals(0,beside(let,let.overAt+ASIDE_BACK+.01f),1e-5);
+    }
+
     @Test void itIsWiredInWhereEverySkillOfAStandIs()throws Exception{
         String keys=read("mixin/client/KeyboardMixin.java");assertTrue(keys.contains("CrimsonCounter.key(window,key,action,modifiers)"));
         assertTrue(read("client/CelestialFallClient.java").contains("CrimsonCounter.initialize()"));

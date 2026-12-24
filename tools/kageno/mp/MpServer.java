@@ -171,6 +171,7 @@ public final class MpServer implements ModInitializer {
         if(STONESEVER_ONLY)stoneSever(server);
         if(CRIMSONR_ONLY)crimsonR(server);
         if(CRIMSONHEAVY_ONLY)crimsonE(server);
+        if(CRIMSONCOUNTER_ONLY)crimsonT(server);
         if(CRIMSONY_ONLY||CRIMSONSKIP_ONLY)crimsonY(server);
         if(CRIMSONEPITAPH_ONLY){crimsonH(server);crimsonR(server);}
         if(STONELASSO_ONLY)stoneLasso(server);
@@ -214,7 +215,7 @@ public final class MpServer implements ModInitializer {
             var last=logged.get(p.getUuid());
             if(last==null||last.squaredDistanceTo(p.getPos())>1){logged.put(p.getUuid(),p.getPos());note(server,String.format(java.util.Locale.ROOT,"pos %s %.2f %.2f %.2f",p.getGameProfile().getName(),p.getX(),p.getY(),p.getZ()));}
             // (the beatdown's own check, 2.64.0: its damage is the point, so nobody is healed but by the script's HEAL)
-            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!STONEG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&!CRIMSONR_ONLY&&!CRIMSONHEAVY_ONLY&&!CRIMSONY_ONLY&&!CRIMSONSKIP_ONLY&&!CRIMSONEPITAPH_ONLY&&!STONELASSO_ONLY&&!STONEMOBIUS_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
+            if(p.isAlive()&&p.getHealth()<p.getMaxHealth()&&!BEATDOWN_ONLY&&!SWINGS_ONLY&&!VANILLA_ONLY&&!TIMESTOP_ONLY&&!RESIST_ONLY&&!ARROW_ONLY&&!ISOSANG_ONLY&&!XCHARA_ONLY&&!SAMURAI_ONLY&&!XCHARAX_ONLY&&!GOLDHEAL_ONLY&&!GOLDBEAT_ONLY&&!DIAMONDG_ONLY&&!STONEG_ONLY&&!GOLDLIFE_ONLY&&!GOLDTREE_ONLY&&!DIAMONDMODE_ONLY&&!DIAMONDT_ONLY&&!DIAMONDH_ONLY&&!STONEY_ONLY&&!STONESEVER_ONLY&&!CRIMSONR_ONLY&&!CRIMSONHEAVY_ONLY&&!CRIMSONCOUNTER_ONLY&&!CRIMSONY_ONLY&&!CRIMSONSKIP_ONLY&&!CRIMSONEPITAPH_ONLY&&!STONELASSO_ONLY&&!STONEMOBIUS_ONLY&&(!BOSS_ONLY||caster(p)))p.setHealth(p.getMaxHealth());
         }
         idle=!busy;
     }
@@ -870,6 +871,39 @@ public final class MpServer implements ModInitializer {
                 var d=a.getPos().subtract(c.getPos());var v=a.getVelocity();String told=(a.getOwner()==null?"no one's":a.getOwner()==c?"the caster's":"another's")+(v.length()<.05?", still":v.x*d.x+v.z*d.z<0?", coming at the caster":", going away");
                 if(!told.equals(cvArrows.put(a.getId(),told)))note(server,String.format(java.util.Locale.ROOT,"arrow %d at tick %d: %s, (%.2f, %.2f, %.2f) from the caster, %.2f a tick",a.getId(),now,told,d.x,d.y,d.z,v.length()));
             }
+        }
+    }
+    /** Only King Crimson's T, the counter foreseen (2.242.0, MP_ONLY=crimsoncounter). */
+    static final boolean CRIMSONCOUNTER_ONLY="crimsoncounter".equals(System.getProperty("botand.mp.only"));
+    private final java.util.Map<UUID,net.minecraft.util.math.Vec3d> ctAt=new java.util.HashMap<>();
+    /**
+     * Each player's T as the server runs it (2.242.0, MP_ONLY=crimsoncounter): as any of it changes, how far on it is (0 none,
+     * 1 it foresees, 2 a blow is caught, 3 time has jumped, 4 its hand is down), when each came, when it is ready again, whether
+     * they are staggered, able to do nothing (and may get out of it by their evasive), guarding, how fast they are against their
+     * own speed and their stand; their health as it changes; every step of theirs of more than a quarter of a block in a tick,
+     * and how far they walk while their counter has failed.
+     */
+    private void crimsonT(MinecraftServer server){
+        long now=server.getOverworld().getTime();ServerPlayerEntity c=null,w=null;
+        for(var p:server.getPlayerManager().getPlayerList()){
+            if(caster(p))c=p;else w=p;String who=caster(p)?"the caster":"the watcher";
+            long[] d=dev.sangwoo.celestialfall.stand.KingCrimsonCounter.describe(p);
+            boolean staggered=dev.sangwoo.celestialfall.combat.CombatManager.staggered(p),bound=dev.sangwoo.celestialfall.combat.CombatManager.incapacitated(p),guard=dev.sangwoo.celestialfall.combat.CombatManager.guarding(p),
+                failing=dev.sangwoo.celestialfall.stand.KingCrimsonCounter.failing(p),out=((dev.sangwoo.celestialfall.stand.StandHolder)p).botand$isStandOut(),cinematic=dev.sangwoo.celestialfall.combat.CombatManager.cinematic(p);
+            var speed=p.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED);double fast=speed.getValue()/speed.getBaseValue();
+            java.util.function.LongFunction<String> when=x->x<0?"-":(x-now)+"";
+            String state=(d==null?"never":d[0]+"/"+d[1]+"/"+d[2]+"/"+d[3]+"/"+d[4]+"/"+d[5]+"/"+d[6]+"/"+d[7])+"|"+staggered+bound+guard+failing+out+cinematic+String.format(java.util.Locale.ROOT,"%.2f",fast);
+            if(!state.equals(cvState.put(p.getUuid(),state)))note(server,String.format(java.util.Locale.ROOT,"crimson T at tick %d: %s's %s; staggered %s, able to do nothing %s%s, its guard %s, speed x%.2f; its stand %s (out %s)%s; at %.2f %.2f %.2f yaw %.0f",now,who,
+                d==null?"never used":String.format(java.util.Locale.ROOT,"phase %d, begun %s, caught %s, jumped %s, down %s, failed %s (ticks from now), ready in %d",d[0],when.apply(d[1]),when.apply(d[2]),when.apply(d[3]),when.apply(d[4]),when.apply(d[5]),Math.max(0,d[6]-now)),
+                staggered,bound,failing?" (its counter failed: no evasive)":"",guard?"up":"down",fast,ProgressManager.profile(p).stand(),out,cinematic?", IN A CUTSCENE":"",p.getX(),p.getY(),p.getZ(),p.getYaw()));
+            float h=p.getHealth();Float was=cvHealth.put(p.getUuid(),h);
+            if(was!=null&&Math.abs(h-was)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"%s %s %.1f at tick %d (health %.1f), its guard %s",who,h<was?"lost":"gained",Math.abs(h-was),now,h,guard?"up":"down"));
+            var at=p.getPos();var last=ctAt.put(p.getUuid(),at);
+            if(last!=null&&(last.distanceTo(at)>.25||failing&&last.distanceTo(at)>1e-3))note(server,String.format(java.util.Locale.ROOT,"tick %d: %s moved %.3f to %.2f %.2f %.2f",now,who,last.distanceTo(at),at.x,at.y,at.z));
+        }
+        if(c!=null&&w!=null&&dev.sangwoo.celestialfall.stand.KingCrimsonCounter.on(c)){
+            var d=c.getPos().subtract(w.getPos());var f=net.minecraft.util.math.Vec3d.fromPolar(0,w.getYaw());
+            note(server,String.format(java.util.Locale.ROOT,"tick %d: the caster %.2f from the watcher, %.2f behind its back",now,Math.hypot(d.x,d.z),-(d.x*f.x+d.z*f.z)));
         }
     }
     /** Only King Crimson's H, the Epitaph (2.239.0, MP_ONLY=crimsonepitaph). */

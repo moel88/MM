@@ -401,7 +401,7 @@ public final class SkillShots implements ClientModInitializer {
     private void fail(Throwable t){t.printStackTrace();try{Files.createDirectories(OUT);Files.writeString(OUT.resolve("error.txt"),phase+" "+current+" "+t+"\n"+log);}catch(Exception ignored){}mc.scheduleStop();phase=99;}
     private String stoneYLast="";
     /** (2.235.0) King Crimson's R as last logged. */
-    private String crimsonPunchLast,crimsonEraseLast;
+    private String crimsonPunchLast,crimsonEraseLast,crimsonCounterLast;
     private String stoneTLast="";
     private String stoneHLast="";
     private String stoneMLast="";
@@ -535,6 +535,28 @@ public final class SkillShots implements ClientModInitializer {
                     dev.sangwoo.celestialfall.client.stand.CrimsonWoundFeature.drawn,dev.sangwoo.celestialfall.client.stand.CrimsonWoundFeature.cut,java.util.Arrays.toString(dev.sangwoo.celestialfall.client.stand.CrimsonWound.blood()),sv,here));
             }
             crimsonPunchLast=kp;crimsonEraseLast=ke;
+            // (2.242.0) its T ("KEY_T@n"), each tick while one is on, is failed or has whom it struck lying: this client's
+            // (CrimsonCounter.describe: how long since T, when the blow was caught, time jumped, its hand came down, it was
+            // over, failed or not, whom, when they were struck again), the picture over the screen, the shake; the server's
+            // (phase, start, caught, jumped, struck, failed, ready, whose blow), its user's health, speed and whether they
+            // can do anything, and where whoever struck is from them (ahead of the way the shot faces, right, up), their health
+            // and whether they can
+            String kc=dev.sangwoo.celestialfall.client.stand.CrimsonCounter.describe(ku,0);
+            if(kc!=null&&!kc.equals(crimsonCounterLast)){
+                String sv="no server";var server=mc.getServer();var f=net.minecraft.util.math.Vec3d.fromPolar(0,facing(opt("face",0)));var right=new net.minecraft.util.math.Vec3d(-f.z,0,f.x);
+                if(server!=null){
+                    var sp=server.getPlayerManager().getPlayer(ku);long now=server.getOverworld().getTime();
+                    if(sp!=null){
+                        sv="server "+java.util.Arrays.toString(dev.sangwoo.celestialfall.stand.KingCrimsonCounter.describe(sp))+" now "+now+String.format(Locale.ROOT,", health %.1f, speed %.4f, %s",sp.getHealth(),
+                            sp.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED),dev.sangwoo.celestialfall.combat.CombatManager.actionLocked(sp)?"held":"free");
+                        var kf=fakePlayer;if(kf!=null&&!kf.isRemoved()){var o=kf.getPos().subtract(sp.getPos());
+                            sv+=String.format(Locale.ROOT,", fake %.2f ahead %.2f right %.2f up, health %.1f, %s",o.dotProduct(f),o.dotProduct(right),o.y,kf.getHealth(),dev.sangwoo.celestialfall.combat.CombatManager.actionLocked(kf)?"held":"free");}
+                    }
+                }
+                log.append(String.format(Locale.ROOT,"  crimson T at %d: %s (%s), picture %s, shake %.2f, here yaw %.1f; %s%n",age,kc,dev.sangwoo.celestialfall.client.stand.CrimsonCounter.predicted(),
+                    dev.sangwoo.celestialfall.client.stand.CrimsonEraseHud.describe(0),dev.sangwoo.celestialfall.client.stand.CrimsonCounter.shake(0),mc.player.getYaw(),sv));
+            }
+            crimsonCounterLast=kc;
         }
         // (2.236.0) King Crimson's Y ("KEY_Y@n"), every other tick while one's time is erased or a clone goes: this client's
         // (CrimsonClone.describe: how long it has been, where the clone stands, when the world began to come back, when it was
@@ -1588,7 +1610,7 @@ public final class SkillShots implements ClientModInitializer {
         }
         NoCooldownState.get(p.getServer()).set(p.getUuid(),!opts.containsKey("cool"));
         // (2.239.0) and none of King Crimson's rests left over from the last entry's ("cool=1" in several of a run)
-        dev.sangwoo.celestialfall.stand.KingCrimsonPunch.forget(p);dev.sangwoo.celestialfall.stand.KingCrimsonClone.forget(p);dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.forget(p);
+        dev.sangwoo.celestialfall.stand.KingCrimsonPunch.forget(p);dev.sangwoo.celestialfall.stand.KingCrimsonClone.forget(p);dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.forget(p);dev.sangwoo.celestialfall.stand.KingCrimsonCounter.forget(p);
         // (2.239.0: one still incapacitated by what struck them last in the entry before could not have their stand out at tick 4)
         if(dev.sangwoo.celestialfall.combat.CombatManager.incapacitated(p))dev.sangwoo.celestialfall.combat.CombatManager.leave(p);
         p.getItemCooldownManager().remove(CelestialFall.ATOMIC_SWORD);
@@ -2451,6 +2473,13 @@ public final class SkillShots implements ClientModInitializer {
                                 Math.hypot(mc.player.getX()-form.centre().x,mc.player.getZ()-form.centre().z),age,swing.age(0)/20f,dev.sangwoo.celestialfall.client.isosang.IsosangClient.nightShown(swing.id())));}
                         continue;}
                     if(what.equals("FAKEH")){if(age==at)server(p->{boolean ok=fakePlayer!=null&&dev.sangwoo.celestialfall.stand.StarPlatinumTimeStop.request(fakePlayer);log.append("  fake H ").append(ok?"at ":"refused at ").append(age).append('\n');});continue;}
+                    // (2.242.0) "FAKEPRESS_M@n": the stand-in turns to the player and strikes its basic attack, as a player's client has it do
+                    if(what.equals("FAKEPRESS_M")){if(age==at)server(p->{var fake=fakePlayer;boolean ok=false;
+                            if(fake!=null){var d=p.getPos().subtract(fake.getPos());float yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z));
+                                fake.refreshPositionAndAngles(fake.getX(),fake.getY(),fake.getZ(),yaw,0);fake.setHeadYaw(yaw);fake.setBodyYaw(yaw);
+                                var a=dev.sangwoo.celestialfall.engine.Attacks.of(fake);long now=p.getWorld().getTime();
+                                var took=a==null?null:dev.sangwoo.celestialfall.engine.Attacks.press(fake,a,0,now,now);ok=took!=null&&took.ok();}
+                            log.append("  fake basic attack ").append(ok?"at ":"refused at ").append(age).append(String.format(Locale.ROOT," (the player's health %.1f)%n",p.getHealth()));});continue;}
                     // (2.241.0) "FAKEPRESS_T@n" (any of E R T Y G H Z Q, and V: Lee So-sang's shower of swords on her H): the stand-in turns to the player and presses that key of
                     // its character's as a player's client does (the engine's one way in for everyone's skills: Attacks.skill),
                     // "FAKEUP_T@n" lets it go ("fflags": 0 tapped, 1 held). "ARROW@n": an arrow is shot at the player's chest, from

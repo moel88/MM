@@ -9,6 +9,7 @@ import dev.sangwoo.celestialfall.client.engine.EngineClient;
 import dev.sangwoo.celestialfall.client.engine.TimeSkips;
 import dev.sangwoo.celestialfall.combat.MotionClips;
 import dev.sangwoo.celestialfall.combat.MotionPose;
+import dev.sangwoo.celestialfall.combat.OrbitCameraState;
 import dev.sangwoo.celestialfall.engine.CastPrediction;
 import dev.sangwoo.celestialfall.engine.SkillKeys;
 import dev.sangwoo.celestialfall.stand.KingCrimsonCounter;
@@ -53,7 +54,8 @@ import static dev.sangwoo.celestialfall.combat.MotionPose.*;
  * <li>A blow is caught: the painting the user sent closes over two screens, its user's and that of whoever struck ("둘 다",
  * CrimsonEraseHud.caught), and is torn open as time jumps.</li>
  * <li>Behind it its user has gone to stand behind them, King Crimson between the two, its right arm up over the nape of their
- * neck already; the user's camera has the place to one side that R held gives it (CrimsonErase.view).</li>
+ * neck already; the user's camera has the place to one side that R held gives it (CrimsonErase.view), and that of whoever
+ * struck one before them to a side, until they get up ({@link #aside}).</li>
  * <li>As the last of the painting goes by its hand comes down. They are thrown on their face ({@link #fallen}, {@link #turn}),
  * lie there, and are up as they can do something again; a blow that finds them lying has them on their feet at once.</li>
  * <li>No blow: all of it falls apart, and its user stands there dazed ("1초 80% 둔화에 스킬 사용 못 함", "가드 대시도 안되게", "평타도").</li>
@@ -84,6 +86,15 @@ public final class CrimsonCounter {
     static final float SHAKE_CAUGHT=.6f,SHAKE_CHOP=1.7f,SHAKE_GROUND=1.1f,SHAKE_TAU=.1f;
     /** Its user's camera stays to one side so long after its hand came down (seconds; its user is free soon after). */
     static final float VIEW_STAYS=.16f;
+    /**
+     * The camera of whoever struck, from the jump on (the third person's; straight behind them it saw nothing but the backs of
+     * King Crimson and its user): the ways it may look (degrees from the way they face, to the right), the first with room for
+     * it; how far it is from what it is on, which is how far ahead of them (blocks): where they are thrown on their face; how
+     * far down it looks (degrees), how much lower than their eyes it is (blocks). It is behind them again, looking the way they
+     * have turned it meanwhile, from so long after its hand came down on, within so long (seconds): as they are up.
+     */
+    static final float[] ASIDE={116,-116,72,-72,28,0};static final double ASIDE_OFF=4.1,ASIDE_AHEAD=.35,ASIDE_LOW=.45;
+    static final float ASIDE_DOWN=12,ASIDE_STAYS=.46f,ASIDE_BACK=.56f;
     /** How long it waits for a word of the server's past when it was due before it is given up (seconds). */
     static final float LOST=2;
     /** The phantom left where the stand stood as time jumped: how long until it has crumbled, how strong it is at first. */
@@ -112,6 +123,8 @@ public final class CrimsonCounter {
         float erased;
         /** The place its user's camera has from the jump on (CrimsonErase has the ways of it; null: none). */
         CrimsonErase.Erase view;
+        /** The one that of whoever struck has, the local player's (NaN: none): how far it is turned from how they have it (degrees), how far down it looks, how far to their right and how far back from them it stands (blocks). */
+        float asideTurn=Float.NaN,asideDown;double asideRight,asideNear;
         /** Heard here. */
         StandAttack.Heavy time,blow;boolean timed,aired,blown,landed;
         /** Drawn here as its user's key went down (the local player's): its press's tick here, the server's start once told (MIN_VALUE: not yet). */
@@ -245,8 +258,49 @@ public final class CrimsonCounter {
         }
         if(mc.world.getEntityById(c.target) instanceof LivingEntity l){
             if(l!=mc.player)CrimsonErase.put(l,c.spot,c.yaw,l.getPitch(),false);
-            else{l.setBodyYaw(c.yaw);l.prevBodyYaw=c.yaw;}
+            else{l.setBodyYaw(c.yaw);l.prevBodyYaw=c.yaw;turnAside(mc.player,c);}
         }
+    }
+    /** The local player's camera, who struck, has the first of its places beside them with room for it. */
+    private static void turnAside(PlayerEntity p,Counter c){
+        var s=BotandCamera.STATE;if(s.firstPerson())return;
+        boolean stand=p instanceof dev.sangwoo.celestialfall.stand.StandHolder h&&h.botand$isStandOut();
+        Vec3d eye=c.spot.add(0,p.getStandingEyeHeight()-ASIDE_LOW,0);double most=-1;
+        for(float each:ASIDE){
+            float yaw=MathHelper.wrapDegrees(c.yaw+each*sideOf(c,stand));double[] at=aside(c.yaw,yaw);
+            double clear=BotandCamera.clear(eye,yaw,ASIDE_DOWN,at[0],Math.min(s.distance,at[1]));
+            if(clear>most+1e-3){most=clear;c.asideTurn=MathHelper.wrapDegrees(yaw-s.yaw);c.asideDown=ASIDE_DOWN-s.pitch;c.asideRight=at[0];c.asideNear=at[1];}
+            if(clear>=CrimsonErase.VIEW_CLEAR)break;
+        }
+        s.collisionDistance=s.distance;
+    }
+    /** Which side of them that camera is on first (1: their left, -1: their right): the one its user is on, so that King Crimson is not before its user; a stand of their own ({@code stand}), behind their right shoulder, has it on their left. */
+    static float sideOf(Counter c,boolean stand){
+        if(stand)return 1;
+        Vec3d f=Vec3d.fromPolar(0,c.yaw);return (c.to.x-c.spot.x)*-f.z+(c.to.z-c.spot.z)*f.x>0?-1:1;
+    }
+    /** Where it stands from one who faces {@code facing} for it to look {@code yaw}: {how far to their right, how far back from them}. */
+    static double[] aside(float facing,float yaw){
+        Vec3d on=Vec3d.fromPolar(0,facing).multiply(ASIDE_AHEAD),l=Vec3d.fromPolar(0,yaw);
+        return new double[]{on.x*-l.z+on.z*l.x,(ASIDE_OFF-on.x*l.x-on.z*l.z)/Math.cos(Math.toRadians(ASIDE_DOWN))};
+    }
+    /** How much of that place it has {@code t} seconds on its clock (0 to 1): all of it as time jumps, under the painting. */
+    static float beside(Counter c,float t){
+        if(Float.isNaN(c.asideTurn)||!c.jumped()||t<c.jumpAt)return 0;
+        float from=c.struck()?c.struckAt+ASIDE_STAYS:c.overAt;
+        return Float.isNaN(from)?1:1-smooth((t-from)/ASIDE_BACK);
+    }
+    /** The local player's camera this frame, if they struck into one that has them (BotandCamera.pose): which way it looks, how far back and to their right it stands, how much lower than their eyes (blocks). */
+    public record Aside(OrbitCameraState look,double length,double right,double low){}
+    /** The camera of the local player, {@code s} as they have it, {@code length} back from them and {@code right} to their right: beside them, if they struck into one that has them now (null: as it is). */
+    public static Aside aside(OrbitCameraState s,double length,double right,float delta){
+        var p=MinecraftClient.getInstance().player;if(p==null||COUNTERS.isEmpty())return null;
+        for(var c:COUNTERS.values()){
+            if(c.target!=p.getId())continue;float k=beside(c,c.age(delta));if(k<=0)continue;
+            var look=new OrbitCameraState();look.yaw=s.yaw+c.asideTurn*k;look.pitch=MathHelper.clamp(s.pitch+c.asideDown*k,-80,80);
+            return new Aside(look,length<=c.asideNear?length:length+(c.asideNear-length)*k,right+(c.asideRight-right)*k,ASIDE_LOW*k);
+        }
+        return null;
     }
     /** How far back their feet have to slide for there to be room for them ahead, on their face (blocks). */
     private static float room(MinecraftClient mc,Counter c){
