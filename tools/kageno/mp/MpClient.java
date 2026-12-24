@@ -1438,19 +1438,27 @@ public final class MpClient implements ClientModInitializer {
      * once 8 ticks into the caster's E (nothing may come of it: no harm, no hold, the count of what was knocked away up by
      * one or more) and, all of them over, once more with no E (each does what it does). In between, Kageno's H in the
      * caster's E (4.9 blocks off: within its reach): that one is not knocked away. A case: the character ("=": as before, and where they stand), how far off,
-     * the key ("+n": held for n ticks), and "set" for one that only prepares the next (no E of the caster's).
+     * the key ("+n": held for n ticks), and "set" for one that only prepares the next (no E of the caster's). A character
+     * with "!": taken anew (Lee So-sang's formation before is gone: H on it would be its finale). Some of the
+     * characters alone: -Dbotand.mp.far=isosang,kageno (run_mp.py: MP_FAR).
      */
+    private static final String FAR=System.getProperty("botand.mp.far","");
     private static final String[] CRIMSONFAR_SCRIPT=crimsonFars();
     private static String[] crimsonFars(){
         var s=new ArrayList<>(List.of("5 CRIMSON","8 NOCOOL","9 WNOCOOL","24 Q"));int t=50;
-        String[] cases={"star_platinum 4.9 T","crazy_diamond 4.9 T","= 0 T set","= 0 Y set","crazy_diamond 8 T","stone_free 8 R","stone_free 8 T","stone_free 8 T+12","kageno 6 R","kageno 6 T","kageno 8 T+12",
-            "x_chara 8 T","x_chara 8 Y","x_chara 8 Q set","x_chara 8 T","x_chara 8 Y","x_chara 8 R","isosang 7.5 R","isosang 8 H set","= 0 M1","= 0 T"};
+        String[] cases={"star_platinum 4.9 T","crazy_diamond 4.9 T","= 0 T set","= 0 Y set","crazy_diamond 8 T","stone_free 8 R","stone_free 8 T","stone_free 8 T+12","kageno 6 R","kageno 6 T","kageno 8 T+12","isosang 8 H set","= 0 Y",
+            "x_chara 8 T","x_chara 8 Y","x_chara 8 Q set","x_chara 8 T","x_chara 8 Y","x_chara 8 R","isosang! 7.5 R","isosang 8 H set","= 0 M1","= 0 T"};
         for(boolean on:new boolean[]{true,false}){
             String last="";
+            boolean in=true;
             for(String c:cases){
-                String[] a=c.split(" ");boolean same=a[0].equals("="),set=a.length>3;String k=a[2];
+                String[] a=c.split(" ");boolean same=a[0].equals("="),set=a.length>3,anew=a[0].endsWith("!");String k=a[2];
+                if(anew)a[0]=a[0].substring(0,a[0].length()-1);
+                if(!same)in=FAR.isEmpty()||List.of(FAR.split(",")).contains(a[0]);
+                if(!in)continue;
                 if(!same){
-                    boolean other=!a[0].equals(last);last=a[0];
+                    boolean other=!a[0].equals(last)||anew;last=a[0];
+                    if(anew){s.add(t+" WNOSTAND");t+=6;}
                     if(other)s.add(t+" WSTAND:"+a[0]);
                     s.add((t+3)+" SOUTH");s.add((t+6)+" DIST"+a[1]);
                     if(other&&List.of("star_platinum","gold_experience","crazy_diamond","stone_free").contains(a[0])){s.add((t+14)+" WK:OUT");t+=26;}

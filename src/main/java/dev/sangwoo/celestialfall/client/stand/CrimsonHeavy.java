@@ -659,6 +659,17 @@ public final class CrimsonHeavy {
     static Map<UUID,Heavy> all(){return HEAVIES;}
     /** Whether this player's stand is at its heavy blows as far as this client knows (StandRush.rushing says so of it too). */
     public static boolean striking(UUID id){var h=HEAVIES.get(id);return h!=null&&h.on();}
+    /**
+     * Whether its fists would knock away, from {@code e}, its user, what {@code by} does to them from where they stand, as far
+     * as this client knows (KingCrimsonHeavy.bats' own numbers; not asked of a G or an H, which they do not): for a skill
+     * whose own user's client goes by whom it struck before the server's word of it (Kageno's held T, whose dash runs to
+     * them: KagenoCastClient.judge).
+     */
+    public static boolean bats(LivingEntity e,LivingEntity by){
+        var h=HEAVIES.get(e.getUuid());if(h==null||!h.on()||h.age(0)*20<KingCrimsonRules.HEAVY_BATS)return false;
+        double dx=by.getX()-e.getX(),dz=by.getZ()-e.getZ();
+        return KingCrimsonRules.heavyFar(dx,dz)&&KingCrimsonRules.heavyFront(dx,dz,e.getYaw());
+    }
     /** Seconds since time was erased out of its last blow (its aura's clock breaks with it), KingCrimsonLook.NEVER: not yet, or stopped. */
     static float since(Heavy h,float delta){float t=h.age(delta);return h.cut()&&t>=h.cutAt&&!h.isStopped()?t-h.cutAt:KingCrimsonLook.NEVER;}
     /** The world tick this player's E is ready again (0 if it was not used). */

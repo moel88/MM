@@ -260,7 +260,8 @@ public final class KagenoCastClient {
     /**
      * T held drawn here: its slashes judged on this client's ticks as the server judges them on its own (KagenoRules.rushSweep,
      * whom each first reaches as this client sees them: where the server will judge them, Rewind), so its dash goes to
-     * the first one struck before the server's word of it comes (a slash the guard takes ends there and holds no one).
+     * the first one struck before the server's word of it comes (a slash the guard takes ends there and holds no one; so
+     * does one King Crimson's heavy blows knock away from its user, 2.241.0).
      */
     private static void judge(MinecraftClient mc,Drawn d){
         var c=StandClient.CASTS.get(d.here);if(c==null)return;
@@ -279,7 +280,8 @@ public final class KagenoCastClient {
                 }
                 if(first==null)continue;
                 d.slashEnd[i]=Math.max(1,reach);
-                boolean harms=!(first instanceof PlayerEntity q&&(!mc.player.shouldDamagePlayer(q)||CombatClient.snapshot(q.getUuid()).guard()));
+                boolean harms=!(first instanceof PlayerEntity q&&(!mc.player.shouldDamagePlayer(q)||CombatClient.snapshot(q.getUuid()).guard()))
+                    &&!dev.sangwoo.celestialfall.client.stand.CrimsonHeavy.bats(first,mc.player);
                 if(harms){
                     StandClient.acceptCast(new StandClient.Cast(c.id(),c.caster(),c.dimension(),c.skill(),c.combo(),c.start(),c.serverNow(),c.received(),c.origin(),c.yaw(),
                         List.of(new StandClient.Target(first.getUuid(),first.getId(),first.getPos())),c.aims()));

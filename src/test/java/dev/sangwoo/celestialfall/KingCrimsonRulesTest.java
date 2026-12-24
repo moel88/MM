@@ -219,5 +219,7 @@ class KingCrimsonRulesTest {
         String attacks=Files.readString(root.resolve("engine/Attacks.java"));
         int told=attacks.indexOf("began(p,code);"),begins=attacks.indexOf("boolean did=s.press(p,code,flags,t,pressed,payload);");
         assertTrue(told>0&&told<begins&&attacks.indexOf("else still(p,before);")>begins);
+        // Kageno's own client, whose held T runs to whom its slashes struck, does not take one they were knocked away from for struck
+        assertTrue(Files.readString(root.resolve("client/KagenoCastClient.java")).contains("CrimsonHeavy.bats(first,mc.player)"));
     }
 }

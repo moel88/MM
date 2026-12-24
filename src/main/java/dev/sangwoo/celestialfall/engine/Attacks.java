@@ -73,7 +73,13 @@ public final class Attacks {
     /** (2.241.0) The attack each one here began last: its key's code (SkillKeys), 0 a basic attack. */
     private static final Map<UUID,Integer> LAST=new HashMap<>();
     /** {@code by} has begun an attack: a skill's key's code, or 0 for a basic attack. Every press taken here says so by itself; a boss's mind, which presses no key, tells of its great ones. */
-    public static void began(net.minecraft.entity.LivingEntity by,int code){if(code<=SkillKeys.H)LAST.put(by.getUuid(),code);}
+    public static void began(net.minecraft.entity.LivingEntity by,int code){int c=noted(code);if(c>=0)LAST.put(by.getUuid(),c);}
+    /**
+     * What a key's code is noted as: a skill's as it is (E to H); a basic attack that comes in as a skill does, with a code
+     * beyond the keys' (SkillKeys.BACK, Lee So-sang's swords on her formation), as the basic attack it is (0); and one that
+     * is no attack (Z, Q, F, P) not at all (-1: what was begun last stays).
+     */
+    static int noted(int code){return code<=SkillKeys.H?code:code>SkillKeys.P?0:-1;}
     /**
      * Whether the last attack {@code by} began is one of a character's two great ones: G, the ultimate, or H, the area
      * attack (the keys' concept every character follows: CLAUDE.md). What may be turned aside asks it of whoever a blow
