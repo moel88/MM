@@ -35,11 +35,15 @@ import static dev.sangwoo.celestialfall.stand.KingCrimsonStance.*;
  * picture of the time flown clears its arm goes up over them, slowly, and waits there trembling; then its hand comes down
  * on the nape of their neck, all of its body after it, stops there for a moment, and goes on through them all the way down;
  * it stays there, folded over it, and goes back.</li>
+ * <li>COMBO and the three after it (2.244.0: the basic attack, {@link CrimsonCombo}): the back of its left fist, its right
+ * fist, its left hand edge on and level across them, its right hand edge on and down across them from over its shoulder with
+ * all of its body behind it. Each begins where the one before it ended (if there was one: it is laid over wherever that has
+ * it), its body turning back and forth from blow to blow, and goes home by itself when no other follows.</li>
  * </ul>
  */
 final class CrimsonMoves {
-    static final int PUNCH=0,ERASE=1,IMPALE=2,BACKSTAB=3,HEAVY=4,HEAVY_CUT=5,COUNTER=6,COUNTER_CHOP=7;
-    static final String[] NAMES={"punch","erase","impale","backstab","heavy","heavy_cut","counter","counter_chop"};
+    static final int PUNCH=0,ERASE=1,IMPALE=2,BACKSTAB=3,HEAVY=4,HEAVY_CUT=5,COUNTER=6,COUNTER_CHOP=7,COMBO=8;
+    static final String[] NAMES={"punch","erase","impale","backstab","heavy","heavy_cut","counter","counter_chop","backhand","fist","edge","hew"};
     /** PUNCH (seconds): wound up, the blow begins, its fist meets them (the server's), all the way through, it begins to come out, torn out, at rest again (the server's end). */
     static final float WOUND=.24f,GOES=.455f,MEETS=KingCrimsonRules.PUNCH_CONTACT/20f,THRU=.62f,LEAVES=.75f,TORN=.87f,HOME=KingCrimsonRules.PUNCH_LENGTH/20f;
     /** ERASE (seconds): gathered, burst open, and at rest again (seen only if time never jumped). */
@@ -53,8 +57,11 @@ final class CrimsonMoves {
     static final float STAYS=.26f,RESTS=(KingCrimsonRules.HEAVY_LENGTH-KingCrimsonRules.heavyAt(KingCrimsonRules.HEAVY_CUT))/20f;
     /** COUNTER (seconds from the press): its fist is at its brow; it waits there this long at the most to be told of a blow. COUNTER_CHOP (seconds from the jump): its fist leaves its brow; its arm is up over them; its hand comes down on them (the server's); (2.243.0) it goes on through them, it is all the way down; it is at rest again. */
     static final float SEES=.16f,WATCHES=1.1f,RAISES=.14f,RAISED=.56f,CHOPS=(KingCrimsonRules.COUNTER_CHOP-KingCrimsonRules.COUNTER_JUMP)/20f,CLEAVES=CHOPS+.12f,CLOVEN=CHOPS+.185f,CHOPPED=CHOPS+.62f;
+    /** (2.244.0) The basic attack's blows (first, second, third, fourth), seconds on their own clocks with the hit-stop taken out: when each lands (the server's), how long before it the blow begins, how long after it it is at its furthest; it stays there, and is home. */
+    static final float[] M1_HITS=new float[4],M1_GOES={.07f,.11f,.095f,.105f},M1_THRU={.035f,.035f,.04f,.045f},M1_STAYS={.4f,.38f,.66f,.86f},M1_HOME={.92f,.9f,1.24f,1.5f};
+    static{for(int c=0;c<4;c++)M1_HITS[c]=KingCrimsonRules.M1_CONTACT[c+1]/20f;}
     /** How long each lasts (seconds). */
-    static final float[] LENGTHS={HOME,CLOSED,REST,REST,lands(KingCrimsonRules.HEAVY_CUT)+WAITS,RESTS,WATCHES,CHOPPED};
+    static final float[] LENGTHS={HOME,CLOSED,REST,REST,lands(KingCrimsonRules.HEAVY_CUT)+WAITS,RESTS,WATCHES,CHOPPED,M1_HOME[0],M1_HOME[1],M1_HOME[2],M1_HOME[3]};
     /** How fast its fist trembles wound up, and its arm holding them up (a second). */
     static final double TREMBLE=11,STRAIN=7.5;
     /** How far of its arm (blocks, from its knuckles back) is through whom it strikes: the middle of them is that far behind its knuckles. */
@@ -77,6 +84,7 @@ final class CrimsonMoves {
             case COUNTER->List.of(k(0,IDLE,1,0),k(SEES,BROW,1.03f,.02f),k(.34f,BROW,1,.03f),k(WATCHES-.05f,BROW,1,.03f));
             case COUNTER_CHOP->List.of(k(0,BROW,1,0),k(RAISES,BROW,1,.02f),k(RAISED,CHOP_UP,1,.05f),k(CHOPS-STRIKES,CHOP_UP,1.09f,.012f),
                 k(CHOPS+.004f,CHOP,.98f,.002f),k(CLEAVES,CHOP,1.05f,.003f),k(CLOVEN,CLEAVE,1.05f,.003f),k(CHOPS+.32f,CLEAVE,1,.012f),k(CHOPPED-.06f,IDLE,1,.04f));
+            case COMBO,COMBO+1,COMBO+2,COMBO+3->combo(skill-COMBO);
             default->List.of(k(0,COIL,1,0),k(STABS-.1f,COIL,1.06f,.002f),k(STABS-.05f,THRUST,1,.002f),k(STABS+.02f,HELD,1.03f,.004f),k(STABS+.25f,HELD,1,.02f),
                 k(DEEPER-.06f,HELD,.97f,.02f),k(DEEPER+.06f,DEEP,1.06f,.012f),k(DEEPER+.4f,DEEP,1,.03f),k(OUT,DEEP,.98f,.01f),
                 k(TORN_OUT,RIP,1.06f,.012f),k(TORN_OUT+.16f,RIP,.97f,.03f),k(REST-.06f,IDLE,1,.04f));
@@ -99,7 +107,22 @@ final class CrimsonMoves {
         return keys;
     }
 
+    /** (2.244.0) The basic attack's keys: from where the one before it left it (the first: at rest), wound up, further back as it is about to go, driven through whom it meets, on past them and held there, home. */
+    private static List<StanceTrack.Key> combo(int c){
+        int[] from={IDLE,BACKHAND_OUT,FIST,EDGE_ACROSS},winds={BACKHAND_IN,FIST_BACK,EDGE_BACK,HEW_UP},hits={BACKHAND,FIST,EDGE,HEW},thru={BACKHAND_OUT,FIST,EDGE_ACROSS,HEW_DOWN};
+        float a=M1_HITS[c],goes=a-M1_GOES[c],t=a+M1_THRU[c],wound=new float[]{.085f,.07f,.23f,.25f}[c],lag=c<2?.012f:.035f;
+        // (a fist goes on into whom it met and back a little; the others swing on past them)
+        boolean stops=thru[c]==hits[c];var keys=new java.util.ArrayList<StanceTrack.Key>();
+        keys.add(k(0,from[c],1,0));keys.add(k(wound,winds[c],c<2?1:.96f,lag));keys.add(k(goes,winds[c],new float[]{1.04f,1.05f,1.08f,1.08f}[c],.005f));
+        if(c==1)keys.add(k(a-.048f,FIST_HALF,1,.003f));else if(c==2)keys.add(k(a-.05f,EDGE_HALF,1,.003f));
+        keys.add(k(a+.002f,hits[c],.98f,.001f));keys.add(k(t,thru[c],stops?1.06f:1,.004f));keys.add(k(t+(c<2?.09f:.14f),thru[c],stops?1.01f:1.04f,.012f));
+        keys.add(k(M1_STAYS[c],thru[c],.98f,.02f));if(c==3)keys.add(k(M1_STAYS[c]+.24f,HEW_RISE,1,.02f));keys.add(k(M1_HOME[c]-.08f,IDLE,1,.04f));
+        return keys;
+    }
+
     static float smooth(float v){v=v<0?0:v>1?1:v;return v*v*(3-2*v);}
+    /** (2.244.0) The fourth of the basic attack: how hard its raised hand trembles over them (0 to 1): a moment, still at once as it falls. */
+    static float raised(float u){return .7f*smooth((u-.2f)/.14f)*(1-smooth((u-M1_HITS[3]+M1_GOES[3]+.012f)/.03f));}
     /** PUNCH: how hard its fist trembles wound up (0 to 1): harder and harder, still at once as it goes. */
     static float coiled(float u){return smooth((u-.16f)/.26f)*(1-smooth((u-GOES+.02f)/.03f));}
     /** HEAVY: how hard the last blow trembles wound up (0 to 1): harder and harder, all of its body behind it. */
@@ -114,8 +137,13 @@ final class CrimsonMoves {
     }
     /** What a skill adds to a bone's own movement (KingCrimsonMotion's: degrees x, y, z as Blockbench writes them, and units). */
     static void add(String bone,KingCrimsonLook look,float[] p){
-        float u=look.skillInto,go=look.skillGo;if(go<=0)return;
-        switch(look.skill){
+        // (2.244.0) and those still on it under that one, as much as that has not of it
+        add(bone,look.skill,look.skillInto,look.skillGo,p);float left=1-look.skillGo;
+        for(int i=0;i<look.under.length&&left>1e-4f;i++){if(look.under[i]>=0)add(bone,look.under[i],look.underInto[i],look.underGo[i]*left,p);left*=1-look.underGo[i];}
+    }
+    private static void add(String bone,int skill,float u,float go,float[] p){
+        if(go<=0)return;
+        switch(skill){
             case PUNCH->{
                 float s=go*coiled(u)*(float)Math.sin(2*Math.PI*TREMBLE*u);
                 switch(bone){case "right_arm"->p[0]+=.6f*s;case "right_forearm"->p[0]+=1.4f*s;case "right_hand"->p[2]+=1.8f*s;case "chest"->p[1]+=.35f*s;default->{}}
@@ -127,6 +155,10 @@ final class CrimsonMoves {
             case COUNTER_CHOP->{
                 float s=go*poised(u)*(float)Math.sin(2*Math.PI*(TREMBLE+2)*u);
                 switch(bone){case "right_arm"->p[0]+=.7f*s;case "right_forearm"->p[0]+=1.5f*s;case "right_hand"->p[2]+=2f*s;case "chest"->p[1]+=.45f*s;case "left_forearm"->p[0]+=.6f*s;default->{}}
+            }
+            case COMBO+3->{
+                float s=go*raised(u)*(float)Math.sin(2*Math.PI*(TREMBLE+2)*u);
+                switch(bone){case "right_arm"->p[0]+=.6f*s;case "right_forearm"->p[0]+=1.3f*s;case "right_hand"->p[2]+=1.7f*s;case "chest"->p[1]+=.35f*s;default->{}}
             }
             case IMPALE,BACKSTAB->{
                 // it holds them up (or bears down on them): its arm quivers with their weight, its chest heaving slowly under it

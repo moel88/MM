@@ -286,11 +286,11 @@ public final class CrimsonPunch {
         place(p,user,delta,t,shape);
         return true;
     }
-    /** A skill's track on a look: whatever stance it had gives way to the one at rest, which the track turns, {@code has} of it. */
+    /** A skill's track on a look: whatever stance it had gives way to the one at rest, which the track turns, {@code has} of it ((2.244.0) over the skill it was at: KingCrimsonLook.lay). */
     static void take(KingCrimsonLook look,int skill,float into,float has){
         for(int i=0;i<look.weights.length;i++)look.weights[i]*=1-has;
         look.weights[KingCrimsonStance.IDLE]+=has;
-        look.skill=skill;look.skillInto=into;look.skillGo=has;
+        look.lay(skill,into,has);
     }
     private static void place(Punch p,PlayerEntity user,float delta,float t,GoldRush.Shape shape){
         var mc=MinecraftClient.getInstance();

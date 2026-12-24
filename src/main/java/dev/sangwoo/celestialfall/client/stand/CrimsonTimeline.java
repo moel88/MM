@@ -37,6 +37,7 @@ final class CrimsonTimeline {
         into.set(from);
         for(int i=0;i<into.weights.length;i++)into.weights[i]=into.weights[i]*(1-curl)+(i==SUMMON?curl:0);
         into.out=out*(1-u*u*u);into.alpha=alpha*fade;into.glow=glow*fade;into.scale=scale*(1-.14f*u*u);into.go=go*(1-curl);into.skillGo=skill*(1-curl);
+        for(int i=0;i<into.underGo.length;i++)into.underGo[i]*=1-curl;
         into.lean=into.roll=0;into.still();
         return into;
     }

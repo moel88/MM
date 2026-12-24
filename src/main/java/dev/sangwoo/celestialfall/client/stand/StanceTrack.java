@@ -64,8 +64,11 @@ final class StanceTrack {
         var from=stances.get(home).getOrDefault(bone,REST);double[] q=new double[4],t=new double[4];
         StarPlatinumPoses.quat(from[0],from[1],from[2],q);
         double[] last=new double[6];
-        for(int i=0;i<n;i++){
-            var key=keys.get(i);at[i]=key.at+order*key.lag;
+        for(int i=0;i<n;i++){at[i]=keys.get(i).at+order*keys.get(i).lag;if(i>0&&at[i]<=at[i-1])throw new IllegalArgumentException(bone+" is at key "+i+" before the one before it");}
+        // ((2.244.0) one that begins elsewhere and comes home is written back from its end: home is no turn at all there)
+        boolean back=keys.get(0).stance!=home&&keys.get(n-1).stance==home;
+        for(int j=0;j<n;j++){
+            int i=back?n-1-j:j;var key=keys.get(i);
             var v=stances.get(key.stance).getOrDefault(bone,REST);
             StarPlatinumPoses.quat(v[0],v[1],v[2],t);
             double[] r=turn(q,t);
@@ -75,7 +78,6 @@ final class StanceTrack {
             double[] p=new double[6];
             for(int c=0;c<3;c++){last[c]=r[c];p[c]=r[c]*key.share;p[3+c]=(v[3+c]-from[3+c])*key.share;}
             to[i]=p;
-            if(i>0&&at[i]<=at[i-1])throw new IllegalArgumentException(bone+" is at key "+i+" before the one before it");
         }
         return new Path(at,to,slopes(at,to));
     }

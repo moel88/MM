@@ -19,7 +19,8 @@ import java.util.Objects;
  * CrimsonIdle}); and the bone's own movement ({@link KingCrimsonMotion}: before that Gold Experience's, whose skeleton it
  * has) turns the whole of it in its parent's frame, as it does the stance at rest: however far an act has turned an arm,
  * the breath moves it as smoothly. (The arithmetic of turns is {@link StarPlatinumPoses}'.) (2.235.0) A skill turns the
- * stance at rest the same way, after what it did at rest is let go of ({@link CrimsonMoves}).
+ * stance at rest the same way, after what it did at rest is let go of ({@link CrimsonMoves}); (2.244.0) one that comes as
+ * another still has it turns it from wherever that has it to where it has it itself.
  */
 final class KingCrimsonPoses {
     static final String FILE="/assets/celestialfall/stands/king_crimson_poses.json";
@@ -27,9 +28,15 @@ final class KingCrimsonPoses {
     /** Per stance: each bone's turn (degrees, as Blockbench writes it) and offset (units). */
     private static List<Map<String,float[]>> stances;
     private final Map<String,KingCrimsonMotion> motions=new HashMap<>();
-    private final double[] q=new double[4],other=new double[4],home=new double[4],moved=new double[4],acted=new double[6],e=new double[3];
+    private final double[] q=new double[4],other=new double[4],home=new double[4],moved=new double[4],acted=new double[6],e=new double[3],over=new double[4],from=new double[4];
     private final float[] own=new float[6];
 
+    /** (2.244.0) Which way round (1 or -1, as the turns of their tracks are written) is the short one for {@code bone} from skill {@code one}, {@code at} seconds in, to where {@code next} begins. */
+    private double side(String bone,int one,float at,int next){
+        CrimsonMoves.track(one).at(bone,Math.max(0,at),acted);java.util.Arrays.fill(from,0);from[0]=1;StanceTrack.turned(from,acted,1);
+        CrimsonMoves.track(next).at(bone,0,acted);java.util.Arrays.fill(over,0);over[0]=1;StanceTrack.turned(over,acted,1);
+        return from[0]*over[0]+from[1]*over[1]+from[2]*over[2]+from[3]*over[3]<0?-1:1;
+    }
     /** The bone's turn x, y, z (degrees, Blockbench's way) and offset x, y, z (units) in {@code look}, at {@code seconds} on the clock. */
     void pose(String bone,KingCrimsonLook look,double seconds,float[] out){
         var all=stances();float[] idle=all.get(KingCrimsonStance.IDLE).getOrDefault(bone,REST);
@@ -42,9 +49,19 @@ final class KingCrimsonPoses {
                 CrimsonIdle.track(look.act).at(bone,look.into,acted);
                 StanceTrack.turned(other,acted,look.go);ax+=acted[3]*look.go;ay+=acted[4]*look.go;az+=acted[5]*look.go;
             }
-            if(i==KingCrimsonStance.IDLE&&look.skill>=0&&look.skillGo>1e-4f){
-                CrimsonMoves.track(look.skill).at(bone,look.skillInto,acted);
-                StanceTrack.turned(other,acted,look.skillGo);ax+=acted[3]*look.skillGo;ay+=acted[4]*look.skillGo;az+=acted[5]*look.skillGo;
+            if(i==KingCrimsonStance.IDLE&&look.skill>=0){
+                int before=-1;float then=0;double way=1;
+                for(int n=look.under.length;n>=0;n--){
+                    int skill=n==0?look.skill:look.under[n-1];float into=n==0?look.skillInto:look.underInto[n-1],go=n==0?look.skillGo:look.underGo[n-1];if(skill<0||go<=1e-4f)continue;
+                    if(before<0){CrimsonMoves.track(skill).at(bone,into,acted);StanceTrack.turned(other,acted,go);ax+=acted[3]*go;ay+=acted[4]*go;az+=acted[5]*go;}
+                    else{
+                        // over another: from where that has it to where this one does, the way round that was the short one as it came
+                        way*=side(bone,before,then-into,skill);CrimsonMoves.track(skill).at(bone,into,acted);
+                        StarPlatinumPoses.quat(a[0],a[1],a[2],over);StanceTrack.turned(over,acted,1);StarPlatinumPoses.slerp(other,over,go,way);
+                        ax+=(a[3]+acted[3]-ax)*go;ay+=(a[4]+acted[4]-ay)*go;az+=(a[5]+acted[5]-az)*go;
+                    }
+                    before=skill;then=into;
+                }
             }
             if(held==0){System.arraycopy(other,0,q,0,4);x=ax;y=ay;z=az;held=w;continue;}
             float k=w/(held+w);StarPlatinumPoses.slerp(q,other,k);x+=(ax-x)*k;y+=(ay-y)*k;z+=(az-z)*k;held+=w;

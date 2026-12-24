@@ -28,6 +28,12 @@ public final class KingCrimsonLook {
      */
     public int skill=-1;public float skillInto,skillGo;
     /**
+     * (2.244.0) What it was at as that one came, the newest first (-1 none; how far into each, how much of it): each still
+     * under the one after it until that has it wholly. So a blow of its basic attack goes on out of the one before it, and
+     * another skill out of a blow it breaks off, from wherever its body is.
+     */
+    public final int[] under={-1,-1};public final float[] underInto=new float[2],underGo=new float[2];
+    /**
      * (2.235.0) What trails and swings on it as it follows its user (client/stand/GoldFollow): how fast it goes forward and
      * to its right (blocks a second), the same followed slowly, the swing of what hangs (degrees), how far round its head
      * looks ahead of its body (degrees).
@@ -42,16 +48,31 @@ public final class KingCrimsonLook {
     public KingCrimsonLook(){weights[KingCrimsonStance.IDLE]=1;}
     /** Wholly one stance, solid, at its own size and in its own colours, doing nothing. */
     public KingCrimsonLook only(int stance){
-        out=alpha=scale=red=green=blue=shadow=1;glow=0;lean=roll=0;Arrays.fill(weights,0);weights[stance]=1;act=skill=-1;into=go=skillInto=skillGo=0;
+        out=alpha=scale=red=green=blue=shadow=1;glow=0;lean=roll=0;Arrays.fill(weights,0);weights[stance]=1;act=skill=-1;into=go=skillInto=skillGo=0;alone();
         still();cut=NEVER;afterimage=false;return this;
     }
     /** Nothing trailing or swinging on it. */
     public KingCrimsonLook still(){trailF=trailS=lagF=lagS=swingF=swingS=lead=0;return this;}
-    /** (2.235.0) How much of it is fighting (its skill's): its own movement at rest is stilled by that much. */
-    public float fighting(){return skill<0?0:Math.min(1,skillGo);}
+    /** (2.244.0) Nothing under its skill. */
+    private void alone(){Arrays.fill(under,-1);Arrays.fill(underInto,0);Arrays.fill(underGo,0);}
+    /** (2.244.0) {@code next}, {@code has} of it (0 to 1) and {@code nextInto} seconds in, over whatever skill it is at (let go of once {@code next} has it wholly). */
+    public void lay(int next,float nextInto,float has){
+        if(has>=1-1e-4f)alone();
+        else if(skill>=0&&skillGo>1e-4f){
+            for(int i=under.length-1;i>0;i--){under[i]=under[i-1];underInto[i]=underInto[i-1];underGo[i]=underGo[i-1];}
+            under[0]=skill;underInto[0]=skillInto;underGo[0]=skillGo;
+        }
+        skill=next;skillInto=nextInto;skillGo=has;
+    }
+    /** (2.235.0) How much of it is fighting (its skill's; (2.244.0) and theirs under it): its own movement at rest is stilled by that much. */
+    public float fighting(){
+        float still=skill<0?1:1-Math.min(1,skillGo);
+        for(int i=0;i<under.length;i++)if(under[i]>=0)still*=1-Math.min(1,underGo[i]);
+        return 1-still;
+    }
     public KingCrimsonLook set(KingCrimsonLook o){
         out=o.out;alpha=o.alpha;scale=o.scale;red=o.red;green=o.green;blue=o.blue;glow=o.glow;shadow=o.shadow;lean=o.lean;roll=o.roll;
-        System.arraycopy(o.weights,0,weights,0,weights.length);act=o.act;into=o.into;go=o.go;skill=o.skill;skillInto=o.skillInto;skillGo=o.skillGo;
+        System.arraycopy(o.weights,0,weights,0,weights.length);act=o.act;into=o.into;go=o.go;skilled(o);
         trailF=o.trailF;trailS=o.trailS;lagF=o.lagF;lagS=o.lagS;swingF=o.swingF;swingS=o.swingS;lead=o.lead;cut=o.cut;afterimage=o.afterimage;return this;
     }
     /** (2.235.0) This look made {@code a} gone {@code k} of the way to {@code b} (either may be this one). What it does at rest and its skill are {@code b}'s. */
@@ -63,7 +84,11 @@ public final class KingCrimsonLook {
         lean=a.lean*j+b.lean*k;roll=a.roll*j+b.roll*k;
         trailF=a.trailF*j+b.trailF*k;trailS=a.trailS*j+b.trailS*k;lagF=a.lagF*j+b.lagF*k;lagS=a.lagS*j+b.lagS*k;
         swingF=a.swingF*j+b.swingF*k;swingS=a.swingS*j+b.swingS*k;lead=a.lead*j+b.lead*k;
-        act=b.act;into=b.into;go=b.go;skill=b.skill;skillInto=b.skillInto;skillGo=b.skillGo;cut=b.cut;afterimage=false;
+        act=b.act;into=b.into;go=b.go;skilled(b);cut=b.cut;afterimage=false;
         return this;
+    }
+    private void skilled(KingCrimsonLook o){
+        skill=o.skill;skillInto=o.skillInto;skillGo=o.skillGo;
+        for(int i=0;i<under.length;i++){under[i]=o.under[i];underInto[i]=o.underInto[i];underGo[i]=o.underGo[i];}
     }
 }

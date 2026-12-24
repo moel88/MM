@@ -154,9 +154,12 @@ final class StarPlatinumPoses {
         }
     }
     /** Turns {@code q} the share {@code k} of the shortest way to {@code to} (both unit quaternions). */
-    static void slerp(double[] q,double[] to,double k){
-        double dot=q[0]*to[0]+q[1]*to[1]+q[2]*to[2]+q[3]*to[3],sign=1;
-        if(dot<0){dot=-dot;sign=-1;}
+    static void slerp(double[] q,double[] to,double k){slerp(q,to,k,q[0]*to[0]+q[1]*to[1]+q[2]*to[2]+q[3]*to[3]<0?-1:1);}
+    /** (2.244.0) The same the way round that {@code sign} (1 or -1) says, the short one or the long: for two that both move, who would else be seen to change ways as they pass half a turn from one another. */
+    static void slerp(double[] q,double[] to,double k,double sign){
+        double dot=(q[0]*to[0]+q[1]*to[1]+q[2]*to[2]+q[3]*to[3])*sign;
+        // (a whole turn apart they are in the same place)
+        if(dot<-.9995){dot=-dot;sign=-sign;}
         double a,b;
         if(dot>.9995){a=1-k;b=k;}
         else{double th=Math.acos(dot),sn=Math.sin(th);a=Math.sin((1-k)*th)/sn;b=Math.sin(k*th)/sn;}
