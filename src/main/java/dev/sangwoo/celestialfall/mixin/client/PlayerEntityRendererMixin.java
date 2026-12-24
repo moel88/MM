@@ -73,6 +73,8 @@ public abstract class PlayerEntityRendererMixin extends LivingEntityRenderer<Abs
     @Inject(method="renderLabelIfPresent(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/text/Text;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",at=@At("HEAD"),cancellable=true)
     private void botand$noBossName(AbstractClientPlayerEntity player,net.minecraft.text.Text text,MatrixStack matrices,VertexConsumerProvider vertices,int light,CallbackInfo ci){
         if(dev.sangwoo.celestialfall.client.boss.BossClient.isBoss(player))ci.cancel();
+        // (2.243.0) nor over whom King Crimson's T cleaves, while it does
+        else if(dev.sangwoo.celestialfall.client.stand.CrimsonCounter.nameless(player,net.minecraft.client.MinecraftClient.getInstance().getTickDelta()))ci.cancel();
     }
     @Unique private void botand$selectModel() {
         boolean enabled=dev.sangwoo.celestialfall.client.MapClient.enabled();

@@ -5,6 +5,7 @@ import dev.sangwoo.celestialfall.stand.KingCrimsonRules;
 import dev.sangwoo.celestialfall.stand.KingCrimsonStance;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.function.Function;
 import net.minecraft.util.math.Vec3d;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,7 @@ class CrimsonCounterTest {
         // back at its user's shoulder soon after they are free to have it do something else
         assertTrue(BACK_FROM>CrimsonMoves.CLOVEN+.1f&&BACK<CHOPS+KingCrimsonRules.COUNTER_FREE/20f+.3f&&BACK<=CHOPPED);
         // they lie there most of the second they can do nothing, and are up as it is over
-        assertTrue(FALL<.25f&&STOPS<FALL/3&&RISES>DOWN*.6f&&Math.abs(UP-DOWN)<.06f);
+        assertTrue(FALL<.28f&&STOPS<FALL*.4f&&RISES>DOWN*.6f&&Math.abs(UP-DOWN)<.06f);
         assertEquals(KingCrimsonRules.COUNTER_FAIL/20f,FAILING,0);
     }
     /** (2.243.0: "저거 화면이 가려서 잘 안보임") The painting is torn open and all gone before its arm is up: it is seen going up over them, waiting there, and coming down. */
@@ -262,21 +263,21 @@ class CrimsonCounterTest {
     @Test void theEdgeOnItsHandGoesThroughTheirNeck(){
         var c=counter(.3f,JUMPS,CHOPS);c.spot=new Vec3d(3,64,-2);
         StandRush.ticks=0;float t=c.struckAt+CATCHES+.004f;stands(c,t);
-        var way=swing(c,t);assertNotNull(way);assertSame(c.swing,way);assertEquals(2,way.length);
+        var way=swing(c,t);assertNotNull(way);assertSame(c.swing,way);assertEquals(3,way.length);
         double[] a=from(c,way[1][0]),b=from(c,way[1][way[1].length-1]);
         assertTrue(a[0]<-1.6&&a[2]>c.height+1,"it comes from behind and over them: "+a[0]+", "+a[2]);
         assertTrue(b[0]>.1&&b[0]<.9&&b[2]>.6*c.height*.6&&b[2]<c.height,"and is out before them: "+b[0]+", "+b[2]);
         double least=9;for(int i=0;i<way[1].length;i++){
-            assertEquals(EDGE,way[1][i].distanceTo(way[0][i]),1e-3);
+            assertEquals(EDGE,way[1][i].distanceTo(way[0][i]),1e-3);assertEquals(CUTS,way[2][i].distanceTo(way[0][i]),1e-3);assertEquals(EDGE-CUTS,way[2][i].distanceTo(way[1][i]),1e-3,"on the edge");
             // (their neck: over the middle of them)
             for(int k=0;k<=8;k++){double[] p=from(c,way[0][i].lerp(way[1][i],k/8.));least=Math.min(least,Math.hypot(Math.hypot(p[0],p[1]),p[2]-c.height*NAPE));}
         }
         assertTrue(least<.16,"it passes "+least+" from their neck");
     }
-    /** The cut is one line that only grows: the edge's own way, then on down before them to the ground, there at once. */
+    /** The cut is one line that only grows: the way of the edge, down through the middle of their head and their neck, then on through them to the ground, there at once. */
     @Test void theCutGoesOnDownToTheGroundInOneLine(){
         var c=counter(.3f,JUMPS,CHOPS);c.spot=new Vec3d(3,64,-2);
-        StandRush.ticks=0;stands(c,c.struckAt+CATCHES+.004f);var way=swing(c,c.struckAt+CATCHES+.004f)[1];
+        StandRush.ticks=0;stands(c,c.struckAt+CATCHES+.004f);var way=swing(c,c.struckAt+CATCHES+.004f)[2];
         Vec3d foot=new Vec3d(3,64,-2+CUT_AHEAD);var all=down(way,foot,0);
         int on=all.length-9;assertTrue(on>way.length*3/4&&on<=way.length,"all of its way but where it has come to rest: "+on);
         for(int i=0;i<on;i++)assertEquals(way[i],all[i]);assertEquals(0,all[all.length-1].distanceTo(foot),1e-6);
@@ -289,6 +290,8 @@ class CrimsonCounterTest {
         var part=part(all,.4,1,28);assertEquals(28,part.length);assertEquals(0,part[27].distanceTo(foot),1e-6);double each=part[1].distanceTo(part[0]);
         for(int i=1;i<28;i++)assertEquals(each,part[i].distanceTo(part[i-1]),each*.2);
         assertEquals(length(all)*.6,length(part),length(all)*.02);
+        // through them: from the crown of their head on it is nowhere outside their body, but by their feet
+        for(Vec3d p:part(all,0,1,240)){double[] at=from(c,p);if(at[2]<c.height&&at[2]>.3)assertTrue(Math.abs(at[0])<c.width/2+.02&&Math.abs(at[1])<.2,"at "+at[2]+" up it is "+at[0]+" ahead, "+at[1]+" aside");}
     }
     /** All of it stops on the line, hair thin; then it stands open at once, and is closed again before they begin to get up; it never jumps at 60 fps. */
     @Test void theCutIsALineUntilAllOfItGoesOnAgain(){
@@ -304,7 +307,7 @@ class CrimsonCounterTest {
         double before=1;for(float v=0;v<=CrimsonCounterFx.CLOSED;v+=FRAME){double long_=CrimsonCounterFx.head(v)-CrimsonCounterFx.tail(v);assertTrue(long_>0&&long_<=before+1e-9&&before-long_<.4,"at "+v+": "+before+" to "+long_);before=long_;}
         assertTrue(CrimsonCounterFx.tail(CrimsonCounterFx.CLOSED)<middle&&CrimsonCounterFx.head(CrimsonCounterFx.CLOSED)>middle&&before<.1,"it ends where it was widest: "+before);
         var c=counter(.3f,JUMPS,CHOPS);c.spot=new Vec3d(3,64,-2);StandRush.ticks=0;stands(c,c.struckAt+CATCHES+.004f);
-        Vec3d on=part(down(swing(c,c.struckAt+CATCHES+.004f)[1],new Vec3d(3,64,-2+CUT_AHEAD),0),middle,1,2)[0];
+        Vec3d on=part(down(swing(c,c.struckAt+CATCHES+.004f)[2],new Vec3d(3,64,-2+CUT_AHEAD),0),middle,1,2)[0];
         assertEquals(c.height*NAPE,on.y-64,.12,"and that is their neck");
     }
     /** (2.243.0: "손으로 가르는 느낌을 더 살려주고") Its hand does not stay on their neck: all of it stops there for a moment, then it goes on through them, down and ahead along the cut, all but to the ground, and never into it. */
@@ -331,12 +334,71 @@ class CrimsonCounterTest {
         assertEquals(0,CrimsonCounterFx.flash(-.02f),0);assertEquals(0,CrimsonCounterFx.flash(STOPS+.08f),0);
         assertTrue(CrimsonCounterFx.slips(STOPS+.04f)>.9,"they have slipped in it");
         assertEquals(1,CrimsonCounterFx.near(CrimsonCounterFx.BLACK),0);assertEquals(0,CrimsonCounterFx.near(CrimsonCounterFx.SEEN),0);
-        // what is darker than its look asks is black in it: a body in no light is, one in the day is not
-        assertTrue(CrimsonCounterFx.CLEAVES.dark()>.08f&&CrimsonCounterFx.CLEAVES.dark()<.16f);
+        // what is darker than its look asks is black in it: a body all of whose colour is gone is, one in the night is not
+        assertTrue(CrimsonCounterFx.CLEAVES.dark()>.02f&&CrimsonCounterFx.CLEAVES.dark()<.06f);
+        assertEquals(1,CrimsonCounterFx.left(0),0);assertEquals(0,CrimsonCounterFx.left(.5f),0);assertEquals(0,CrimsonCounterFx.left(1),0);
+        int day=net.minecraft.client.render.LightmapTextureManager.pack(3,15);
+        assertEquals(day,CrimsonCounterFx.dimmed(0,day));assertEquals(0,CrimsonCounterFx.dimmed(1,day));
+        // one line and nothing beside it while all of it stops: neither the pieces of time in the air nor the light of its edge
+        assertEquals(0,CrimsonCounterFx.alone(-.01f),0);assertEquals(1,CrimsonCounterFx.alone(.05f),0);assertEquals(0,CrimsonCounterFx.alone(STOPS+.02f),0);
         for(var other:new dev.sangwoo.celestialfall.client.vfx.FxFrame.ImpactLook[]{dev.sangwoo.celestialfall.client.vfx.FxFrame.VIOLET,CrimsonPunchFx.LOOK})assertEquals(0,other.dark(),0);
         String shader=Files.readString(Path.of("src/main/resources/assets/celestialfall/shaders/fx/composite.frag"));
         assertTrue(shader.contains("uniform float ImpactDark;")&&shader.contains(":1.0-smoothstep(.26,.34,lit)")&&shader.contains(":texCoord;"),"the others' frames are as they were");
-        assertTrue(read("mixin/client/XCharaSpaceMixin.java").contains("CrimsonCounter.light("));
+        String bodies=read("mixin/client/XCharaSpaceMixin.java");assertTrue(bodies.contains("CrimsonCounter.light(")&&bodies.contains("CrimsonCounter.body("));
+        assertTrue(read("client/stand/StandAuraLayer.java").contains("CrimsonCounter.auras(bearers"),"no aura about them");
+        assertTrue(read("mixin/client/PlayerEntityRendererMixin.java").contains("CrimsonCounter.nameless("),"no name over them");
+    }
+    /** (2.243.0) What a body is black with: every corner's colour gone, however it is written, but what shines of itself; no glint. */
+    @Test void aBodyIsBlackCornerByCorner(){
+        var got=new java.util.ArrayList<String>();
+        var to=new net.minecraft.client.render.VertexConsumer(){
+            @Override public net.minecraft.client.render.VertexConsumer vertex(double x,double y,double z){got.add("at");return this;}
+            @Override public net.minecraft.client.render.VertexConsumer color(int r,int g,int b,int a){got.add(r+" "+g+" "+b+" "+a);return this;}
+            @Override public net.minecraft.client.render.VertexConsumer texture(float u,float v){return this;}
+            @Override public net.minecraft.client.render.VertexConsumer overlay(int u,int v){return this;}
+            @Override public net.minecraft.client.render.VertexConsumer light(int u,int v){return this;}
+            @Override public net.minecraft.client.render.VertexConsumer normal(float x,float y,float z){return this;}
+            @Override public void next(){got.add("next");}
+            @Override public void fixedColor(int r,int g,int b,int a){}
+            @Override public void unfixColor(){}
+        };
+        var black=new CrimsonCounterFx.Corners(to,0);
+        black.vertex(0,0,0).color(200,100,50,255).texture(0,0).overlay(0,0).light(0,0).normal(0,1,0).next();
+        assertEquals(List.of("at","0 0 0 255","next"),got);got.clear();
+        black.vertex(0,0,0,1,1,1,1,0,0,0,0,0,1,0);assertEquals(List.of("at","0 0 0 255","next"),got);got.clear();
+        // its eyes
+        black.vertex(0,0,0,1,1,1,1,0,0,0,net.minecraft.client.render.LightmapTextureManager.MAX_LIGHT_COORDINATE,0,1,0);assertEquals(List.of("at","255 255 255 255","next"),got);got.clear();
+        new CrimsonCounterFx.Corners(null,0).vertex(0,0,0).color(1,2,3,4).next();assertTrue(got.isEmpty(),"a glint is not drawn");
+        // half as black, half as much of it
+        new CrimsonCounterFx.Corners(to,.5f).vertex(0,0,0).color(200,100,50,255).next();assertEquals(List.of("at","100 50 25 255","next"),got);
+    }
+    /** (2.243.0) The number of what it did is out as all goes on through them, not over the line while all of it stops; and as long as any. */
+    @Test void theNumberIsOutAsAllGoesOn()throws Exception{
+        String text=read("client/kageno/HitFeedback.java");assertTrue(text.contains("CrimsonCounter.late(e,delta)")&&text.contains("if(late<0)continue;"));
+        assertEquals(0,late(null,0),0,"any other's is as it was");
+    }
+    /** (2.243.0) What the edge has gone through is one crescent: from its hand to its point, keen outside, wherever it is seen from; nowhere does it turn over or fall apart into two lines. */
+    @Test void whatTheEdgeWentThroughIsOneCrescent(){
+        var c=counter(.3f,JUMPS,CHOPS);c.spot=new Vec3d(3,64,-2);StandRush.ticks=0;float t=c.struckAt+CATCHES+.004f;stands(c,t);var way=swing(c,t);
+        Vec3d neck=c.spot.add(0,1.5,0);
+        for(double az:new double[]{80,-84,60,120,-120,-60})for(double up:new double[]{.05,.35}){
+            double r=Math.toRadians(az);Vec3d camera=neck.add(Math.sin(r)*4.9,up*4.9,-Math.cos(r)*4.9);int n=way[0].length;
+            var in=way[0].clone();var out=way[1].clone();CrimsonCounterFx.seen(camera,in,out,CrimsonCounterFx.LEAST);
+            for(int i=0;i<n;i++){
+                double wide=out[i].distanceTo(in[i]);assertTrue(wide>CrimsonCounterFx.LEAST-1e-6&&wide<EDGE+CrimsonCounterFx.LEAST,"at "+i+" from "+az+": "+wide);
+                assertTrue(out[i].distanceTo(way[1][i])<CrimsonCounterFx.LEAST*.6&&in[i].distanceTo(way[0][i])<CrimsonCounterFx.LEAST*.6,"its two sides are where they were, at "+i+" from "+az);
+            }
+        }
+    }
+    /** (2.243.0) The line is drawn before whoever it goes through while all of it stops, right where it is seen; never past the camera. */
+    @Test void theLineIsSeenAcrossThem(){
+        Vec3d camera=new Vec3d(5,66,-2);var way=new Vec3d[]{new Vec3d(3,66,-2),new Vec3d(3,65,-2),new Vec3d(4.9,66,-2)};
+        var near=CrimsonCounterFx.nearer(camera,way,CrimsonCounterFx.OVER);assertTrue(CrimsonCounterFx.OVER>.4,"before their body and its arm");
+        for(int i=0;i<way.length;i++){
+            assertEquals(0,near[i].subtract(camera).normalize().distanceTo(way[i].subtract(camera).normalize()),1e-6);
+            assertEquals(Math.min(CrimsonCounterFx.OVER,way[i].distanceTo(camera)/2),near[i].distanceTo(way[i]),1e-6);
+        }
+        assertSame(way,CrimsonCounterFx.nearer(camera,way,0));
     }
     /** (2.243.0) Its aura goes into its hand as its arm goes up, none of it is about its figure as it lands, and it is all back before they are up; never by a jump. */
     @Test void itsAuraIsQuietWhileItCleaves(){

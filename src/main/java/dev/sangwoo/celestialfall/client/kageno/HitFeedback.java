@@ -85,7 +85,9 @@ public final class HitFeedback {
             if(dev.sangwoo.celestialfall.client.stand.DiamondBeatdown.numberHidden(e,delta))continue;
             // (2.212.0) Stone Free's beatdown: off its user's cutscene screen until they are sewn to the wall
             if(dev.sangwoo.celestialfall.client.stand.StoneBeatdown.numberHidden(e,delta))continue;
-            float since=(now-n.last+delta)/20f,a=1-Ease.smooth(since,COMBO,COMBO+.3f);if(a<=0)continue;
+            // (2.243.0) King Crimson's T: out as its hand goes on through them, not while all of it stops on their neck
+            float late=dev.sangwoo.celestialfall.client.stand.CrimsonCounter.late(e,delta);if(late<0)continue;
+            float since=Math.max(0,(now-n.last+delta)/20f-late),a=1-Ease.smooth(since,COMBO,COMBO+.3f);if(a<=0)continue;
             float pop=1+.35f*(1-Ease.smooth(since,0,.12f));
             // On the chest, but in front of the body as seen from the camera so the model never hides it.
             // (2.171.0) on one dragged home by Crazy Diamond's piece of the floor as they are drawn (on its way, ahead of where the game has them)

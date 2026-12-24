@@ -122,6 +122,8 @@ public final class StandAuraLayer {
         static Bearer glow(Entity body,float strength){return new Bearer(body,GLOW,strength,null,0,0,body.getId(),Vec3d.ZERO,NEVER);}
         /** (2.234.0) A stand's figure, nobody's: wrapped alone. */
         static Bearer figure(Entity body,float strength,Look look,float flare,Vec3d off,float cut){return new Bearer(body,STAND,strength,look,0,flare,body.getId(),off,cut);}
+        /** (2.243.0) The same, {@code share} of its strength. */
+        Bearer fainter(float share){return new Bearer(body,kind,strength*share,look,turned,flare,owner,off,cut);}
         /** Where its body is at the moment {@code delta} of the tick. */
         Vec3d at(float delta){return body.getLerpedPos(delta).add(off);}
     }
@@ -249,6 +251,8 @@ public final class StandAuraLayer {
      */
     static void draw(WorldRenderContext c,List<Bearer> bearers,double seconds){
         drawnLast=glowedLast=0;layered=false;
+        // (2.243.0) none about whoever is black in the impact frame of King Crimson's T
+        bearers=CrimsonCounter.auras(bearers,c.tickDelta());
         if(bearers.isEmpty()||!available())return;
         var mc=MinecraftClient.getInstance();var main=mc.getFramebuffer();
         int w=main.textureWidth,h=main.textureHeight;if(w<=0||h<=0)return;

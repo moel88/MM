@@ -16,6 +16,9 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -60,8 +63,8 @@ final class CrimsonCounterFx {
     /** Half of the burst as the blow is caught (blocks; the strong punch's is about 1), and how large the squares and sparks are of the punch's: the blow caught; its hand going on through them. */
     static final double CAUGHT_HALF=.72,CAUGHT_SIZE=.72,CHOP_SIZE=.85;
     static final int DRAWN_IN=14,LOOSE=14,CHOP_FLUNG=11,CHOP_SPARKS=15,GROUND_FLUNG=12,PIECES=16;
-    /** Its impact frame's colours: the world flat crimson, who is in it black, the cut white; before that for a moment all of it pale. Only what is as dark as they are made for it ({@link #dark}) is black in it. */
-    static final FxFrame.ImpactLook CLEAVES=new FxFrame.ImpactLook(0x9c0c26,0xfff4f0,0xfff2ee,0x1a0208,0xb3142e,.12f);
+    /** Its impact frame's colours: the world flat crimson, who is in it black, the cut white; before that for a moment all of it pale. Only what is as dark as they are made for it ({@link #black}) is black in it. */
+    static final FxFrame.ImpactLook CLEAVES=new FxFrame.ImpactLook(0x9c0c26,0xfff4f0,0xfff2ee,0x1a0208,0xb3142e,.035f);
     /** So far from it (blocks) it is seen whole, and no more; so far from it everyone is black in it. */
     static final double WHOLE=11,SEEN=24,BLACK=7;
     /** The edge on its hand, on its track from the jump (seconds): it begins to come out of it, it is whole; how long after its hand has landed it has broken up. */
@@ -75,7 +78,9 @@ final class CrimsonCounterFx {
      * much of its tail is gone once it is open, so that it is widest where it went through them.
      */
     static final double LINE=.012,OPEN=.062,HAIR=.066;static final float OPENED=STOPS+.05f,CLOSING=.25f,CLOSED=.42f;
-    static final double FILLS=.7,WIDEST=.56,TAIL=.42;
+    static final double FILLS=.7,WIDEST=.56,TAIL=.3;
+    /** How much nearer the camera than it is the line is drawn while all of it stops (blocks): across whoever it goes through, black in that frame, and not hidden in them; it is back in its place once all of it goes on. */
+    static final double OVER=.55;
     /**
      * As it opens the world slips along it, the side its hand goes to down with it, the other up a little: how far (blocks,
      * right beside the cut), how far from the cut to its two sides that reaches (blocks), from where on along it (of its
@@ -276,13 +281,15 @@ final class CrimsonCounterFx {
 
     // ───────────────────────────── its hand ─────────────────────────────
 
+    /** How much of all but the line is out {@code v} seconds after its hand has landed (0 to 1): while all of it stops there is one line, and nothing beside it. */
+    static float alone(float v){return Ease.smooth(v,.008f,.03f)*(1-Ease.smooth(v,STOPS-.004f,STOPS+.016f));}
     /**
      * Until it falls: pieces of the time that is gone hang in the air round the two, all but still; its hand draws them a
      * little toward it, and as it cleaves they are blown away to both sides of the cut.
      */
     private static void hanging(FxTex.Mesh m,Shown s){
         var c=s.c;float u=s.jumped(),v=s.landed()-(s.landed()<0?0:STOPS);if(v>=.7f)return;
-        float stays=s.stays(),g=gathers(c,s.t);if(stays<=.004f)return;
+        float stays=s.stays()*(1-alone(s.landed())),g=gathers(c,s.t);if(stays<=.004f)return;
         Vec3d f=Vec3d.fromPolar(0,c.yaw),side=right(f),middle=c.spot.subtract(f.multiply(.7));
         for(int k=0;k<HANGING;k++){
             int sd=c.seed+k*59+7001;float comes=.1f+.2f*(float)Ease.hash(sd),there=Ease.smooth(u,comes,comes+.16f);if(there<=0)continue;
@@ -325,7 +332,7 @@ final class CrimsonCounterFx {
     /** The edge that comes out of its hand: from its wrist on past its knuckles, its keen side the way it strikes; a glint runs out along it before it falls; it is broken up once it has cut. */
     private static void edge(FxTex.Mesh m,Shown s){
         var c=s.c;if(!drawn(c)||c.shoulder==null)return;
-        float u=into(c,s.t),v=s.landed(),out=Ease.out(u,EDGE_FROM,EDGE_WHOLE),a=Ease.smooth(u,EDGE_FROM,EDGE_FROM+.05f)*s.stays(),wear=v<0?0:Ease.smooth(v,STOPS+.06f,EDGE_BREAKS);
+        float u=into(c,s.t),v=s.landed(),out=Ease.out(u,EDGE_FROM,EDGE_WHOLE),a=Ease.smooth(u,EDGE_FROM,EDGE_FROM+.05f)*s.stays()*(1-alone(v)),wear=v<0?0:Ease.smooth(v,STOPS+.06f,EDGE_BREAKS);
         if(a<=.004f||wear>=1)return;
         double sc=c.scale;Vec3d arm=c.fist.subtract(c.shoulder);if(arm.lengthSquared()<1e-6)return;arm=arm.normalize();
         Vec3d from=c.fist.subtract(arm.multiply(.34*sc)),to=point(c.shoulder,c.fist,EDGE*sc*out),f=Vec3d.fromPolar(0,c.yaw),keen=f.multiply(arm.y).add(0,-arm.dotProduct(f),0);
@@ -359,7 +366,8 @@ final class CrimsonCounterFx {
             Vec3d x=to[Math.min(n-1,i+1)].subtract(to[Math.max(0,i-1)]).crossProduct(camera.subtract(from[i].lerp(to[i],.5)));
             x=x.lengthSquared()<1e-10?was==null?new Vec3d(0,1,0):was:x.normalize();
             double wide=to[i].subtract(from[i]).dotProduct(x);
-            if(was==null?wide<0:x.dotProduct(was)<0){x=x.multiply(-1);wide=-wide;}
+            // (as it lies; edge on, where that cannot be told, as beside it)
+            if(Math.abs(wide)>.02||was==null?wide<0:x.dotProduct(was)<0){x=x.multiply(-1);wide=-wide;}
             was=x;if(wide>=least)continue;
             Vec3d more=x.multiply((least-wide)*.5);in[i]=from[i].subtract(more);out[i]=to[i].add(more);
         }
@@ -392,22 +400,22 @@ final class CrimsonCounterFx {
     }
     /** The cut: one line of light as its hand goes and while all of it stops; then it opens on the dark, a hot line along each side; it draws in from both ends to where it was widest and is gone there in a glint. */
     private static void cut(FxTex.Mesh m,Shown s){
-        var c=s.c;float v=s.landed();if(v>=CLOSED+.09f)return;
+        var c=s.c;float v=s.landed();if(!c.struck()||v<-.012f||v>=CLOSED+.09f)return;
         var whole=CrimsonCounter.cloves(c,s.t);if(whole==null||length(whole)<.15)return;
-        float a=s.stays(),thin=1-Ease.smooth(v,STOPS,STOPS+.03f);if(a<=.004f)return;
+        // (its hand on its way: what the edge goes through is seen, and no line yet)
+        float a=s.stays()*Ease.smooth(v,-.012f,.002f),thin=1-Ease.smooth(v,STOPS,STOPS+.03f);if(a<=.004f)return;
         int seed=c.seed+11;double sc=c.scale;
         if(v<CLOSED){
-            var way=part(whole,tail(v),head(v),CUT_PLACES);var side=across(m.camera(),way);
+            var way=nearer(m.camera(),part(whole,tail(v),head(v),CUT_PLACES),OVER*(1-Ease.smooth(v,STOPS+.02f,STOPS+.1f)));var side=across(m.camera(),way);
             if(v>STOPS-.02f){
                 float on=Ease.smooth(v,STOPS-.02f,STOPS+.008f)*a;double half=Math.max(.004,open(v))/FILLS*sc;
                 strip(m,way,side,half,Shape.CUT,matter(on).seed(seed));
                 strip(m,way,side,half,Shape.CUT,light(on,1.15f+.6f*FxLib.kick(v,STOPS,.09f)).seed(seed));
             }
             if(thin>.01f){
-                float lit=v<0?.8f:1;
                 strip(m,way,side,HAIR*1.24*sc,Shape.STREAK,ink(.7f*a*thin).seed(seed));
                 strip(m,way,side,HAIR*sc,Shape.STREAK,matter(.95f*a*thin).seed(seed));
-                strip(m,way,side,HAIR*sc,Shape.STREAK,light(lit*a*thin,1.7f).seed(seed));
+                strip(m,way,side,HAIR*sc,Shape.STREAK,light(a*thin,1.7f).seed(seed));
             }
         }
         // shut: a glint where it was widest
@@ -421,11 +429,17 @@ final class CrimsonCounterFx {
         float since=v-STOPS;Vec3d f=Vec3d.fromPolar(0,c.yaw),aside=right(f);
         for(int k=0;k<CUT_FLUNG;k++){
             int sd=seed+k*37+611;float life=.3f+.36f*(float)Ease.hash(sd);if(since>=life)continue;float u=since/life;
-            Vec3d from=c.cut[(int)((.42+.56*(k+Ease.hash(sd+1))/CUT_FLUNG)*(c.cut.length-1))];
+            Vec3d from=c.cut[(int)((TAIL+(.98-TAIL)*(k+Ease.hash(sd+1))/CUT_FLUNG)*(c.cut.length-1))];
             Vec3d d=aside.multiply(((k&1)==0?1:-1)*(.8+.5*Ease.hash(sd+2))).add(f.multiply((Ease.hash(sd+3)-.35)*.9)).add(0,(Ease.hash(sd+4)-.3)*1.1,0).normalize();
             double[] q=FxToss.over(from,d.multiply(2.2+4.2*Ease.hash(sd+5)),3,8,c.spot.y+.05,.3,.6).at(since);
             square(m,new Vec3d(q[0],q[1],q[2]),.035+.075*Math.pow(Ease.hash(sd+6),1.4),Ease.hash(sd+7)*6+CrimsonPunchFx.turned(since,8+10*Ease.hash(sd+8)),Ease.smooth(since,0,.015f),1.5f-.6f*u,Ease.smooth(u,.4f,1),sd);
         }
+    }
+    /** {@code way} brought so much nearer the camera (blocks, never more than half the way), each place where it is seen from there. */
+    static Vec3d[] nearer(Vec3d camera,Vec3d[] way,double by){
+        if(by<=1e-3)return way;
+        var out=new Vec3d[way.length];for(int i=0;i<way.length;i++)out[i]=way[i].lerp(camera,Math.min(.5,by/Math.max(1e-3,way[i].distanceTo(camera))));
+        return out;
     }
     private static void strip(FxTex.Mesh m,Vec3d[] way,Vec3d[] side,double half,Shape shape,FxTex.Paint p){
         int n=way.length;var lo=new Vec3d[n];var hi=new Vec3d[n];
@@ -520,7 +534,11 @@ final class CrimsonCounterFx {
         var c=s.c;float since=s.landed(),goes=since-STOPS;if(since>=FALL+1.2f)return;
         Vec3d at=nape(c),go=way(c);int seed=c.seed+1031;double floor=c.spot.y+.03;
         float there=Ease.smooth(since,-.01f,.006f)*(1-Ease.smooth(since,STOPS,STOPS+.05f));
-        if(there>.004f){m.sprite(at,.3*c.scale,.35,Shape.FLARE_B,light(there,1.8f).seed(seed+2));m.sprite(at,.42*c.scale,0,Shape.GLOW,light(.4f*there,1.1f));}
+        if(there>.004f&&c.cut!=null){
+            // (on the line, where it goes through their neck)
+            Vec3d on=nearer(m.camera(),part(c.cut,middle(),1,2),OVER+.05)[0];
+            m.sprite(on,.26*c.scale,.35,Shape.FLARE_B,light(there,1.8f).seed(seed+2));m.sprite(on,.4*c.scale,0,Shape.GLOW,light(.4f*there,1.1f));
+        }
         if(goes>=0&&goes<SQUARES){
             flung(m,at,go,goes,CHOP_FLUNG,CHOP_SIZE,floor,seed+44);
             sparks(m,at.add(go.multiply(.1)),go,goes,CHOP_SPARKS,CHOP_SIZE,floor,seed+74);
@@ -602,6 +620,8 @@ final class CrimsonCounterFx {
             if(s.jumped()<0){float a=burns(s);if(a>.01f)f.light(s.brow.add(s.look.multiply(.3)),0xff3a50,4.2f,(.8f+.15f*(float)Math.sin(s.t*21))*a);}
             if(s.caught()>=0&&s.caught()<.4f)f.light((c.jumped()?c.from:s.feet).add(toward(s).multiply(.3)).add(0,1.2,0),0xff5a66,6,1.7f*FxLib.kick(s.caught(),0,.11f));
             float gathered=gathers(c,s.t);if(gathered>.01f&&drawn(c))f.light(c.fist,0xff4a5e,4.8f,1.3f*gathered);
+            // (what its edge goes through is drawn already: the afterglow would leave a row of edges beside one another in it)
+            if(c.jumped()&&into(c,s.t)>CHOPS-CrimsonMoves.STRIKES-.02f&&s.landed()<STOPS+.12f)f.afterglow(.01f);
             float since=s.landed();if(since<-.02f||since>=CLEFT_SHUT||!c.struck())continue;
             Vec3d ahead=Vec3d.fromPolar(0,c.yaw);
             f.light(nape(c).add(0,.3,0),0xff5a66,7.5f,2.2f*FxLib.kick(since,0,.14f));
@@ -617,19 +637,51 @@ final class CrimsonCounterFx {
     static float flash(float v){return Ease.smooth(v,-.014f,.008f)*(1-Ease.smooth(v,STOPS+.04f,STOPS+.075f));}
     /** And how much of it is seen from so far (blocks) away. */
     static float near(double far){return (float)MathHelper.clamp((SEEN-far)/(SEEN-WHOLE),0,1);}
-    /** The light {@code e} is drawn in this frame, {@code own} being what it would be: everyone by its hand is black in that frame, so that they stand in it whole, clear of all that is on them (what shines of itself still does: its eyes). */
-    static int dark(Entity e,float delta,int own){
-        if(!FxLayer.flashes()||!FxLayer.available())return own;
-        float dark=0;
+    /** How black {@code e} is this frame (0 to 1): everyone by its hand is, in that frame, so that they stand in it whole, clear of all that is on them. */
+    static float black(Entity e,float delta){
+        if(!FxLayer.flashes()||!FxLayer.available())return 0;
+        float black=0;
         for(var c:CrimsonCounter.all().values()){
             if(!c.struck())continue;float v=c.age(delta)-c.struckAt-LANDS;if(v<-.02f||v>STOPS+.08f)continue;
             Vec3d at=nape(c);if(e.squaredDistanceTo(at)>BLACK*BLACK)continue;
-            dark=Math.max(dark,flash(v)*near(at.distanceTo(MinecraftClient.getInstance().gameRenderer.getCamera().getPos())));
+            black=Math.max(black,flash(v)*near(at.distanceTo(MinecraftClient.getInstance().gameRenderer.getCamera().getPos())));
         }
-        if(dark<=.01f)return own;
-        float k=Math.max(0,1-dark*2.2f);
-        return LightmapTextureManager.pack(Math.round(LightmapTextureManager.getBlockLightCoordinates(own)*k),Math.round(LightmapTextureManager.getSkyLightCoordinates(own)*k));
+        return Math.min(1,black);
     }
     /** For the checks: how many of these show this frame. */
     static int showing(){return FRAME.size();}
+    /** How much of its own light and colour is left to what is so black (0 to 1): none well before the frame is whole. */
+    static float left(float black){return Math.max(0,1-black*2.2f);}
+    /** The light it is drawn in then, {@code own} being what it would be. */
+    static int dimmed(float black,int own){
+        if(black<=.01f)return own;
+        float k=left(black);
+        return LightmapTextureManager.pack(Math.round(LightmapTextureManager.getBlockLightCoordinates(own)*k),Math.round(LightmapTextureManager.getSkyLightCoordinates(own)*k));
+    }
+    /**
+     * What a body so black is drawn with: its own layers, the colour gone out of every corner, for no light alone does not
+     * make it black (a bright screen, night vision); a glint on what it wears not at all. What shines of itself still does:
+     * King Crimson's eyes.
+     */
+    static final class Black implements VertexConsumerProvider {
+        private final VertexConsumerProvider own;private final float left;
+        Black(VertexConsumerProvider own,float black){this.own=own;left=left(black);}
+        @Override public VertexConsumer getBuffer(RenderLayer layer){return layer.toString().contains("glint")?new Corners(null,0):new Corners(own.getBuffer(layer),left);}
+    }
+    /** Corners with {@code left} of their colour ({@code to} null: none of them). */
+    record Corners(VertexConsumer to,float left) implements VertexConsumer {
+        @Override public VertexConsumer vertex(double x,double y,double z){if(to!=null)to.vertex(x,y,z);return this;}
+        @Override public VertexConsumer color(int r,int g,int b,int a){if(to!=null)to.color(Math.round(r*left),Math.round(g*left),Math.round(b*left),a);return this;}
+        @Override public VertexConsumer texture(float u,float v){if(to!=null)to.texture(u,v);return this;}
+        @Override public VertexConsumer overlay(int u,int v){if(to!=null)to.overlay(u,v);return this;}
+        @Override public VertexConsumer light(int u,int v){if(to!=null)to.light(u,v);return this;}
+        @Override public VertexConsumer normal(float x,float y,float z){if(to!=null)to.normal(x,y,z);return this;}
+        @Override public void next(){if(to!=null)to.next();}
+        @Override public void fixedColor(int r,int g,int b,int a){if(to!=null)to.fixedColor(Math.round(r*left),Math.round(g*left),Math.round(b*left),a);}
+        @Override public void unfixColor(){if(to!=null)to.unfixColor();}
+        @Override public void vertex(float x,float y,float z,float r,float g,float b,float a,float u,float v,int overlay,int light,float nx,float ny,float nz){
+            if(to==null)return;float k=light==LightmapTextureManager.MAX_LIGHT_COORDINATE?1:left;
+            to.vertex(x,y,z,r*k,g*k,b*k,a,u,v,overlay,light,nx,ny,nz);
+        }
+    }
 }

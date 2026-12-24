@@ -1,10 +1,13 @@
 package dev.sangwoo.celestialfall.mixin.client;
 
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -25,5 +28,10 @@ public abstract class XCharaSpaceMixin {
         if(light>=0)ci.setReturnValue(light);
         // (2.243.0) whoever is by King Crimson's hand as it lands on the one it counters: black in its impact frame
         else{int own=ci.getReturnValueI(),there=dev.sangwoo.celestialfall.client.stand.CrimsonCounter.light(entity,tickDelta,own);if(there!=own)ci.setReturnValue(there);}
+    }
+    /** (2.243.0) And drawn black in it whatever the light is (CrimsonCounter.body). */
+    @ModifyVariable(method="render",at=@At("HEAD"),argsOnly=true)
+    private <E extends Entity> VertexConsumerProvider botand$black(VertexConsumerProvider own,E entity,double x,double y,double z,float yaw,float tickDelta,MatrixStack matrices,VertexConsumerProvider vertices,int light){
+        return dev.sangwoo.celestialfall.client.stand.CrimsonCounter.body(entity,tickDelta,own);
     }
 }
