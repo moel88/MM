@@ -1486,13 +1486,14 @@ public final class MpClient implements ClientModInitializer {
         String[] cases={"none 2.6 M1 #90",
             "star_platinum 2.6 M1 #90","= 2.6 E+24","= 2.6 R","= 4.9 T","= 2.9 Y+24 @8","= 2.6 G @26",
             "gold_experience 2.6 M1 #90","= 2.6 E+24","= 2.6 R #150","= 2.6 G @26",
-            "crazy_diamond 2.6 M1 #90","= 2.6 E+24","= 2.6 R","= 6 T","= 2.6 G @26","= 3.5 H #130",
-            "stone_free 2.6 M1 #90","= 2.6 E+24","= 8 R","= 8 T @8","= 8 T+12 @8","= 2.6 G @26",
+            "crazy_diamond 2.6 M1 #90","= 2.6 E+24","= 2.6 R","= 4.9 T #90","= 2.6 G @26","= 3.5 H #130",
+            "stone_free 2.6 M1 #90","= 2.6 E+24","= 8 R","= 8 T @8","= 8 T+12 @20","= 2.6 G @26",
             "kageno 2.6 M1 #90","= 3 E #96","= 5 R #96","= 4 T #90","= 6 T+12 #90","= 3 Y #90","= 4 H @11 !",
-            "isosang 2.6 M1 #90","= 4 R","= 6 T","= 6 Y #90","= 8 G @72 !","isosang 8 H @20","= 8 M1 #40","= 8 H @60 !",
-            "x_chara 2.6 M1 #90","= 3 E","= 3 R","= 8 T","= 8 Y","= 3 G","x_chara 8 Q set","= 8 T @15","= 8 Y @7","= 8 R","= 4 G @18",
+            // (T, Y and the volley only on her formation, whose first blow at her she is moved out of; G holds whom it is for from its glow on)
+            "isosang 2.6 M1 #90","= 4 R","= 8 H @20","= 8 M1 @20","= 8 T @6","= 8 Y @11","= 8 H @60 !","isosang 8 G @13 !",
+            "x_chara 2.6 M1 #90","= 3 E","= 3 R #230","= 8 T #90","= 8 Y","= 3 G @68","x_chara 8 Q set","= 8 T @15","= 8 Y @7","= 8 R","= 4 G @18",
             "samurai 5 G @20",
-            "king_crimson 2.6 M1 #90","= 2.6 E+40","= 2.6 R","= 6 R+8","= 5 H @2"};
+            "king_crimson 2.6 M1 #90","= 2.6 E+40","= 2.6 R #130","= 6 R+8 #200","= 5 H @2"};
         boolean in=true;String some=System.getProperty("botand.mp.far","");
         for(String c:cases){
             String[] a=c.split(" ");boolean same=a[0].equals("="),set=c.endsWith(" set"),through=c.endsWith(" !");int known=0,given=60;
@@ -1543,6 +1544,7 @@ public final class MpClient implements ClientModInitializer {
         String[] v=ctCourse.split(",");var w=other();
         note("CASE "+name.replace('_',' ')+": "+(v.length<8?"T never began":(v[1].equals("NaN")||v[1].startsWith("-")?"not caught":"caught "+v[1]+" ticks in")+(v[3].equals("NaN")||v[3].startsWith("-")?", no hand came down":", its hand down at "+v[3])+(v[5].equals("true")?", FAILED":""))
             +String.format(Locale.ROOT,"; the caster lost %.1f, the watcher %.1f",ctMine-mc.player.getHealth(),ctTheirs-(w==null?0:w.getHealth())));
+        if(ctPress>=0&&age<=ctPress+1)act("T",false);
         ctAsked=ctPress=ctLanded=-1;
     }
     /**
