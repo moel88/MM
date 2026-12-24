@@ -191,7 +191,9 @@ public final class CombatClient {
             // (2.212.0) nor while Stone Free's has them (sewn to the wall as it ends)
             &&dev.sangwoo.celestialfall.client.stand.StoneBeatdown.running(mc.player)==null
             // (2.235.0) nor on King Crimson's arm (a grab: the server lets none evade off it)
-            &&!dev.sangwoo.celestialfall.client.stand.CrimsonErase.localHeld();
+            &&!dev.sangwoo.celestialfall.client.stand.CrimsonErase.localHeld()
+            // (2.242.0) nor in the second after King Crimson's T has failed them (the user's words: "가드 대시도 안되게")
+            &&!dev.sangwoo.celestialfall.client.stand.CrimsonCounter.localFailing();
     }
     public static boolean punch() {
         var mc=MinecraftClient.getInstance();
@@ -336,7 +338,7 @@ public final class CombatClient {
         // (2.205.0) and bound by Stone Free's T: its limbs drawn in by the coils
         // (2.235.0) and with King Crimson's arm through their belly (its R, tapped and held)
         // (2.241.0) and jolted by its heavy blows (its E)
-        return dev.sangwoo.celestialfall.client.stand.CrimsonErase.limbs(p,dev.sangwoo.celestialfall.client.stand.CrimsonHeavy.limbs(p,dev.sangwoo.celestialfall.client.stand.CrimsonPunch.limbs(p,dev.sangwoo.celestialfall.client.stand.StoneLasso.limbs(p,dev.sangwoo.celestialfall.client.stand.StoneSever.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondBreak.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondPunch.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondRushHits.limbs(p,posed(p,delta),delta),delta),delta),delta),delta),delta),delta),delta);
+        return dev.sangwoo.celestialfall.client.stand.CrimsonCounter.limbs(p,dev.sangwoo.celestialfall.client.stand.CrimsonErase.limbs(p,dev.sangwoo.celestialfall.client.stand.CrimsonHeavy.limbs(p,dev.sangwoo.celestialfall.client.stand.CrimsonPunch.limbs(p,dev.sangwoo.celestialfall.client.stand.StoneLasso.limbs(p,dev.sangwoo.celestialfall.client.stand.StoneSever.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondBreak.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondPunch.limbs(p,dev.sangwoo.celestialfall.client.stand.DiamondRushHits.limbs(p,posed(p,delta),delta),delta),delta),delta),delta),delta),delta),delta),delta);
     }
     private static MotionPose posed(AbstractClientPlayerEntity p,float delta) {
         Movement m=MOVEMENT.get(p.getUuid());Snapshot s=snapshot(p.getUuid());double now=p.getWorld().getTime()+delta;

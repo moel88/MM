@@ -1,0 +1,72 @@
+package dev.sangwoo.celestialfall;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import static dev.sangwoo.celestialfall.stand.KingCrimsonRules.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * King Crimson's T, the counter foreseen (2.242.0, the user's choice of four that were put to them: "2번으로 가자"; "피해 20
+ * 쿨타임 40초"; whoever struck "바닥에 엎어져 1초 기절"; "그대신 반격기 실패하면 1초 80% 둔화에 스킬 사용 못 함 그리고 매우 강력한 궁극기는 반격 못
+ * 함 아케노 G H와 이소상 G같은 것들", "가드 대시도 안되게", "평타도"): in numbers, and where the rest of the server asks it.
+ */
+class KingCrimsonCounterTest {
+    @Test void itsNumbersAreTheUsers(){
+        assertEquals(12,COUNTER_WINDOW,"0.6 seconds, as it was put to them");
+        assertEquals(20,COUNTER_DAMAGE,0);assertEquals(40*20,COUNTER_COOLDOWN);assertEquals(1800,counterReady(1000));
+        assertEquals(20,COUNTER_DOWN,"a second on the ground");
+        assertEquals(20,COUNTER_FAIL,"a second");assertEquals(.8,COUNTER_FAIL_SLOW,1e-9);
+        // the time of the blow is gone in a moment, its hand down on them soon after, its user free well before they are on their feet: E or R can follow
+        assertTrue(0<COUNTER_JUMP&&COUNTER_JUMP<COUNTER_CHOP&&COUNTER_CHOP<=12);
+        assertTrue(COUNTER_FREE<=COUNTER_DOWN/3,"free "+COUNTER_FREE+" ticks after it lands");
+        assertTrue(COUNTER_DOWN-COUNTER_FREE>=heavyAt(0)+4,"its first heavy blow meets them on the ground");
+        // a boss sees the stance while there is still time not to strike into it
+        assertTrue(COUNTER_READ>0&&COUNTER_READ<COUNTER_WINDOW/2);
+    }
+
+    private static String read(String f)throws Exception{return Files.readString(Path.of("src/main/java/dev/sangwoo/celestialfall/"+f));}
+    private static String counter()throws Exception{return read("stand/KingCrimsonCounter.java");}
+    /** The one method of {@code code} that begins with {@code head}, up to the next blank-indented closing brace. */
+    private static String method(String code,String head){int a=code.indexOf(head);assertTrue(a>0,head);return code.substring(a,code.indexOf("\n    }",a));}
+
+    /** Whatever would do them harm, or take hold of them without, comes to it by one way each: a new character's attack has nothing to add. */
+    @Test void everyBlowComesToItByItself()throws Exception{
+        assertTrue(read("mixin/CloneStruckMixin.java").contains("KingCrimsonCounter.takes(p,source,amount)"),"harm, before anything else of theirs");
+        assertTrue(method(read("stand/KingCrimsonClone.java"),"public static boolean struck(").contains("KingCrimsonCounter.catches(e,by)"),"a grab, a hold, a binding");
+        String stands=read("stand/StandManager.java");
+        assertTrue(stands.contains("KingCrimsonCounter.initialize()")&&stands.contains("KingCrimsonCounter.forget("));
+        String code=counter();
+        assertTrue(code.contains("Attacks.register(SKILL)")&&code.contains("CounterStance.register(KingCrimsonCounter::shows)"));
+        assertTrue(read("stand/EpitaphKit.java").contains("KingCrimsonCounter.SKILL"));
+        // no one's blow, a bleed's tick and the void are none
+        assertTrue(method(code,"public static boolean takes(").contains("BYPASSES_INVULNERABILITY")&&method(code,"public static boolean takes(").contains("KingCrimsonWound.dripping()"));
+    }
+    /** "매우 강력한 궁극기는 반격 못 함 아케노 G H와 이소상 G같은 것들": Kageno's Atomic and his H, Lee So-sang's G; and those as great (mine): her formation's end, X Chara's H, which only the boss has. */
+    @Test void theGreatestUltimatesGoThroughIt()throws Exception{
+        String beyond=method(counter(),"private static boolean beyond(");
+        for(String each:new String[]{"AtomicManager.ATOMIC_DAMAGE","IsosangAttack.ULTIMATE_DAMAGE","XCharaErase.DAMAGE","IsosangAttack.finaling(q)","SkillKeys.H","StandManager.kageno(q)","StandManager.xChara(q)"})assertTrue(beyond.contains(each),each);
+        // no other character is named there: every other ultimate is turned aside ("전부, 궁극기까지")
+        for(String each:new String[]{"starPlatinum","goldExperience","crazyDiamond","stoneFree","samurai"})assertFalse(beyond.contains(each),each);
+        // and one of those that reaches them in it ends it as failed
+        assertTrue(read("mixin/LivingCombatMixin.java").contains("KingCrimsonCounter.struck(p,source)"));
+        assertTrue(method(counter(),"public static void struck(").contains("fail(of(p),BROKEN"));
+    }
+    /** "가드 대시도 안되게", "평타도": incapacitated, no skill, basic attack, guard or dash is theirs (rules/common/hit-reactions.md); and no evasive gets them out of it. */
+    @Test void failedTheirUserCanDoNothingButWalk()throws Exception{
+        String fail=method(counter(),"private static void fail(");
+        assertTrue(fail.contains("CombatManager.incapacitate(s.user,COUNTER_FAIL,COUNTER_FAIL,COUNTER_FAIL_SLOW)"));
+        assertTrue(fail.contains("rest(s,now)"),"and its cooldown runs all the same");
+        assertTrue(read("combat/CombatManager.java").contains("KingCrimsonCounter.failing(p)"),"no evasive");
+        assertTrue(read("client/CombatClient.java").contains("!dev.sangwoo.celestialfall.client.stand.CrimsonCounter.localFailing()"),"nor is one drawn");
+    }
+    /** From the blow on nothing reaches its user, and whoever struck is held as King Crimson's arm holds them: whoever asks the one asks the other. */
+    @Test void whoAsksOfTheTimeErasedAsksOfIt()throws Exception{
+        String erase=read("stand/KingCrimsonErase.java");
+        assertTrue(method(erase,"public static boolean erasing(").contains("KingCrimsonCounter.on("));
+        assertTrue(method(erase,"public static boolean outside(").contains("KingCrimsonCounter.outside("));
+        assertTrue(method(erase,"public static boolean held(").contains("KingCrimsonCounter.held("));
+        // what whoever struck was doing is nearly over as time jumps
+        assertTrue(method(counter(),"private static void jump(").contains("TimeSkip.skip(q,now)"));
+    }
+}

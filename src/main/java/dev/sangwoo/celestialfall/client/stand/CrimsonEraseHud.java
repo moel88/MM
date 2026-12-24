@@ -22,6 +22,9 @@ import net.minecraft.util.Identifier;
  * of them ({@link #at}). How fast it goes by follows the cast (CrimsonErase): it has closed just before time can jump, waits
  * closed, still drawing nearer, for the server's word that it has, and opens at that.
  * <p>
+ * (2.242.0) And, shorter ({@link #caught}), over the two screens of a blow caught in King Crimson's T: its user's, and that of
+ * whoever struck it.
+ * <p>
  * Under the HUD, as the other pictures over a player's screen (DiamondBloodHud), and not in a cutscene (2.238.0: but for one
  * who struck King Crimson's user's clone from within their own: CinematicHud).
  */
@@ -76,6 +79,20 @@ public final class CrimsonEraseHud {
     }
     /** (2.236.0) What the screen of one who struck a clone shows {@code t} seconds after it: from its half on, at the clip's own rate; null: nothing. */
     static Shown struck(float t){float clip=TIMES[HALF]+t;return t<0||clip>=OVER+WEARS?null:new Shown(clip,1+NEARER*t*.5f,1);}
+    /**
+     * (2.242.0) What the two screens of a blow caught in King Crimson's T show, its user's and that of whoever struck
+     * ({@link CrimsonCounter}; the user's words: "둘 다"), {@code t} seconds after it was caught, {@code since} seconds after time
+     * jumped (NaN: it has not), over before it could at {@code over} on the first clock (NaN: not): half closed already, as a
+     * struck clone's; closed before time can jump, waiting so for the server's word that it has; torn open as it does. Null:
+     * nothing.
+     */
+    static Shown caught(float t,float since,float over){
+        if(t<0)return null;
+        float opened=Float.isNaN(since)&&!Float.isNaN(over)?t-over:since,shut=Float.isNaN(opened)?t:t-opened;
+        float clip=Math.min(TIMES[HALF]+shut,SHUT),zoom=1+NEARER*Math.max(0,shut-(SHUT-TIMES[HALF]));
+        if(!Float.isNaN(opened)&&opened>0){clip+=opened;zoom+=NEARER*opened*.5f;}
+        return clip>=OVER+WEARS?null:new Shown(clip,zoom,1);
+    }
     /** Which two of its pictures it is between at {@code clip} seconds into it, and how far from the one to the other. */
     static float[] between(float clip){
         int k=0;while(k+1<TIMES.length&&TIMES[k+1]<=clip)k++;
@@ -91,11 +108,13 @@ public final class CrimsonEraseHud {
         var p=MinecraftClient.getInstance().player;if(p==null)return null;
         // (2.236.0) a clone they struck
         var hit=CrimsonClone.hit();if(hit!=null){var s=struck(hit.age(delta));if(s!=null)return s;}
+        // (2.242.0) a blow caught in King Crimson's T: their own, or one they struck into
+        var caught=CrimsonCounter.picture(delta);if(caught!=null)return caught;
         var e=CrimsonErase.of(p.getUuid());if(e==null||!e.pictured)return null;
         return at(e.age(delta),e.since(delta),e.overAt(),e.undone());
     }
-    /** (2.238.0) Over a cutscene of the local player's: only what one who struck a clone sees. */
-    public static void struckInCutscene(float delta){if(CrimsonClone.hit()!=null)render(delta);}
+    /** (2.238.0) Over a cutscene of the local player's: only what one who struck a clone sees (2.242.0: or into a T). */
+    public static void struckInCutscene(float delta){if(CrimsonClone.hit()!=null||CrimsonCounter.picture(delta)!=null)render(delta);}
     public static void render(float delta){
         var mc=MinecraftClient.getInstance();
         var s=now(delta);if(s==null||program==null)return;

@@ -312,7 +312,7 @@ public final class CrimsonErase {
         }
     }
     /** The local player's camera is, as time jumps, where it shows whom it holds, and its arm in them, beside its user (in the first person they look at them). */
-    private static void view(Erase e,PlayerEntity user){
+    static void view(Erase e,PlayerEntity user){
         var c=BotandCamera.STATE;float pitch=MathHelper.clamp(e.lookPitch*VIEW_DOWN,VIEW_LEAST,VIEW_MOST);
         c.yaw=e.lookYaw;c.pitch=MathHelper.clamp(e.lookPitch,-80,80);
         if(c.firstPerson())return;
@@ -738,10 +738,12 @@ public final class CrimsonErase {
     private static float back(Erase e,float u){float from=e.released();return Float.isNaN(from)?0:smooth((u-from-VIEW_STAYS)/VIEW_BACK);}
     /** The one the local player's camera has a place for: the blow into their own back, or theirs (null: none). */
     private static Erase viewed(float delta){
-        var p=MinecraftClient.getInstance().player;if(p==null||ERASES.isEmpty())return null;
+        var p=MinecraftClient.getInstance().player;if(p==null)return null;
         for(var e:ERASES.values())if(e.back&&e.target==p.getId()&&!Float.isNaN(e.viewAt)&&(!Float.isNaN(e.viewYaw)||beside(e,e.since(delta))>0))return e;
-        return ERASES.get(p.getUuid());
+        return placed();
     }
+    /** The local player's own, or (2.242.0) the place their T gave them behind whoever struck into it (CrimsonCounter: seen as this one's), if that is the newer. */
+    private static Erase placed(){var e=own();var counter=CrimsonCounter.view(e==null?Float.MAX_VALUE:e.age(0));return counter==null?e:counter;}
     /** (a blow into a back) How much lower than the local player's eyes their camera looks from (blocks). */
     public static double cameraLow(float delta){
         var e=viewed(delta);return e==null||!e.back||e.viewShoulder==0?0:ROUND_LOW*beside(e,e.since(delta));
@@ -795,7 +797,7 @@ public final class CrimsonErase {
     }
     /** The local player's body, which the shift lock has just turned to the camera's way: held looking at whom it holds, and turning to that way once its arm is out of them. */
     public static void face(PlayerEntity p,float delta){
-        var e=own();if(e==null||!e.jumped()||e.undone||e.to.equals(e.from)&&!e.back)return;
+        var e=placed();if(e==null||!e.jumped()||e.undone||e.to.equals(e.from)&&!e.back)return;
         float from=e.released(),k=Float.isNaN(from)?1:1-smooth((e.since(delta)-from)/FACES);if(e.back)k*=smooth(e.seen(e.since(delta))/SETTLES);if(k<=0)return;
         float yaw=MathHelper.wrapDegrees(p.getYaw()+MathHelper.wrapDegrees(e.lookYaw-p.getYaw())*k);
         p.setYaw(yaw);p.setHeadYaw(yaw);p.setPitch(p.getPitch()+(e.lookPitch-p.getPitch())*k);
@@ -806,14 +808,14 @@ public final class CrimsonErase {
     public static Erase of(UUID id){return ERASES.get(id);}
     static Map<UUID,Erase> all(){return ERASES;}
     private static Erase own(){var p=MinecraftClient.getInstance().player;return p==null?null:ERASES.get(p.getUuid());}
-    /** Whether the local player's is on, from the time beginning to go until they are free again: they do nothing else (CombatClient.actionLocked). */
-    public static boolean localErasing(){var e=own();return e!=null&&!e.over()&&!e.undone;}
-    /** Whether it roots the local player where they stand now (from the jump until its arm is out). */
-    public static boolean localRooted(){var e=own();return e!=null&&!e.over()&&!e.undone&&e.jumped()&&Float.isNaN(e.tornAt);}
-    /** Whether the local player is on its arm, or about to be: their keys do nothing. */
-    public static boolean localHeld(){return holds!=null;}
-    /** Whether the local player's own feet are not theirs to move now: its user behind whom it holds, or the one it holds (BotandCamera.input). */
-    public static boolean movementLocked(){return localRooted()||localHeld();}
+    /** Whether the local player's is on, from the time beginning to go until they are free again: they do nothing else (CombatClient.actionLocked). (2.242.0) Or their T, or the second after it has failed. */
+    public static boolean localErasing(){var e=own();return e!=null&&!e.over()&&!e.undone||CrimsonCounter.localOn()||CrimsonCounter.localFailing();}
+    /** Whether it roots the local player where they stand now (from the jump until its arm is out). (2.242.0) Or their T does, from its press on. */
+    public static boolean localRooted(){var e=own();return e!=null&&!e.over()&&!e.undone&&e.jumped()&&Float.isNaN(e.tornAt)||CrimsonCounter.localOn();}
+    /** Whether the local player is on its arm, or about to be: their keys do nothing. (2.242.0) Or they struck into a T, and its hand is on its way down on them. */
+    public static boolean localHeld(){return holds!=null||CrimsonCounter.localHeld();}
+    /** Whether the local player's own feet are not theirs to move now: its user behind whom it holds, or the one it holds (BotandCamera.input). (2.242.0) Or one lying where a T threw them. */
+    public static boolean movementLocked(){return localRooted()||localHeld()||CrimsonCounter.localDown();}
     /** For the checks: this player's as "age,since the jump,stabbed,torn,over,target,what they did", or null. */
     public static String describe(UUID id,float delta){
         var e=ERASES.get(id);if(e==null)return null;

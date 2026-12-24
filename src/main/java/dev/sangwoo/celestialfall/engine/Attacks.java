@@ -85,7 +85,9 @@ public final class Attacks {
      * attack (the keys' concept every character follows: CLAUDE.md). What may be turned aside asks it of whoever a blow
      * comes from (KingCrimsonHeavy.bats).
      */
-    public static boolean great(net.minecraft.entity.LivingEntity by){int code=LAST.getOrDefault(by.getUuid(),0);return code==SkillKeys.G||code==SkillKeys.H;}
+    public static boolean great(net.minecraft.entity.LivingEntity by){int code=last(by);return code==SkillKeys.G||code==SkillKeys.H;}
+    /** (2.242.0) The key's code of the attack {@code by} began last (0: a basic attack, or none yet). */
+    public static int last(net.minecraft.entity.LivingEntity by){return LAST.getOrDefault(by.getUuid(),0);}
     /** What {@code p} was said to have begun did not begin after all: the one before it ({@code before}, null: none) is their last still. */
     private static void still(ServerPlayerEntity p,Integer before){if(before==null)LAST.remove(p.getUuid());else LAST.put(p.getUuid(),before);}
     /** A basic attack's press, taken (told of before it begins, as a skill's is: {@link #take}). */

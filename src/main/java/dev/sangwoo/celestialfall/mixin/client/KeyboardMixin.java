@@ -22,6 +22,8 @@ public abstract class KeyboardMixin {
         if(dev.sangwoo.celestialfall.client.stand.StandPresence.key(window,key,action,modifiers)){ci.cancel();return;}
         // (2.241.0) its E, held: the heavy blows (the other stands' rush)
         if(dev.sangwoo.celestialfall.client.stand.CrimsonHeavy.key(window,key,action,modifiers)){ci.cancel();return;}
+        // (2.242.0) its T, the counter foreseen
+        if(dev.sangwoo.celestialfall.client.stand.CrimsonCounter.key(window,key,action,modifiers)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.client.stand.StandRush.key(window,key,action,modifiers)){ci.cancel();return;}
         if(dev.sangwoo.celestialfall.client.stand.StandAttack.heavyKey(window,key,action,modifiers)){ci.cancel();return;}
         // (2.148.0) Gold Experience's R, the overdrive punch

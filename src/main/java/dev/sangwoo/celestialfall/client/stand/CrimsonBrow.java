@@ -21,7 +21,8 @@ import org.joml.Matrix4f;
  * half of it and lies between their hair's edge and their eyes: neither stands out over their head nor covers their eyes.
  * <p>
  * It comes out of the brow a block at a time from its middle outwards, each crimson and glowing as it does, its eyes last;
- * and goes the same way as the future is lost from sight. Everyone sees it.
+ * and goes the same way as the future is lost from sight. Everyone sees it. (2.242.0) Their T has it out as well, for the
+ * moment they wait for a blow to come ({@link CrimsonCounter#brow}).
  */
 public final class CrimsonBrow extends FeatureRenderer<AbstractClientPlayerEntity,PlayerEntityModel<AbstractClientPlayerEntity>> {
     /**
@@ -60,8 +61,13 @@ public final class CrimsonBrow extends FeatureRenderer<AbstractClientPlayerEntit
     }
 
     @Override public void render(MatrixStack matrices,VertexConsumerProvider buffers,int light,AbstractClientPlayerEntity player,float limbAngle,float limbDistance,float tickDelta,float animationProgress,float headYaw,float headPitch){
-        var s=CrimsonEpitaph.of(player.getUuid());if(s==null||player.isInvisible())return;
-        float age=s.age(tickDelta),over=s.over(tickDelta);if(over>=GONE)return;
+        if(player.isInvisible())return;
+        var s=CrimsonEpitaph.of(player.getUuid());float age=0,over=GONE,shine=0;
+        if(s!=null){age=s.age(tickDelta);over=s.over(tickDelta);}
+        // (2.242.0) and for their T (CrimsonCounter): out at once and burning as they foresee, gone as soon; if H has it out it burns all the same
+        var counter=CrimsonCounter.brow(player.getUuid(),tickDelta);
+        if(counter!=null){shine=counter[2];if(over>=0){age=counter[0];over=counter[1];}}
+        if(over>=GONE)return;
         // (over a helmet, should they wear one)
         float skin=player.getEquippedStack(EquipmentSlot.HEAD).isEmpty()?4.5f:5.05f;
         matrices.push();getContextModel().head.rotate(matrices);
@@ -75,7 +81,9 @@ public final class CrimsonBrow extends FeatureRenderer<AbstractClientPlayerEntit
                 // crimson and glowing as it comes and goes; its eyes flare as they open, and shine from then on
                 float hot=over>=0?1-Math.max(0,Math.min(1,go*1.4f-.4f)):1-Math.max(0,Math.min(1,(in-.6f)/2.4f));
                 int c=colour(at,row,col);float r=(c>>16&255)/255f,g=(c>>8&255)/255f,b=(c&255)/255f;
-                if(eye){float open=1-Math.max(0,Math.min(1,(age-EYES-.05f)/.3f));r+=(.95f-r)*open*.8f;g+=(1-g)*open*.8f;b+=(.85f-b)*open*.8f;if(over<0)hot=0;}
+                // (burning: its blocks redden, light and dark after one another, from its middle outwards)
+                hot=Math.max(hot,shine*(.34f+.3f*(float)Math.sin(age*7-order*5)));
+                if(eye){float open=Math.max(shine*.8f,1-Math.max(0,Math.min(1,(age-EYES-.05f)/.3f)));r+=(.95f-r)*open*.8f;g+=(1-g)*open*.8f;b+=(.85f-b)*open*.8f;if(over<0)hot=0;}
                 r+=(1-r)*hot*.92f;g+=(.12f-g)*hot*.92f;b+=(.25f-b)*hot*.92f;
                 float size=SIDE*.5f*Math.min(1,.35f+.65f*there),x=side*(col+.5f)*SIDE,y=-8+(row+.5f)*SIDE,z=-(skin+(at=='F'?FRAME:STANDS)*(over<0?CrimsonPunch.smooth(there):1));
                 block(to,m,n,x-size,y-size,z,x+size,y+size,-3.9f,r,g,b,eye||hot>.35f?LightmapTextureManager.MAX_LIGHT_COORDINATE:light,overlay);

@@ -70,6 +70,23 @@ class CrimsonEraseHudTest {
             assertNull(last,"over in the end");
         }
     }
+    /** (2.242.0) A blow caught in T, over two screens: half closed already as it begins, closed however late the word of the jump comes, open from then on. */
+    @Test void aBlowCaughtClosesAndOpensIt(){
+        float jumps=KingCrimsonRules.COUNTER_JUMP/20f;
+        assertNull(caught(-.01f,Float.NaN,Float.NaN));assertEquals(TIMES[HALF],caught(0,Float.NaN,Float.NaN).clip(),1e-6);
+        for(float t=jumps-.02f;t<2;t+=FRAME)assertEquals(SHUT,caught(t,Float.NaN,Float.NaN).clip(),1e-5,"closed, waiting, at "+t);
+        float[][] ways={{jumps,Float.NaN},{.5f,Float.NaN},{Float.NaN,.1f},{Float.NaN,.6f}};
+        for(float[] w:ways){
+            CrimsonEraseHud.Shown last=null;
+            for(float t=0;t<2.5f;t+=FRAME){
+                float since=Float.isNaN(w[0])||t<w[0]?Float.NaN:t-w[0],over=Float.isNaN(w[1])||t<w[1]?Float.NaN:w[1];
+                var s=caught(t,since,over);
+                if(s!=null&&last!=null){assertTrue(s.clip()-last.clip()<FRAME*1.3f+1e-4f&&s.clip()>=last.clip()-1e-5f,"from "+last.clip()+" to "+s.clip()+" at "+t);assertTrue(Math.abs(s.zoom()-last.zoom())<.02,"at "+t);}
+                last=s;
+            }
+            assertNull(last,"over in the end");
+        }
+    }
     @Test void everyFrameLiesBetweenTwoOfItsPictures(){
         assertArrayEquals(new float[]{0,1,0},between(0),1e-6f);assertArrayEquals(new float[]{TIMES.length-1,TIMES.length-1,0},between(OVER),0);
         float[] last=between(0);

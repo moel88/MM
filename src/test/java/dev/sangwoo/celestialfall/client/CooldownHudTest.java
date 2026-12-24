@@ -95,12 +95,15 @@ class CooldownHudTest {
         assertTrue(CooldownHud.shows(CooldownHud.HEAVY,"king_crimson"));
         assertTrue(CooldownHud.shows(CooldownHud.INHALE,"king_crimson"));
         assertTrue(CooldownHud.shows(CooldownHud.TIME_STOP,"king_crimson"));
+        // (2.242.0) and the Star Finger's its T's, the counter foreseen
+        assertTrue(CooldownHud.shows(CooldownHud.FINGER,"king_crimson"));
         for(int slot=0;slot<=CooldownHud.STONE_SEW;slot++)
-            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE&&slot!=CooldownHud.TIME_STOP)assertFalse(CooldownHud.shows(slot,"king_crimson"),"slot "+slot);
+            if(slot!=CooldownHud.DASH&&slot!=CooldownHud.EVADE&&slot!=CooldownHud.BARRAGE&&slot!=CooldownHud.HEAVY&&slot!=CooldownHud.INHALE&&slot!=CooldownHud.TIME_STOP&&slot!=CooldownHud.FINGER)assertFalse(CooldownHud.shows(slot,"king_crimson"),"slot "+slot);
         assertEquals("시간 삭제",CooldownHud.TIME_ERASED);
         assertEquals("분신",CooldownHud.CLONE_LEFT);
         assertEquals("연속 강타",CooldownHud.HEAVY_BLOWS);
         assertEquals("에피타프",CooldownHud.EPITAPH);
+        assertEquals("예지 반격",CooldownHud.FORESEEN);
     }
     @Test void theDashIsEveryones(){
         for(String stand:StandStats.ids())assertTrue(CooldownHud.shows(CooldownHud.DASH,stand),stand);

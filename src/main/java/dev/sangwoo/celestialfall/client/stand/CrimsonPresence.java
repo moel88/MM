@@ -144,6 +144,7 @@ public final class CrimsonPresence {
             if(s.at instanceof CrimsonPunch.Punch f)CrimsonPunch.drawn(f,delta,at,yaw,look.scale);
             else if(s.at instanceof CrimsonErase.Erase f)CrimsonErase.drawn(f,delta,at,yaw,look.scale);
             else if(s.at instanceof CrimsonHeavy.Heavy f)CrimsonHeavy.drawn(f,delta,at,yaw,look.scale);
+            else if(s.at instanceof CrimsonCounter.Counter f)CrimsonCounter.drawn(f,delta,at,yaw,look.scale);
             if(apart){s.puppet.phantoms.clear();CrimsonBodies.stand(p,s.puppet,at);continue;}
             if(c.frustum()!=null&&!c.frustum().isVisible(bounds(s.puppet)))continue;
             s.drawn=true;
@@ -164,7 +165,7 @@ public final class CrimsonPresence {
             }
             look.set(ghost);s.puppet.place(at,yaw);s.puppet.phantoms.addAll(kept);
         }
-        CrimsonErase.left(mc,c);CrimsonHeavy.left(mc,c);
+        CrimsonErase.left(mc,c);CrimsonHeavy.left(mc,c);CrimsonCounter.left(mc,c);
     }
     /** Its place beside one whose feet are at {@code feet}, facing {@code yaw} (StandPresence's: behind their right shoulder). */
     static Vec3d slot(Vec3d feet,float yaw){
@@ -286,18 +287,19 @@ public final class CrimsonPresence {
         static Vec3d slot(PlayerEntity p,float yaw){return CrimsonPresence.slot(p.getPos(),yaw);}
         /**
          * What its user's skill has it do at the moment {@code delta} of the tick, over what it did ({@code look}) and where
-         * it floats ({@link #shape}): the newest that shows of R tapped, R held and (2.241.0) E (never two together, but one
-         * may begin as another goes back). Returns which it is (null: none).
+         * it floats ({@link #shape}): the newest that shows of R tapped, R held, (2.241.0) E and (2.242.0) T (never two
+         * together, but one may begin as another goes back). Returns which it is (null: none).
          */
         Object acting(PlayerEntity p,float delta,KingCrimsonLook look){
             shape.clear();
             if(!out)return null;
-            var punch=CrimsonPunch.of(owner);var erase=CrimsonErase.of(owner);var heavy=CrimsonHeavy.of(owner);
-            float a=punch==null?Float.MAX_VALUE:punch.age(delta),b=erase==null?Float.MAX_VALUE:erase.age(delta),c=heavy==null?Float.MAX_VALUE:heavy.age(delta);
-            for(int i=0;i<3;i++){
-                float next=Math.min(a,Math.min(b,c));if(next==Float.MAX_VALUE)return null;
+            var punch=CrimsonPunch.of(owner);var erase=CrimsonErase.of(owner);var heavy=CrimsonHeavy.of(owner);var counter=CrimsonCounter.of(owner);
+            float a=punch==null?Float.MAX_VALUE:punch.age(delta),b=erase==null?Float.MAX_VALUE:erase.age(delta),c=heavy==null?Float.MAX_VALUE:heavy.age(delta),d=counter==null?Float.MAX_VALUE:counter.age(delta);
+            for(int i=0;i<4;i++){
+                float next=Math.min(Math.min(a,d),Math.min(b,c));if(next==Float.MAX_VALUE)return null;
                 if(a==next){if(CrimsonPunch.pose(punch,p,delta,look,shape))return punch;a=Float.MAX_VALUE;}
                 else if(b==next){if(CrimsonErase.pose(erase,p,delta,look,shape))return erase;b=Float.MAX_VALUE;}
+                else if(d==next){if(CrimsonCounter.pose(counter,p,delta,look,shape))return counter;d=Float.MAX_VALUE;}
                 else{if(CrimsonHeavy.pose(heavy,p,delta,look,shape))return heavy;c=Float.MAX_VALUE;}
             }
             return null;
@@ -321,10 +323,10 @@ public final class CrimsonPresence {
                 CrimsonFigure.acting(look,1-over,puppet.phantoms);
                 if(look.act>=0)look.glow*=1+look.go*(1-over)*CrimsonIdle.flare(look.act,look.into);
             }
-            // its aura's clock: broken as it erases time itself, in an act or for its user's R (which breaks theirs too)
-            userCut=doing instanceof CrimsonErase.Erase e?e.cut(delta):doing instanceof CrimsonHeavy.Heavy h?CrimsonHeavy.since(h,delta):KingCrimsonLook.NEVER;
+            // its aura's clock: broken as it erases time itself, in an act or for its user's R (which breaks theirs too; E and T as well)
+            userCut=doing instanceof CrimsonErase.Erase e?e.cut(delta):doing instanceof CrimsonHeavy.Heavy h?CrimsonHeavy.since(h,delta):doing instanceof CrimsonCounter.Counter t?CrimsonCounter.cut(t,delta):KingCrimsonLook.NEVER;
             look.cut=cut(now,look,userCut);
-            if(doing!=null)look.glow=Math.max(look.glow,look.out*(1+(doing instanceof CrimsonPunch.Punch f?CrimsonPunch.glow(f,f.age(delta)):doing instanceof CrimsonHeavy.Heavy h?CrimsonHeavy.glow(h,h.age(delta)):CrimsonErase.glow((CrimsonErase.Erase)doing,delta))));
+            if(doing!=null)look.glow=Math.max(look.glow,look.out*(1+(doing instanceof CrimsonPunch.Punch f?CrimsonPunch.glow(f,f.age(delta)):doing instanceof CrimsonHeavy.Heavy h?CrimsonHeavy.glow(h,h.age(delta)):doing instanceof CrimsonCounter.Counter t?CrimsonCounter.glow(t,delta):CrimsonErase.glow((CrimsonErase.Erase)doing,delta))));
             float yawNow=(float)follow.yaw(delta);
             double vx=follow.vx(delta),vz=follow.vz(delta),r=Math.toRadians(yawNow),fx=-Math.sin(r),fz=Math.cos(r);
             look.lean=StonePresence.lean(vx*fx+vz*fz)*look.out*calm;

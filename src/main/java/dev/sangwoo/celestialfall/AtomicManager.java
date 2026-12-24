@@ -23,7 +23,7 @@ public final class AtomicManager {
     /** (2.160.0) {@code delta}: how far behind the server's clock its presser's ran (engine.Rewind.delta; -1 untimed): its column judges them where they saw them. */
     private record Cast(UUID id,UUID caster,ServerWorld world,Vec3d origin,float yaw,long start,
                         double visualRadius,double damage,Set<UUID> viewers,Set<UUID> held,long delta) {}
-    private static final RegistryKey<DamageType> ATOMIC_DAMAGE=RegistryKey.of(RegistryKeys.DAMAGE_TYPE,new Identifier("celestialfall","atomic"));
+    public static final RegistryKey<DamageType> ATOMIC_DAMAGE=RegistryKey.of(RegistryKeys.DAMAGE_TYPE,new Identifier("celestialfall","atomic"));
     private static final List<Cast> ACTIVE=new ArrayList<>();
     private static final Map<UUID,Long> COOLDOWNS=new HashMap<>();
     private AtomicManager() {}

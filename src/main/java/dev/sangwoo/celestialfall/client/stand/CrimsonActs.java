@@ -67,9 +67,9 @@ final class CrimsonActs {
     static final Kept STAR=new Kept("StandAttack","USERS"),GOLD=new Kept("GoldCombo","USERS"),DIAMOND=new Kept("DiamondCombo","USERS"),STONE=new Kept("StoneCombo","USERS"),
         RUSH=new Kept("StandRush","RUSHES"),INHALE=new Kept("StandInhale","INHALES"),OVER=new Kept("GoldPunch","PUNCHES"),LIFE=new Kept("GoldLife","LIVES"),HEAL=new Kept("GoldHeal","HEALS"),
         RETURN=new Kept("DiamondPunch","PUNCHES"),BLOOD=new Kept("DiamondBlood","SPLASHES"),THREAD=new Kept("StonePunch","PUNCHES"),SEVER=new Kept("StoneSever","CASTS"),SEW=new Kept("StoneBody","SEWINGS"),
-        HOLE=new Kept("CrimsonPunch","PUNCHES"),HEAVY=new Kept("CrimsonHeavy","HEAVIES"),STOP=new Kept("StandTimeStop","STOPS"),TREE=new Kept("GoldTree","TREES"),SMASH=new Kept("DiamondBreak","SMASHES"),
+        HOLE=new Kept("CrimsonPunch","PUNCHES"),HEAVY=new Kept("CrimsonHeavy","HEAVIES"),FORESEEN=new Kept("CrimsonCounter","COUNTERS"),STOP=new Kept("StandTimeStop","STOPS"),TREE=new Kept("GoldTree","TREES"),SMASH=new Kept("DiamondBreak","SMASHES"),
         GOLD_BEAT=new Kept("GoldBeatdown","BEATS"),DIAMOND_BEAT=new Kept("DiamondBeatdown","BEATS"),STONE_BEAT=new Kept("StoneBeatdown","BEATS");
-    static final List<Kept> ALL=List.of(STAR,GOLD,DIAMOND,STONE,RUSH,INHALE,OVER,LIFE,HEAL,RETURN,BLOOD,THREAD,SEVER,SEW,HOLE,HEAVY,STOP,TREE,SMASH,GOLD_BEAT,DIAMOND_BEAT,STONE_BEAT);
+    static final List<Kept> ALL=List.of(STAR,GOLD,DIAMOND,STONE,RUSH,INHALE,OVER,LIFE,HEAL,RETURN,BLOOD,THREAD,SEVER,SEW,HOLE,HEAVY,FORESEEN,STOP,TREE,SMASH,GOLD_BEAT,DIAMOND_BEAT,STONE_BEAT);
     private static Map<Kept,Map<UUID,Object>> maps;private static boolean failed;
     @SuppressWarnings("unchecked")
     private static Map<UUID,Object> map(Kept k){
@@ -138,6 +138,8 @@ final class CrimsonActs {
             return o;
         }));
         skill(Who.CRIMSON,SkillKeys.R,line(HOLE,KingCrimsonRules.PUNCH_LENGTH,(a,r,g)->new CrimsonPunch.Punch(a.at,0,r,a.yaw,Float.NaN,a.seed())));
+        // (2.242.0) and its counter: it foresees as long as it may (that a blow will be caught nobody can say)
+        skill(Who.CRIMSON,SkillKeys.T,line(FORESEEN,KingCrimsonRules.COUNTER_WINDOW,(a,r,g)->CrimsonCounter.foreseen(a.at,r,a.seed(),a.feet,a.yaw)));
         // Kageno, X Chara's knife (the hack off), Lee So-sang
         cut(Who.KAGENO,SkillKeys.E,KagenoRules.E,0);cut(Who.KAGENO,SkillKeys.R,KagenoRules.R,0);cut(Who.KAGENO,SkillKeys.T,KagenoRules.T,0);cut(Who.KAGENO,SkillKeys.Y,KagenoRules.Y,0);
         cut(Who.XCHARA,SkillKeys.E,XCharaCombo.SKILL,XCharaCombo.CUTTER);cut(Who.XCHARA,SkillKeys.R,XCharaCombo.SKILL,XCharaCombo.JAB);

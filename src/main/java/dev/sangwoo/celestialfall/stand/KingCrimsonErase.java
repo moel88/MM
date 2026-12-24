@@ -123,27 +123,27 @@ public final class KingCrimsonErase {
         if(CASTS.isEmpty()||e==null)return null;
         var s=CASTS.get(e.getUuid());return s==null||s.phase==0||s.world!=e.getWorld()?null:s;
     }
-    /** Whether this player's R held is on now, from the time beginning to be erased until its user is free again: they can do nothing else (CombatManager). */
-    public static boolean erasing(LivingEntity e){return on(e)!=null;}
-    /** Whether this one is outside of the time they erase now: nothing reaches them (CombatManager.evading). */
-    public static boolean outside(LivingEntity e){var s=on(e);return s!=null&&s.phase==1;}
+    /** Whether this player's R held is on now, from the time beginning to be erased until its user is free again ((2.242.0) or their T: KingCrimsonCounter): they can do nothing else (CombatManager). */
+    public static boolean erasing(LivingEntity e){return on(e)!=null||KingCrimsonCounter.on(e);}
+    /** Whether this one is outside of the time they erase now ((2.242.0) R's or T's): nothing reaches them (CombatManager.evading). */
+    public static boolean outside(LivingEntity e){var s=on(e);return s!=null&&s.phase==1||KingCrimsonCounter.outside(e);}
     /** Whether it roots its user where they stand now (from the jump until its arm is out). */
     public static boolean rooted(LivingEntity e){var s=on(e);return s!=null&&(s.phase==2||s.phase==3);}
-    /** Whether King Crimson has {@code e} now: time jumped for them, its arm about to go through them, or in them (no evasive gets them off it: a grab). */
+    /** Whether King Crimson has {@code e} now: time jumped for them, its arm about to go through them, or in them (no evasive gets them off it: a grab); (2.242.0) or its hand is about to come down on them (T: KingCrimsonCounter). */
     public static boolean held(LivingEntity e){
-        if(CASTS.isEmpty()||e==null||e.getWorld().isClient)return false;
+        if(e==null||e.getWorld().isClient)return false;
         for(var s:CASTS.values())if((s.phase==2||s.phase==3)&&s.target==e)return true;
-        return false;
+        return KingCrimsonCounter.held(e);
     }
 
     /** Whether it may take {@code e} at all (not a merchant, a tree, a fly, one in vanilla mode; the PvP rule). */
-    private static boolean takes(ServerPlayerEntity p,LivingEntity e){
+    static boolean takes(ServerPlayerEntity p,LivingEntity e){
         if(e==p||!e.isAlive()||e.isSpectator()||!e.canHit())return false;
         if(e instanceof dev.sangwoo.celestialfall.commerce.MerchantEntity||e instanceof GoldTreeEntity||e instanceof GoldFlyEntity)return false;
         return !(e instanceof PlayerEntity q)||!dev.sangwoo.celestialfall.map.VanillaMode.on(q)&&p.shouldDamagePlayer(q);
     }
     /** Whether something else has {@code e} where it is (a cutscene, another's grab, stopped time): the time is not erased for them. */
-    private static boolean caught(LivingEntity e){
+    static boolean caught(LivingEntity e){
         return XCharaPull.caught(e)||CrazyDiamondPunch.held(e)||StoneFreeLasso.caught(e)||held(e)||e instanceof PlayerEntity q&&CombatManager.cinematic(q);
     }
     /** Whom {@code p} looks at: nearest their line, a nearer one before one behind it, in sight; where they stood at {@code then} (GoldRewind). Null: no one. */
@@ -172,7 +172,7 @@ public final class KingCrimsonErase {
         return true;
     }
     /** The way {@code e}'s body faces (as {@link #jump} has it). */
-    private static float faces(LivingEntity e){return MathHelper.wrapDegrees(e instanceof PlayerEntity||e instanceof TrainingDummyEntity?e.getYaw():e.getBodyYaw());}
+    static float faces(LivingEntity e){return MathHelper.wrapDegrees(e instanceof PlayerEntity||e instanceof TrainingDummyEntity?e.getYaw():e.getBodyYaw());}
     /**
      * (2.240.0) A basic attack of {@code p}'s into the back of the one with the entity id {@code id}, whom their Epitaph, on
      * now, has caught ({@link KingCrimsonRules#strikesBack}; where they stood as its presser, whose clock was at {@code
@@ -191,7 +191,7 @@ public final class KingCrimsonErase {
         s.back=true;s.target=e;s.act=NOTHING;s.own=e instanceof ServerPlayerEntity&&!(e instanceof BossPlayer);
         s.start=s.jumps=s.jumped=KingCrimsonRules.stabs(now,pressed)-STAB_AFTER;
         s.from=s.to=p.getPos();s.fromYaw=MathHelper.wrapDegrees(p.getYaw());s.yaw=faces(e);
-        s.spot=KingCrimsonClone.away(e)?e.getPos():ground(s,e,e.getPos());
+        s.spot=KingCrimsonClone.away(e)?e.getPos():ground(s.world,e,e.getPos());
         beside(s);
         s.phase=2;
         p.clearActiveItem();if(p.currentScreenHandler!=p.playerScreenHandler)p.closeHandledScreen();
@@ -204,7 +204,7 @@ public final class KingCrimsonErase {
     private static void beside(Cast s){
         Vec3d f=Vec3d.fromPolar(0,s.yaw);double least=Double.MAX_VALUE;
         for(double[] o:PLACES){
-            var at=at(s,s.spot,f,o);if(at==null)continue;
+            var at=at(s.world,s.user,s.target.getHeight(),s.spot,f,o);if(at==null)continue;
             double far=at.squaredDistanceTo(s.from);if(far>=least)continue;
             least=far;s.to=at;
         }
@@ -266,7 +266,7 @@ public final class KingCrimsonErase {
         s.own=e instanceof ServerPlayerEntity&&!(e instanceof BossPlayer);
         s.yaw=faces(e);
         Vec3d stood=e.getPos();float faced=s.yaw;
-        s.spot=ground(s,e,stood);
+        s.spot=ground(s.world,e,stood);
         // (2.236.0) but King Crimson's own clone of its user: it does nothing and is moved nowhere, and its arm strikes it (KingCrimsonClone.takes)
         boolean clone=KingCrimsonClone.away(e);
         if(clone)s.spot=stood;else act(s,now);
@@ -294,8 +294,8 @@ public final class KingCrimsonErase {
         e.refreshPositionAndAngles(at.x,at.y,at.z,yaw,e.getPitch());e.setHeadYaw(yaw);e.setBodyYaw(yaw);
     }
     /** The ground under {@code at} for {@code e} (a few blocks down at most, a step up), or {@code at} itself if there is none. */
-    private static Vec3d ground(Cast s,LivingEntity e,Vec3d at){
-        double y=SlamGround.floor(s.world,e,at.x,at.z,at.y+.6,at.y-4);
+    static Vec3d ground(ServerWorld world,LivingEntity e,Vec3d at){
+        double y=SlamGround.floor(world,e,at.x,at.z,at.y+.6,at.y-4);
         return Double.isNaN(y)?at:new Vec3d(at.x,y,at.z);
     }
     /** One of what they can do, each as likely as the others: a skill of theirs, a way gone, a guard put up. */
@@ -307,9 +307,11 @@ public final class KingCrimsonErase {
     /** One of their stand's or character's own skills that is ready (E, R or T, or with none of those Y; no ultimate) is used, as if they had pressed its key. */
     private static boolean uses(Cast s,LivingEntity e,long now){
         if(!(e instanceof ServerPlayerEntity v)||e instanceof BossPlayer||CombatManager.actionLocked(v))return false;
-        List<Integer> keys=new ArrayList<>(List.of(SkillKeys.E,SkillKeys.R,SkillKeys.T));Collections.shuffle(keys,RANDOM);
-        // (2.236.0: not King Crimson's own Y, which would have them out of the time erased for them)
-        if(!StandManager.kingCrimson(v))keys.add(SkillKeys.Y);
+        // (2.236.0: not King Crimson's own Y, which would have them out of the time erased for them; 2.242.0: nor its T, which
+        // would catch the very arm that comes for them)
+        boolean crimson=StandManager.kingCrimson(v);
+        List<Integer> keys=new ArrayList<>(crimson?List.of(SkillKeys.E,SkillKeys.R):List.of(SkillKeys.E,SkillKeys.R,SkillKeys.T));Collections.shuffle(keys,RANDOM);
+        if(!crimson)keys.add(SkillKeys.Y);
         for(int code:keys){
             var skill=Attacks.skill(v,code);
             if(skill==null)continue;
@@ -330,7 +332,7 @@ public final class KingCrimsonErase {
             double a=from+Math.PI*2*(i*7%16)/16;
             Vec3d at=walks(s,e,start,Math.cos(a),Math.sin(a),far);
             if(at==null)continue;
-            if(behind(s,at,s.yaw)!=null){s.spot=at;return true;}
+            if(behind(s.world,s.user,e.getHeight(),at,s.yaw)!=null){s.spot=at;return true;}
             if(second==null)second=at;
         }
         if(second==null)return false;
@@ -356,33 +358,42 @@ public final class KingCrimsonErase {
     }
     /** Its user's place behind them, and the way they face for there to be one (turned as little as it takes), and the way its user looks from it: at them. */
     private static void place(Cast s){
-        s.to=s.from;
+        var at=place(s.user,s.target,s.spot,s.yaw,s.from);
+        s.to=at.to;s.yaw=at.yaw;s.lookYaw=at.lookYaw;s.lookPitch=at.lookPitch;
+    }
+    /** Where the user of either (R held, (2.242.0) T) stands behind whom it is for: their place, the way those face then, and the way its user looks from it. */
+    record Place(Vec3d to,float yaw,float lookYaw,float lookPitch){}
+    /** That place for {@code p} behind {@code e} standing at {@code spot} the way {@code yaw}; {@code from}, where they are, if there is room for none. */
+    static Place place(ServerPlayerEntity p,LivingEntity e,Vec3d spot,float yaw,Vec3d from){
+        Vec3d to=from;
         for(float turn:TURNS){
-            var at=behind(s,s.spot,s.yaw+turn);
+            var at=behind(p.getServerWorld(),p,e.getHeight(),spot,yaw+turn);
             if(at==null)continue;
-            s.to=at;s.yaw=MathHelper.wrapDegrees(s.yaw+turn);break;
+            to=at;yaw=MathHelper.wrapDegrees(yaw+turn);break;
         }
-        turnsTo(s);
+        float[] looks=gaze(p,e,spot,yaw,to);
+        return new Place(to,yaw,looks[0],looks[1]);
     }
     /** The way its user looks from their place: at whom it is for. */
-    private static void turnsTo(Cast s){
-        var p=s.user;double dx=s.spot.x-s.to.x,dz=s.spot.z-s.to.z,flat=Math.hypot(dx,dz);
-        s.lookYaw=flat<1e-3?s.yaw:MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(-dx,dz)));
-        double dy=s.spot.y+s.target.getHeight()*.62-(s.to.y+p.getStandingEyeHeight());
-        s.lookPitch=(float)MathHelper.clamp(-Math.toDegrees(Math.atan2(dy,Math.max(.5,flat))),-30,30);
+    private static void turnsTo(Cast s){float[] looks=gaze(s.user,s.target,s.spot,s.yaw,s.to);s.lookYaw=looks[0];s.lookPitch=looks[1];}
+    /** The way {@code p} looks from {@code to} at {@code e} standing at {@code spot} (right on top of them: the way {@code yaw}): {yaw, pitch}. */
+    private static float[] gaze(ServerPlayerEntity p,LivingEntity e,Vec3d spot,float yaw,Vec3d to){
+        double dx=spot.x-to.x,dz=spot.z-to.z,flat=Math.hypot(dx,dz),dy=spot.y+e.getHeight()*.62-(to.y+p.getStandingEyeHeight());
+        return new float[]{flat<1e-3?yaw:MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(-dx,dz))),
+            (float)MathHelper.clamp(-Math.toDegrees(Math.atan2(dy,Math.max(.5,flat))),-30,30)};
     }
-    /** A place for its user behind one standing at {@code spot} the way {@code yaw}, on the ground about as high and in sight of them, or null. */
-    private static Vec3d behind(Cast s,Vec3d spot,float yaw){
+    /** A place for {@code p} behind one {@code high} blocks tall standing at {@code spot} the way {@code yaw}, on the ground about as high and in sight of them, or null. */
+    private static Vec3d behind(ServerWorld world,ServerPlayerEntity p,double high,Vec3d spot,float yaw){
         Vec3d f=Vec3d.fromPolar(0,yaw);
-        for(double[] o:PLACES){var at=at(s,spot,f,o);if(at!=null)return at;}
+        for(double[] o:PLACES){var at=at(world,p,high,spot,f,o);if(at!=null)return at;}
         return null;
     }
-    /** The place {@code o} (one of PLACES) behind one standing at {@code spot} facing {@code f}, on the ground about as high and in sight of them, or null: no room there. */
-    private static Vec3d at(Cast s,Vec3d spot,Vec3d f,double[] o){
-        var p=s.user;double x=spot.x-f.x*o[0]+f.z*o[1],z=spot.z-f.z*o[0]-f.x*o[1],y=SlamGround.floor(s.world,p,x,z,spot.y+1.1,spot.y-2.6);
+    /** The place {@code o} (one of PLACES) behind one {@code high} blocks tall standing at {@code spot} facing {@code f}, on the ground about as high and in sight of them, or null: no room there. */
+    private static Vec3d at(ServerWorld world,ServerPlayerEntity p,double high,Vec3d spot,Vec3d f,double[] o){
+        double x=spot.x-f.x*o[0]+f.z*o[1],z=spot.z-f.z*o[0]-f.x*o[1],y=SlamGround.floor(world,p,x,z,spot.y+1.1,spot.y-2.6);
         if(Double.isNaN(y))return null;
         Vec3d at=new Vec3d(x,y,z);
-        return clear(s.world,p,at.add(0,p.getStandingEyeHeight(),0),spot.add(0,s.target.getHeight()*.6,0))&&clear(s.world,p,at.add(0,.6,0),spot.add(0,.6,0))?at:null;
+        return clear(world,p,at.add(0,p.getStandingEyeHeight(),0),spot.add(0,high*.6,0))&&clear(world,p,at.add(0,.6,0),spot.add(0,.6,0))?at:null;
     }
     private static boolean clear(ServerWorld world,ServerPlayerEntity p,Vec3d a,Vec3d b){
         return world.raycast(new RaycastContext(a,b,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p)).getType()==HitResult.Type.MISS;
@@ -393,12 +404,13 @@ public final class KingCrimsonErase {
     /** Where whom it has is due {@code now}: where time left them, and off their feet once its arm is through them (not one struck in the back: they go down on their knees). */
     private static Vec3d due(Cast s,long now){return s.stabbed==NEVER||s.back?s.spot:s.spot.add(0,LIFT*lifted(now-s.stabbed),0);}
     /** Whom it has is kept there this tick: here, unless they are a player (their own client keeps them: client CrimsonErase.drive). */
-    private static void keep(Cast s,long now){
-        var e=s.target;e.fallDistance=0;
-        if(s.own)return;
-        e.move(MovementType.SELF,due(s,now).subtract(e.getPos()));
+    private static void keep(Cast s,long now){if(s.own)s.target.fallDistance=0;else keep(s.target,due(s,now),s.yaw);}
+    /** One that is no player with a client of its own is kept at {@code due} the way {@code yaw} this tick. */
+    static void keep(LivingEntity e,Vec3d due,float yaw){
+        e.fallDistance=0;
+        e.move(MovementType.SELF,due.subtract(e.getPos()));
         e.setVelocity(Vec3d.ZERO);e.velocityModified=true;
-        e.setYaw(s.yaw);e.setBodyYaw(s.yaw);
+        e.setYaw(yaw);e.setBodyYaw(yaw);
         if(e instanceof MobEntity mob){mob.getNavigation().stop();mob.setTarget(null);}
     }
     /** Its arm goes through them from behind. */

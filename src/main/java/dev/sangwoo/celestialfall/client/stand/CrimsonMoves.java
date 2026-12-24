@@ -30,11 +30,14 @@ import static dev.sangwoo.celestialfall.stand.KingCrimsonStance.*;
  * than any, and waits there trembling.</li>
  * <li>HEAVY_CUT (from the moment that one lands on): the time of the blow itself is gone. It is through already, at the end
  * of the deepest lunge, and comes back from there.</li>
+ * <li>COUNTER (2.242.0: T, {@link CrimsonCounter}): its fist goes to its own brow and waits there, the Epitaph over it.</li>
+ * <li>COUNTER_CHOP (from the moment time jumps on): behind them already, its right arm up over them; its hand comes down on
+ * the nape of their neck, all of its body after it, stays there a moment and goes back.</li>
  * </ul>
  */
 final class CrimsonMoves {
-    static final int PUNCH=0,ERASE=1,IMPALE=2,BACKSTAB=3,HEAVY=4,HEAVY_CUT=5;
-    static final String[] NAMES={"punch","erase","impale","backstab","heavy","heavy_cut"};
+    static final int PUNCH=0,ERASE=1,IMPALE=2,BACKSTAB=3,HEAVY=4,HEAVY_CUT=5,COUNTER=6,COUNTER_CHOP=7;
+    static final String[] NAMES={"punch","erase","impale","backstab","heavy","heavy_cut","counter","counter_chop"};
     /** PUNCH (seconds): wound up, the blow begins, its fist meets them (the server's), all the way through, it begins to come out, torn out, at rest again (the server's end). */
     static final float WOUND=.24f,GOES=.455f,MEETS=KingCrimsonRules.PUNCH_CONTACT/20f,THRU=.62f,LEAVES=.75f,TORN=.87f,HOME=KingCrimsonRules.PUNCH_LENGTH/20f;
     /** ERASE (seconds): gathered, burst open, and at rest again (seen only if time never jumped). */
@@ -46,8 +49,10 @@ final class CrimsonMoves {
     static final float STRIKES=.095f,HOLDS=.11f,WAITS=.6f;
     /** HEAVY_CUT (seconds from the cut): it begins to come back, it is at rest again (the server's end). */
     static final float STAYS=.26f,RESTS=(KingCrimsonRules.HEAVY_LENGTH-KingCrimsonRules.heavyAt(KingCrimsonRules.HEAVY_CUT))/20f;
+    /** COUNTER (seconds from the press): its fist is at its brow; it waits there this long at the most to be told of a blow. COUNTER_CHOP (seconds from the jump): its hand comes down on them (the server's); it is at rest again. */
+    static final float SEES=.16f,WATCHES=1.1f,CHOPS=(KingCrimsonRules.COUNTER_CHOP-KingCrimsonRules.COUNTER_JUMP)/20f,CHOPPED=CHOPS+.4f;
     /** How long each lasts (seconds). */
-    static final float[] LENGTHS={HOME,CLOSED,REST,REST,lands(KingCrimsonRules.HEAVY_CUT)+WAITS,RESTS};
+    static final float[] LENGTHS={HOME,CLOSED,REST,REST,lands(KingCrimsonRules.HEAVY_CUT)+WAITS,RESTS,WATCHES,CHOPPED};
     /** How fast its fist trembles wound up, and its arm holding them up (a second). */
     static final double TREMBLE=11,STRAIN=7.5;
     /** How far of its arm (blocks, from its knuckles back) is through whom it strikes: the middle of them is that far behind its knuckles. */
@@ -67,6 +72,8 @@ final class CrimsonMoves {
                 k(TORN_OUT,RIP,1.06f,.012f),k(TORN_OUT+.16f,RIP,.97f,.03f),k(REST-.06f,IDLE,1,.04f));
             case HEAVY->heavy();
             case HEAVY_CUT->List.of(k(0,LAST_THROUGH,1.03f,0),k(.08f,LAST_THROUGH,1.07f,.004f),k(STAYS,LAST_THROUGH,1,.02f),k(RESTS-.05f,IDLE,1,.03f));
+            case COUNTER->List.of(k(0,IDLE,1,0),k(SEES,BROW,1.03f,.02f),k(.34f,BROW,1,.03f),k(WATCHES-.05f,BROW,1,.03f));
+            case COUNTER_CHOP->List.of(k(0,CHOP_UP,.96f,0),k(CHOPS-STRIKES,CHOP_UP,1.07f,.01f),k(CHOPS+.004f,CHOP,.98f,.002f),k(CHOPS+.045f,CHOP,1.06f,.003f),k(CHOPS+.16f,CHOP,1,.01f),k(CHOPPED-.05f,IDLE,1,.04f));
             default->List.of(k(0,COIL,1,0),k(STABS-.1f,COIL,1.06f,.002f),k(STABS-.05f,THRUST,1,.002f),k(STABS+.02f,HELD,1.03f,.004f),k(STABS+.25f,HELD,1,.02f),
                 k(DEEPER-.06f,HELD,.97f,.02f),k(DEEPER+.06f,DEEP,1.06f,.012f),k(DEEPER+.4f,DEEP,1,.03f),k(OUT,DEEP,.98f,.01f),
                 k(TORN_OUT,RIP,1.06f,.012f),k(TORN_OUT+.16f,RIP,.97f,.03f),k(REST-.06f,IDLE,1,.04f));

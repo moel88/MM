@@ -56,6 +56,17 @@ package dev.sangwoo.celestialfall.stand;
  * off already in the very moment after it was still wound up. What comes at its user from far off meanwhile, from the front,
  * its fists knock out of the way. When each lands, that a tap is one blow, how far they are thrown, and what is far off and
  * in front, and that an ultimate or an area attack (G, H) is not to be knocked away are mine.
+ * <p>
+ * <b>T</b>, the counter foreseen (2.242.0, user request: "2번으로 가자", of four I had offered: for 0.6 seconds the Epitaph on
+ * its user's forehead shines, and a blow that comes then does no harm, for its time is erased, and King Crimson is behind
+ * its striker already, its hand coming down on the nape of their neck; asked and answered: every attack, "전부, 궁극기까지",
+ * whoever it strikes "바닥에 엎어져 1초 기절", the picture of time flying away on both their screens, "피해 20 쿨타임 40초"; and
+ * right after: "그대신 반격기 실패하면 1초 80% 둔화에 스킬 사용 못 함 그리고 매우 강력한 궁극기는 반격 못 함 아케노 G H와 이소상 G같은
+ * 것들", "가드 대시도 안되게", "평타도"). {@link KingCrimsonCounter} has all of it: COUNTER_WINDOW ticks from the press it catches
+ * the first blow of another's; COUNTER_JUMP ticks on time jumps, and COUNTER_CHOP ticks on its hand comes down. With none
+ * caught, or struck by one of those it cannot turn aside, its user can do nothing but walk slowly for COUNTER_FAIL ticks.
+ * That its user stands still meanwhile, which other great ultimates count as those of the user's words, how long each of its
+ * steps is, and that bosses, who see it, hold back from it are mine.
  */
 public final class KingCrimsonRules {
     private KingCrimsonRules(){}
@@ -301,4 +312,25 @@ public final class KingCrimsonRules {
         double s=(-xw-Math.sqrt(Math.max(0,xw*xw-ww*(xx-HEAVY_NEAR*HEAVY_NEAR))))/ww;
         return s<=1?Math.max(0,s):Double.NaN;
     }
+
+    // ───────────────────────────── T: the counter foreseen ─────────────────────────────
+
+    /** From the press: for how long it catches a blow (the 0.6 seconds its user was told), and T's cooldown from its end, whatever came of it (the user's forty seconds) (ticks). */
+    public static final int COUNTER_WINDOW=12,COUNTER_COOLDOWN=800;
+    public static long counterReady(long end){return end+COUNTER_COOLDOWN;}
+    /**
+     * From the blow caught: time jumps, its striker with King Crimson and its user behind them (COUNTER_JUMP: as the picture
+     * both see has closed over); its hand comes down on the nape of their neck (COUNTER_CHOP: as that picture is torn away,
+     * so that both see it come down); from there: its user is free to go on (COUNTER_FREE: E or R after it reaches them
+     * before they are up) (ticks).
+     */
+    public static final int COUNTER_JUMP=4,COUNTER_CHOP=10,COUNTER_FREE=4;
+    /** What its hand deals (the user's twenty), and for how long whom it strikes lies on the ground and can do nothing (the user's second: ticks). */
+    public static final float COUNTER_DAMAGE=20;
+    public static final int COUNTER_DOWN=20;
+    /** With no blow caught, or struck by one it cannot turn aside: for how long its user can do nothing but walk, and how much slower (the user's second, and 80%). */
+    public static final int COUNTER_FAIL=20;
+    public static final double COUNTER_FAIL_SLOW=.8;
+    /** How long it is on before a boss, whose mind is quicker than any hand, takes it in and holds back from it (ticks: a blow already begun then comes). */
+    public static final int COUNTER_READ=3;
 }

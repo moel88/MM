@@ -228,8 +228,10 @@ public final class CooldownHud {
         if(!diamond)dev.sangwoo.celestialfall.client.stand.DiamondBlood.forget(p.getUuid());
         // (2.205.0) and Stone Free's T's, the thread it cuts an arm or a leg off with ('절단'): from when its cast is over (the part cut, no one met, or its thread snapped)
         if(!stone)dev.sangwoo.celestialfall.client.stand.StoneSever.forget(p.getUuid());
-        long finger=star?dev.sangwoo.celestialfall.client.stand.StandAttack.fingerReady(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldLife.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondBlood.splashReady(p.getUuid()):stone?dev.sangwoo.celestialfall.client.stand.StoneSever.ready(p.getUuid()):0;
-        if(finger!=fingerSeen){show(FINGER,gold?LIFE:diamond?BLOOD_SPLASH:stone?STONE_SEVER:fingerName(),finger-time,gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.LIFE_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.SPLASH_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.SEVER_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.FINGER_COOLDOWN,now);fingerSeen=finger;}
+        // (2.242.0) and King Crimson's T's, the counter foreseen ('예지 반격'): from when it is over, whether a blow came or not
+        if(!crimson)dev.sangwoo.celestialfall.client.stand.CrimsonCounter.forget(p.getUuid());
+        long finger=crimson?dev.sangwoo.celestialfall.client.stand.CrimsonCounter.ready(p.getUuid()):star?dev.sangwoo.celestialfall.client.stand.StandAttack.fingerReady(p.getUuid()):gold?dev.sangwoo.celestialfall.client.stand.GoldLife.ready(p.getUuid()):diamond?dev.sangwoo.celestialfall.client.stand.DiamondBlood.splashReady(p.getUuid()):stone?dev.sangwoo.celestialfall.client.stand.StoneSever.ready(p.getUuid()):0;
+        if(finger!=fingerSeen){show(FINGER,crimson?FORESEEN:gold?LIFE:diamond?BLOOD_SPLASH:stone?STONE_SEVER:fingerName(),finger-time,crimson?dev.sangwoo.celestialfall.stand.KingCrimsonRules.COUNTER_COOLDOWN:gold?dev.sangwoo.celestialfall.stand.GoldExperienceRules.LIFE_COOLDOWN:diamond?dev.sangwoo.celestialfall.stand.CrazyDiamondRules.SPLASH_COOLDOWN:stone?dev.sangwoo.celestialfall.stand.StoneFreeRules.SEVER_COOLDOWN:dev.sangwoo.celestialfall.stand.StarPlatinumRules.FINGER_COOLDOWN,now);fingerSeen=finger;}
         // (2.173.0) its bottle, from when it is over; the wait between its shards' throws while it is open
         long bottle=diamond?dev.sangwoo.celestialfall.client.stand.DiamondBlood.bottleReady(p.getUuid()):0;
         if(bottle!=diamondBottleSeen){show(DIAMOND_BOTTLE,BOTTLE,bottle-time,dev.sangwoo.celestialfall.stand.CrazyDiamondRules.BOTTLE_COOLDOWN,now);diamondBottleSeen=bottle;}
@@ -390,7 +392,8 @@ public final class CooldownHud {
         // (2.235.0) the heavy punch's box King Crimson's R's, tapped or held
         // (2.236.0) and the inhale's its Y's, its clone
         // (2.239.0) and the time stop's its H's, the Epitaph
-        if((slot==HEAVY||slot==INHALE||slot==TIME_STOP)&&"king_crimson".equals(stand))return true;
+        // (2.242.0) and the Star Finger's its T's, the counter foreseen
+        if((slot==HEAVY||slot==INHALE||slot==TIME_STOP||slot==FINGER)&&"king_crimson".equals(stand))return true;
         return (slot<DASH?"kageno":"star_platinum").equals(stand);
     }
     /**
@@ -425,6 +428,8 @@ public final class CooldownHud {
     static final String TIME_ERASED="시간 삭제";
     /** (2.241.0) King Crimson's E in the rush's box: its heavy blows, one after another. */
     static final String HEAVY_BLOWS="연속 강타";
+    /** (2.242.0) King Crimson's T in the Star Finger's box: the blow foreseen, erased, and answered from behind. */
+    static final String FORESEEN="예지 반격";
     /** (2.236.0) King Crimson's Y in the inhale's box: its user's clone, left standing in the time they erase. */
     static final String CLONE_LEFT="분신";
     /** (2.239.0) King Crimson's H in the time stop's box: the Epitaph on its user's brow (the user's word for it: "H 에피타프"). */

@@ -7,9 +7,10 @@ import net.minecraft.entity.LivingEntity;
 
 /**
  * Counters (2.69.0, user request: "나중에 나오는 반격기(플레이어를 때리면 오히려 자신이 맞는 스킬)를 반응해서 안
- * 때린다거나"): a skill that strikes back whoever strikes its user while it is up. None exists yet; each one that comes
- * says here when its user stands in it ({@link #register}), and a boss reads it before every blow it starts (BossBrain:
- * it does not strike into a counter, it waits it out out of reach and strikes once it is down).
+ * 때린다거나"): a skill that strikes back whoever strikes its user while it is up. Each one says here when its user stands
+ * in it ({@link #register}; the first is King Crimson's T, 2.242.0: stand.KingCrimsonCounter), and a boss reads it before
+ * every blow it starts (BossBrain: it does not strike into a counter, it waits it out out of reach and strikes once it is
+ * down).
  */
 public final class CounterStance {
     private static final List<Predicate<LivingEntity>> STANCES=new CopyOnWriteArrayList<>();

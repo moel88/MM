@@ -25,5 +25,6 @@ public abstract class StoneLassoBodyMixin {
         dev.sangwoo.celestialfall.client.stand.StoneLasso.turn(entity,delta,MathHelper.lerpAngleDegrees(delta,entity.prevBodyYaw,entity.bodyYaw),matrices);
         dev.sangwoo.celestialfall.client.stand.CrimsonErase.turn(entity,delta,MathHelper.lerpAngleDegrees(delta,entity.prevBodyYaw,entity.bodyYaw),matrices);
         dev.sangwoo.celestialfall.client.stand.CrimsonHeavy.turn(entity,delta,MathHelper.lerpAngleDegrees(delta,entity.prevBodyYaw,entity.bodyYaw),matrices);
+        dev.sangwoo.celestialfall.client.stand.CrimsonCounter.turn(entity,delta,MathHelper.lerpAngleDegrees(delta,entity.prevBodyYaw,entity.bodyYaw),matrices);
     }
 }
