@@ -8,11 +8,11 @@
     1. 4틱(0.2초, `COUNTER_JUMP`) 뒤 시간이 날아간다: 공격한 사람이 하던 동작은 마지막 5분의 1로 끊겨 넘어가고(`engine/TimeSkip`), 사용자는 그 사람의 등 뒤에, 킹 크림슨은 둘 사이에 서 있다(자리는 R의 꾹과 같은 `KingCrimsonErase.place`: 뒤가 막혔으면 빈 옆). 공격한 사람은 그 자리에 붙잡힌다.
     2. 공격이 온 때부터 10틱(0.5초, `COUNTER_CHOP`)에 손날이 목덜미에 꽂힌다: 피해 20, 가드로 막지 못한다. 얼굴부터 바닥에 엎어져 20틱(1초, `COUNTER_DOWN`) 동안 아무것도 못 한다(보통 무력화이므로 C 회피로 빠져나갈 수 있다).
     3. 4틱(`COUNTER_FREE`) 뒤 사용자가 풀려난다. 상대가 일어나기 전에 E나 R로 이어 칠 수 있다.
-    - 그 사이에 상대가 죽거나 사라지거나 컷씬·잡기에 들어갔으면 손날은 없고, 온 공격만 지워진다. 실패로 치지 않는다.
+    - 그 사이에 상대가 죽거나 사라지거나 컷씬·잡기에 들어갔으면 손날은 없고, 온 공격만 지워진다. 실패로 치지 않는다. 카게노가 제 스킬(E·R·T·Y)을 쓰는 중인 것은 컷씬이 아니다(`CombatManager.staged`, `cinematic`은 그것도 참이라 쓰지 않는다): 바로 그 스킬을 받은 것이므로 도중에 손날이 꽂히고 스킬이 멎는다.
   - **실패**: 0.6초 안에 공격이 없으면, 또는 반격할 수 없는 공격에 맞으면, 1초(`COUNTER_FAIL` 20틱) 동안 80% 느리게 걷는 것 말고는 아무것도 못 한다(평타·스킬·가드·대시, C 회피도: `KingCrimsonCounter.failing`을 `CombatManager.evadeValid`가 묻는다).
   - **쿨타임 40초** (`COUNTER_COOLDOWN` 800틱): 어떻게 끝났든 끝난 때부터 돈다. 실패해도 같다. 목록에는 '예지 반격'으로 스타 핑거의 칸에 뜬다(`rules/ui/cooldown-hud.md`).
   - **반격하지 못하는 것** (`beyond`): 카게노 G(아토믹)와 H, 이소상 G(사용자가 말한 것), 그리고 그만큼 센 것으로 내가 더한 이소상 H 재입력(검진 마무리)과 엑스 차라의 H(보스만 쓴다). 새 캐릭터의 궁극기도 그만큼 세면 여기에 더한다. 스탠드 비트다운 넷의 여는 주먹, 스타플래티나의 흡입, 스톤 프리의 실, 해킹(약화·끌어오기·분신)은 반격한다. 시간 정지는 공격이 아니라 그대로 멈춘다. 떨어짐·불·주인 없는 화살과 출혈의 한 틱은 누구의 공격도 아니므로 반격하지도 실패하지도 않는다(그대로 아프다).
-  - **누구의 무엇이든 새 스킬에 따로 적을 것이 없다**: 피해는 `ServerPlayerEntity.damage`의 맨 앞(`CloneStruckMixin`→`KingCrimsonCounter.takes`), 피해 없이 붙잡는 것은 분신을 때렸는지 묻는 자리(`KingCrimsonClone.struck`, 그것을 묻는 `CombatManager.untouchable(상대, 때리는 이)`→`catches`)에서 함께 듣는다. 새 스킬은 전처럼 `untouchable`을 먼저 묻기만 하면 된다.
+  - **누구의 무엇이든 새 스킬에 따로 적을 것이 없다**: 피해는 `ServerPlayerEntity.damage`의 맨 앞(`CloneStruckMixin`→`KingCrimsonCounter.takes`), 피해 없이 붙잡는 것은 분신을 때렸는지 묻는 자리(`KingCrimsonClone.struck`, 그것을 묻는 `CombatManager.untouchable(상대, 때리는 이)`→`catches`)에서 함께 듣는다. 새 스킬은 전처럼 `untouchable`을 먼저 묻기만 하면 된다. 묻는 때는 **붙잡는 바로 그때**다: 누를 때 상대를 정해 두고 나중에 붙잡는 기술은 붙잡기 직전에 한 번 더 묻는다(카게노의 R: 누른 뒤 0.5초에 시간이 멈추므로 그 앞 틱에 `KagenoManager.turnedAside`. 이것이 없어 준비 동작을 보고 누른 T를 뚫고 들어왔다).
   - **보스**: 예지 자세를 3틱(`COUNTER_READ`) 뒤에 알아보고 그동안 치지 않고 기다린다(`combat/CounterStance`의 첫 반격기. `rules/boss/base.md`). 이미 시작한 공격은 그대로 나오므로 그때 맞춰 쓰면 걸린다. 보스와 몹도 반격당하면 엎어진다(몹은 `stagger`로 멈춘다).
   - **킹 크림슨의 다른 것과**: H(에피타프)를 켠 채로도 쓴다. 이마의 에피타프는 H의 것이 있으면 그것을 그대로 쓴다. 지워진 시간 속(Y)에서는 쓰지 못한다. 킹 크림슨끼리는 서로의 R 꾹과 T도 반격한다(붙잡힌 채 자세를 시작할 수는 없다). H에 걸린 사람이 쓰면 1.5초 늦게 나오고 그 미래는 붉은 분신으로 보인다(`EpitaphKit`·`CrimsonActs`의 줄).
   - **화면** (`client/stand/CrimsonCounter`, 자세는 `CrimsonMoves.COUNTER`·`COUNTER_CHOP`):
@@ -26,5 +26,5 @@
     - 화면 흔들림은 공격을 받은 순간, 손날이 꽂힌 순간, 바닥에 닿은 순간뿐이고 두 사람에게만 있다(`KagenoCamera.shake`).
   - **소리** (사용자가 보낸 녹음이 아직 없어 모드에 있는 것을 쓴다. 녹음이 오면 바꾼다): 시간이 날아갈 때 R의 소리(`king_crimson_erase`, 그림을 보는 두 사람에게만), 손날의 바람 소리(`stand_arrow_swing`), 타격음(`star_platinum_heavy_hit`, 갈라지는 순간이 꽂히는 순간에 맞음), 바닥에 쓰러지는 소리(`stand_arrow_bodyfall`). 자세를 잡는 순간과 실패에는 소리가 없다.
   - 내가 정한 것(바꿀 수 있다고 알렸다): 반격하지 못하는 것에 더한 둘, 자세 동안 걷지 못함, 상대가 빠져나가면 실패로 치지 않음, 맞은 상대는 C 회피로 빠져나갈 수 있지만 실패한 사용자는 못 빠져나감, 보스가 자세를 보고 기다림, 바닥의 네모, 공격한 사람의 카메라도 잠깐 옆으로 비켜 서는 것, 이름 '예지 반격', 소리.
-  - 멀티플레이 확인: `MP_ONLY=crimsoncounter`(`SHOOTING_KO.md`).
+  - 멀티플레이 확인: `MP_ONLY=crimsoncounter`(규칙), `MP_ONLY=crimsoncounters`(모든 캐릭터의 모든 공격을 T 없이 한 번, T로 한 번. 새 캐릭터나 새 공격을 만들면 `MpClient.crimsonCounters`의 `cases`에 한 줄을 더해 본다). 방법은 `SHOOTING_KO.md`.
   - 테스트: `KingCrimsonCounterTest`(때와 쿨타임, 무엇을 반격하고 못 하는지가 코드의 어디에서 물어지는지, 실패한 동안의 막힘), `CrimsonCounterTest`(손이 그 틱에 목덜미에 닿음, 엎어지고 일어나는 몸, 매끄러움, 흔들림, 공격한 사람의 카메라가 옆에 섰다가 일어날 때 제자리로 돌아옴), `CrimsonMovesTest`·`CrimsonActsTest`·`CrimsonEraseHudTest`·`CooldownHudTest`·`TimeSkipTest`·`EpitaphKitTest`의 이 스킬 줄.
