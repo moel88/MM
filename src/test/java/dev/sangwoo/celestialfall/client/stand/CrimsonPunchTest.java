@@ -5,6 +5,7 @@ import dev.sangwoo.celestialfall.stand.KingCrimsonLook;
 import dev.sangwoo.celestialfall.stand.KingCrimsonPunch;
 import dev.sangwoo.celestialfall.stand.KingCrimsonRules;
 import dev.sangwoo.celestialfall.stand.KingCrimsonStance;
+import dev.sangwoo.celestialfall.stand.StarPlatinumRules;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.util.math.MathHelper;
@@ -15,9 +16,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * King Crimson's R tapped as it is drawn (2.235.0, user request: "그냥 R을 누르면 적에게 강펀치를 날리고 배가 동그라미 모양으로 뚫려
- * 그리고 출혈"): on the server's beat its arm is through the very middle of whom it strikes, wherever they stand; it stands to
- * its user's right front and strikes in across their line, so that its user's back does not hide it from the game's camera;
- * nothing jumps at 60 fps; they fold over its arm and fly off it.
+ * 그리고 출혈"): on the server's beat its arm is through the very middle of whom it strikes, wherever they stand; it stands
+ * right before its user and strikes straight on, as every other stand does (2.244.1, user: "근데 다른 스탠드들은 플레이어 바로 앞에
+ * 나와서 때리는데 킹크림슨만 옆에서 때리네"); nothing jumps at 60 fps; they fold over its arm and fly off it.
  */
 class CrimsonPunchTest {
     private static final float FRAME=1/60f;
@@ -25,15 +26,17 @@ class CrimsonPunchTest {
     /** Where the point of its arm that is to be in their middle is ({ahead of its user, to their right, up from its feet}), as it stands {@code t} seconds in for one {@code far} off. */
     private static double[] point(float t,float far,double up,double height){
         float[] at=stands(t,far,up,height),on=CrimsonMoves.through(KingCrimsonStance.THROUGH);
-        double c=Math.cos(Math.toRadians(across(far))),s=Math.sin(Math.toRadians(across(far)));
-        // (it faces that much to the left of its user's line)
-        return new double[]{at[0]+c*on[0]+s*on[1],at[1]-s*on[0]+c*on[1],StandPresence.UP+at[2]+on[2]};
+        return new double[]{at[0]+on[0],at[1]+on[1],StandPresence.UP+at[2]+on[2]};
     }
 
     @Test void itsArmIsThroughTheVeryMiddleOfThemWhereverTheyStand(){
         for(float far=.7f;far<=6;far+=.35f)for(double up:new double[]{-.3,0,.5,1})for(double height:new double[]{1.8,1.95}){
             double[] p=point(CrimsonMoves.THRU+.08f,far,up,height);
-            assertEquals(far,p[0],.02,"as far ahead as they are, "+far);assertEquals(0,p[1],.02,"on its user's line, "+far);
+            assertEquals(0,p[1],.02,"on its user's line, "+far);
+            // (one close to its user it goes further through; one at the very end of its reach its fist only comes into)
+            if(far<1.6)assertTrue(p[0]>far-.02,"through them, "+far+": "+p[0]);
+            else if(far<=3.85)assertEquals(far,p[0],.02,"as far ahead as they are, "+far);
+            else if(far<=StarPlatinumRules.REACH_BIG+.3)assertTrue(p[0]+CrimsonMoves.BEYOND>far-.26,"its fist in them, "+far+": "+p[0]);
             assertEquals(up+belly(height),p[2],.02,"at their belly's middle, "+up);
         }
         // the blow lands on the server's beat; by then most of the lunge is behind it
@@ -43,29 +46,26 @@ class CrimsonPunchTest {
         assertEquals(HIGH,stands(2,3,9,1.8)[2],1e-6);assertEquals(DOWN,stands(2,3,-9,1.8)[2],1e-6);
         assertEquals(KingCrimsonRules.PUNCH_THROWS/20f,CrimsonMoves.LEAVES-CrimsonMoves.MEETS,.02,"they fly off it as it leaves them");
     }
-    @Test void itStandsToItsUsersRightAndNeverInsideThem(){
+    /** (2.244.1) Right before its user, no nearer and no further out than the other stands, facing straight on. */
+    @Test void itStandsRightBeforeItsUser(){
         for(float far=.6f;far<=6;far+=.2f){
             float[] last=null;
             for(float t=0;t<=BACK;t+=FRAME){
                 float[] at=stands(t,far,0,1.8);
-                assertTrue(at[1]>.35f,"to their right by "+at[1]+" at "+t+", "+far+" off");
-                assertTrue(Math.hypot(at[0],at[1])>.7,"clear of its user at "+t+", "+far+" off");
+                assertTrue(Math.abs(at[1])<.15f,"to a side by "+at[1]+" at "+t+", "+far+" off");
+                assertTrue(at[0]>=CLOSE-1e-4&&at[0]<=FAR+1e-4,"before its user by "+at[0]+" at "+t+", "+far+" off");
                 if(last!=null)for(int i=0;i<3;i++)assertTrue(Math.abs(at[i]-last[i])<.42,"a jump of "+(at[i]-last[i])+" at "+t);
                 last=at;
             }
             // wound up a step back along its own line: further from them than where it strikes from
             float[] wound=stands(CrimsonMoves.GOES-.05f,far,0,1.8),out=stands(CrimsonMoves.THRU+.1f,far,0,1.8);
             double step=Math.hypot(wound[0]-out[0],wound[1]-out[1]);
-            assertTrue(step>=STEP_LEAST-1e-3&&step<=STEPS+1e-3,"a step of "+step);
-            assertTrue(wound[0]>-BESIDE-1e-3||step<=STEP_LEAST+1e-3,"no further behind its user than that while there is room: "+wound[0]);
+            assertTrue(out[0]>=wound[0]-1e-3&&step<=FAR-WOUND_AT+1e-3&&(far<2.2||step>.45),"a step of "+step+", "+far+" off");
+            assertTrue(wound[0]<=WOUND_AT+1e-3&&(far<1.7||wound[0]>=WOUND_NEAR-1e-3),"wound up it is close before its user, however far off they are: "+wound[0]);
         }
-        // it faces the way its arm goes: that much to the left of its user's line to them (told to the body so)
+        // it faces the way its arm goes: straight at them (told to the body so)
         var p=punch();p.pinYaw=10;p.last=Vec3d.ZERO;
-        assertEquals(10-ACROSS,p.strikes(),1e-4);assertEquals(30-ACROSS,punch().strikes(),1e-4,"with no one there, its user's own way");
-        assertTrue(ACROSS>25&&ACROSS<50);
-        // one right before its user it strikes from further round, and no way it turns as they come nearer is a jump
-        assertEquals(ACROSS,across(2),1e-4);assertTrue(across(.6f)>ACROSS+25&&across(0)<80);
-        for(float far=0;far<4;far+=.05f)assertTrue(across(far)>=across(far+.05f)&&across(far)-across(far+.05f)<2.5f,"at "+far);
+        assertEquals(10,p.strikes(),1e-4);assertEquals(30,punch().strikes(),1e-4,"with no one there, its user's own way");
     }
     @Test void itTakesItsPlaceAndGoesBackToItsUserWithoutAJump(){
         for(float stopped:new float[]{Float.NaN,.05f,.2f,.45f,.55f,.61f,.8f,1.1f}){

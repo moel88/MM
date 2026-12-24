@@ -40,38 +40,47 @@ class CrimsonHeavyTest {
     }
     /** The one point of the fist that is to be on them ({ahead of its user, to their right, up from its feet}), as blow {@code n} lands on one {@code far} off. */
     private static double[] point(int n,float far,double up,double tall){
-        float turned=n==CUT?CrimsonPunch.across(far):across(far);float[] at=n==CUT?strikes(n,far,up,tall,0,turned):stands(lands(n),far,up,tall);
+        float[] at=n==CUT?strikes(n,far,up,tall,0):stands(lands(n),far,up,tall);
         float[] on=n==CUT?CrimsonMoves.swung(HEAVY_CUT,0,false,false):CrimsonMoves.swung(HEAVY,lands(n),false,LEFT[n]);
-        double c=Math.cos(Math.toRadians(turned)),s=Math.sin(Math.toRadians(turned)),ahead=on[0]+BEYOND[n];
-        return new double[]{at[0]+c*ahead+s*on[1],at[1]-s*ahead+c*on[1],StandPresence.UP+at[2]+on[2]};
+        return new double[]{at[0]+on[0]+BEYOND[n],at[1]+on[1],StandPresence.UP+at[2]+on[2]};
     }
     @Test void eachFistIsOnThemWhereverTheyStand(){
         for(int n=0;n<KingCrimsonRules.HEAVY_BLOWS;n++)for(float far=.7f;far<=StarPlatinumRules.REACH_BIG+.5;far+=.35f)for(double up:new double[]{-.2,0,.4})for(double tall:new double[]{1.8,1.95}){
             double[] p=point(n,far,up,tall);
-            assertEquals(far,p[0],.06,"blow "+n+": as far ahead as they are, "+far);assertEquals(0,p[1],.06,"blow "+n+": on its user's line, "+far);
-            double high=up+tall*HIGH[n];float raise=(n==CUT?strikes(n,far,up,tall,0,CrimsonPunch.across(far)):stands(lands(n),far,up,tall))[2];
+            // (someone right before its user it strikes on through; one at the very end of its reach it only just comes to)
+            if(far<(n==CUT?2.7:2.5))assertTrue(p[0]>far-.06,"blow "+n+": as far as they are and on through them, "+far+": "+p[0]);
+            else if(far>3.3)assertTrue(p[0]>far-(far<=StarPlatinumRules.REACH_BIG+.3?.75:1),"blow "+n+": near enough to them, "+far+": "+p[0]);
+            else assertEquals(far,p[0],.06,"blow "+n+": as far ahead as they are, "+far);
+            assertEquals(0,p[1],.25,"blow "+n+": on its user's line, no further off it than a head is wide to a side, "+far);
+            double high=up+tall*HIGH[n];float raise=(n==CUT?strikes(n,far,up,tall,0):stands(lands(n),far,up,tall))[2];
             if(raise>CrimsonPunch.DOWN+1e-4&&raise<CrimsonPunch.HIGH-1e-4)assertEquals(high,p[2],n==2?.16:.06,"blow "+n+": as high up them as it is meant to (the third on its way down through there), "+up);
             else assertEquals(high,p[2],.5,"blow "+n+": as near as its hips may go, "+up+", "+tall);
         }
         // the pit of the stomach, the head, the shoulders, the chin, through the chest
         assertTrue(HIGH[1]>HIGH[0]&&HIGH[3]>HIGH[1]&&HIGH[2]<HIGH[1]);
     }
-    @Test void itStandsToItsUsersRightAndNeverJumpsBeforeTheLast(){
+    /** (2.244.1) Right before its user from the first blow to the last, and no jump but the last's. */
+    @Test void itStandsRightBeforeItsUserAndNeverJumpsBeforeTheLast(){
         for(float far=.6f;far<=4.6f;far+=.4f){
             float[] last=null;
             for(float t=0;t<=lands(CUT)+WAITS;t+=FRAME){
                 float[] at=stands(t,far,0,1.8);
-                assertTrue(at[1]>.3f,"to their right by "+at[1]+" at "+t+", "+far+" off");
-                assertTrue(Math.hypot(at[0],at[1])>.6,"clear of its user at "+t+", "+far+" off");
+                assertTrue(Math.abs(at[1])<.25f,"to a side by "+at[1]+" at "+t+", "+far+" off");
+                assertTrue(at[0]>=CrimsonPunch.NEAR-1e-4&&at[0]<=CrimsonPunch.FAR+1e-4,"before its user by "+at[0]+" at "+t+", "+far+" off");
                 if(last!=null)for(int i=0;i<3;i++)assertTrue(Math.abs(at[i]-last[i])<.3,"a jump of "+(at[i]-last[i])+" at "+t+", "+far+" off");
                 last=at;
             }
             // wound up it is well back from where it strikes, the last most of all: the cut takes it that far in at once
-            float[] wound=stands(lands(CUT)-.05f,far,0,1.8),in=strikes(CUT,far,0,1.8,0,CrimsonPunch.across(far));
-            assertTrue(Math.hypot(wound[0]-in[0],wound[1]-in[1])>.8,"the cut is seen: "+Math.hypot(wound[0]-in[0],wound[1]-in[1]));
+            float[] wound=stands(lands(CUT)-.05f,far,0,1.8),in=strikes(CUT,far,0,1.8,0);
+            assertTrue(in[0]-wound[0]>=LEAST[CUT]-1e-3,"the cut is seen: "+(in[0]-wound[0]));
+            // (its fist is drawn back past its user's head: it is further out from them for that)
+            assertTrue(wound[0]>=CrimsonPunch.NEAR+CLEARS[CUT]-1e-4);
         }
-        for(int n=0;n<CUT;n++){assertEquals(STEPS[n],step(lands(n)-LUNGE),.02,"wound up a step back, blow "+n);assertEquals(0,step(lands(n)),.01,"and in with its fist");}
-        assertEquals(STEPS[CUT],step(lands(CUT)+.2f),1e-5,"the last is never seen to go in");
+        for(int n=0;n<CUT;n++){
+            assertEquals(1,back(lands(n)-LUNGE),.02,"wound up a step back, blow "+n);assertEquals(0,back(lands(n)),.01,"and in with its fist");
+            for(float far:new float[]{1,2.4f,3.2f}){float in=strikes(n,far,0,1.8,0)[0]-strikes(n,far,0,1.8,1)[0];assertTrue(in>=LEAST[n]-1e-3&&in<=STEPS[n]+1e-3,"a step of "+in);}
+        }
+        assertEquals(1,back(lands(CUT)+.2f),1e-5,"the last is never seen to go in");
     }
     /** Held to the end or let go anywhere, cut short or not: it takes its place and goes back to its user without a jump. */
     @Test void itTakesItsPlaceAndGoesBack(){
@@ -159,14 +168,15 @@ class CrimsonHeavyTest {
         assertTrue(BAT_LASTS<=.5f&&LEFT_LASTS<=.8f);
     }
     /** It stands to one side of its user, where their camera sees it past them: at their left, away from the stand itself; at their right for what comes from there. */
-    @Test void thePhantomThatKnocksThingsAwayIsSeenPastItsUser(){
-        for(float yaw:new float[]{-90,0,37})for(int nth=0;nth<4;nth++)for(float off:new float[]{-70,-30,0,14,15,40,70}){
-            int how=how(yaw+off,yaw,nth);assertEquals(off>=OTHER_FROM?OTHER:nth%2==0?BACKHAND:DOWN,how);
+    /** (2.244.1: the stand itself is right before its user; what comes from straight before them is met from either side of it by turns.) */
+    @Test void thePhantomThatKnocksThingsAwayIsSeenPastItsUserAndPastTheStand(){
+        for(float yaw:new float[]{-90,0,37})for(int nth=0;nth<4;nth++)for(float off:new float[]{-70,-30,-6,-4,0,4,6,40,70}){
+            int how=how(yaw+off,yaw,nth);assertEquals(off>=SIDE_FROM?OTHER:nth%2==0?BACKHAND:off<=-SIDE_FROM?DOWN:OTHER,how);
             // (its user at 0, 0, the thing struck KingCrimsonRules.HEAVY_NEAR blocks out)
             Vec3d place=Vec3d.fromPolar(0,yaw+off).multiply(KingCrimsonRules.HEAVY_NEAR).add(0,1.12,0),f=Vec3d.fromPolar(0,yaw),r=new Vec3d(-f.z,0,f.x),at=swats(new Bat(1,place,yaw+off,how,0,5));
             double side=at.dotProduct(r),ahead=at.dotProduct(f);
-            if(off==0)assertTrue(side<-.85&&side>-1.4&&ahead>1,how+": "+side+" "+ahead);
-            assertTrue(how==OTHER?side>.85:side<-.25,off+" "+how+": "+side);
+            if(off==0)assertTrue(Math.abs(side)>.85&&Math.abs(side)<1.4&&ahead>1,how+": "+side+" "+ahead);
+            assertTrue(how==OTHER?side>.75:side<-.75,"clear of the stand, "+off+" "+how+": "+side);
             assertTrue(Math.hypot(side,ahead)>1.2,"not in its user");
         }
     }

@@ -52,7 +52,7 @@ import static dev.sangwoo.celestialfall.stand.KingCrimsonStance.*;
  * begins here at once as E goes down and stops at once as it comes up (the combat engine's prediction); everyone's are
  * drawn from the server's word, and all of it is a function of its own clock:
  * <ul>
- * <li>the stand comes round to the front of its user, turned in across their line on whoever is in its way, and strikes
+ * <li>the stand comes round to the front of its user, right before them on the line to whoever is in its way, and strikes
  * them five times, each blow wound up a step back and driven in with a lunge ({@link CrimsonMoves#HEAVY}): a straight right
  * into the belly, a left hook to the head, the right brought down on them from over its head, a left uppercut;
  * <li>the fifth is wound up longest of all, trembling, and never seen to be thrown: as the server lands it, time has flown
@@ -69,12 +69,11 @@ public final class CrimsonHeavy {
     /** Which hand each blow is, the stance it lands in, how far up whom it strikes (of their height), and how far beyond its knuckles their middle is then (blocks; the fifth goes further in). */
     static final boolean[] LEFT={false,true,false,true,false};
     static final int[] HITS={STRAIGHT,HOOK,CHOP,UPPER,LAST_THROUGH};
-    static final float[] HIGH={.6f,.86f,.66f,.98f,.64f},BEYOND={.08f,.17f,.1f,.14f,-.05f};
-    /** How far back from where it strikes from each is wound up (blocks). */
-    static final float[] STEPS={.5f,.45f,.45f,.5f,.95f};
-    /** How far across its user's line it strikes them (degrees, the strong punch's or more): beside its user, so that from behind them its arm and whom it meets are seen past them; the last goes in as the strong punch does, for that is the way it throws them. */
-    static final float ACROSS=52;
-    static float across(float far){return Math.max(ACROSS,CrimsonPunch.across(far));}
+    static final float[] HIGH={.6f,.86f,.66f,.98f,.64f},BEYOND={.08f,.17f,.1f,.14f,-.35f};
+    /** How far back from where it strikes from each is wound up (blocks), and the least of that with someone close to its user (CrimsonPunch.before); how much further from its user than NEAR it is then (the fifth's fist is drawn back past their head). */
+    static final float[] STEPS={.5f,.45f,.45f,.5f,.95f},LEAST={.25f,.25f,.25f,.25f,.6f},CLEARS={0,0,0,0,.3f};
+    /** How much of the way its fist is to a side of it as each lands it stands to the other side for it (2.244.1: it is right before its user; the rest its fist is off their middle). */
+    static final float SWAYS=.5f;
     /** Seconds: its lunge as a blow lands; it follows another one it has turned to; the skill has it (on and off again); it has come round to the front of its user, and gone back. */
     static final float LUNGE=.09f,TURNS=.16f,TAKE=.12f,LETS_GO=.22f,RISE=.2f,BACK=.45f;
     /** Seconds after the cut that it stays at the place it struck, before it goes back to its user's shoulder. */
@@ -110,14 +109,14 @@ public final class CrimsonHeavy {
     record Bat(float at,Vec3d place,float yaw,int how,double ground,int seed){}
     /**
      * How a phantom strikes something away: with the back of its right fist, or its right brought down on it, both from its
-     * user's left, where their camera sees it past them (the stand itself is at their right front); and with the back of
-     * its left, from their right, something that comes from that side.
+     * user's left; and with the back of its left, from their right. To the sides, for the stand itself is right before its
+     * user (2.244.1), and there their camera sees it past them both.
      */
     static final int BACKHAND=0,DOWN=1,OTHER=2;
     /** The stance it does each in, and how far round from the way the thing came it is turned in to its user's front (degrees, to its right): the body stands clear of its user by that. */
     private static final int[] BATS_IN={SWAT_RIGHT,CHOP,SWAT_LEFT};private static final float[] BATS_TURNED={14,50,-14};
-    /** Something that comes from so far round to its user's right or more (degrees) is met from that side. */
-    static final float OTHER_FROM=15;
+    /** Something that comes from so far round to a side of its user or more (degrees) is met from that side; from straight before them, from either side by turns. */
+    static final float SIDE_FROM=5;
 
     /** The heavy blows as heard. */
     public static final class Heavy {
@@ -287,8 +286,11 @@ public final class CrimsonHeavy {
         var user=mc.world.getPlayerByUuid(id);
         h.bats.add(new Bat(at,place,from,how(from,yaw,h.batted++),user==null?place.y-1.12:user.getY(),k));
     }
-    /** How the {@code nth} thing is struck away, come from {@code from} at one who faces {@code yaw}: from their left, by turns; from their right, if it comes from there. */
-    static int how(float from,float yaw,int nth){return MathHelper.wrapDegrees(from-yaw)>=OTHER_FROM?OTHER:(nth&1)==0?BACKHAND:DOWN;}
+    /** How the {@code nth} thing is struck away, come from {@code from} at one who faces {@code yaw}: from the side of them it comes from, on their left the one way and the other by turns; from straight before them, from their left and their right by turns. */
+    static int how(float from,float yaw,int nth){
+        float off=MathHelper.wrapDegrees(from-yaw);
+        return off>=SIDE_FROM?OTHER:(nth&1)==0?BACKHAND:off<=-SIDE_FROM?DOWN:OTHER;
+    }
     /** They begin to be drawn; time can be erased out of them (another King Crimson's clone struck: TimeSkips), once the server tells of them and until they are over. */
     private static void begun(UUID id,Heavy h){
         TimeSkips.motion(id,KingCrimsonRules.HEAVY_LENGTH,()->h.here&&h.serverStart==Long.MIN_VALUE||h.isStopped()||!Float.isNaN(h.overAt)||HEAVIES.get(id)!=h?-1:h.serverAge+StandRush.ticks-h.received,n->{h.received-=n;h.gone+=n;});
@@ -365,30 +367,31 @@ public final class CrimsonHeavy {
     static int blow(float t){for(int n=0;n<CUT;n++)if(t<lands(n)+HOLDS)return n;return CUT;}
     /** When it begins to wind up blow {@code n}. */
     private static float winds(int n){return n==0?0:lands(n-1)+HOLDS;}
-    /** How far back from where it strikes from it is {@code t} seconds in (blocks): out as it winds up, in at once with the blow (the fifth: it is never seen to go in). */
-    static float step(float t){
+    /** How much of the step back from where it strikes from it is at {@code t} seconds in (0 to 1): out as it winds up, in at once with the blow (the fifth: it is never seen to go in). */
+    static float back(float t){
         int n=blow(t);float a=lands(n);
         float out=n==0?1:smooth((t-winds(n))/((a-LUNGE-winds(n))*.8f));
-        return STEPS[n]*out*(n==CUT?1:1-StandPunch.burst((t-a+LUNGE)/LUNGE));
+        return out*(n==CUT?1:1-StandPunch.burst((t-a+LUNGE)/LUNGE));
     }
     /**
      * Where it stands to land blow {@code n} on one whose middle is {@code far} blocks from its user and whose feet are
-     * {@code up} blocks above theirs, {@code tall} tall, {@code step} blocks back from there along its own line: {blocks ahead
+     * {@code up} blocks above theirs, {@code tall} tall, {@code back} of its step back from there (0 to 1): {blocks ahead
      * of its user towards them, blocks to its user's right, blocks above where it floats beside them}. Its knuckles are then
-     * BEYOND short of their middle, HIGH up them. It strikes in {@code across} its user's line (degrees), as the strong
-     * punch does.
+     * BEYOND short of their middle, HIGH up them. It is right before its user and strikes straight on down their line, as
+     * the strong punch does (CrimsonPunch.NEAR).
      */
-    static float[] strikes(int n,float far,double up,double tall,float step,float across){
-        float[] k=LEFT[n]?CrimsonMoves.left(HITS[n]):CrimsonMoves.knuckles(HITS[n]);double a=Math.toRadians(across),cos=Math.cos(a),sin=Math.sin(a),ahead=k[0]+BEYOND[n];
-        return new float[]{(float)(far-cos*(ahead+step)-sin*k[1]),(float)(sin*(ahead+step)-cos*k[1]),
+    static float[] strikes(int n,float far,double up,double tall,float back){
+        float[] k=LEFT[n]?CrimsonMoves.left(HITS[n]):CrimsonMoves.knuckles(HITS[n]);
+        float in=CrimsonPunch.before(far-k[0]-BEYOND[n],CLEARS[n]+LEAST[n],CrimsonPunch.FAR),wound=Math.max(CrimsonPunch.NEAR+CLEARS[n],in-STEPS[n]);
+        return new float[]{in+(wound-in)*back,-k[1]*SWAYS,
             (float)MathHelper.clamp(up+tall*HIGH[n]-k[2]-StandPresence.UP,CrimsonPunch.DOWN,CrimsonPunch.HIGH)};
     }
     /** The same {@code t} seconds in, before the cut: from one blow's place to the next as it winds that up. */
     static float[] stands(float t,float far,double up,double tall){
-        int n=blow(t);float step=step(t),across=across(far);float[] to=strikes(n,far,up,tall,step,across);
+        int n=blow(t);float back=back(t);float[] to=strikes(n,far,up,tall,back);
         if(n==0)return to;
         float w=smooth((t-winds(n))/(lands(n)-.1f-winds(n)));if(w>=1)return to;
-        float[] was=strikes(n-1,far,up,tall,step,across);
+        float[] was=strikes(n-1,far,up,tall,back);
         for(int i=0;i<3;i++)to[i]=was[i]+(to[i]-was[i])*w;
         return to;
     }
@@ -414,9 +417,9 @@ public final class CrimsonHeavy {
     private static void place(Heavy h,PlayerEntity user,float delta,float t,boolean gone,GoldRush.Shape shape){
         shape.engage=engage(t,h.ends(),h.cutAt,h.isStopped());shape.inward=0;shape.lean=0;shape.pin=0;
         if(!gone||h.aim==null)aim(h,user,delta,t);
-        float[] a=h.aim;float across=gone?CrimsonPunch.across(a[0]):across(a[0]);float[] at=gone?strikes(CUT,a[0],a[2],a[3],0,across):stands(Math.min(t,h.ends()),a[0],a[2],a[3]);
+        float[] a=h.aim,at=gone?strikes(CUT,a[0],a[2],a[3],0):stands(Math.min(t,h.ends()),a[0],a[2],a[3]);
         if(gone&&h.pin!=null)shape.pin(h.pin,1);
-        shape.yaw=MathHelper.wrapDegrees(a[1]-across);shape.ahead=(float)Math.hypot(at[0],at[1]);shape.side=(float)Math.toDegrees(Math.atan2(at[1],at[0]))+across;shape.raise=at[2];
+        shape.yaw=MathHelper.wrapDegrees(a[1]);shape.ahead=(float)Math.hypot(at[0],at[1]);shape.side=(float)Math.toDegrees(Math.atan2(at[1],at[0]));shape.raise=at[2];
     }
     /** The way {@code user} looks: what the server lands the blows by. */
     private static float look(PlayerEntity user,float delta){

@@ -41,8 +41,8 @@ import static dev.sangwoo.celestialfall.stand.KingCrimsonStance.*;
  * attack rests or stops. Each runs on its own clock from when the client heard of it, and the local player's own are
  * predicted here (the server's very machine, CrimsonSwings).
  * <ul>
- * <li>The stand comes round to the front of its user, to their right and turned in across their line on whoever is first in
- * the way of the blow (as in its E, {@link CrimsonHeavy}: seen past its user from behind them), and strikes: 1 the back of
+ * <li>The stand comes round to the front of its user, right before them on the line to whoever is first in the way of the
+ * blow, facing straight down it (as in its E, {@link CrimsonHeavy}, and as every other stand does), and strikes: 1 the back of
  * its left hand across their face, 2 its right fist into their chest, 3 the edge of its left hand, level, through their
  * neck, 4 the edge of its right hand from over its shoulder down across them with its whole body behind it. Each is wound up
  * a step back and driven in with a lunge, freezes a few frames as it lands (the hit-stop), and goes on past them; the next
@@ -66,11 +66,12 @@ public final class CrimsonCombo {
     static final int[] HITS={0,BACKHAND,FIST,EDGE,HEW};
     /** How far up whom it strikes each lands (of their height), and where their middle is then from its knuckles (blocks on, and to the stand's right): the sweeping ones have only just come to them. */
     static final float[] HIGH={0,.87f,.72f,.8f,.78f},BEYOND={0,.14f,.1f,.12f,.1f},BESIDE={0,.12f,-.1f,.2f,-.22f};
-    /** How far across its user's line each goes in (degrees; E's, and the fourth less: that one throws them along it). */
-    static final float[] ACROSS={0,52,52,52,42};
-    static float across(int c,float far){return Math.max(ACROSS[c],CrimsonPunch.across(far));}
-    /** How far back from where it strikes from each is wound up (blocks), and how far the blow shoves it on through them as it lands (in over two frames and soon gone). */
-    static final float[] STEPS={0,.25f,.2f,.3f,.55f},DRIVE={0,.1f,.12f,.12f,.25f};
+    /** How much of the way whom it strikes would be to a side of it as each lands it stands to the other side for that (2.244.1: it is right before its user; its hand is off their middle by the rest). */
+    static final float SWAYS=.5f;
+    /** No further out from its user than this for these (blocks): about as far as the others go for theirs, whose arms are longer. */
+    static final float FAR=2.5f;
+    /** How far back from where it strikes from each is wound up (blocks), the least of that with someone close to its user (CrimsonPunch.before), and how far the blow shoves it on through them as it lands (in over two frames and soon gone). */
+    static final float[] STEPS={0,.25f,.2f,.3f,.55f},LEAST={0,.2f,.15f,.25f,.4f},DRIVE={0,.1f,.12f,.12f,.25f};
     /** Seconds: its lunge as a blow lands; it follows another one it has turned to. */
     static final float LUNGE=.09f,TURNS=.1f;
     /**
@@ -417,7 +418,7 @@ public final class CrimsonCombo {
         aim(u,now,t,user,delta);
         float[] a=u.aim,at=stands(now,t,before,tb,a[0],a[2],a[3]);
         shape.engage=envelope(now,t,before==null?0:envelope(before,tb-t,0));shape.inward=0;shape.lean=0;shape.pin=0;
-        shape.yaw=MathHelper.wrapDegrees(a[1]-at[3]);shape.ahead=(float)Math.hypot(at[0],at[1]);shape.side=(float)Math.toDegrees(Math.atan2(at[1],at[0]))+at[3];shape.raise=at[2];
+        shape.yaw=MathHelper.wrapDegrees(a[1]);shape.ahead=(float)Math.hypot(at[0],at[1]);shape.side=(float)Math.toDegrees(Math.atan2(at[1],at[0]));shape.raise=at[2];
         return true;
     }
 
@@ -426,19 +427,18 @@ public final class CrimsonCombo {
     /**
      * Where it stands for blow {@code c}, {@code t} seconds in, on one whose middle is {@code far} blocks from its user and
      * whose feet are {@code up} blocks above theirs, {@code tall} tall: {blocks ahead of its user towards them, blocks to its
-     * user's right, blocks above where it floats beside them, degrees turned in across that line}. As the blow lands its
-     * hand is on them (HIGH, BEYOND, BESIDE); wound up it is a step back from there along its own way ({@code first}: it
-     * comes round from its user's shoulder to there), and lunges in. {@code stopped}: where it was as it was stopped short
-     * (seconds; NaN: it was not).
+     * user's right, blocks above where it floats beside them}. It is right before its user and faces straight down that line
+     * (CrimsonPunch.NEAR). As the blow lands its hand is on them (HIGH, BEYOND, BESIDE); wound up it is a step back from
+     * there ({@code first}: it comes round from its user's shoulder to there), and lunges in. {@code stopped}: where it was
+     * as it was stopped short (seconds; NaN: it was not).
      */
     static float[] spot(int c,float t,boolean first,float stopped,float far,double up,double tall){
-        boolean cut=stopped<HIT[c];float u=cut?Math.min(t,stopped):t,across=across(c,far);
-        float out=first?1:smooth(u/((HIT[c]-LUNGE)*.8f)),step=STEPS[c]*out*(1-StandPunch.burst((u-HIT[c]+LUNGE)/LUNGE));
-        if(!cut)step-=DRIVE[c]*StandPunch.kick(t,HIT[c],.07f);
+        boolean cut=stopped<HIT[c];float u=cut?Math.min(t,stopped):t;
+        float out=first?1:smooth(u/((HIT[c]-LUNGE)*.8f)),back=out*(1-StandPunch.burst((u-HIT[c]+LUNGE)/LUNGE));
         float[] k=LEFT[c]?CrimsonMoves.left(HITS[c]):CrimsonMoves.knuckles(HITS[c]);
-        double a=Math.toRadians(across),cos=Math.cos(a),sin=Math.sin(a),ahead=k[0]+BEYOND[c]+step,right=k[1]+BESIDE[c];
-        return new float[]{(float)(far-cos*ahead-sin*right),(float)(sin*ahead-cos*right),
-            (float)MathHelper.clamp(up+tall*HIGH[c]-k[2]-StandPresence.UP,CrimsonPunch.DOWN,CrimsonPunch.HIGH),across};
+        float in=CrimsonPunch.before(far-k[0]-BEYOND[c],LEAST[c],FAR),wound=Math.max(CrimsonPunch.NEAR,in-STEPS[c]);
+        return new float[]{in+(wound-in)*back+(cut?0:DRIVE[c]*StandPunch.kick(t,HIT[c],.07f)),-(k[1]+BESIDE[c])*SWAYS,
+            (float)MathHelper.clamp(up+tall*HIGH[c]-k[2]-StandPresence.UP,CrimsonPunch.DOWN,CrimsonPunch.HIGH)};
     }
     /** The same for blow {@code now} after {@code before} (null: none still showed): from that one's place to its own as it is wound up. */
     static float[] stands(Punch now,float t,Punch before,float tb,float far,double up,double tall){
@@ -533,7 +533,7 @@ public final class CrimsonCombo {
         for(int i=0;i<way.length;i++){
             float v=from+(to-from)*i/(way.length-1),real=v<=HIT[c]?v:v+FREEZE[c];float[] then=stands(p,real,was,real+gap,a[0],a[2],a[3]);
             var feet=u.at.add(f.multiply(then[0]-now[0])).add(r.multiply(then[1]-now[1])).add(0,then[2]-now[2],0);
-            way[i]=CrimsonPunch.world(feet,MathHelper.wrapDegrees(u.facing-then[3]+now[3]),u.scale,CrimsonMoves.swung(CrimsonMoves.COMBO+c-1,v,false,LEFT[c]));
+            way[i]=CrimsonPunch.world(feet,u.facing,u.scale,CrimsonMoves.swung(CrimsonMoves.COMBO+c-1,v,false,LEFT[c]));
         }
         if(to>=through(c)-1e-4f)p.swung=way;
         return way;

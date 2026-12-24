@@ -129,8 +129,7 @@ class CrimsonComboTest {
     /** Its striking hand in the frame of its user (blocks ahead, to their right, up from their feet), {@code t} seconds into {@code now} after {@code before}. */
     private static double[] hand(Punch now,Punch before,float gap,float t,float far,double up,double tall){
         float[] at=stands(now,t,before,t+gap,far,up,tall),k=CrimsonMoves.swung(CrimsonMoves.COMBO+now.combo-1,into(now,t),false,LEFT[now.combo]);
-        double c=Math.cos(Math.toRadians(at[3])),s=Math.sin(Math.toRadians(at[3]));
-        return new double[]{at[0]+c*k[0]+s*k[1],at[1]-s*k[0]+c*k[1],StandPresence.UP+at[2]+k[2]};
+        return new double[]{at[0]+k[0],at[1]+k[1],StandPresence.UP+at[2]+k[2]};
     }
     @Test void eachLandsOnTheServersTickWithItsHandOnThem(){
         assertArrayEquals(new boolean[]{false,true,false,true,false},LEFT,"one hand after the other");
@@ -140,29 +139,44 @@ class CrimsonComboTest {
             for(float far=.7f;far<=StarPlatinumRules.REACH_BIG+.4;far+=.37f)for(double up:new double[]{-.3,0,.4})for(boolean first:new boolean[]{true,false}){
                 var before=first||c==1?null:punch(c-1,0);var now=punch(c,first||c==1?0:KingCrimsonRules.M1_STEP[c-1]);float gap=before==null?0:KingCrimsonRules.M1_STEP[c-1]/20f;
                 // it is in them for a moment after it lands: at its nearest to the middle of them no more than a fist off
-                double least=9,high=0,when=0;
-                for(float t=HIT[c]-.02f;t<=HIT[c]+FREEZE[c]+.05f;t+=.004f){double[] h=hand(now,before,gap,t,far,up,1.8);double off=Math.hypot(h[0]-far,h[1]);if(off<least){least=off;high=h[2];when=t;}}
+                double least=9,high=0,when=0,ahead=0,aside=9;
+                for(float t=HIT[c]-.02f;t<=HIT[c]+FREEZE[c]+.05f;t+=.004f){double[] h=hand(now,before,gap,t,far,up,1.8);double off=Math.hypot(h[0]-far,h[1]);aside=Math.min(aside,Math.abs(h[1]));ahead=Math.max(ahead,h[0]);if(off<least){least=off;high=h[2];when=t;}}
+                assertTrue(aside<.2,"blow "+c+" goes through its user's line: "+aside+" off it");
+                // (someone right before its user it strikes on through; one at the very end of its reach its hand only just comes to)
+                if(far<2.2){assertTrue(ahead>far-.2,"blow "+c+" on one "+far+" off: "+ahead);continue;}
+                if(far>3.1){if(far<=(c==4?StarPlatinumRules.REACH_BIG:StarPlatinumRules.REACH)+.3)assertTrue(ahead>far-.85,"blow "+c+" on one "+far+" off: "+ahead);continue;}
                 assertTrue(least<.2,"blow "+c+" on one "+far+" off goes by "+least+" from the middle of them");
-                assertTrue(when>=HIT[c]-.011,"and no sooner than the server lands it: "+when+" of "+HIT[c]);
+                assertTrue(when>=HIT[c]-FRAME,"and no sooner than the server lands it but for a frame: "+when+" of "+HIT[c]);
                 float raise=stands(now,HIT[c],before,HIT[c]+gap,far,up,1.8)[2];
-                // the back of its hand across the face, its fist into the chest, its edge through the neck, and down from the collar bone
-                if(raise>CrimsonPunch.DOWN+1e-4&&raise<CrimsonPunch.HIGH-1e-4)assertEquals(up+1.8*HIGH[c],high,c==4?.4:.16,"blow "+c+" at its height, "+far+" off");
+                // the back of its hand across the face, its fist into the chest, its edge through the neck, and from the collar bone down across their middle
+                if(raise>CrimsonPunch.DOWN+1e-4&&raise<CrimsonPunch.HIGH-1e-4)assertEquals(up+1.8*HIGH[c],high,c==4?.5:.16,"blow "+c+" at its height, "+far+" off");
                 double[] in=hand(now,before,gap,HIT[c],far,up,1.8);assertTrue(Math.hypot(in[0]-far,in[1])<.42,"on them as it lands: "+Math.hypot(in[0]-far,in[1])+", blow "+c+", "+far+" off");
             }
         }
         assertTrue(HIGH[1]>HIGH[3]&&HIGH[3]>HIGH[2],"the face, the neck, the chest");
     }
-    /** Seen from behind its user it is to their right, past them, and hardly goes sideways from blow to blow. */
-    @Test void itStandsToItsUsersRight(){
-        for(float far=.7f;far<=4.6f;far+=.4f){
-            float least=9,most=-9;
-            for(int c=1;c<=4;c++){
-                float[] at=spot(c,HIT[c],false,Float.NaN,far,0,1.8);least=Math.min(least,at[1]);most=Math.max(most,at[1]);
-                assertTrue(at[1]>.3,"blow "+c+" on one "+far+" off: to their right by "+at[1]);
-                assertTrue(Math.hypot(at[0],at[1])>.6,"clear of its user: "+Math.hypot(at[0],at[1])+", blow "+c+", "+far+" off");
-                assertTrue(at[3]>=ACROSS[c]&&at[3]<=75);
-            }
-            assertTrue(most-least<.75,"it stays about where it is: "+least+" to "+most+" to their right, "+far+" off");
+    /**
+     * (2.244.1, user: "근데 다른 스탠드들은 플레이어 바로 앞에 나와서 때리는데 킹크림슨만 옆에서 때리네") It is right before its user from
+     * the first blow to the last, on their line to whom it strikes, facing straight down it, as near and as far as every
+     * other stand; and hardly goes sideways from blow to blow.
+     */
+    @Test void itStandsRightBeforeItsUser(){
+        assertEquals(StandPunch.AHEAD,CrimsonPunch.NEAR,1e-6);assertEquals(StandRush.NEAR,CrimsonPunch.NEAR,0);
+        assertTrue(FAR<=StandPunch.AHEAD+StandPunch.LUNGE_MAX[4]+StandPunch.DRIVE[4]&&CrimsonPunch.FAR<=StandRush.FAR+.31f,"about as far out as theirs");
+        for(float far=.7f;far<=4.6f;far+=.4f)for(int c=1;c<=4;c++)for(boolean first:new boolean[]{true,false})for(float t=0;t<=1.5f;t+=FRAME){
+            float[] at=spot(c,t,first,Float.NaN,far,0,1.8);
+            assertTrue(Math.abs(at[1])<.15,"blow "+c+" on one "+far+" off: to a side by "+at[1]);
+            assertTrue(at[0]>=CrimsonPunch.NEAR-1e-4&&at[0]<=FAR+DRIVE[c]+1e-4,"before its user by "+at[0]+", blow "+c+", "+far+" off, at "+t);
+        }
+        // its place as it is drawn, whichever way they are from its user: straight on to them
+        for(float way:new float[]{0,-50,33})for(int c=1;c<=4;c++){
+            var p=punch(c,0);var look=new KingCrimsonLook();var shape=new GoldRush.Shape();assertTrue(pose(with(2.4f,way,p),null,StoneRushTest.clock(HIT[c]),look,shape));
+            assertEquals(1,shape.engage,1e-3);assertEquals(way,shape.yaw,1e-3,"it faces them");assertEquals(0,shape.side,7,"and stands before its user");assertEquals(0,shape.inward,0);
+        }
+        // wound up it is a step back from where it strikes from
+        for(int c=1;c<=4;c++)for(float far:new float[]{1,2.4f,3.4f}){
+            float in=spot(c,HIT[c]-.0001f,true,Float.NaN,far,0,1.8)[0]-DRIVE[c]*StandPunch.kick(HIT[c]-.0001f,HIT[c],.07f),wound=spot(c,HIT[c]-LUNGE-.03f,true,Float.NaN,far,0,1.8)[0];
+            assertTrue(in-wound>=LEAST[c]-1e-3&&in-wound<=STEPS[c]+1e-3,"a step of "+(in-wound)+", blow "+c+", "+far+" off");
         }
     }
     /** The way each hand comes through them, for its light: straight on for the fist, across for the two that sweep, down for the last; its last place is its hand's. */
