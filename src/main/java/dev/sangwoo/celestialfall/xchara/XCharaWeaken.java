@@ -182,6 +182,8 @@ public final class XCharaWeaken {
             if(age<APPLY)continue;
             // (2.236.0) King Crimson's clone: struck, and no one there
             if(dev.sangwoo.celestialfall.stand.KingCrimsonClone.struck(t,u)){end(d,CUT);continue;}
+            // (2.241.0) or it is at its heavy blows: come from far off in front, its fists knock it away
+            if(dev.sangwoo.celestialfall.stand.KingCrimsonHeavy.bats(t,u)){end(d,CUT);continue;}
             // the weakening takes: for its full time, anew if they were weakened already
             long now=d.world.getTime();
             WEAK.put(t.getUuid(),new Weak(t,now+LASTS,u.getUuid()));

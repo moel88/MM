@@ -80,8 +80,13 @@ public final class Attacks {
      * comes from (KingCrimsonHeavy.bats).
      */
     public static boolean great(net.minecraft.entity.LivingEntity by){int code=LAST.getOrDefault(by.getUuid(),0);return code==SkillKeys.G||code==SkillKeys.H;}
-    /** A basic attack's press, taken. */
-    private static boolean basic(ServerPlayerEntity p,Attack a,long t,long pressed){boolean did=a.press(p,t,pressed);if(did)began(p,0);return did;}
+    /** What {@code p} was said to have begun did not begin after all: the one before it ({@code before}, null: none) is their last still. */
+    private static void still(ServerPlayerEntity p,Integer before){if(before==null)LAST.remove(p.getUuid());else LAST.put(p.getUuid(),before);}
+    /** A basic attack's press, taken (told of before it begins, as a skill's is: {@link #take}). */
+    private static boolean basic(ServerPlayerEntity p,Attack a,long t,long pressed){
+        Integer before=LAST.get(p.getUuid());began(p,0);
+        boolean did=a.press(p,t,pressed);if(!did)still(p,before);return did;
+    }
 
     /**
      * A press of {@code p}'s, number {@code seq}, made at {@code pressed} on its client's clock, reaching the server at
@@ -122,9 +127,11 @@ public final class Attacks {
     }
     private static boolean take(ServerPlayerEntity p,Skill s,boolean up,int code,int flags,byte[] payload,long t,long pressed){
         if(up){s.release(p,code,t,pressed);dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.used(p,code,flags,true);return true;}
+        // (2.241.0) told of before it begins: what it takes hold of as it does (Kageno's R) asks of this one, not of the one before
+        Integer before=LAST.get(p.getUuid());began(p,code);
         boolean did=s.press(p,code,flags,t,pressed,payload);
         // (2.240.0) what is foretold of one King Crimson's Epitaph has caught is held to what they do
-        if(did){dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.used(p,code,flags,false);began(p,code);}
+        if(did)dev.sangwoo.celestialfall.stand.KingCrimsonEpitaph.used(p,code,flags,false);else still(p,before);
         return did;
     }
     /** The presses of {@code p}'s that count by {@code now}, taken in order (their answers, the last one last). */

@@ -192,4 +192,32 @@ class KingCrimsonRulesTest {
             assertTrue(read.apply(f+".java").contains("KingCrimsonClone.struck("),f);
         for(String f:new String[]{"stand/KingCrimsonErase","stand/StarPlatinumTimeStop","AtomicManager"})assertTrue(read.apply(f+".java").contains("KingCrimsonClone.away("),f);
     }
+    /**
+     * (2.241.0) What takes hold of someone from far off before it harms them asks King Crimson's heavy blows as well as its
+     * clone. CombatManager.untouchable(e, by) asks both; whoever asks the clone by itself (KingCrimsonClone.struck) asks the
+     * blows by itself too (KingCrimsonHeavy.bats), but for the two ultimates, which are never knocked away, and Star
+     * Platinum's pull: a wind, nothing to strike. A harm is asked of as it comes (LivingCombatMixin), whoever's it is.
+     */
+    @Test void whatTakesHoldFromAfarAsksTheHeavyBlowsToo()throws Exception{
+        Path root=Path.of("src/main/java/dev/sangwoo/celestialfall");
+        var apart=java.util.Set.of("KingCrimsonClone.java","XCharaUltimate.java","SamuraiUltimate.java","StarPlatinumInhale.java");
+        java.util.List<String> silent=new java.util.ArrayList<>(),asking=new java.util.ArrayList<>();
+        try(var files=Files.walk(root)){
+            for(Path f:(Iterable<Path>)files.filter(x->x.toString().endsWith(".java"))::iterator){
+                String text=Files.readString(f),name=f.getFileName().toString();
+                if(!apart.contains(name)&&text.contains("KingCrimsonClone.struck("))(text.contains("KingCrimsonHeavy.bats(")?asking:silent).add(name);
+            }
+        }
+        assertTrue(silent.isEmpty(),"asks King Crimson's clone and not its heavy blows (KingCrimsonHeavy.bats): "+silent);
+        for(String f:new String[]{"CombatManager.java","KagenoManager.java","XCharaClone.java","XCharaPull.java","XCharaWeaken.java"})assertTrue(asking.contains(f),f);
+        assertTrue(Files.readString(root.resolve("mixin/LivingCombatMixin.java")).contains("KingCrimsonHeavy.bats(p,source)"));
+        // Kageno: before he breaks off what they do, and what T's slash did not reach its fire does not burn
+        String kageno=Files.readString(root.resolve("stand/KagenoManager.java"));
+        int asks=kageno.indexOf("if(KingCrimsonHeavy.bats(e,c.player)){if(c.skill==T)c.turned.add(e.getUuid());return;}"),breaks=kageno.indexOf("if(unblock)CombatManager.interrupt(e);");
+        assertTrue(asks>0&&asks<breaks,"asked before his blow does anything to them");
+        // a skill is told of before it begins (whether it is a great one is asked of it as it takes hold), and not if it does not
+        String attacks=Files.readString(root.resolve("engine/Attacks.java"));
+        int told=attacks.indexOf("began(p,code);"),begins=attacks.indexOf("boolean did=s.press(p,code,flags,t,pressed,payload);");
+        assertTrue(told>0&&told<begins&&attacks.indexOf("else still(p,before);")>begins);
+    }
 }

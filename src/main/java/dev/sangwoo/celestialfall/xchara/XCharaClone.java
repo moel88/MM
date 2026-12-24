@@ -184,6 +184,8 @@ public final class XCharaClone {
                 if(age<THROW)continue;
                 // (2.236.0) King Crimson's clone: struck, and no one there
                 if(dev.sangwoo.celestialfall.stand.KingCrimsonClone.struck(t,u)){end(d,CUT);continue;}
+                // (2.241.0) or it is at its heavy blows: come from far off in front, its fists knock it away
+                if(dev.sangwoo.celestialfall.stand.KingCrimsonHeavy.bats(t,u)){end(d,CUT);continue;}
                 // the one marked caught by another's cutscene or stopped time meanwhile: it is called off
                 if(StarPlatinumBeatdown.involved(t)||StarPlatinumTimeStop.stopped(t)||StarPlatinumTimeStop.holds(t)||XCharaUltimate.held(t)
                     ||dev.sangwoo.celestialfall.isosang.IsosangAttack.casting(t)||dev.sangwoo.celestialfall.isosang.IsosangAttack.finaling(t)

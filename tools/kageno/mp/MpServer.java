@@ -133,7 +133,8 @@ public final class MpServer implements ModInitializer {
             if(info==null){live.put(c.id,info=new int[]{c.skill,0});note(server,"cast "+c.skill+" by "+c.player.getGameProfile().getName());
                 // T held: the watcher stands on the line 12 blocks ahead, for the fire slashes to strike and the dash to
                 // come to, and a still husk stands behind it 18 blocks ahead (a slash ends on the first one it reaches).
-                if(c.skill==KagenoRules.RUSH){
+                // (not where the watcher is the one who throws them: MP_ONLY=crimsonfar)
+                if(c.skill==KagenoRules.RUSH&&!CRIMSONHEAVY_ONLY){
                     var f=net.minecraft.util.math.Vec3d.fromPolar(0,c.yaw);
                     for(var p:server.getPlayerManager().getPlayerList())if(!caster(p)){
                         var at=c.origin.add(f.multiply(12));
@@ -843,7 +844,8 @@ public final class MpServer implements ModInitializer {
     /**
      * Each player's E as the server runs it (2.241.0, MP_ONLY=crimsonheavy): as any of it changes, whether their stand is at
      * its blows, when they began and when E is ready again, whether they are staggered, bound (a guard broken) and guarding,
-     * whether they look into the time erased (Y); their health as it changes; the watcher's place from the caster while it
+     * whether they look into the time erased (Y), whether X Chara's weakening is on them and whether they are held where they stand
+     * (KagenoManager.frozen); their health as it changes; the watcher's place from the caster while it
      * goes more than a quarter of a block a tick; and each arrow: whose it is and which way it goes.
      */
     private void crimsonE(MinecraftServer server){
@@ -853,9 +855,10 @@ public final class MpServer implements ModInitializer {
             boolean on=dev.sangwoo.celestialfall.stand.KingCrimsonHeavy.striking(p),staggered=dev.sangwoo.celestialfall.combat.CombatManager.staggered(p),bound=dev.sangwoo.celestialfall.combat.CombatManager.incapacitated(p),
                 guard=dev.sangwoo.celestialfall.combat.CombatManager.guarding(p),out=((dev.sangwoo.celestialfall.stand.StandHolder)p).botand$isStandOut(),away=dev.sangwoo.celestialfall.stand.KingCrimsonClone.away(p);
             long begun=dev.sangwoo.celestialfall.stand.KingCrimsonHeavy.begun(p),ready=dev.sangwoo.celestialfall.stand.KingCrimsonHeavy.ready(p);
-            String state=on+"/"+(on?begun:0)+"/"+ready+"/"+staggered+"/"+bound+"/"+guard+"/"+out+"/"+away;
-            if(!state.equals(cvState.put(p.getUuid(),state)))note(server,String.format(java.util.Locale.ROOT,"crimson E at tick %d: %s's blows %s, ready again in %d; staggered %s, bound %s, its guard %s; its stand %s (out %s)%s; at %.2f %.2f %.2f yaw %.0f",
-                now,who,on?"on ("+(now-begun)+" ticks in)":"off",Math.max(0,ready-now),staggered,bound,guard?"up":"down",dev.sangwoo.celestialfall.progression.ProgressManager.profile(p).stand(),out,away?", away in the time erased":"",p.getX(),p.getY(),p.getZ(),p.getYaw()));
+            boolean weak=dev.sangwoo.celestialfall.xchara.XCharaWeaken.weakened(p),held=dev.sangwoo.celestialfall.stand.KagenoManager.frozen(p);
+            String state=on+"/"+(on?begun:0)+"/"+ready+"/"+staggered+"/"+bound+"/"+guard+"/"+out+"/"+away+"/"+weak+"/"+held;
+            if(!state.equals(cvState.put(p.getUuid(),state)))note(server,String.format(java.util.Locale.ROOT,"crimson E at tick %d: %s's blows %s, ready again in %d; staggered %s, bound %s, its guard %s; its stand %s (out %s)%s%s%s; at %.2f %.2f %.2f yaw %.0f",
+                now,who,on?"on ("+(now-begun)+" ticks in)":"off",Math.max(0,ready-now),staggered,bound,guard?"up":"down",dev.sangwoo.celestialfall.progression.ProgressManager.profile(p).stand(),out,away?", away in the time erased":"",weak?", weakened true":"",held?", held true":"",p.getX(),p.getY(),p.getZ(),p.getYaw()));
             float h=p.getHealth();Float was=cvHealth.put(p.getUuid(),h);
             if(was!=null&&Math.abs(h-was)>1e-3f)note(server,String.format(java.util.Locale.ROOT,"%s %s %.1f at tick %d%s (health %.1f), its guard %s",who,h<was?"lost":"gained",Math.abs(h-was),now,c!=null&&dev.sangwoo.celestialfall.stand.KingCrimsonHeavy.striking(c)?", "+(now-dev.sangwoo.celestialfall.stand.KingCrimsonHeavy.begun(c))+" ticks into the caster's E":"",h,guard?"up":"down"));
         }

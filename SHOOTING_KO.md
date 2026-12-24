@@ -925,7 +925,7 @@
 - 꺼낸 스탠드가 쉬는 동작의 분신도 `crimsonidle=0/1/…`로 볼 수 있다(조각상만의 것이 아니다): `SUMMON;stand=king_crimson;$M;dummy=0;len=300;hud=0;orbit=4.6/1.6/0/40/0/0/1;fov=55;crimsonidle=0/1;slows=0:2/60:3;save=60-298;then=KEY_Q@4`.
 - 프레임의 촘촘함: 5배에서 가장 넓은 틈이 0.5~0.7틱이라 8배로 찍는다.
 - 볼 것: 앞의 네 방은 휘두르는 모습이 다 보이고 마지막 방만 감은 모습에서 다음 프레임에 바로 꽂힌 모습인지, 그 자리에 붉은 분신이 남아 네모로 부서지는지, 맞은 몸이 방마다 다르게 꺾이는지, 궤적이 막대가 아니라 초승달로 보이는지, 쳐내는 분신이 사용자 몸에 가리지 않는지(사용자의 카메라와 비스듬한 카메라 모두), 화살이 사용자를 지나치지 않고 앞으로 튀는지(`log.txt`의 'arrow'), 멀리서 온 공격에 체력이 그대로인지(`log.txt`의 "the player's health").
-- 멀티플레이: `MP_ONLY=crimsonheavy python3 tools/kageno/mp/run_mp.py 폴더`(`MpClient.CRIMSONHEAVY_SCRIPT`, 버전을 올린 jar가 있어야 한다. 약 3분).
+- 멀티플레이: `MP_ONLY=crimsonheavy python3 tools/kageno/mp/run_mp.py 폴더`(`MpClient.CRIMSONHEAVY_SCRIPT`, 버전을 올린 jar가 있어야 한다. 약 3분)와 `MP_ONLY=crimsonfar`(`MpClient.crimsonFars`: 캐릭터마다 멀리 닿는 기술을 E 도중에 한 번씩, 쳐내지 못하는 광역기로 카게노 H를 한 번, 그다음 E 없이 한 번씩. 약 5분). 뒤의 것은 서버 기록의 시전자 피해·붙잡힘(staggered·bound·weakened·held)과 시전자 화면의 'knocked away' 수를 함께 읽는다: E 도중에는 피해와 붙잡힘이 없고 수가 오르며, E 없이는 맞아야 한다(맞지 않으면 그 기술이 애초에 닿지 않은 것이라 확인이 안 된 것이다). 앞 기술의 여파(출혈·오염)가 섞이지 않게 E 도중의 것을 먼저 다 하고 E 없는 것을 뒤에 한다. 먼저 갖춰야 쓸 수 있는 기술은 앞줄에 'set'으로 갖춘다(크레이지 다이아몬드의 유리 조각은 피 묻히기와 수복 모드, 이소상의 회풍만검은 게이지와 H).
 
 ### 스탠드 아우라 (2.233.0: 스탠드마다 다른 아우라, 2.234.0: 킹 크림슨의 것. 그 전의 모습들의 촬영은 `DEV_HISTORY_KO.md`의 2.191.0~2.196.0)
 - 규칙은 `rules/stands/aura.md`. 움직이는 이펙트이므로 영상을 보낸다. 소리는 없다. 서버 규칙과 네트워크가 바뀌지 않으면 멀티플레이는 하지 않는다.

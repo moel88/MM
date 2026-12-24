@@ -36,6 +36,8 @@ public final class KagenoManager {
          * slash got (it ends on the first one it reaches) and the dash's planned spot.
          */
         LivingEntity mark;Vec3d markAt;final double[] slashEnd={RUSH_RANGE,RUSH_RANGE,RUSH_RANGE};Vec3d dash;
+        /** (2.241.0) Whom T never reached: the fists of their King Crimson's E knocked it away (KingCrimsonHeavy.bats), and its fire with it. */
+        final Set<UUID> turned=new HashSet<>();
         /**
          * Ways the caster aimed (degrees, NaN before), sent to every viewer: T+'s three slashes, each the caster's
          * facing as it left (user request, 2.38.2: turning sends the next slash the new way), and E's finisher, the
@@ -315,6 +317,8 @@ public final class KagenoManager {
                 if(e instanceof GoldTreeEntity)continue;
                 // (2.236.0) nor King Crimson's clone: taken hold of, it is struck
                 if(KingCrimsonClone.struck(e,p))continue;
+                // (2.241.0) nor one whose King Crimson is at its heavy blows, his R coming at them from far off: its fists knock it away
+                if(KingCrimsonHeavy.bats(e,p))continue;
                 c.targets.put(e,e.getPos());CombatManager.interrupt(e);if(e instanceof PlayerEntity target)cancelCaster(target);
             }
         }
@@ -508,6 +512,10 @@ public final class KagenoManager {
     private static void hit(Cast c,LivingEntity e,float amount,int age){
         if(!e.isAlive()||e.getWorld()!=c.world||e.isSpectator())return;
         if(e instanceof PlayerEntity other&&!c.player.shouldDamagePlayer(other))return;
+        // (2.241.0) King Crimson's E knocks away what comes at its user from far off, before any of it does a thing to them;
+        // of T, its fire too: it does not burn them once the blows are over
+        if(c.turned.contains(e.getUuid()))return;
+        if(KingCrimsonHeavy.bats(e,c.player)){if(c.skill==T)c.turned.add(e.getUuid());return;}
         var s=STATES.get(c.player);boolean over=s!=null&&s.overUntil>c.world.getTime();
         double multiplier=multiplier(c.world.isNight(),over?s.boost:0,false);
         var source=c.world.getDamageSources().playerAttack(c.player);

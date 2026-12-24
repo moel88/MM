@@ -1436,14 +1436,14 @@ public final class MpClient implements ClientModInitializer {
      * What King Crimson's heavy blows knock away (2.241.0, MP_ONLY=crimsonfar): the caster takes King Crimson, no cooldowns
      * on either; the watcher takes each character in turn and uses what of theirs reaches out from beyond a stand's fists,
      * once 8 ticks into the caster's E (nothing may come of it: no harm, no hold, the count of what was knocked away up by
-     * one or more) and, all of them over, once more with no E (each does what it does). In between, Stone Free's G in the
-     * caster's E: that one is not knocked away. A case: the character ("=": as before, and where they stand), how far off,
+     * one or more) and, all of them over, once more with no E (each does what it does). In between, Kageno's H in the
+     * caster's E (4.9 blocks off: within its reach): that one is not knocked away. A case: the character ("=": as before, and where they stand), how far off,
      * the key ("+n": held for n ticks), and "set" for one that only prepares the next (no E of the caster's).
      */
     private static final String[] CRIMSONFAR_SCRIPT=crimsonFars();
     private static String[] crimsonFars(){
         var s=new ArrayList<>(List.of("5 CRIMSON","8 NOCOOL","9 WNOCOOL","24 Q"));int t=50;
-        String[] cases={"star_platinum 4.9 T","crazy_diamond 4.9 T","stone_free 8 R","stone_free 8 T","stone_free 8 T+12","kageno 6 R","kageno 6 T","kageno 8 T+12",
+        String[] cases={"star_platinum 4.9 T","crazy_diamond 4.9 T","= 0 T set","= 0 Y set","crazy_diamond 8 T","stone_free 8 R","stone_free 8 T","stone_free 8 T+12","kageno 6 R","kageno 6 T","kageno 8 T+12",
             "x_chara 8 T","x_chara 8 Y","x_chara 8 Q set","x_chara 8 T","x_chara 8 Y","x_chara 8 R","isosang 7.5 R","isosang 8 H set","= 0 M1","= 0 T"};
         for(boolean on:new boolean[]{true,false}){
             String last="";
@@ -1457,15 +1457,16 @@ public final class MpClient implements ClientModInitializer {
                     t+=10;
                 }
                 s.add((t+1)+" CHEAL");t+=6;
+                if(k.equals("H"))s.add((t-3)+" WGAUGE");
                 if(on&&!set){s.add(t+" E+");t+=8;}
                 int held=k.contains("+")?Integer.parseInt(k.split("\\+")[1]):0;k=k.split("\\+")[0];
                 if(held>0){s.add(t+" WK:"+k+"+");s.add((t+held)+" WK:"+k+"-");}else s.add(t+" WK:"+k);
                 if(on&&!set){s.add((t+64)+" E-");t+=76;}else t+=set?66:58;
             }
             if(on){
-                // an ultimate is not knocked away (its scene over before what follows)
-                s.add(t+" WSTAND:stone_free");s.add((t+3)+" SOUTH");s.add((t+6)+" DIST8");s.add((t+14)+" WK:OUT");s.add((t+34)+" CHEAL");
-                s.add((t+40)+" E+");s.add((t+44)+" WK:G");s.add((t+112)+" E-");t+=290;
+                // an area attack is not knocked away (over before what follows)
+                s.add(t+" WSTAND:kageno");s.add((t+3)+" SOUTH");s.add((t+6)+" DIST4.9");s.add((t+14)+" CHEAL");
+                s.add((t+20)+" E+");s.add((t+28)+" WK:H");s.add((t+92)+" E-");t+=170;
             }
         }
         s.add(t+" END");return s.toArray(String[]::new);
@@ -2287,6 +2288,7 @@ public final class MpClient implements ClientModInitializer {
         if(step.equals("ISOSANG")){if(down)command("botand progress stand @s isosang");return;}
         // (2.113.0) the caster's H gauge full (H needs it), and the caster's cooldowns off
         if(step.equals("GAUGE")){if(down)command("botand gauge @s");return;}
+        if(step.equals("WGAUGE")){if(down)command("botand gauge Watcher");return;}
         if(step.equals("NOCOOL")){if(down)command("botand nocooldown on @s");return;}
         if(step.equals("WNOCOOL")){if(down)command("botand nocooldown on Watcher");return;}
         // 2.112.0: the caster takes X Chara (MP_ONLY=xchara)
