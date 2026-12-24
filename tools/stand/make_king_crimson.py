@@ -432,6 +432,17 @@ POSES = {
         'left_leg': {'rot': (6, 0, -5)}, 'left_shin': {'rot': (30, 0, 0)},
         'right_leg': {'rot': (-40, 0, 5)}, 'right_shin': {'rot': (56, 0, 0)},
     },
+    # (2.243.0, its T) on from h3_hit: its hand has gone through them and all the way down, its arm straight on from its
+    # shoulder along the cut, its body folded low over its front leg after it, its other arm thrown up behind
+    't_cleave': {
+        'root': {'pos': (0, -5.4, 0)},
+        'hips': {'rot': (27, -12, 0)}, 'torso': {'rot': (18, -9, 0)}, 'chest': {'rot': (16, -17, -5)},
+        'head': {'gaze': (24, 0, 0)},
+        'right_arm': {'out': ((.10, -.80, -.56), (-1, .1, -.1))},
+        'left_arm': {'hold': ((.26, -.38, .36), (.6, -.1, 1))},
+        'right_leg': {'rot': (46, 0, 5)}, 'right_shin': {'rot': (24, 0, 0)},
+        'left_leg': {'rot': (-84, 0, -5)}, 'left_shin': {'rot': (104, 0, 0)},
+    },
 }
 
 

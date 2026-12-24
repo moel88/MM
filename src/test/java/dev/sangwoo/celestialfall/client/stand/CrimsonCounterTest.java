@@ -34,7 +34,7 @@ class CrimsonCounterTest {
         // its fist is at its brow well within the time it foresees, and waits there past any word's delay
         assertTrue(SEES<WINDOW/3&&WATCHES>WINDOW+.4f);
         // back at its user's shoulder soon after they are free to have it do something else
-        assertTrue(BACK_FROM>CHOPS&&BACK<CHOPS+KingCrimsonRules.COUNTER_FREE/20f+.2f&&BACK<=CHOPPED);
+        assertTrue(BACK_FROM>CrimsonMoves.CLOVEN+.1f&&BACK<CHOPS+KingCrimsonRules.COUNTER_FREE/20f+.3f&&BACK<=CHOPPED);
         // they lie there most of the second they can do nothing, and are up as it is over
         assertTrue(FALL<.25f&&STOPS<FALL/3&&RISES>DOWN*.6f&&Math.abs(UP-DOWN)<.06f);
         assertEquals(KingCrimsonRules.COUNTER_FAIL/20f,FAILING,0);
@@ -293,11 +293,63 @@ class CrimsonCounterTest {
     /** All of it stops on the line, hair thin; then it stands open at once, and is closed again before they begin to get up; it never jumps at 60 fps. */
     @Test void theCutIsALineUntilAllOfItGoesOnAgain(){
         for(float v=-.1f;v<=STOPS;v+=.004f)assertEquals(CrimsonCounterFx.LINE,CrimsonCounterFx.open(v),1e-9);
-        assertEquals(CrimsonCounterFx.OPEN,CrimsonCounterFx.open(CrimsonCounterFx.OPENED),1e-3);assertTrue(CrimsonCounterFx.OPEN>CrimsonCounterFx.LINE*5);
+        assertEquals(CrimsonCounterFx.OPEN,CrimsonCounterFx.open(CrimsonCounterFx.OPENED),1e-3);assertTrue(CrimsonCounterFx.OPEN>CrimsonCounterFx.LINE*3.5&&CrimsonCounterFx.OPEN<.14,"a cut, not a gap");
         assertEquals(0,CrimsonCounterFx.open(CrimsonCounterFx.CLOSED),1e-9);assertTrue(CrimsonCounterFx.CLOSED<RISES);
         double most=0;for(float v=0;v<.6f;v+=FRAME)most=Math.max(most,Math.abs(CrimsonCounterFx.open(v+FRAME)-CrimsonCounterFx.open(v)));
         assertTrue(most<CrimsonCounterFx.OPEN*.72,"by "+most+" in a frame");
-        assertEquals(0,CrimsonCounterFx.tail(0),0);assertTrue(CrimsonCounterFx.tail(1)>.3&&CrimsonCounterFx.tail(1)<.5);
+        assertEquals(0,CrimsonCounterFx.tail(0),0);assertTrue(CrimsonCounterFx.tail(1)>.1&&CrimsonCounterFx.tail(1)<.3);
+    }
+    /** (2.243.0: "손으로 가르는 느낌을 더 살려주고") Its hand does not stay on their neck: all of it stops there for a moment, then it goes on through them, down and ahead along the cut, all but to the ground, and never into it. */
+    @Test void itsHandGoesOnThroughThem(){
+        for(float[] body:new float[][]{{1.8f,.6f},{1.95f,.6f},{1.62f,.6f}}){
+            double[] neck=null,last=null;double most=0;
+            for(float u=CHOPS+.012f;u<BACK_FROM;u+=FRAME/2){
+                float[] at=feet(u,body[0],body[1]),f=CrimsonMoves.swung(COUNTER_CHOP,u,false,false);double[] now={at[0]+f[0],at[1]+f[1],at[2]+f[2]};
+                if(neck==null)neck=now;
+                if(u<CrimsonMoves.CLEAVES)assertTrue(Math.abs(now[2]-neck[2])<.16&&Math.abs(now[0]-neck[0])<.12,"still at "+u+": "+now[0]+", "+now[2]);
+                assertTrue(now[2]>.2,"over the ground at "+u+": "+now[2]);
+                if(last!=null)most=Math.max(most,Math.hypot(now[0]-last[0],now[2]-last[2])*2);
+                last=now;
+            }
+            assertTrue(last[0]>.1&&last[0]<.5&&last[2]<.7,"down before them: "+last[0]+", "+last[2]);
+            assertTrue(neck[2]-last[2]>.75,"all the way down: "+neck[2]+" to "+last[2]);
+            assertTrue(most>.2&&most<.75,"fast, and no jump: "+most+" blocks in a frame");
+        }
+        assertEquals(0,through(CHOPS),0);assertEquals(0,through(CHOPS+STOPS),0,"not while all of it stops");assertEquals(1,through(CrimsonMoves.CLOVEN),1e-6);assertTrue(CrimsonMoves.CLOVEN-CHOPS<FALL,"through before they are down");
+    }
+    /** The world slips along the cut as it opens, not before; it is one again as it closes; at 60 fps it takes a frame or two to go. */
+    @Test void theWorldSlipsAlongTheCut()throws Exception{
+        for(float v=-.1f;v<=STOPS;v+=.004f)assertEquals(0,CrimsonCounterFx.slips(v),0);
+        float most=0,step=0;for(float v=0;v<.6f;v+=FRAME){float s=CrimsonCounterFx.slips(v);most=Math.max(most,s);step=Math.max(step,Math.abs(CrimsonCounterFx.slips(v+FRAME)-s));assertTrue(s>=0);}
+        assertTrue(most>1&&most<1.2,"a little too far at first: "+most);assertTrue(step<.9,"by "+step+" in a frame");
+        assertEquals(0,CrimsonCounterFx.slips(CrimsonCounterFx.CLOSED),0);assertTrue(CrimsonCounterFx.slips(CrimsonCounterFx.CLOSED-.02f)<.02);
+        // what the shader does with it is what is said of it here
+        String shader=Files.readString(Path.of("src/main/resources/assets/celestialfall/shaders/core/fx_distort.fsh")),layer=read("client/vfx/FxLayer.java");
+        assertTrue(shader.contains("tint.r<.5")&&shader.contains("*2.4*tint.a*Amount")&&layer.contains("amount.set(height*.022f)"));
+        assertEquals(.022f*2.4f,dev.sangwoo.celestialfall.client.vfx.FxDistort.SLIP,1e-7);
+    }
+    /** (filmed: its raised hand was behind the health bar) From the places its user's camera has first, all of it is on the screen, clear of what is in its corners: its hand high over them, and they as they lie. */
+    @Test void itsRaisedHandIsClearOfTheScreensCorners(){
+        float high=CrimsonMoves.RAISED+.06f;float[] at=feet(high,1.8f,.6f),f=CrimsonMoves.swung(COUNTER_CHOP,high,false,false);
+        for(int side:new int[]{1,-1})for(boolean stand:new boolean[]{false,true}){
+            var e=new CrimsonErase.Erase(0,0,0,5);e.yaw=70;e.spot=new Vec3d(40,3,-7);Vec3d a=Vec3d.fromPolar(0,e.yaw),r=new Vec3d(-a.z,0,a.x),up=new Vec3d(0,1,0);
+            e.to=e.spot.subtract(a.multiply(KingCrimsonRules.BEHIND)).subtract(r.multiply(side*KingCrimsonRules.BESIDE));
+            int first=CrimsonErase.first(0,e,stand);float[] w=CrimsonErase.way(VIEWS[first],e);double near=first==1&&stand?VIEW_PAST:VIEW_NEAR;
+            var s=new dev.sangwoo.celestialfall.combat.OrbitCameraState();s.yaw=w[0];s.pitch=10;var o=s.offset(near,w[1]);Vec3d camera=e.to.add(o.x(),o.y()+1.62,o.z());
+            String how="its user to their "+(side>0?"left":"right")+", a stand of theirs out: "+stand;
+            Vec3d hand=e.spot.add(a.multiply(at[0]+f[0])).add(r.multiply(at[1]+f[1])).add(up.multiply(at[2]+f[2]));
+            double[] h=on(camera,w[0],10,hand),head=on(camera,w[0],10,e.spot.add(a.multiply(1.6)).add(0,.3,0)),neck=on(camera,w[0],10,e.spot.add(0,1.44,0)),end=on(camera,w[0],10,e.spot.add(a.multiply(CLEFT_TO)));
+            // (its health bar is in the upper left, the list of players in the upper right)
+            assertTrue(h[0]>.38&&h[0]<.74&&h[1]>.2,"its hand at "+h[0]+", "+h[1]+": "+how);
+            assertTrue(neck[0]>.3&&neck[0]<.7&&neck[1]>.35&&neck[1]<.7,"their neck at "+neck[0]+", "+neck[1]+": "+how);
+            assertTrue(head[0]>.12&&head[0]<.88&&head[1]<.85,"they lie at "+head[0]+", "+head[1]+": "+how);
+            assertTrue(end[0]>0&&end[0]<1.02,"the ground it cleaves ends at "+end[0]+": "+how);
+        }
+    }
+    /** Where {@code p} is on the screen of a camera looking {@code yaw} and {@code pitch} down (0 to 1 from its left, from its top; 70 degrees high, 16:9). */
+    private static double[] on(Vec3d camera,float yaw,float pitch,Vec3d p){
+        Vec3d l=Vec3d.fromPolar(pitch,yaw),flat=Vec3d.fromPolar(0,yaw),r=new Vec3d(-flat.z,0,flat.x),u=r.crossProduct(l),d=p.subtract(camera);double far=d.dotProduct(l)*Math.tan(Math.toRadians(35))*2;
+        return new double[]{.5+d.dotProduct(r)/(far*16/9),.5-d.dotProduct(u)/far};
     }
     /** The ground is cloven after the cut has reached it, from under them on; its blocks are up as the front has gone by, and all of it is level again soon after they are up. */
     @Test void theGroundIsClovenFromUnderThemOn(){

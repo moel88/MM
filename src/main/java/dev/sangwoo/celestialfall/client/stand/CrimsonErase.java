@@ -312,15 +312,17 @@ public final class CrimsonErase {
         }
     }
     /** The local player's camera is, as time jumps, where it shows whom it holds, and its arm in them, beside its user (in the first person they look at them). */
-    static void view(Erase e,PlayerEntity user){
+    static void view(Erase e,PlayerEntity user){view(e,user,VIEWS,VIEW_NEAR,VIEW_PAST);}
+    /** (2.243.0) The same for a skill with ways of its own ({@code views}, as {@link #VIEWS}: the first two from beside them), how near its user the camera comes for them, and past its user. */
+    static void view(Erase e,PlayerEntity user,float[][] views,double nearest,double past){
         var c=BotandCamera.STATE;float pitch=MathHelper.clamp(e.lookPitch*VIEW_DOWN,VIEW_LEAST,VIEW_MOST);
         c.yaw=e.lookYaw;c.pitch=MathHelper.clamp(e.lookPitch,-80,80);
         if(c.firstPerson())return;
         c.pitch=pitch;c.collisionDistance=c.distance;
         Vec3d eye=e.to.add(0,user.getStandingEyeHeight(),0);double most=-1;
         boolean theirs=user.getWorld().getEntityById(e.target) instanceof dev.sangwoo.celestialfall.stand.StandHolder h&&h.botand$isStandOut();
-        for(int i=0;i<VIEWS.length;i++){
-            float[] w=way(tried(i,e,theirs),e);double near=near(i,e,theirs),clear=BotandCamera.clear(eye,w[0],pitch,w[1],Math.min(c.distance,near));
+        for(int i=0;i<views.length;i++){
+            float[] w=way(views[first(i,e,theirs)],e);double near=i==0&&past(e,theirs)?past:nearest,clear=BotandCamera.clear(eye,w[0],pitch,w[1],Math.min(c.distance,near));
             if(clear>most+1e-3){most=clear;e.viewYaw=e.viewFrom=w[0];e.viewShoulder=w[1];e.viewNear=near;}
             if(clear>=VIEW_CLEAR)break;
         }
@@ -352,7 +354,9 @@ public final class CrimsonErase {
     /** Whether the first way to look is from their left past its user: they have a stand out ({@code theirs}), which the first of {@link #VIEWS} would have before it. */
     private static boolean past(Erase e,boolean theirs){return theirs&&side(e)>0;}
     /** The {@code i}th of {@link #VIEWS} to try. */
-    static float[] tried(int i,Erase e,boolean theirs){return VIEWS[i<2&&past(e,theirs)?1-i:i];}
+    static float[] tried(int i,Erase e,boolean theirs){return VIEWS[first(i,e,theirs)];}
+    /** Which of the ways is the {@code i}th to try: of the two from beside them, the one past its user first if whom it is for has a stand out. */
+    static int first(int i,Erase e,boolean theirs){return i<2&&past(e,theirs)?1-i:i;}
     /** How near its user the camera is for it, at most (blocks). */
     static double near(int i,Erase e,boolean theirs){return i==0&&past(e,theirs)?VIEW_PAST:VIEW_NEAR;}
     /** One of {@link #VIEWS} for the place its user has: {the way the camera looks, how far to its user's right it stands}. */

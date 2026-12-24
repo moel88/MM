@@ -54,18 +54,24 @@ final class CrimsonCounterFx {
     static final double WIDE=1.55,NARROW=.62;static final float OPENS=.09f;
     /** Half of the bursts (blocks; the strong punch's is about 1) and how large their squares and sparks are of the punch's: the blow caught; its hand coming down. */
     static final double CAUGHT_HALF=.72,CAUGHT_SIZE=.72,CHOP_HALF=.85,CHOP_SIZE=.85;
-    static final int DRAWN_IN=14,LOOSE=14,THROWN_BACK=11,CHOP_FLUNG=11,CHOP_SPARKS=15,GROUND_FLUNG=12,PIECES=16;
+    static final int DRAWN_IN=14,LOOSE=14,CHOP_FLUNG=11,CHOP_SPARKS=15,GROUND_FLUNG=12,PIECES=16;
     /** Its impact frame's colours: the world deep crimson, who is in it black, the cut white; before that for a moment all of it pale. */
     static final FxFrame.ImpactLook CLEAVES=new FxFrame.ImpactLook(0x9c0c26,0xfff4f0,0xfff2ee,0x1a0208,0xb3142e);
     /** The edge on its hand, on its track from the jump (seconds): it begins to come out of it, it is whole; how long after its hand has landed it has broken up. */
     static final float EDGE_FROM=.4f,EDGE_WHOLE=.63f,EDGE_BREAKS=.26f;
     /** How long what the edge has swept is seen after its hand has landed (seconds), and how wide it is seen at the least, edge on (blocks). */
-    static final float SWEPT=.24f;static final double LEAST=.3;
+    static final float SWEPT=.13f;static final double LEAST=.3;
     /** Half of how wide the cut is, a line and wide open (blocks), and after how long it is closed again (seconds after its hand has landed). */
-    static final double LINE=.03,OPEN=.2;static final float OPENED=STOPS+.055f,CLOSING=.19f,CLOSED=.46f;
+    static final double LINE=.03,OPEN=.115;static final float OPENED=STOPS+.055f,CLOSING=.21f,CLOSED=.44f;
+    /**
+     * As it opens the world slips along it, the side its hand goes to down with it, the other up a little: how far (blocks,
+     * right beside the cut), how far from the cut to its two sides that reaches (blocks), from where on along it (of its
+     * length), and how much nearer the camera than the cut whatever is may be to be cut with it (blocks).
+     */
+    static final double SLIPS=.3,SLIP_IN=.75,SLIP_OUT=1.15,SLIP_FROM=.16,SLIP_NEAR=.8;static final int SLIP_PLACES=44;
     /** The ground: its front sets out so long after its hand has landed and is at the far end within so long; it begins to close, it is closed (seconds). Half the width of what is drawn of it (blocks). */
     static final float CLEFT_AT=.035f,CLEFT_RUNS=.13f,CLEFT_SHUTS=.86f,CLEFT_SHUT=1.3f;static final double CLEFT_HALF=.46;
-    static final int CUT_PLACES=28,CUT_FLUNG=24,CLEFT_FLUNG=22,LIPS=15,CHUNKS=13,HANGING=20,GATHERED=20;
+    static final int CUT_PLACES=28,CUT_FLUNG=24,CAME=16,CLEFT_FLUNG=22,LIPS=15,CHUNKS=13,HANGING=20,GATHERED=20;
     /** How long after it failed all of it is gone (seconds). */
     static final float BROKEN=.7f;
     /** The camera nearer its user's brow than this sees none of what is on it (their own eyes: blocks). */
@@ -112,7 +118,7 @@ final class CrimsonCounterFx {
             var c=s.c;
             if(s.jumped()<0){brow(m,s);ground(m,s);loose(m,s);}
             if(s.caught()>=0)caught(m,s);
-            if(s.jumped()>=0){left(m,s);hanging(m,s);cleft(m,s);gathering(m,s);edge(m,s);swing(m,s);cut(m,s);}
+            if(s.jumped()>=0){left(m,s);came(m,s);hanging(m,s);cleft(m,s);gathering(m,s);edge(m,s);swing(m,s);cut(m,s);}
             if(s.landed()>=0)struck(m,s);
             if(c.failed&&s.over()>=0)broken(m,s);
         }
@@ -190,14 +196,38 @@ final class CrimsonCounterFx {
         Vec3d d=(c.jumped()||!(them instanceof LivingEntity)?c.spot:them.getPos()).subtract(from).multiply(1,0,1);
         return d.lengthSquared()<1e-4?Vec3d.fromPolar(0,c.fromYaw):d.normalize();
     }
-    /** Where the blow would have met them: a burst before their chest, a square thrown open there, squares flung back the way it came. */
+    /** Where the blow would have met them: a burst before their chest, and (2.243.0) a pane of squares there, the time it was to come in, whole for a moment and broken by it back the way it came. */
     private static void caught(FxTex.Mesh m,Shown s){
         float since=s.caught();if(since>=SQUARES)return;
         Vec3d go=toward(s),feet=s.c.jumped()?s.c.from:s.feet,at=feet.add(go.multiply(.62)).add(0,1.22,0);int seed=s.c.seed+811;
         if(m.camera().squaredDistanceTo(at)<.5)return;
         burst(m,at,go,since,CAUGHT_HALF,CAUGHT_SIZE,seed);
-        flung(m,at,go,since,THROWN_BACK,CAUGHT_SIZE,feet.y+.03,seed+61);
+        pane(m,at,go,since,feet.y+.03,seed+61);
         sparks(m,at,go,since,8,.7,feet.y+.03,seed+91);
+    }
+    /** That pane, {@code since} seconds after the blow was caught: PANE squares wide and high but for its corners, its squares lit from its middle out; from BREAKS on they fly apart, those in its middle the fastest, turning over, falling, crumbling. */
+    static final int PANE=5;static final float BREAKS=.045f;private static final double TILE=.135;
+    private static void pane(FxTex.Mesh m,Vec3d at,Vec3d go,float since,double floor,int seed){
+        if(since>=BREAKS+.7f)return;
+        Vec3d side=right(go),upv=up(go,side);
+        for(int k=0;k<PANE*PANE;k++){
+            int i=k%PANE,j=k/PANE;double x=i-(PANE-1)/2.,y=j-(PANE-1)/2.,far=Math.hypot(x,y);if(far>PANE*.5+.2)continue;
+            int sd=seed+k*31;float lit=Ease.smooth(since,(float)(far*.006),(float)(far*.006)+.014f),u=since-BREAKS,life=.32f+.36f*(float)Ease.hash(sd);if(lit<=0||u>=life)continue;
+            Vec3d p=at.add(side.multiply(x*TILE*2.06)).add(upv.multiply(y*TILE*2.06)),a=side,b=upv;float wear=0,w=Math.max(0,u)/life;
+            if(u>0){
+                Vec3d d=go.multiply(2.6+4.4*Math.exp(-far*.6)*(.6+.8*Ease.hash(sd+1))).add(side.multiply(x*(.8+1.1*Ease.hash(sd+2)))).add(upv.multiply(y*(.7+.9*Ease.hash(sd+3))+.9));
+                double[] q=FxToss.over(p,d,2.2,8.5,floor+.05,.32,.6).at(u);p=new Vec3d(q[0],q[1],q[2]);
+                double z=Ease.hash(sd+4)*2-1,az=Ease.hash(sd+5)*Math.PI*2,r=Math.sqrt(1-z*z),turn=CrimsonPunchFx.turned(u,(7+11*Ease.hash(sd+6))*(Ease.hash(sd+7)<.5?-1:1));
+                Vec3d axis=new Vec3d(r*Math.cos(az),z,r*Math.sin(az));a=about(axis,side,turn);b=about(axis,upv,turn);wear=Ease.smooth(w,.36f,1);
+            }
+            float heat=(u<0?1.7f:1.5f-.6f*w)-.12f*(float)far;
+            m.plane(p,a.multiply(TILE),b.multiply(TILE),Shape.PIECE,matter(.95f*lit).worn(wear,.12f).seed(sd));
+            m.plane(p,a.multiply(TILE),b.multiply(TILE),Shape.PIECE,light(.7f*lit,heat).worn(wear,.12f).seed(sd));
+        }
+    }
+    /** {@code v} turned {@code angle} radians about {@code axis} (a unit vector). */
+    static Vec3d about(Vec3d axis,Vec3d v,double angle){
+        double c=Math.cos(angle),s=Math.sin(angle);return v.multiply(c).add(axis.crossProduct(v).multiply(s)).add(axis.multiply(axis.dotProduct(v)*(1-c)));
     }
     /** As time has jumped, where its stand and its user stood: a square thrown open round each and squares burst away (CrimsonPunchFx.left's). */
     private static void left(FxTex.Mesh m,Shown s){
@@ -206,6 +236,19 @@ final class CrimsonCounterFx {
         for(int n=0;n<2;n++){
             Vec3d feet=n==0?c.leftAt:c.from;if(feet==null||n==1&&c.from.squaredDistanceTo(c.to)<.25)continue;
             burstAway(m,feet.add(0,n==0?1.05:.95,0),side,upv,u,n==0?13:10,c.seed+n*131+71);
+        }
+    }
+    /** (2.243.0) And behind whoever struck, where its stand is from the jump on: squares fly together into it, and a square front closes on it. */
+    private static void came(FxTex.Mesh m,Shown s){
+        var c=s.c;float u=s.jumped();if(u>=.3f||!drawn(c))return;
+        Vec3d f=Vec3d.fromPolar(0,c.facing),side=right(f),upv=new Vec3d(0,1,0),at=c.at.add(0,1.15*c.scale,0);int seed=c.seed+5101;float a=s.stays();
+        for(int k=0;k<2;k++){float w=(u-.05f*k)/.2f;if(w>0&&w<1)CrimsonPunchFx.frame(m,at,side,upv,(1.5-1.05*Ease.out(w,0,1))*c.scale,(k==0?.5:-.35)*(1-w),a*(float)Math.sin(Math.PI*w),.45f*(1-w),seed+k*7);}
+        for(int k=0;k<CAME;k++){
+            int sd=seed+k*37+5;float life=.13f+.13f*(float)Ease.hash(sd),w=(u-.03f*(float)Ease.hash(sd+8))/life;if(w<0||w>=1)continue;
+            double az=Ease.hash(sd+1)*Math.PI*2,el=(Ease.hash(sd+2)-.42)*2,r=(.3+(1.1+1.1*Ease.hash(sd+3))*(1-w*w))*c.scale;
+            Vec3d d=new Vec3d(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az)),p=at.add(0,(Ease.hash(sd+4)-.5)*1.2*c.scale,0).add(d.multiply(r));
+            if(p.squaredDistanceTo(m.camera())<1.2)continue;
+            square(m,p,.06+.1*Ease.hash(sd+5),Ease.hash(sd+6)*6+s.t*(6+5*Ease.hash(sd+7)),a*Ease.smooth(w,0,.15f)*(1-Ease.smooth(w,.85f,1)),1.2f+.5f*w,0,sd);
         }
     }
     private static void burstAway(FxTex.Mesh m,Vec3d at,Vec3d side,Vec3d upv,float u,int n,int seed){
@@ -287,13 +330,14 @@ final class CrimsonCounterFx {
     private static void swing(FxTex.Mesh m,Shown s){
         var c=s.c;float v=s.landed();if(v>SWEPT)return;
         var way=CrimsonCounter.swing(c,s.t);if(way==null)return;
-        float a=.96f*s.stays(),wear=v<0?0:Ease.smooth(v,.02f,SWEPT);if(a<=.004f||wear>=1)return;
+        // (its light first, and then all of it: what is left as all goes on again is the cut)
+        float a=.96f*s.stays(),wear=v<0?0:Ease.smooth(v,.012f,SWEPT),lit=v<0?1:1-.75f*Ease.smooth(v,.01f,STOPS+.01f);if(a<=.004f||wear>=1)return;
         int n=way[0].length;var in=new Vec3d[n];var out=way[1].clone();
         for(int i=0;i<n;i++)in[i]=way[0][i].lerp(way[1][i],-.3);
         seen(m.camera(),in,out,LEAST*c.scale);int seed=c.seed+3;
         m.strip(in,out,n,Shape.SWEEP,ink(.5f*a).worn(wear,.25f).seed(seed));
         m.strip(in,out,n,Shape.SWEEP,matter(.8f*a).worn(wear,.25f).seed(seed));
-        m.strip(in,out,n,Shape.SWEEP,light(.75f*a,1.15f).worn(wear,.25f).seed(seed));
+        m.strip(in,out,n,Shape.SWEEP,light(.75f*a*lit,1.15f).worn(wear,.25f).seed(seed));
     }
     /** Makes a band from {@code in} to {@code out} nowhere narrower to the camera than {@code least} blocks: from right behind it, edge on, it is a line still. */
     static void seen(Vec3d camera,Vec3d[] in,Vec3d[] out,double least){
@@ -324,7 +368,11 @@ final class CrimsonCounterFx {
         return v<=STOPS?LINE:(LINE+(OPEN-LINE)*Ease.out(v,STOPS,OPENED))*(1-Ease.smooth(v,CLOSING,CLOSED));
     }
     /** How much of the cut's tail is gone (of its length): it draws in to over their head as it opens, so that it is widest where it went through them. */
-    static double tail(float v){return .4*Ease.smooth(v,0,OPENED);}
+    static double tail(float v){return .2*Ease.smooth(v,0,OPENED);}
+    /** How far the two sides of the world have slipped along it (0 to 1, a little over at first): not while all of it stops, then at once, and back as it closes. */
+    static float slips(float v){
+        return v<=STOPS||v>=CLOSED?0:(Ease.out(v,STOPS,STOPS+.045f)+.14f*(float)Math.sin(Math.PI*Ease.unit(v,STOPS+.01f,STOPS+.15f)))*(1-Ease.smooth(v,CLOSING-.02f,CLOSED));
+    }
     /** The cut: one line of light as its hand goes and while all of it stops; then it opens on the dark, a hot line along each side; it closes from its ends. */
     private static void cut(FxTex.Mesh m,Shown s){
         var c=s.c;float v=s.landed();if(v>=CLOSED)return;
@@ -358,16 +406,30 @@ final class CrimsonCounterFx {
         for(int i=0;i<n;i++){Vec3d x=side[i].multiply(half);lo[i]=way[i].subtract(x);hi[i]=way[i].add(x);}
         m.strip(lo,hi,n,shape,p);
     }
-    /** The world parted on both sides of the cut as it opens (the effect layer's refraction). */
+    /** The world cut in two (the effect layer's refraction): along the cut its two sides slip, each its own way, bodies and all, and are one again as it closes; and the air right beside it shivers as it opens. */
     static void distort(FxDistort d,Vec3d camera){
         for(var s:FRAME){
-            var c=s.c;float v=s.landed();if(v<0||v>=.34f||c.cut==null)continue;
-            float k=Ease.smooth(v,.01f,OPENED-.02f)*(1-Ease.smooth(v,.13f,.34f));if(k<=.004f)continue;
-            var way=part(c.cut,.3,1,CUT_PLACES);var side=across(camera,way);double half=(.34+.5*Ease.out(v,0,.2f))*c.scale;
-            var in=new Vec3d[way.length];var out=new Vec3d[way.length];
-            for(int i=0;i<way.length;i++){Vec3d x=side[i].multiply(half);in[i]=way[i].subtract(x);out[i]=way[i].add(x);}
-            d.ribbon(in,out,way.length,k);
+            var c=s.c;float v=s.landed();if(v<0||v>=CLOSED||c.cut==null)continue;
+            float slips=slips(v)*s.stays();
+            if(slips>.004f){
+                // (a block beside it is so much of the screen's height as it is seen from here)
+                double tall=2*Math.tan(Math.toRadians(MinecraftClient.getInstance().options.getFov().getValue())/2)*Math.max(1.2,nape(c).distanceTo(camera));
+                band(camera,part(c.cut,SLIP_FROM,1,SLIP_PLACES),SLIP_IN*c.scale,SLIP_OUT*c.scale,SLIP_NEAR,(in,out)->d.slip(in,out,in.length,(float)Math.min(1,slips*SLIPS*c.scale/tall/FxDistort.SLIP)));
+            }
+            float k=.6f*Ease.smooth(v,.01f,OPENED-.02f)*(1-Ease.smooth(v,.1f,.24f));if(k<=.004f)continue;
+            double half=(.24+.3*Ease.out(v,0,.2f))*c.scale;
+            band(camera,part(c.cut,.3,1,CUT_PLACES),half,half,0,(in,out)->d.ribbon(in,out,in.length,k));
         }
+    }
+    private interface Band {void draw(Vec3d[] in,Vec3d[] out);}
+    /** A band along {@code way}, so far to its inside and to its outside as {@code camera} sees it, {@code nearer} blocks nearer the camera than it is where it is seen (never more than half the way). */
+    private static void band(Vec3d camera,Vec3d[] way,double inside,double outside,double nearer,Band to){
+        var side=across(camera,way);int n=way.length;var in=new Vec3d[n];var out=new Vec3d[n];
+        for(int i=0;i<n;i++){
+            double near=1-Math.min(.5,nearer/Math.max(1e-3,way[i].distanceTo(camera)));
+            in[i]=camera.lerp(way[i].subtract(side[i].multiply(inside)),near);out[i]=camera.lerp(way[i].add(side[i].multiply(outside)),near);
+        }
+        to.draw(in,out);
     }
 
     // ───────────────────────────── the ground it cleaves ─────────────────────────────
@@ -439,7 +501,8 @@ final class CrimsonCounterFx {
         float down=s.struck()-FALL;if(down<0||!Float.isNaN(c.raisedAt)&&c.raisedAt<c.struckAt+FALL)return;
         // all along them: under their chest, and up past their head
         Vec3d f=Vec3d.fromPolar(0,c.yaw),side=right(f),chest=c.spot.add(f.multiply(c.height*.6-c.slide));
-        floor(m,chest,down,1.15,seed+174);
+        // (a square front over the ground, as its blocks lie; no dust: the cloven ground is thrown up already)
+        if(down<.38f)CrimsonPunchFx.frame(m,new Vec3d(chest.x,floor+.015,chest.z),new Vec3d(1,0,0),new Vec3d(0,0,1),.35+1.4*Ease.out(down,0,.3f),0,.8f*Ease.smooth(down,0,.02f),Ease.smooth(down,.09f,.36f),seed+174);
         Vec3d up=new Vec3d(0,1,0);
         for(int k=0;k<GROUND_FLUNG;k++){
             int sd=seed+k*31+401;float life=.42f+.4f*(float)Ease.hash(sd);if(down>=life)continue;float u=down/life;

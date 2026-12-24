@@ -7,7 +7,8 @@ import org.joml.Matrix4f;
 /**
  * Refraction geometry for the effect layer: bands whose uv.y runs across them (0 inner edge, 1 outer edge).
  * The shader bends the world behind a band outward on its outer half and inward on its inner half; the
- * strength is in pixels at full strength 1.
+ * strength is in pixels at full strength 1. (2.243.0) Or it has the world slip along a band's middle line, the two sides of a
+ * cut each its own way ({@link #slip}).
  */
 public final class FxDistort {
     private final BufferBuilder buffer;
@@ -48,6 +49,27 @@ public final class FxDistort {
             float t0=i/(float)(n-1),t1=(i+1)/(float)(n-1),s0=strength*(float)Math.sin(Math.PI*t0),s1=strength*(float)Math.sin(Math.PI*t1);
             point(inner[i],t0,0,s0);point(inner[i+1],t1,0,s1);point(outer[i+1],t1,1,s1);point(outer[i],t0,1,s0);quads++;
         }
+    }
+    /** How far a slip of strength 1 moves the world beside the line on its outer side, of the height of the screen (fx_distort.fsh: SLIP of Amount). */
+    public static final float SLIP=.022f*2.4f;
+    /**
+     * (2.243.0) The world slips along a cut: {@code n} places along it, the band's two sides at each ({@code inner[i]}..{@code
+     * outer[i]}, the cut in the middle between them). What is on its outer side is moved on along it, what is on its inner side
+     * back a little, the most right beside the line, not at all at the band's sides and at its ends. What is nearer the camera
+     * than the band is stays where it is.
+     */
+    public void slip(Vec3d[] inner,Vec3d[] outer,int n,float strength){
+        if(!(strength>0)||n<2)return;
+        for(int i=0;i+1<n;i++){
+            float t0=i/(float)(n-1),t1=(i+1)/(float)(n-1),s0=strength*along(t0),s1=strength*along(t1);
+            slipped(inner[i],t0,0,s0);slipped(inner[i+1],t1,0,s1);slipped(outer[i+1],t1,1,s1);slipped(outer[i],t0,1,s0);quads++;
+        }
+    }
+    /** How much of it there is {@code t} of the way along the cut (0 to 1): all of it but near its ends. */
+    static float along(float t){float a=Math.min(1,t/.3f),b=Math.min(1,(1-t)/.16f);return a*a*(3-2*a)*b*b*(3-2*b);}
+    /** (no red in its colour is what tells the shader) */
+    private void slipped(Vec3d p,float u,float v,float strength){
+        buffer.vertex(matrix,(float)p.x,(float)p.y,(float)p.z).texture(u,v).color(0,255,255,Math.max(0,Math.min(255,Math.round(strength*255)))).next();
     }
     /** Straight band from a to b, {@code width} wide along {@code side}. */
     public void band(Vec3d a,Vec3d b,Vec3d side,double width,float strength){
