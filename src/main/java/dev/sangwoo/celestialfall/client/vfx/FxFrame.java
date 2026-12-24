@@ -31,9 +31,14 @@ public final class FxFrame {
     private float impact,impactMode,chroma,afterglow=1;
     /**
      * The impact frame's colours: first {@code shapes} on {@code deep} (black silhouettes), then {@code shade}
-     * silhouettes and {@code hue} shapes on {@code pale}.
+     * silhouettes and {@code hue} shapes on {@code pale}. (2.243.0) {@code dark}: above 0 only what is darker than that is
+     * a silhouette (0 to 1; a skill darkens the bodies in it itself, so that they are and nothing else is), and the
+     * silhouettes are drawn where the distortion has moved the world; 0: as it was before, whatever is dark in the world
+     * as it is.
      */
-    public record ImpactLook(int deep,int shapes,int pale,int shade,int hue){}
+    public record ImpactLook(int deep,int shapes,int pale,int shade,int hue,float dark){
+        public ImpactLook(int deep,int shapes,int pale,int shade,int hue){this(deep,shapes,pale,shade,hue,0);}
+    }
     /** Kageno's violet (the default). */
     public static final ImpactLook VIOLET=new ImpactLook(0x1A0038,0xFFF2FF,0xFCF2FF,0x0D001A,0x4D0585);
     private ImpactLook impactLook=VIOLET;

@@ -251,17 +251,17 @@ public final class FxLayer {
             }
             // Composite onto the screen.
             use(compProg);target(main.fbo,width,height);
-            bind(0,hdrTex);bind(1,upTex[0]);bind(2,histTex[histCurrent]);bind(3,downTex[0]);bind(4,shafts);bind(5,sceneCopyTex);bind(6,baseTex);
-            i(compProg,"HdrTex",0);i(compProg,"BloomTex",1);i(compProg,"HistTex",2);i(compProg,"LightTex",3);i(compProg,"ShaftTex",4);i(compProg,"SceneTex",5);i(compProg,"BaseTex",6);
+            bind(0,hdrTex);bind(1,upTex[0]);bind(2,histTex[histCurrent]);bind(3,downTex[0]);bind(4,shafts);bind(5,sceneCopyTex);bind(6,baseTex);bind(7,distortTex);
+            i(compProg,"HdrTex",0);i(compProg,"BloomTex",1);i(compProg,"HistTex",2);i(compProg,"LightTex",3);i(compProg,"ShaftTex",4);i(compProg,"SceneTex",5);i(compProg,"BaseTex",6);i(compProg,"DistortTex",7);
             f(compProg,"BloomGain",(float)(.5*CelestialFall.CONFIG.bloomStrength/1.35));
             f(compProg,"Afterglow",.75f);
             f(compProg,"ShaftGain",shaftGain);
             int rgb=frame.shaftRgb();f3(compProg,"ShaftTint",((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f);
-            boolean flash=CelestialFall.CONFIG.screenFlash&&CelestialFall.CONFIG.animeImpactFrames;
+            boolean flash=flashes();
             f(compProg,"Impact",flash?frame.impact():0);f(compProg,"ImpactMode",frame.impactMode());
             FxFrame.ImpactLook look=frame.impactLook();
             rgb3(compProg,"ImpactDeep",look.deep());rgb3(compProg,"ImpactShapes",look.shapes());rgb3(compProg,"ImpactPale",look.pale());
-            rgb3(compProg,"ImpactShade",look.shade());rgb3(compProg,"ImpactHue",look.hue());
+            rgb3(compProg,"ImpactShade",look.shade());rgb3(compProg,"ImpactHue",look.hue());f(compProg,"ImpactDark",look.dark());
             f(compProg,"Chroma",CelestialFall.CONFIG.screenDistortion?frame.chroma():0);
             f2(compProg,"Focus",focus[0],focus[1]);
             triangle();
@@ -272,6 +272,8 @@ public final class FxLayer {
         main.beginWrite(true);
         RenderSystem.enableDepthTest();RenderSystem.depthMask(false);RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();
     }
+    /** Whether the player has impact frames shown (the settings). */
+    public static boolean flashes(){return CelestialFall.CONFIG.screenFlash&&CelestialFall.CONFIG.animeImpactFrames;}
     /** Drops the afterglow when the layer was not used for a while (no stale light when the next cast starts). */
     public static void idle(){historyValid=false;lastGameSeconds=Double.NaN;}
 

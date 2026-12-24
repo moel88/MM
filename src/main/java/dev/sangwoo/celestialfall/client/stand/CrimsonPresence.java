@@ -199,7 +199,7 @@ public final class CrimsonPresence {
     static void bearers(MinecraftClient mc,WorldRenderContext c,List<StandAuraLayer.Bearer> into){
         for(var s:ALL.values()){
             if(!(mc.world.getEntityById(s.entity) instanceof PlayerEntity p)||p.isInvisible()||StandTimeStop.stopped(p)||CrimsonClone.hides(p))continue;
-            var look=s.puppet.look;float k=MathHelper.clamp(look.glow,0,1);
+            var look=s.puppet.look;float k=MathHelper.clamp(look.glow,0,1)*(1-CrimsonCounter.quiet(s.owner,c.tickDelta()));
             if(k<.01f)continue;
             if(s.drawn)into.add(StandAuraLayer.Bearer.stand(s.puppet,p,k,StandAuraLayer.Look.CRIMSON,0,look.glow-1,s.puppet.off,look.cut));
             if(StandPresence.shows(c,p))into.add(StandAuraLayer.Bearer.user(p,k,StandAuraLayer.Look.CRIMSON,0,look.glow-1,s.userCut));

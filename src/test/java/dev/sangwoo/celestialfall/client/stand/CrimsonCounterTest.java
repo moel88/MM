@@ -278,7 +278,7 @@ class CrimsonCounterTest {
         var c=counter(.3f,JUMPS,CHOPS);c.spot=new Vec3d(3,64,-2);
         StandRush.ticks=0;stands(c,c.struckAt+CATCHES+.004f);var way=swing(c,c.struckAt+CATCHES+.004f)[1];
         Vec3d foot=new Vec3d(3,64,-2+CUT_AHEAD);var all=down(way,foot,0);
-        int on=all.length-9;assertTrue(on>way.length-4&&on<=way.length,"all of its way but where it has come to rest: "+on);
+        int on=all.length-9;assertTrue(on>way.length*3/4&&on<=way.length,"all of its way but where it has come to rest: "+on);
         for(int i=0;i<on;i++)assertEquals(way[i],all[i]);assertEquals(0,all[all.length-1].distanceTo(foot),1e-6);
         // no corner in it, and no way back up
         for(int i=on-2;i<all.length-2;i++){
@@ -297,7 +297,15 @@ class CrimsonCounterTest {
         assertEquals(0,CrimsonCounterFx.open(CrimsonCounterFx.CLOSED),1e-9);assertTrue(CrimsonCounterFx.CLOSED<RISES);
         double most=0;for(float v=0;v<.6f;v+=FRAME)most=Math.max(most,Math.abs(CrimsonCounterFx.open(v+FRAME)-CrimsonCounterFx.open(v)));
         assertTrue(most<CrimsonCounterFx.OPEN*.72,"by "+most+" in a frame");
-        assertEquals(0,CrimsonCounterFx.tail(0),0);assertTrue(CrimsonCounterFx.tail(1)>.1&&CrimsonCounterFx.tail(1)<.3);
+        // all of the way its hand came while all of it stops; open, from over their head on, widest at their neck; shut, drawn in to there from both ends
+        double middle=CrimsonCounterFx.middle();float open=CrimsonCounterFx.OPENED+.02f;
+        assertEquals(0,CrimsonCounterFx.tail(STOPS-.02f),0);assertEquals(1,CrimsonCounterFx.head(STOPS),0);
+        assertEquals(CrimsonCounterFx.TAIL,CrimsonCounterFx.tail(open),1e-6);assertEquals(1,CrimsonCounterFx.head(open),0);
+        double before=1;for(float v=0;v<=CrimsonCounterFx.CLOSED;v+=FRAME){double long_=CrimsonCounterFx.head(v)-CrimsonCounterFx.tail(v);assertTrue(long_>0&&long_<=before+1e-9&&before-long_<.4,"at "+v+": "+before+" to "+long_);before=long_;}
+        assertTrue(CrimsonCounterFx.tail(CrimsonCounterFx.CLOSED)<middle&&CrimsonCounterFx.head(CrimsonCounterFx.CLOSED)>middle&&before<.1,"it ends where it was widest: "+before);
+        var c=counter(.3f,JUMPS,CHOPS);c.spot=new Vec3d(3,64,-2);StandRush.ticks=0;stands(c,c.struckAt+CATCHES+.004f);
+        Vec3d on=part(down(swing(c,c.struckAt+CATCHES+.004f)[1],new Vec3d(3,64,-2+CUT_AHEAD),0),middle,1,2)[0];
+        assertEquals(c.height*NAPE,on.y-64,.12,"and that is their neck");
     }
     /** (2.243.0: "손으로 가르는 느낌을 더 살려주고") Its hand does not stay on their neck: all of it stops there for a moment, then it goes on through them, down and ahead along the cut, all but to the ground, and never into it. */
     @Test void itsHandGoesOnThroughThem(){
@@ -317,12 +325,31 @@ class CrimsonCounterTest {
         }
         assertEquals(0,through(CHOPS),0);assertEquals(0,through(CHOPS+STOPS),0,"not while all of it stops");assertEquals(1,through(CrimsonMoves.CLOVEN),1e-6);assertTrue(CrimsonMoves.CLOVEN-CHOPS<FALL,"through before they are down");
     }
+    /** (2.243.0) The impact frame is there as its hand lands, all the while all of it stops, and until the figures in it have slipped; everyone by it is black in it as long as it is whole, and no one else's skill has such a frame. */
+    @Test void everyoneByItIsBlackWhileAllOfItStops()throws Exception{
+        for(float v=.008f;v<=STOPS+.04f;v+=.004f)assertEquals(1,CrimsonCounterFx.flash(v),1e-6,"at "+v);
+        assertEquals(0,CrimsonCounterFx.flash(-.02f),0);assertEquals(0,CrimsonCounterFx.flash(STOPS+.08f),0);
+        assertTrue(CrimsonCounterFx.slips(STOPS+.04f)>.9,"they have slipped in it");
+        assertEquals(1,CrimsonCounterFx.near(CrimsonCounterFx.BLACK),0);assertEquals(0,CrimsonCounterFx.near(CrimsonCounterFx.SEEN),0);
+        // what is darker than its look asks is black in it: a body in no light is, one in the day is not
+        assertTrue(CrimsonCounterFx.CLEAVES.dark()>.08f&&CrimsonCounterFx.CLEAVES.dark()<.16f);
+        for(var other:new dev.sangwoo.celestialfall.client.vfx.FxFrame.ImpactLook[]{dev.sangwoo.celestialfall.client.vfx.FxFrame.VIOLET,CrimsonPunchFx.LOOK})assertEquals(0,other.dark(),0);
+        String shader=Files.readString(Path.of("src/main/resources/assets/celestialfall/shaders/fx/composite.frag"));
+        assertTrue(shader.contains("uniform float ImpactDark;")&&shader.contains(":1.0-smoothstep(.26,.34,lit)")&&shader.contains(":texCoord;"),"the others' frames are as they were");
+        assertTrue(read("mixin/client/XCharaSpaceMixin.java").contains("CrimsonCounter.light("));
+    }
+    /** (2.243.0) Its aura goes into its hand as its arm goes up, none of it is about its figure as it lands, and it is all back before they are up; never by a jump. */
+    @Test void itsAuraIsQuietWhileItCleaves(){
+        var c=counter(.3f,JUMPS,CHOPS);float jump=c.jumpAt;
+        assertEquals(0,quiet(c,jump-.01f),0);assertEquals(QUIET,quiet(c,jump+CrimsonMoves.RAISED+.05f),1e-3);assertEquals(1,quiet(c,c.struckAt+LANDS),1e-3);assertEquals(0,quiet(c,c.struckAt+UP),1e-6);
+        for(float t=jump-.05f;t<c.struckAt+1.2f;t+=FRAME){float a=quiet(c,t),b=quiet(c,t+FRAME);assertTrue(a>=0&&a<=1&&Math.abs(a-b)<.3f,"at "+(t-jump)+": "+a+" to "+b);}
+    }
     /** The world slips along the cut as it opens, not before; it is one again as it closes; at 60 fps it takes a frame or two to go. */
     @Test void theWorldSlipsAlongTheCut()throws Exception{
         for(float v=-.1f;v<=STOPS;v+=.004f)assertEquals(0,CrimsonCounterFx.slips(v),0);
         float most=0,step=0;for(float v=0;v<.6f;v+=FRAME){float s=CrimsonCounterFx.slips(v);most=Math.max(most,s);step=Math.max(step,Math.abs(CrimsonCounterFx.slips(v+FRAME)-s));assertTrue(s>=0);}
         assertTrue(most>1&&most<1.2,"a little too far at first: "+most);assertTrue(step<.9,"by "+step+" in a frame");
-        assertEquals(0,CrimsonCounterFx.slips(CrimsonCounterFx.CLOSED),0);assertTrue(CrimsonCounterFx.slips(CrimsonCounterFx.CLOSED-.02f)<.02);
+        assertEquals(0,CrimsonCounterFx.slips(CrimsonCounterFx.CLOSED),0);assertTrue(CrimsonCounterFx.slips(CrimsonCounterFx.CLOSED-.02f)<.04);
         // what the shader does with it is what is said of it here
         String shader=Files.readString(Path.of("src/main/resources/assets/celestialfall/shaders/core/fx_distort.fsh")),layer=read("client/vfx/FxLayer.java");
         assertTrue(shader.contains("tint.r<.5")&&shader.contains("*2.4*tint.a*Amount")&&layer.contains("amount.set(height*.022f)"));

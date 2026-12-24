@@ -72,7 +72,7 @@ public final class CrimsonCounter {
     /** Its stances over the stand's own come in within TAKES, fall apart within FALLS (it failed); its hand let be on its way down, they are gone within CUT, and it is back at its user's shoulder within CUT_BACK (seconds). */
     static final float TAKES=.12f,FALLS=.3f,CUT=.2f,CUT_BACK=.35f;
     /** Its hand down, it is on its way back to its user's shoulder from and to so long after the jump (CrimsonMoves.COUNTER_CHOP's track; its user is free COUNTER_FREE ticks after the blow, and may have it do something else then). */
-    static final float BACK_FROM=CHOPS+.27f,BACK=CHOPS+.48f;
+    static final float BACK_FROM=CHOPS+.295f,BACK=CHOPS+.49f;
     /**
      * Until the server's word that its hand is down its track goes by a little slower ({@code PACE}) from {@code SLOWS} on, so
      * that its hand is well on its way down as the word comes, and waits just over them ({@code WAITS} before it lands); then
@@ -89,18 +89,18 @@ public final class CrimsonCounter {
      * neither their face nor their chest is in it), and how far one as wide as they are tall is tipped (degrees: a beast on its
      * feet does not lie on its nose).
      */
-    static final float STOPS=.05f,FALL=.22f,RISES=.7f,UP=1.02f,LIES=.31f,SAGS=26;
+    static final float STOPS=.075f,FALL=.245f,RISES=.7f,UP=1.02f,LIES=.31f,SAGS=26;
     /** One struck again lying there is on their feet within so long (seconds); so far from where they lay (blocks), something else has them. */
     static final float RAISED=.1f;static final double AWAY=.9;
-    /** How hard it shakes the camera of its user and of whoever struck it (degrees): the blow caught, its hand coming down, their body on the ground; how fast that dies away. */
-    static final float SHAKE_CAUGHT=.6f,SHAKE_CHOP=1.7f,SHAKE_GROUND=1.6f,SHAKE_TAU=.1f;
+    /** How hard it shakes the camera of its user and of whoever struck it (degrees): the blow caught, its hand on them, (2.243.0) all of it going on through them, their body on the ground; how fast that dies away. */
+    static final float SHAKE_CAUGHT=.6f,SHAKE_TOUCH=.8f,SHAKE_CHOP=1.9f,SHAKE_GROUND=1.5f,SHAKE_TAU=.1f;
     /**
      * (2.243.0, the user: "저거 화면이 가려서 잘 안보임") Its user's camera from the jump on, as CrimsonErase.VIEWS (the ways it may look,
      * how far to its user's right it stands; how near them it comes, and past them): a little further off than for R, so
      * that its hand raised high over them is seen whole and beside what the screen shows in its corners, and the ground it
      * cleaves before them as well.
      */
-    static final float[][] VIEWS={{-88,.9f},{80,-1.5f},{-55,.95f},{-25,.9f},{0,.9f}};static final double VIEW_NEAR=4.9,VIEW_PAST=4.3;
+    static final float[][] VIEWS={{-84,.7f},{80,-1.5f},{-55,.95f},{-25,.9f},{0,.9f}};static final double VIEW_NEAR=4.9,VIEW_PAST=4.3;
     /** Its user's camera stays to one side so long after its hand came down (seconds; its user is free soon after): until whoever it struck has met the ground. */
     static final float VIEW_STAYS=.27f;
     /**
@@ -434,6 +434,31 @@ public final class CrimsonCounter {
         float k=smooth((into(c,t)-.22f)/(CHOPS-CrimsonMoves.STRIKES-.22f));
         return c.letBe()?k*(1-smooth((t-c.overAt)/CUT)):k;
     }
+    /**
+     * (2.243.0) How much of its own aura, and of its user's, is gone, {@code t} seconds on its clock (0 to 1): as its arm goes
+     * up its hand draws that in too, so that its arm and its edge are seen and not a cloud of squares; none is left as the
+     * hand is on them (the impact frame has them black and whole); it comes back once the cut has closed.
+     */
+    static float quiet(Counter c,float t){
+        if(!c.jumped()||t<c.jumpAt)return 0;
+        float k=QUIET*smooth((into(c,t)-CrimsonMoves.RAISES)/(CrimsonMoves.RAISED-CrimsonMoves.RAISES));
+        if(c.letBe())return k*(1-smooth((t-c.overAt)/CUT));
+        if(!c.struck())return k;
+        float v=t-c.struckAt-LANDS;
+        return Math.max(k,smooth((v+.045f)/.03f)*(1-smooth((v-STOPS-.05f)/.12f)))*(1-smooth((v-.42f)/.5f));
+    }
+    static final float QUIET=.8f;
+    /** {@link #quiet(Counter,float)} of {@code owner}'s this frame. */
+    static float quiet(UUID owner,float delta){var c=COUNTERS.get(owner);return c==null?0:quiet(c,c.age(delta));}
+    /** (2.243.0) How far aside of them the number of what it did to {@code en} is seen, that it is not over the hand (null: where any is): before them, the way they were struck. */
+    public static Vec3d numbered(Entity en,float delta){
+        if(COUNTERS.isEmpty()||en==null)return null;
+        var c=having(en.getId(),delta);if(c==null||!c.struck())return null;
+        float v=c.age(delta)-c.struckAt,k=1-smooth((v-RISES)/(UP-RISES));
+        return k<=0?null:Vec3d.fromPolar(0,c.yaw).multiply(.95*k).add(0,.3*k,0);
+    }
+    /** (2.243.0) The light {@code e} is drawn in this frame, {@code own} what it would be: none beside its hand as it lands (CrimsonCounterFx.dark). */
+    public static int light(Entity e,float delta,int own){return COUNTERS.isEmpty()||e==null?own:CrimsonCounterFx.dark(e,delta,own);}
     /** Where on them its hand comes down (the world's). */
     static Vec3d nape(Counter c){return c.spot.add(Vec3d.fromPolar(0,c.yaw).multiply(-c.width*BEHIND)).add(0,c.height*NAPE,0);}
     /** The way it comes down: on them and on past them. */
@@ -462,8 +487,8 @@ public final class CrimsonCounter {
         c.fist=CrimsonPunch.world(at,yaw,scale,CrimsonMoves.swung(move,u,false,false));c.shoulder=CrimsonPunch.world(at,yaw,scale,CrimsonMoves.swung(move,u,true,false));
     }
     static boolean drawn(Counter c){return c.frame==CrimsonPunch.frames()&&c.fist!=null;}
-    /** (2.243.0) How far the edge on its hand reaches past its knuckles (blocks, at its size 1). */
-    static final float EDGE=.62f;
+    /** (2.243.0) How far the edge on its hand reaches past its knuckles (blocks, at its size 1); in how many places its way down is reckoned. */
+    static final float EDGE=.62f;static final int SWUNG=34;
     /** The point of the edge on a hand whose knuckles are at {@code fist}, its arm from {@code shoulder}, {@code beyond} blocks past them. */
     static Vec3d point(Vec3d shoulder,Vec3d fist,double beyond){
         Vec3d d=fist.subtract(shoulder);return d.lengthSquared()<1e-8?fist:fist.add(d.normalize().multiply(beyond));
@@ -474,7 +499,7 @@ public final class CrimsonCounter {
         if(c.at==null||!c.jumped()||t<c.jumpAt)return null;
         float now=into(c,t),from=CHOPS-CrimsonMoves.STRIKES-.012f,to=Math.min(now,CHOPS+.012f);if(to<=from+.004f)return null;
         // (from where its body is now to where it was then: it comes down on them from over and behind, and goes on down after them)
-        float[] here=feet(now,c.height,c.width);Vec3d ahead=Vec3d.fromPolar(0,c.yaw);int n=CrimsonHeavyFx.PLACES;var way=new Vec3d[2][n];
+        float[] here=feet(now,c.height,c.width);Vec3d ahead=Vec3d.fromPolar(0,c.yaw);int n=SWUNG;var way=new Vec3d[2][n];
         for(int i=0;i<n;i++){
             float u=from+(to-from)*i/(n-1);float[] then=feet(u,c.height,c.width);Vec3d body=c.at.add(ahead.multiply(then[0]-here[0])).add(0,then[2]-here[2],0);
             way[0][i]=CrimsonPunch.world(body,c.facing,c.scale,CrimsonMoves.swung(COUNTER_CHOP,u,false,false));
@@ -503,7 +528,7 @@ public final class CrimsonCounter {
     /** {@code way} gone on with to {@code foot}: it leaves its bow the way it goes there, and comes to the ground from above ({@code yaw}: the way whoever it goes through faces). */
     static Vec3d[] down(Vec3d[] way,Vec3d foot,float yaw){
         // (not from where its hand has come to rest, turning there: from where it still went)
-        int n=way.length,more=9;while(n>6&&way[n-1].distanceTo(way[n-2])<.12)n--;
+        int n=way.length,more=9;double still=1.9/n;while(n>way.length/3&&way[n-1].distanceTo(way[n-2])<still)n--;
         Vec3d a=way[n-1],run=a.subtract(way[n-2]);double far=Math.max(.2,a.distanceTo(foot));
         Vec3d out=a.add(run.lengthSquared()<1e-8?Vec3d.ZERO:run.normalize().multiply(far*.45)).add(Vec3d.fromPolar(0,yaw).multiply(far*.06));
         var all=java.util.Arrays.copyOf(way,n+more);
@@ -696,7 +721,7 @@ public final class CrimsonCounter {
             float w=smooth(t/.12f)*(c.over()?1-smooth((t-c.overAt)/.16f):1);
             return w<=0?pose:MotionPose.blend(pose,seer(time),w);
         }
-        float into=into(c,t),gone=c.letBe()?smooth((t-c.overAt)/CUT):smooth((into-CHOPS-.22f)/.28f);
+        float into=into(c,t),gone=c.letBe()?smooth((t-c.overAt)/CUT):smooth((into-CHOPS-.245f)/.28f);
         if(gone>=1)return pose;
         // (2.243.0) from the hand they held out up with the stand's, and down with it
         var up=MotionPose.blend(seer(time),lifted(),smooth((into-CrimsonMoves.RAISES)/(CrimsonMoves.RAISED-CrimsonMoves.RAISES+.04f)));
@@ -756,7 +781,7 @@ public final class CrimsonCounter {
             var c=entry.getValue();if(!own(mc,entry.getKey())&&c.target!=mc.player.getId())continue;
             float t=c.age(delta);
             if(c.caught())most=Math.max(most,SHAKE_CAUGHT*DiamondRushHits.bump(t,c.caughtAt,.07f));
-            if(c.struck())most=Math.max(most,Math.max(SHAKE_CHOP*DiamondRushHits.bump(t,c.struckAt,SHAKE_TAU),SHAKE_GROUND*DiamondRushHits.bump(t,c.struckAt+FALL,SHAKE_TAU)));
+            if(c.struck())most=Math.max(most,Math.max(Math.max(SHAKE_TOUCH*DiamondRushHits.bump(t,c.struckAt,.05f),SHAKE_CHOP*DiamondRushHits.bump(t,c.struckAt+LANDS+STOPS,SHAKE_TAU)),SHAKE_GROUND*DiamondRushHits.bump(t,c.struckAt+FALL,SHAKE_TAU)));
         }
         return most;
     }

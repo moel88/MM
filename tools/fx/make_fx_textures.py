@@ -709,41 +709,31 @@ def sweep(w, h, seed):
     return R, G, B
 
 
+# (how much of its half height the cut fills where it is widest, and where along it that is: CrimsonCounterFx has the same)
+CUT_FILLS, CUT_WIDEST = .7, .56
+
+
 def cut(w, h, seed):
     """
-    (2.243.0) What King Crimson's hand cuts open in the air (u along the cut, its tail to its head; +v the side it came
-    from): one long sliver, a needle's point at both ends. In it there is nothing but the dark of the time that is gone and
-    a few small squares of light hanging there; along each edge a hot line with a hair of white in it, the one on +v the
-    keener, its light going out into the air beside it in a few steps. It closes from its ends.
+    (2.243.0) What King Crimson's hand cuts open in the air (u along the cut, its tail to its head; +v the outer side of its
+    bend): one long thin sliver, a needle at both ends, widest a little past its middle (CUT_WIDEST), where it went through
+    them. In it there is nothing but the dark; along each edge a hot line, white in its heart where it is widest, finer and
+    redder on to its points, the outer one the keener.
     """
-    rng = np.random.default_rng(seed)
     x, y = grid(w * SS, h * SS)
     u, v = (x + 1) / 2, y / (h / w)
     aa = 2.2 / (h * SS) * 2
-    t = np.clip((u - .02) / .96, 0, 1)
-    wide = .5 * np.sin(np.pi * t ** .84) ** .72
+    t = np.clip((u - .008) / .984, 0, 1)
+    k = np.sin(np.pi * t ** (np.log(.5) / np.log(CUT_WIDEST)))
+    wide = CUT_FILLS * k ** 1.3
     av = np.abs(v)
     there = (t > 0) * (t < 1)
-    core = below(av, wide, aa) * there
-    line = np.where(v > 0, .66, .6) * np.exp(-((av - wide) / np.where(v > 0, .13, .085)) ** 2)
-    line = np.maximum(line, np.where(v > 0, 1, .74) * np.exp(-((av - wide) / np.where(v > 0, .05, .035)) ** 2))
-    line = line * smooth(0, .05, wide) * there
-    # (its light in the air: three steps, each fainter)
-    air = 0
-    for step, tone in ((.13, .3), (.25, .19), (.4, .1)):
-        air = np.maximum(air, below(av, wide + step * smooth(0, .3, wide), aa) * tone)
-    air = air * (1 - core) * smooth(.02, .16, wide) * there
-    # the squares hanging in it: twelve small ones, none on its edge
-    squares = np.zeros_like(u)
-    for _ in range(16):
-        su, sv, half = rng.uniform(.16, .84), rng.uniform(-.55, .55), rng.uniform(.035, .085)
-        room = .5 * np.sin(np.pi * ((su - .02) / .96) ** .84) ** .72
-        sv *= room
-        in_x, in_y = np.abs(u - su) * w / h * 2, np.abs(v - sv)
-        squares = np.maximum(squares, (np.maximum(in_x, in_y) < half) * rng.uniform(.3, .62))
-    R = np.clip(np.maximum(np.maximum(line, air), squares * core), 0, 1)
-    B = below(av, wide + .05, aa) * there * (wide > .01)
-    G = np.clip(.08 + .95 * np.sin(np.pi * t) ** .8 + .05 * (rng.random() - .5), .05, 1) * np.maximum(B > 0, R > .01)
+    fine = np.clip(.16 + .84 * k ** 1.1, 0, 1)
+    outer, inner = .15 * fine, .11 * fine
+    line = np.where(v > 0, 1, .8) * np.exp(-((av - wide * .97) / np.where(v > 0, outer, inner)) ** 2) * (.5 + .5 * smooth(.12, .72, k))
+    R = np.clip(line, 0, 1) * smooth(0, .03, k) * there
+    B = below(av, wide + .05 * fine, aa) * there * (k > .01)
+    G = np.clip(.08 + .92 * k ** .8, .05, 1) * np.maximum(B > 0, R > .01)
     return R, G, B
 
 

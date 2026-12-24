@@ -20,6 +20,9 @@ uniform vec3 ImpactShapes;
 uniform vec3 ImpactPale;
 uniform vec3 ImpactShade;
 uniform vec3 ImpactHue;
+// (2.243.0) above 0: only what is darker than this is a silhouette, and where the world has been moved it is moved with it
+uniform float ImpactDark;
+uniform sampler2D DistortTex;
 uniform float Chroma;
 uniform vec2 Focus;
 in vec2 texCoord;
@@ -42,7 +45,9 @@ void main(){
         // (violet unless the skill asks for its own colours, FxFrame.ImpactLook).
         vec3 added=max(texture(HdrTex,texCoord).rgb-texture(BaseTex,texCoord).rgb,0.0);
         float fx=smoothstep(.10,.18,dot(added,vec3(.2126,.7152,.0722)));
-        float sil=1.0-smoothstep(.26,.34,dot(texture(SceneTex,texCoord).rgb,vec3(.2126,.7152,.0722)));
+        vec2 at=ImpactDark>.0?clamp(texCoord+texture(DistortTex,texCoord).rg,0.0,1.0):texCoord;
+        float lit=dot(texture(SceneTex,at).rgb,vec3(.2126,.7152,.0722));
+        float sil=ImpactDark>.0?1.0-smoothstep(ImpactDark*.7,ImpactDark*1.3,lit):1.0-smoothstep(.26,.34,lit);
         vec3 a=mix(mix(ImpactDeep,vec3(.0),sil),ImpactShapes,fx);
         vec3 b=mix(mix(ImpactPale,ImpactShade,sil),ImpactHue,fx);
         c=mix(c,mix(a,b,clamp(ImpactMode,0.0,1.0)),clamp(Impact,0.0,1.0));

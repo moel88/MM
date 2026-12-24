@@ -23,5 +23,7 @@ public abstract class XCharaSpaceMixin {
         // (2.236.0) and everyone in the time King Crimson erased, as its user sees them
         if(light<0){int own=ci.getReturnValueI(),there=dev.sangwoo.celestialfall.client.stand.CrimsonVoid.light(entity,own);if(there!=own)light=there;}
         if(light>=0)ci.setReturnValue(light);
+        // (2.243.0) whoever is by King Crimson's hand as it lands on the one it counters: black in its impact frame
+        else{int own=ci.getReturnValueI(),there=dev.sangwoo.celestialfall.client.stand.CrimsonCounter.light(entity,tickDelta,own);if(there!=own)ci.setReturnValue(there);}
     }
 }

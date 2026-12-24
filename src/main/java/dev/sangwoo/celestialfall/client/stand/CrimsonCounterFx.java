@@ -6,6 +6,7 @@ import dev.sangwoo.celestialfall.client.kageno.FxLib;
 import dev.sangwoo.celestialfall.client.stand.CrimsonCounter.Counter;
 import dev.sangwoo.celestialfall.client.vfx.FxDistort;
 import dev.sangwoo.celestialfall.client.vfx.FxFrame;
+import dev.sangwoo.celestialfall.client.vfx.FxLayer;
 import dev.sangwoo.celestialfall.client.vfx.FxSolids;
 import dev.sangwoo.celestialfall.client.vfx.FxTex;
 import dev.sangwoo.celestialfall.client.vfx.FxTex.Book;
@@ -14,6 +15,8 @@ import dev.sangwoo.celestialfall.client.vfx.FxToss;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.BlockPos;
@@ -38,12 +41,14 @@ import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.up;
  * <li>(2.243.0, the user: "손으로 가르는 느낌을 더 살려주고 이 이펙트를 올려줘") its hand cleaves. Raised over them it draws in
  * what is left of the time that is gone, pieces of which hang still in the air round the two, and an edge comes out of it,
  * dark, one keen hot line along the side it strikes with; it comes down, and what the edge has gone through is a crescent of
- * its light; it is on them, all of it stops, and there is one line in the air, hair thin, from over their head down through
- * their neck to the ground; the line opens on the dark of the time that is gone, the world parted on both sides of it, and the
- * ground is cloven on from there the way they face, its blocks broken up and heaved aside along both sides of a channel that
- * runs out before them; the cut closes from its ends, the ground a little after it. It is one cut: no other line is drawn;
- * <li>with it a burst, squares and sparks thrown down and on, an impact frame of its own for a few frames; and as they meet
- * the ground a square front runs out over it from under them and dust and squares are thrown up all along them;
+ * its light; it is on them, and all of it stops: an impact frame of its own, flat pale and then flat crimson, everyone by it
+ * black and whole in it, and one line in the air, hair thin and white, the way its hand came, down through their neck to the
+ * ground. Then all of it goes on at once: the black figures and the world slip along that line, its hand goes on down through
+ * them, the line opens on the dark of the time that is gone, a long thin sliver with a needle at both ends; squares and sparks
+ * are thrown on along its way, and the ground is cloven on from there the way they face, its blocks broken up and heaved
+ * aside along both sides of a channel that runs out before them; the cut draws in to where their neck was and is gone in a
+ * glint, the ground closes a little after it. It is one cut: no other line is drawn, and no rays about where it lands;
+ * <li>as they meet the ground a square front runs out over it from under them and squares are thrown up all along them;
  * <li>no blow: the square on the ground breaks and lies there in pieces, and what burned on the brow falls from it.
  * </ul>
  * All of it is a function of its clock. Should the textured effects not be drawable, plain bursts are drawn instead.
@@ -52,26 +57,34 @@ final class CrimsonCounterFx {
     private CrimsonCounterFx(){}
     /** Half the square on the ground as it opens and as the time has run out (blocks), and how long it takes to open (seconds). */
     static final double WIDE=1.55,NARROW=.62;static final float OPENS=.09f;
-    /** Half of the bursts (blocks; the strong punch's is about 1) and how large their squares and sparks are of the punch's: the blow caught; its hand coming down. */
-    static final double CAUGHT_HALF=.72,CAUGHT_SIZE=.72,CHOP_HALF=.85,CHOP_SIZE=.85;
+    /** Half of the burst as the blow is caught (blocks; the strong punch's is about 1), and how large the squares and sparks are of the punch's: the blow caught; its hand going on through them. */
+    static final double CAUGHT_HALF=.72,CAUGHT_SIZE=.72,CHOP_SIZE=.85;
     static final int DRAWN_IN=14,LOOSE=14,CHOP_FLUNG=11,CHOP_SPARKS=15,GROUND_FLUNG=12,PIECES=16;
-    /** Its impact frame's colours: the world deep crimson, who is in it black, the cut white; before that for a moment all of it pale. */
-    static final FxFrame.ImpactLook CLEAVES=new FxFrame.ImpactLook(0x9c0c26,0xfff4f0,0xfff2ee,0x1a0208,0xb3142e);
+    /** Its impact frame's colours: the world flat crimson, who is in it black, the cut white; before that for a moment all of it pale. Only what is as dark as they are made for it ({@link #dark}) is black in it. */
+    static final FxFrame.ImpactLook CLEAVES=new FxFrame.ImpactLook(0x9c0c26,0xfff4f0,0xfff2ee,0x1a0208,0xb3142e,.12f);
+    /** So far from it (blocks) it is seen whole, and no more; so far from it everyone is black in it. */
+    static final double WHOLE=11,SEEN=24,BLACK=7;
     /** The edge on its hand, on its track from the jump (seconds): it begins to come out of it, it is whole; how long after its hand has landed it has broken up. */
-    static final float EDGE_FROM=.4f,EDGE_WHOLE=.63f,EDGE_BREAKS=.26f;
-    /** How long what the edge has swept is seen after its hand has landed (seconds), and how wide it is seen at the least, edge on (blocks). */
-    static final float SWEPT=.13f;static final double LEAST=.3;
-    /** Half of how wide the cut is, a line and wide open (blocks), and after how long it is closed again (seconds after its hand has landed). */
-    static final double LINE=.03,OPEN=.115;static final float OPENED=STOPS+.055f,CLOSING=.21f,CLOSED=.44f;
+    static final float EDGE_FROM=.4f,EDGE_WHOLE=.63f,EDGE_BREAKS=.3f;
+    /** How long what the edge has swept is seen after its hand has landed (seconds; no longer than the pale of the impact frame: then there is the line alone), and how wide it is seen at the least, edge on (blocks). */
+    static final float SWEPT=.05f;static final double LEAST=.3;
+    /**
+     * Half of how wide the cut is, shut and wide open (blocks), and half of what the line in the air is drawn on; after how
+     * long it is open, begins to close, is closed again (seconds after its hand has landed). How much of the half of what it
+     * is drawn on it fills, and where along that it is widest (tools/fx/make_fx_textures.py's CUT_FILLS and CUT_WIDEST); how
+     * much of its tail is gone once it is open, so that it is widest where it went through them.
+     */
+    static final double LINE=.012,OPEN=.062,HAIR=.066;static final float OPENED=STOPS+.05f,CLOSING=.25f,CLOSED=.42f;
+    static final double FILLS=.7,WIDEST=.56,TAIL=.42;
     /**
      * As it opens the world slips along it, the side its hand goes to down with it, the other up a little: how far (blocks,
      * right beside the cut), how far from the cut to its two sides that reaches (blocks), from where on along it (of its
      * length), and how much nearer the camera than the cut whatever is may be to be cut with it (blocks).
      */
-    static final double SLIPS=.3,SLIP_IN=.75,SLIP_OUT=1.15,SLIP_FROM=.16,SLIP_NEAR=.8;static final int SLIP_PLACES=44;
+    static final double SLIPS=.3,SLIP_IN=.75,SLIP_OUT=1.15,SLIP_FROM=.3,SLIP_NEAR=.8;static final int SLIP_PLACES=44;
     /** The ground: its front sets out so long after its hand has landed and is at the far end within so long; it begins to close, it is closed (seconds). Half the width of what is drawn of it (blocks). */
-    static final float CLEFT_AT=.035f,CLEFT_RUNS=.13f,CLEFT_SHUTS=.86f,CLEFT_SHUT=1.3f;static final double CLEFT_HALF=.46;
-    static final int CUT_PLACES=28,CUT_FLUNG=24,CAME=16,CLEFT_FLUNG=22,LIPS=15,CHUNKS=13,HANGING=20,GATHERED=20;
+    static final float CLEFT_AT=STOPS+.01f,CLEFT_RUNS=.13f,CLEFT_SHUTS=.86f,CLEFT_SHUT=1.3f;static final double CLEFT_HALF=.46;
+    static final int CUT_PLACES=52,CUT_FLUNG=24,CAME=16,CLEFT_FLUNG=22,LIPS=15,CHUNKS=13,HANGING=20,GATHERED=20;
     /** How long after it failed all of it is gone (seconds). */
     static final float BROKEN=.7f;
     /** The camera nearer its user's brow than this sees none of what is on it (their own eyes: blocks). */
@@ -268,14 +281,14 @@ final class CrimsonCounterFx {
      * little toward it, and as it cleaves they are blown away to both sides of the cut.
      */
     private static void hanging(FxTex.Mesh m,Shown s){
-        var c=s.c;float u=s.jumped(),v=s.landed();if(v>=.7f)return;
+        var c=s.c;float u=s.jumped(),v=s.landed()-(s.landed()<0?0:STOPS);if(v>=.7f)return;
         float stays=s.stays(),g=gathers(c,s.t);if(stays<=.004f)return;
         Vec3d f=Vec3d.fromPolar(0,c.yaw),side=right(f),middle=c.spot.subtract(f.multiply(.7));
         for(int k=0;k<HANGING;k++){
             int sd=c.seed+k*59+7001;float comes=.1f+.2f*(float)Ease.hash(sd),there=Ease.smooth(u,comes,comes+.16f);if(there<=0)continue;
             double az=Math.PI*2*(k+Ease.hash(sd+1)*.8)/HANGING,r=1.05+1.35*Ease.hash(sd+2);
             Vec3d at=middle.add(f.multiply(Math.cos(az)*r)).add(side.multiply(Math.sin(az)*r)).add(0,.3+2.5*Ease.hash(sd+3)-.1*u,0);
-            if(c.fist!=null&&v<0)at=at.add(c.fist.subtract(at).multiply(.12*g*g));
+            if(c.fist!=null&&g>0)at=at.add(c.fist.subtract(at).multiply(.12*g*g*(1-Ease.smooth(into(c,s.t),CHOPS-CrimsonMoves.STRIKES-.07f,CHOPS-CrimsonMoves.STRIKES))));
             float wear=1-there;double turn=Ease.hash(sd+4)*6+u*.4;
             if(v>=0){
                 float life=.34f+.34f*(float)Ease.hash(sd+5),w=v/life;if(w>=1)continue;
@@ -312,7 +325,7 @@ final class CrimsonCounterFx {
     /** The edge that comes out of its hand: from its wrist on past its knuckles, its keen side the way it strikes; a glint runs out along it before it falls; it is broken up once it has cut. */
     private static void edge(FxTex.Mesh m,Shown s){
         var c=s.c;if(!drawn(c)||c.shoulder==null)return;
-        float u=into(c,s.t),v=s.landed(),out=Ease.out(u,EDGE_FROM,EDGE_WHOLE),a=Ease.smooth(u,EDGE_FROM,EDGE_FROM+.05f)*s.stays(),wear=v<0?0:Ease.smooth(v,.06f,EDGE_BREAKS);
+        float u=into(c,s.t),v=s.landed(),out=Ease.out(u,EDGE_FROM,EDGE_WHOLE),a=Ease.smooth(u,EDGE_FROM,EDGE_FROM+.05f)*s.stays(),wear=v<0?0:Ease.smooth(v,STOPS+.06f,EDGE_BREAKS);
         if(a<=.004f||wear>=1)return;
         double sc=c.scale;Vec3d arm=c.fist.subtract(c.shoulder);if(arm.lengthSquared()<1e-6)return;arm=arm.normalize();
         Vec3d from=c.fist.subtract(arm.multiply(.34*sc)),to=point(c.shoulder,c.fist,EDGE*sc*out),f=Vec3d.fromPolar(0,c.yaw),keen=f.multiply(arm.y).add(0,-arm.dotProduct(f),0);
@@ -330,8 +343,8 @@ final class CrimsonCounterFx {
     private static void swing(FxTex.Mesh m,Shown s){
         var c=s.c;float v=s.landed();if(v>SWEPT)return;
         var way=CrimsonCounter.swing(c,s.t);if(way==null)return;
-        // (its light first, and then all of it: what is left as all goes on again is the cut)
-        float a=.96f*s.stays(),wear=v<0?0:Ease.smooth(v,.012f,SWEPT),lit=v<0?1:1-.75f*Ease.smooth(v,.01f,STOPS+.01f);if(a<=.004f||wear>=1)return;
+        // (its light first, and then all of it: what is left as all of it stands still is the line)
+        float a=.96f*s.stays(),wear=v<0?0:Ease.smooth(v,.004f,SWEPT),lit=v<0?1:1-.8f*Ease.smooth(v,.004f,SWEPT);if(a<=.004f||wear>=1)return;
         int n=way[0].length;var in=new Vec3d[n];var out=way[1].clone();
         for(int i=0;i<n;i++)in[i]=way[0][i].lerp(way[1][i],-.3);
         seen(m.camera(),in,out,LEAST*c.scale);int seed=c.seed+3;
@@ -363,32 +376,45 @@ final class CrimsonCounterFx {
         if(outer<0)for(int i=0;i<n;i++)side[i]=side[i].multiply(-1);
         return side;
     }
-    /** Half of how wide the cut stands open {@code v} seconds after its hand has landed (blocks; less than 0: on its way): a line until all of it goes on again, then open at once, closed again. */
+    /** Half of how wide the cut stands open {@code v} seconds after its hand has landed (blocks; less than 0: on its way): shut until all of it goes on again, then open at once, closed again. */
     static double open(float v){
         return v<=STOPS?LINE:(LINE+(OPEN-LINE)*Ease.out(v,STOPS,OPENED))*(1-Ease.smooth(v,CLOSING,CLOSED));
     }
-    /** How much of the cut's tail is gone (of its length): it draws in to over their head as it opens, so that it is widest where it went through them. */
-    static double tail(float v){return .2*Ease.smooth(v,0,OPENED);}
+    /** How much of the cut's tail is gone (of its length): it draws in to over their head as it opens; and as it closes on to where it was widest. */
+    static double tail(float v){double t=TAIL*Ease.out(v,STOPS-.01f,OPENED+.02f);return t+(middle()-t)*.9*Ease.smooth(v,CLOSING,CLOSED);}
+    /** And up to where on it there is some: to the ground, and as it closes back up to there. */
+    static double head(float v){return 1-(1-middle())*.9*Ease.smooth(v,CLOSING,CLOSED);}
+    /** Where along it (of its length) it is widest. */
+    static double middle(){return TAIL+(1-TAIL)*WIDEST;}
     /** How far the two sides of the world have slipped along it (0 to 1, a little over at first): not while all of it stops, then at once, and back as it closes. */
     static float slips(float v){
         return v<=STOPS||v>=CLOSED?0:(Ease.out(v,STOPS,STOPS+.045f)+.14f*(float)Math.sin(Math.PI*Ease.unit(v,STOPS+.01f,STOPS+.15f)))*(1-Ease.smooth(v,CLOSING-.02f,CLOSED));
     }
-    /** The cut: one line of light as its hand goes and while all of it stops; then it opens on the dark, a hot line along each side; it closes from its ends. */
+    /** The cut: one line of light as its hand goes and while all of it stops; then it opens on the dark, a hot line along each side; it draws in from both ends to where it was widest and is gone there in a glint. */
     private static void cut(FxTex.Mesh m,Shown s){
-        var c=s.c;float v=s.landed();if(v>=CLOSED)return;
+        var c=s.c;float v=s.landed();if(v>=CLOSED+.09f)return;
         var whole=CrimsonCounter.cloves(c,s.t);if(whole==null||length(whole)<.15)return;
-        float a=s.stays(),wear=Ease.smooth(v,CLOSING,CLOSED),thin=1-Ease.smooth(v,STOPS,STOPS+.04f);if(a<=.004f)return;
-        var way=part(whole,tail(v),1,CUT_PLACES);var side=across(m.camera(),way);int seed=c.seed+11;double sc=c.scale;
-        if(v>STOPS-.02f){
-            float on=Ease.smooth(v,STOPS-.02f,STOPS+.01f)*a;double half=open(v)*2*sc;
-            strip(m,way,side,half,Shape.CUT,matter(on).worn(wear*.96f,.1f).seed(seed));
-            strip(m,way,side,half,Shape.CUT,light(.9f*on,1.2f+.6f*FxLib.kick(v,STOPS,.09f)).worn(wear*.96f,.1f).seed(seed));
+        float a=s.stays(),thin=1-Ease.smooth(v,STOPS,STOPS+.03f);if(a<=.004f)return;
+        int seed=c.seed+11;double sc=c.scale;
+        if(v<CLOSED){
+            var way=part(whole,tail(v),head(v),CUT_PLACES);var side=across(m.camera(),way);
+            if(v>STOPS-.02f){
+                float on=Ease.smooth(v,STOPS-.02f,STOPS+.008f)*a;double half=Math.max(.004,open(v))/FILLS*sc;
+                strip(m,way,side,half,Shape.CUT,matter(on).seed(seed));
+                strip(m,way,side,half,Shape.CUT,light(on,1.15f+.6f*FxLib.kick(v,STOPS,.09f)).seed(seed));
+            }
+            if(thin>.01f){
+                float lit=v<0?.8f:1;
+                strip(m,way,side,HAIR*1.24*sc,Shape.STREAK,ink(.7f*a*thin).seed(seed));
+                strip(m,way,side,HAIR*sc,Shape.STREAK,matter(.95f*a*thin).seed(seed));
+                strip(m,way,side,HAIR*sc,Shape.STREAK,light(lit*a*thin,1.7f).seed(seed));
+            }
         }
-        if(thin>.01f){
-            float lit=v<0?.8f:1;
-            strip(m,way,side,LINE*2.6*sc,Shape.STREAK,ink(.7f*a*thin).seed(seed));
-            strip(m,way,side,LINE*2.1*sc,Shape.STREAK,matter(.95f*a*thin).seed(seed));
-            strip(m,way,side,LINE*2.1*sc,Shape.STREAK,light(lit*a*thin,1.7f).seed(seed));
+        // shut: a glint where it was widest
+        float shut=(v-CLOSED+.05f)/.14f;
+        if(shut>0&&shut<1&&c.cut!=null){
+            Vec3d on=part(c.cut,middle(),1,2)[0];float k=(float)Math.sin(Math.PI*Math.sqrt(shut))*a;
+            m.sprite(on,(.12+.2*k)*sc,.4,Shape.FLARE_B,light(k,1.7f).seed(seed+7));m.sprite(on,.22*sc,0,Shape.GLOW,light(.45f*k,1.2f));
         }
         if(v<STOPS)return;
         // as it opens squares are thrown out of it to both sides
@@ -416,8 +442,8 @@ final class CrimsonCounterFx {
                 double tall=2*Math.tan(Math.toRadians(MinecraftClient.getInstance().options.getFov().getValue())/2)*Math.max(1.2,nape(c).distanceTo(camera));
                 band(camera,part(c.cut,SLIP_FROM,1,SLIP_PLACES),SLIP_IN*c.scale,SLIP_OUT*c.scale,SLIP_NEAR,(in,out)->d.slip(in,out,in.length,(float)Math.min(1,slips*SLIPS*c.scale/tall/FxDistort.SLIP)));
             }
-            float k=.6f*Ease.smooth(v,.01f,OPENED-.02f)*(1-Ease.smooth(v,.1f,.24f));if(k<=.004f)continue;
-            double half=(.24+.3*Ease.out(v,0,.2f))*c.scale;
+            float k=.6f*Ease.smooth(v,STOPS,STOPS+.03f)*(1-Ease.smooth(v,OPENED,OPENED+.12f));if(k<=.004f)continue;
+            double half=(.24+.3*Ease.out(v,STOPS,STOPS+.17f))*c.scale;
             band(camera,part(c.cut,.3,1,CUT_PLACES),half,half,0,(in,out)->d.ribbon(in,out,in.length,k));
         }
     }
@@ -489,14 +515,15 @@ final class CrimsonCounterFx {
 
     // ───────────────────────────── the blow ─────────────────────────────
 
-    /** Its hand is on the nape of their neck; then they meet the ground. */
+    /** Its hand is on the nape of their neck: a glint there and nothing else while all of it stops; as it goes on through them squares and sparks thrown along its way; then they meet the ground. */
     private static void struck(FxTex.Mesh m,Shown s){
-        var c=s.c;float since=s.landed();if(since>=FALL+1.2f)return;
+        var c=s.c;float since=s.landed(),goes=since-STOPS;if(since>=FALL+1.2f)return;
         Vec3d at=nape(c),go=way(c);int seed=c.seed+1031;double floor=c.spot.y+.03;
-        if(since<SQUARES){
-            burst(m,at,go,since,CHOP_HALF,CHOP_SIZE,seed);
-            flung(m,at,go,since,CHOP_FLUNG,CHOP_SIZE,floor,seed+44);
-            sparks(m,at.add(go.multiply(.1)),go,since,CHOP_SPARKS,CHOP_SIZE,floor,seed+74);
+        float there=Ease.smooth(since,-.01f,.006f)*(1-Ease.smooth(since,STOPS,STOPS+.05f));
+        if(there>.004f){m.sprite(at,.3*c.scale,.35,Shape.FLARE_B,light(there,1.8f).seed(seed+2));m.sprite(at,.42*c.scale,0,Shape.GLOW,light(.4f*there,1.1f));}
+        if(goes>=0&&goes<SQUARES){
+            flung(m,at,go,goes,CHOP_FLUNG,CHOP_SIZE,floor,seed+44);
+            sparks(m,at.add(go.multiply(.1)),go,goes,CHOP_SPARKS,CHOP_SIZE,floor,seed+74);
         }
         float down=s.struck()-FALL;if(down<0||!Float.isNaN(c.raisedAt)&&c.raisedAt<c.struckAt+FALL)return;
         // all along them: under their chest, and up past their head
@@ -580,11 +607,28 @@ final class CrimsonCounterFx {
             f.light(nape(c).add(0,.3,0),0xff5a66,7.5f,2.2f*FxLib.kick(since,0,.14f));
             if(c.cleft!=null)f.light(on(c.cleft,.55).add(0,.35,0),0xff3a50,5.5f,1.5f*FxLib.kick(since,CLEFT_AT+CLEFT_RUNS*.6f,.2f)+.35f*Ease.smooth(since,CLEFT_AT,.2f)*(1-Ease.smooth(since,.5f,CLEFT_SHUTS+.2f)));
             if(since>=FALL)f.light(c.spot.add(ahead.multiply(c.height*.6-c.slide)).add(0,.5,0),0xff4a5e,5,.9f*FxLib.kick(since,FALL,.12f));
-            float near=(float)Math.max(0,1-nape(c).distanceTo(camera)/24);if(near<=0)continue;
-            float hit=near*Ease.smooth(since,-.014f,.008f)*(1-Ease.smooth(since,.085f,.12f));
-            if(hit>0)f.impact(hit,1-Ease.smooth(since,.024f,.042f),CLEAVES);
-            f.chroma(.011f*near*FxLib.kick(since,0,.09f));
+            float near=near(nape(c).distanceTo(camera));if(near<=0)continue;
+            float hit=near*flash(since);
+            if(hit>0)f.impact(hit,1-Ease.smooth(since,.028f,.044f),CLEAVES);
+            f.chroma(.011f*near*Math.max(.5f*FxLib.kick(since,0,.05f),FxLib.kick(since,STOPS,.1f)));
         }
+    }
+    /** How much of its impact frame there is {@code v} seconds after its hand has landed (0 to 1): there as it lands, for as long as all of it stops, and until the figures in it have slipped along the cut. */
+    static float flash(float v){return Ease.smooth(v,-.014f,.008f)*(1-Ease.smooth(v,STOPS+.04f,STOPS+.075f));}
+    /** And how much of it is seen from so far (blocks) away. */
+    static float near(double far){return (float)MathHelper.clamp((SEEN-far)/(SEEN-WHOLE),0,1);}
+    /** The light {@code e} is drawn in this frame, {@code own} being what it would be: everyone by its hand is black in that frame, so that they stand in it whole, clear of all that is on them (what shines of itself still does: its eyes). */
+    static int dark(Entity e,float delta,int own){
+        if(!FxLayer.flashes()||!FxLayer.available())return own;
+        float dark=0;
+        for(var c:CrimsonCounter.all().values()){
+            if(!c.struck())continue;float v=c.age(delta)-c.struckAt-LANDS;if(v<-.02f||v>STOPS+.08f)continue;
+            Vec3d at=nape(c);if(e.squaredDistanceTo(at)>BLACK*BLACK)continue;
+            dark=Math.max(dark,flash(v)*near(at.distanceTo(MinecraftClient.getInstance().gameRenderer.getCamera().getPos())));
+        }
+        if(dark<=.01f)return own;
+        float k=Math.max(0,1-dark*2.2f);
+        return LightmapTextureManager.pack(Math.round(LightmapTextureManager.getBlockLightCoordinates(own)*k),Math.round(LightmapTextureManager.getSkyLightCoordinates(own)*k));
     }
     /** For the checks: how many of these show this frame. */
     static int showing(){return FRAME.size();}
