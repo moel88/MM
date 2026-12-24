@@ -1474,7 +1474,7 @@ public final class MpClient implements ClientModInitializer {
      * once with no T ("TRY:"), which tells how many ticks after it was asked for it does the caster anything (harm, a stagger,
      * a hold), and once more ("MEET:") with T pressed 8 ticks before that; then what came of it in one line ("CASE", {@link
      * #met}): caught when, its hand down when, whether T failed, and what each lost. A case: the character ("=": as before),
-     * how far off, the key ("+n": held for n ticks), then "@n": it is known to take n ticks (a cutscene begins, or nothing is
+     * how far off ("^": the user put that far before them where they stand, on a formation), the key ("+n": held for n ticks), then "@n": it is known to take n ticks (a cutscene begins, or nothing is
      * seen here as it lands), so it is used once; "#n": how long the first use is given; "set": it only prepares the next;
      * "!": one of the ultimates that go through (T must fail, or have no chance to begin). Some characters alone: MP_FAR=….
      */
@@ -1487,13 +1487,13 @@ public final class MpClient implements ClientModInitializer {
             "star_platinum 2.6 M1 #90","= 2.6 E+24","= 2.6 R","= 4.9 T","= 2.9 Y+24 @8","= 2.6 G @26",
             "gold_experience 2.6 M1 #90","= 2.6 E+24","= 2.6 R #150","= 2.6 G @26",
             "crazy_diamond 2.6 M1 #90","= 2.6 E+24","= 2.6 R","= 4.9 T #90","= 2.6 G @26","= 3.5 H #130",
-            "stone_free 2.6 M1 #90","= 2.6 E+24","= 8 R","= 8 T @8","= 8 T+12 @20","= 2.6 G @26",
+            "stone_free 2.6 M1 #90","= 2.6 E+24","= 8 R","= 8 T @8","= 8 T+14 @22","= 2.6 G @26",
             "kageno 2.6 M1 #90","= 3 E #96","= 5 R #96","= 4 T #90","= 6 T+12 #90","= 3 Y #90","= 4 H @11 !",
             // (T, Y and the volley only on her formation, whose first blow at her she is moved out of; G holds whom it is for from its glow on)
-            "isosang 2.6 M1 #90","= 4 R","= 8 H @20","= 8 M1 @20","= 8 T @6","= 8 Y @11","= 8 H @60 !","isosang 8 G @13 !",
+            "isosang 2.6 M1 #90","= 4 R","= 8 H @20","= 8^ M1 @44","= 8^ T @5","= 8^ Y @4","= 8^ H @60 !","isosang 8 G @13 !",
             "x_chara 2.6 M1 #90","= 3 E","= 3 R #230","= 8 T #90","= 8 Y","= 3 G @68","x_chara 8 Q set","= 8 T @15","= 8 Y @7","= 8 R","= 4 G @18",
             "samurai 5 G @20",
-            "king_crimson 2.6 M1 #90","= 2.6 E+40","= 2.6 R #130","= 6 R+8 #200","= 5 H @2"};
+            "king_crimson 2.6 M1 #90","= 2.6 E+40","= 2.6 R #130","= 6 R+14 #200","= 5 H @2"};
         boolean in=true;String some=System.getProperty("botand.mp.far","");
         for(String c:cases){
             String[] a=c.split(" ");boolean same=a[0].equals("="),set=c.endsWith(" set"),through=c.endsWith(" !");int known=0,given=60;
@@ -1502,31 +1502,37 @@ public final class MpClient implements ClientModInitializer {
             if(!in)continue;
             if(!same){
                 // (taken anew each time it is named: a formation, a hack of before is gone)
-                s.add(t+" WNOSTAND");t+=4;if(!a[0].equals("none"))s.add(t+" WSTAND:"+a[0]);t+=4;
+                s.add(t+" WNOSTAND");t+=4;if(!a[0].equals("none"))s.add(t+" WSTAND:"+a[0]);t+=14;
                 if(List.of("star_platinum","gold_experience","crazy_diamond","stone_free","king_crimson").contains(a[0])){s.add(t+" WK:OUT");t+=26;}
             }
             int held=a[2].contains("+")?Integer.parseInt(a[2].split("\\+")[1]):0;String k=a[2].split("\\+")[0];
             for(int use=set||known>0||through?1:0;use<2;use++){
-                s.add(t+" SOUTH");s.add((t+2)+" DIST"+a[1]);s.add((t+5)+" HEAL");s.add((t+7)+" CHEAL");if(k.equals("H")&&a.length>3)s.add((t+9)+" WGAUGE");t+=12;
+                if(a[1].endsWith("^"))s.add((t+2)+" BEFORE"+a[1].substring(0,a[1].length()-1));else{s.add(t+" SOUTH");s.add((t+2)+" DIST"+a[1]);}
+                s.add((t+5)+" HEAL");s.add((t+7)+" CHEAL");if(k.equals("H")&&a.length>3)s.add((t+9)+" WGAUGE");t+=12;
                 s.add(t+" "+(set?"WK:":use==0?"TRY:":"MEET:"+(known>0?known:"")+":")+k+(held>0?"+":""));if(held>0)s.add((t+held)+" WK:"+k+"-");
                 if(set){t+=56;break;}
-                if(use==1)s.add((t+56)+" CASE:"+c.replace(' ','_'));
-                t+=use==0?given:through?150:60;
+                int told=through?130:Math.max(56,known+40);
+                if(use==1)s.add((t+told)+" CASE:"+c.replace(' ','_'));
+                t+=use==0?given:told+6;
             }
         }
         s.add(t+" END");return s.toArray(String[]::new);
     }
+    /** Ticks T is pressed before what it is to meet lands: half its window, so that a few ticks either way (the two clients' clocks) do not matter. */
+    private static final int CT_LEAD=6;
+    private String ctKey;private int ctAskAt=-1;
     private int ctAsked=-1,ctLanded=-1,ctPress=-1;private float ctMine,ctTheirs;private String ctCourse="none";
     /** The one other player there, as this client has them. */
     private net.minecraft.entity.player.PlayerEntity other(){for(var p:mc.world.getPlayers())if(p!=mc.player)return p;return null;}
     /** An attack asked of the watcher ({@link #CRIMSONCOUNTERS_SCRIPT}): once to see when it lands, or to be met by T as it lands. */
     private void meet(String step,boolean first){
-        String[] v=step.split(":");String k=v[v.length-1];act("WK:"+k,true);
+        String[] v=step.split(":");ctKey=v[v.length-1];ctAskAt=-1;
         ctMine=mc.player.getHealth();ctTheirs=other()==null?0:other().getHealth();ctCourse="none";ctAsked=age;
-        if(first){ctLanded=-1;return;}
+        if(first){ctLanded=-1;act("WK:"+ctKey,true);return;}
         int lands=v.length>2&&!v[1].isEmpty()?Integer.parseInt(v[1])+3:ctLanded;if(v.length>2&&!v[1].isEmpty())ctLanded=-1;
-        ctPress=age+Math.max(0,lands-8);
-        note("T is to meet it: "+(lands<0?"it did nothing before, pressed at once":"it does something "+lands+" ticks after it was asked for, pressed "+(ctPress-age)+" after"));
+        ctAskAt=age+(lands<0?0:Math.max(0,CT_LEAD-lands));ctPress=age+Math.max(0,lands-CT_LEAD);
+        if(ctAskAt==age)act("WK:"+ctKey,true);
+        note("T is to meet it: "+(lands<0?"it did nothing before, pressed at once":"it does something "+lands+" ticks after it was asked for, T pressed "+(ctPress-ctAskAt)+" after"));
     }
     /** Every tick of the same: what lands on the caster is timed, and T pressed when it is to be. */
     private void met(){
@@ -1535,6 +1541,7 @@ public final class MpClient implements ClientModInitializer {
             ctLanded=age-ctAsked;note(String.format(Locale.ROOT,"it does something %d ticks after it was asked for (health %.1f to %.1f, held %s)",ctLanded,ctMine,p.getHealth(),StandClient.frozen(p)));
         }
         if(ctPress>=0){
+            if(age==ctAskAt&&ctAskAt>ctAsked)act("WK:"+ctKey,true);
             if(age==ctPress)act("T",true);else if(age==ctPress+1)act("T",false);
             String d=dev.sangwoo.celestialfall.client.stand.CrimsonCounter.describe(p.getUuid(),0);if(d!=null&&age>ctPress)ctCourse=d;
         }
@@ -2429,6 +2436,8 @@ public final class MpClient implements ClientModInitializer {
         // (2.235.0) the caster takes King Crimson (MP_ONLY=crimsonr), is turned south where it stands, as its camera is; the
         // watcher left with 15 of its 350
         if(step.equals("CRIMSON")){if(down)command("botand progress stand @s king_crimson");return;}
+        // (in front of the watcher where they are held, on a formation's sword: the caster goes there)
+        if(step.startsWith("BEFORE")){if(down){String c="execute as Watcher at @s rotated ~ 0 run tp Caster ^ ^ ^"+step.substring(6)+" facing entity Watcher feet";note("command "+c);mc.player.networkHandler.sendChatCommand(c);}return;}
         if(step.equals("SOUTH")){if(down){command("execute as Caster at @s run tp @s ~ ~ ~ 0 0");face();}return;}
         if(step.equals("WLOW")){if(down)command("damage Watcher 335 minecraft:generic");return;}
         // (2.170.0) the caster takes Crazy Diamond (MP_ONLY=diamondrush)
