@@ -145,6 +145,8 @@ public final class CrimsonHeavy {
         boolean apart;
         /** Drawn here as its user's key went down (the local player's): its press's tick here, the server's start once told (MIN_VALUE: not yet). */
         boolean here;long pressedAt=Long.MIN_VALUE,serverStart=Long.MIN_VALUE;
+        /** (2.244.0) How many ticks of it time erased has taken out (TimeSkips), as the server counts them in. */
+        long gone;
         Heavy(long start,long serverAge,long received,float yaw,int seed){this.start=start;this.serverAge=serverAge;this.received=received;this.yaw=yaw;this.seed=seed;}
         boolean is(long s){return start==s||serverStart==s;}
         /** Seconds on its clock this frame. */
@@ -289,7 +291,7 @@ public final class CrimsonHeavy {
     static int how(float from,float yaw,int nth){return MathHelper.wrapDegrees(from-yaw)>=OTHER_FROM?OTHER:(nth&1)==0?BACKHAND:DOWN;}
     /** They begin to be drawn; time can be erased out of them (another King Crimson's clone struck: TimeSkips), once the server tells of them and until they are over. */
     private static void begun(UUID id,Heavy h){
-        TimeSkips.motion(id,KingCrimsonRules.HEAVY_LENGTH,()->h.here&&h.serverStart==Long.MIN_VALUE||h.isStopped()||!Float.isNaN(h.overAt)||HEAVIES.get(id)!=h?-1:h.serverAge+StandRush.ticks-h.received,n->h.received-=n);
+        TimeSkips.motion(id,KingCrimsonRules.HEAVY_LENGTH,()->h.here&&h.serverStart==Long.MIN_VALUE||h.isStopped()||!Float.isNaN(h.overAt)||HEAVIES.get(id)!=h?-1:h.serverAge+StandRush.ticks-h.received,n->{h.received-=n;h.gone+=n;});
     }
 
     private static void tick(MinecraftClient mc){
@@ -772,9 +774,19 @@ public final class CrimsonHeavy {
     private static void letGo(MinecraftClient mc){
         heldE=false;if(mc.player==null)return;
         var h=HEAVIES.get(mc.player.getUuid());
-        if(h!=null&&(h.here||h.apart)&&Float.isNaN(h.let)&&!h.isStopped()&&Float.isNaN(h.overAt))h.let=h.heard=Math.max(0,h.age(0));
+        if(h!=null&&(h.here||h.apart)&&Float.isNaN(h.let)&&!h.isStopped()&&Float.isNaN(h.overAt)){
+            h.heard=Math.max(0,h.age(0));
+            h.let=h.here&&mc.world!=null?held(mc.world.getTime(),h.pressedAt,h.serverStart,h.gone)/20f:h.heard;
+        }
         if((h==null||!h.apart)&&engine())EngineClient.skillUp(PREDICTION,SkillKeys.E);
     }
+    /**
+     * (2.244.0) For how many ticks E was held, let go of at {@code now} on this client's clock, as the server counts them
+     * (KingCrimsonHeavy.letGo): from the press as it was told of, or from when the server began it ({@code began}, MIN_VALUE:
+     * not told yet) if that is earlier. Counted by its own drawn age, a tick off where the two clocks were, the blow on its
+     * way in was let go here and thrown there: the stand turned back and came in again, and a basic attack held began in between.
+     */
+    static long held(long now,long pressed,long began,long gone){return Math.max(0,now-(began==Long.MIN_VALUE?pressed:Math.min(pressed,began))+gone);}
     /** E in the time they erased (CrimsonClone; user: "공격해도 주먹이나 스킬이 적을 관통해서 데미지가 안 들어감"): thrown on their own screen alone, through whoever is there, no cooldown spent. */
     private static void apart(MinecraftClient mc){
         var p=mc.player;long now=mc.world.getTime();UUID id=p.getUuid();

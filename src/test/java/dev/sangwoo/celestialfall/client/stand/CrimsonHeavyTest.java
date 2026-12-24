@@ -197,6 +197,18 @@ class CrimsonHeavyTest {
         String heavy=read("client/stand/CrimsonHeavy.java");
         assertTrue(heavy.contains("\"star_platinum_heavy_hit\"")&&heavy.contains("\"king_crimson_erase\""));
     }
+    /** (2.244.0) E let go of is counted here as the server counts it, whichever of the two clocks was ahead: the blow on its way in is thrown by both or by neither. */
+    @Test void eLetGoOfIsCountedAsTheServerCountsIt(){
+        int lands=dev.sangwoo.celestialfall.stand.KingCrimsonRules.heavyAt(2),goes=lands-dev.sangwoo.celestialfall.stand.KingCrimsonRules.HEAVY_GOES;
+        for(long pressed=1000;pressed<1003;pressed++)for(long now=pressed-2;now<=pressed+6;now++)for(int ticks=goes-3;ticks<=goes+3;ticks++){
+            // (KingCrimsonHeavy.start: from the press as it was told of, or from when it begins if that is earlier; letGo: to the release as it was told of)
+            long delta=dev.sangwoo.celestialfall.engine.Rewind.delta(now,pressed),server=Math.max(0,pressed+ticks-(now-delta));
+            assertEquals(server,CrimsonHeavy.held(pressed+ticks,pressed,now,0),"pressed "+pressed+", begun "+now+", held "+ticks);
+            assertEquals(server+20,CrimsonHeavy.held(pressed+ticks,pressed,now,20),"time erased out of it");
+        }
+        // not told of yet: from the press
+        assertEquals(7,CrimsonHeavy.held(1007,1000,Long.MIN_VALUE,0));assertEquals(0,CrimsonHeavy.held(999,1000,Long.MIN_VALUE,0));
+    }
     /** What comes at its user from afar ends at the fists from the very tick they knock it away, and is not moved there or back in one frame. */
     @Test void whatIsKnockedAwayIsNotMovedInOneFrame(){
         float from=dev.sangwoo.celestialfall.stand.KingCrimsonRules.HEAVY_BATS/20f,over=1.2f,last=0;
