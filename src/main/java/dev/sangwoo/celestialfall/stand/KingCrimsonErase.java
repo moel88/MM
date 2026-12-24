@@ -143,9 +143,9 @@ public final class KingCrimsonErase {
         return !(e instanceof PlayerEntity q)||!dev.sangwoo.celestialfall.map.VanillaMode.on(q)&&p.shouldDamagePlayer(q);
     }
     /** Whether something else has {@code e} where it is (a cutscene, another's grab, stopped time): the time is not erased for them. */
-    static boolean caught(LivingEntity e){
-        return XCharaPull.caught(e)||CrazyDiamondPunch.held(e)||StoneFreeLasso.caught(e)||held(e)||e instanceof PlayerEntity q&&CombatManager.cinematic(q);
-    }
+    static boolean caught(LivingEntity e){return gripped(e)||e instanceof PlayerEntity q&&CombatManager.cinematic(q);}
+    /** (2.242.0) Whether another's grab has {@code e}: X Chara's, Crazy Diamond's, a lasso, King Crimson's own. */
+    static boolean gripped(LivingEntity e){return XCharaPull.caught(e)||CrazyDiamondPunch.held(e)||StoneFreeLasso.caught(e)||held(e);}
     /** Whom {@code p} looks at: nearest their line, a nearer one before one behind it, in sight; where they stood at {@code then} (GoldRewind). Null: no one. */
     private static LivingEntity looked(ServerPlayerEntity p,long then,long now){
         Vec3d eye=p.getEyePos(),l=p.getRotationVec(1);LivingEntity best=null;double least=Double.MAX_VALUE;

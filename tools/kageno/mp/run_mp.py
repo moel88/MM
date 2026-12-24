@@ -190,10 +190,14 @@ def lite_shaders(d):
             if not re.fullmatch(r'assets/celestialfall/shaders/core/\w+\.fsh', n) or z.getinfo(n).file_size < 5000: continue
             src = re.sub(r'/\*.*?\*/|//[^\n]*', '', z.read(n).decode(), flags=re.S)
             decl = re.findall(r'\buniform\s+(\w+)\s+(\w+)\s*;', src)
+            # (2.242.0) what the vertex shader hands on is read too: a uniform of its own that nothing came of was gone from the program,
+            # and the scene that sets it stopped the client (Lee So-sang's G: isosang_blade)
+            handed = re.findall(r'\b((?:(?:flat|smooth|noperspective)\s+)?)in\s+(\w+)\s+(\w+)\s*;', src)
             use = {'sampler2D': 'texture({0},vec2(0)).x', 'float': '{0}', 'int': 'float({0})', 'mat4': '{0}[0][0]', 'ivec3': 'float({0}.x)'}
             f = pack / n; f.parent.mkdir(parents=True, exist_ok=True)
-            f.write_text('#version 150\n' + ''.join(f'uniform {t} {u};\n' for t, u in decl) + 'out vec4 fragColor;\nvoid main(){\n    float u=0.;\n'
-                         + ''.join(f"    u+={use.get(t, '{0}.x').format(u)};\n" for t, u in decl) + '    fragColor=vec4(0.,0.,0.,u*1e-30);\n}\n')
+            f.write_text('#version 150\n' + ''.join(f'uniform {t} {u};\n' for t, u in decl) + ''.join(f'{q}in {t} {u};\n' for q, t, u in handed)
+                         + 'out vec4 fragColor;\nvoid main(){\n    float u=0.;\n'
+                         + ''.join(f"    u+={use.get(t, '{0}.x').format(u)};\n" for t, u in decl + [(t, u) for _, t, u in handed]) + '    fragColor=vec4(0.,0.,0.,u*1e-30);\n}\n')
             cut.append(Path(n).stem)
     (pack / 'pack.mcmeta').write_text(json.dumps({'pack': {'pack_format': 15, 'description': 'botand mp: the great shaders cut down'}}))
     return cut

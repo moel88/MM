@@ -38,6 +38,8 @@ public final class KagenoManager {
         LivingEntity mark;Vec3d markAt;final double[] slashEnd={RUSH_RANGE,RUSH_RANGE,RUSH_RANGE};Vec3d dash;
         /** (2.241.0) Whom T never reached: the fists of their King Crimson's E knocked it away (KingCrimsonHeavy.bats), and its fire with it. */
         final Set<UUID> turned=new HashSet<>();
+        /** (2.242.0) R: whom it was to hold has been looked at once more as its time comes to a stop ({@link #turnedAside}). */
+        boolean asked;
         /**
          * Ways the caster aimed (degrees, NaN before), sent to every viewer: T+'s three slashes, each the caster's
          * facing as it left (user request, 2.38.2: turning sends the next slash the new way), and E's finisher, the
@@ -449,6 +451,10 @@ public final class KagenoManager {
             // E: the caster walks and aims through the thrusts (user request, 2.38.2); as they end the finisher is
             // planted the way he faces.
             if(c.skill==E&&age>=E_PLANT&&Float.isNaN(c.aims[0])){c.aims[0]=MathHelper.wrapDegrees(c.player.getYaw());sync(c);}
+            if(c.skill==R&&!c.asked&&age>=R_GRAY-1){
+                c.asked=true;
+                if(c.targets.keySet().removeIf(e->turnedAside(e,c.player)))sync(c);
+            }
             if(KagenoRules.frozen(c.skill,age)){
                 if(c.skill!=R)hold(c.player,c.origin,c.yaw,c.pitch);
                 for(var e:c.targets.entrySet())hold(e.getKey(),e.getValue(),e.getKey().getYaw(),e.getKey().getPitch());
@@ -503,6 +509,15 @@ public final class KagenoManager {
             // Hit 4's struck targets go out with the blow, so every viewer's trail follows the ones that fly.
             if(age%10==0||c.skill==Y&&age==Y_FLASH||m1&&c.combo==4&&!c.targets.isEmpty())sync(c);
         }
+    }
+    /**
+     * (2.242.0) Whether R, whose time stops R_GRAY ticks after the key that chose whom it holds, finds {@code e} no longer
+     * there to be held, asked the tick before it does: by then what stands there may be King Crimson's clone (struck so), or
+     * their T foresee it (caught: KingCrimsonCounter), or have caught another's blow already, or their heavy blows knock it
+     * away. As all else that takes hold of anyone asks when it does.
+     */
+    private static boolean turnedAside(LivingEntity e,ServerPlayerEntity by){
+        return KingCrimsonClone.struck(e,by)||KingCrimsonErase.outside(e)||KingCrimsonHeavy.bats(e,by);
     }
     private static void hold(LivingEntity e,Vec3d pos,float yaw,float pitch){
         freeze(e);e.setPosition(pos);e.setYaw(yaw);e.setPitch(pitch);

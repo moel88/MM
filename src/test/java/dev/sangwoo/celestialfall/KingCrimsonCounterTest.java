@@ -42,6 +42,25 @@ class KingCrimsonCounterTest {
         // no one's blow, a bleed's tick and the void are none
         assertTrue(method(code,"public static boolean takes(").contains("BYPASSES_INVULNERABILITY")&&method(code,"public static boolean takes(").contains("KingCrimsonWound.dripping()"));
     }
+    /** Kageno's R chooses whom it holds at the press and holds them half a second later: it asks once more before it does, so that T pressed as he winds up meets it. */
+    @Test void whatChoseItsTargetEarlierAsksAgainAsItTakesHold()throws Exception{
+        String kageno=read("stand/KagenoManager.java");
+        int asks=kageno.indexOf("if(c.skill==R&&!c.asked&&age>=R_GRAY-1){"),holds=kageno.indexOf("if(KagenoRules.frozen(c.skill,age)){\n");
+        assertTrue(asks>0&&asks<holds,"before the first tick of its hold");
+        String aside=method(kageno,"private static boolean turnedAside(");
+        for(String each:new String[]{"KingCrimsonClone.struck(e,by)","KingCrimsonErase.outside(e)","KingCrimsonHeavy.bats(e,by)"})assertTrue(aside.contains(each),each);
+        assertTrue(kageno.contains("if(c.targets.keySet().removeIf(e->turnedAside(e,c.player)))sync(c);"),"and everyone is told whom it holds");
+    }
+    /** Kageno is "busy" with each skill of his, and it may be the very one caught: that is no cutscene to be let be, and King Crimson's hand comes down on him in the middle of it. */
+    @Test void aSkillOfTheStrikersOwnDoesNotSaveThem()throws Exception{
+        String counter=counter(),combat=read("combat/CombatManager.java");
+        assertTrue(method(counter,"private static boolean gone(").contains("CombatManager.staged(q)")&&!method(counter,"private static boolean gone(").contains("cinematic"));
+        assertTrue(method(counter,"private static void jump(").contains("if(gone(s)||KingCrimsonErase.gripped(e)){end(s,GONE,now);return;}"));
+        assertTrue(combat.contains("public static boolean cinematic(PlayerEntity p) { return dev.sangwoo.celestialfall.stand.KagenoManager.busy(p)||staged(p); }"));
+        String staged=combat.substring(combat.indexOf("public static boolean staged("),combat.indexOf("\n",combat.indexOf("public static boolean staged(")));
+        for(String each:new String[]{"KagenoManager.frozen(p)","SpellManager.isCasting(","AtomicManager.isCasting(","HeavenManager.isCasting(","StarPlatinumBeatdown.involved(p)","IsosangAttack.casting(p)","XCharaUltimate.involved(p)","SamuraiUltimate.involved(p)"})assertTrue(staged.contains(each),each);
+        assertFalse(staged.contains("KagenoManager.busy"));
+    }
     /** "매우 강력한 궁극기는 반격 못 함 아케노 G H와 이소상 G같은 것들": Kageno's Atomic and his H, Lee So-sang's G; and those as great (mine): her formation's end, X Chara's H, which only the boss has. */
     @Test void theGreatestUltimatesGoThroughIt()throws Exception{
         String beyond=method(counter(),"private static boolean beyond(");

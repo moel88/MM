@@ -874,7 +874,7 @@ public final class MpServer implements ModInitializer {
         }
     }
     /** Only King Crimson's T, the counter foreseen (2.242.0, MP_ONLY=crimsoncounter). */
-    static final boolean CRIMSONCOUNTER_ONLY="crimsoncounter".equals(System.getProperty("botand.mp.only"));
+    static final boolean CRIMSONCOUNTER_ONLY=String.valueOf(System.getProperty("botand.mp.only")).startsWith("crimsoncounter");
     private final java.util.Map<UUID,net.minecraft.util.math.Vec3d> ctAt=new java.util.HashMap<>();
     /**
      * Each player's T as the server runs it (2.242.0, MP_ONLY=crimsoncounter): as any of it changes, how far on it is (0 none,

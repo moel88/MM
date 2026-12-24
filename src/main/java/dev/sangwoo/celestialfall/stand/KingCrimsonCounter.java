@@ -222,16 +222,16 @@ public final class KingCrimsonCounter {
         return HitStun.stunned(p)||CombatManager.incapacitated(p)||CombatManager.staggered(p)||StarPlatinumTimeStop.holds(p)||StarPlatinumBeatdown.involved(p)||CombatManager.cinematic(p)
             ||p.hasVehicle()||StarPlatinumRush.rushing(p)||AtomicManager.immobilized(p)||XCharaPull.caught(p)&&!KingCrimsonErase.held(p);
     }
-    /** Whether whoever struck is there no more, or not to be come at. */
+    /** Whether whoever struck is there no more, or not to be come at: a cutscene has them, or stopped time. (A skill of Kageno's under way is no cutscene: it may be the very one caught.) */
     private static boolean gone(Stance s){
         var e=s.by;
         return !KingCrimsonErase.takes(s.user,e)||e.isRemoved()||e.getWorld()!=s.world||!MapGate.enabled(s.world)||StarPlatinumTimeStop.stopped(e)
-            ||e instanceof PlayerEntity q&&(VanillaMode.on(q)||CombatManager.cinematic(q));
+            ||e instanceof PlayerEntity q&&(VanillaMode.on(q)||CombatManager.staged(q));
     }
     /** Time jumps: what whoever struck was doing is nearly over, and its user stands behind them. */
     private static void jump(Stance s,long now){
         var p=s.user;var e=s.by;
-        if(gone(s)||KingCrimsonErase.caught(e)){end(s,GONE,now);return;}
+        if(gone(s)||KingCrimsonErase.gripped(e)){end(s,GONE,now);return;}
         s.from=p.getPos();s.fromYaw=MathHelper.wrapDegrees(p.getYaw());
         if(e.hasVehicle())e.stopRiding();
         s.own=e instanceof ServerPlayerEntity&&!(e instanceof BossPlayer);
