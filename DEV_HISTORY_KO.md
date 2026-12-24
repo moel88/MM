@@ -3866,3 +3866,33 @@
 - 영상(실제 게임 화면, 소프트웨어 렌더링, 960×540, 30fps, 16.4초, 앞 프레임을 반복한 수 0, 게임이 낸 소리를 녹음해 넣음): ① 사용자의 화면(예지, 반격, 쿨타임) ② 옆에서 ③ 같은 장면을 절반 속도로(소리 없음) ④ 때린 상대의 화면 ⑤ 8칸 밖 스톤 프리의 강펀치 ⑥ 스타플래티나의 궁극기 ⑦ 공격이 오지 않아 실패.
 - 내가 정한 것(바꿀 수 있다고 알린다): 반격하지 못하는 것에 이소상 H 재입력과 엑스 차라 보스의 H를 더한 것, 자세 동안 제자리에 서 있음, 상대가 그 사이 사라지거나 피하면 손날은 없지만 실패로 치지 않음, 엎어진 상대는 C 회피로 빠져나갈 수 있지만 실패한 사용자는 못 빠져나감, 보스는 자세를 0.15초 뒤에 알아보고 기다림(이미 시작한 공격은 그대로 옴), 바닥의 좁혀 드는 네모, 때린 상대의 카메라도 잠깐 옆으로 비켜 섬, 공중에서 친 상대는 땅에 내려와 있음, 출혈과 주인 없는 화살은 반격도 실패도 아님, 이름 '예지 반격', 자세를 잡는 순간과 실패에는 소리가 없고 나머지는 모드에 있던 녹음을 쓴 것.
 - 고친 파일: 새 파일 — `stand/KingCrimsonCounter`, `client/stand/CrimsonCounter`·`CrimsonCounterFx`, 테스트 `KingCrimsonCounterTest`·`CrimsonCounterTest`, `rules/king-crimson/t-counter.md`. 고친 규칙 — `CLAUDE.md`의 차례표, `rules/boss/base.md`, `rules/common/engine.md`, `rules/kageno.md`, `rules/gold-experience/h-tree.md`, `rules/king-crimson/summon.md`·`y-clone.md`, `rules/ui/cooldown-hud.md`. 고친 코드 — `AtomicManager`, `client/BotandCamera`·`CelestialFallClient`·`CombatClient`·`CooldownHud`·`StandClient`·`TrainingDummyModel`·`TrainingDummyRenderer`, `client/kageno/HitFeedback`·`KagenoCamera`, `client/stand/CrimsonActs`·`CrimsonBrow`·`CrimsonErase`·`CrimsonEraseHud`·`CrimsonMoves`·`CrimsonPresence`·`StandPunchFx`·`StandRushFx`, `combat/CombatManager`·`CounterStance`, `engine/Attacks`, `mixin/CloneStruckMixin`·`LivingCombatMixin`, `mixin/client/BeatdownRenderMixin`·`KeyboardMixin`·`StoneLassoBodyMixin`, `stand/EpitaphKit`·`GoldExperienceTree`·`KagenoManager`·`KingCrimsonClone`·`KingCrimsonErase`·`KingCrimsonRules`·`StandManager`. 고친 테스트 — `CooldownHudTest`·`CrimsonActsTest`·`CrimsonEraseHudTest`·`CrimsonMovesTest`·`TimeSkipTest`. 도구 — `MpClient`·`MpServer`·`run_mp.py`·`SkillShots`.
+
+### 2.243.0 — 킹 크림슨 T: 시간이 날아가는 그림이 다 걷힌 뒤에 치켜들고 내리치며, 손날로 목덜미부터 땅까지 가름
+- 사용자 요청: 2.242.0의 영상을 보고 '뒤로 이동하고 좀 나중에 내려찍자 저거 화면이 가려서 잘 안보임 그리고 이펙트도 더 멋있게'. 만드는 동안 더한 것: '손으로 가르는 느낌을 더 살려주고 이 이펙트를 올려줘'.
+- 결과: 손날이 공격을 받은 때부터 1초(전 0.5초)에 닿는다. 시간이 날아가는 그림이 다 걷힌 뒤에 팔이 치켜 올라가 있고, 든 채 잠깐 멈췄다가 내려온다. 그동안 둘레에 멈춰 떠 있던 지워진 시간의 조각이 손으로 빨려 들고 손끝에서 어두운 날이 돋는다. 내려온 길은 초승달 하나로 남고, 닿는 순간 0.1초 모두가 멈춘다: 납작한 진홍 위에 새까만 실루엣들과, 머리 위에서 목 한가운데를 지나 발치까지 내려간 가는 흰 선 하나. 한꺼번에 이어지며 실루엣과 세상이 그 선을 따라 어긋나고, 손이 목을 지나 아래까지 내려가고, 선이 양 끝이 바늘 같은 얇은 틈으로 벌어지고, 엎어지는 쪽으로 땅이 갈라져 달려 나간다. 피해 20·쿨타임 40초·엎어지는 1초·반격하는 것과 못 하는 것·소리는 그대로다.
+- 방법:
+  - 때: `KingCrimsonRules.COUNTER_CHOP` 10 → 20틱. 그림(`CrimsonEraseHud`)은 날아간 뒤 0.3초쯤에 다 걷힌다. 팔은 0.14~0.56초에 올라가고 0.095초(`CrimsonMoves.STRIKES`)에 떨어진다. 새 자세 `CLEAVE`(도구의 `t_cleave`: 손이 목을 지나 앞 아래까지 내려가고 허리가 접힘). 팔은 멈춘 0.1초 뒤에 이어서 내려가고(`CLEAVES`·`CLOVEN`), 멈춰 있는 동안에는 이펙트의 시계도 함께 선다.
+  - 임팩트 프레임에서 실루엣을 고르는 법을 스킬이 정한다(`FxFrame.ImpactLook`의 여섯째 값 `dark`, `composite.frag`의 `ImpactDark`): 전에는 밝기로 나누어 그늘진 땅과 먼 언덕까지 검게 뭉쳤다. 이 스킬은 새까맣게 그린 몸만 검다. 실루엣은 어긋난 자리에서 읽는다(`DistortTex`).
+  - 세상의 어긋남은 굴절 버퍼에 새 띠 `FxDistort.slip`(자국의 양쪽이 서로 반대로 미끄러짐)으로 한다. 몸과 블록은 그대로다.
+  - 새로 그린 도형 셋(`tools/fx/make_fx_textures.py`): `cut`(양 끝이 바늘인 얇은 틈), `cleft`(블록 픽셀만 한 계단으로 끊긴 갈라진 땅), `edge`(손끝의 날).
+  - 갈라진 땅의 들린 조각은 진짜 블록 모양이다(`FxSolids`). 맵 블록은 그대로다.
+- 만들며 고친 것(모두 실제 게임 화면을 보고):
+  - ① 치켜든 손이 사용자의 화면 왼쪽 위 체력 판에 가림 → T만의 카메라 자리(`VIEWS`).
+  - ② 첫 버전은 손이 목에서 멈춰 '때리는' 것으로 보임 → 손이 목을 지나 아래까지 내려가고, 자국도 머리 위에서 땅까지 이어진다.
+  - ③ 자국이 두껍고 뭉툭해 붉은 리본으로 보임 → 양 끝이 바늘처럼 뾰족한 얇은 틈으로 다시 그림.
+  - ④ 닿는 순간의 폭발과 방사형 빛살이 선을 덮음 → 없앰. 멈춘 동안은 선 하나만 둔다(떠 있던 조각·날의 빛·이름표·아우라·피해와 회복 숫자도 그동안 없다).
+  - ⑤ 흰 선이 얼굴 앞을 지나 옆에서는 몸 뒤로 숨음 → 날에서 주먹 앞 0.2칸 자리를 따라 목 한가운데를 지나게 하고, 멈춘 동안만 카메라 쪽으로 당겨 실루엣 위에 그린다.
+  - ⑥ 내려오는 초승달이 뒤집혀 가늘게 그려지고 날의 바깥 선과 떨어져 두 줄로 보임 → 띠의 안팎을 이웃이 아니라 제 너비로 정한다(`CrimsonCounterFx.seen`).
+  - ⑦ 밝기 설정이나 야간 투시에서 실루엣이 회색으로 남을 수 있음 → 빛만이 아니라 꼭짓점의 색을 없앤다(`CrimsonCounter.body`).
+  - ⑧ 갈라지는 순간 진홍 화면에 나란한 가는 선들과 튀는 조각의 흰 테두리가 섞여 지저분함 → 그동안은 벌어지는 흰 틈 하나만 두고, 조각과 불티와 땅의 빛은 색이 돌아올 때 이미 튀어 나가 있게 한다(`CrimsonCounterFx.alone`).
+  - ⑨ 색이 돌아온 뒤 킹 크림슨이 이펙트의 조명에 하얗게 뜸 → 손·목덜미·땅의 조명을 줄이고 상처의 빛도 낮춤.
+  - ⑩ 피해 숫자 20이 손이 닿기 한 프레임 먼저 뜸(피해 소식이 손날 소식보다 먼저 올 때) → 팔이 떨어지는 때부터 붙잡아 두었다가 갈라질 때 내보낸다(`CrimsonCounter.late`). 카게노의 자연 회복 숫자가 목 위에 겹쳐 뜨는 것도 그동안 숨긴다(`HealNumbers`).
+  - ⑪ (멀티플레이 확인에서) 카게노의 R이 붙잡기 바로 앞 0.05초에 누른 T는 받지 못하고 실패로 끝남: 붙잡기 1틱 전에만 물었고, 그 뒤에 켜진 T는 붙잡힌 것으로 보였다 → 붙잡는 그 틱에도 붙잡기 전에 한 번 더 묻는다(`KagenoManager`의 `asked` 두 번. 카게노의 틱이 킹 크림슨보다 먼저 돈다: 테스트가 지킨다). 같은 순간에 누른 Y와 E도 같은 물음을 지난다(게임에서 따로 시험하지는 않았다).
+- 서버와 네트워크: 새 패킷은 없다. 서버에서 바뀐 것은 둘이다: 손날이 닿는 틱(10 → 20)과, 카게노의 R이 붙잡는 틱에 한 번 더 묻는 것(⑪). 화면의 때가 서버의 때를 따르므로 서버와 접속자 모두 새 파일이 있어야 한다.
+- 확인(멀티플레이, 서버 하나와 접속자 둘, ⑪을 고치기 전의 2.243.0 JAR. 그 뒤 모드에서 바뀐 것은 ⑪뿐이다): 서버의 시계로 모든 반격이 공격을 받은 뒤 4틱에 시간이 날아가고 정확히 20틱에 손날이 닿는다. `crimsoncounter`: 맨손 평타, 스타플래티나 E·R·G, 스톤 프리 R·T, 크레이지 다이아몬드 R, 카게노 R, 이소상 R, `/damage … by`, 지연 300ms의 평타를 받았고, 엎어진 상대는 E와 평타를 눌러도 아무것도 못 했다. 카게노 H와 이소상 G, 주인 없는 화살은 전처럼 받지 못한다. `crimsoncounters`(멀리서 온 것): 스타플래티나 G, 골드 익스피리언스 H, 이소상의 평타와 검진 위의 회풍만검, 엑스 차라 R을 받아 상대만 20을 잃었다. 이소상 H는 받지만 그녀의 검진이 처음 한 번을 피한다(전부터의 규칙).
+- 확인(카게노 R의 마지막 틱, 전달한 JAR, `MP_LAST`): 시간이 멈추는 것은 R의 10틱이다. 9틱이 끝난 뒤(고치기 전에 실패하던 틈)에 켠 T는 다섯 번 모두 10틱에 받아내 상대만 20을 잃었고, 8틱에 켠 것도 받는다. 10틱이 끝난 뒤에는 이미 붙잡혀 T가 켜지지 않고 38을 받는다(T 없이 맞은 것과 같다). 첫 시험 셋은 틈을 지나지 못했다: 접속자가 누른 T는 늦게 닿았고, 확인 도구의 틱은 카게노의 틱보다 먼저 돌아 첫 물음에 걸렸다.
+- 확인(게임 화면): 그림이 다 걷힌 뒤에 팔이 올라가 있고, 사용자의 화면·옆·때린 사람의 화면 모두에서 손이 내려오는 길이 초승달 하나로, 닿는 순간이 새까만 실루엣과 목을 지나는 흰 선 하나로 보인다. 피해 숫자는 갈라질 때 나오고, 진홍 화면 안에 다른 것은 없다.
+- 테스트: 전체 2,096개 통과. `CrimsonCounterTest`에 더한 것: 그림이 걷힌 뒤에 치켜듦, 날이 목을 지남, 자국이 몸 한가운데를 지나 땅까지 이어짐, 지나온 길이 초승달 하나, 선이 실루엣 위로 보임, 실루엣은 꼭짓점마다 검음, 숫자는 갈라질 때 나옴, 땅이 갈라졌다 닫힘.
+- 영상(실제 게임 화면, 소프트웨어 렌더링, 960×540, 30fps, 앞 프레임을 반복한 수 0, 소리 없음: 있던 것을 고친 것): ① 사용자의 화면 ② 옆에서 ③ 같은 장면을 4분의 1 속도로 ④ 사용자의 화면을 4분의 1 속도로 ⑤ 때린 상대의 화면.
+- 내가 정한 것(바꿀 수 있다고 알린다): 손날이 닿는 때(공격을 받은 뒤 1초), 닿는 순간 0.1초 멈춤과 진홍 바탕의 검은 실루엣, 흰 선 하나, 화면이 선을 따라 어긋나는 정도, 손이 목에서 멈추지 않고 아래까지 내려감, 땅이 갈라졌다가 1.3초 뒤 닫힘(보이기만 하고 맵 블록은 그대로), 두 사람의 카메라 자리.
+- 고친 파일: 서버 — `stand/KingCrimsonRules`·`KingCrimsonStance`·`KagenoManager`(R이 붙잡는 틱에 한 번 더 물음). 화면 — `client/stand/CrimsonCounter`·`CrimsonCounterFx`(대부분), `CrimsonMoves`·`CrimsonErase`·`CrimsonPresence`·`StandAuraLayer`·`StandRushFx`, `client/kageno/HitFeedback`·`HealNumbers`, `client/KagenoRenderer`, `client/vfx/FxDistort`·`FxFrame`·`FxLayer`·`FxSolids`·`FxTex`, `mixin/client/PlayerEntityRendererMixin`·`XCharaSpaceMixin`. 셰이더 — `shaders/core/fx_distort.fsh`·`shaders/fx/composite.frag`. 도구와 그것이 만든 것 — `tools/fx/make_fx_textures.py`(`fx_atlas`), `tools/stand/make_king_crimson.py`(`king_crimson_poses.json`·`king_crimson_fists.json`), `tools/kageno/mp/MpClient.java`·`MpServer.java`·`run_mp.py`(확인하는 때, 원하는 공격만 고르는 `MP_CASES`, 서버가 정확한 틱에 T를 켜는 `MP_LAST`). 문서 — `rules/king-crimson/t-counter.md`, `rules/kageno.md`, `CLAUDE.md`의 차례표, `SHOOTING_KO.md`. 테스트 — `CrimsonCounterTest`·`CrimsonMovesTest`·`KingCrimsonCounterTest`.
