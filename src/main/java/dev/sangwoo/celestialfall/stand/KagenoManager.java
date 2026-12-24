@@ -38,8 +38,8 @@ public final class KagenoManager {
         LivingEntity mark;Vec3d markAt;final double[] slashEnd={RUSH_RANGE,RUSH_RANGE,RUSH_RANGE};Vec3d dash;
         /** (2.241.0) Whom T never reached: the fists of their King Crimson's E knocked it away (KingCrimsonHeavy.bats), and its fire with it. */
         final Set<UUID> turned=new HashSet<>();
-        /** (2.242.0) R: whom it was to hold has been looked at once more as its time comes to a stop ({@link #turnedAside}). */
-        boolean asked;
+        /** (2.242.0) R: how many times whom it is to hold has been looked at once more as its time comes to a stop ({@link #turnedAside}). */
+        int asked;
         /**
          * Ways the caster aimed (degrees, NaN before), sent to every viewer: T+'s three slashes, each the caster's
          * facing as it left (user request, 2.38.2: turning sends the next slash the new way), and E's finisher, the
@@ -451,8 +451,10 @@ public final class KagenoManager {
             // E: the caster walks and aims through the thrusts (user request, 2.38.2); as they end the finisher is
             // planted the way he faces.
             if(c.skill==E&&age>=E_PLANT&&Float.isNaN(c.aims[0])){c.aims[0]=MathHelper.wrapDegrees(c.player.getYaw());sync(c);}
-            if(c.skill==R&&!c.asked&&age>=R_GRAY-1){
-                c.asked=true;
+            // (the tick before it does, so that everyone is told in time; 2.243.0: and in the very tick, before it holds anyone:
+            // what was pressed between the two is on by then, and theirs tick after this)
+            if(c.skill==R&&c.asked<2&&age>=R_GRAY-1+c.asked){
+                c.asked=age>=R_GRAY?2:1;
                 if(c.targets.keySet().removeIf(e->turnedAside(e,c.player)))sync(c);
             }
             if(KagenoRules.frozen(c.skill,age)){
@@ -512,7 +514,7 @@ public final class KagenoManager {
     }
     /**
      * (2.242.0) Whether R, whose time stops R_GRAY ticks after the key that chose whom it holds, finds {@code e} no longer
-     * there to be held, asked the tick before it does: by then what stands there may be King Crimson's clone (struck so), or
+     * there to be held, asked the tick before it does and once more as it does: by then what stands there may be King Crimson's clone (struck so), or
      * their T foresee it (caught: KingCrimsonCounter), or have caught another's blow already, or their heavy blows knock it
      * away. As all else that takes hold of anyone asks when it does.
      */

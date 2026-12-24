@@ -1477,7 +1477,7 @@ public final class MpClient implements ClientModInitializer {
      * how far off ("^": the user put that far before them where they stand, on a formation), the key ("+n": held for n ticks), then "@n": it is known to take n ticks (a cutscene begins, or nothing is
      * seen here as it lands), so it is used once; "#n": how long the first use is given; "set": it only prepares the next;
      * "!": one of the ultimates that go through (T must fail, or have no chance to begin); "vn": the watcher looks n degrees
-     * down. Some characters alone, or one attack of theirs: MP_FAR=isosang,stone_free/T+14.
+     * down. Some characters alone, or one attack of theirs: MP_FAR=isosang,stone_free/T+14. Others than these: MP_CASES (2.243.0).
      */
     private static final String[] CRIMSONCOUNTERS_SCRIPT=crimsonCounters();
     private static String[] crimsonCounters(){
@@ -1496,6 +1496,8 @@ public final class MpClient implements ClientModInitializer {
             "x_chara 2.6 M1 #90","= 3 E","= 3 R #230","= 8 T #90","= 8 Y","= 6 G @68 v55","x_chara 8 Q set","= 8 T @15","= 8 Y @7","= 8 R","= 4 G @18",
             "samurai 5 G @20",
             "king_crimson 2.6 M1 #90","= 2.6 E+40","= 2.6 R #130","= 6 R+14 #200","= 5 H @2"};
+        // (cases of one's own, one after another between semicolons: MP_CASES="kageno 5 R @15;= 5 R @16")
+        String own=System.getProperty("botand.mp.cases","");if(!own.isBlank())cases=own.trim().split("\\s*;\\s*");
         boolean anew=false;String some=System.getProperty("botand.mp.far",""),who="";
         for(String c:cases){
             String[] a=c.split(" ");boolean same=a[0].equals("="),set=c.endsWith(" set"),through=c.endsWith(" !");int known=0,given=60;String view="";

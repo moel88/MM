@@ -219,6 +219,8 @@ try:
     if os.environ.get('MP_STALL'): only.append('-Dbotand.mp.stall=1')
     # (2.241.0) MP_FAR: some of the characters alone, for MP_ONLY=crimsonfar
     if os.environ.get('MP_FAR'): only.append(f"-Dbotand.mp.far={os.environ['MP_FAR']}")
+    # (2.243.0) MP_CASES: cases of one's own, for MP_ONLY=crimsoncounters
+    if os.environ.get('MP_CASES'): only.append(f"-Dbotand.mp.cases={os.environ['MP_CASES']}")
     srv = subprocess.Popen(['java', '-Xmx2G', '-Dbotand.mp.server=true', f'-Dbotand.mp.out={out}', *only,
                             f'-Dfabric.gameJarPath={LOOM / MC / "minecraft-extracted_server.jar"}', '-cp', cp,
                             'net.fabricmc.loader.impl.launch.knot.KnotServer', 'nogui'],

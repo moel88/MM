@@ -45,11 +45,14 @@ class KingCrimsonCounterTest {
         // no one's blow, a bleed's tick and the void are none
         assertTrue(method(code,"public static boolean takes(").contains("BYPASSES_INVULNERABILITY")&&method(code,"public static boolean takes(").contains("KingCrimsonWound.dripping()"));
     }
-    /** Kageno's R chooses whom it holds at the press and holds them half a second later: it asks once more before it does, so that T pressed as he winds up meets it. */
+    /** Kageno's R chooses whom it holds at the press and holds them half a second later: it asks once more before it does, so that T pressed as he winds up meets it; and in the tick it does, so that one pressed at the very last does too. */
     @Test void whatChoseItsTargetEarlierAsksAgainAsItTakesHold()throws Exception{
         String kageno=read("stand/KagenoManager.java");
-        int asks=kageno.indexOf("if(c.skill==R&&!c.asked&&age>=R_GRAY-1){"),holds=kageno.indexOf("if(KagenoRules.frozen(c.skill,age)){\n");
-        assertTrue(asks>0&&asks<holds,"before the first tick of its hold");
+        int asks=kageno.indexOf("if(c.skill==R&&c.asked<2&&age>=R_GRAY-1+c.asked){"),holds=kageno.indexOf("if(KagenoRules.frozen(c.skill,age)){\n");
+        assertTrue(asks>0&&asks<holds,"before it holds them, the tick before and in that very tick");
+        // (Kageno's tick is before King Crimson's: asked in it, T begun since the last one is not yet found held, and failed)
+        String order=read("stand/StandManager.java");
+        assertTrue(order.indexOf("KagenoManager.initialize()")>0&&order.indexOf("KagenoManager.initialize()")<order.indexOf("KingCrimsonClone.initialize()")&&order.indexOf("KagenoManager.initialize()")<order.indexOf("KingCrimsonCounter.initialize()"));
         String aside=method(kageno,"private static boolean turnedAside(");
         for(String each:new String[]{"KingCrimsonClone.struck(e,by)","KingCrimsonErase.outside(e)","KingCrimsonHeavy.bats(e,by)"})assertTrue(aside.contains(each),each);
         assertTrue(kageno.contains("if(c.targets.keySet().removeIf(e->turnedAside(e,c.player)))sync(c);"),"and everyone is told whom it holds");
