@@ -17,8 +17,11 @@ class KingCrimsonCounterTest {
         assertEquals(20,COUNTER_DAMAGE,0);assertEquals(40*20,COUNTER_COOLDOWN);assertEquals(1800,counterReady(1000));
         assertEquals(20,COUNTER_DOWN,"a second on the ground");
         assertEquals(20,COUNTER_FAIL,"a second");assertEquals(.8,COUNTER_FAIL_SLOW,1e-9);
-        // the time of the blow is gone in a moment, its hand down on them soon after, its user free well before they are on their feet: E or R can follow
-        assertTrue(0<COUNTER_JUMP&&COUNTER_JUMP<COUNTER_CHOP&&COUNTER_CHOP<=12);
+        // the time of the blow is gone in a moment; (2.243.0: "뒤로 이동하고 좀 나중에 내려찍자 저거 화면이 가려서 잘 안보임") its hand is down on
+        // them once both have seen it up over them, and not so late that they wait for it; its user free well before they are on
+        // their feet: E or R can follow
+        assertTrue(0<COUNTER_JUMP&&COUNTER_JUMP<=5);
+        assertTrue(COUNTER_CHOP-COUNTER_JUMP>=14&&COUNTER_CHOP<=22,"its hand lands "+(COUNTER_CHOP-COUNTER_JUMP)+" ticks after the jump");
         assertTrue(COUNTER_FREE<=COUNTER_DOWN/3,"free "+COUNTER_FREE+" ticks after it lands");
         assertTrue(COUNTER_DOWN-COUNTER_FREE>=heavyAt(0)+4,"its first heavy blow meets them on the ground");
         // a boss sees the stance while there is still time not to strike into it

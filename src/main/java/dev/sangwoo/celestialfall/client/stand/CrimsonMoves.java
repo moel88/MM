@@ -31,8 +31,9 @@ import static dev.sangwoo.celestialfall.stand.KingCrimsonStance.*;
  * <li>HEAVY_CUT (from the moment that one lands on): the time of the blow itself is gone. It is through already, at the end
  * of the deepest lunge, and comes back from there.</li>
  * <li>COUNTER (2.242.0: T, {@link CrimsonCounter}): its fist goes to its own brow and waits there, the Epitaph over it.</li>
- * <li>COUNTER_CHOP (from the moment time jumps on): behind them already, its right arm up over them; its hand comes down on
- * the nape of their neck, all of its body after it, stays there a moment and goes back.</li>
+ * <li>COUNTER_CHOP (from the moment time jumps on): behind them already, its fist still at its brow; (2.243.0) as the
+ * picture of the time flown clears its arm goes up over them, slowly, and waits there trembling; then its hand comes down
+ * on the nape of their neck, all of its body after it, stays there a moment and goes back.</li>
  * </ul>
  */
 final class CrimsonMoves {
@@ -49,8 +50,8 @@ final class CrimsonMoves {
     static final float STRIKES=.095f,HOLDS=.11f,WAITS=.6f;
     /** HEAVY_CUT (seconds from the cut): it begins to come back, it is at rest again (the server's end). */
     static final float STAYS=.26f,RESTS=(KingCrimsonRules.HEAVY_LENGTH-KingCrimsonRules.heavyAt(KingCrimsonRules.HEAVY_CUT))/20f;
-    /** COUNTER (seconds from the press): its fist is at its brow; it waits there this long at the most to be told of a blow. COUNTER_CHOP (seconds from the jump): its hand comes down on them (the server's); it is at rest again. */
-    static final float SEES=.16f,WATCHES=1.1f,CHOPS=(KingCrimsonRules.COUNTER_CHOP-KingCrimsonRules.COUNTER_JUMP)/20f,CHOPPED=CHOPS+.4f;
+    /** COUNTER (seconds from the press): its fist is at its brow; it waits there this long at the most to be told of a blow. COUNTER_CHOP (seconds from the jump): its fist leaves its brow; its arm is up over them; its hand comes down on them (the server's); it is at rest again. */
+    static final float SEES=.16f,WATCHES=1.1f,RAISES=.14f,RAISED=.56f,CHOPS=(KingCrimsonRules.COUNTER_CHOP-KingCrimsonRules.COUNTER_JUMP)/20f,CHOPPED=CHOPS+.46f;
     /** How long each lasts (seconds). */
     static final float[] LENGTHS={HOME,CLOSED,REST,REST,lands(KingCrimsonRules.HEAVY_CUT)+WAITS,RESTS,WATCHES,CHOPPED};
     /** How fast its fist trembles wound up, and its arm holding them up (a second). */
@@ -73,7 +74,8 @@ final class CrimsonMoves {
             case HEAVY->heavy();
             case HEAVY_CUT->List.of(k(0,LAST_THROUGH,1.03f,0),k(.08f,LAST_THROUGH,1.07f,.004f),k(STAYS,LAST_THROUGH,1,.02f),k(RESTS-.05f,IDLE,1,.03f));
             case COUNTER->List.of(k(0,IDLE,1,0),k(SEES,BROW,1.03f,.02f),k(.34f,BROW,1,.03f),k(WATCHES-.05f,BROW,1,.03f));
-            case COUNTER_CHOP->List.of(k(0,CHOP_UP,.96f,0),k(CHOPS-STRIKES,CHOP_UP,1.07f,.01f),k(CHOPS+.004f,CHOP,.98f,.002f),k(CHOPS+.045f,CHOP,1.06f,.003f),k(CHOPS+.16f,CHOP,1,.01f),k(CHOPPED-.05f,IDLE,1,.04f));
+            case COUNTER_CHOP->List.of(k(0,BROW,1,0),k(RAISES,BROW,1,.02f),k(RAISED,CHOP_UP,1,.05f),k(CHOPS-STRIKES,CHOP_UP,1.09f,.012f),
+                k(CHOPS+.004f,CHOP,.98f,.002f),k(CHOPS+.045f,CHOP,1.07f,.003f),k(CHOPS+.18f,CHOP,1,.01f),k(CHOPPED-.06f,IDLE,1,.04f));
             default->List.of(k(0,COIL,1,0),k(STABS-.1f,COIL,1.06f,.002f),k(STABS-.05f,THRUST,1,.002f),k(STABS+.02f,HELD,1.03f,.004f),k(STABS+.25f,HELD,1,.02f),
                 k(DEEPER-.06f,HELD,.97f,.02f),k(DEEPER+.06f,DEEP,1.06f,.012f),k(DEEPER+.4f,DEEP,1,.03f),k(OUT,DEEP,.98f,.01f),
                 k(TORN_OUT,RIP,1.06f,.012f),k(TORN_OUT+.16f,RIP,.97f,.03f),k(REST-.06f,IDLE,1,.04f));
@@ -101,6 +103,8 @@ final class CrimsonMoves {
     static float coiled(float u){return smooth((u-.16f)/.26f)*(1-smooth((u-GOES+.02f)/.03f));}
     /** HEAVY: how hard the last blow trembles wound up (0 to 1): harder and harder, all of its body behind it. */
     static float braced(float u){float a=lands(KingCrimsonRules.HEAVY_CUT);return smooth((u-a+.42f)/.36f);}
+    /** COUNTER_CHOP (2.243.0): how hard its raised arm trembles over them (0 to 1): harder and harder, still at once as it falls. */
+    static float poised(float u){return smooth((u-RAISED+.18f)/.28f)*(1-smooth((u-CHOPS+STRIKES+.012f)/.03f));}
     /** IMPALE and BACKSTAB: how hard its arm strains under whom it has on it (0 to 1): most just after each thrust. */
     static float strained(float u){
         if(u<STABS||u>OUT)return 0;
@@ -118,6 +122,10 @@ final class CrimsonMoves {
             case HEAVY->{
                 float s=go*braced(u)*(float)Math.sin(2*Math.PI*(TREMBLE+2)*u);
                 switch(bone){case "right_arm"->p[0]+=.7f*s;case "right_forearm"->p[0]+=1.6f*s;case "right_hand"->p[2]+=2f*s;case "chest"->p[1]+=.5f*s;case "left_forearm"->p[0]+=.6f*s;default->{}}
+            }
+            case COUNTER_CHOP->{
+                float s=go*poised(u)*(float)Math.sin(2*Math.PI*(TREMBLE+2)*u);
+                switch(bone){case "right_arm"->p[0]+=.7f*s;case "right_forearm"->p[0]+=1.5f*s;case "right_hand"->p[2]+=2f*s;case "chest"->p[1]+=.45f*s;case "left_forearm"->p[0]+=.6f*s;default->{}}
             }
             case IMPALE,BACKSTAB->{
                 // it holds them up (or bears down on them): its arm quivers with their weight, its chest heaving slowly under it

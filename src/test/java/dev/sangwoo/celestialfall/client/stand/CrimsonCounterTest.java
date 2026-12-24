@@ -18,8 +18,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * King Crimson's T as it is drawn (2.242.0, the counter foreseen: the user's "2번으로 가자", "바닥에 엎어져 1초 기절", "둘 다"): the time of
- * the blow goes over two screens and is torn open as its hand comes down, on the nape of whoever struck, on the server's
- * word; they are thrown on their face and are up as they can do something again; and nothing of it jumps at 60 fps but time.
+ * the blow goes over two screens; (2.243.0: "뒤로 이동하고 좀 나중에 내려찍자 저거 화면이 가려서 잘 안보임") once that is all gone its arm is seen going up
+ * over whoever struck, and its hand comes down on the nape of their neck, on the server's word; they are thrown on their face
+ * and are up as they can do something again; and nothing of it jumps at 60 fps but time.
  */
 class CrimsonCounterTest {
     private static final float FRAME=1/60f;
@@ -35,15 +36,27 @@ class CrimsonCounterTest {
         // back at its user's shoulder soon after they are free to have it do something else
         assertTrue(BACK_FROM>CHOPS&&BACK<CHOPS+KingCrimsonRules.COUNTER_FREE/20f+.2f&&BACK<=CHOPPED);
         // they lie there most of the second they can do nothing, and are up as it is over
-        assertTrue(FALL<.2f&&RISES>DOWN*.6f&&Math.abs(UP-DOWN)<.06f);
+        assertTrue(FALL<.25f&&STOPS<FALL/3&&RISES>DOWN*.6f&&Math.abs(UP-DOWN)<.06f);
         assertEquals(KingCrimsonRules.COUNTER_FAIL/20f,FAILING,0);
     }
-    /** Told the two so: the painting is torn open, and gone, as its hand comes down: what comes down is seen. */
-    @Test void thePaintingIsGoneAsItsHandComesDown(){
+    /** (2.243.0: "저거 화면이 가려서 잘 안보임") The painting is torn open and all gone before its arm is up: it is seen going up over them, waiting there, and coming down. */
+    @Test void thePaintingIsGoneLongBeforeItsHandComesDown(){
         assertTrue(CrimsonEraseHud.SHUT-CrimsonEraseHud.TIMES[CrimsonEraseHud.HALF]<=JUMPS-.02f,"closed before time can jump");
         float open=0;while(CrimsonEraseHud.caught(JUMPS+open,open,Float.NaN)!=null)open+=.001f;
-        assertTrue(open<=CHOPS+.09f&&open>CHOPS-.06f,"gone "+open+" s after the jump, its hand down after "+CHOPS);
+        assertTrue(open<CHOPS-.35f,"gone "+open+" s after the jump, its hand down after "+CHOPS);
+        assertTrue(open<CrimsonMoves.RAISED-.12f&&CrimsonMoves.RAISED<CHOPS-CrimsonMoves.STRIKES-.1f,"up at "+CrimsonMoves.RAISED);
+        // half of the way its fist goes up is seen, and it stands up there for a moment before it falls
+        var c=counter(.3f,JUMPS,Float.NaN);float gone=c.jumpAt+open;
+        assertTrue(over(into(c,gone))<.7f,"it is up "+over(into(c,gone))+" of the way as the painting goes");
+        float up=0;for(float t=gone;t<c.jumpAt+CHOPS;t+=FRAME)if(over(into(c,t))>.9f)up+=FRAME;
+        assertTrue(up>.14f,"seen up over them for "+up+" s");
         assertTrue(TIME_FROM>0,"its sound begins with the blow caught");
+    }
+    /** What is left of the time that is gone gathers in its raised hand until it falls, and not after. */
+    @Test void itGathersUntilItFalls(){
+        var c=counter(.3f,JUMPS,CHOPS);float last=0;assertEquals(0,gathers(c,c.jumpAt-.01f),0);assertEquals(0,gathers(c,c.jumpAt+.1f),0);
+        for(float t=c.jumpAt;t<c.struckAt;t+=FRAME){float g=gathers(c,t);assertTrue(g>=last-1e-6&&g-last<.12f&&g<=1,"at "+t+": "+g);last=g;}
+        assertEquals(1,last,1e-3);assertEquals(0,gathers(c,c.struckAt),0);
     }
 
     // ───────────────────────────── the stand ─────────────────────────────
@@ -62,12 +75,15 @@ class CrimsonCounterTest {
         }
         // a player's own: it floats a little over the ground, as it does beside its user
         assertTrue(feet(CHOPS,1.8f,.6f)[2]>.3f&&feet(CHOPS,1.8f,.6f)[2]<1);
-        // it comes from over their head
-        float[] up=CrimsonMoves.swung(COUNTER_CHOP,CHOPS-CrimsonMoves.STRIKES,false,false);assertTrue(feet(0,1.8f,.6f)[2]+up[2]>1.8f+.5f,"from over their head: "+(feet(0,1.8f,.6f)[2]+up[2]));
+        // it comes from high over their head: (2.243.0) it has risen with its arm, and is down with its hand
+        float[] up=CrimsonMoves.swung(COUNTER_CHOP,CHOPS-CrimsonMoves.STRIKES,false,false);float from=feet(CHOPS-CrimsonMoves.STRIKES,1.8f,.6f)[2]+up[2];
+        assertTrue(from>1.8f+.8f,"from over their head: "+from);
+        assertEquals(0,over(0),0);assertEquals(1,over(CrimsonMoves.RAISED),1e-6);assertEquals(0,over(CHOPS),0,"down as it lands");
+        float last=over(0);for(float u=0;u<CHOPPED;u+=FRAME){float now=over(u);assertTrue(Math.abs(now-last)<.3f,"at "+u);last=now;}
     }
     /** However late the server's word that its hand is down: it waits just over them and is down within a moment of it. */
     @Test void itsHandLandsWithTheServersWord(){
-        for(float struck:new float[]{.24f,CHOPS,.35f,.5f,.8f}){
+        for(float struck:new float[]{CHOPS-.1f,CHOPS-.05f,CHOPS,CHOPS+.05f,CHOPS+.2f,CHOPS+.5f}){
             var c=counter(.3f,JUMPS,struck);float last=0;boolean landed=false;
             for(float t=c.jumpAt;t<c.struckAt+1;t+=FRAME){
                 float u=into(c,t);
@@ -93,7 +109,7 @@ class CrimsonCounterTest {
         }
         assertEquals(0,engage,0);assertEquals(0,has,0);
         // let be on its way down (another King Crimson's clone; whoever struck gone): home from there
-        var let=counter(.3f,JUMPS,Float.NaN);let.overAt=let.jumpAt+.3f;engage=has=1;float into=0;
+        var let=counter(.3f,JUMPS,Float.NaN);let.overAt=let.jumpAt+.6f;engage=has=1;float into=0;
         for(float t=let.jumpAt;t<let.jumpAt+2;t+=FRAME){
             float e=engage(let,t),h=has(let,t),u=into(let,t);
             assertTrue(Math.abs(e-engage)<.16f&&Math.abs(h-has)<.2f,"let be, at "+t);assertTrue(u>=into-1e-6&&u<CHOPS);
@@ -116,6 +132,8 @@ class CrimsonCounterTest {
         float last=0;
         for(float v=0;v<=UP;v+=FRAME){
             float f=falls(v);assertTrue(f>=0&&f<=1&&Math.abs(f-last)<.2f,"at "+v+": "+last+" to "+f);
+            // (2.243.0) all of it stops for a moment as its hand lands
+            if(v<=STOPS)assertTrue(f<=.0501f,"stopped at "+v+": "+f);
             if(v>FALL&&v<RISES)assertTrue(f>.9f,"lying at "+v+": "+f);
             last=f;
         }
@@ -143,6 +161,12 @@ class CrimsonCounterTest {
         // (a strike: the arm that comes down goes two thirds of a half turn in five frames)
         smooth("bringing it down",t->user(c,t,t,idle),c.jumpAt,c.jumpAt+1.4f,45);
         assertEquals(0,user(c,c.jumpAt+1.4f,0,idle).joint[MotionPose.RIGHT_ARM][0],1e-6,"at rest again");
+        // (2.243.0) held, they come round to what is behind them, to the side its user is on; struck out of that
+        for(float side:new float[]{1,-1}){
+            smooth("turning",u->turning(u,side,idle),0,CHOPS,14);
+            var round=turning(CHOPS,side,idle);assertTrue(round.joint[MotionPose.HEAD][1]*side<-30&&Math.abs(round.joint[MotionPose.HEAD][1]+round.joint[MotionPose.BODY][1])<80,"their head round to it: "+round.joint[MotionPose.HEAD][1]);
+            assertEquals(0,turning(.2f,side,idle).joint[MotionPose.HEAD][1],1e-6,"not before the painting goes");
+        }
         var f=counter();f.overAt=WINDOW;f.failed=true;smooth("failed",t->user(f,t,t,idle),0,1.4f,15);
         assertEquals(0,user(f,1.4f,0,idle).joint[MotionPose.HEAD][0],1e-6);
         // lying their arms are by their body, not in the ground or up in the air

@@ -320,11 +320,12 @@ public final class KingCrimsonRules {
     public static long counterReady(long end){return end+COUNTER_COOLDOWN;}
     /**
      * From the blow caught: time jumps, its striker with King Crimson and its user behind them (COUNTER_JUMP: as the picture
-     * both see has closed over); its hand comes down on the nape of their neck (COUNTER_CHOP: as that picture is torn away,
-     * so that both see it come down); from there: its user is free to go on (COUNTER_FREE: E or R after it reaches them
-     * before they are up) (ticks).
+     * both see has closed over); its hand comes down on the nape of their neck (COUNTER_CHOP: 10 until 2.243.0, as that
+     * picture was torn away; it was over the blow still: "뒤로 이동하고 좀 나중에 내려찍자 저거 화면이 가려서 잘 안보임". It is gone from both
+     * screens a third of a second after the jump, and as long again its hand is seen up over them before it falls); from
+     * there: its user is free to go on (COUNTER_FREE: E or R after it reaches them before they are up) (ticks).
      */
-    public static final int COUNTER_JUMP=4,COUNTER_CHOP=10,COUNTER_FREE=4;
+    public static final int COUNTER_JUMP=4,COUNTER_CHOP=20,COUNTER_FREE=4;
     /** What its hand deals (the user's twenty), and for how long whom it strikes lies on the ground and can do nothing (the user's second: ticks). */
     public static final float COUNTER_DAMAGE=20;
     public static final int COUNTER_DOWN=20;

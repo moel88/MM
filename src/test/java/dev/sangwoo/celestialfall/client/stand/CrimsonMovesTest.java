@@ -30,7 +30,7 @@ class CrimsonMovesTest {
     /**
      * PUNCH and ERASE begin and end as it floats at rest, IMPALE ends so. (IMPALE begins wound up: time has jumped; HEAVY ends
      * wound up for its last blow, and HEAVY_CUT begins at the end of that: let go of before it, it goes home from wherever it
-     * is. (2.242.0) COUNTER waits with its fist at its brow, and COUNTER_CHOP begins with its arm up: time has jumped.)
+     * is. (2.242.0) COUNTER waits with its fist at its brow, and (2.243.0) COUNTER_CHOP begins so: time has jumped.)
      */
     @Test void itGoesFromRestAndBackToRest(){
         var poses=new KingCrimsonPoses();
