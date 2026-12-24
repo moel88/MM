@@ -953,6 +953,7 @@
 - 멀티플레이(버전을 올린 jar가 있어야 한다. 도는 동안 다른 무거운 일을 하지 않는다):
   - 규칙: `MP_ONLY=crimsoncounter python3 tools/kageno/mp/run_mp.py 폴더`(`MpClient.CRIMSONCOUNTER_SCRIPT`, 약 3분). 넣은 채·실패·쿨타임·맨손 평타·C 회피·여러 스탠드의 스킬·카게노 R과 H·이소상 R과 G·주인 없는 화살·활·300ms 늦은 연결.
   - 모든 공격: `MP_ONLY=crimsoncounters`(캐릭터 전부 약 8분. `MP_FAR=isosang,kageno`처럼 몇만 돌릴 수 있다). `MpClient.crimsonCounters`의 `cases`를 차례로, 공격 하나를 T 없이 한 번 맞아 닿는 때를 재고(정해 둔 때 `@n`이 있으면 그것) 다음에는 그 6틱 앞에 T를 눌러 받는다. 접속자 `caster`의 `log.txt`에 공격마다 한 줄 'CASE 캐릭터 거리 키: 받은 때, 손날이 꽂힌 때, 두 사람이 잃은 체력'이 남는다(`grep CASE 폴더/caster/log.txt`): 'caught …'이고 'the caster lost 0.0, the watcher 20.0'이면 된다. `!`가 붙은 것은 반격할 수 없는 궁극기라 실패하거나 시작하지 못해야 한다(카게노 G는 누르고 5.6초에 터져 가운데부터 초당 4.5칸으로 열리고 1초마다 친다: 6칸 밖에는 152틱에 처음 닿으므로 그 6틱 앞에 T를 누른다).
+  - 원하는 공격만: `MP_CASES="isosang 3 M1;= 3 E"`(2.243.0, 세미콜론으로 나누고 쓰는 법은 `cases`와 같다. 끝에 ` set`을 붙이면 T 없이 상대가 쓰기만 한다). 서버의 틱 하나까지 맞춰야 할 때는 접속자가 누르게 하지 말고(늦게 닿는다) `MP_LAST=-,8,9,10`: 카게노의 R마다 차례로, 그것이 그만큼 된 틱의 끝에 서버가 직접 T를 켠다(`-`는 켜지 않음). 결과는 `server.txt`의 'R number …'와 그 뒤의 'the caster's phase …'·'lost'로 본다. 멈추는 틱은 `KagenoRules.R_GRAY`(10)라 9까지는 받고 10부터는 켜지지 않아야 한다.
   - 새 캐릭터나 새 공격을 만들면 `cases`에 한 줄을 더해 본다. 'did nothing before'가 나오면 그 공격 자체가 닿지 않은 것(거리·준비·쉬는 시간)이니 줄을 고친다. 검진 위의 이소상은 자리를 옮길 수 없으므로 거리에 `^`를 붙여 사용자를 그 앞에 세운다.
 
 ### 스탠드 아우라 (2.233.0: 스탠드마다 다른 아우라, 2.234.0: 킹 크림슨의 것. 그 전의 모습들의 촬영은 `DEV_HISTORY_KO.md`의 2.191.0~2.196.0)

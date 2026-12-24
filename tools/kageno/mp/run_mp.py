@@ -221,6 +221,8 @@ try:
     if os.environ.get('MP_FAR'): only.append(f"-Dbotand.mp.far={os.environ['MP_FAR']}")
     # (2.243.0) MP_CASES: cases of one's own, for MP_ONLY=crimsoncounters
     if os.environ.get('MP_CASES'): only.append(f"-Dbotand.mp.cases={os.environ['MP_CASES']}")
+    # (2.243.0) MP_LAST: T begun by the server itself as each of Kageno's R is so many ticks old (MpServer.atTheLast)
+    if os.environ.get('MP_LAST'): only.append(f"-Dbotand.mp.last={os.environ['MP_LAST']}")
     srv = subprocess.Popen(['java', '-Xmx2G', '-Dbotand.mp.server=true', f'-Dbotand.mp.out={out}', *only,
                             f'-Dfabric.gameJarPath={LOOM / MC / "minecraft-extracted_server.jar"}', '-cp', cp,
                             'net.fabricmc.loader.impl.launch.knot.KnotServer', 'nogui'],
