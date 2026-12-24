@@ -485,7 +485,7 @@ public final class CrimsonCounter {
     public static VertexConsumerProvider body(Entity e,float delta,VertexConsumerProvider own){
         if(COUNTERS.isEmpty()||e==null||!(own instanceof VertexConsumerProvider.Immediate||own instanceof net.minecraft.client.render.OutlineVertexConsumerProvider))return own;
         float black=CrimsonCounterFx.black(e,delta);if(black>.01f)return new CrimsonCounterFx.Black(own,black);
-        float flush=flush(e,delta);return flush<=.01f?own:new CrimsonFlush(own,flush,MinecraftClient.getInstance().gameRenderer.getCamera().getPitch());
+        float flush=flush(e,delta);return flush<=.01f?own:new CrimsonFlush(own,flush,e instanceof CrimsonPuppet,MinecraftClient.getInstance().gameRenderer.getCamera().getPitch());
     }
     /** (OverlayTextureMixin) */
     public static void paintOverlay(net.minecraft.client.texture.NativeImage image){CrimsonFlush.paint(image);}

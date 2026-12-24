@@ -401,7 +401,7 @@ class CrimsonCounterTest {
             assertEquals(255*(1-CrimsonFlush.MOST),CrimsonFlush.texel(i,15)>>>24,1);
             assertEquals(Math.round(255*c[0]),CrimsonFlush.texel(i,8)&255,"red is the lowest byte of a picture's colour");
             // held, what they wear shows through it; as it comes it flares, paler, and never to white
-            int held=CrimsonFlush.texel(i,CrimsonFlush.column(FLUSHED)),most=CrimsonFlush.texel(i,15);
+            int held=CrimsonFlush.texel(i,CrimsonFlush.column(FLUSHED,false)),most=CrimsonFlush.texel(i,15);
             assertTrue((held>>>24)>60&&(held>>>24)<85&&(held>>8&255)==Math.round(255*c[1]),"held");
             assertTrue((most>>8&255)>(held>>8&255)+20&&(most>>8&255)<165&&(most&255)>=(held&255),"at its strongest");
         }
@@ -423,13 +423,20 @@ class CrimsonCounterTest {
             @Override public void fixedColor(int r,int g,int b,int a){}
             @Override public void unfixColor(){}
         };
-        var flushed=new CrimsonFlush(layer->to,.8f,0).getBuffer(null);int column=CrimsonFlush.column(.8f),none=net.minecraft.client.render.OverlayTexture.DEFAULT_UV,hurt=net.minecraft.client.render.OverlayTexture.packUv(0,net.minecraft.client.render.OverlayTexture.getV(true));
+        var flushed=new CrimsonFlush(layer->to,.8f,false,0).getBuffer(null);int column=CrimsonFlush.column(.8f,false),none=net.minecraft.client.render.OverlayTexture.DEFAULT_UV,hurt=net.minecraft.client.render.OverlayTexture.packUv(0,net.minecraft.client.render.OverlayTexture.getV(true));
         flushed.vertex(0,0,0,1,1,1,1,0,0,none,night,0,1,0);assertEquals(List.of("255 255 255",column+"/"+CrimsonFlush.row(1,0,1,0)),got);got.clear();
         flushed.vertex(0,0,0,1,1,1,1,0,0,hurt,night,0,1,0);assertEquals(column+"/"+CrimsonFlush.row(1,0,1,0),got.get(1),"over the red of being hurt");got.clear();
         flushed.vertex(0,0,0,1,1,1,1,0,0,none,full,0,1,0);assertEquals("0/10",got.get(1),"its eyes");got.clear();
         flushed.vertex(0,0,0,1,1,1,1,0,0,CrimsonFlush.AS_IT_IS,night,0,1,0);assertEquals("0/9",got.get(1),"the Epitaph on the brow");got.clear();
         flushed.vertex(0,0,0).overlay(none).next();flushed.vertex(0,0,0).overlay(CrimsonFlush.AS_IT_IS).next();
-        assertEquals(List.of(column+"/"+CrimsonFlush.row(0,1,1,0),"0/9"),got);
+        assertEquals(List.of(column+"/"+CrimsonFlush.row(0,1,1,0),"0/9"),got);got.clear();
+        // on King Crimson the dark lines of its glare stay dark once it has flared: less of it over them, and what is light in its own colours reddened
+        assertEquals(CrimsonFlush.column(1,false),CrimsonFlush.column(1,true));assertEquals(0,CrimsonFlush.column(0,true));
+        int its=CrimsonFlush.column(FLUSHED,true),front=order(CrimsonFlush.row(0,1,1,0));var tone=CrimsonFlush.tone(front);
+        assertEquals(CrimsonFlush.STANDS,1-(CrimsonFlush.texel(front,its)>>>24)/255f,.035f);assertTrue(CrimsonFlush.STANDS*tone[0]<.5f,"a black line is under half as bright as what is light");
+        for(int k=1;k<3;k++){float white=CrimsonFlush.STANDS*tone[k]+(1-CrimsonFlush.STANDS)*.93f*CrimsonFlush.REDDENS;assertTrue(white>.42f&&white<.58f,"its white is as pale a red as its user's: "+white);}
+        new CrimsonFlush(layer->to,FLUSHED,true,0).getBuffer(null).vertex(0,0,0,1,1,1,1,0,0,none,night,0,0,1);assertEquals(List.of("255 163 163",its+"/"+CrimsonFlush.row(0,1,1,0)),got);got.clear();
+        new CrimsonFlush(layer->to,FLUSHED,true,0).getBuffer(null).vertex(0,0,0,1,1,1,1,0,0,none,full,0,0,1);assertEquals(List.of("255 255 255","0/10"),got,"its eyes");
         assertTrue(read("client/stand/CrimsonPresence.java").contains("s.puppet.flush=CrimsonCounter.flush(s.owner,delta)"),"King Crimson as well");
         assertTrue(read("client/stand/CrimsonBrow.java").contains("counter!=null?CrimsonFlush.AS_IT_IS:"));
         assertTrue(Files.readString(Path.of("src/main/resources/celestialfall.client.mixins.json")).contains("OverlayTextureMixin"));

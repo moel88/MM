@@ -29,16 +29,28 @@ final class CrimsonFlush implements VertexConsumerProvider {
     static final float MOST=.9f;
     /** What it goes half the way to at its strongest: it flares, paler, as it comes and as a blow is caught. */
     static final float[] PALEST={1,.72f,.70f};
+    /**
+     * On King Crimson, once it has flared: so little of it is over its own colours, and what is light in those is reddened
+     * instead (their green and blue are left with so much), so that the lines that make its glare stay dark: its brows, its
+     * teeth, the sockets of its eyes.
+     */
+    static final float STANDS=.42f,REDDENS=.64f;
 
-    private final VertexConsumerProvider own;private final int column;private final float upY,upZ;
-    /** {@code strength} 0 to 1; {@code pitch}: how far down whoever looks at it looks (degrees). */
-    CrimsonFlush(VertexConsumerProvider own,float strength,float pitch){
-        this.own=own;column=column(strength);double p=Math.toRadians(pitch);upY=(float)Math.cos(p);upZ=(float)Math.sin(p);
+    private final VertexConsumerProvider own;private final int column;private final float reddens,upY,upZ;
+    /** {@code strength} 0 to 1; {@code stand}: on King Crimson; {@code pitch}: how far down whoever looks at it looks (degrees). */
+    CrimsonFlush(VertexConsumerProvider own,float strength,boolean stand,float pitch){
+        this.own=own;column=column(strength,stand);reddens=stand?reddens(strength):1;double p=Math.toRadians(pitch);upY=(float)Math.cos(p);upZ=(float)Math.sin(p);
     }
-    @Override public VertexConsumer getBuffer(RenderLayer layer){return new Corners(own.getBuffer(layer),column,upY,upZ);}
+    @Override public VertexConsumer getBuffer(RenderLayer layer){return new Corners(own.getBuffer(layer),column,reddens,upY,upZ);}
 
     /** The column of the overlay's for so much of it (0 to 1). */
-    static int column(float strength){return Math.max(0,Math.min(15,Math.round(strength*15)));}
+    static int column(float strength,boolean stand){
+        float s=Math.max(0,Math.min(1,strength)),held=CrimsonCounter.FLUSHED;
+        if(stand){float own=STANDS/MOST;s=s<=held?s/held*own:own+(s-held)/(1-held)*(1-own);}
+        return Math.round(s*15);
+    }
+    /** How much of the green and blue of King Crimson's own colours is left with so much of it. */
+    static float reddens(float strength){return 1-(1-REDDENS)*Math.max(0,Math.min(1,strength/CrimsonCounter.FLUSHED));}
     /** Its colour in the {@code i}th of its rows. */
     static float[] tone(int i){
         float v=i/(float)(ROWS.length-1)*2;int a=v<1?0:1;float k=v-a;var from=TONES[a];var to=TONES[a+1];
@@ -46,7 +58,7 @@ final class CrimsonFlush implements VertexConsumerProvider {
     }
     /** What the overlay texture has at a column of the {@code i}th of its rows (alpha, blue, green, red; the alpha is how much of a body's own colour is left). */
     static int texel(int i,int column){
-        var c=tone(i);float held=column(CrimsonCounter.FLUSHED),pale=.5f*Math.max(0,(column-held)/(15-held));
+        var c=tone(i);float held=column(CrimsonCounter.FLUSHED,false),pale=.5f*Math.max(0,(column-held)/(15-held));
         int out=Math.round(255*(1-MOST*column/15f))<<24;for(int k=0;k<3;k++)out|=Math.round(255*(c[k]+(PALEST[k]-c[k])*pale))<<8*k;
         return out;
     }
@@ -65,8 +77,8 @@ final class CrimsonFlush implements VertexConsumerProvider {
 
     /** Corners with it on them in place of the game's own overlay. */
     private static final class Corners implements VertexConsumer {
-        private final VertexConsumer to;private final int column;private final float upY,upZ;
-        Corners(VertexConsumer to,int column,float upY,float upZ){this.to=to;this.column=column;this.upY=upY;this.upZ=upZ;}
+        private final VertexConsumer to;private final int column;private final float reddens,upY,upZ;
+        Corners(VertexConsumer to,int column,float reddens,float upY,float upZ){this.to=to;this.column=column;this.reddens=reddens;this.upY=upY;this.upZ=upZ;}
         /** Whether this is an overlay of the game's own (a row of its two). */
         private static boolean its(int v){return v==OverlayTexture.getV(true)||v==OverlayTexture.getV(false);}
         @Override public VertexConsumer vertex(double x,double y,double z){to.vertex(x,y,z);return this;}
@@ -80,7 +92,7 @@ final class CrimsonFlush implements VertexConsumerProvider {
         @Override public void fixedColor(int r,int g,int b,int a){to.fixedColor(r,g,b,a);}
         @Override public void unfixColor(){to.unfixColor();}
         @Override public void vertex(float x,float y,float z,float r,float g,float b,float a,float u,float v,int overlay,int light,float nx,float ny,float nz){
-            if(light!=LightmapTextureManager.MAX_LIGHT_COORDINATE&&its(overlay>>16&0xffff))overlay=OverlayTexture.packUv(column,row(ny,nz,upY,upZ));
+            if(light!=LightmapTextureManager.MAX_LIGHT_COORDINATE&&its(overlay>>16&0xffff)){overlay=OverlayTexture.packUv(column,row(ny,nz,upY,upZ));g*=reddens;b*=reddens;}
             to.vertex(x,y,z,r,g,b,a,u,v,overlay,light,nx,ny,nz);
         }
     }
