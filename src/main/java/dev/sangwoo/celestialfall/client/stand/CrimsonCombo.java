@@ -515,6 +515,8 @@ public final class CrimsonCombo {
     }
     /** How many places along its way are looked up, and how far on past where it lands it is followed (seconds on the track). */
     static final int PLACES=CrimsonHeavyFx.PLACES;
+    /** From when on the way of blow {@code c}'s hand is followed: as it sets off; the fist's (2) from where it comes up straight, not as it swings up past its hip (a ring there). */
+    static float begins(int c){return HIT[c]-(c==2?.066f:CrimsonMoves.M1_GOES[c-1]+.012f);}
     static float through(int c){return HIT[c]+CrimsonMoves.M1_THRU[c-1]+(c==2?.004f:.012f);}
     /**
      * The way blow {@code p}'s hand goes as far as it has come {@code t} seconds in: places along it, its tail first (the
@@ -522,7 +524,7 @@ public final class CrimsonCombo {
      */
     static Vec3d[] swing(User u,Punch p,float t){
         if(p.swung!=null)return p.swung;
-        int c=p.combo;float from=HIT[c]-CrimsonMoves.M1_GOES[c-1]-.012f,to=Math.min(into(p,t),through(c));
+        int c=p.combo;float from=begins(c),to=Math.min(into(p,t),through(c));
         if(u.at==null||u.aim==null||to<=from)return null;
         var before=pair(u,0);Punch was=before==null||before[0]!=p?null:before[1];float gap=was==null?0:was.age(0)-p.age(0);
         // (from where its body is now to where it was then, as it lunged)

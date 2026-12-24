@@ -422,7 +422,7 @@ public final class SkillShots implements ClientModInitializer {
     }
     private int skill(String name){return switch(name){case "M1"->M1;case "E"->E;case "R"->R;case "T"->T;case "RUSH"->RUSH;case "Y"->Y;case "Q"->Q;case "H"->H;case "G"->G;case "PULSE"->PULSE;default->-1;};}
     private boolean mapShot(){return "METEOR".equals(current)||"SHOP".equals(current);}
-    private String overSeen,soulSeen,comboSeen,diamondComboSeen,stoneComboSeen;private boolean dummySoulless;
+    private String overSeen,soulSeen,comboSeen,diamondComboSeen,stoneComboSeen,crimsonComboSeen;private boolean dummySoulless;
     private String healSeen;private float healthSeen=-1;
     private String lifeSeen,handSeen,treeSeen;private boolean downSeen;
     private int length(String name){if(opts.containsKey("len"))return (int)opt("len",60);return switch(name){case "METEOR"->300;case "SHOP"->400;case "BASE"->150;case "HUD"->400;case "UI"->300;case "F"->50;case "M1"->75;case "Q"->140;case "P"->390;case "G"->560;case "T"->110;case "RUSH"->90;case "GDUMMY"->560;case "STAND"->240;case "SUMMON"->300;default->DURATION[skill(name)]+20;};}
@@ -1352,6 +1352,16 @@ public final class SkillShots implements ClientModInitializer {
                    .append(String.format(Locale.ROOT,", dummy %s, ready in %d%n",dm instanceof net.minecraft.entity.LivingEntity dl?String.format(Locale.ROOT,"%.1f at %.2f %.2f %.2f",dl.getHealth(),dl.getX(),dl.getY(),dl.getZ()):"-",
                        dev.sangwoo.celestialfall.client.stand.StoneCombo.ready(mc.player.getUuid())-mc.world.getTime()));}
             stoneComboSeen=key;
+        }
+        // (2.244.0) King Crimson's basic attack, as Stone Free's above
+        {
+            String combo=mc.player==null?null:dev.sangwoo.celestialfall.client.stand.CrimsonCombo.describe(mc.player.getUuid(),0);
+            String key=combo==null?null:combo.substring(0,combo.indexOf(','))+combo.substring(combo.indexOf(',',combo.indexOf(',')+1));
+            if(key!=null&&!key.equals(crimsonComboSeen)){var dm=mc.world.getEntityById(dummyId);
+                log.append("  crimson punch at ").append(age).append(": combo,age,landed,struck,guarded,stopped,sounds,blows ").append(combo)
+                   .append(String.format(Locale.ROOT,", dummy %s, ready in %d%n",dm instanceof net.minecraft.entity.LivingEntity dl?String.format(Locale.ROOT,"%.1f at %.2f %.2f %.2f",dl.getHealth(),dl.getX(),dl.getY(),dl.getZ()):"-",
+                       dev.sangwoo.celestialfall.client.stand.CrimsonCombo.ready(mc.player.getUuid())-mc.world.getTime()));}
+            crimsonComboSeen=key;
         }
         // (2.149.0) Gold Experience's healing (Y): its state as it changes, and the player's health as it goes up or down
         {

@@ -429,9 +429,9 @@ final class CrimsonPunchFx {
         smear(m,now.subtract(dir.multiply(Math.min(far,1.7))),now,.5f*a,Ease.smooth(since,.25f,.6f),.24,seed);
     }
     /** On a guard: a smaller burst in the guard's blue (inked), a glint, a sharp ring, lines of speed, sparks thrown aside off it, and a few of its squares broken on it. */
-    static void guarded(FxTex.Mesh m,Vec3d at,Vec3d go,float since,int seed){guarded(m,at,go,since,1,seed);}
-    /** The same, {@code size} of that. */
-    static void guarded(FxTex.Mesh m,Vec3d at,Vec3d go,float since,double size,int seed){
+    static void guarded(FxTex.Mesh m,Vec3d at,Vec3d go,float since,int seed){guarded(m,at,go,since,1,1,seed);}
+    /** The same, {@code size} of that, its ring {@code ring} of it. */
+    static void guarded(FxTex.Mesh m,Vec3d at,Vec3d go,float since,double size,double ring,int seed){
         if(since<0||since>=SQUARES)return;
         Vec3d side=right(go),upv=up(go,side);
         flung(m,at.subtract(go.multiply(IN)),go.multiply(-1),since,6,.7*size,at.y-1,seed+301);
@@ -443,7 +443,7 @@ final class CrimsonPunchFx {
         m.sprite(at,.9*G*size,0,Shape.GLOW,guard(.45f*k,1.2f));m.sprite(at,.7*G*size,turn*.3,Shape.FLARE,guard(k,1.7f).seed(seed+2));
         m.sprite(at,1.4*G*size,turn*.7,Shape.RING_LINES,guard(.6f*FxLib.kick(since,0,.1f),1.25f).worn(Ease.smooth(since,.03f,.17f),.2f).seed(seed+3));
         if(since<.24f){
-            double r=(.2+.75*SIZE*Ease.out(since,0,.18f))/RING_FRONT*size;float w=Ease.smooth(since,.05f,.24f);Vec3d c=at.subtract(go.multiply(.1));
+            double r=(.2+.75*SIZE*Ease.out(since,0,.18f))/RING_FRONT*ring;float w=Ease.smooth(since,.05f,.24f);Vec3d c=at.subtract(go.multiply(.1));
             m.plane(c,side.multiply(r),upv.multiply(r),Shape.RING,Paint.ink(GUARD_BLUE,.4f*on).worn(w,.18f).seed(seed+5));
             m.plane(c,side.multiply(r),upv.multiply(r),Shape.RING,guard(.85f*on,1.15f).worn(w,.18f).seed(seed+5));
         }

@@ -156,7 +156,9 @@ final class CrimsonHeavyFx {
      * edge on the outer side of the bend, as wide as the bend is seen square on and slimmer the more it is seen edge on (a
      * hook's from its side: a wide one was a pencil there).
      */
-    static void swing(FxTex.Mesh m,Vec3d[] way,float a,float wear,double half,int seed){
+    static void swing(FxTex.Mesh m,Vec3d[] way,float a,float wear,double half,int seed){swing(m,way,a,wear,half,EDGE_ON,seed);}
+    /** {@code slim}: how much of its width it loses seen quite edge on. */
+    static void swing(FxTex.Mesh m,Vec3d[] way,float a,float wear,double half,double slim,int seed){
         int n=way.length;if(a<=.004f||wear>=1||n<3)return;
         double far=0;for(int i=1;i<n;i++)far+=way[i].distanceTo(way[i-1]);if(far<.12)return;
         // the plane it bends in, and how much it bends (0: straight on)
@@ -169,7 +171,7 @@ final class CrimsonHeavyFx {
             if(was!=null&&x.dotProduct(was)<0)x=x.multiply(-1);
             was=x;
             if(i>0&&i<n-1)outer-=x.dotProduct(way[i-1].add(way[i+1]).subtract(way[i].multiply(2)));
-            side[i]=x.multiply(1-bends*EDGE_ON*(1-Math.abs(plane.dotProduct(to.normalize()))));
+            side[i]=x.multiply(1-bends*slim*(1-Math.abs(plane.dotProduct(to.normalize()))));
         }
         if(outer<0)for(int i=0;i<n;i++)side[i]=side[i].multiply(-1);
         strip(m,way,side,half*1.06,ink(.5f*a).worn(wear,.25f).seed(seed));

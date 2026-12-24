@@ -25,9 +25,9 @@ import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.up;
  * blow by what strikes:
  * <ul>
  * <li>each hand leaves one crescent behind it along the very way it goes, keen on its outer edge, worn away from its tail
- * once it has landed;
+ * once it has landed; its fist (2), which goes straight, one straight smear;
  * <li>the back of its hand (1) and its fist (2) land with a burst, a square thrown open round the blow's line, squares and
- * sparks flung on along it;
+ * sparks flung on along it, a short blast of air out of the far side of them;
  * <li>the edge of its hand (3, 4) cuts: no burst, but one line across them along the way the hand went, white-hot as it
  * lands, open on the dark for a moment, closed from its ends (T's cut, {@link CrimsonCounterFx}, small), squares thrown out
  * of it to both sides. One line for one hand, and nothing beside it that looks like another;
@@ -43,20 +43,28 @@ import static dev.sangwoo.celestialfall.client.stand.StandPunchFx.up;
 final class CrimsonComboFx {
     private CrimsonComboFx(){}
     /** By blow from 1: half of its burst (blocks: E's first is .74; the edges have none), how large its squares, sparks and fronts are of the strong punch's, and how many squares and sparks fly. */
-    static final double[] HALVES={0,.52,.58,0,0},SIZES={0,.52,.58,.56,.82};
-    static final int[] FLUNG_BY={0,5,6,8,15},SPARKS_BY={0,6,7,7,14};
+    static final double[] HALVES={0,.6,.66,0,0},SIZES={0,.54,.62,.6,.82};
+    static final int[] FLUNG_BY={0,6,7,9,15},SPARKS_BY={0,7,8,8,14};
+    /** How long the blast out of the far side of whom a fist struck is (blocks: E's first is 2.4). */
+    static final double[] BLASTS={0,1.0,1.25,0,0};
     /** A burst plays this much faster than E's and R's (the next blow is close behind), and how large one in the air is. */
     static final float QUICK=1.3f;static final double AIRS=.56;static final int AIR_FLUNG=3;
     /** How wide each way what a hand leaves behind it is (blocks), and how long that takes to wear away once it has landed (seconds). */
-    static final double[] SMEARS={0,.18,.16,.21,.31};static final float[] WEARS={0,.13f,.13f,.17f,.24f};
+    static final double[] SMEARS={0,.2,.17,.28,.31};static final float[] WEARS={0,.14f,.13f,.19f,.24f};
+    /** How much of its width it loses seen edge on: the third goes level, and level is how it is mostly seen. */
+    static final double[] SLIM={0,.5,0,.2,CrimsonHeavyFx.EDGE_ON};
     /**
      * What the edge of its hand cuts open (3, 4): how far it runs to each side of where it struck (blocks), half of how wide
      * it stands open (blocks); it is a line this long, then open, begins to close, is closed (seconds after it landed).
      */
-    static final double[] LONG={0,0,0,.66,1.0},OPEN={0,0,0,.034,.055};
+    static final double[] LONG={0,0,0,.84,1.0},OPEN={0,0,0,.046,.055};
     static final float LINE=.035f,OPENED=.085f;static final float[] CLOSING={0,0,0,.13f,.17f},CLOSED={0,0,0,.25f,.34f};
-    /** Half of what its hairline is drawn on (blocks), how much nearer the camera than it is the cut is drawn (blocks: across whom it went through, not hidden in them), and how many places along it are looked up. */
-    static final double HAIR=.045,OVER=.5;static final int CUT_PLACES=28;
+    /** Half of what its hairline is drawn on (blocks), and how many places along it are looked up. */
+    static final double[] HAIRS={0,0,0,.057,.061};static final int CUT_PLACES=28;
+    /** How much nearer the camera than it is what a blow does as it lands is drawn (blocks): over the two bodies it is between, not hidden in them. */
+    static final double OVER=.62;
+    /** On a guard: how large its ring is of the strong punch's (that one runs out over two blocks to each side), and all the rest of it. */
+    static final double GUARD_RING=.36,GUARDED=.6;
     /** All of a blow is gone this long after it landed (seconds). */
     static final float AFTER=1.15f;
     /** The fourth's raised hand: from when on light gathers in it (seconds), and how many squares are drawn in to it. */
@@ -110,26 +118,29 @@ final class CrimsonComboFx {
         float hard=FxLib.kick(t,go-.055f,.04f)*a;
         if(hard>.01f)m.sprite(at,.46*sc,.4,Shape.FLARE_B,light(.9f*hard,1.75f).seed(seed+7));
     }
-    /** What a hand leaves behind it: one crescent along the very way it goes, until it is through them; then left where it is, worn away from its tail. */
+    /** What a hand leaves behind it: one crescent along the very way it goes (the fist's: straight), until it is through them; then left where it is, worn away from its tail. */
     private static void swept(FxTex.Mesh m,Shown s){
-        var p=s.p;int c=p.combo;float t=s.t,from=HIT[c]-CrimsonMoves.M1_GOES[c-1]-.012f,u=t-HIT[c];if(t<from||u>WEARS[c])return;
+        var p=s.p;int c=p.combo;float t=s.t,from=CrimsonCombo.begins(c),u=t-HIT[c];if(t<from||u>WEARS[c])return;
         float a=.88f*Ease.smooth(t,from,from+.025f)*s.stays();if(a<=.004f)return;
         var way=CrimsonCombo.swing(s.u,p,t);if(way==null)return;
-        CrimsonHeavyFx.swing(m,way,a,Ease.smooth(u,.015f,WEARS[c]),SMEARS[c]*s.scale(),p.seed()+c*13+3);
+        float wear=Ease.smooth(u,.015f,WEARS[c]);
+        if(c==2)smear(m,way[0],way[way.length-1],a,wear,SMEARS[c]*s.scale(),p.seed()+c*13+3);
+        else CrimsonHeavyFx.swing(m,way,a,wear,SMEARS[c]*s.scale(),SLIM[c],p.seed()+c*13+3);
     }
     /** What a blow does as it lands. */
     private static void landed(FxTex.Mesh m,Shown s){
         var p=s.p;int c=p.combo,seed=p.seed()+c*1031+17;float since=s.since();if(since<0||since>=AFTER)return;
         boolean edge=c>=3;Vec3d go=p.go==null?CrimsonCombo.goes(c,p.yaw):p.go,ahead=s.ahead();double sc=s.scale();
         if(!p.met()){if(!edge)air(m,p.hitAt,go,since*QUICK,AIRS*sc,AIR_FLUNG,seed+6);return;}
-        for(int k=0;k<p.guarded.length&&k<3;k++)guarded(m,on(p,p.guardedAt[k],k==0&&p.struck.length==0).subtract(ahead.multiply(.18)),go,since*QUICK,SIZES[c],seed+k*61+5);
+        for(int k=0;k<p.guarded.length&&k<3;k++)guarded(m,over(m,on(p,p.guardedAt[k],k==0&&p.struck.length==0).subtract(ahead.multiply(.18))),go,since*QUICK,GUARDED,GUARD_RING,seed+k*61+5);
         for(int k=0;k<p.struck.length&&k<4;k++){
             // (those behind the first: the same, smaller)
             double less=k==0?1:.7,size=SIZES[c]*less*sc;int sd=seed+k*97;double tall=tall(p.struck[k]),floor=p.struckAt[k].y-tall*.6+.03;
             Vec3d at=on(p,p.struckAt[k],k==0);
             if(edge)cut(m,s,at,since,less,floor,sd);
             else{
-                burst(m,at,go,since*QUICK,HALVES[c]*less*sc,size,sd);
+                burst(m,over(m,at),go,since*QUICK,HALVES[c]*less*sc,size,sd);
+                blast(m,at.add(go.multiply(IN)),go,since*QUICK,BLASTS[c]*less*sc,sd+14);
                 flung(m,at,go,since,k==0?FLUNG_BY[c]:FLUNG_BY[c]/2,size,floor,sd+44);
             }
             sparks(m,at.add(go.multiply(.1)),go,since,k==0?SPARKS_BY[c]:SPARKS_BY[c]/2,size*1.15,floor,sd+74);
@@ -143,6 +154,8 @@ final class CrimsonComboFx {
     /** Where blow {@code p} is on one who was at {@code chest} (the server's: six tenths up): where its hand is drawn, if they are whom it was put on. */
     private static Vec3d on(Punch p,Vec3d chest,boolean first){return first&&p.hitAt!=null&&p.hitAt.squaredDistanceTo(chest)<1.7?p.hitAt:chest.add(0,(CrimsonCombo.HIGH[p.combo]-.6)*1.8,0);}
     private static double tall(int id){var w=MinecraftClient.getInstance().world;return w!=null&&w.getEntityById(id) instanceof LivingEntity e?e.getHeight():1.8;}
+    /** {@code at}, drawn over the two bodies it is between ({@link #OVER}). */
+    private static Vec3d over(FxTex.Mesh m,Vec3d at){return CrimsonCounterFx.nearer(m.camera(),new Vec3d[]{at},OVER)[0];}
     /** The fourth: a square front thrown open where it struck and on ahead, the way it throws them. */
     private static void thrown(FxTex.Mesh m,Vec3d at,Vec3d ahead,float since,double size,int seed){
         float u=since/.3f;if(u>=1)return;Vec3d side=right(ahead),upv=up(ahead,side);
@@ -174,9 +187,9 @@ final class CrimsonComboFx {
         var p=s.p;int c=p.combo;double sc=s.scale()*less,far=LONG[c]*sc;var strikes=strikes(p.swung,p.go==null?CrimsonCombo.goes(c,p.yaw):p.go);Vec3d ahead=s.ahead();
         float k=FxLib.kick(v,0,.055f);
         if(k>.01f){
-            Vec3d on=CrimsonCounterFx.nearer(m.camera(),new Vec3d[]{at},OVER*.8)[0];
-            m.sprite(on,.7*far,0,Shape.GLOW,light(.34f*k,1.15f));
-            m.sprite(on,.62*far,.35+Ease.hash(seed)*.5,Shape.FLARE_B,light(.95f*k,1.7f).seed(seed+2));
+            Vec3d on=over(m,at);
+            m.sprite(on,.7*far,0,Shape.GLOW,light(.36f*k,1.15f));
+            m.sprite(on,(c==4?.62:.7)*far,.35+Ease.hash(seed)*.5,Shape.FLARE_B,light(.95f*k,1.7f).seed(seed+2));
         }
         if(v<CLOSED[c]){
             float shut=Ease.smooth(v,CLOSING[c],CLOSED[c]),run=Ease.out(v,-.004f,.022f);
@@ -187,7 +200,7 @@ final class CrimsonComboFx {
                 CrimsonCounterFx.strip(m,way,side,half,Shape.CUT,matter(dark).seed(seed));
                 CrimsonCounterFx.strip(m,way,side,half,Shape.CUT,light(dark,1.15f+.5f*FxLib.kick(v,LINE,.08f)).seed(seed));
             }
-            if(white>.01f)CrimsonCounterFx.strip(m,way,side,HAIR*(c==4?1.35:1)*(1+1.6*Ease.out(v,LINE,OPENED))*sc,Shape.STREAK,light(a*white,1.7f).seed(seed));
+            if(white>.01f)CrimsonCounterFx.strip(m,way,side,HAIRS[c]*(1+1.6*Ease.out(v,LINE,OPENED))*sc,Shape.STREAK,light(a*white,1.7f).seed(seed));
         }
         // squares thrown out of it to both sides, on the way the hand went
         Vec3d aside=strikes[0].crossProduct(ahead);aside=aside.lengthSquared()<1e-6?new Vec3d(0,1,0):aside.normalize();
@@ -230,7 +243,7 @@ final class CrimsonComboFx {
             if(c==4&&s.t<HIT[4]&&CrimsonCombo.drawn(s.u)){float a=CrimsonCombo.gathers(p,s.t);if(a>.01f)f.light(CrimsonCombo.hand(s.u,p,CrimsonCombo.into(p,s.t)),0xff4a5e,3.4f,.85f*a);}
             float since=s.since();if(since<0||since>=.4f||p.hitAt==null||!p.met()&&c>=3)continue;
             boolean big=c==4,met=p.met();
-            f.light(p.hitAt.subtract(s.ahead().multiply(.35)),met&&p.struck.length==0?0x9cc4ff:0xff5a66,met?big?6.5f:4.5f:3,(met?big?1.8f:1.1f:.5f)*FxLib.kick(since,0,big?.13f:.09f));
+            f.light(p.hitAt.subtract(s.ahead().multiply(.35)),met&&p.struck.length==0?0x9cc4ff:0xff3e50,met?big?6.2f:4.2f:3,(met?big?1.6f:1f:.45f)*FxLib.kick(since,0,big?.13f:.09f));
         }
     }
     /** For the checks: how many of these show this frame. */
