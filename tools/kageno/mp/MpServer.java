@@ -837,8 +837,8 @@ public final class MpServer implements ModInitializer {
         String where=String.format(java.util.Locale.ROOT,"the watcher %.2f off the caster (%.2f before its own back, %.2f up), %.2f from where the hold found it",Math.hypot(d.x,d.z),d.x*f.x+d.z*f.z,d.y,Math.hypot(w.getX()-crFrom.x,w.getZ()-crFrom.z));
         if(!where.equals(crWhere)){crWhere=where;note(server,"tick "+now+": "+where);}
     }
-    /** Only King Crimson's E, the heavy blows (2.241.0, MP_ONLY=crimsonheavy). */
-    static final boolean CRIMSONHEAVY_ONLY="crimsonheavy".equals(System.getProperty("botand.mp.only"));
+    /** Only King Crimson's E, the heavy blows (2.241.0, MP_ONLY=crimsonheavy), or what they knock away (MP_ONLY=crimsonfar). */
+    static final boolean CRIMSONHEAVY_ONLY="crimsonheavy".equals(System.getProperty("botand.mp.only"))||"crimsonfar".equals(System.getProperty("botand.mp.only"));
     private final java.util.Map<UUID,String> cvState=new java.util.HashMap<>();private final java.util.Map<UUID,Float> cvHealth=new java.util.HashMap<>();private final java.util.Map<Integer,String> cvArrows=new java.util.HashMap<>();private net.minecraft.util.math.Vec3d cvAt;
     /**
      * Each player's E as the server runs it (2.241.0, MP_ONLY=crimsonheavy): as any of it changes, whether their stand is at
